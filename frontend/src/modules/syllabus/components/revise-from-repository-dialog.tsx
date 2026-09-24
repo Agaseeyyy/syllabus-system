@@ -24,19 +24,10 @@ import { toast } from "sonner";
 import { cn } from "@/shared/utils/utils";
 import { RepositoryDocumentViewer } from "@/shared/components/document-viewer/repository-document-viewer";
 import { useRepositoryPreview } from "@/modules/repository";
-
-type RepositoryItem = {
-  id: string;
-  courseCode: string;
-  title: string;
-  academicYear: string;
-  semester: string;
-  yearLevel?: number;
-  courses?: { id?: string; courseCode: string; title: string };
-  curriculum?: { name: string };
-  createdAt?: string;
-  contents?: unknown;
-};
+import {
+  RepositorySyllabusListItem,
+  type RepositoryItem,
+} from "@/modules/syllabus/components/repository-syllabus-list-item";
 
 export function ReviseFromRepositoryDialog({
   triggerLabel = "Revise from Repository",
@@ -223,40 +214,14 @@ export function ReviseFromRepositoryDialog({
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {filtered.map((it) => {
-                    const isSelected = selectedId === it.id;
-                    return (
-                      <button
-                        key={it.id}
-                        type="button"
-                        onClick={() => setSelectedId(it.id)}
-                        className={cn(
-                          "w-full text-left p-3 rounded-lg border text-xs transition-all cursor-pointer",
-                          isSelected
-                            ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                            : "bg-card hover:bg-accent/60 border-border text-foreground",
-                        )}
-                      >
-                        <div className="font-semibold text-sm truncate">
-                          {it.courses?.courseCode || it.courseCode} — {it.courses?.title || it.title}
-                        </div>
-                        <div
-                          className={cn(
-                            "flex items-center gap-2 mt-2 text-xs",
-                            isSelected ? "text-primary-foreground/90" : "text-muted-foreground",
-                          )}
-                        >
-                          <Badge
-                            variant={isSelected ? "secondary" : "outline"}
-                            className="text-xs px-1.5 py-0 font-normal"
-                          >
-                            {it.academicYear}
-                          </Badge>
-                          <span className="truncate">{it.semester || it.curriculum?.name || ""}</span>
-                        </div>
-                      </button>
-                    );
-                  })}
+                  {filtered.map((it) => (
+                    <RepositorySyllabusListItem
+                      key={it.id}
+                      item={it}
+                      isSelected={selectedId === it.id}
+                      onSelect={() => setSelectedId(it.id)}
+                    />
+                  ))}
                 </div>
               )}
             </ScrollArea>
