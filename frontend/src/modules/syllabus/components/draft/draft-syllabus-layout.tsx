@@ -19,6 +19,7 @@ import { useDraftSyllabusAi } from "@/modules/syllabus/hooks/use-draft-syllabus-
 import { useDraftSyllabusDraftActions } from "@/modules/syllabus/hooks/use-draft-syllabus-draft-actions";
 import { useDraftSyllabusForm } from "@/modules/syllabus/hooks/use-draft-syllabus-form";
 import { useDraftSyllabusNavigation } from "@/modules/syllabus/hooks/use-draft-syllabus-navigation";
+import { useDraftPanelLayout } from "@/modules/syllabus/hooks/use-draft-panel-layout";
 import { useSubmitSyllabus } from "@/modules/syllabus/hooks/use-submit-syllabus";
 import type { SubmitConfirm } from "@/modules/syllabus/hooks/use-submit-syllabus";
 import { ImportUnmappedSheet } from "./import-unmapped-sheet";
@@ -30,12 +31,8 @@ import {
   TemplateFontProvider,
   buildTemplateDocumentSections,
 } from "@/modules/templates";
-import {
-  DraftSyllabusLayoutSidebar,
-  DraftSyllabusMobileAssistantTrigger,
-} from "./draft-syllabus-layout-sidebar";
+import { DraftSyllabusMobileAssistantTrigger } from "./draft-syllabus-layout-sidebar";
 import { isAiCopilotEligibleSection } from "@/modules/syllabus/utils/ai-copilot";
-import { existingHasContent } from "@/modules/syllabus/utils/mappers/ai-suggestion-loop-normalizer";
 import { WorkspaceHeader, WorkspaceSidebar, type WorkspaceSectionItem } from "@/shared/components/workspace";
 import { DraftPreviewPane } from "./draft-preview-pane";
 import { DownloadMenu } from "@/shared/components/download/download-menu";
@@ -43,7 +40,6 @@ import { ActiveEditorProvider } from "@/shared/components/forms/active-editor-co
 import { AICopilotPanel } from "@/modules/syllabus/components/ai-copilot/ai-copilot-panel";
 import { BotIcon } from "lucide-react";
 import { cn, getOrdinalSuffix } from "@/shared/utils/utils";
-import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
 import type { SyllabusDraft, SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import type { ActivityLog } from "@/shared/types/approval";
 
@@ -64,40 +60,18 @@ export function DraftSyllabusLayout({
 
   const [unmappedOpen, setUnmappedOpen] = useState(false);
   const [unmappedDismissed, setUnmappedDismissed] = useState(false);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [isSplitPreviewOpen, setIsSplitPreviewOpen] = useState(false);
-  const [isAiPanelOpen, setIsAiPanelOpen] = useState(false);
-  // Docked panels only fit on large screens; below lg (1024px) the sections
-  // sidebar opens as an overlay Sheet, below xl (1280px) the AI panel does,
-  // and below 2xl (1536px) the split preview does — a usable sidebar +
-  // editor + preview three-pane needs that much width. Sheets must not
-  // render before the breakpoint is known: server render has no matchMedia,
-  // and an open Radix dialog during hydration breaks the tree.
-  const [isWideLayout, setIsWideLayout] = useState(false);
-  const [isSidebarDocked, setIsSidebarDocked] = useState(false);
-  const [isPreviewDocked, setIsPreviewDocked] = useState(false);
-  const [panelsMounted, setPanelsMounted] = useState(false);
-  useEffect(() => {
-    const xl = window.matchMedia("(min-width: 1280px)");
-    const lg = window.matchMedia("(min-width: 1024px)");
-    const xxl = window.matchMedia("(min-width: 1536px)");
-    const onChange = () => {
-      setIsWideLayout(xl.matches);
-      setIsSidebarDocked(lg.matches);
-      setIsPreviewDocked(xxl.matches);
-      setIsSidebarOpen(lg.matches);
-      setPanelsMounted(true);
-    };
-    onChange();
-    xl.addEventListener("change", onChange);
-    lg.addEventListener("change", onChange);
-    xxl.addEventListener("change", onChange);
-    return () => {
-      xl.removeEventListener("change", onChange);
-      lg.removeEventListener("change", onChange);
-      xxl.removeEventListener("change", onChange);
-    };
-  }, []);
+  const {
+    isSidebarOpen,
+    setIsSidebarOpen,
+    isSplitPreviewOpen,
+    setIsSplitPreviewOpen,
+    isAiPanelOpen,
+    setIsAiPanelOpen,
+    isWideLayout,
+    isSidebarDocked,
+    isPreviewDocked,
+    panelsMounted,
+  } = useDraftPanelLayout();
 
   const openRevisionLogs = (initialComments || []).filter(
     (log) => log.action === "REQUESTED_CHANGES" || log.action === "REVISED",
@@ -109,20 +83,11 @@ export function DraftSyllabusLayout({
   const unmappedItems = Array.isArray(importMeta?.unmapped) ? importMeta.unmapped : [];
   const {
     sections,
-    activeIndex,
     setActiveIndex,
     activeSection,
-    activeGroupTitle,
-    activeGroupSections,
-    groupedByTitle,
-    activeProgress,
     progressBySection,
     overallProgress,
     incompleteSections,
-    navigateToSection,
-    navigateToGroup,
-    goToPreviousSection,
-    goToNextSection,
   } = useDraftSyllabusNavigation(syllabi, watchedContents);
   const ai = useDraftSyllabusAi({
     syllabi,
@@ -132,7 +97,6 @@ export function DraftSyllabusLayout({
     setActiveIndex,
   });
   const {
-    fieldLocks,
     isFieldLockedByOther,
     getFieldLockedByName,
     lockField,
@@ -233,31 +197,7 @@ export function DraftSyllabusLayout({
 
   const poCount = syllabi.selectedProgramOutcomes.length;
   const currentContents = form.getValues("contents");
-  const sectionAi: SectionAiBindings | undefined =
-    activeSection && isAiCopilotEligibleSection(activeSection)
-      ? {
-          pendingForSection: ai.pendingAiByKey[activeSection.id],
-          existingForSection: existingHasContent(
-            currentContents[activeSection.id],
-          )
-            ? currentContents[activeSection.id]
-            : undefined,
-          isGeneratingThisSection: ai.isGenerating,
-          sectionAiDisabled:
-            (activeSection.kind === "variable" && activeSection.readOnly) ||
-            poCount === 0,
-          sectionAiDisabledHint:
-            activeSection.kind === "variable" && activeSection.readOnly
-              ? "This field is fixed by the template."
-              : poCount === 0
-                ? "This syllabus needs at least one program outcome before AI can run."
-                : undefined,
-          onAcceptSectionPending: () => ai.acceptPendingKey(activeSection.id),
-          onRejectSectionPending: () => ai.rejectPendingKey(activeSection.id),
-        }
-      : undefined;
 
-  const copilotSidebar = <DraftSyllabusLayoutSidebar {...copilotProps} />;
   const mobileAssistantTrigger = (
     <DraftSyllabusMobileAssistantTrigger {...copilotProps} />
   );
