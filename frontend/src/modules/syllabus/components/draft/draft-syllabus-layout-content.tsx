@@ -7,7 +7,7 @@ import { Lock, MessageSquareWarningIcon } from "lucide-react";
 import { DraftNavigationFooter } from "./draft-navigation-footer";
 import { VariableSectionEditor } from "@/modules/syllabus/components/editor/variable-section-editor";
 import { LoopSectionEditor } from "@/modules/syllabus/components/editor/loop-section-editor";
-import { WordRibbonToolbar } from "@/shared/components/forms/active-editor-context";
+import { WordRibbonToolbar } from "@/shared/components/forms/word-ribbon-toolbar";
 import { Badge } from "@/shared/components/ui/badge";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/components/ui/empty";

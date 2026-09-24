@@ -13,10 +13,8 @@ import { StructureConfigWorkspace } from "./structure-config-workspace";
 import { Button } from "@/shared/components/ui/button";
 import { Braces, Code, Table, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
-import {
-  ActiveEditorProvider,
-  WordRibbonToolbar,
-} from "@/shared/components/forms/active-editor-context";
+import { ActiveEditorProvider } from "@/shared/components/forms/active-editor-context";
+import { WordRibbonToolbar } from "@/shared/components/forms/word-ribbon-toolbar";
 
 type StructureConfigPanelState = {
   structure: TemplateStructure;

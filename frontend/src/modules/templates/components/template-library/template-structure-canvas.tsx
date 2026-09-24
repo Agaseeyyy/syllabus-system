@@ -5,7 +5,7 @@ import { Bot, Layers, LayoutGrid, Lock, Unlock } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Badge } from "@/shared/components/ui/badge";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
-import { WordRibbonToolbar } from "@/shared/components/forms/active-editor-context";
+import { WordRibbonToolbar } from "@/shared/components/forms/word-ribbon-toolbar";
 import { useTemplateFont } from "@/shared/components/forms/template-font-context";
 import {
   cn,
