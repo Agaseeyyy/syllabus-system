@@ -8,25 +8,12 @@ import { SidebarTrigger } from "@/shared/components/ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/components/ui/avatar";
 import { WorkspacePanelSheet } from "@/shared/components/layouts/workspace-panel-sheet";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/shared/components/ui/popover";
-import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  MinusIcon,
-  PencilIcon,
-  PlusIcon,
-  PrinterIcon,
-  Settings2Icon,
-} from "lucide-react";
+import { PencilIcon, PrinterIcon } from "lucide-react";
 
 import type { PanelContentProps, WorkspaceRole } from "@/modules/review/types/workspace";
 import type { PdfViewerHandle } from "@/shared/components/pdf-viewer";
@@ -36,6 +23,7 @@ import { PublicSharePopover } from "@/modules/syllabus";
 import { getCourseCodeStatus } from "@/modules/review/utils/workspace-status";
 import { cn } from "@/shared/utils/utils";
 import { WorkspacePanelContent } from "./workspace-panel-content";
+import { WorkspacePdfControls } from "./workspace-pdf-controls";
 
 interface WorkspaceHeaderProps extends PanelContentProps {
   role: WorkspaceRole;
@@ -179,63 +167,7 @@ export function WorkspaceHeader({
 
         {/* Right: controls */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-2 ml-auto">
-          {pdfState.total > 0 && (
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="PDF controls">
-                  <Settings2Icon />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-auto p-2">
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => viewerRef?.current?.goToPrevPage()}
-                      disabled={pdfState.page <= 1}
-                      aria-label="Previous page"
-                    >
-                      <ChevronLeftIcon />
-                    </Button>
-                    <span className="flex w-12 items-center justify-center text-xs font-medium tabular-nums text-foreground">
-                      {pdfState.page}/{pdfState.total}
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => viewerRef?.current?.goToNextPage()}
-                      disabled={pdfState.page >= pdfState.total}
-                      aria-label="Next page"
-                    >
-                      <ChevronRightIcon />
-                    </Button>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => viewerRef?.current?.zoomOut()}
-                      aria-label="Zoom out"
-                    >
-                      <MinusIcon />
-                    </Button>
-                    <span className="flex w-12 items-center justify-center text-xs font-medium tabular-nums text-foreground">
-                      {Math.round(pdfState.scale * 100)}%
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => viewerRef?.current?.zoomIn()}
-                      aria-label="Zoom in"
-                    >
-                      <PlusIcon />
-                    </Button>
-                  </div>
-                </div>
-              </PopoverContent>
-            </Popover>
-          )}
+          <WorkspacePdfControls viewerRef={viewerRef} pdfState={pdfState} />
 
           {displayInstructors.length ? (
             <div className="hidden items-center sm:flex">
