@@ -5,13 +5,12 @@ import { useRouter } from "next/navigation";
 import {
   GraduationCap,
   PlusIcon,
-  LayoutGrid,
-  List,
   Search,
   Pencil,
 } from "lucide-react";
 
 import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-create-dialog";
+import { ViewModeToggle } from "@/modules/courses/components/view-mode-toggle";
 import { CurriculumGridView } from "./curriculum-grid-view";
 import { getCurriculumColumns } from "./curriculum-columns";
 import { useCurriculumFilters } from "@/modules/courses/hooks/use-curriculum-filters";
@@ -125,28 +124,10 @@ export function AdminCurriculaView({
             </Select>
           </div>
 
-          <div className="flex items-center border rounded-lg p-0.5 bg-card/25 shrink-0 select-none">
-            <Button
-              type="button"
-              variant={viewMode === "list" ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setViewMode("list")}
-              className="h-8 w-8 p-0 rounded-md"
-              title="Table View"
-            >
-              <List className="size-4 text-muted-foreground" />
-            </Button>
-            <Button
-              type="button"
-              variant={viewMode === "grid" ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setViewMode("grid")}
-              className="h-8 w-8 p-0 rounded-md"
-              title="Grid View"
-            >
-              <LayoutGrid className="size-4 text-muted-foreground" />
-            </Button>
-          </div>
+          <ViewModeToggle
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+          />
 
           <Button onClick={() => setCreateOpen(true)} className="h-9">
             <PlusIcon className="mr-2 size-4" />

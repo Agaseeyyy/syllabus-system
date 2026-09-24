@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, Search, BookOpen, GraduationCap, Users, LayoutGrid, List } from "lucide-react";
+import { Plus, Search, BookOpen, GraduationCap, Users } from "lucide-react";
 
 import { AssignInstructorsDialog } from "@/modules/courses/components/assign-instructors-dialog";
 import { CourseTable } from "@/modules/courses/components/course-table";
 import { CourseFormDrawer } from "@/modules/courses/components/course-form-drawer";
+import { ViewModeToggle } from "@/modules/courses/components/view-mode-toggle";
 import { useCourseFilters } from "@/modules/courses/hooks/use-course-filters";
 import type { AdminCourse, CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
 import { StatCard } from "@/shared/components/data-display/stat-card";
@@ -116,28 +117,10 @@ export function AdminCoursesView({ courses, curricula, instructors }: Props) {
             </Select>
           </div>
 
-          <div className="flex items-center border rounded-lg p-0.5 bg-card/25 shrink-0 select-none">
-            <Button
-              type="button"
-              variant={viewMode === "list" ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setViewMode("list")}
-              className="h-8 w-8 p-0 rounded-md"
-              title="Table View"
-            >
-              <List className="size-4 text-muted-foreground" />
-            </Button>
-            <Button
-              type="button"
-              variant={viewMode === "grid" ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setViewMode("grid")}
-              className="h-8 w-8 p-0 rounded-md"
-              title="Grid View"
-            >
-              <LayoutGrid className="size-4 text-muted-foreground" />
-            </Button>
-          </div>
+          <ViewModeToggle
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+          />
 
           <Button
             type="button"
