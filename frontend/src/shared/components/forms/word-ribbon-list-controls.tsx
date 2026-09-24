@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import type { Editor } from "@tiptap/react";
 import { List, ListOrdered, ChevronDown } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
@@ -19,6 +20,17 @@ type WordRibbonListControlsProps = {
   isDisabled: boolean;
   runEditorCommand: RunEditorCommand;
 };
+
+// The ordered-list numbering styles offered in the numbered-list picker.
+// `isDefault` marks the recommended style, which is separated from the rest.
+const ORDERED_LIST_STYLES = [
+  { style: "outline", token: "1.1", label: "Outline (1., 1.1, 1.1.1)", isDefault: true },
+  { style: "decimal", token: "1.", label: "Standard Decimal (1, 2, 3)", isDefault: false },
+  { style: "alpha-lower", token: "a.", label: "Lower Alphabetical (a, b, c)", isDefault: false },
+  { style: "alpha-upper", token: "A.", label: "Upper Alphabetical (A, B, C)", isDefault: false },
+  { style: "roman-lower", token: "i.", label: "Lower Roman (i, ii, iii)", isDefault: false },
+  { style: "roman-upper", token: "I.", label: "Upper Roman (I, II, III)", isDefault: false },
+] as const;
 
 // Bullet + numbered list toggles, each with a style-picker dropdown.
 export function WordRibbonListControls({
@@ -158,79 +170,23 @@ export function WordRibbonListControls({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-56 text-xs">
             <DropdownMenuLabel className="text-xs">Numbering & Outline Style</DropdownMenuLabel>
-            <DropdownMenuItem
-              onClick={() => {
-                runEditorCommand((ed) => {
-                  if (!ed.isActive("orderedList")) ed.chain().focus().toggleOrderedList().run();
-                  ed.chain().focus().setOrderedListStyle("outline").run();
-                });
-              }}
-              className="gap-2 cursor-pointer font-medium text-primary"
-            >
-              <span className="font-mono text-xs">1.1</span>
-              <span>Outline (1., 1.1, 1.1.1)</span>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() => {
-                runEditorCommand((ed) => {
-                  if (!ed.isActive("orderedList")) ed.chain().focus().toggleOrderedList().run();
-                  ed.chain().focus().setOrderedListStyle("decimal").run();
-                });
-              }}
-              className="gap-2 cursor-pointer"
-            >
-              <span className="font-mono text-xs">1.</span>
-              <span>Standard Decimal (1, 2, 3)</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                runEditorCommand((ed) => {
-                  if (!ed.isActive("orderedList")) ed.chain().focus().toggleOrderedList().run();
-                  ed.chain().focus().setOrderedListStyle("alpha-lower").run();
-                });
-              }}
-              className="gap-2 cursor-pointer"
-            >
-              <span className="font-mono text-xs">a.</span>
-              <span>Lower Alphabetical (a, b, c)</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                runEditorCommand((ed) => {
-                  if (!ed.isActive("orderedList")) ed.chain().focus().toggleOrderedList().run();
-                  ed.chain().focus().setOrderedListStyle("alpha-upper").run();
-                });
-              }}
-              className="gap-2 cursor-pointer"
-            >
-              <span className="font-mono text-xs">A.</span>
-              <span>Upper Alphabetical (A, B, C)</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                runEditorCommand((ed) => {
-                  if (!ed.isActive("orderedList")) ed.chain().focus().toggleOrderedList().run();
-                  ed.chain().focus().setOrderedListStyle("roman-lower").run();
-                });
-              }}
-              className="gap-2 cursor-pointer"
-            >
-              <span className="font-mono text-xs">i.</span>
-              <span>Lower Roman (i, ii, iii)</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                runEditorCommand((ed) => {
-                  if (!ed.isActive("orderedList")) ed.chain().focus().toggleOrderedList().run();
-                  ed.chain().focus().setOrderedListStyle("roman-upper").run();
-                });
-              }}
-              className="gap-2 cursor-pointer"
-            >
-              <span className="font-mono text-xs">I.</span>
-              <span>Upper Roman (I, II, III)</span>
-            </DropdownMenuItem>
+            {ORDERED_LIST_STYLES.map(({ style, token, label, isDefault }) => (
+              <Fragment key={style}>
+                <DropdownMenuItem
+                  onClick={() => {
+                    runEditorCommand((ed) => {
+                      if (!ed.isActive("orderedList")) ed.chain().focus().toggleOrderedList().run();
+                      ed.chain().focus().setOrderedListStyle(style).run();
+                    });
+                  }}
+                  className={`gap-2 cursor-pointer${isDefault ? " font-medium text-primary" : ""}`}
+                >
+                  <span className="font-mono text-xs">{token}</span>
+                  <span>{label}</span>
+                </DropdownMenuItem>
+                {isDefault && <DropdownMenuSeparator />}
+              </Fragment>
+            ))}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
