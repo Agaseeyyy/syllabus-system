@@ -8,6 +8,34 @@ import type { CommentAnchor, PdfComment } from "@/shared/types/approval";
 
 export type { PdfViewerHandle };
 
+// Copies the source viewport's scroll onto the target by ratio (the two PDF
+// panes can differ in height/width), guarded so the echo each side fires into
+// the other settles on the next frame instead of looping.
+function syncScrollPosition(
+  source: HTMLDivElement,
+  target: HTMLDivElement,
+  isSyncing: React.RefObject<boolean>,
+) {
+  if (isSyncing.current) return;
+  isSyncing.current = true;
+
+  const maxSourceY = source.scrollHeight - source.clientHeight;
+  const maxTargetY = target.scrollHeight - target.clientHeight;
+  if (maxSourceY > 0 && maxTargetY > 0) {
+    target.scrollTop = (source.scrollTop / maxSourceY) * maxTargetY;
+  }
+
+  const maxSourceX = source.scrollWidth - source.clientWidth;
+  const maxTargetX = target.scrollWidth - target.clientWidth;
+  if (maxSourceX > 0 && maxTargetX > 0) {
+    target.scrollLeft = (source.scrollLeft / maxSourceX) * maxTargetX;
+  }
+
+  requestAnimationFrame(() => {
+    isSyncing.current = false;
+  });
+}
+
 export function RepositoryDocumentViewer({
   bufferData,
   compareBufferData,
@@ -67,53 +95,15 @@ export function RepositoryDocumentViewer({
 
   // Synchronize scroll position between primary and compare viewports
   const handlePrimaryScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
-    if (!compareScrollRef.current || isSyncingScroll.current) return;
-    const source = e.currentTarget;
     const target = compareScrollRef.current;
-    const maxSourceY = source.scrollHeight - source.clientHeight;
-    const maxTargetY = target.scrollHeight - target.clientHeight;
-
-    isSyncingScroll.current = true;
-    if (maxSourceY > 0 && maxTargetY > 0) {
-      const ratioY = source.scrollTop / maxSourceY;
-      target.scrollTop = ratioY * maxTargetY;
-    }
-
-    const maxSourceX = source.scrollWidth - source.clientWidth;
-    const maxTargetX = target.scrollWidth - target.clientWidth;
-    if (maxSourceX > 0 && maxTargetX > 0) {
-      const ratioX = source.scrollLeft / maxSourceX;
-      target.scrollLeft = ratioX * maxTargetX;
-    }
-
-    requestAnimationFrame(() => {
-      isSyncingScroll.current = false;
-    });
+    if (!target) return;
+    syncScrollPosition(e.currentTarget, target, isSyncingScroll);
   }, []);
 
   const handleCompareScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
-    if (!primaryScrollRef.current || isSyncingScroll.current) return;
-    const source = e.currentTarget;
     const target = primaryScrollRef.current;
-    const maxSourceY = source.scrollHeight - source.clientHeight;
-    const maxTargetY = target.scrollHeight - target.clientHeight;
-
-    isSyncingScroll.current = true;
-    if (maxSourceY > 0 && maxTargetY > 0) {
-      const ratioY = source.scrollTop / maxSourceY;
-      target.scrollTop = ratioY * maxTargetY;
-    }
-
-    const maxSourceX = source.scrollWidth - source.clientWidth;
-    const maxTargetX = target.scrollWidth - target.clientWidth;
-    if (maxSourceX > 0 && maxTargetX > 0) {
-      const ratioX = source.scrollLeft / maxSourceX;
-      target.scrollLeft = ratioX * maxTargetX;
-    }
-
-    requestAnimationFrame(() => {
-      isSyncingScroll.current = false;
-    });
+    if (!target) return;
+    syncScrollPosition(e.currentTarget, target, isSyncingScroll);
   }, []);
 
   // Expose unified imperative handle to the header controls for navigation and zooming
