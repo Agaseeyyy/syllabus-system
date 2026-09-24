@@ -2,17 +2,8 @@
 
 import { useState, useEffect, useMemo, useCallback } from "react";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/components/ui/alert-dialog";
-
+import { ConfirmDialog } from "./confirm-dialog";
+import { buildSidebarSections } from "./draft-sidebar-sections";
 import { useAutoSave } from "@/modules/syllabus/hooks/use-auto-save";
 import { useSyllabusLock } from "@/modules/syllabus/hooks/use-syllabus-lock";
 import { useDraftSyllabusAi } from "@/modules/syllabus/hooks/use-draft-syllabus-ai";
@@ -256,55 +247,18 @@ export function DraftSyllabusLayout({
     return docSections.find((s) => s.id === activeDocSectionId) ?? docSections[0];
   }, [docSections, activeDocSectionId]);
 
-  const sidebarSections = useMemo<WorkspaceSectionItem[]>(() => {
-    return docSections.map((ds) => {
-      const varNames = ds.variables.map((v) => v.name);
-      const loopNames = ds.loops.map((l) => l.name);
-      const allKeys = [...varNames, ...loopNames];
-      const isLocked = allKeys.some((k) => isFieldLockedByOther(k));
-      const lockedBy = allKeys.map((k) => getFieldLockedByName(k)).find(Boolean);
-      const revisionCount = openRevisionLogs.filter((log) =>
-        allKeys.some((k) => log.sectionPath === k || String(log.sectionPath).toLowerCase().includes(k.toLowerCase())) ||
-        (log.sectionPath && String(log.sectionPath).toLowerCase().includes(ds.title.toLowerCase()))
-      ).length;
-      const hasPending = allKeys.some((k) => ai.pendingAiByKey[k] !== undefined);
-
-      let completedCount = 0;
-      let totalCount = 0;
-
-      for (const key of allKeys) {
-        const prog = progressBySection[key];
-        if (prog) {
-          completedCount += prog.completed;
-          totalCount += prog.total;
-        }
-      }
-
-      const status: "empty" | "active" | "done" =
-        totalCount === 0 || completedCount >= totalCount
-          ? "done"
-          : completedCount === 0
-            ? "empty"
-            : "active";
-
-      return {
-        id: ds.id,
-        title: ds.title,
-        variableCount: ds.variables.length,
-        loopCount: ds.loops.length,
-        lockedCount: ds.lockedCount,
-        isLockedByOther: isLocked,
-        lockedByName: lockedBy,
-        revisionCommentsCount: revisionCount,
-        hasPendingAi: hasPending,
-        progress: {
-          completed: completedCount,
-          total: totalCount,
-          status,
-        },
-      };
-    });
-  }, [docSections, isFieldLockedByOther, getFieldLockedByName, openRevisionLogs, ai.pendingAiByKey, progressBySection]);
+  const sidebarSections = useMemo<WorkspaceSectionItem[]>(
+    () =>
+      buildSidebarSections({
+        docSections,
+        isFieldLockedByOther,
+        getFieldLockedByName,
+        openRevisionLogs,
+        pendingAiByKey: ai.pendingAiByKey,
+        progressBySection,
+      }),
+    [docSections, isFieldLockedByOther, getFieldLockedByName, openRevisionLogs, ai.pendingAiByKey, progressBySection],
+  );
 
   const activeDocIndex = docSections.findIndex((s) => s.id === activeDocSection?.id);
   const canGoPrevious = activeDocIndex > 0;
@@ -322,61 +276,34 @@ export function DraftSyllabusLayout({
     <ActiveEditorProvider>
       <TemplateFontProvider templateId={syllabi.template.id}>
         <div className="flex h-svh flex-col overflow-hidden bg-background">
-          <AlertDialog
+          <ConfirmDialog
             open={ai.replaceConfirm !== null}
             onOpenChange={(open) => {
               if (!open) ai.setReplaceConfirm(null);
             }}
-          >
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{ai.replaceConfirm?.title ?? ""}</AlertDialogTitle>
-                <AlertDialogDescription>
-                  {ai.replaceConfirm?.description ?? ""}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  type="button"
-                  onClick={() => {
-                    ai.replaceConfirm?.onConfirm();
-                    ai.setReplaceConfirm(null);
-                  }}
-                >
-                  Replace
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+            title={ai.replaceConfirm?.title ?? ""}
+            description={ai.replaceConfirm?.description ?? ""}
+            confirmLabel="Replace"
+            onConfirm={() => {
+              ai.replaceConfirm?.onConfirm();
+              ai.setReplaceConfirm(null);
+            }}
+          />
 
-          <AlertDialog
+          <ConfirmDialog
             open={submitConfirm !== null}
             onOpenChange={(open) => {
               if (!open) setSubmitConfirm(null);
             }}
-          >
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{submitConfirm?.title ?? ""}</AlertDialogTitle>
-                <AlertDialogDescription>
-                  {submitConfirm?.description ?? ""}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel type="button">Keep Editing</AlertDialogCancel>
-                <AlertDialogAction
-                  type="button"
-                  onClick={() => {
-                    submitConfirm?.onConfirm();
-                    setSubmitConfirm(null);
-                  }}
-                >
-                  {submitConfirm?.confirmLabel ?? "Submit"}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+            title={submitConfirm?.title ?? ""}
+            description={submitConfirm?.description ?? ""}
+            confirmLabel={submitConfirm?.confirmLabel ?? "Submit"}
+            cancelLabel="Keep Editing"
+            onConfirm={() => {
+              submitConfirm?.onConfirm();
+              setSubmitConfirm(null);
+            }}
+          />
 
           <WorkspaceHeader
             isSidebarOpen={isSidebarOpen}
