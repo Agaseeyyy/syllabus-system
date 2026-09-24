@@ -1,9 +1,9 @@
 "use server";
 
-import { headers } from "next/headers";
 import { ROLES } from "@/shared/constants/roles";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
+import { mutateResult } from "@/shared/lib/mutate-result";
 import type { AiPublicConfig } from "@/modules/admin/data/get-ai-config";
 
 export type UpdateAiConfigInput = {
@@ -23,23 +23,10 @@ export async function updateAiConfig(input: UpdateAiConfigInput): Promise<Update
     return { ok: false, error: "Only administrators can change AI configuration." };
   }
 
-  try {
-    const res = await fetch(`${API_BASE_URL}/v1/admin/ai-config`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: (await headers()).get("cookie") ?? "",
-      },
-      body: JSON.stringify(input),
-    });
-
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok || !json.ok) {
-      return { ok: false, error: json.error || `Could not save AI configuration (${res.status}). Try again.` };
-    }
-
-    return { ok: true, data: json.data };
-  } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : String(error) };
-  }
+  const result = await mutateResult<{ data: AiPublicConfig }>(
+    `${API_BASE_URL}/v1/admin/ai-config`,
+    { method: "PATCH", body: input, resource: "save AI configuration" },
+  );
+  if (!result.ok) return result;
+  return { ok: true, data: result.json.data };
 }

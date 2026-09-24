@@ -1,9 +1,9 @@
 "use server";
 
-import { headers } from "next/headers";
 import { ROLES } from "@/shared/constants/roles";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
+import { mutateResult } from "@/shared/lib/mutate-result";
 
 export type TriggerBookSyncInput = {
   sourceTypes?: string[];
@@ -26,23 +26,10 @@ export async function triggerBookSync(input: TriggerBookSyncInput): Promise<Trig
     return { ok: false, error: "Only administrators can trigger book synchronization." };
   }
 
-  try {
-    const res = await fetch(`${API_BASE_URL}/v1/admin/book-sync/trigger`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: (await headers()).get("cookie") ?? "",
-      },
-      body: JSON.stringify(input),
-    });
-
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok || !json.ok) {
-      return { ok: false, error: json.error || `Could not trigger sync (${res.status}). Try again.` };
-    }
-
-    return { ok: true, message: json.message ?? "Sync started" };
-  } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : String(error) };
-  }
+  const result = await mutateResult<{ message?: string }>(
+    `${API_BASE_URL}/v1/admin/book-sync/trigger`,
+    { method: "POST", body: input, resource: "trigger sync" },
+  );
+  if (!result.ok) return result;
+  return { ok: true, message: result.json.message ?? "Sync started" };
 }
