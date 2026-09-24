@@ -1,5 +1,11 @@
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
+import {
+  createEmptyLoopItem,
+  getLockedLoopItems,
+  isMatrixLoop,
+  seedMatrixLoopItems,
+} from "@/modules/templates/utils/structure-config-helpers";
 
 export interface StructureMutationResult {
   structure: TemplateStructure;
@@ -175,4 +181,77 @@ export function reclassifyLoopToStatic(
     },
     lockedFields: nextLocked,
   };
+}
+
+export function toggleLoopFieldLock(
+  structure: TemplateStructure,
+  lockedFields: LockedFieldsState,
+  defaultFields: LockedFieldsState,
+  loopName: string,
+  fieldName: string,
+  locked: boolean,
+): StructureMutationResult {
+  const loop = structure.loops.find((item) => item.name === loopName);
+  if (!loop) return { structure, lockedFields };
+
+  const nextStructure: TemplateStructure = {
+    ...structure,
+    loops: structure.loops.map((loop) =>
+      loop.name === loopName
+        ? {
+            ...loop,
+            fields: loop.fields.map((field) =>
+              field.name === fieldName ? { ...field, locked, richText: true } : field,
+            ),
+          }
+        : loop,
+    ),
+  };
+
+  const next: LockedFieldsState = { ...lockedFields };
+  const items = getLockedLoopItems(next, loopName);
+  const defaultItems = getLockedLoopItems(defaultFields, loopName);
+
+  if (!locked) {
+    const remainingLockedFields = loop.fields.filter(
+      (field) => field.name !== fieldName && field.locked,
+    );
+
+    if (remainingLockedFields.length === 0) {
+      delete next[loopName];
+      return { structure: nextStructure, lockedFields: next };
+    }
+
+    next[loopName] = items.map((item) => {
+      const nextItem = { ...item };
+      delete nextItem[fieldName];
+      return nextItem;
+    });
+    return { structure: nextStructure, lockedFields: next };
+  }
+
+  next[loopName] =
+    items.length > 0
+      ? items.map((item, index) => ({
+          ...item,
+          [fieldName]:
+            item[fieldName] ?? defaultItems[index]?.[fieldName] ?? "",
+        }))
+      : defaultItems.length > 0
+        ? defaultItems.map((item) => ({
+            [fieldName]: item[fieldName] ?? "",
+          }))
+        : [
+            createEmptyLoopItem(
+              loop.fields.map((field) =>
+                field.name === fieldName ? { ...field, locked: true, richText: true } : field,
+              )
+            ),
+          ];
+  // Matrix loops (CAM): expose the full PO/PI + CO/CI skeleton when locked
+  if (isMatrixLoop(loop)) {
+    next[loopName] = seedMatrixLoopItems(loop, next[loopName]);
+  }
+
+  return { structure: nextStructure, lockedFields: next };
 }

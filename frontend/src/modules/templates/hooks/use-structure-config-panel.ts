@@ -20,6 +20,7 @@ import {
   reclassifyLoopToVariable as reclassifyLoopToVariableMutation,
   reclassifyVariableToStatic as reclassifyVariableToStaticMutation,
   reclassifyLoopToStatic as reclassifyLoopToStaticMutation,
+  toggleLoopFieldLock as toggleLoopFieldLockMutation,
 } from "@/modules/templates/utils/structure-config-mutations";
 
 export type StructureConfigPanelHandlers = {
@@ -177,73 +178,16 @@ export function useStructureConfigPanel({
     fieldName: string,
     locked: boolean,
   ) {
-    const loop = findLoop(loopName);
-    if (!loop) {
-      return;
-    }
-
-    setStructure((current) => ({
-      ...current,
-      loops: current.loops.map((loop) =>
-        loop.name === loopName
-          ? {
-              ...loop,
-              fields: loop.fields.map((field) =>
-                field.name === fieldName ? { ...field, locked, richText: true } : field,
-              ),
-            }
-          : loop,
-      ),
-    }));
-
-    setLockedFields((current) => {
-      const next = { ...current };
-      const items = getLockedLoopItems(next, loopName);
-      const defaultItems = getLockedLoopItems(defaultFields, loopName);
-
-      if (!locked) {
-        const remainingLockedFields = loop.fields.filter(
-          (field) => field.name !== fieldName && field.locked,
-        );
-
-        if (remainingLockedFields.length === 0) {
-          delete next[loopName];
-          return next;
-        }
-
-        next[loopName] = items.map((item) => {
-          const nextItem = { ...item };
-          delete nextItem[fieldName];
-          return nextItem;
-        });
-        return next;
-      }
-
-      next[loopName] =
-        items.length > 0
-          ? items.map((item, index) => ({
-              ...item,
-              [fieldName]:
-                item[fieldName] ?? defaultItems[index]?.[fieldName] ?? "",
-            }))
-          : defaultItems.length > 0
-            ? defaultItems.map((item) => ({
-                [fieldName]: item[fieldName] ?? "",
-              }))
-          : [
-              createEmptyLoopItem(
-                loop.fields.map((field) =>
-                  field.name === fieldName ? { ...field, locked: true, richText: true } : field,
-                )
-              ),
-            ];
-      // Matrix loops (CAM): expose the full PO/PI + CO/CI skeleton when locked
-      if (isMatrixLoop(loop)) {
-        next[loopName] = seedMatrixLoopItems(loop, next[loopName]);
-      }
-
-      return next;
-    });
+    const next = toggleLoopFieldLockMutation(
+      structure,
+      lockedFields,
+      defaultFields,
+      loopName,
+      fieldName,
+      locked,
+    );
+    setStructure(next.structure);
+    setLockedFields(next.lockedFields);
   }
 
   function handleLoopItemValueChange(
