@@ -3,7 +3,6 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
-import { DashboardCard } from "@/shared/components/cards/dashboard-card";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -15,7 +14,6 @@ import {
 } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
-import { Status, StatusIndicator, StatusLabel } from "@/shared/components/ui/status";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 import {
   AlertCircleIcon,
@@ -23,13 +21,13 @@ import {
   EyeIcon,
   EyeOffIcon,
   RefreshCwIcon,
-  ZapIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { updateAiConfig } from "@/modules/admin/actions/update-ai-config.action";
 import { testAiConnection } from "@/modules/admin/actions/test-ai-connection.action";
 import { getAiBalance } from "@/modules/admin/actions/get-ai-balance.action";
+import { AiBalanceCard } from "@/modules/admin/components/ai-balance-card";
 import type {
   AiBalanceResult,
   AiPublicConfig,
@@ -100,8 +98,8 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadBalance();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function handleSave() {
@@ -342,64 +340,12 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
         </CardContent>
       </Card>
 
-      <DashboardCard
-        title="Credit Balance"
-        description="Remaining credits on the cloud provider"
-        action={
-          <Button variant="ghost" size="icon" onClick={loadBalance} disabled={balanceLoading} aria-label="Refresh balance">
-            <RefreshCwIcon className={balanceLoading ? "size-4 animate-spin" : "size-4"} />
-          </Button>
-        }
-        cardClassName="lg:col-span-2"
-      >
-        {balanceLoading && !balance ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <ZapIcon className="size-4 animate-pulse" />
-            Checking balance…
-          </div>
-        ) : balance?.ok ? (
-          <div className="flex flex-col gap-3">
-            <div className="flex items-end justify-between">
-              <span className="text-3xl font-semibold tracking-tight tabular-nums">
-                {"balance" in balance && balance.balance !== null && balance.balance !== undefined
-                  ? `${balance.currency ?? ""} ${balance.balance}`
-                  : "remaining" in balance && balance.remaining !== null && balance.remaining !== undefined
-                    ? `${balance.remaining.toFixed(2)}`
-                    : "Active"}
-              </span>
-              <Status variant={"isAvailable" in balance && balance.isAvailable === false ? "error" : "success"}>
-                <StatusIndicator />
-                <StatusLabel>
-                  {"isAvailable" in balance && balance.isAvailable === false ? "Unavailable" : "Available"}
-                </StatusLabel>
-              </Status>
-            </div>
-            {"usage" in balance && typeof balance.usage === "number" ? (
-              <div className="flex flex-col gap-1 text-xs text-muted-foreground">
-                <div className="flex justify-between">
-                  <span>Usage</span>
-                  <span className="tabular-nums">{balance.usage}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Limit</span>
-                  <span className="tabular-nums">{balance.limit ?? "unlimited"}</span>
-                </div>
-              </div>
-            ) : (
-              <p className="text-xs text-muted-foreground">Live balance from the provider billing API.</p>
-            )}
-          </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {balance?.error ?? "Balance lookup unavailable."}
-            {balance?.unsupported
-              ? config.provider === "ollama" || config.provider === "lmstudio"
-                ? " Local models (Ollama, LM Studio) have no credit balance."
-                : " This provider does not expose a credit check API."
-              : ""}
-          </p>
-        )}
-      </DashboardCard>
+      <AiBalanceCard
+        balance={balance}
+        loading={balanceLoading}
+        provider={config.provider}
+        onRefresh={loadBalance}
+      />
     </div>
   );
 }
