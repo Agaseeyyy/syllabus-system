@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Eye, Printer } from "lucide-react";
@@ -24,6 +24,7 @@ import { createQueueColumns } from "@/modules/review/utils/print-queue-columns";
 import { QueueActionButton } from "@/modules/review/components/queue/queue-action-button";
 import { QueueStatusBadge } from "@/modules/review/components/queue/queue-status-badge";
 import { buildPrintQueueHref } from "@/modules/review/utils/print-queue-href";
+import { useDebouncedSearch } from "@/modules/review/hooks/use-debounced-search";
 import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
 
 const QUEUE_BASE_PATH = "/dean-staff/print-queue";
@@ -63,7 +64,6 @@ export function FinalizationQueueTable({
 }: FinalizationQueueTableProps) {
   const router = useRouter();
   const detailHref = useSyllabusDetailHref();
-  const [queryDraft, setQueryDraft] = useState(query);
 
   // All filters live in the URL; the server component refetches per page.
   const buildHref = (overrides: Record<string, string | undefined>) =>
@@ -75,16 +75,7 @@ export function FinalizationQueueTable({
   const pushHref = (overrides: Record<string, string | undefined>) =>
     router.push(buildHref(overrides));
 
-  // Debounced search: push the q param once typing settles (resets to page 1).
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (queryDraft.trim() !== query) {
-        pushHref({ q: queryDraft.trim() || undefined });
-      }
-    }, 350);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queryDraft]);
+  const [queryDraft, setQueryDraft] = useDebouncedSearch(query, pushHref);
 
   const columns = useMemo(() => createQueueColumns(), []);
 

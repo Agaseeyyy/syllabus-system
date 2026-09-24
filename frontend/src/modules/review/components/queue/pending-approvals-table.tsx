@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpDown, RefreshCw, Search } from "lucide-react";
@@ -43,6 +42,7 @@ import {
   REVIEW_QUEUE_BASE_PATH,
   buildReviewQueueHref,
 } from "@/modules/review/utils/review-queue-href";
+import { useDebouncedSearch } from "@/modules/review/hooks/use-debounced-search";
 
 /** Sentinel select value for "no program filter". */
 const ALL_PROGRAMS = "__all__";
@@ -80,7 +80,6 @@ export function PendingApprovalsTable({
 }: PendingApprovalsTableProps) {
   const router = useRouter();
   const detailHref = useSyllabusDetailHref();
-  const [queryDraft, setQueryDraft] = useState(query);
 
   // All filters live in the URL; the server component refetches per page.
   const buildHref = (overrides: Record<string, string | undefined>) =>
@@ -92,17 +91,7 @@ export function PendingApprovalsTable({
   const pushHref = (overrides: Record<string, string | undefined>) =>
     router.push(buildHref(overrides));
 
-  // Debounced search: push the q param once typing settles. Filter changes
-  // reset to page 1 by dropping the page param.
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (queryDraft.trim() !== query) {
-        pushHref({ q: queryDraft.trim() || undefined });
-      }
-    }, 350);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queryDraft]);
+  const [queryDraft, setQueryDraft] = useDebouncedSearch(query, pushHref);
 
   const programOptions = scope?.programNames ?? [];
 
