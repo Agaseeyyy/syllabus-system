@@ -21,6 +21,12 @@ import {
   reclassifyVariableToStatic as reclassifyVariableToStaticMutation,
   reclassifyLoopToStatic as reclassifyLoopToStaticMutation,
   toggleLoopFieldLock as toggleLoopFieldLockMutation,
+  setVariableAiEnabled,
+  setVariableAiPromptHint,
+  setVariableAiDependsOn,
+  setLoopAiEnabled,
+  setLoopAiPromptHint,
+  setLoopAiDependsOn,
 } from "@/modules/templates/utils/structure-config-mutations";
 
 export type StructureConfigPanelHandlers = {
@@ -262,95 +268,27 @@ export function useStructureConfigPanel({
   }
 
   function toggleVariableAiEnabled(variableName: string, enabled: boolean) {
-    setStructure((current) => ({
-      ...current,
-      variables: current.variables.map((variable) =>
-        variable.name === variableName
-          ? { ...variable, aiConfig: { ...(variable.aiConfig ?? { enabled: true }), enabled } }
-          : variable,
-      ),
-    }));
+    setStructure((current) => setVariableAiEnabled(current, variableName, enabled));
   }
 
   function updateVariableAiPromptHint(variableName: string, promptHint: string) {
-    setStructure((current) => ({
-      ...current,
-      variables: current.variables.map((variable) =>
-        variable.name === variableName
-          ? {
-              ...variable,
-              aiConfig: {
-                enabled: variable.aiConfig?.enabled ?? !variable.locked,
-                ...variable.aiConfig,
-                promptHint: promptHint || undefined,
-              },
-            }
-          : variable,
-      ),
-    }));
+    setStructure((current) => setVariableAiPromptHint(current, variableName, promptHint));
   }
 
   function updateVariableAiDependsOn(variableName: string, dependsOn: string[]) {
-    setStructure((current) => ({
-      ...current,
-      variables: current.variables.map((variable) =>
-        variable.name === variableName
-          ? {
-              ...variable,
-              aiConfig: {
-                enabled: variable.aiConfig?.enabled ?? !variable.locked,
-                ...variable.aiConfig,
-                dependsOn: dependsOn.length ? dependsOn : undefined,
-              },
-            }
-          : variable,
-      ),
-    }));
+    setStructure((current) => setVariableAiDependsOn(current, variableName, dependsOn));
   }
 
   function toggleLoopAiEnabled(loopName: string, enabled: boolean) {
-    setStructure((current) => ({
-      ...current,
-      loops: current.loops.map((loop) =>
-        loop.name === loopName ? { ...loop, aiConfig: { ...(loop.aiConfig ?? { enabled: true }), enabled } } : loop,
-      ),
-    }));
+    setStructure((current) => setLoopAiEnabled(current, loopName, enabled));
   }
 
   function updateLoopAiPromptHint(loopName: string, promptHint: string) {
-    setStructure((current) => ({
-      ...current,
-      loops: current.loops.map((loop) =>
-        loop.name === loopName
-          ? {
-              ...loop,
-              aiConfig: {
-                enabled: loop.aiConfig?.enabled ?? true,
-                ...loop.aiConfig,
-                promptHint: promptHint || undefined,
-              },
-            }
-          : loop,
-      ),
-    }));
+    setStructure((current) => setLoopAiPromptHint(current, loopName, promptHint));
   }
 
   function updateLoopAiDependsOn(loopName: string, dependsOn: string[]) {
-    setStructure((current) => ({
-      ...current,
-      loops: current.loops.map((loop) =>
-        loop.name === loopName
-          ? {
-              ...loop,
-              aiConfig: {
-                enabled: loop.aiConfig?.enabled ?? true,
-                ...loop.aiConfig,
-                dependsOn: dependsOn.length ? dependsOn : undefined,
-              },
-            }
-          : loop,
-      ),
-    }));
+    setStructure((current) => setLoopAiDependsOn(current, loopName, dependsOn));
   }
 
   function removeVariable(variableName: string) {

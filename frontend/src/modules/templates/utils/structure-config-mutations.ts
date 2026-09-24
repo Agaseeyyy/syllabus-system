@@ -255,3 +255,121 @@ export function toggleLoopFieldLock(
 
   return { structure: nextStructure, lockedFields: next };
 }
+
+export function setVariableAiEnabled(
+  structure: TemplateStructure,
+  variableName: string,
+  enabled: boolean,
+): TemplateStructure {
+  return {
+    ...structure,
+    variables: structure.variables.map((variable) =>
+      variable.name === variableName
+        ? { ...variable, aiConfig: { ...(variable.aiConfig ?? { enabled: true }), enabled } }
+        : variable,
+    ),
+  };
+}
+
+export function setVariableAiPromptHint(
+  structure: TemplateStructure,
+  variableName: string,
+  promptHint: string,
+): TemplateStructure {
+  return {
+    ...structure,
+    variables: structure.variables.map((variable) =>
+      variable.name === variableName
+        ? {
+            ...variable,
+            aiConfig: {
+              enabled: variable.aiConfig?.enabled ?? !variable.locked,
+              ...variable.aiConfig,
+              promptHint: promptHint || undefined,
+            },
+          }
+        : variable,
+    ),
+  };
+}
+
+export function setVariableAiDependsOn(
+  structure: TemplateStructure,
+  variableName: string,
+  dependsOn: string[],
+): TemplateStructure {
+  return {
+    ...structure,
+    variables: structure.variables.map((variable) =>
+      variable.name === variableName
+        ? {
+            ...variable,
+            aiConfig: {
+              enabled: variable.aiConfig?.enabled ?? !variable.locked,
+              ...variable.aiConfig,
+              dependsOn: dependsOn.length ? dependsOn : undefined,
+            },
+          }
+        : variable,
+    ),
+  };
+}
+
+export function setLoopAiEnabled(
+  structure: TemplateStructure,
+  loopName: string,
+  enabled: boolean,
+): TemplateStructure {
+  return {
+    ...structure,
+    loops: structure.loops.map((loop) =>
+      loop.name === loopName
+        ? { ...loop, aiConfig: { ...(loop.aiConfig ?? { enabled: true }), enabled } }
+        : loop,
+    ),
+  };
+}
+
+export function setLoopAiPromptHint(
+  structure: TemplateStructure,
+  loopName: string,
+  promptHint: string,
+): TemplateStructure {
+  return {
+    ...structure,
+    loops: structure.loops.map((loop) =>
+      loop.name === loopName
+        ? {
+            ...loop,
+            aiConfig: {
+              enabled: loop.aiConfig?.enabled ?? true,
+              ...loop.aiConfig,
+              promptHint: promptHint || undefined,
+            },
+          }
+        : loop,
+    ),
+  };
+}
+
+export function setLoopAiDependsOn(
+  structure: TemplateStructure,
+  loopName: string,
+  dependsOn: string[],
+): TemplateStructure {
+  return {
+    ...structure,
+    loops: structure.loops.map((loop) =>
+      loop.name === loopName
+        ? {
+            ...loop,
+            aiConfig: {
+              enabled: loop.aiConfig?.enabled ?? true,
+              ...loop.aiConfig,
+              dependsOn: dependsOn.length ? dependsOn : undefined,
+            },
+          }
+        : loop,
+    ),
+  };
+}
