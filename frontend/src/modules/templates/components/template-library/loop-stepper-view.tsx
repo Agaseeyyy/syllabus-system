@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  ChevronLeft,
-  ChevronRight,
-  Lock,
-  Plus,
-  Table as TableIcon,
-  Trash2,
-} from "lucide-react";
-import { Badge } from "@/shared/components/ui/badge";
+import { Lock, Plus, Table as TableIcon } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import {
   Tooltip,
@@ -22,6 +14,7 @@ import {
   ColumnLockSegment,
   type CanvasLoopViewProps,
 } from "./template-canvas-primitives";
+import { LoopStepperNavigationBar } from "./loop-stepper-navigation-bar";
 
 /** VIEW MODE 1: FOCUS STEPPER CARD (Apple HIG / Typeform Style) */
 export function LoopStepperView({
@@ -47,114 +40,15 @@ export function LoopStepperView({
       {items.length > 0 ? (
         <>
           {/* Stepper Navigation Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/70 bg-muted/25 px-4 py-2 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-foreground text-xs">
-                Row {activeRowIndex + 1} of {items.length}
-              </span>
-              <Badge variant="outline" className="text-xs px-1.5 py-0">
-                {lockedColumns.length} fixed · {editableColumns.length} editable
-              </Badge>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={activeRowIndex <= 0}
-                onClick={() =>
-                  setLoopActiveIndex((prev) => ({
-                    ...prev,
-                    [loop.name]: Math.max(0, activeRowIndex - 1),
-                  }))
-                }
-                className="h-7 px-2 text-xs font-medium cursor-pointer gap-1"
-              >
-                <ChevronLeft className="size-3.5" />
-                <span className="hidden sm:inline">Prev</span>
-              </Button>
-
-              {/* Jump Pills (<= 8 items) or Dropdown (> 8 items) */}
-              {items.length <= 8 ? (
-                <div className="flex items-center gap-1">
-                  {items.map((_, dotIdx) => (
-                    <button
-                      key={dotIdx}
-                      type="button"
-                      onClick={() =>
-                        setLoopActiveIndex((prev) => ({
-                          ...prev,
-                          [loop.name]: dotIdx,
-                        }))
-                      }
-                      className={cn(
-                        "size-6 rounded text-xs font-medium transition-all cursor-pointer",
-                        dotIdx === activeRowIndex
-                          ? "bg-primary text-primary-foreground shadow-2xs font-bold"
-                          : "text-muted-foreground hover:bg-muted"
-                      )}
-                    >
-                      {dotIdx + 1}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <select
-                  value={activeRowIndex}
-                  onChange={(e) =>
-                    setLoopActiveIndex((prev) => ({
-                      ...prev,
-                      [loop.name]: Number(e.target.value),
-                    }))
-                  }
-                  className="h-7 rounded border border-input bg-background px-2 text-xs text-foreground cursor-pointer font-medium"
-                >
-                  {items.map((_, optIdx) => (
-                    <option key={optIdx} value={optIdx}>
-                      Row {optIdx + 1} of {items.length}
-                    </option>
-                  ))}
-                </select>
-              )}
-
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={activeRowIndex >= items.length - 1}
-                onClick={() =>
-                  setLoopActiveIndex((prev) => ({
-                    ...prev,
-                    [loop.name]: Math.min(items.length - 1, activeRowIndex + 1),
-                  }))
-                }
-                className="h-7 px-2 text-xs font-medium cursor-pointer gap-1"
-              >
-                <span className="hidden sm:inline">Next</span>
-                <ChevronRight className="size-3.5" />
-              </Button>
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                onClick={() => {
-                  onRemoveItem(loop.name, [activeRowIndex]);
-                  if (activeRowIndex >= items.length - 1) {
-                    setLoopActiveIndex((prev) => ({
-                      ...prev,
-                      [loop.name]: Math.max(0, items.length - 2),
-                    }));
-                  }
-                }}
-                className="size-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer ml-1"
-                title="Delete this entry"
-              >
-                <Trash2 className="size-3.5" />
-              </Button>
-            </div>
-          </div>
+          <LoopStepperNavigationBar
+            loopName={loop.name}
+            itemCount={items.length}
+            activeRowIndex={activeRowIndex}
+            lockedCount={lockedColumns.length}
+            editableCount={editableColumns.length}
+            setLoopActiveIndex={setLoopActiveIndex}
+            onRemoveItem={onRemoveItem}
+          />
 
           {/* Active Row Fields - Responsive 2/3-Column Bento Grid */}
           <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-3.5">
