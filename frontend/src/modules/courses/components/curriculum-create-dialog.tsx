@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useFieldArray, useForm } from "react-hook-form";
 import type { Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { PlusIcon, Trash2, Settings2, Check } from "lucide-react";
+import { Trash2, Settings2 } from "lucide-react";
 
 import {
   createCurriculum,
@@ -14,6 +14,10 @@ import {
   updateCurriculum,
 } from "@/modules/courses/actions/update-curriculum.action";
 import { PlacementDetailsFields } from "@/modules/courses/components/placement-details-fields";
+import {
+  CurriculumCoursePicker,
+  type CourseOption,
+} from "@/modules/courses/components/curriculum-course-picker";
 import {
   curriculumSchema,
   normalizeSemesterValue,
@@ -46,27 +50,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/shared/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/shared/components/ui/command";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { cn } from "@/shared/utils/utils";
-
-type CourseOption = {
-  id: string;
-  courseCode: string;
-  title: string;
-};
 
 type Props = {
   open: boolean;
@@ -137,6 +122,16 @@ export function CurriculumCreateDialog({
       courseDescription: "",
       prerequisites: "",
     });
+  };
+
+  const handleToggleCourse = (semester: string, courseId: string) => {
+    const isMapped = watchedCourses.some((wc) => wc.courseId === courseId);
+    if (isMapped) {
+      const origIndex = fields.findIndex((f) => f.courseId === courseId);
+      if (origIndex !== -1) remove(origIndex);
+    } else {
+      handleAddCourse(activeYearTab, semester, courseId);
+    }
   };
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -358,75 +353,13 @@ export function CurriculumCreateDialog({
                           </ScrollArea>
 
                           {/* Semester Footer: Add Course Dropdown */}
-                          <div className="p-2 border-t bg-muted/10 shrink-0">
-                            <Popover>
-                              <PopoverTrigger asChild>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="sm"
-                                  className="w-full text-xs h-7 bg-background border-dashed hover:bg-muted/40 gap-1"
-                                >
-                                  <PlusIcon className="size-3" />
-                                  <span>Add Course</span>
-                                </Button>
-                              </PopoverTrigger>
-                              <PopoverContent className="w-[min(380px,calc(100vw-2rem))] p-0" align="start">
-                                <Command>
-                                  <CommandInput placeholder="Search course code or title..." className="h-8 text-xs" />
-                                  <CommandList className="max-h-[250px] overflow-y-auto">
-                                    <CommandEmpty className="py-2 text-xs text-center text-muted-foreground">
-                                      No courses found
-                                    </CommandEmpty>
-                                    <CommandGroup>
-                                      {courses.map((course) => {
-                                        // A course is selected if it is mapped to ANY semester in the curriculum
-                                        const mappedEntry = watchedCourses.find((wc) => wc.courseId === course.id);
-                                        const isSelected = !!mappedEntry;
-                                        
-                                        // Show custom message indicating where it's mapped if it's in another semester
-                                        const isCurrentSemester = mappedEntry && 
-                                          mappedEntry.yearLevel.includes(activeYearTab) && 
-                                          mappedEntry.semester === semester;
-
-                                        return (
-                                          <CommandItem
-                                            key={course.id}
-                                            value={`${course.courseCode} ${course.title}`}
-                                            onSelect={() => {
-                                              if (isSelected) {
-                                                const origIndex = fields.findIndex((f) => f.courseId === course.id);
-                                                if (origIndex !== -1) remove(origIndex);
-                                              } else {
-                                                handleAddCourse(activeYearTab, semester, course.id);
-                                              }
-                                            }}
-                                            className="text-xs flex items-center justify-between gap-2 cursor-pointer"
-                                          >
-                                            <div className="flex items-center min-w-0 flex-1 gap-1.5">
-                                              <Check
-                                                className={cn(
-                                                  "size-3.5 shrink-0",
-                                                  isSelected ? "opacity-100" : "opacity-0"
-                                                )}
-                                              />
-                                              <span className="font-mono font-bold shrink-0 whitespace-nowrap">{course.courseCode}</span>
-                                              <span className="truncate block min-w-0" title={course.title}>{course.title}</span>
-                                            </div>
-                                            {isSelected && !isCurrentSemester && (
-                                              <span className="text-[10px] text-muted-foreground bg-muted border px-1 py-0.5 rounded shrink-0 whitespace-nowrap">
-                                                Mapped ({mappedEntry.yearLevel.map((lvl) => `${lvl}${getOrdinalSuffix(lvl)}`).join("/")} · {mappedEntry.semester})
-                                              </span>
-                                            )}
-                                          </CommandItem>
-                                        );
-                                      })}
-                                    </CommandGroup>
-                                  </CommandList>
-                                </Command>
-                              </PopoverContent>
-                            </Popover>
-                          </div>
+                          <CurriculumCoursePicker
+                            courses={courses}
+                            mappedCourses={watchedCourses}
+                            activeYear={activeYearTab}
+                            semester={semester}
+                            onCourseSelect={(courseId) => handleToggleCourse(semester, courseId)}
+                          />
                         </div>
                       );
                     })}
