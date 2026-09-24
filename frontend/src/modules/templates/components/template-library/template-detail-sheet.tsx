@@ -20,6 +20,7 @@ import {
 } from '@/shared/components/pdf-viewer';
 import { createPdfUrl } from '@/shared/utils/pdf-helpers';
 import { createPdfCacheKey, fetchPdfBlob } from '@/shared/utils/pdf-cache';
+import { usePdfPreviewBuffer } from '@/shared/hooks/use-pdf-preview-buffer';
 import { API_BASE_URL } from '@/shared/lib/api';
 
 type TemplateDetailSheetProps = {
@@ -43,48 +44,25 @@ export function TemplateDetailSheet({
   template,
   onConfigureClick,
 }: TemplateDetailSheetProps) {
-  const [buffer, setBuffer] = useState<Uint8Array | undefined>(undefined);
-  const [error, setError] = useState<string | undefined>(undefined);
-  const [loading, setLoading] = useState(false);
   const viewerRef = useRef<PdfViewerHandle>(null);
   const [pdfState, setPdfState] = useState({ scale: 1 });
 
-  useEffect(() => {
-    if (!open || !template) return;
-
-    let cancelled = false;
-    setLoading(true);
-    setError(undefined);
-
-    (async () => {
+  const { buffer, error, loading } = usePdfPreviewBuffer({
+    enabled: open && !!template,
+    resetKey: template ? `${template.id}:${template.updatedAt}` : '',
+    load: async () => {
       const cacheKey = await createPdfCacheKey([
         'template',
-        template.id,
+        template!.id,
         'placeholder',
-        template.updatedAt,
+        template!.updatedAt,
       ]);
-
-      try {
-        const blob = await fetchPdfBlob(cacheKey, () =>
-          fetch(`/pdf/templates/${template.id}/preview?variant=template`)
-        );
-        const pdfBuffer = new Uint8Array(await blob.arrayBuffer());
-        if (!cancelled) setBuffer(pdfBuffer);
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error ? err.message : 'Unable to load the preview'
-          );
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [open, template?.id, template?.updatedAt]);
+      const blob = await fetchPdfBlob(cacheKey, () =>
+        fetch(`/pdf/templates/${template!.id}/preview?variant=template`)
+      );
+      return new Uint8Array(await blob.arrayBuffer());
+    },
+  });
 
   const fileUrl = useMemo(
     () => (buffer ? createPdfUrl(buffer) : undefined),

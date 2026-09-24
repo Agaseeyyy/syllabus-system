@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import {
   createPdfCacheKey,
   fetchPdfBlob,
 } from "@/shared/utils/pdf-cache";
+import { usePdfPreviewBuffer } from "@/shared/hooks/use-pdf-preview-buffer";
 
 /**
  * Fetches the archived syllabus preview (PDF) through the app/pdf proxy
@@ -14,50 +15,19 @@ import {
  * repeated views of the same record are instant.
  */
 export function useRepositoryPreview(id: string | undefined) {
-  const [buffer, setBuffer] = useState<Uint8Array | undefined>(undefined);
-  const [error, setError] = useState<string | undefined>(undefined);
-  const [loading, setLoading] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
 
-  const [prevKey, setPrevKey] = useState("");
-  const key = `${id ?? ""}:${retryKey}`;
-  if (key !== prevKey) {
-    setPrevKey(key);
-    if (id) {
-      setLoading(true);
-      setError(undefined);
-    }
-  }
-
-  useEffect(() => {
-    if (!id) return;
-
-    let cancelled = false;
-
-    (async () => {
-      const cacheKey = await createPdfCacheKey(["repo", id]);
-
-      try {
-        const blob = await fetchPdfBlob(cacheKey, () =>
-          fetch(`/pdf/repository/${id}/preview`),
-        );
-        const pdfBuffer = new Uint8Array(await blob.arrayBuffer());
-        if (!cancelled) setBuffer(pdfBuffer);
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error ? err.message : "Unable to load the preview",
-          );
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [id, retryKey]);
+  const { buffer, error, loading } = usePdfPreviewBuffer({
+    enabled: !!id,
+    resetKey: `${id ?? ""}:${retryKey}`,
+    load: async () => {
+      const cacheKey = await createPdfCacheKey(["repo", id!]);
+      const blob = await fetchPdfBlob(cacheKey, () =>
+        fetch(`/pdf/repository/${id}/preview`),
+      );
+      return new Uint8Array(await blob.arrayBuffer());
+    },
+  });
 
   const retry = useCallback(() => setRetryKey((key) => key + 1), []);
 
