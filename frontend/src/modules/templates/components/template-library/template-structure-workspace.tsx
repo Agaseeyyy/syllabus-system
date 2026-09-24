@@ -9,7 +9,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Badge } from "@/shared/components/ui/badge";
 import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
@@ -32,7 +31,6 @@ import { TemplateStructureCanvas } from "./template-structure-canvas";
 import { buildTemplateDocumentSections } from "@/modules/templates/utils/template-document-sections";
 import { useStructureConfigPanel } from "@/modules/templates/hooks/use-structure-config-panel";
 import { analyzeTemplateById } from "@/modules/templates/actions/analyze-template-by-id.action";
-import { spotClassifyBlockAction } from "@/modules/templates/actions/spot-classify-block.action";
 import { getTemplateStructureAction } from "@/modules/templates/actions/get-template-structure.action";
 import { configureStructure } from "@/modules/templates/actions/configure-structure.action";
 import { classificationToStructureWithDefaults } from "@/modules/templates/utils/classification/template-classification";
@@ -41,11 +39,9 @@ import type {
   TemplateSemanticStructure,
   LockedFieldsState,
 } from "@/modules/templates/types/template-classification";
-import { compareStructures, type StructureDiff } from "@/modules/templates/utils/structure-diff";
-import type {
-  TemplateConfiguration,
-  TemplateStructure,
-} from "@/modules/templates/types/template-structure";
+import { useTemplateReanalysis, type LoadedTemplateConfiguration } from "@/modules/templates/hooks/use-template-reanalysis";
+import { useSpotClassify } from "@/modules/templates/hooks/use-spot-classify";
+import { StructureDiffBanner } from "./template-structure-diff-banner";
 import {
   TemplateSheetEmptyState,
   TemplateSheetLoadingState,
@@ -59,12 +55,6 @@ type TemplateStructureWorkspaceProps = {
   initialConfiguration?: TemplateConfigurationInitial | null;
   initialSectionId?: string;
   backHref?: string;
-};
-
-type LoadedTemplateConfiguration = TemplateConfiguration & {
-  defaultFields: LockedFieldsState;
-  classification: TemplateClassification | null;
-  semanticStructure?: TemplateSemanticStructure | null;
 };
 
 export function TemplateStructureWorkspace({
@@ -109,16 +99,16 @@ export function TemplateStructureWorkspace({
       xxl.removeEventListener("change", onChange);
     };
   }, []);
-  const [isReanalyzing, setIsReanalyzing] = useState(false);
+  const {
+    isReanalyzing,
+    reanalyzedConfig,
+    configVersion,
+    diffSummary,
+    previousLockedSnapshot,
+    handleReanalyze,
+    dismissDiff,
+  } = useTemplateReanalysis({ templateId: template.id });
   const [isAiAnalyzingInitial, setIsAiAnalyzingInitial] = useState(false);
-  const [reanalyzedConfig, setReanalyzedConfig] =
-    useState<LoadedTemplateConfiguration | null>(null);
-  const [configVersion, setConfigVersion] = useState(() => Date.now());
-  const [diffSummary, setDiffSummary] = useState<StructureDiff | null>(null);
-  const [previousLockedSnapshot, setPreviousLockedSnapshot] =
-    useState<LockedFieldsState | null>(null);
-  const [spotClassifyingBlockId, setSpotClassifyingBlockId] =
-    useState<string | null>(null);
   const [activeSectionId, setActiveSectionId] = useState<string>(initialSectionId ?? "");
 
   const hasInitialStructure = Boolean(
@@ -259,158 +249,18 @@ export function TemplateStructureWorkspace({
     );
   }, [sections, activeSectionId]);
 
-  const handleReanalyze = async () => {
-    setIsReanalyzing(true);
-    setDiffSummary(null);
-    try {
-      const analyzeResult = await analyzeTemplateById(template.id);
-      if (analyzeResult.success && analyzeResult.classification) {
-        const newConfig = classificationToStructureWithDefaults(
-          analyzeResult.classification as TemplateClassification,
-          (analyzeResult.semanticStructure ?? null) as TemplateSemanticStructure | null,
-        );
-
-        const prevStructure = structure ?? null;
-        const prevLocked = lockedFields;
-        if (prevStructure) {
-          const diff = compareStructures(prevStructure, newConfig.structure);
-          setDiffSummary(diff);
-          setPreviousLockedSnapshot(prevLocked);
-
-          const prevVarsByName = new Map(
-            (prevStructure.variables ?? []).map((v) => [v.name, v] as const),
-          );
-          const prevLoopsByName = new Map(
-            (prevStructure.loops ?? []).map((l) => [l.name, l] as const),
-          );
-
-          const nextVars = (newConfig.structure.variables ?? []).map((v) => {
-            const match = diff.matched.find(
-              (m) => m.kind === "variable" && m.nextName === v.name,
-            );
-            if (match) {
-              const prevV = prevVarsByName.get(match.prevName);
-              if (prevV?.locked) return { ...v, locked: true };
-            }
-            return v;
-          });
-          const nextLoops = (newConfig.structure.loops ?? []).map((loop) => {
-            const match = diff.matched.find(
-              (m) => m.kind === "loop" && m.nextName === loop.name,
-            );
-            if (!match) return loop;
-            const prevL = prevLoopsByName.get(match.prevName);
-            if (!prevL) return loop;
-            const prevFieldsByName = new Map(
-              (prevL.fields ?? []).map((f) => [f.name, f] as const),
-            );
-            const nextFields = (loop.fields ?? []).map((f) => {
-              const pf = prevFieldsByName.get(f.name);
-              if (pf?.locked) return { ...f, locked: true };
-              return f;
-            });
-            return { ...loop, fields: nextFields };
-          });
-
-          newConfig.structure = {
-            ...newConfig.structure,
-            variables: nextVars,
-            loops: nextLoops,
-          };
-        }
-
-        setReanalyzedConfig({
-          ...newConfig,
-          classification: analyzeResult.classification as TemplateClassification,
-          semanticStructure: (analyzeResult.semanticStructure ??
-            null) as TemplateSemanticStructure | null,
-        });
-        setConfigVersion(Date.now());
-        toast.success("Template structure re-analyzed with AI!");
-      } else {
-        toast.error(
-          analyzeResult.errors?.api?.[0] ||
-            analyzeResult.errors?.network?.[0] ||
-            "Failed to re-analyze template with AI",
-        );
-      }
-    } catch (err) {
-      console.error("Re-analyze error:", err);
-      toast.error("An error occurred while re-analyzing template.");
-    } finally {
-      setIsReanalyzing(false);
-    }
-  };
-
-  const handleSpotClassifyVariable = useCallback(
-    async (variableName: string) => {
-      const variable = (structure.variables ?? []).find((v) => v.name === variableName);
-      if (!variable) return;
-      const blockId = (variable.source as { blockId?: string })?.blockId || variable.name;
-      setSpotClassifyingBlockId(blockId);
-      try {
-        const res = await spotClassifyBlockAction({
-          templateId: template.id,
-          blockId,
-        });
-        if (res.success && res.data) {
-          const { mode, reason } = res.data;
-          if (mode === "static") {
-            reclassifyVariableToStatic(variableName);
-            toast.info(`AI detected as Static Boilerplate: ${reason}`);
-          } else if (mode === "variable") {
-            toast.info(`AI confirmed as Document Field: ${reason}`);
-          } else if (mode === "loop") {
-            reclassifyVariableToLoop(variableName);
-            toast.info(`AI suggests Dynamic Table: ${reason}`);
-          }
-        } else {
-          toast.error(res.errors?.api?.[0] || "Failed to analyze field with AI");
-        }
-      } catch (err) {
-        console.error("Spot classify variable error:", err);
-        toast.error("An error occurred while analyzing field with AI");
-      } finally {
-        setSpotClassifyingBlockId(null);
-      }
-    },
-    [structure.variables, template.id, reclassifyVariableToStatic, reclassifyVariableToLoop],
-  );
-
-  const handleSpotClassifyLoop = useCallback(
-    async (loopName: string) => {
-      const loop = (structure.loops ?? []).find((l) => l.name === loopName);
-      if (!loop) return;
-      const blockId = (loop.source as { tableBlockId?: string })?.tableBlockId || loop.name;
-      setSpotClassifyingBlockId(blockId);
-      try {
-        const res = await spotClassifyBlockAction({
-          templateId: template.id,
-          blockId,
-        });
-        if (res.success && res.data) {
-          const { mode, reason } = res.data;
-          if (mode === "static") {
-            reclassifyLoopToStatic(loopName);
-            toast.info(`AI detected as Static Table: ${reason}`);
-          } else if (mode === "variable") {
-            reclassifyLoopToVariable(loopName);
-            toast.info(`AI detected as Document Field: ${reason}`);
-          } else if (mode === "loop") {
-            toast.info(`AI confirmed as Dynamic Table: ${reason}`);
-          }
-        } else {
-          toast.error(res.errors?.api?.[0] || "Failed to analyze table with AI");
-        }
-      } catch (err) {
-        console.error("Spot classify loop error:", err);
-        toast.error("An error occurred while analyzing table with AI");
-      } finally {
-        setSpotClassifyingBlockId(null);
-      }
-    },
-    [structure.loops, template.id, reclassifyLoopToStatic, reclassifyLoopToVariable],
-  );
+  const {
+    spotClassifyingBlockId,
+    handleSpotClassifyVariable,
+    handleSpotClassifyLoop,
+  } = useSpotClassify({
+    templateId: template.id,
+    structure,
+    reclassifyVariableToStatic,
+    reclassifyVariableToLoop,
+    reclassifyLoopToStatic,
+    reclassifyLoopToVariable,
+  });
 
   useActionFeedback({
     state,
@@ -499,7 +349,7 @@ export function TemplateStructureWorkspace({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    onClick={handleReanalyze}
+                    onClick={() => handleReanalyze(structure, lockedFields)}
                     disabled={loading}
                     aria-label="Re-analyze with AI"
                     className="size-8 cursor-pointer"
@@ -626,52 +476,7 @@ export function TemplateStructureWorkspace({
                   )}
 
                   {diffSummary && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-sky-500/10 dark:bg-sky-500/15 border-sky-500/30 px-4 py-2 text-xs">
-                      <div className="flex flex-wrap items-center gap-2 text-sky-950 dark:text-sky-200">
-                        <span className="font-semibold">Re-analysis Diff:</span>
-                        <span>
-                          {diffSummary.matched.length} retained · {diffSummary.added.length} added · {diffSummary.removed.length} removed
-                        </span>
-                        {diffSummary.added.length > 0 && (
-                          <span className="flex items-center gap-1">
-                            <span className="font-medium text-emerald-700 dark:text-emerald-400">Added:</span>
-                            {diffSummary.added.map((a) => (
-                              <Badge
-                                key={`added-${a.kind}-${a.name}`}
-                                variant="outline"
-                                className="h-5 px-1.5 text-xs border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10"
-                              >
-                                {a.name}
-                              </Badge>
-                            ))}
-                          </span>
-                        )}
-                        {diffSummary.removed.length > 0 && (
-                          <span className="flex items-center gap-1">
-                            <span className="font-medium text-destructive">Removed:</span>
-                            {diffSummary.removed.map((r) => (
-                              <Badge
-                                key={`removed-${r.kind}-${r.name}`}
-                                variant="outline"
-                                className="h-5 px-1.5 text-xs border-destructive/40 text-destructive bg-destructive/10"
-                              >
-                                {r.name}
-                              </Badge>
-                            ))}
-                          </span>
-                        )}
-                      </div>
-
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 px-2 text-xs text-sky-950 dark:text-sky-200 hover:bg-sky-500/20 cursor-pointer"
-                        onClick={() => setDiffSummary(null)}
-                      >
-                        Dismiss
-                      </Button>
-                    </div>
+                    <StructureDiffBanner diff={diffSummary} onDismiss={dismissDiff} />
                   )}
 
                   <TemplateFontProvider templateId={template.id}>
