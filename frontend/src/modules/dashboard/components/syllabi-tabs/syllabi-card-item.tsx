@@ -14,11 +14,11 @@ import { Button } from "@/shared/components/ui/button";
 import { StatusBadge, CourseCodeBadge } from "@/shared/components/data-display/status-badge";
 import { ActionMenu } from "@/shared/components/ui/action-menu";
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
-import { ProgressSummary } from "@/shared/components/data-display/progress-summary";
+import { ProgressSummary } from "@/modules/dashboard/components/progress-summary";
 import Link from "next/link";
 
 import type { SyllabiCard } from "@/shared/types/dashboard";
-import { completionColorMap, progressColorMap } from "@/shared/utils/dashboard-colors";
+import { completionColorMap, progressColorMap } from "@/modules/dashboard/lib/dashboard-colors";
 import { useSyllabiMenuItems } from "@/modules/dashboard/hooks/use-syllabi-menu-items";
 
 function getCardAction(

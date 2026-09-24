@@ -1,4 +1,4 @@
-import type { InstructorCourse, InstructorCourseCurriculum } from "@/shared/types/course";
+import type { InstructorCourse, InstructorCourseCurriculum } from "@/modules/courses/types/course";
 import { normalizeSemesterValue } from "@/modules/courses/lib/schemas";
 import { SEMESTER_ORDER } from "@/modules/courses/utils/academic-term";
 

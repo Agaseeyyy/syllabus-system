@@ -9,7 +9,7 @@ import {
 import Link from "next/link";
 
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
-import { DashboardMetricCard } from "@/shared/components/data-display/dashboard-metric-card";
+import { DashboardMetricCard } from "@/modules/dashboard/components/dashboard-metric-card";
 import { Button } from "@/shared/components/ui/button";
 
 import type { DeanStaffCounts } from "@/modules/dashboard/data/get-dean-staff-dashboard";

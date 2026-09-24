@@ -1,1 +1,1 @@
-export type { InstructorCourse, ProgramOption } from "@/shared/types/course";
+export type { InstructorCourse, ProgramOption } from "./course";

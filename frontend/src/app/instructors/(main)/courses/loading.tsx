@@ -1,7 +1,7 @@
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 import { InstructorCoursesView } from "@/modules/courses/components/instructor-courses-view";
-import type { InstructorCourse } from "@/shared/types/course";
+import type { InstructorCourse } from "@/modules/courses/types/course";
 
 const placeholderCourses: InstructorCourse[] = Array.from({ length: 6 }, (_, i) => ({
   id: `loading-${i}`,

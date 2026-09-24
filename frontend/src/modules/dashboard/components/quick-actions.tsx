@@ -9,10 +9,10 @@ import {
 } from "@/shared/components/ui/card";
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
-import { ProgressSummary } from "@/shared/components/data-display/progress-summary";
+import { ProgressSummary } from "@/modules/dashboard/components/progress-summary";
 import Link from "next/link";
 import type { SyllabiCard } from "@/shared/types/dashboard";
-import { completionColorMap, progressColorMap } from "@/shared/utils/dashboard-colors";
+import { completionColorMap, progressColorMap } from "@/modules/dashboard/lib/dashboard-colors";
 
 interface QuickActionsProps {
   cards: SyllabiCard[];
