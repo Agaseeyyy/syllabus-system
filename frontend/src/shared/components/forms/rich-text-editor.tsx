@@ -16,7 +16,7 @@ import { CustomBulletList, CustomOrderedList } from "./tiptap-custom-lists";
 import { useTemplateFont } from "./template-font-context";
 
 import { cn } from "@/shared/utils/utils";
-import { plainTextToHtml } from "@/shared/utils/rich-text";
+import { plainTextToHtml, getActiveMarks } from "@/shared/utils/rich-text";
 import { useActiveEditorOptional } from "./active-editor-context";
 import { RichTextToolbar } from "./rich-text-toolbar";
 import { normalizeEditorHtml } from "./rich-text-normalize";
@@ -219,16 +219,7 @@ export function RichTextEditor({
     return null;
   }
 
-  const activeMarks = [
-    editor.isActive("bold") ? "bold" : null,
-    editor.isActive("italic") ? "italic" : null,
-    editor.isActive("underline") ? "underline" : null,
-    editor.isActive("strike") ? "strike" : null,
-    editor.isActive("superscript") ? "superscript" : null,
-    editor.isActive("subscript") ? "subscript" : null,
-    editor.isActive("bulletList") ? "bulletList" : null,
-    editor.isActive("orderedList") ? "orderedList" : null,
-  ].filter(Boolean) as string[];
+  const activeMarks = getActiveMarks(editor);
 
   const hasTable = Boolean(value?.includes("<table") || editor.isActive("table"));
   const shouldRenderToolbar =

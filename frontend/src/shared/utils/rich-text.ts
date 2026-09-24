@@ -1,3 +1,5 @@
+import type { Editor } from "@tiptap/react";
+
 export function isHtml(value: unknown) {
   return typeof value === "string" && /<[a-z][\s\S]*>/i.test(value);
 }
@@ -26,5 +28,20 @@ export function cleanHtmlForDisplay(value: string): string {
   const html = plainTextToHtml(value);
   // Strip trailing empty paragraphs or breaks so bottom spacing matches active editor
   return html.replace(/(<p[^>]*>(\s*|<br\s*\/?>|&nbsp;|\u00a0)*<\/p>\s*)+$/gi, "").trim();
+}
+
+const TRACKED_MARKS = [
+  "bold",
+  "italic",
+  "underline",
+  "strike",
+  "superscript",
+  "subscript",
+  "bulletList",
+  "orderedList",
+] as const;
+
+export function getActiveMarks(editor: Editor): string[] {
+  return TRACKED_MARKS.filter((mark) => editor.isActive(mark));
 }
 

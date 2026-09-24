@@ -28,6 +28,7 @@ import {
   DropdownMenuLabel,
 } from "@/shared/components/ui/dropdown-menu";
 import { cn } from "@/shared/utils/utils";
+import { getActiveMarks } from "@/shared/utils/rich-text";
 
 // ─── Word-Style Top Formatting Ribbon ───────────────────────────────────────
 export function WordRibbonToolbar({
@@ -66,16 +67,7 @@ export function WordRibbonToolbar({
 
   const activeMarks =
     editor && !editor.isDestroyed && editor.isEditable
-      ? ([
-          editor.isActive("bold") ? "bold" : null,
-          editor.isActive("italic") ? "italic" : null,
-          editor.isActive("underline") ? "underline" : null,
-          editor.isActive("strike") ? "strike" : null,
-          editor.isActive("superscript") ? "superscript" : null,
-          editor.isActive("subscript") ? "subscript" : null,
-          editor.isActive("bulletList") ? "bulletList" : null,
-          editor.isActive("orderedList") ? "orderedList" : null,
-        ].filter(Boolean) as string[])
+      ? getActiveMarks(editor)
       : [];
 
   const runEditorCommand = useCallback(
