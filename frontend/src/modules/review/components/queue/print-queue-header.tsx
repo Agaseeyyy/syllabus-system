@@ -1,7 +1,7 @@
 import { Badge } from "@/shared/components/ui/badge";
 import { CardTitle } from "@/shared/components/ui/card";
-import { type CheckStatusFilter } from "@/shared/types/dean-staff";
-import { PrintQueueStatusTabs } from "@/modules/review/components/queue/print-queue-status-tabs";
+import { CHECK_STATUS_TABS, type CheckStatusFilter } from "@/shared/types/dean-staff";
+import { QueueStatusTabs } from "@/modules/review/components/queue/queue-status-tabs";
 
 /**
  * Server component: the print queue card header (title, awaiting-check badge,
@@ -36,7 +36,8 @@ export function PrintQueueHeader({
         </div>
       </div>
 
-      <PrintQueueStatusTabs
+      <QueueStatusTabs
+        tabs={CHECK_STATUS_TABS}
         statusFilter={statusFilter}
         counts={counts}
         buildHref={buildHref}

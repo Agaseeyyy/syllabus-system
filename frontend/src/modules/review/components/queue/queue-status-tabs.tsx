@@ -1,28 +1,29 @@
 import Link from "next/link";
 
 import { cn } from "@/shared/utils/utils";
-import {
-  REVIEW_QUEUE_STATUS_TABS,
-  type ReviewStatusFilter,
-} from "@/modules/review/types/queue";
+
+type StatusTab<T extends string> = { value: T; label: string };
 
 /**
- * Server component: renders the Pending / Revision Needed / Approved / All
- * tabs for the review queue. Links carry every active filter so tab switches
- * are full server navigations (the interactive bits stay in the client table).
+ * Server component: renders a queue's status tabs as links that carry every
+ * active filter, so tab switches are full server navigations (the interactive
+ * bits stay in the client table). The "pending" value is the implicit default
+ * and is left out of the URL.
  */
-export function ReviewQueueStatusTabs({
+export function QueueStatusTabs<T extends string>({
+  tabs,
   statusFilter,
   counts,
   buildHref,
 }: {
-  statusFilter: ReviewStatusFilter;
-  counts: Record<ReviewStatusFilter, number>;
+  tabs: readonly StatusTab<T>[];
+  statusFilter: T;
+  counts: Record<T, number>;
   buildHref: (overrides: Record<string, string | undefined>) => string;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-1 rounded-lg border border-border/70 bg-card/50 p-1">
-      {REVIEW_QUEUE_STATUS_TABS.map((tab) => {
+      {tabs.map((tab) => {
         const active = statusFilter === tab.value;
         return (
           <Link

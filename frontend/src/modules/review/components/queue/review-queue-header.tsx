@@ -1,10 +1,11 @@
 import { Badge } from "@/shared/components/ui/badge";
 import { CardTitle } from "@/shared/components/ui/card";
 import {
+  REVIEW_QUEUE_STATUS_TABS,
   type ReviewStatusFilter,
   type ReviewQueueStatsData,
 } from "@/modules/review/types/queue";
-import { ReviewQueueStatusTabs } from "@/modules/review/components/queue/review-queue-status-tabs";
+import { QueueStatusTabs } from "@/modules/review/components/queue/queue-status-tabs";
 
 /**
  * Server component: the review queue card header (title, awaiting-review
@@ -46,7 +47,8 @@ export function ReviewQueueHeader({
         ) : null}
       </div>
 
-      <ReviewQueueStatusTabs
+      <QueueStatusTabs
+        tabs={REVIEW_QUEUE_STATUS_TABS}
         statusFilter={statusFilter}
         counts={counts}
         buildHref={buildHref}
