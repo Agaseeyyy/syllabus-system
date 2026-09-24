@@ -6,10 +6,8 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 
-import {
-  getEditableSections,
-  isCourseMetadataLikeVariable,
-} from "@/modules/syllabus/utils/syllabus-sections";
+import { getEditableSections } from "@/modules/syllabus/utils/syllabus-sections";
+import { isCourseMetadataLikeVariable } from "@/modules/syllabus/utils/course-metadata";
 import { toSafeHeaderCase } from "@/shared/utils/utils";
 import type {
   SyllabusContents,

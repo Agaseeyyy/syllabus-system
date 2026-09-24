@@ -8,7 +8,7 @@ import {
   ROW_TYPE_FIELD,
 } from "@/modules/syllabus/lib/constants";
 import { collapseCurriculumPoCoLoopRows } from "@/modules/syllabus/utils/curriculum-matrix";
-import { inferCourseMetadataByVariableName } from "@/modules/syllabus/utils/syllabus-sections";
+import { inferCourseMetadataByVariableName } from "@/modules/syllabus/utils/course-metadata";
 
 export function supportsCareWeekRows(loop: TemplateLoop) {
   return (
