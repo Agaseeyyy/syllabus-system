@@ -17,6 +17,7 @@ import {
   CurriculumCoursePicker,
   type CourseOption,
 } from "@/modules/courses/components/curriculum-course-picker";
+import { CurriculumConfigFields } from "@/modules/courses/components/curriculum-config-fields";
 import {
   curriculumSchema,
   normalizeSemesterValue,
@@ -26,29 +27,13 @@ import type { CurriculumEditTarget } from "@/modules/courses/types/curriculum";
 import type { ProgramOption } from "@/modules/courses/types";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { Button } from "@/shared/components/ui/button";
-import {
-  Dialog,
+import { Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
-import { Input } from "@/shared/components/ui/input";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/shared/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/components/ui/select";
+import { Form } from "@/shared/components/ui/form";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { cn } from "@/shared/utils/utils";
 
@@ -192,48 +177,7 @@ export function CurriculumCreateDialog({
             <ScrollArea className="flex-1 min-h-0 w-full">
               <div className="p-4 sm:p-6 flex flex-col gap-4 w-full min-w-0">
                 {/* Top Config: Curriculum Name + Program */}
-                <div className="shrink-0 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 w-full min-w-0">
-                  <FormField
-                    control={control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem className="min-w-0">
-                        <FormLabel>Curriculum Program Title</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g. BSCS 2024 Curriculum" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={control}
-                    name="programId"
-                    render={({ field }) => (
-                      <FormItem className="min-w-0">
-                        <FormLabel>Program</FormLabel>
-                        <Select
-                          value={field.value}
-                          onValueChange={field.onChange}
-                        >
-                          <FormControl>
-                            <SelectTrigger className="w-full">
-                              <SelectValue placeholder="Select program" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {programs.map((program) => (
-                              <SelectItem key={program.id} value={program.id}>
-                                {program.id} · {program.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
+                <CurriculumConfigFields control={control} programs={programs} />
 
                 {/* Main Planner Workspace */}
                 <div className="flex flex-col gap-4 w-full min-w-0">
