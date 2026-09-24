@@ -9,12 +9,13 @@ import { Separator } from "@/shared/components/ui/separator";
 import { SidebarTrigger } from "@/shared/components/ui/sidebar";
 import { toast } from "sonner";
 import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  MinusIcon,
-  PlusIcon,
   SquareCenterlineDashedHorizontal,
 } from "lucide-react";
+
+import {
+  PdfPageControls,
+  PdfZoomControls,
+} from "@/shared/components/pdf-viewer/pdf-controls";
 
 import {
   RepositoryCompareDialog,
@@ -150,27 +151,7 @@ export function RepositoryWorkspaceHeader({
         {pdfState.total > 0 && (
           <>
             <ButtonGroup className="hidden sm:flex">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => viewerRef?.current?.goToPrevPage()}
-                disabled={pdfState.page <= 1}
-                aria-label="Previous page"
-              >
-                <ChevronLeftIcon />
-              </Button>
-              <span className="flex w-12 items-center justify-center text-xs font-medium tabular-nums text-foreground">
-                {pdfState.page}/{pdfState.total}
-              </span>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => viewerRef?.current?.goToNextPage()}
-                disabled={pdfState.page >= pdfState.total}
-                aria-label="Next page"
-              >
-                <ChevronRightIcon />
-              </Button>
+              <PdfPageControls viewerRef={viewerRef} pdfState={pdfState} />
             </ButtonGroup>
 
             <Separator
@@ -179,25 +160,7 @@ export function RepositoryWorkspaceHeader({
             />
 
             <ButtonGroup className="hidden sm:flex">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => viewerRef?.current?.zoomOut()}
-                aria-label="Zoom out"
-              >
-                <MinusIcon />
-              </Button>
-              <span className="flex w-12 items-center justify-center text-xs font-medium tabular-nums text-foreground">
-                {Math.round(pdfState.scale * 100)}%
-              </span>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => viewerRef?.current?.zoomIn()}
-                aria-label="Zoom in"
-              >
-                <PlusIcon />
-              </Button>
+              <PdfZoomControls viewerRef={viewerRef} pdfState={pdfState} />
             </ButtonGroup>
 
             <Separator
