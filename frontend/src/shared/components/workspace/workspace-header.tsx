@@ -7,7 +7,6 @@ import {
   PanelLeftOpen,
   Eye,
   EyeOff,
-  Bot,
   Save,
   Send,
 } from "lucide-react";
@@ -21,6 +20,7 @@ import {
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
 import { cn } from "@/shared/utils/utils";
+import { WorkspaceHeaderAiToggle } from "./workspace-header-ai-toggle";
 
 export interface WorkspaceHeaderProps {
   isSidebarOpen?: boolean;
@@ -160,48 +160,12 @@ export function WorkspaceHeader({
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {/* SAM Trigger */}
           {onToggleAi && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={onToggleAi}
-                  aria-label={isAiOpen ? "Close SAM" : "Open SAM"}
-                  className={cn(
-                    "size-8 cursor-pointer relative",
-                    isAiOpen && "bg-primary/10 text-primary border border-primary/20"
-                  )}
-                >
-                  {isAiGenerating ? (
-                    <Spinner className="size-4 text-primary" />
-                  ) : (
-                    <Bot
-                      className={cn(
-                        "size-4",
-                        isAiOpen
-                          ? "text-primary"
-                          : hasPendingAi
-                          ? "text-primary animate-pulse"
-                          : "text-muted-foreground hover:text-foreground"
-                      )}
-                    />
-                  )}
-                  {hasPendingAi && (
-                    <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary ring-2 ring-background" />
-                  )}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent sideOffset={8}>
-                {isAiGenerating
-                  ? "AI is drafting content…"
-                  : hasPendingAi
-                  ? "Review pending AI suggestions."
-                  : isAiOpen
-                  ? "Close SAM"
-                  : "Open SAM"}
-              </TooltipContent>
-            </Tooltip>
+            <WorkspaceHeaderAiToggle
+              isOpen={isAiOpen ?? false}
+              isGenerating={isAiGenerating}
+              hasPending={hasPendingAi}
+              onToggle={onToggleAi}
+            />
           )}
 
           {/* Live Split Document Preview Toggle */}
