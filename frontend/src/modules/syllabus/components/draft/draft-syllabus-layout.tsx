@@ -14,7 +14,7 @@ import { useDraftSyllabusNavigation } from "@/modules/syllabus/hooks/use-draft-s
 import { useDraftPanelLayout } from "@/modules/syllabus/hooks/use-draft-panel-layout";
 import { useSubmitSyllabus } from "@/modules/syllabus/hooks/use-submit-syllabus";
 import type { SubmitConfirm } from "@/modules/syllabus/hooks/use-submit-syllabus";
-import { ImportUnmappedSheet } from "./import-unmapped-sheet";
+import { ImportUnmappedNotice } from "./import-unmapped-notice";
 import { Button } from "@/shared/components/ui/button";
 import { useSyllabusDetailBase } from "@/shared/hooks/use-syllabus-detail-href";
 import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
@@ -47,8 +47,6 @@ export function DraftSyllabusLayout({
   const { form, watchedContents, normalizeContentsForTemplate } =
     useDraftSyllabusForm(syllabi);
 
-  const [unmappedOpen, setUnmappedOpen] = useState(false);
-  const [unmappedDismissed, setUnmappedDismissed] = useState(false);
   const {
     isSidebarOpen,
     setIsSidebarOpen,
@@ -302,39 +300,7 @@ export function DraftSyllabusLayout({
             readOnly={readOnly}
           />
 
-          {unmappedItems.length > 0 && !unmappedDismissed ? (
-            <div className="flex items-center justify-between border-b bg-amber-500/10 px-4 py-1.5 text-xs text-amber-950 dark:text-amber-200 shrink-0">
-              <div className="flex items-center gap-2 truncate">
-                <span className="font-semibold">Import Notes:</span>
-                <span className="truncate">
-                  The system did not map {unmappedItems.length} sections from {importMeta?.filename || "the imported file"} to this template.
-                </span>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setUnmappedOpen(true)}
-                  className="h-6 px-2 text-xs bg-background/80 hover:bg-background cursor-pointer"
-                >
-                  View Notes ({unmappedItems.length})
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => setUnmappedDismissed(true)}
-                  className="text-muted-foreground hover:text-foreground text-xs px-1 cursor-pointer"
-                  aria-label="Dismiss banner"
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
-          ) : null}
-
-          <ImportUnmappedSheet
-            open={unmappedOpen}
-            onOpenChange={setUnmappedOpen}
+          <ImportUnmappedNotice
             items={unmappedItems}
             filename={importMeta?.filename}
           />
