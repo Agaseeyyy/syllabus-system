@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Bot, Layers, LayoutGrid, Lock, Unlock } from "lucide-react";
+import { Bot, Lock, Unlock } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Badge } from "@/shared/components/ui/badge";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
@@ -16,6 +16,7 @@ import type { TemplateDocumentSection } from "@/modules/templates/utils/template
 import { CanvasTableOptionsMenu } from "./template-canvas-primitives";
 import { TemplateCanvasVariableCard } from "./template-canvas-variable-card";
 import { TemplateCanvasLoopSection } from "./template-canvas-loop-section";
+import { TemplateCanvasLoopViewSwitcher } from "./template-canvas-loop-view-switcher";
 
 interface TemplateStructureCanvasProps {
   section: TemplateDocumentSection | null;
@@ -153,46 +154,15 @@ export function TemplateStructureCanvas({
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               {/* Single Table View Switcher (Focus Card vs Grid) */}
               {isSingleTableSection && singleLoop && (
-                <div className="inline-flex items-center rounded-md border border-input bg-muted/40 p-0.5 text-xs select-none mr-1">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setLoopViewModes((prev) => ({
-                        ...prev,
-                        [singleLoop.name]: "stepper",
-                      }))
-                    }
-                    className={cn(
-                      "flex items-center gap-1.5 px-2 py-1 rounded text-xs font-medium transition-all cursor-pointer",
-                      singleLoopViewMode === "stepper"
-                        ? "bg-background text-foreground shadow-2xs font-semibold"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                    title="Focus Stepper Card View"
-                  >
-                    <Layers className="size-3" />
-                    <span>Focus Card</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setLoopViewModes((prev) => ({
-                        ...prev,
-                        [singleLoop.name]: "grid",
-                      }))
-                    }
-                    className={cn(
-                      "flex items-center gap-1.5 px-2 py-1 rounded text-xs font-medium transition-all cursor-pointer",
-                      singleLoopViewMode === "grid"
-                        ? "bg-background text-foreground shadow-2xs font-semibold"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                    title="Table Grid View"
-                  >
-                    <LayoutGrid className="size-3" />
-                    <span>Grid</span>
-                  </button>
-                </div>
+                <TemplateCanvasLoopViewSwitcher
+                  mode={singleLoopViewMode}
+                  onChange={(nextMode) =>
+                    setLoopViewModes((prev) => ({
+                      ...prev,
+                      [singleLoop.name]: nextMode,
+                    }))
+                  }
+                />
               )}
 
               <Badge variant="secondary" className="text-xs font-medium px-2.5 py-1 cursor-default">
