@@ -7,7 +7,6 @@ import { ProcessingStepProgress } from "@/shared/components/feedback/processing-
 import { importSyllabusAction } from "@/modules/syllabus/actions/import-syllabus.action";
 import { Button } from "@/shared/components/ui/button";
 import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import {
   Dialog,
   DialogContent,
@@ -17,6 +16,7 @@ import {
   DialogTrigger,
 } from "@/shared/components/ui/dialog";
 import { ImportCourseSetupForm } from "./import-course-setup-form";
+import { ImportSubmitButton } from "./import-submit-button";
 import { Label } from "@/shared/components/ui/label";
 import {
   Select,
@@ -384,36 +384,11 @@ export function ImportSyllabusDialog({
             <p className="text-xs text-muted-foreground">
               PDF or DOCX up to 15 MB. The AI maps content to the template structure.
             </p>
-            {!file || !templateId ? (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="w-full inline-flex">
-                    <Button
-                      disabled
-                      className="w-full gap-2 opacity-60"
-                    >
-                      <FileUp className="h-4 w-4" />
-                      <span>Import and Open Draft</span>
-                    </Button>
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="top" sideOffset={6}>
-                  {!file && !templateId
-                    ? "Upload a syllabus file and select a template to continue."
-                    : !file
-                      ? "Upload a syllabus file to continue."
-                      : "Select a template to continue."}
-                </TooltipContent>
-              </Tooltip>
-            ) : (
-              <Button
-                onClick={handleImport}
-                className="w-full gap-2 cursor-pointer"
-              >
-                <FileUp className="h-4 w-4" />
-                <span>Import and Open Draft</span>
-              </Button>
-            )}
+            <ImportSubmitButton
+              hasFile={Boolean(file)}
+              hasTemplate={Boolean(templateId)}
+              onImport={handleImport}
+            />
           </div>
         )}
       </DialogContent>
