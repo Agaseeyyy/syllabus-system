@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
 import { REVALIDATE_PATHS } from "@/modules/templates/lib/constants";
+import { parseApiErrors } from "@/modules/templates/utils/api-errors";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { ROLES } from "@/shared/constants/roles";
 
@@ -62,12 +63,12 @@ export async function updateTemplate(
     );
 
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      console.error("API error:", errorData);
       return {
         success: false,
-        errors: errorData.errors ||
-          errorData.message || { api: ["Could not replace template. Try again."] },
+        errors: await parseApiErrors(
+          response,
+          "Could not replace template. Try again.",
+        ),
         formData: raw,
       };
     }

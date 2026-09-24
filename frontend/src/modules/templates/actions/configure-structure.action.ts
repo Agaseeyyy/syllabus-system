@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
 import { REVALIDATE_PATHS } from "@/modules/templates/lib/constants";
+import { parseApiErrors } from "@/modules/templates/utils/api-errors";
 import {
   buildClassificationFromStructure,
   mergeEditedStructureIntoClassification,
@@ -64,12 +65,9 @@ export async function configureStructure(
       );
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        console.error("API error:", errorData);
         return {
           success: false,
-          errors: errorData.errors ||
-            errorData.message || { api: ["Failed to compile template"] },
+          errors: await parseApiErrors(response, "Failed to compile template"),
           formData: raw,
         };
       }

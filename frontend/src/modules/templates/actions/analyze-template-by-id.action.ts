@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { ROLES } from "@/shared/constants/roles";
+import { parseApiErrors } from "@/modules/templates/utils/api-errors";
 
 export async function analyzeTemplateById(templateId: string) {
   await requireUser([ROLES.STAFF, ROLES.PC, ROLES.ADMIN]);
@@ -26,12 +27,9 @@ export async function analyzeTemplateById(templateId: string) {
     );
 
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      console.error("API error:", errorData);
       return {
         success: false,
-        errors: errorData.errors ||
-          errorData.message || { api: ["Failed to analyze template"] },
+        errors: await parseApiErrors(response, "Failed to analyze template"),
       };
     }
 
