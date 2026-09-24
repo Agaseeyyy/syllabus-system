@@ -7,12 +7,6 @@ import {
   AlignJustify,
   AlignLeft,
   AlignRight,
-  Bold,
-  Italic,
-  Underline as UnderlineIcon,
-  Strikethrough,
-  Subscript as SubscriptIcon,
-  Superscript as SuperscriptIcon,
   Indent,
   Outdent,
   RemoveFormatting,
@@ -22,10 +16,10 @@ import {
 import { useTemplateFont } from "./template-font-context";
 import { useActiveEditorOptional } from "./active-editor-context";
 import { WordRibbonListControls } from "./word-ribbon-list-controls";
+import { WordRibbonMarkControls } from "./word-ribbon-mark-controls";
 import { WordRibbonTableControls } from "./word-ribbon-table-controls";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
-import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -129,97 +123,11 @@ export function WordRibbonToolbar({
         )}
 
         {/* Character Formatting */}
-        <ToggleGroup
-          type="multiple"
-          value={activeMarks}
-          size="sm"
-          disabled={isDisabled}
-          className="gap-0.5"
-        >
-          <ToggleGroupItem
-            value="bold"
-            aria-label="Bold (Ctrl+B)"
-            title="Bold (Ctrl+B)"
-            disabled={isDisabled}
-            onMouseDown={(e) => {
-              e.preventDefault();
-              runEditorCommand((ed) => ed.chain().focus().toggleBold().run());
-            }}
-            className="size-8 p-0 text-xs font-bold data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
-          >
-            <Bold className="size-3.5" />
-          </ToggleGroupItem>
-
-          <ToggleGroupItem
-            value="italic"
-            aria-label="Italic (Ctrl+I)"
-            title="Italic (Ctrl+I)"
-            disabled={isDisabled}
-            onMouseDown={(e) => {
-              e.preventDefault();
-              runEditorCommand((ed) => ed.chain().focus().toggleItalic().run());
-            }}
-            className="size-8 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
-          >
-            <Italic className="size-3.5" />
-          </ToggleGroupItem>
-
-          <ToggleGroupItem
-            value="underline"
-            aria-label="Underline (Ctrl+U)"
-            title="Underline (Ctrl+U)"
-            disabled={isDisabled}
-            onMouseDown={(e) => {
-              e.preventDefault();
-              runEditorCommand((ed) => ed.chain().focus().toggleUnderline().run());
-            }}
-            className="size-8 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
-          >
-            <UnderlineIcon className="size-3.5" />
-          </ToggleGroupItem>
-
-          <ToggleGroupItem
-            value="strike"
-            aria-label="Strikethrough"
-            title="Strikethrough"
-            disabled={isDisabled}
-            onMouseDown={(e) => {
-              e.preventDefault();
-              runEditorCommand((ed) => ed.chain().focus().toggleStrike().run());
-            }}
-            className="size-8 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
-          >
-            <Strikethrough className="size-3.5" />
-          </ToggleGroupItem>
-
-          <ToggleGroupItem
-            value="superscript"
-            aria-label="Superscript (Ctrl+.)"
-            title="Superscript (Ctrl+.)"
-            disabled={isDisabled}
-            onMouseDown={(e) => {
-              e.preventDefault();
-              runEditorCommand((ed) => ed.chain().focus().toggleSuperscript().run());
-            }}
-            className="size-8 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
-          >
-            <SuperscriptIcon className="size-3.5" />
-          </ToggleGroupItem>
-
-          <ToggleGroupItem
-            value="subscript"
-            aria-label="Subscript (Ctrl+,)"
-            title="Subscript (Ctrl+,)"
-            disabled={isDisabled}
-            onMouseDown={(e) => {
-              e.preventDefault();
-              runEditorCommand((ed) => ed.chain().focus().toggleSubscript().run());
-            }}
-            className="size-8 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
-          >
-            <SubscriptIcon className="size-3.5" />
-          </ToggleGroupItem>
-        </ToggleGroup>
+        <WordRibbonMarkControls
+          isDisabled={isDisabled}
+          activeMarks={activeMarks}
+          runEditorCommand={runEditorCommand}
+        />
 
         <Separator orientation="vertical" className="h-5 mx-1" />
 
