@@ -2,10 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 
-import type {
-  LockedFieldsState,
-  LockedLoopItem,
-} from "@/modules/templates/types/template-classification";
+import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
 import {
   appendLoopChildAtPath,
