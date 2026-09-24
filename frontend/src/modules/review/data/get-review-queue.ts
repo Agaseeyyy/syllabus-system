@@ -5,6 +5,7 @@ import { ROLES } from "@/shared/constants/roles";
 import { headers } from "next/headers";
 
 import { API_BASE_URL } from "@/shared/lib/api";
+import { buildQuery } from "@/shared/lib/query-string";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import {
   mapToQueueItem,
@@ -30,18 +31,19 @@ export const getReviewQueue = cache(
     // Redirects when there is no session.
     await requireUser([ROLES.PC]);
 
-    const params = new URLSearchParams();
-    if (query.status) params.set("status", query.status);
-    if (query.page) params.set("page", String(query.page));
-    if (query.pageSize) params.set("pageSize", String(query.pageSize));
-    if (query.q?.trim()) params.set("q", query.q.trim());
-    if (query.faculty?.trim()) params.set("faculty", query.faculty.trim());
-    if (query.program?.trim()) params.set("program", query.program.trim());
-    if (query.sort) params.set("sort", query.sort);
+    const params = buildQuery({
+      status: query.status,
+      page: query.page,
+      pageSize: query.pageSize,
+      q: query.q?.trim(),
+      faculty: query.faculty?.trim(),
+      program: query.program?.trim(),
+      sort: query.sort,
+    });
 
     try {
       const res = await fetch(
-        `${API_BASE_URL}/v1/syllabus/queue?${params.toString()}`,
+        `${API_BASE_URL}/v1/syllabus/queue?${params}`,
         {
           headers: { Cookie: (await headers()).get("cookie") ?? "" },
           cache: "no-store",

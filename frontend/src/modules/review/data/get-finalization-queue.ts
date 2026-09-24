@@ -5,6 +5,7 @@ import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { buildQuery } from "@/shared/lib/query-string";
 import { fetchResult } from "@/shared/lib/fetch-result";
 import type { DeanStaffQueueItem, CheckStatusFilter } from "@/shared/types/dean-staff";
 
@@ -53,20 +54,17 @@ export const getPrintQueue = cache(
     // Redirects when there is no session.
     await requireUser([ROLES.STAFF]);
 
-    const params = new URLSearchParams();
-    if (query.page) params.set("page", String(query.page));
-    if (query.pageSize) params.set("pageSize", String(query.pageSize));
-    if (query.q?.trim()) params.set("q", query.q.trim());
-    if (query.faculty?.trim()) params.set("faculty", query.faculty.trim());
-    if (query.program?.trim() && query.program !== "all") {
-      params.set("program", query.program.trim());
-    }
-    if (query.status && query.status !== "pending") {
-      params.set("status", query.status);
-    }
+    const params = buildQuery({
+      page: query.page,
+      pageSize: query.pageSize,
+      q: query.q?.trim(),
+      faculty: query.faculty?.trim(),
+      program: query.program?.trim() && query.program !== "all" ? query.program.trim() : undefined,
+      status: query.status && query.status !== "pending" ? query.status : undefined,
+    });
 
     const result = await fetchResult<PrintQueueResponseBody>(
-      `${API_BASE_URL}/v1/dashboard/dean-staff/queue?${params.toString()}`,
+      `${API_BASE_URL}/v1/dashboard/dean-staff/queue?${params}`,
       "print queue",
     );
     if (!result.ok) return result;
