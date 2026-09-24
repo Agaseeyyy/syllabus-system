@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   GraduationCap,
@@ -10,10 +10,10 @@ import {
   Search,
   Pencil,
 } from "lucide-react";
-import type { ColumnDef } from "@tanstack/react-table";
 
 import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-create-dialog";
 import { CurriculumGridView } from "./curriculum-grid-view";
+import { getCurriculumColumns } from "./curriculum-columns";
 import { useCurriculumFilters } from "@/modules/courses/hooks/use-curriculum-filters";
 import type {
   AdminCourse,
@@ -32,8 +32,6 @@ import {
 } from "@/shared/components/ui/select";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
-import { StatusBadge } from "@/shared/components/data-display/status-badge";
-import { SortableHeader } from "@/shared/components/data-display/sortable-header";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -72,78 +70,12 @@ export function AdminCurriculaView({
     filteredCurricula,
   } = useCurriculumFilters(curricula);
 
-  // Column definitions with interactive sorting headers
-  const columns = useMemo<ColumnDef<CurriculumOption>[]>(
-    () => [
-      {
-        accessorKey: "name",
-        header: ({ column }) => (
-          <SortableHeader column={column}>Curriculum Name</SortableHeader>
-        ),
-        cell: ({ row }) => (
-          <span className="font-semibold text-foreground transition-colors">
-            {row.original.name}
-          </span>
-        ),
-      },
-      {
-        id: "program",
-        header: ({ column }) => (
-          <SortableHeader column={column}>Program</SortableHeader>
-        ),
-        cell: ({ row }) => (
-          <span className="text-muted-foreground text-xs font-medium">
-            {row.original.program?.name ?? "N/A"}
-          </span>
-        ),
-      },
-      {
-        id: "coursesMapped",
-        header: ({ column }) => (
-          <SortableHeader column={column}>Courses Mapped</SortableHeader>
-        ),
-        cell: ({ row }) => {
-          const courseCount = row.original._count?.courses ?? 0;
-          return (
-            <span className="font-mono text-foreground font-bold">
-              {courseCount}
-            </span>
-          );
-        },
-      },
-      {
-        id: "status",
-        header: () => <div className="text-right">Status</div>,
-        cell: () => (
-          <div className="text-right">
-            <StatusBadge status="Active" />
-          </div>
-        ),
-      },
-      {
-        id: "actions",
-        header: () => <div className="text-right">Actions</div>,
-        cell: ({ row }) => (
-          <div className="text-right">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setEditTarget(row.original as CurriculumEditTarget);
-                setCreateOpen(true);
-              }}
-              className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
-              title="Edit curriculum"
-            >
-              <Pencil className="size-3.5" />
-            </Button>
-          </div>
-        ),
-      },
-    ],
-    [],
-  );
+  const openEdit = useCallback((curriculum: CurriculumOption) => {
+    setEditTarget(curriculum as CurriculumEditTarget);
+    setCreateOpen(true);
+  }, []);
+
+  const columns = useMemo(() => getCurriculumColumns(openEdit), [openEdit]);
 
   const sortedPrograms = useMemo(() => {
     return [...programs].sort((a, b) => a.name.localeCompare(b.name));
@@ -257,18 +189,10 @@ export function AdminCurriculaView({
               pagination={pagination}
               onPaginationChange={setPagination}
               paginationLabel={paginationLabel}
-              onRowClick={(row) => {
-                setEditTarget(row.original as CurriculumEditTarget);
-                setCreateOpen(true);
-              }}
+              onRowClick={(row) => openEdit(row.original)}
               renderRowContextMenu={(row) => (
                 <ContextMenuContent className="w-44">
-                  <ContextMenuItem
-                    onClick={() => {
-                      setEditTarget(row.original as CurriculumEditTarget);
-                      setCreateOpen(true);
-                    }}
-                  >
+                  <ContextMenuItem onClick={() => openEdit(row.original)}>
                     <Pencil className="size-3.5" />
                     <span>Edit Curriculum</span>
                   </ContextMenuItem>
@@ -286,10 +210,7 @@ export function AdminCurriculaView({
               onPageChange={(delta) =>
                 setPagination((p) => ({ ...p, pageIndex: p.pageIndex + delta }))
               }
-              onEdit={(curriculum) => {
-                setEditTarget(curriculum as CurriculumEditTarget);
-                setCreateOpen(true);
-              }}
+              onEdit={openEdit}
             />
           )}
         </DataTableCard>
