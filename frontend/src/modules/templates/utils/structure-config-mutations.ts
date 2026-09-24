@@ -1,0 +1,178 @@
+import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
+import type { TemplateStructure } from "@/modules/templates/types/template-structure";
+
+export interface StructureMutationResult {
+  structure: TemplateStructure;
+  lockedFields: LockedFieldsState;
+}
+
+export function removeVariable(
+  structure: TemplateStructure,
+  lockedFields: LockedFieldsState,
+  variableName: string,
+): StructureMutationResult {
+  const v = structure.variables.find((item) => item.name === variableName);
+  const targetBlockId = (v?.source as { blockId?: string })?.blockId;
+  const regionTables = (v?.source as { regionTables?: string[] })?.regionTables ?? [];
+  const blocksToAdd: string[] = [];
+  if (targetBlockId) blocksToAdd.push(targetBlockId);
+  if (regionTables.length > 0) blocksToAdd.push(...regionTables);
+
+  const nextLocked = { ...lockedFields };
+  delete nextLocked[variableName];
+
+  return {
+    structure: {
+      ...structure,
+      variables: structure.variables.filter((item) => item.name !== variableName),
+      removeBlocks: [...new Set([...(structure.removeBlocks ?? []), ...blocksToAdd])],
+    },
+    lockedFields: nextLocked,
+  };
+}
+
+export function removeLoop(
+  structure: TemplateStructure,
+  lockedFields: LockedFieldsState,
+  loopName: string,
+): StructureMutationResult {
+  const loop = structure.loops.find((item) => item.name === loopName);
+  const tableBlockId = (loop?.source as { tableBlockId?: string })?.tableBlockId;
+
+  const nextLocked = { ...lockedFields };
+  delete nextLocked[loopName];
+
+  return {
+    structure: {
+      ...structure,
+      loops: structure.loops.filter((item) => item.name !== loopName),
+      removeBlocks: tableBlockId
+        ? [...new Set([...(structure.removeBlocks ?? []), tableBlockId])]
+        : structure.removeBlocks,
+    },
+    lockedFields: nextLocked,
+  };
+}
+
+export function reclassifyVariableToLoop(
+  structure: TemplateStructure,
+  lockedFields: LockedFieldsState,
+  variableName: string,
+): StructureMutationResult {
+  const v = structure.variables.find((item) => item.name === variableName);
+  if (!v) return { structure, lockedFields };
+
+  const targetTableId =
+    (v.source as { regionTables?: string[] } | undefined)?.regionTables?.[0] ||
+    ((v.source as { blockId?: string } | undefined)?.blockId?.startsWith("tbl_")
+      ? (v.source as { blockId?: string } | undefined)?.blockId
+      : undefined);
+
+  const newLoop: TemplateStructure["loops"][number] = {
+    name: v.name,
+    label: v.label || v.name,
+    fields: [
+      {
+        name: "item",
+        label: "Item / Content",
+        locked: false,
+        richText: true,
+      },
+    ],
+    source: {
+      tableBlockId: targetTableId || (v.source as { blockId?: string })?.blockId,
+      sectionTitle: (v.source as { sectionTitle?: string })?.sectionTitle || v.label,
+    },
+    aiConfig: v.aiConfig ?? { enabled: true },
+  };
+
+  const nextLocked = { ...lockedFields };
+  delete nextLocked[variableName];
+
+  return {
+    structure: {
+      ...structure,
+      variables: structure.variables.filter((item) => item.name !== variableName),
+      loops: [...structure.loops.filter((l) => l.name !== variableName), newLoop],
+    },
+    lockedFields: nextLocked,
+  };
+}
+
+export function reclassifyLoopToVariable(
+  structure: TemplateStructure,
+  lockedFields: LockedFieldsState,
+  loopName: string,
+): StructureMutationResult {
+  const loop = structure.loops.find((item) => item.name === loopName);
+  if (!loop) return { structure, lockedFields };
+
+  const tableBlockId = (loop.source as { tableBlockId?: string })?.tableBlockId;
+
+  const newVar: TemplateStructure["variables"][number] = {
+    name: loop.name,
+    label: loop.label || loop.name,
+    locked: false,
+    binding: "user_input",
+    richText: true,
+    aiConfig: loop.aiConfig ?? { enabled: true, promptHint: "Draft content for this section." },
+    source: {
+      blockId: tableBlockId,
+      sectionTitle: (loop.source as { sectionTitle?: string })?.sectionTitle || loop.label,
+    },
+  };
+
+  const nextLocked = { ...lockedFields };
+  delete nextLocked[loopName];
+
+  return {
+    structure: {
+      ...structure,
+      loops: structure.loops.filter((l) => l.name !== loopName),
+      variables: [...structure.variables.filter((v) => v.name !== loopName), newVar],
+    },
+    lockedFields: nextLocked,
+  };
+}
+
+export function reclassifyVariableToStatic(
+  structure: TemplateStructure,
+  lockedFields: LockedFieldsState,
+  variableName: string,
+): StructureMutationResult {
+  const v = structure.variables.find((item) => item.name === variableName);
+  const targetBlockId = (v?.source as { blockId?: string })?.blockId;
+
+  const nextLocked = { ...lockedFields };
+  delete nextLocked[variableName];
+
+  return {
+    structure: {
+      ...structure,
+      variables: structure.variables.filter((item) => item.name !== variableName),
+      removeBlocks: (structure.removeBlocks ?? []).filter((b) => b !== targetBlockId),
+    },
+    lockedFields: nextLocked,
+  };
+}
+
+export function reclassifyLoopToStatic(
+  structure: TemplateStructure,
+  lockedFields: LockedFieldsState,
+  loopName: string,
+): StructureMutationResult {
+  const loop = structure.loops.find((item) => item.name === loopName);
+  const tableBlockId = (loop?.source as { tableBlockId?: string })?.tableBlockId;
+
+  const nextLocked = { ...lockedFields };
+  delete nextLocked[loopName];
+
+  return {
+    structure: {
+      ...structure,
+      loops: structure.loops.filter((item) => item.name !== loopName),
+      removeBlocks: (structure.removeBlocks ?? []).filter((b) => b !== tableBlockId),
+    },
+    lockedFields: nextLocked,
+  };
+}

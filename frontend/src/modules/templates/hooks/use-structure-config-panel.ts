@@ -13,6 +13,14 @@ import {
   seedMatrixLoopItems,
   updateLoopItemsAtPath,
 } from "@/modules/templates/utils/structure-config-helpers";
+import {
+  removeVariable as removeVariableMutation,
+  removeLoop as removeLoopMutation,
+  reclassifyVariableToLoop as reclassifyVariableToLoopMutation,
+  reclassifyLoopToVariable as reclassifyLoopToVariableMutation,
+  reclassifyVariableToStatic as reclassifyVariableToStaticMutation,
+  reclassifyLoopToStatic as reclassifyLoopToStaticMutation,
+} from "@/modules/templates/utils/structure-config-mutations";
 
 export type StructureConfigPanelHandlers = {
   structure: TemplateStructure;
@@ -402,150 +410,39 @@ export function useStructureConfigPanel({
   }
 
   function removeVariable(variableName: string) {
-    const v = structure.variables.find((item) => item.name === variableName);
-    const targetBlockId = (v?.source as { blockId?: string })?.blockId;
-    const regionTables = (v?.source as { regionTables?: string[] })?.regionTables ?? [];
-    const blocksToAdd: string[] = [];
-    if (targetBlockId) blocksToAdd.push(targetBlockId);
-    if (regionTables.length > 0) blocksToAdd.push(...regionTables);
-
-    setStructure((current) => ({
-      ...current,
-      variables: current.variables.filter((item) => item.name !== variableName),
-      removeBlocks: [...new Set([...(current.removeBlocks ?? []), ...blocksToAdd])],
-    }));
-
-    setLockedFields((current) => {
-      const next = { ...current };
-      delete next[variableName];
-      return next;
-    });
+    const next = removeVariableMutation(structure, lockedFields, variableName);
+    setStructure(next.structure);
+    setLockedFields(next.lockedFields);
   }
 
   function removeLoop(loopName: string) {
-    const loop = structure.loops.find((item) => item.name === loopName);
-    const tableBlockId = (loop?.source as { tableBlockId?: string })?.tableBlockId;
-
-    setStructure((current) => ({
-      ...current,
-      loops: current.loops.filter((item) => item.name !== loopName),
-      removeBlocks: tableBlockId
-        ? [...new Set([...(current.removeBlocks ?? []), tableBlockId])]
-        : current.removeBlocks,
-    }));
-
-    setLockedFields((current) => {
-      const next = { ...current };
-      delete next[loopName];
-      return next;
-    });
+    const next = removeLoopMutation(structure, lockedFields, loopName);
+    setStructure(next.structure);
+    setLockedFields(next.lockedFields);
   }
 
   function reclassifyVariableToLoop(variableName: string) {
-    const v = structure.variables.find((item) => item.name === variableName);
-    if (!v) return;
-
-    const targetTableId =
-      (v.source as { regionTables?: string[] } | undefined)?.regionTables?.[0] ||
-      ((v.source as { blockId?: string } | undefined)?.blockId?.startsWith("tbl_")
-        ? (v.source as { blockId?: string } | undefined)?.blockId
-        : undefined);
-
-    const newLoop: TemplateStructure["loops"][number] = {
-      name: v.name,
-      label: v.label || v.name,
-      fields: [
-        {
-          name: "item",
-          label: "Item / Content",
-          locked: false,
-          richText: true,
-        },
-      ],
-      source: {
-        tableBlockId: targetTableId || (v.source as { blockId?: string })?.blockId,
-        sectionTitle: (v.source as { sectionTitle?: string })?.sectionTitle || v.label,
-      },
-      aiConfig: v.aiConfig ?? { enabled: true },
-    };
-
-    setStructure((current) => ({
-      ...current,
-      variables: current.variables.filter((item) => item.name !== variableName),
-      loops: [...current.loops.filter((l) => l.name !== variableName), newLoop],
-    }));
-
-    setLockedFields((current) => {
-      const next = { ...current };
-      delete next[variableName];
-      return next;
-    });
+    const next = reclassifyVariableToLoopMutation(structure, lockedFields, variableName);
+    setStructure(next.structure);
+    setLockedFields(next.lockedFields);
   }
 
   function reclassifyLoopToVariable(loopName: string) {
-    const loop = structure.loops.find((item) => item.name === loopName);
-    if (!loop) return;
-
-    const tableBlockId = (loop.source as { tableBlockId?: string })?.tableBlockId;
-
-    const newVar: TemplateStructure["variables"][number] = {
-      name: loop.name,
-      label: loop.label || loop.name,
-      locked: false,
-      binding: "user_input",
-      richText: true,
-      aiConfig: loop.aiConfig ?? { enabled: true, promptHint: "Draft content for this section." },
-      source: {
-        blockId: tableBlockId,
-        sectionTitle: (loop.source as { sectionTitle?: string })?.sectionTitle || loop.label,
-      },
-    };
-
-    setStructure((current) => ({
-      ...current,
-      loops: current.loops.filter((l) => l.name !== loopName),
-      variables: [...current.variables.filter((v) => v.name !== loopName), newVar],
-    }));
-
-    setLockedFields((current) => {
-      const next = { ...current };
-      delete next[loopName];
-      return next;
-    });
+    const next = reclassifyLoopToVariableMutation(structure, lockedFields, loopName);
+    setStructure(next.structure);
+    setLockedFields(next.lockedFields);
   }
 
   function reclassifyVariableToStatic(variableName: string) {
-    const v = structure.variables.find((item) => item.name === variableName);
-    const targetBlockId = (v?.source as { blockId?: string })?.blockId;
-
-    setStructure((current) => ({
-      ...current,
-      variables: current.variables.filter((item) => item.name !== variableName),
-      removeBlocks: (current.removeBlocks ?? []).filter((b) => b !== targetBlockId),
-    }));
-
-    setLockedFields((current) => {
-      const next = { ...current };
-      delete next[variableName];
-      return next;
-    });
+    const next = reclassifyVariableToStaticMutation(structure, lockedFields, variableName);
+    setStructure(next.structure);
+    setLockedFields(next.lockedFields);
   }
 
   function reclassifyLoopToStatic(loopName: string) {
-    const loop = structure.loops.find((item) => item.name === loopName);
-    const tableBlockId = (loop?.source as { tableBlockId?: string })?.tableBlockId;
-
-    setStructure((current) => ({
-      ...current,
-      loops: current.loops.filter((item) => item.name !== loopName),
-      removeBlocks: (current.removeBlocks ?? []).filter((b) => b !== tableBlockId),
-    }));
-
-    setLockedFields((current) => {
-      const next = { ...current };
-      delete next[loopName];
-      return next;
-    });
+    const next = reclassifyLoopToStaticMutation(structure, lockedFields, loopName);
+    setStructure(next.structure);
+    setLockedFields(next.lockedFields);
   }
 
   return {
