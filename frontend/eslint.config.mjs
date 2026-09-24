@@ -70,6 +70,14 @@ const eslintConfig = defineConfig([
           category: 'modulePublic',
           exclusive: true,
         },
+        {
+          // Server-only helper entry. Deliberately not modulePublic: it
+          // transitively depends on next/cache and next/headers, so only
+          // "use server" action files may import it — never a client barrel.
+          pattern: ['src/modules/*/server-lib.ts'],
+          category: 'serverEntry',
+          exclusive: true,
+        },
       ],
     },
     rules: {
@@ -152,6 +160,25 @@ const eslintConfig = defineConfig([
                     captured: { moduleName: 'syllabus' },
                   },
                   file: { categories: 'modulePublic' },
+                },
+              },
+            },
+            // The review approve action rides the syllabus module's shared
+            // workflow-transition helper. server-lib.ts is the server-only
+            // publish point: it transitively depends on next/cache and
+            // next/headers, so it must never be reachable from a
+            // client-imported barrel.
+            {
+              from: {
+                element: { type: 'module', captured: { moduleName: 'review' } },
+              },
+              allow: {
+                to: {
+                  element: {
+                    type: 'module',
+                    captured: { moduleName: 'syllabus' },
+                  },
+                  file: { categories: 'serverEntry' },
                 },
               },
             },
