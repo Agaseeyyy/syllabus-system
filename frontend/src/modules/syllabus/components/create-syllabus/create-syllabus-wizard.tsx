@@ -16,6 +16,7 @@ import { CourseStep } from "./course-step";
 import { ProgramOutcomesStep } from "./program-outcomes-step";
 import { CreateSyllabusSubmitForm } from "./create-syllabus-submit-form";
 import { DraftCreationLoadingOverlay } from "./draft-creation-loading";
+import { DuplicateSyllabusAlert } from "./duplicate-syllabus-alert";
 import { ImportSyllabusDialog } from "@/modules/syllabus/components/import-syllabus-dialog";
 import { ReviseFromRepositoryDialog } from "@/modules/syllabus/components/revise-from-repository-dialog";
 
@@ -222,30 +223,14 @@ export function CreateSyllabusWizard({
           </AnimatePresence>
 
           {duplicate && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              role="alert"
-              className="shrink-0 rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm flex flex-wrap items-center justify-between gap-2"
-            >
-              <span className="text-destructive font-medium">
-                {duplicate.message ||
-                  "A syllabus already exists for this course, curriculum, and academic year."}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-xs h-7 shrink-0"
-                onClick={() =>
-                  router.push(
-                    detailHref(duplicate.existingSyllabusId, { edit: true }),
-                  )
-                }
-              >
-                Open existing syllabus
-                <ArrowRight data-icon="inline-end" className="size-3.5" />
-              </Button>
-            </motion.div>
+            <DuplicateSyllabusAlert
+              message={duplicate.message}
+              onOpen={() =>
+                router.push(
+                  detailHref(duplicate.existingSyllabusId, { edit: true }),
+                )
+              }
+            />
           )}
         </div>
 
