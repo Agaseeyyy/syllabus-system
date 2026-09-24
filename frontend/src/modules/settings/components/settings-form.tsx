@@ -45,7 +45,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/shared/components/ui/alert-dialog";
 import { Switch } from "@/shared/components/ui/switch";
 import { Badge } from "@/shared/components/ui/badge";
@@ -56,6 +55,7 @@ import { getDynamicAcademicYear } from "@/shared/utils/utils";
 import { relativeTime } from "@/shared/utils/relative-time";
 import { TermDurationControl } from "@/modules/settings/components/term-duration-control";
 import { TermImpactPreview } from "@/modules/settings/components/term-impact-preview";
+import { SettingsMaintenanceCard } from "@/modules/settings/components/settings-maintenance-card";
 
 interface SettingsFormProps {
   settings: Settings;
@@ -368,57 +368,11 @@ export function SettingsForm({
 
             {/* Maintenance & Reset Zone (Admins only) */}
             {isAdmin && (
-              <Card className="border-border shadow-xs">
-                <CardHeader>
-                  <div className="flex items-center gap-2">
-                    <RotateCcw className="size-4 text-destructive" />
-                    <CardTitle className="text-base font-semibold text-destructive">
-                      Maintenance & Reset
-                    </CardTitle>
-                  </div>
-                  <CardDescription>
-                    Restore system parameters to official institution baselines.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4 text-sm">
-                  <p className="text-xs text-muted-foreground">
-                    Resetting will restore the academic parameters to standard values (AY {defaultResetYear}, 1st Semester, 18 Weeks). Existing submitted and approved syllabi will retain their original metadata.
-                  </p>
-
-                  <div className="pt-2">
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={isPending}
-                          className="text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive gap-1.5"
-                        >
-                          <RotateCcw className="size-3.5" />
-                          <span>Reset to CHED Defaults</span>
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Reset Academic Settings?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            This will reset the active Academic Year to {defaultResetYear}, Semester to &quot;1st Semester&quot;, and Term Length to 18 weeks. Existing syllabi will not be modified.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={handleResetToDefaults}
-                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                          >
-                            Confirm Reset
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </div>
-                </CardContent>
-              </Card>
+              <SettingsMaintenanceCard
+                defaultResetYear={defaultResetYear}
+                isPending={isPending}
+                onReset={handleResetToDefaults}
+              />
             )}
           </div>
         </TabsContent>
