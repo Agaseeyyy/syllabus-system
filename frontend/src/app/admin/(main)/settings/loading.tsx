@@ -1,21 +1,3 @@
-import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
-import { SettingsForm } from "@/modules/settings/components/settings-form";
+import { SettingsLoading } from "@/modules/settings/components/settings-loading";
 
-// A literal rather than new Date(): a module-scope clock read fails the build under Cache Components.
-const placeholderSettings = {
-  id: "loading",
-  academicYear: "2025-2026",
-  semester: "1st Semester",
-  termWeeks: 18,
-  updatedAt: "2025-01-01T00:00:00.000Z",
-};
-
-export default function SettingsLoading() {
-  return (
-    <div className="flex items-center justify-center min-h-[calc(100vh-8rem)]">
-      <PhantomSkeleton>
-        <SettingsForm settings={placeholderSettings} />
-      </PhantomSkeleton>
-    </div>
-  );
-}
+export default SettingsLoading;
