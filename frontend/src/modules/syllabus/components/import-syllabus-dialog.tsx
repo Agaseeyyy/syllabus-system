@@ -3,7 +3,6 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, FileUp } from "lucide-react";
 import { FileUploadDropzone5 } from "@/shared/components/forms/file-upload-dropzone";
-import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
 import { importSyllabusAction } from "@/modules/syllabus/actions/import-syllabus.action";
 import { Button } from "@/shared/components/ui/button";
 import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
@@ -16,6 +15,7 @@ import {
   DialogTrigger,
 } from "@/shared/components/ui/dialog";
 import { ImportCourseSetupForm } from "./import-course-setup-form";
+import { ImportProcessingProgress } from "./import-processing-progress";
 import { ImportSubmitButton } from "./import-submit-button";
 import { Label } from "@/shared/components/ui/label";
 import {
@@ -263,39 +263,7 @@ export function ImportSyllabusDialog({
         </DialogHeader>
 
         {isPending ? (
-          <div className="py-3 space-y-4">
-            <ProcessingStepProgress
-              title="Importing and Analyzing Syllabus"
-              subtitle="SAM extracts document content and maps it to the selected template."
-              steps={[
-                {
-                  label: "Uploading document",
-                  description: "Transferring file to server",
-                },
-                {
-                  label: "Extracting sections and tables",
-                  description: "Parsing paragraphs and table data",
-                },
-                {
-                  label: "Mapping content to template",
-                  description: "Matching syllabus content to template variables and loops",
-                },
-                {
-                  label: "Synchronizing course details",
-                  description: "Applying academic year, semester, and course data",
-                },
-                {
-                  label: "Creating draft syllabus",
-                  description: "Preparing syllabus editor workspace",
-                },
-              ]}
-              stepIntervals={[2500, 4500, 7500, 9000]}
-              className="border-primary/20 bg-primary/5 shadow-xs"
-            />
-            <p className="text-center text-xs text-muted-foreground">
-              Keep this dialog open. The system will open the syllabus editor when ready.
-            </p>
-          </div>
+          <ImportProcessingProgress />
         ) : courseSetupData ? (
           <ImportCourseSetupForm
             courseSetupData={courseSetupData}
