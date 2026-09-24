@@ -6,6 +6,7 @@ import { cache } from "react";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { fetchResult } from "@/shared/lib/fetch-result";
+import { buildQuery } from "@/shared/lib/query-string";
 import type { Pagination } from "./get-audit-logs";
 
 export type ActivityLogEntry = {
@@ -39,15 +40,12 @@ type GetActivityLogsResult =
 async function fetchActivityLogs(args: GetActivityLogsArgs): Promise<GetActivityLogsResult> {
   await requireUser([ROLES.ADMIN]);
 
-  const params = new URLSearchParams();
-  if (args.page) params.set("page", String(args.page));
-  if (args.pageSize) params.set("pageSize", String(args.pageSize));
-  if (args.action) params.set("action", args.action);
+  const query = buildQuery({ page: args.page, pageSize: args.pageSize, action: args.action });
 
   const result = await fetchResult<{
     logs: ActivityLogEntry[];
     pagination: Pagination;
-  }>(`${API_BASE_URL}/v1/admin/activity-logs?${params}`, "activity logs");
+  }>(`${API_BASE_URL}/v1/admin/activity-logs?${query}`, "activity logs");
 
   if (!result.ok) return result;
   return { ok: true, logs: result.data.logs, pagination: result.data.pagination };

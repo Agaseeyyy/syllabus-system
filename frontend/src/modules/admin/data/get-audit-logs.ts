@@ -6,6 +6,7 @@ import { cache } from "react";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { fetchResult } from "@/shared/lib/fetch-result";
+import { buildQuery } from "@/shared/lib/query-string";
 
 export type AuditLogEntry = {
   id: string;
@@ -44,16 +45,17 @@ type GetAuditLogsResult =
 async function fetchAuditLogs(args: GetAuditLogsArgs): Promise<GetAuditLogsResult> {
   await requireUser([ROLES.ADMIN]);
 
-  const params = new URLSearchParams();
-  if (args.page) params.set("page", String(args.page));
-  if (args.pageSize) params.set("pageSize", String(args.pageSize));
-  if (args.action) params.set("action", args.action);
-  if (args.entityType) params.set("entityType", args.entityType);
+  const query = buildQuery({
+    page: args.page,
+    pageSize: args.pageSize,
+    action: args.action,
+    entityType: args.entityType,
+  });
 
   const result = await fetchResult<{
     logs: AuditLogEntry[];
     pagination: Pagination;
-  }>(`${API_BASE_URL}/v1/admin/audit-logs?${params}`, "audit logs");
+  }>(`${API_BASE_URL}/v1/admin/audit-logs?${query}`, "audit logs");
 
   if (!result.ok) return result;
   return { ok: true, logs: result.data.logs, pagination: result.data.pagination };
