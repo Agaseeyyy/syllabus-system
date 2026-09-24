@@ -1,0 +1,75 @@
+import { isAiCopilotEligibleSection } from "@/modules/syllabus/utils/ai-copilot";
+import { existingHasContent } from "@/modules/syllabus/utils/mappers/ai-suggestion-loop-normalizer";
+
+import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
+import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
+import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
+import type { ActivityLog } from "@/shared/types/approval";
+
+export function collectOpenRevisionLogs(comments?: ActivityLog[]): ActivityLog[] {
+  if (!comments) return [];
+  return comments.filter((log) => {
+    const isResolved =
+      Boolean(log.resolvedById) ||
+      comments.some(
+        (other) => other.action === "REVISION_RESOLVED" && other.resolvedById === log.id
+      );
+    return !isResolved && Boolean(log.note || log.sectionPath);
+  });
+}
+
+export function filterSectionComments(
+  openLogs: ActivityLog[],
+  id?: string,
+  name?: string,
+): ActivityLog[] {
+  if (!id || openLogs.length === 0) return [];
+  const sId = String(id).toLowerCase().trim();
+  const sName = name ? String(name).toLowerCase().trim() : "";
+  return openLogs.filter((log) => {
+    if (!log.sectionPath) return false;
+    const target = String(log.sectionPath).toLowerCase().trim();
+    return target === sId || target === sName || sId.includes(target) || target.includes(sId);
+  });
+}
+
+export interface SectionAiSource {
+  pendingAiByKey?: Record<string, unknown>;
+  currentContents?: SyllabusContents;
+  poCount?: number;
+  onAcceptPendingKey?: (key: string) => void;
+  onRejectPendingKey?: (key: string) => void;
+}
+
+export function buildSectionAiBindings(
+  section: EditableSyllabusSection,
+  source: SectionAiSource,
+): SectionAiBindings | undefined {
+  const {
+    pendingAiByKey,
+    currentContents,
+    poCount,
+    onAcceptPendingKey,
+    onRejectPendingKey,
+  } = source;
+  if (!pendingAiByKey || !currentContents || poCount === undefined) return undefined;
+  if (!isAiCopilotEligibleSection(section)) return undefined;
+  const pending = pendingAiByKey[section.id] as unknown;
+  const existing = currentContents[section.id];
+  const hasExisting = existingHasContent(existing as never) ? (existing as never) : undefined;
+  return {
+    pendingForSection: pending as unknown as string & never[],
+    existingForSection: hasExisting as unknown as string & never[],
+    isGeneratingThisSection: false,
+    sectionAiDisabled:
+      (section.kind === "variable" && section.readOnly) || poCount === 0,
+    sectionAiDisabledHint:
+      section.kind === "variable" && section.readOnly
+        ? "This field is fixed by the template."
+        : poCount === 0
+          ? "Select at least one program outcome to use AI generation."
+          : undefined,
+    onAcceptSectionPending: () => onAcceptPendingKey?.(section.id),
+    onRejectSectionPending: () => onRejectPendingKey?.(section.id),
+  } as SectionAiBindings;
+}

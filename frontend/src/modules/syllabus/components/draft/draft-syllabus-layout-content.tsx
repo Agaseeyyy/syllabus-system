@@ -2,26 +2,28 @@
 
 import React, { useMemo } from "react";
 import type { UseFormReturn } from "react-hook-form";
-import { Lock, MessageSquareWarningIcon } from "lucide-react";
+import { Lock } from "lucide-react";
 
 import { DraftNavigationFooter } from "./draft-navigation-footer";
+import { SectionRevisionRemarks } from "./section-revision-remarks";
 import { VariableSectionEditor } from "@/modules/syllabus/components/editor/variable-section-editor";
 import { LoopSectionEditor } from "@/modules/syllabus/components/editor/loop-section-editor";
 import { WordRibbonToolbar } from "@/shared/components/forms/word-ribbon-toolbar";
 import { Badge } from "@/shared/components/ui/badge";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/components/ui/empty";
-import { isAiCopilotEligibleSection } from "@/modules/syllabus/utils/ai-copilot";
-import { existingHasContent } from "@/modules/syllabus/utils/mappers/ai-suggestion-loop-normalizer";
 import {
   toSafeHeaderCase,
-  isSingleTableSection,
   isTableLabelRedundant,
 } from "@/shared/utils/utils";
+import {
+  buildSectionAiBindings,
+  collectOpenRevisionLogs,
+  filterSectionComments,
+} from "./draft-section-helpers";
 
 import type { TemplateDocumentSection } from "@/modules/templates";
 import type { EditableSyllabusSection, EditableVariableSection, EditableLoopSection } from "@/modules/syllabus/types/editor";
-import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
 import type { ActivityLog } from "@/shared/types/approval";
@@ -91,51 +93,17 @@ export function DraftSyllabusLayoutContent({
     return map;
   }, [allSections]);
 
-  const openRevisionLogs = useMemo(() => {
-    if (!initialComments) return [];
-    return initialComments.filter((log) => {
-      const isResolved =
-        Boolean(log.resolvedById) ||
-        initialComments.some(
-          (other) =>
-            other.action === "REVISION_RESOLVED" && other.resolvedById === log.id
-        );
-      return !isResolved && Boolean(log.note || log.sectionPath);
-    });
-  }, [initialComments]);
+  const openRevisionLogs = useMemo(
+    () => collectOpenRevisionLogs(initialComments),
+    [initialComments],
+  );
 
-  const getRevisionComments = (id?: string, name?: string) => {
-    if (!id || openRevisionLogs.length === 0) return [];
-    const sId = String(id).toLowerCase().trim();
-    const sName = name ? String(name).toLowerCase().trim() : "";
-    return openRevisionLogs.filter((log) => {
-      if (!log.sectionPath) return false;
-      const target = String(log.sectionPath).toLowerCase().trim();
-      return target === sId || target === sName || sId.includes(target) || target.includes(sId);
-    });
-  };
-
-  const getSectionAi = (section: EditableSyllabusSection): SectionAiBindings | undefined => {
-    if (!pendingAiByKey || !currentContents || poCount === undefined) return undefined;
-    if (!isAiCopilotEligibleSection(section)) return undefined;
-    const pending = pendingAiByKey[section.id] as unknown;
-    const existing = currentContents[section.id];
-    const hasExisting = existingHasContent(existing as never) ? (existing as never) : undefined;
-    return {
-      pendingForSection: pending as unknown as string & never[],
-      existingForSection: hasExisting as unknown as string & never[],
-      isGeneratingThisSection: false,
-      sectionAiDisabled:
-        (section.kind === "variable" && section.readOnly) || poCount === 0,
-      sectionAiDisabledHint:
-        section.kind === "variable" && section.readOnly
-          ? "This field is fixed by the template."
-          : poCount === 0
-            ? "Select at least one program outcome to use AI generation."
-            : undefined,
-      onAcceptSectionPending: () => onAcceptPendingKey?.(section.id),
-      onRejectSectionPending: () => onRejectPendingKey?.(section.id),
-    } as SectionAiBindings;
+  const aiSource = {
+    pendingAiByKey,
+    currentContents,
+    poCount,
+    onAcceptPendingKey,
+    onRejectPendingKey,
   };
 
   if (!documentSection) {
@@ -154,7 +122,11 @@ export function DraftSyllabusLayoutContent({
   const variables = documentSection.variables;
   const loops = documentSection.loops;
   const isSingleTableSection = variables.length === 0 && loops.length === 1;
-  const sectionComments = getRevisionComments(documentSection.id, documentSection.title);
+  const sectionComments = filterSectionComments(
+    openRevisionLogs,
+    documentSection.id,
+    documentSection.title,
+  );
 
   const allSectionKeys = [...variables.map((v) => v.name), ...loops.map((l) => l.name)];
   const isAnyFieldLocked = allSectionKeys.some((k) => isFieldLockedByOther?.(k));
@@ -205,26 +177,7 @@ export function DraftSyllabusLayoutContent({
               </div>
 
               {/* Program Chair Revision Remarks */}
-              {sectionComments.length > 0 && (
-                <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-950 dark:text-rose-200">
-                  <div className="flex items-center gap-1.5 font-semibold text-rose-700 dark:text-rose-300">
-                    <MessageSquareWarningIcon className="size-3.5 shrink-0" />
-                    <span>Program Chair Revision Remarks ({sectionComments.length})</span>
-                  </div>
-                  <div className="mt-1.5 flex flex-col gap-1.5">
-                    {sectionComments.map((c) => (
-                      <div key={c.id} className="rounded border border-rose-500/20 bg-rose-500/5 px-2.5 py-1.5">
-                        <p className="text-xs text-foreground leading-relaxed">{c.note}</p>
-                        {c.actor?.name && (
-                          <span className="mt-1 block text-xs text-muted-foreground">
-                            — {c.actor.name}
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+              <SectionRevisionRemarks comments={sectionComments} />
 
               {/* Collaborative SSE Lock Alert */}
               {isAnyFieldLocked && (
@@ -248,7 +201,7 @@ export function DraftSyllabusLayoutContent({
                       readOnly: Boolean(v.locked),
                       aiConfig: v.aiConfig,
                     };
-                    const bindings = getSectionAi(varSec);
+                    const bindings = buildSectionAiBindings(varSec, aiSource);
                     const isLocked = isFieldLockedByOther?.(v.name) ?? false;
                     const lockedBy = getFieldLockedByName?.(v.name) ?? "another instructor";
 
@@ -274,7 +227,7 @@ export function DraftSyllabusLayoutContent({
                   {loops.map((l) => {
                     const loopSec = sectionsMap.get(l.name) as EditableLoopSection;
                     if (!loopSec) return null;
-                    const bindings = getSectionAi(loopSec);
+                    const bindings = buildSectionAiBindings(loopSec, aiSource);
                     const isLocked = isFieldLockedByOther?.(l.name) ?? false;
                     const lockedBy = getFieldLockedByName?.(l.name) ?? "another instructor";
                     const isRedundant = isTableLabelRedundant(
