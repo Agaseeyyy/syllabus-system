@@ -1,14 +1,10 @@
 "use client";
 
-import { Plus, Table as TableIcon, Trash2 } from "lucide-react";
+import { Table as TableIcon, Trash2 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/components/ui/tooltip";
 import { toHeaderCase } from "js-convert-case";
 import {
+  AddFixedRowAction,
   CanvasEditableCell,
   ColumnLockSegment,
   type CanvasLoopViewProps,
@@ -145,38 +141,11 @@ export function LoopGridView({
       </div>
 
       <div className="flex items-center justify-between">
-        {lockedColumns.length === 0 ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="inline-block cursor-not-allowed">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled
-                  className="h-8 px-3 text-xs font-medium gap-1.5 shadow-2xs pointer-events-none opacity-50"
-                >
-                  <Plus className="size-3.5 text-primary" />
-                  <span>Add Fixed Row</span>
-                </Button>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="top">
-              <p>Set at least one column to Fixed above to add institutional rows.</p>
-            </TooltipContent>
-          </Tooltip>
-        ) : (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => onAddItem(loop.name)}
-            className="h-8 px-3 text-xs font-medium cursor-pointer gap-1.5 shadow-2xs"
-          >
-            <Plus className="size-3.5 text-primary" />
-            <span>Add Fixed Row</span>
-          </Button>
-        )}
+        <AddFixedRowAction
+          isDisabled={lockedColumns.length === 0}
+          disabledHint="Set at least one column to Fixed above to add institutional rows."
+          onAdd={() => onAddItem(loop.name)}
+        />
       </div>
     </div>
   );

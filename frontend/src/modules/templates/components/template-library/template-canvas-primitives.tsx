@@ -1,8 +1,13 @@
 "use client";
 
 import type { Dispatch, SetStateAction } from "react";
-import { Bot, FileText, Lock, MoreHorizontal, Pencil, Table as TableIcon, Trash2, Unlock } from "lucide-react";
+import { Bot, FileText, Lock, MoreHorizontal, Pencil, Plus, Table as TableIcon, Trash2, Unlock } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/shared/components/ui/tooltip";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import {
   DropdownMenu,
@@ -288,5 +293,52 @@ export function ColumnLockSegment({
         <span>Editable</span>
       </button>
     </div>
+  );
+}
+
+/** Add-Fixed-Row CTA shared by the loop views: disabled with a hint until a column is Fixed. */
+export function AddFixedRowAction({
+  isDisabled,
+  disabledHint,
+  onAdd,
+}: {
+  isDisabled: boolean;
+  disabledHint: string;
+  onAdd: () => void;
+}) {
+  if (isDisabled) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="inline-block cursor-not-allowed">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled
+              className="h-8 px-3 text-xs font-medium gap-1.5 shadow-2xs pointer-events-none opacity-50"
+            >
+              <Plus className="size-3.5 text-primary" />
+              <span>Add Fixed Row</span>
+            </Button>
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top">
+          <p>{disabledHint}</p>
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      onClick={onAdd}
+      className="h-8 px-3 text-xs font-medium cursor-pointer gap-1.5 shadow-2xs"
+    >
+      <Plus className="size-3.5 text-primary" />
+      <span>Add Fixed Row</span>
+    </Button>
   );
 }

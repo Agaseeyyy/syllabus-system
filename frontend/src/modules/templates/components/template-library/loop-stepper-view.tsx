@@ -2,14 +2,10 @@
 
 import { Lock, Plus, Table as TableIcon } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/components/ui/tooltip";
 import { cn } from "@/shared/utils/utils";
 import { toHeaderCase } from "js-convert-case";
 import {
+  AddFixedRowAction,
   CanvasEditableCell,
   ColumnLockSegment,
   type CanvasLoopViewProps,
@@ -112,41 +108,14 @@ export function LoopStepperView({
 
           {/* Stepper Footer Action */}
           <div className="flex items-center justify-between pt-1">
-            {lockedColumns.length === 0 ? (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="inline-block cursor-not-allowed">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled
-                      className="h-8 px-3 text-xs font-medium gap-1.5 shadow-2xs pointer-events-none opacity-50"
-                    >
-                      <Plus className="size-3.5 text-primary" />
-                      <span>Add Fixed Row</span>
-                    </Button>
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="top">
-                  <p>Set at least one column to Fixed before adding institutional entries.</p>
-                </TooltipContent>
-              </Tooltip>
-            ) : (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  onAddItem(loop.name);
-                  setLoopActiveIndex((prev) => ({ ...prev, [loop.name]: items.length }));
-                }}
-                className="h-8 px-3 text-xs font-medium cursor-pointer gap-1.5 shadow-2xs"
-              >
-                <Plus className="size-3.5 text-primary" />
-                <span>Add Fixed Row</span>
-              </Button>
-            )}
+            <AddFixedRowAction
+              isDisabled={lockedColumns.length === 0}
+              disabledHint="Set at least one column to Fixed before adding institutional entries."
+              onAdd={() => {
+                onAddItem(loop.name);
+                setLoopActiveIndex((prev) => ({ ...prev, [loop.name]: items.length }));
+              }}
+            />
           </div>
         </>
       ) : lockedColumns.length > 0 ? (
