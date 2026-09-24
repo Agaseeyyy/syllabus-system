@@ -9,7 +9,10 @@ import { TemplatePreviewPane } from "./template-preview-pane";
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
 import { TemplateFontProvider } from "../template-font-provider";
 import { ActiveEditorProvider } from "@/shared/components/forms/active-editor-context";
-import { TemplateStructureSidebar } from "./template-structure-sidebar";
+import {
+  WorkspaceSidebar,
+  type WorkspaceSectionItem,
+} from "@/shared/components/workspace";
 import { TemplateStructureCanvas } from "./template-structure-canvas";
 import { TemplateStructureHeader } from "./template-structure-header";
 import { buildTemplateDocumentSections } from "@/modules/templates/utils/template-document-sections";
@@ -198,6 +201,30 @@ export function TemplateStructureWorkspace({
     return buildTemplateDocumentSections(structure, lockedFields);
   }, [structure, lockedFields]);
 
+  const sidebar = useMemo(() => {
+    const totalLocked = sections.reduce((acc, s) => acc + s.lockedCount, 0);
+    const totalFields = sections.reduce((acc, s) => acc + s.totalCount, 0);
+    const items: WorkspaceSectionItem[] = sections.map((s) => ({
+      id: s.id,
+      title: s.title,
+      variableCount: s.variables.length,
+      loopCount: s.loops.length,
+      lockedCount: s.lockedCount,
+      searchText: [
+        ...s.variables.flatMap((v) => [v.name, v.label ?? ""]),
+        ...s.loops.flatMap((l) => [
+          l.name,
+          l.label ?? "",
+          ...(l.fields ?? []).map((f) => f.name),
+        ]),
+      ].join(" "),
+    }));
+    return {
+      items,
+      statsText: `${totalLocked} locked · ${totalFields - totalLocked} editable`,
+    };
+  }, [sections]);
+
   // Set default active section
   useEffect(() => {
     if (sections.length > 0) {
@@ -300,8 +327,9 @@ export function TemplateStructureWorkspace({
               <div className="flex min-h-0 flex-1 overflow-hidden">
                 {/* 1. Left Document Outline Sidebar */}
                 {isSidebarOpen && isSidebarDocked && (
-                  <TemplateStructureSidebar
-                    sections={sections}
+                  <WorkspaceSidebar
+                    sections={sidebar.items}
+                    statsText={sidebar.statsText}
                     activeSectionId={activeSection?.id ?? ""}
                     onSelectSection={handleSelectSection}
                   />
@@ -311,9 +339,10 @@ export function TemplateStructureWorkspace({
                   <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
                     <SheetContent side="left" className="gap-0 p-0 data-[side=left]:w-72">
                       <SheetTitle className="sr-only">Document Sections</SheetTitle>
-                      <TemplateStructureSidebar
+                      <WorkspaceSidebar
                         className="h-full [&>div:first-child]:pr-12"
-                        sections={sections}
+                        sections={sidebar.items}
+                        statsText={sidebar.statsText}
                         activeSectionId={activeSection?.id ?? ""}
                         onSelectSection={(id) => {
                           handleSelectSection(id);

@@ -30,6 +30,8 @@ export interface WorkspaceSectionItem {
   variableCount: number;
   loopCount: number;
   lockedCount: number;
+  // Flat haystack (field/loop names and labels) so search can match beyond the title.
+  searchText?: string;
   isLockedByOther?: boolean;
   lockedByName?: string;
   revisionCommentsCount?: number;
@@ -65,7 +67,11 @@ export function WorkspaceSidebar({
   const filteredSections = useMemo(() => {
     if (!searchQuery.trim()) return sections;
     const q = searchQuery.toLowerCase();
-    return sections.filter((s) => s.title.toLowerCase().includes(q));
+    return sections.filter(
+      (s) =>
+        s.title.toLowerCase().includes(q) ||
+        (s.searchText?.toLowerCase().includes(q) ?? false),
+    );
   }, [sections, searchQuery]);
 
   return (
