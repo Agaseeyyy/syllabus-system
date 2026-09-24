@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo } from "react";
 
 import { ConfirmDialog } from "./confirm-dialog";
 import { buildSidebarSections } from "./draft-sidebar-sections";
@@ -9,6 +9,7 @@ import { useSyllabusLock } from "@/modules/syllabus/hooks/use-syllabus-lock";
 import { useDraftSyllabusAi } from "@/modules/syllabus/hooks/use-draft-syllabus-ai";
 import { useDraftSyllabusDraftActions } from "@/modules/syllabus/hooks/use-draft-syllabus-draft-actions";
 import { useDraftSyllabusForm } from "@/modules/syllabus/hooks/use-draft-syllabus-form";
+import { useDraftDocSectionNavigation } from "@/modules/syllabus/hooks/use-draft-doc-section-navigation";
 import { useDraftSyllabusNavigation } from "@/modules/syllabus/hooks/use-draft-syllabus-navigation";
 import { useDraftPanelLayout } from "@/modules/syllabus/hooks/use-draft-panel-layout";
 import { useSubmitSyllabus } from "@/modules/syllabus/hooks/use-submit-syllabus";
@@ -18,10 +19,7 @@ import { Button } from "@/shared/components/ui/button";
 import { useSyllabusDetailBase } from "@/shared/hooks/use-syllabus-detail-href";
 import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
 import { DraftSyllabusLayoutContent } from "./draft-syllabus-layout-content";
-import {
-  TemplateFontProvider,
-  buildTemplateDocumentSections,
-} from "@/modules/templates";
+import { TemplateFontProvider } from "@/modules/templates";
 import { DraftSyllabusMobileAssistantTrigger } from "./draft-syllabus-layout-sidebar";
 import { isAiCopilotEligibleSection } from "@/modules/syllabus/utils/ai-copilot";
 import { WorkspaceHeader, WorkspaceSidebar, type WorkspaceSectionItem } from "@/shared/components/workspace";
@@ -193,59 +191,19 @@ export function DraftSyllabusLayout({
     <DraftSyllabusMobileAssistantTrigger {...copilotProps} />
   );
 
-  const docSections = useMemo(() => {
-    const rawStructure = syllabi.template.structure ?? { variables: [], loops: [] };
-    const safeStructure = {
-      variables: (rawStructure.variables ?? []).map((v) => ({
-        ...v,
-        locked: Boolean(v.locked),
-      })),
-      loops: (rawStructure.loops ?? []).map((l) => ({
-        ...l,
-        fields: (l.fields ?? []).map((f) => ({
-          ...f,
-          locked: Boolean(f.locked),
-        })),
-      })),
-      sectionOrder: rawStructure.sectionOrder ?? [],
-    };
-    return buildTemplateDocumentSections(
-      safeStructure as any,
-      (syllabi.template.lockedFields ?? {}) as any
-    );
-  }, [syllabi.template.structure, syllabi.template.lockedFields]);
-
-  const [activeDocSectionId, setActiveDocSectionId] = useState<string>(initialSectionId ?? "");
-
-  useEffect(() => {
-    if (docSections.length > 0) {
-      setActiveDocSectionId((current) => {
-        // 1. If currently active section is still valid, retain it
-        if (current && docSections.some((s) => s.id === current)) {
-          return current;
-        }
-        // 2. If initialSectionId from URL/server is valid, use it for initial load
-        if (initialSectionId && docSections.some((s) => s.id === initialSectionId)) {
-          return initialSectionId;
-        }
-        // 3. Fallback to the first section
-        return docSections[0].id;
-      });
-    }
-  }, [docSections, initialSectionId]);
-
-  const handleSelectDocSection = useCallback((sectionId: string) => {
-    setActiveDocSectionId(sectionId);
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      url.searchParams.set("section", sectionId);
-      window.history.replaceState(null, "", url.toString());
-    }
-  }, []);
-
-  const activeDocSection = useMemo(() => {
-    return docSections.find((s) => s.id === activeDocSectionId) ?? docSections[0];
-  }, [docSections, activeDocSectionId]);
+  const {
+    docSections,
+    activeDocSection,
+    handleSelectDocSection,
+    canGoPrevious,
+    canGoNext,
+    handlePreviousDocSection,
+    handleNextDocSection,
+  } = useDraftDocSectionNavigation({
+    structure: syllabi.template.structure,
+    lockedFields: syllabi.template.lockedFields,
+    initialSectionId,
+  });
 
   const sidebarSections = useMemo<WorkspaceSectionItem[]>(
     () =>
@@ -259,18 +217,6 @@ export function DraftSyllabusLayout({
       }),
     [docSections, isFieldLockedByOther, getFieldLockedByName, openRevisionLogs, ai.pendingAiByKey, progressBySection],
   );
-
-  const activeDocIndex = docSections.findIndex((s) => s.id === activeDocSection?.id);
-  const canGoPrevious = activeDocIndex > 0;
-  const canGoNext = activeDocIndex >= 0 && activeDocIndex < docSections.length - 1;
-  const handlePreviousDocSection = () => {
-    if (activeDocIndex > 0) handleSelectDocSection(docSections[activeDocIndex - 1].id);
-  };
-  const handleNextDocSection = () => {
-    if (activeDocIndex >= 0 && activeDocIndex < docSections.length - 1) {
-      handleSelectDocSection(docSections[activeDocIndex + 1].id);
-    }
-  };
 
   return (
     <ActiveEditorProvider>
