@@ -35,8 +35,8 @@ import {
   EmptyTitle,
 } from "@/shared/components/ui/empty";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
-import { cn } from "@/shared/utils/utils";
 import { fetchRepositoryItemsAction } from "@/modules/repository/actions/fetch-repository-items.action";
+import { CompareCandidateCard } from "./compare-candidate-card";
 
 export type CompareCandidate = {
   id: string;
@@ -205,39 +205,18 @@ export function RepositoryCompareDialog({
             <div className="grid gap-3 sm:grid-cols-2">
               {displayItems.map((item) => {
                 const selected = selectedId === item.id;
-                const isSameCourse =
-                  currentCourseCode && item.courseCode === currentCourseCode;
+                const isSameCourse = Boolean(
+                  currentCourseCode && item.courseCode === currentCourseCode,
+                );
 
                 return (
-                  <button
+                  <CompareCandidateCard
                     key={item.id}
-                    type="button"
-                    onClick={() => setSelectedId(item.id)}
-                    className={cn(
-                      "group rounded-lg border bg-card p-3.5 text-left transition-colors hover:border-primary/40 hover:bg-muted/50 relative",
-                      selected &&
-                        "border-primary bg-primary/5 ring-1 ring-primary",
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                        <GitCompareIcon className="size-3.5 text-muted-foreground" />
-                        {item.courseCode ?? "Syllabus"}
-                      </div>
-                      {isSameCourse && (
-                        <span className="text-[10px] bg-primary/10 text-primary font-medium px-1.5 py-0.5 rounded">
-                          Same Course
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                      {item.title ?? "Untitled syllabus"}
-                    </p>
-                    <p className="mt-2.5 text-[11px] text-muted-foreground/80">
-                      {item.academicYear ?? "No academic year"} ·{" "}
-                      {item.semester ?? "No semester"}
-                    </p>
-                  </button>
+                    item={item}
+                    selected={selected}
+                    isSameCourse={isSameCourse}
+                    onSelect={() => setSelectedId(item.id)}
+                  />
                 );
               })}
             </div>
