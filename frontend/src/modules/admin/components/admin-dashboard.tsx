@@ -1,5 +1,3 @@
-"use client";
-
 import {
   IconUsers,
   IconFileText,
@@ -11,8 +9,23 @@ import { Activity, Cpu, DatabaseBackup } from "lucide-react";
 import { DashboardCard } from "@/shared/components/cards/dashboard-card";
 import { Badge } from "@/shared/components/ui/badge";
 import { Status, StatusIndicator, StatusLabel } from "@/shared/components/ui/status";
-import { relativeTime } from "@/shared/utils/relative-time";
 import type { AdminOverview } from "@/modules/admin/data/get-admin-overview";
+
+// Server Component: purely presentational, no client hooks. All timestamps are
+// precomputed as strings with an explicit locale + timezone (no clock reads or
+// default-locale formatting) so the render is deterministic and prerender-safe.
+const timestampFmt = new Intl.DateTimeFormat("en-US", {
+  year: "numeric",
+  month: "short",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Asia/Manila",
+});
+
+function formatTimestamp(iso: string): string {
+  return timestampFmt.format(new Date(iso));
+}
 
 const ROLE_LABELS: Record<string, string> = {
   ADMIN: "Admin",
@@ -52,13 +65,12 @@ function StatCard({
 }
 
 function formatJobTime(startedAt: string, finishedAt: string | null): string {
-  const start = new Date(startedAt);
-  if (!finishedAt) return `Started ${relativeTime(startedAt)}`;
+  if (!finishedAt) return `Started ${formatTimestamp(startedAt)}`;
   const mins = Math.max(
     1,
-    Math.round((new Date(finishedAt).getTime() - start.getTime()) / 60_000)
+    Math.round((Date.parse(finishedAt) - Date.parse(startedAt)) / 60_000)
   );
-  return `${relativeTime(startedAt)} · ${mins} min`;
+  return `Started ${formatTimestamp(startedAt)} · ${mins} min`;
 }
 
 export function AdminDashboard({ data }: { data: AdminOverview }) {
@@ -91,7 +103,7 @@ export function AdminDashboard({ data }: { data: AdminOverview }) {
         <StatCard
           icon={<IconBooks className="size-5" />}
           title="Books Stored"
-          value={stats.totalBooks.toLocaleString()}
+          value={stats.totalBooks.toLocaleString("en-US")}
           subtitle={
             stats.runningSyncJobs > 0
               ? `${stats.runningSyncJobs} sync jobs running`
@@ -127,7 +139,7 @@ export function AdminDashboard({ data }: { data: AdminOverview }) {
               </span>
               <span className="text-xs text-muted-foreground">
                 {llm.updatedAt
-                  ? `Updated ${relativeTime(llm.updatedAt)}`
+                  ? `Updated ${formatTimestamp(llm.updatedAt)}`
                   : "Using environment configuration"}
               </span>
             </div>
@@ -180,7 +192,7 @@ export function AdminDashboard({ data }: { data: AdminOverview }) {
                 </div>
                 <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
                   <span className="hidden sm:inline">{entry.actor?.email ?? "system"}</span>
-                  <span>{relativeTime(entry.createdAt)}</span>
+                  <span>{formatTimestamp(entry.createdAt)}</span>
                 </div>
               </li>
             ))}
