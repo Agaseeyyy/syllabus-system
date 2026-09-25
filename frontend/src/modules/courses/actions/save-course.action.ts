@@ -25,7 +25,7 @@ export async function saveCourse(args: {
   return submitCourse(
     args.mode === "edit" ? "PATCH" : "POST",
     isEdit ? `/v1/courses/${args.courseId}` : "/v1/courses",
-    args.payload,
+    parsed.data,
     "Failed to save course",
   );
 }

@@ -1,10 +1,16 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
+import { revalidatePath, updateTag } from "next/cache";
+import { z } from "zod";
+
 import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { ROLES } from "@/shared/constants/roles";
+
+// PC/STAFF may only assign faculty roles. ADMIN is assignable exclusively
+// through the admin module action, never from the faculty management table.
+const facultyRoleSchema = z.enum([ROLES.INSTRUCTOR, ROLES.STAFF, ROLES.PC]);
 
 export async function updateUserRole(
   userId: string,
@@ -14,17 +20,16 @@ export async function updateUserRole(
   // would swallow that as an error message instead of navigating.
   await requireUser([ROLES.PC, ROLES.STAFF]);
 
-  try {
-    const headerList = await headers();
-    const cookieHeader = headerList.get("cookie") ?? "";
+  const parsed = facultyRoleSchema.safeParse(role);
+  if (!parsed.success) {
+    return { ok: false, error: "Invalid role." };
+  }
 
+  try {
     const res = await fetch(`${API_BASE_URL}/v1/users/${userId}/role`, {
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        cookie: cookieHeader,
-      },
-      body: JSON.stringify({ role }),
+      headers: await authHeaders(),
+      body: JSON.stringify({ role: parsed.data }),
     });
 
     if (!res.ok) {
@@ -38,6 +43,8 @@ export async function updateUserRole(
       return { ok: false, error: message || `API Error: ${res.statusText}` };
     }
 
+    updateTag("users");
+    revalidatePath("/admin/users");
     revalidatePath("/program-chair/faculty");
     revalidatePath("/dean-staff/faculty");
     return { ok: true };
