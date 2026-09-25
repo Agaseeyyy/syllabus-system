@@ -11,6 +11,28 @@ export type FinalizationResult =
   | { ok: true; message?: string }
   | { ok: false; error: string };
 
+async function postFinalization(
+  syllabusId: string,
+  path: string,
+  failureMessage: string,
+  body?: Record<string, unknown>,
+): Promise<FinalizationResult> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/v1/syllabus/${syllabusId}/${path}`, {
+      method: "POST",
+      headers: await authHeaders(),
+      ...(body ? { body: JSON.stringify(body) } : undefined),
+    });
+    if (!res.ok) return { ok: false, error: `API Error: ${res.statusText}` };
+    revalidatePath(`/dean-staff/print-queue/${syllabusId}`);
+    revalidatePath("/dean-staff/print-queue");
+    return { ok: true };
+  } catch (error) {
+    console.error(error);
+    return { ok: false, error: failureMessage };
+  }
+}
+
 export async function checkSyllabus({
   syllabusId,
 }: {
@@ -19,22 +41,11 @@ export async function checkSyllabus({
   // Redirects when there is no session.
   await requireUser([ROLES.STAFF]);
 
-  try {
-    const res = await fetch(
-      `${API_BASE_URL}/v1/syllabus/${syllabusId}/check`,
-      {
-        method: "POST",
-        headers: await authHeaders(),
-      },
-    );
-    if (!res.ok) return { ok: false, error: `API Error: ${res.statusText}` };
-    revalidatePath(`/dean-staff/print-queue/${syllabusId}`);
-    revalidatePath("/dean-staff/print-queue");
-    return { ok: true };
-  } catch (error) {
-    console.error(error);
-    return { ok: false, error: "Could not mark syllabus as checked. Try again." };
-  }
+  return postFinalization(
+    syllabusId,
+    "check",
+    "Could not mark syllabus as checked. Try again.",
+  );
 }
 
 export async function returnSyllabusForRevision({
@@ -47,21 +58,10 @@ export async function returnSyllabusForRevision({
   // Redirects when there is no session.
   await requireUser([ROLES.STAFF]);
 
-  try {
-    const res = await fetch(
-      `${API_BASE_URL}/v1/syllabus/${syllabusId}/return-for-revision`,
-      {
-        method: "POST",
-        headers: await authHeaders(),
-        body: JSON.stringify({ note: reason }),
-      },
-    );
-    if (!res.ok) return { ok: false, error: `API Error: ${res.statusText}` };
-    revalidatePath(`/dean-staff/print-queue/${syllabusId}`);
-    revalidatePath("/dean-staff/print-queue");
-    return { ok: true };
-  } catch (error) {
-    console.error(error);
-    return { ok: false, error: "Could not return syllabus for revision. Try again." };
-  }
+  return postFinalization(
+    syllabusId,
+    "return-for-revision",
+    "Could not return syllabus for revision. Try again.",
+    { note: reason },
+  );
 }
