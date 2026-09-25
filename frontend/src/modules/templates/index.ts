@@ -10,3 +10,4 @@ export {
   buildTemplateDocumentSections,
   type TemplateDocumentSection,
 } from "./utils/template-document-sections";
+export { useActiveTemplateSection } from "./hooks/use-active-template-section";

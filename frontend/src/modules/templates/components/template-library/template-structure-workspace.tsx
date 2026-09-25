@@ -17,6 +17,7 @@ import { TemplateStructureCanvas } from "./template-structure-canvas";
 import { TemplateStructureHeader } from "./template-structure-header";
 import { buildTemplateDocumentSections } from "@/modules/templates/utils/template-document-sections";
 import { useStructureConfigPanel } from "@/modules/templates/hooks/use-structure-config-panel";
+import { useActiveTemplateSection } from "@/modules/templates/hooks/use-active-template-section";
 import { analyzeTemplateById } from "@/modules/templates/actions/analyze-template-by-id.action";
 import { getTemplateStructureAction } from "@/modules/templates/actions/get-template-structure.action";
 import { configureStructure } from "@/modules/templates/actions/configure-structure.action";
@@ -96,7 +97,6 @@ export function TemplateStructureWorkspace({
     dismissDiff,
   } = useTemplateReanalysis({ templateId: template.id });
   const [isAiAnalyzingInitial, setIsAiAnalyzingInitial] = useState(false);
-  const [activeSectionId, setActiveSectionId] = useState<string>(initialSectionId ?? "");
 
   const hasInitialStructure = Boolean(
     (initialConfiguration?.structure?.variables?.length ?? 0) > 0 ||
@@ -225,40 +225,10 @@ export function TemplateStructureWorkspace({
     };
   }, [sections]);
 
-  // Set default active section
-  useEffect(() => {
-    if (sections.length > 0) {
-      setActiveSectionId((current) => {
-        // 1. If currently active section is still valid, retain it
-        if (current && sections.some((s) => s.id === current)) {
-          return current;
-        }
-        // 2. If initialSectionId from URL/server is valid, use it for initial load
-        if (initialSectionId && sections.some((s) => s.id === initialSectionId)) {
-          return initialSectionId;
-        }
-        // 3. Fallback to the first section
-        return sections[0].id;
-      });
-    }
-  }, [sections, initialSectionId]);
-
-  const handleSelectSection = useCallback((sectionId: string) => {
-    setActiveSectionId(sectionId);
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      url.searchParams.set("section", sectionId);
-      window.history.replaceState(null, "", url.toString());
-    }
-  }, []);
-
-  const activeSection = useMemo(() => {
-    return (
-      sections.find((s) => s.id === activeSectionId) ??
-      sections[0] ??
-      null
-    );
-  }, [sections, activeSectionId]);
+  const { activeSection, handleSelectSection } = useActiveTemplateSection({
+    sections,
+    initialSectionId,
+  });
 
   const {
     spotClassifyingBlockId,
@@ -382,7 +352,7 @@ export function TemplateStructureWorkspace({
 
                   <TemplateFontProvider templateId={template.id}>
                     <TemplateStructureCanvas
-                      section={activeSection}
+                      section={activeSection ?? null}
                       lockedFields={lockedFields}
                       previousLockedFields={previousLockedSnapshot ?? undefined}
                       onVariableValueChange={handleFieldValueChange}

@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 
-import { buildTemplateDocumentSections } from "@/modules/templates";
+import { buildTemplateDocumentSections, useActiveTemplateSection } from "@/modules/templates";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 
 /**
@@ -37,42 +37,15 @@ export function useDraftDocSectionNavigation({
       sectionOrder: rawStructure.sectionOrder ?? [],
     };
     return buildTemplateDocumentSections(
-      safeStructure as any,
-      (lockedFields ?? {}) as any
+      safeStructure as unknown as Parameters<typeof buildTemplateDocumentSections>[0],
+      (lockedFields ?? {}) as unknown as Parameters<typeof buildTemplateDocumentSections>[1],
     );
   }, [structure, lockedFields]);
 
-  const [activeDocSectionId, setActiveDocSectionId] = useState<string>(initialSectionId ?? "");
-
-  useEffect(() => {
-    if (docSections.length > 0) {
-      setActiveDocSectionId((current) => {
-        // 1. If currently active section is still valid, retain it
-        if (current && docSections.some((s) => s.id === current)) {
-          return current;
-        }
-        // 2. If initialSectionId from URL/server is valid, use it for initial load
-        if (initialSectionId && docSections.some((s) => s.id === initialSectionId)) {
-          return initialSectionId;
-        }
-        // 3. Fallback to the first section
-        return docSections[0].id;
-      });
-    }
-  }, [docSections, initialSectionId]);
-
-  const handleSelectDocSection = useCallback((sectionId: string) => {
-    setActiveDocSectionId(sectionId);
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      url.searchParams.set("section", sectionId);
-      window.history.replaceState(null, "", url.toString());
-    }
-  }, []);
-
-  const activeDocSection = useMemo(() => {
-    return docSections.find((s) => s.id === activeDocSectionId) ?? docSections[0];
-  }, [docSections, activeDocSectionId]);
+  const {
+    activeSection: activeDocSection,
+    handleSelectSection: handleSelectDocSection,
+  } = useActiveTemplateSection({ sections: docSections, initialSectionId });
 
   const activeDocIndex = docSections.findIndex((s) => s.id === activeDocSection?.id);
   const canGoPrevious = activeDocIndex > 0;
