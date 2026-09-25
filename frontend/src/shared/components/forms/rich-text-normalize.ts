@@ -1,5 +1,15 @@
 const EMPTY_HTML = "<p></p>";
 
+/** Round widths to integer percentages, correcting the last column so the row sums to exactly 100. */
+function toPercentages(widths: number[], total: number): number[] {
+  const percentages = widths.map((w) => Math.round((w / total) * 100));
+  const sumPct = percentages.reduce((a, b) => a + b, 0);
+  if (sumPct !== 100 && percentages.length > 0) {
+    percentages[percentages.length - 1] += 100 - sumPct;
+  }
+  return percentages;
+}
+
 export function normalizeEditorHtml(html: string): string {
   if (!html || html === EMPTY_HTML) return "";
   if (!html.includes("<table")) return html;
@@ -73,11 +83,7 @@ export function normalizeEditorHtml(html: string): string {
         colPercentages.push(c === nCols - 1 ? 100 - equalPct * (nCols - 1) : equalPct);
       }
     } else if (explicitCount === nCols) {
-      colPercentages = explicitWidths.map((w) => Math.round(((w ?? 0) / totalExplicit) * 100));
-      const sumPct = colPercentages.reduce((a, b) => a + b, 0);
-      if (sumPct !== 100 && colPercentages.length > 0) {
-        colPercentages[colPercentages.length - 1] += 100 - sumPct;
-      }
+      colPercentages = toPercentages(explicitWidths.map((w) => w ?? 0), totalExplicit);
     } else {
       const unconstrainedCount = nCols - explicitCount;
       const baseEditorWidth = Math.max(700, totalExplicit + unconstrainedCount * 150);
@@ -85,11 +91,7 @@ export function normalizeEditorHtml(html: string): string {
       const flexColWidth = remainingWidth / unconstrainedCount;
       const finalWidths = explicitWidths.map((w) => (w !== null ? w : flexColWidth));
       const totalW = finalWidths.reduce((sum, w) => sum + w, 0);
-      colPercentages = finalWidths.map((w) => Math.round((w / totalW) * 100));
-      const sumPct = colPercentages.reduce((a, b) => a + b, 0);
-      if (sumPct !== 100 && colPercentages.length > 0) {
-        colPercentages[colPercentages.length - 1] += 100 - sumPct;
-      }
+      colPercentages = toPercentages(finalWidths, totalW);
     }
 
     const newCols = colPercentages.map((pct) => `<col style="width: ${pct}%;">`).join("");
