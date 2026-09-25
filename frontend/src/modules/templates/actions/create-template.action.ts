@@ -1,14 +1,18 @@
 "use server";
 
 import { Template } from "@syllabus-system/shared";
-import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 
-import { REVALIDATE_PATHS } from "@/modules/templates/lib/constants";
+import {
+  submitTemplateFile,
+  type TemplateActionResult,
+} from "@/modules/templates/lib/submit-template-file";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { ROLES } from "@/shared/constants/roles";
 
-export async function createTemplate(prevState: unknown, formData: FormData) {
+export async function createTemplate(
+  prevState: unknown,
+  formData: FormData,
+): Promise<TemplateActionResult> {
   await requireUser([ROLES.STAFF, ROLES.PC, ROLES.ADMIN]);
   const raw = {
     name: formData.get("name"),
@@ -30,46 +34,22 @@ export async function createTemplate(prevState: unknown, formData: FormData) {
     };
   }
 
-  const apiFormData = new FormData();
-  apiFormData.append("name", validatedData.data.name);
-  apiFormData.append("description", validatedData.data.description || "");
-  apiFormData.append("file", file);
+  const submit = await submitTemplateFile({
+    method: "POST",
+    path: "/api/v1/templates",
+    name: validatedData.data.name,
+    description: validatedData.data.description,
+    file,
+    failureMessage: "Could not upload template. Try again.",
+    raw,
+  });
 
-  try {
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates`,
-      {
-        method: "POST",
-        headers: { Cookie: (await headers()).get("cookie") ?? "" },
-        body: apiFormData,
-      },
-    );
+  if (!submit.ok) return submit.result;
 
-    if (!response.ok) {
-      const errorData = await response.json();
-      console.error("API error:", errorData);
-      return {
-        success: false,
-        errors: errorData.errors ||
-          errorData.message || { api: ["Could not upload template. Try again."] },
-        formData: raw,
-      };
-    }
-
-    const responseData = await response.json();
-    for (const path of REVALIDATE_PATHS) revalidatePath(path);
-
-    return {
-      success: true,
-      structure: responseData.resource.structure,
-      lockedFields: responseData.resource.lockedFields ?? {},
-      templateId: responseData.resource.id,
-    };
-  } catch (err) {
-    console.error("Network error:", err);
-    return {
-      success: false,
-      errors: { network: ["Network error. Check your connection and try again."], formData: raw },
-    };
-  }
+  return {
+    success: true,
+    structure: submit.resource.structure,
+    lockedFields: submit.resource.lockedFields ?? {},
+    templateId: submit.resource.id,
+  };
 }

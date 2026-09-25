@@ -1,11 +1,11 @@
 "use server";
 
 import { Template } from "@syllabus-system/shared";
-import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 
-import { REVALIDATE_PATHS } from "@/modules/templates/lib/constants";
-import { parseApiErrors } from "@/modules/templates/utils/api-errors";
+import {
+  submitTemplateFile,
+  type TemplateActionResult,
+} from "@/modules/templates/lib/submit-template-file";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { ROLES } from "@/shared/constants/roles";
 
@@ -13,7 +13,7 @@ export async function updateTemplate(
   id: string,
   prevState: unknown,
   formData: FormData,
-) {
+): Promise<TemplateActionResult> {
   await requireUser([ROLES.STAFF, ROLES.PC, ROLES.ADMIN]);
   if (!id) {
     return {
@@ -47,46 +47,22 @@ export async function updateTemplate(
     };
   }
 
-  const apiFormData = new FormData();
-  apiFormData.append("name", validatedData.data.name);
-  apiFormData.append("description", validatedData.data.description || "");
-  apiFormData.append("file", file);
+  const submit = await submitTemplateFile({
+    method: "PUT",
+    path: `/api/v1/templates/${id}`,
+    name: validatedData.data.name,
+    description: validatedData.data.description,
+    file,
+    failureMessage: "Could not replace template. Try again.",
+    raw,
+  });
 
-  try {
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates/${id}`,
-      {
-        method: "PUT",
-        headers: { Cookie: (await headers()).get("cookie") ?? "" },
-        body: apiFormData,
-      },
-    );
+  if (!submit.ok) return submit.result;
 
-    if (!response.ok) {
-      return {
-        success: false,
-        errors: await parseApiErrors(
-          response,
-          "Could not replace template. Try again.",
-        ),
-        formData: raw,
-      };
-    }
-
-    const responseData = await response.json();
-    for (const path of REVALIDATE_PATHS) revalidatePath(path);
-
-    return {
-      success: true,
-      structure: responseData.resource?.structure,
-      lockedFields: responseData.resource?.lockedFields ?? {},
-      templateId: responseData.resource?.id ?? id,
-    };
-  } catch (err) {
-    console.error("Network error:", err);
-    return {
-      success: false,
-      errors: { network: ["Network error. Check your connection and try again."], formData: raw },
-    };
-  }
+  return {
+    success: true,
+    structure: submit.resource?.structure,
+    lockedFields: submit.resource?.lockedFields ?? {},
+    templateId: submit.resource?.id ?? id,
+  };
 }
