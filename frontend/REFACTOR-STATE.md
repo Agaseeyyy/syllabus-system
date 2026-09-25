@@ -140,12 +140,12 @@ Wave 1 residue → backlog:
 | Wave | Scope | Workers | Result | Commits | Verification |
 |------|-------|---------|--------|---------|--------------|
 | 0 | commit design-system tail + actions + test harness | orchestrator | done | `442e8210` state file · `8eb3e4b3` syllabus actions · `0917cba2` repository/curricula caching · `743a7d32` design-system tail · `24d89837` vitest harness | typecheck PASS · eslint src 0 err/6 warn · vitest 23/23 PASS · tree clean |
-| 1 | safe isolated wins: 11 `"use client"` deletions · action payload validation + authHeaders/revalidate hardening · public-syllabus `cache()` dedup · React-19 pending wiring | worker-uc · worker-sec · worker-pub · worker-r19 | done | `29d33a13` W1-A · `5155b5fe` W1-B · `cec0ce4b` W1-C · `41761255` W1-D | typecheck PASS · eslint touched files clean · vitest 23/23 PASS · 2 adversarial reviewers PASS (0 blocking) · **`next build` and Playwright smoke still owed as the wave-end gate** |
+| 1 | safe isolated wins: 11 `"use client"` deletions · action payload validation + authHeaders/revalidate hardening · public-syllabus `cache()` dedup · React-19 pending wiring | worker-uc · worker-sec · worker-pub · worker-r19 | done | `29d33a13` W1-A · `5155b5fe` W1-B · `cec0ce4b` W1-C · `41761255` W1-D | typecheck PASS · eslint touched files clean · vitest 23/23 PASS · 2 adversarial reviewers PASS (0 blocking) · **end gate DONE 2026-09-26: `next build` PASS (53/53 routes, no blocking-prerender/sync-IO errors)** · Playwright: W1-A create-syllabus step labels render server-side · W1-B faculty role dropdown omits Admin + live Program-Chair↔Instructor round-trip clean (0 console errors) · W1-C bogus token → "Syllabus Not Found", real token → full render with `cache()`-deduped metadata title · W1-D archive-dialog e2e + template delete dialog cancel · `/program-chair/review-queue` renders (queue empty — no pending syllabus, so `review-queue/[id]` workspace untested live) · QA side effect on record: instructor CS 101 syllabus archived into repository |
 
 ## 7. Risks / Failed Attempts
 
 - R1: Near-zero automated behavioral coverage (4 test files) for a 676-file frontend → every wave needs targeted test additions or Playwright-MCP manual verification of golden paths.
-- R2: `next build` unverified on dirty tree yet; cacheComponents adoption may surface latent blocking-prerender violations in unvisited routes.
+- R2: (cleared 2026-09-26) First full `next build` on the refactored tree PASSED — 53/53 routes, no blocking-prerender or sync-IO errors.
 - R3: fallow miscounts Next entry points (playwright-tagged) → treat its dead-export findings as leads, not truth.
 
 ## 8. Final Completion Checklist
