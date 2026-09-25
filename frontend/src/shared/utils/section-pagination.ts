@@ -4,12 +4,6 @@ export function fixedLoopEntryLabel(sectionId: string, index: number) {
     : `Row ${index + 1}`;
 }
 
-export function loopRowPositionLine(sectionId: string, index: number, total: number) {
-  return sectionId === "TLM"
-    ? `Block ${index + 1} of ${total}`
-    : `Row ${index + 1} of ${total}`;
-}
-
 export function buildPageIndices(currentIndex: number, total: number) {
   if (total <= 0) return [];
   if (total <= 7) {

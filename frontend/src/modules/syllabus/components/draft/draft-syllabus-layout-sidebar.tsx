@@ -8,14 +8,6 @@ import { Sheet, SheetContent, SheetTrigger } from "@/shared/components/ui/sheet"
 
 export type CopilotSidebarProps = React.ComponentProps<typeof AICopilotPanel>;
 
-export function DraftSyllabusLayoutSidebar(copilotProps: CopilotSidebarProps) {
-  return (
-    <aside className="hidden h-full w-96 shrink-0 border-l bg-sidebar xl:flex">
-      <AICopilotPanel {...copilotProps} />
-    </aside>
-  );
-}
-
 export function DraftSyllabusMobileAssistantTrigger(
   copilotProps: CopilotSidebarProps,
 ) {
