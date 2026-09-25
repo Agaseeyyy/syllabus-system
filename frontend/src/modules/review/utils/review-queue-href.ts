@@ -1,4 +1,5 @@
 import { type ReviewStatusFilter } from "@/modules/review/types/queue";
+import { buildQueueHref } from "./queue-href";
 
 export const REVIEW_QUEUE_BASE_PATH = "/program-chair/review-queue";
 
@@ -30,10 +31,5 @@ export function buildReviewQueueHref(
     ...overrides,
   };
 
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(merged)) {
-    if (value) params.set(key, value);
-  }
-  const qs = params.toString();
-  return qs ? `${REVIEW_QUEUE_BASE_PATH}?${qs}` : REVIEW_QUEUE_BASE_PATH;
+  return buildQueueHref(REVIEW_QUEUE_BASE_PATH, merged);
 }

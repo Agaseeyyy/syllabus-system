@@ -1,4 +1,5 @@
 import { type CheckStatusFilter } from "@/shared/types/dean-staff";
+import { buildQueueHref } from "./queue-href";
 
 const PRINT_QUEUE_BASE_PATH = "/dean-staff/print-queue";
 
@@ -31,10 +32,5 @@ export function buildPrintQueueHref(
     ...overrides,
   };
 
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(merged)) {
-    if (value) params.set(key, value);
-  }
-  const qs = params.toString();
-  return qs ? `${PRINT_QUEUE_BASE_PATH}?${qs}` : PRINT_QUEUE_BASE_PATH;
+  return buildQueueHref(PRINT_QUEUE_BASE_PATH, merged);
 }
