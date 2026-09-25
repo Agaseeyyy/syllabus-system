@@ -1,13 +1,10 @@
-import type { Metadata } from "next";
-
 import { ROLES } from "@/shared/constants/roles";
-import { TemplateConfigureView } from "@/modules/templates/components/template-library/template-configure-view";
+import {
+  TemplateConfigurePage,
+  templateConfigureMetadata,
+} from "@/app/_components/template-configure-page";
 
-export const metadata: Metadata = {
-  title: "Configure Template Structure | SAM",
-  description:
-    "Configure template structure, locked institutional fields, and editable sections.",
-};
+export const metadata = templateConfigureMetadata("SAM");
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -16,7 +13,7 @@ type Props = {
 
 export default function Page(props: Props) {
   return (
-    <TemplateConfigureView
+    <TemplateConfigurePage
       {...props}
       allowedRoles={[ROLES.PC]}
       backHref="/program-chair/template-library"
