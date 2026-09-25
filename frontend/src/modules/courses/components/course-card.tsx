@@ -12,10 +12,9 @@ import { Separator } from "@/shared/components/ui/separator";
 import { cardItem } from "@/shared/utils/animations";
 import {
   ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
   ContextMenuTrigger,
 } from "@/shared/components/ui/context-menu";
+import { CourseContextMenuContent } from "./course-context-menu-content";
 
 type CourseCardProps = {
   course: AdminCourse;
@@ -139,29 +138,7 @@ export function CourseCard({ course, onEdit, onAssign, readOnly }: CourseCardPro
       <ContextMenuTrigger asChild>
         {cardNode}
       </ContextMenuTrigger>
-      <ContextMenuContent className="w-48">
-        <ContextMenuItem onClick={() => onEdit(course)}>
-          <Pencil className="size-3.5" />
-          <span>Edit Course</span>
-        </ContextMenuItem>
-        {onAssign && (
-          course.curriculum.length > 0 ? (
-            <ContextMenuItem onClick={() => onAssign(course)}>
-              <UserPlus className="size-3.5" />
-              <span>Assign Instructors</span>
-            </ContextMenuItem>
-          ) : (
-            <ContextMenuItem
-              disabled
-              title="Add course to a curriculum first to assign instructors"
-              className="opacity-50"
-            >
-              <UserPlus className="size-3.5" />
-              <span>Assign Instructors</span>
-            </ContextMenuItem>
-          )
-        )}
-      </ContextMenuContent>
+      <CourseContextMenuContent course={course} onEdit={onEdit} onAssign={onAssign} />
     </ContextMenu>
   );
 }

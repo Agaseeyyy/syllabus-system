@@ -14,11 +14,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { SortableHeader } from "@/shared/components/data-display/sortable-header";
-import {
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-} from "@/shared/components/ui/context-menu";
+import { CourseContextMenuContent } from "./course-context-menu-content";
 
 type Props = {
   courses: AdminCourse[];
@@ -207,31 +203,12 @@ export function CourseTable({
           }}
           renderRowContextMenu={(row) => {
             if (readOnly) return null;
-            const course = row.original;
             return (
-              <ContextMenuContent className="w-48">
-                <ContextMenuItem onClick={() => onEdit(course)}>
-                  <Pencil className="size-3.5" />
-                  <span>Edit Course</span>
-                </ContextMenuItem>
-                {onAssign && (
-                  course.curriculum.length > 0 ? (
-                    <ContextMenuItem onClick={() => onAssign(course)}>
-                      <UserPlus className="size-3.5" />
-                      <span>Assign Instructors</span>
-                    </ContextMenuItem>
-                  ) : (
-                    <ContextMenuItem
-                      disabled
-                      title="Add course to a curriculum first to assign instructors"
-                      className="opacity-50"
-                    >
-                      <UserPlus className="size-3.5" />
-                      <span>Assign Instructors</span>
-                    </ContextMenuItem>
-                  )
-                )}
-              </ContextMenuContent>
+              <CourseContextMenuContent
+                course={row.original}
+                onEdit={onEdit}
+                onAssign={onAssign}
+              />
             );
           }}
         />
