@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { revalidateTag, updateTag } from "next/cache";
 import { ROLES } from "@/shared/constants/roles";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
@@ -35,6 +36,20 @@ export async function updateSettings(
     }
 
     const data = await res.json().catch(() => ({}));
+
+    // Settings are a tagged cache (see get-settings.ts): updateTag gives the
+    // actor read-your-own-writes, the "max" profile lets other sessions
+    // converge in the background. When archiving is enabled the syllabi land
+    // in the repository, whose reads are cached under the repository tag, so
+    // that tag is invalidated on the archive path only.
+    updateTag("settings");
+    revalidateTag("settings", "max");
+
+    if (archiveOldTerm) {
+      updateTag("repository");
+      revalidateTag("repository", "max");
+    }
+
     return {
       ok: true,
       archivedCount: typeof data.archivedCount === "number" ? data.archivedCount : 0,

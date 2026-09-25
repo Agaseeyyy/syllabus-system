@@ -1,19 +1,55 @@
 import "server-only";
 
 import { cache } from "react";
+import { cacheLife, cacheTag } from "next/cache";
+import { headers } from "next/headers";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
-import { fetchResult, type ApiResult } from "@/shared/lib/fetch-result";
+import type { ApiResult } from "@/shared/lib/fetch-result";
 import type { Settings } from "@/modules/settings/types/settings";
 
 export type GetSettingsResult = ApiResult<Settings>;
+
+/**
+ * Tagged cache boundary for the institutional settings read. `"use cache"`
+ * scopes cannot call `headers()`, so the session cookie is passed in as part
+ * of the cache key (same pattern as the repository loaders); the unauth
+ * redirect stays outside the cached scope in `getSettings`. `hours` fits:
+ * low-changelog admin config that writes invalidate immediately anyway.
+ */
+async function fetchSettings(cookie: string): Promise<GetSettingsResult> {
+  "use cache";
+  cacheTag("settings");
+  cacheLife("hours");
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/v1/settings`, {
+      headers: { cookie },
+    });
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        error: `Failed to fetch settings: ${response.statusText}`,
+      };
+    }
+
+    return { ok: true, data: (await response.json()) as Settings };
+  } catch (err) {
+    console.error(err);
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Network error",
+    };
+  }
+}
 
 export const getSettings = cache(
   async (): Promise<GetSettingsResult> => {
     // Redirects when there is no session, so the result is always a user.
     await requireUser();
-
-    return fetchResult<Settings>(`${API_BASE_URL}/v1/settings`, "settings");
+    const cookie = (await headers()).get("cookie") ?? "";
+    return fetchSettings(cookie);
   },
 );
