@@ -74,7 +74,7 @@ export function TemplateDataTable({
     null,
     selectedTemplate?.id ?? "",
   );
-  const [deleteState, deleteAction] = useActionState(
+  const [deleteState, deleteAction, isDeleting] = useActionState(
     deleteTemplateWithId,
     undefined,
   );
@@ -249,6 +249,9 @@ export function TemplateDataTable({
         <ConfirmDeleteDialog
           open={deleteOpen}
           onOpenChange={(open) => {
+            // Keep the dialog up while the delete action is in flight so the
+            // pending submit (and its result feedback) can't be dismissed.
+            if (isDeleting && !open) return;
             setDeleteOpen(open);
             if (!open) {
               setSelectedTemplate(null);

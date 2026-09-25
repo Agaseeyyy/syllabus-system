@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CheckCircle2Icon } from "lucide-react";
@@ -55,7 +55,10 @@ export function ProgramChairReviewWorkspace({
   const { setOpen: setSidebarOpen } = useSidebar();
   const id = syllabi.id;
   const status = syllabi.checkedAt ? "Checked" : syllabi.status;
-  const [submitting, setSubmitting] = useState(false);
+  // One transition per mutation: an in-flight approval must not disable the
+  // revision flow (and vice versa).
+  const [isApproving, startApproveTransition] = useTransition();
+  const [isRequestingRevision, startRevisionTransition] = useTransition();
   const [draftComments, setDraftComments] = useState<DraftComment[]>([]);
   const [approveOpen, setApproveOpen] = useState(false);
   const [approveNote, setApproveNote] = useState("");
@@ -81,19 +84,19 @@ export function ProgramChairReviewWorkspace({
     return [...initialComments, ...drafts];
   }, [initialComments, draftComments]);
 
-  async function handleApprove() {
-    setSubmitting(true);
-    const result = await approveSyllabus(id, approveNote.trim() || undefined);
-    setSubmitting(false);
-    if (result.ok) {
-      toast.success("Syllabus approved");
-      setApproveOpen(false);
-      setApproveNote("");
-      markNavigating();
-      router.push(nextId ? `/program-chair/review-queue/${nextId}` : "/program-chair/review-queue");
-    } else {
-      toast.error(result.error ?? "Approval failed");
-    }
+  function handleApprove() {
+    startApproveTransition(async () => {
+      const result = await approveSyllabus(id, approveNote.trim() || undefined);
+      if (result.ok) {
+        toast.success("Syllabus approved");
+        setApproveOpen(false);
+        setApproveNote("");
+        markNavigating();
+        router.push(nextId ? `/program-chair/review-queue/${nextId}` : "/program-chair/review-queue");
+      } else {
+        toast.error(result.error ?? "Approval failed");
+      }
+    });
   }
 
   function handleStageComment(anchor: CommentAnchor, message: string) {
@@ -109,26 +112,26 @@ export function ProgramChairReviewWorkspace({
     setDraftComments((prev) => prev.filter((d) => d.id !== id));
   }
 
-  async function handleSendRevision() {
+  function handleSendRevision() {
     if (!draftComments.length) return;
-    setSubmitting(true);
-    const notes: RevisionNote[] = draftComments.map((d) => ({
-      sectionPath: d.anchor.sectionPath ?? "",
-      message: d.message,
-      anchorJson: d.anchor,
-    }));
-    const result = await requestRevision(id, notes);
-    setSubmitting(false);
-    if (result.ok) {
-      setDraftComments([]);
-      toast.success(
-        `Revision requested with ${notes.length} comment${notes.length > 1 ? "s" : ""}`,
-      );
-      markNavigating();
-      router.refresh();
-    } else {
-      toast.error(result.error ?? "Failed to send revision request");
-    }
+    startRevisionTransition(async () => {
+      const notes: RevisionNote[] = draftComments.map((d) => ({
+        sectionPath: d.anchor.sectionPath ?? "",
+        message: d.message,
+        anchorJson: d.anchor,
+      }));
+      const result = await requestRevision(id, notes);
+      if (result.ok) {
+        setDraftComments([]);
+        toast.success(
+          `Revision requested with ${notes.length} comment${notes.length > 1 ? "s" : ""}`,
+        );
+        markNavigating();
+        router.refresh();
+      } else {
+        toast.error(result.error ?? "Failed to send revision request");
+      }
+    });
   }
 
   return (
@@ -154,7 +157,7 @@ export function ProgramChairReviewWorkspace({
             status={status}
             isPending={isPending}
             draftCommentCount={draftComments.length}
-            submitting={submitting}
+            submitting={isRequestingRevision}
             onSendRevision={handleSendRevision}
             onApprove={() => setApproveOpen(true)}
           />
@@ -197,13 +200,13 @@ export function ProgramChairReviewWorkspace({
                 setApproveOpen(false);
                 setApproveNote("");
               }}
-              disabled={submitting}
+              disabled={isApproving}
             >
               Cancel
             </Button>
-            <Button onClick={handleApprove} disabled={submitting}>
+            <Button onClick={handleApprove} disabled={isApproving}>
               <CheckCircle2Icon data-icon="inline-start" />
-              {submitting ? "Approving…" : "Approve"}
+              {isApproving ? "Approving…" : "Approve"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -118,7 +118,7 @@ export function AssignInstructorsDialog({
     setSelectedInstructorIds(initialIds);
   };
 
-  const [assignState, assignAction] = useActionState(
+  const [assignState, assignAction, isAssigning] = useActionState(
     async (_prev: unknown, formData: FormData) => {
       const curriculumId = String(formData.get("curriculumId") ?? "").trim();
       const instructorIds = formData.getAll("instructorIds") as string[];
@@ -303,9 +303,13 @@ export function AssignInstructorsDialog({
             <Button
               type="submit"
               size="sm"
-              disabled={instructors.length === 0 || selectedInstructorIds.length === 0}
+              disabled={
+                isAssigning ||
+                instructors.length === 0 ||
+                selectedInstructorIds.length === 0
+              }
             >
-              Save Assignments
+              {isAssigning ? "Saving…" : "Save Assignments"}
             </Button>
           </DialogFooter>
         </form>

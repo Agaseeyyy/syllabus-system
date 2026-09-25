@@ -111,10 +111,11 @@ export function useUploadTemplateWizard({
     [createdTemplateId],
   );
 
-  const [configureStructureState, configureStructureAction] = useActionState(
-    configureStructureActionWithId,
-    undefined,
-  );
+  const [
+    configureStructureState,
+    configureStructureAction,
+    isConfiguring,
+  ] = useActionState(configureStructureActionWithId, undefined);
 
   function resetFileState() {
     setTemplateFiles([]);
@@ -186,7 +187,9 @@ export function useUploadTemplateWizard({
   }
 
   function handleSkipToManual() {
-    if (!createdTemplateId) return;
+    // Programmatic dispatch outside a <form>: no useFormStatus protection,
+    // so ignore repeats while the configure action is still in flight.
+    if (!createdTemplateId || isConfiguring) return;
 
     const formData = new FormData();
     formData.set("structure", JSON.stringify({ variables: [], loops: [] }));

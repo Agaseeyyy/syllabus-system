@@ -134,7 +134,7 @@ export function SyllabiDataTable({
     router.refresh();
   }
 
-  const [archiveState, archiveAction] = useActionState(
+  const [archiveState, archiveAction, isArchiving] = useActionState(
     addToRepository,
     undefined,
   );
@@ -235,7 +235,12 @@ export function SyllabiDataTable({
 
       <ConfirmDeleteDialog
         open={archiveDialogOpen}
-        onOpenChange={setArchiveDialogOpen}
+        onOpenChange={(open) => {
+          // Keep the dialog up while the archive action is in flight so the
+          // pending submit (and its result feedback) can't be dismissed.
+          if (isArchiving && !open) return;
+          setArchiveDialogOpen(open);
+        }}
         title="Add to repository?"
         description="Archive the selected syllabus into the repository. The syllabus will be available for reference and revision."
         confirmText="Add to Repository"
