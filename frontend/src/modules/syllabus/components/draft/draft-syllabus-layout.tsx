@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useMemo } from "react";
 
-import { ConfirmDialog } from "./confirm-dialog";
 import { buildSidebarSections } from "./draft-sidebar-sections";
 import { useAutoSave } from "@/modules/syllabus/hooks/use-auto-save";
 import { useSyllabusLock } from "@/modules/syllabus/hooks/use-syllabus-lock";
@@ -21,6 +20,7 @@ import { TemplateFontProvider } from "@/modules/templates";
 import { DraftSyllabusMobileAssistantTrigger } from "./draft-syllabus-layout-sidebar";
 import { buildDraftCopilotProps, DraftSyllabusAssistantPanels } from "./draft-syllabus-layout-assistant";
 import { DraftSyllabusSectionsPanels } from "./draft-syllabus-sections-panels";
+import { DraftSyllabusConfirmDialogs } from "./draft-syllabus-layout-dialogs";
 import { WorkspaceHeader, type WorkspaceSectionItem } from "@/shared/components/workspace";
 import { DraftSyllabusPreviewPanels } from "./draft-syllabus-layout-preview";
 import { DownloadMenu } from "@/shared/components/download/download-menu";
@@ -193,33 +193,11 @@ export function DraftSyllabusLayout({
     <ActiveEditorProvider>
       <TemplateFontProvider templateId={syllabi.template.id}>
         <div className="flex h-svh flex-col overflow-hidden bg-background">
-          <ConfirmDialog
-            open={ai.replaceConfirm !== null}
-            onOpenChange={(open) => {
-              if (!open) ai.setReplaceConfirm(null);
-            }}
-            title={ai.replaceConfirm?.title ?? ""}
-            description={ai.replaceConfirm?.description ?? ""}
-            confirmLabel="Replace"
-            onConfirm={() => {
-              ai.replaceConfirm?.onConfirm();
-              ai.setReplaceConfirm(null);
-            }}
-          />
-
-          <ConfirmDialog
-            open={submitConfirm !== null}
-            onOpenChange={(open) => {
-              if (!open) setSubmitConfirm(null);
-            }}
-            title={submitConfirm?.title ?? ""}
-            description={submitConfirm?.description ?? ""}
-            confirmLabel={submitConfirm?.confirmLabel ?? "Submit"}
-            cancelLabel="Keep Editing"
-            onConfirm={() => {
-              submitConfirm?.onConfirm();
-              setSubmitConfirm(null);
-            }}
+          <DraftSyllabusConfirmDialogs
+            replaceConfirm={ai.replaceConfirm}
+            setReplaceConfirm={ai.setReplaceConfirm}
+            submitConfirm={submitConfirm}
+            setSubmitConfirm={setSubmitConfirm}
           />
 
           <WorkspaceHeader
