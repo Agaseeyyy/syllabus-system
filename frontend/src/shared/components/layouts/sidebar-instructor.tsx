@@ -1,5 +1,3 @@
-"use client";
-
 import {
   IconBook,
   IconChartBar,
@@ -10,19 +8,19 @@ import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
 import type { NavItem } from "@/shared/components/layouts/app-sidebar";
 
 const navItems: NavItem[] = [
-  { title: "Dashboard", url: "/instructors/dashboard", icon: IconDashboard },
+  { title: "Dashboard", url: "/instructors/dashboard", icon: <IconDashboard /> },
   {
     title: "My Syllabi",
     url: "/instructors/syllabi",
-    icon: IconChartBar,
+    icon: <IconChartBar />,
     subItems: [
       { title: "Syllabi List", url: "/instructors/syllabi-list" },
       { title: "Create Syllabus", url: "/instructors/syllabi-list/create-syllabus" },
     ],
   },
-  { title: "Templates", url: "/instructors/template-library", icon: LayoutTemplateIcon },
-  { title: "Courses", url: "/instructors/courses", icon: IconBook },
-  { title: "Repository", url: "/instructors/repository", icon: FolderKanban },
+  { title: "Templates", url: "/instructors/template-library", icon: <LayoutTemplateIcon /> },
+  { title: "Courses", url: "/instructors/courses", icon: <IconBook /> },
+  { title: "Repository", url: "/instructors/repository", icon: <FolderKanban /> },
 ];
 
 export function InstructorSidebar(

@@ -1,5 +1,3 @@
-"use client";
-
 import { IconDashboard, IconUsers } from "@tabler/icons-react";
 import {
   Settings,
@@ -16,7 +14,7 @@ const navGroups: NavGroup[] = [
   {
     label: "Overview",
     items: [
-      { title: "Dashboard", url: "/admin/dashboard", icon: IconDashboard },
+      { title: "Dashboard", url: "/admin/dashboard", icon: <IconDashboard /> },
     ],
   },
   {
@@ -25,28 +23,28 @@ const navGroups: NavGroup[] = [
       {
         title: "Academics",
         url: "/admin/courses",
-        icon: BookOpen,
+        icon: <BookOpen />,
         subItems: [
           { title: "Courses", url: "/admin/courses" },
           { title: "Curricula", url: "/admin/curricula" },
         ],
       },
-      { title: "Templates", url: "/admin/template-library", icon: LayoutTemplate },
-      { title: "Repository", url: "/admin/repository", icon: FolderKanban },
+      { title: "Templates", url: "/admin/template-library", icon: <LayoutTemplate /> },
+      { title: "Repository", url: "/admin/repository", icon: <FolderKanban /> },
     ],
   },
   {
     label: "System & Services",
     items: [
-      { title: "Users", url: "/admin/users", icon: IconUsers },
-      { title: "Book Sync", url: "/admin/book-sync", icon: DatabaseZap },
+      { title: "Users", url: "/admin/users", icon: <IconUsers /> },
+      { title: "Book Sync", url: "/admin/book-sync", icon: <DatabaseZap /> },
     ],
   },
   {
     label: "Governance",
     items: [
-      { title: "Audit Logs", url: "/admin/audit-logs", icon: ScrollText },
-      { title: "Settings", url: "/admin/settings", icon: Settings },
+      { title: "Audit Logs", url: "/admin/audit-logs", icon: <ScrollText /> },
+      { title: "Settings", url: "/admin/settings", icon: <Settings /> },
     ],
   },
 ];

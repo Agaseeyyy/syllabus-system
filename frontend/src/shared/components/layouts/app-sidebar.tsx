@@ -1,15 +1,10 @@
-"use client";
-
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { PencilLineIcon } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { useTopLoader } from "nextjs-toploader";
 
 import { NavMain, type NavItem, type NavGroup } from "@/shared/components/navigation/nav-main";
-import { NavUser } from "@/shared/components/navigation/nav-user";
-import { authClient } from "@/shared/lib/auth/auth-client";
+import { NavUserSession } from "@/shared/components/navigation/nav-user-session";
 import {
   Sidebar,
   SidebarContent,
@@ -49,24 +44,6 @@ export function AppSidebar({
   footer,
   ...props
 }: AppSidebarProps) {
-  const router = useRouter();
-  const loader = useTopLoader();
-  const { data: session } = authClient.useSession();
-  const [isMounted, setIsMounted] = useState(false);
-  useEffect(() => setIsMounted(true), []);
-  const user = {
-    name: isMounted ? (session?.user.name ?? "") : "",
-    email: isMounted ? (session?.user.email ?? "") : "",
-    avatar: isMounted ? (session?.user.image ?? "") : "",
-  };
-
-  async function handleLogout() {
-    await authClient.signOut();
-    loader.start();
-    router.refresh();
-    loader.done();
-  }
-
   return (
     <Sidebar
       collapsible={props.collapsible || "icon"}
@@ -112,7 +89,7 @@ export function AppSidebar({
       <SidebarFooter>
         {footer}
         <SidebarSeparator className={footer ? "" : "mb-10"} />
-        <NavUser user={user} logout={handleLogout} />
+        <NavUserSession />
       </SidebarFooter>
     </Sidebar>
   );

@@ -1,16 +1,14 @@
-"use client";
-
 import { IconDashboard, IconClipboardList, IconUsers } from "@tabler/icons-react";
 import { BookOpen, FolderKanban, LayoutTemplate, FileText } from "lucide-react";
 import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
 import type { NavItem } from "@/shared/components/layouts/app-sidebar";
 
 const navItems: NavItem[] = [
-  { title: "Dashboard", url: "/program-chair/dashboard", icon: IconDashboard },
+  { title: "Dashboard", url: "/program-chair/dashboard", icon: <IconDashboard /> },
   {
     title: "My Syllabi",
     url: "/program-chair/syllabi-list",
-    icon: FileText,
+    icon: <FileText />,
     subItems: [
       { title: "Syllabi List", url: "/program-chair/syllabi-list" },
       {
@@ -19,19 +17,19 @@ const navItems: NavItem[] = [
       },
     ],
   },
-  { title: "Review Queue", url: "/program-chair/review-queue", icon: IconClipboardList },
-  { title: "Faculty", url: "/program-chair/faculty", icon: IconUsers },
-  { title: "Templates", url: "/program-chair/template-library", icon: LayoutTemplate },
+  { title: "Review Queue", url: "/program-chair/review-queue", icon: <IconClipboardList /> },
+  { title: "Faculty", url: "/program-chair/faculty", icon: <IconUsers /> },
+  { title: "Templates", url: "/program-chair/template-library", icon: <LayoutTemplate /> },
   {
     title: "Academics",
     url: "/program-chair/courses",
-    icon: BookOpen,
+    icon: <BookOpen />,
     subItems: [
       { title: "Courses", url: "/program-chair/courses" },
       { title: "Curricula", url: "/program-chair/curricula" },
     ],
   },
-  { title: "Repository", url: "/program-chair/repository", icon: FolderKanban },
+  { title: "Repository", url: "/program-chair/repository", icon: <FolderKanban /> },
 ];
 
 export function ProgramChairSidebar({

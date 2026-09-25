@@ -1,6 +1,5 @@
 "use client";
-import { useMemo } from "react";
-import { TablerIcon } from "@tabler/icons-react";
+import { useMemo, type ReactNode } from "react";
 
 import {
   SidebarGroup,
@@ -19,14 +18,14 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "../ui/collapsible";
-import { ChevronRight, LucideIcon } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 
 export type NavItem = {
   title: string;
   url: string;
-  icon?: TablerIcon | LucideIcon;
+  icon?: ReactNode;
   /** Optional count badge displayed on the right of the label. Hidden in icon-collapsed mode. */
   badge?: number;
   subItems?: { title: string; url: string }[];
@@ -83,7 +82,7 @@ export function NavMain({ items, groups }: Props) {
                           isActive={isActive || !!hasActiveSubItem}
                         >
                           <Link href={item.subItems[0].url}>
-                            {item.icon && <item.icon />}
+                            {item.icon}
                             <span>{item.title}</span>
                           </Link>
                         </SidebarMenuButton>
@@ -105,7 +104,7 @@ export function NavMain({ items, groups }: Props) {
                             className="my-0.5"
                             isActive={isActive || !!hasActiveSubItem}
                           >
-                            {item.icon && <item.icon />}
+                            {item.icon}
                             <span>{item.title}</span>
                             <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                           </SidebarMenuButton>
@@ -141,7 +140,7 @@ export function NavMain({ items, groups }: Props) {
                   isActive={isActive}
                 >
                   <Link href={item.url}>
-                    {item.icon && <item.icon />}
+                    {item.icon}
                     <span>{item.title}</span>
                     {item.badge != null && item.badge > 0 && (
                       <span className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground group-data-[collapsible=icon]:hidden">
