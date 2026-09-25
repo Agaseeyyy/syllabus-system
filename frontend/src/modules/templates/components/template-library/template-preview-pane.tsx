@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Eye, EyeOff, Minus, Plus, Maximize2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Eye, EyeOff, Maximize2 } from "lucide-react";
 
 import { cn } from "@/shared/utils/utils";
 import { Button } from "@/shared/components/ui/button";
@@ -13,7 +13,8 @@ import {
   type PdfViewerHandle,
 } from "@/shared/components/pdf-viewer";
 import { DocPreviewModal } from "@/shared/components/document-viewer/doc-preview-modal";
-import { createPdfUrl } from "@/shared/utils/pdf-helpers";
+import { usePdfPreviewFrame } from "@/modules/templates/hooks/use-pdf-preview-frame";
+import { TemplatePdfZoomControls } from "@/modules/templates/components/template-library/template-pdf-zoom-controls";
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
 
@@ -31,7 +32,6 @@ type TemplatePreviewPaneProps = {
 
 export function TemplatePreviewPane({
   templateId,
-  updatedAt,
   structure,
   lockedFields,
   defaultFields,
@@ -51,7 +51,6 @@ export function TemplatePreviewPane({
   );
   const [pdfLoading, setPdfLoading] = useState(false);
   const viewerRef = useRef<PdfViewerHandle>(null);
-  const [pdfState, setPdfState] = useState({ scale: 1 });
   const [enlarged, setEnlarged] = useState(false);
 
   const handleSetVisible = (next: boolean) => {
@@ -107,32 +106,12 @@ export function TemplatePreviewPane({
     };
   }, [templateId, visible, structure, lockedFields, defaultFields]);
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const h = viewerRef.current;
-      if (!h) return;
-      setPdfState({ scale: h.getScale() });
-    }, 300);
-    return () => clearInterval(interval);
-  }, []);
-
   const buffer = pdfBuffer;
   const error = pdfError;
   const loading = pdfLoading && !pdfBuffer;
   const updating = pdfLoading && Boolean(pdfBuffer);
 
-  const fileUrl = useMemo(
-    () => (buffer ? createPdfUrl(buffer) : undefined),
-    [buffer],
-  );
-
-  useEffect(() => {
-    return () => {
-      if (fileUrl) {
-        setTimeout(() => URL.revokeObjectURL(fileUrl), 2000);
-      }
-    };
-  }, [fileUrl]);
+  const { fileUrl, scale } = usePdfPreviewFrame({ buffer, viewerRef });
 
   if (!visible) {
     return (
@@ -176,29 +155,7 @@ export function TemplatePreviewPane({
           ) : null}
           {fileUrl && !loading && !error ? (
             <ButtonGroup>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-7"
-                onClick={() => viewerRef.current?.zoomOut()}
-                aria-label="Zoom out"
-              >
-                <Minus className="size-3.5" />
-              </Button>
-              <span className="flex w-10 items-center justify-center text-xs font-medium tabular-nums text-foreground">
-                {Math.round(pdfState.scale * 100)}%
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-7"
-                onClick={() => viewerRef.current?.zoomIn()}
-                aria-label="Zoom in"
-              >
-                <Plus className="size-3.5" />
-              </Button>
+              <TemplatePdfZoomControls viewerRef={viewerRef} scale={scale} />
               <Button
                 type="button"
                 variant="ghost"

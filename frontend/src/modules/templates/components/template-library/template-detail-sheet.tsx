@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { format } from 'date-fns';
-import { Download, Minus, Plus, Settings2 } from 'lucide-react';
+import { Download, Settings2 } from 'lucide-react';
 
 import {
   Sheet,
@@ -18,10 +18,11 @@ import {
   PdfViewer,
   type PdfViewerHandle,
 } from '@/shared/components/pdf-viewer';
-import { createPdfUrl } from '@/shared/utils/pdf-helpers';
 import { createPdfCacheKey, fetchPdfBlob } from '@/shared/utils/pdf-cache';
 import { usePdfPreviewBuffer } from '@/shared/hooks/use-pdf-preview-buffer';
 import { API_BASE_URL } from '@/shared/lib/api';
+import { usePdfPreviewFrame } from '@/modules/templates/hooks/use-pdf-preview-frame';
+import { TemplatePdfZoomControls } from '@/modules/templates/components/template-library/template-pdf-zoom-controls';
 
 type TemplateDetailSheetProps = {
   open: boolean;
@@ -45,7 +46,6 @@ export function TemplateDetailSheet({
   onConfigureClick,
 }: TemplateDetailSheetProps) {
   const viewerRef = useRef<PdfViewerHandle>(null);
-  const [pdfState, setPdfState] = useState({ scale: 1 });
 
   const { buffer, error, loading } = usePdfPreviewBuffer({
     enabled: open && !!template,
@@ -64,28 +64,11 @@ export function TemplateDetailSheet({
     },
   });
 
-  const fileUrl = useMemo(
-    () => (buffer ? createPdfUrl(buffer) : undefined),
-    [buffer]
-  );
-
-  useEffect(() => {
-    return () => {
-      if (fileUrl) {
-        setTimeout(() => URL.revokeObjectURL(fileUrl), 2000);
-      }
-    };
-  }, [fileUrl]);
-
-  useEffect(() => {
-    if (!open) return;
-    const interval = setInterval(() => {
-      const h = viewerRef.current;
-      if (!h) return;
-      setPdfState({ scale: h.getScale() });
-    }, 300);
-    return () => clearInterval(interval);
-  }, [open]);
+  const { fileUrl, scale } = usePdfPreviewFrame({
+    buffer,
+    viewerRef,
+    active: open,
+  });
 
   if (!template) return null;
 
@@ -120,27 +103,7 @@ export function TemplateDetailSheet({
           <span className="ml-auto" />
           {fileUrl && !loading && !error ? (
             <ButtonGroup className="mr-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-7"
-                onClick={() => viewerRef.current?.zoomOut()}
-                aria-label="Zoom out"
-              >
-                <Minus className="size-3.5" />
-              </Button>
-              <span className="flex w-10 items-center justify-center text-xs font-medium tabular-nums text-foreground">
-                {Math.round(pdfState.scale * 100)}%
-              </span>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-7"
-                onClick={() => viewerRef.current?.zoomIn()}
-                aria-label="Zoom in"
-              >
-                <Plus className="size-3.5" />
-              </Button>
+              <TemplatePdfZoomControls viewerRef={viewerRef} scale={scale} />
             </ButtonGroup>
           ) : null}
           <Button
