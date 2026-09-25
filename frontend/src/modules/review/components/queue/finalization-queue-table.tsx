@@ -20,6 +20,7 @@ import { createQueueColumns } from "@/modules/review/utils/print-queue-columns";
 import { QueueActionButton } from "@/modules/review/components/queue/queue-action-button";
 import { QueueStatusBadge } from "@/modules/review/components/queue/queue-status-badge";
 import { buildPrintQueueHref } from "@/modules/review/utils/print-queue-href";
+import { queuePaginationProps } from "@/modules/review/utils/queue-pagination";
 import { useDebouncedSearch } from "@/modules/review/hooks/use-debounced-search";
 import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
 
@@ -127,16 +128,8 @@ export function FinalizationQueueTable({
             columns={columns}
             data={items}
             emptyLabel={emptyLabel}
-            manualPagination
             rowCount={total}
-            pagination={{ pageIndex: page - 1, pageSize }}
-            onPaginationChange={(updater) => {
-              const next =
-                typeof updater === "function"
-                  ? updater({ pageIndex: page - 1, pageSize })
-                  : updater;
-              pushHref({ page: String(next.pageIndex + 1) });
-            }}
+            {...queuePaginationProps(page, pageSize, pushHref)}
             paginationLabel={(start, end, rowCount) =>
               `Showing ${start}–${end} of ${rowCount} entries`
             }

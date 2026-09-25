@@ -38,6 +38,7 @@ import {
   REVIEW_QUEUE_BASE_PATH,
   buildReviewQueueHref,
 } from "@/modules/review/utils/review-queue-href";
+import { queuePaginationProps } from "@/modules/review/utils/queue-pagination";
 import { useDebouncedSearch } from "@/modules/review/hooks/use-debounced-search";
 
 /** Sentinel select value for "no program filter". */
@@ -202,16 +203,8 @@ export function PendingApprovalsTable({
           columns={columns}
           data={items}
           emptyLabel="No syllabi awaiting review."
-          manualPagination
           rowCount={total}
-          pagination={{ pageIndex: page - 1, pageSize }}
-          onPaginationChange={(updater) => {
-            const next =
-              typeof updater === "function"
-                ? updater({ pageIndex: page - 1, pageSize })
-                : updater;
-            pushHref({ page: String(next.pageIndex + 1) });
-          }}
+          {...queuePaginationProps(page, pageSize, pushHref)}
           paginationLabel={(s, e, t) => `Showing ${s}–${e} of ${t}`}
           onRowClick={(row) => {
             router.push(`/program-chair/review-queue/${row.original.id}`);
