@@ -85,6 +85,7 @@ Single source of truth for the frontend refactor. Updated by the orchestrator af
 | D5 | 2026-09-26 | W1-B resolved by **hardening** `dashboard/actions/update-user-role` in place, not deleting/delegating to admin | live caller `faculty-management-view/role-select.tsx:12,33` exists and there is no declared `dashboard→admin` boundary edge; adding one to enable the deletion would mean editing ESLint boundaries to serve a cleanup, which the brief forbids. True dedup deferred to a W4 boundary pass. |
 | D6 | 2026-09-26 | Accepted the W1-D cross-flow guard removal in `program-chair-review-workspace.tsx` as an intentional, disclosed behavior change | the shared `submitting` flag was an incidental side effect of one `useState`, not a designed mutex; splitting it restores per-action pending truth. Concurrent approve + request-revision is now dispatchable and the server rejects the loser via its result envelope (no data corruption). Flagged for product-owner confirmation; revert = one shared flag + 2 labels if the owner objects. |
 | D7 | 2026-09-26 | Print-queue `activity` promise is started **before** the page auth guard: acceptable — `fetchSyllabusActivityList` swallows all errors (returns `[]`), so no unhandled rejection, and the backend still denies unauthenticated reads | W2-C reviewer verification |
+| D8 | 2026-09-26 | W3-A: cached loaders may store `{ok:false}` error envelopes for the rest of their `cacheLife` window — **accepted**, not worked around | installed docs define no error-caching semantics, so "throw instead of return, to avoid caching" would rely on unverified behavior; the stale-error window is bounded by `cacheLife("hours")` + tag busts. Uniform policy (settings + repository + future loaders) deferred to a Wave-4 decision — tracked as W3-R1. |
 
 ## 5. Refactor Backlog
 
@@ -130,13 +131,22 @@ Wave 2 residue → backlog:
 
 ### Wave 3 — cache conversions (strict order; each needs invalidation story + Playwright proof)
 
-| ID | Goal | Precondition |
-|----|------|--------------|
-| W3-A | `getSettings` + tag `settings`; fix `update-settings.action` revalidation incl. term-archive side effects | — |
-| W3-B | Templates: `getTemplates`/`getTemplate` + wire dead `updateTag("templates")` sites | — |
-| W3-C | Audit facets + dedupe `get-programs` (admin vs courses) under tag `courses` | — |
-| W3-D | Migrate `import-course-setup-form` client POST → server action | before W3-E |
-| W3-E | Syllabus list/detail: `"use cache"` + `cacheTag("syllabus")` reviving 5 dead `updateTag` sites | W3-D, W1-B |
+| ID | Goal | Precondition | Status |
+|----|------|--------------|--------|
+| W3-A | `getSettings` + tag `settings`; fix `update-settings.action` revalidation incl. term-archive side effects | — | done |
+| W3-B | Templates: `getTemplates`/`getTemplate` + wire dead `updateTag("templates")` sites | — | pending |
+| W3-C | Audit facets + dedupe `get-programs` (admin vs courses) under tag `courses` | — | pending |
+| W3-D | Migrate `import-course-setup-form` client POST → server action | before W3-E | pending |
+| W3-E | Syllabus list/detail: `"use cache"` + `cacheTag("syllabus")` reviving 5 dead `updateTag` sites | W3-D, W1-B | pending |
+
+Wave 3 residue → backlog:
+
+| ID | Goal | Origin |
+|----|------|--------|
+| W3-R1 | `{ok:false}` error envelopes returned from `fetchSettings` are cached within its `cacheLife("hours")` window (installed docs state no explicit error-caching semantics; backend 5xx → transient error sticks) — accepted as bounded-SWR limitation; Wave-4 uniform decision shared with repository loaders that also return errors in-cache | W3-A adversarial review finding 1 |
+| W3-R2 | Per-session-cookie cache-key entries: each distinct cookie string is a separate `fetchSettings` cache entry → entry accumulation per session; revisit if cache-store growth shows up (candidate: extract only the session token, or drop cookie from the key if backend read is session-independent) | W3-A review observation |
+
+archiveOldTerm→repository invalidation (originally owed by W3-A): **handled** in `75088868` — the settings action busts the `repository` tag on the archive path only.
 
 ### Wave 4 — polish + enforce
 
@@ -154,6 +164,7 @@ Wave 2 residue → backlog:
 | 0 | commit design-system tail + actions + test harness | orchestrator | done | `442e8210` state file · `8eb3e4b3` syllabus actions · `0917cba2` repository/curricula caching · `743a7d32` design-system tail · `24d89837` vitest harness | typecheck PASS · eslint src 0 err/6 warn · vitest 23/23 PASS · tree clean |
 | 1 | safe isolated wins: 11 `"use client"` deletions · action payload validation + authHeaders/revalidate hardening · public-syllabus `cache()` dedup · React-19 pending wiring | worker-uc · worker-sec · worker-pub · worker-r19 | done | `29d33a13` W1-A · `5155b5fe` W1-B · `cec0ce4b` W1-C · `41761255` W1-D | typecheck PASS · eslint touched files clean · vitest 23/23 PASS · 2 adversarial reviewers PASS (0 blocking) · **end gate DONE 2026-09-26: `next build` PASS (53/53 routes, no blocking-prerender/sync-IO errors)** · Playwright: W1-A create-syllabus step labels render server-side · W1-B faculty role dropdown omits Admin + live Program-Chair↔Instructor round-trip clean (0 console errors) · W1-C bogus token → "Syllabus Not Found", real token → full render with `cache()`-deduped metadata title · W1-D archive-dialog e2e + template delete dialog cancel · `/program-chair/review-queue` renders (queue empty — no pending syllabus, so `review-queue/[id]` workspace untested live) · QA side effect on record: instructor CS 101 syllabus archived into repository |
 | 2 | streaming + boundaries: role sidebars → Server Components with ReactNode icons · admin dashboard Server Component + deterministic timestamps · PC dashboard/create-syllabus/print-queue waterfall splits behind matched Suspense · 5 route-matched loading skeletons + review-workspace fallback | worker-w2a..d · reviewer-w2cd | done | `875e12c3` W2-A · `1e854a3b` W2-B · `a50d3e1a` W2-C · `ef5adc82` W2-D | typecheck PASS · eslint touched files clean · adversarial reviewer: **0 blocking** (1 minor → W2-R4, 2 nits → W2-R5/R6; verified ReactPromise `instanceof Promise` soundness post-client-nav, all `activity` consumers, create-syllabus arg independence, W2-D skeleton determinism) · **`next build` PASS** — restructured routes compile as `◐ (Partial Prerender)` · Playwright: qa-admin ×4 routes + qa-pc dashboard/create-syllabus/review-queue list — 0 console errors except **pre-existing** audit-logs hydration mismatch (W2-R2, proven via untouched `audit-logs-columns.tsx`) · `review-queue/[id]` workspace **untested-live** (queue empty — no pending syllabus; carried from W1) |
+| 3 (in progress) | cache conversions — W3-A only so far: `getSettings` → uncached `React.cache` wrapper (requireUser + cookie cache-key) over private `"use cache"` loader with `cacheTag("settings")` + `cacheLife("hours")`; `update-settings.action` gains `updateTag("settings")` + `revalidateTag("settings","max")`, plus `repository`-tag bust gated on `archiveOldTerm` | worker-w3a · reviewer-w3a | W3-A done | `75088868` W3-A | typecheck PASS · eslint touched files clean (pre- and post-fix) · adversarial reviewer: **minor, non-blocking** (finding 1 cached-error envelope → W3-R1 accepted; finding 2 repository staleness → fixed in-place, diff verified) · `next build` PASS **on the pre-fix tree** (post-fix delta is plain TS inside the action, covered by tsc/eslint + live Playwright; full rebuild deliberately skipped) · Playwright qa-admin round-trip ×2: 17→18 Save → immediate fresh render "18 Weeks"/"18 weeks scheduled" no archive dialog → /admin/repository renders clean (0 errors) after repository bust → restore-save 17 asserted "17 Weeks" via fresh render; 0 console errors throughout (only benign Lit dev-mode warning) |
 
 ## 7. Risks / Failed Attempts
 
