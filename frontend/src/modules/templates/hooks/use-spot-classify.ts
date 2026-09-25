@@ -29,19 +29,46 @@ export function useSpotClassify({
 }) {
   const [spotClassifyingBlockId, setSpotClassifyingBlockId] = useState<string | null>(null);
 
+  const runSpotClassify = useCallback(
+    async (
+      blockId: string,
+      {
+        onMode,
+        failureMessage,
+        errorLogLabel,
+        errorMessage,
+      }: {
+        onMode: (mode: "static" | "loop" | "variable", reason: string) => void;
+        failureMessage: string;
+        errorLogLabel: string;
+        errorMessage: string;
+      },
+    ) => {
+      setSpotClassifyingBlockId(blockId);
+      try {
+        const res = await spotClassifyBlockAction({ templateId, blockId });
+        if (res.success && res.data) {
+          onMode(res.data.mode, res.data.reason);
+        } else {
+          toast.error(res.errors?.api?.[0] || failureMessage);
+        }
+      } catch (err) {
+        console.error(errorLogLabel, err);
+        toast.error(errorMessage);
+      } finally {
+        setSpotClassifyingBlockId(null);
+      }
+    },
+    [templateId],
+  );
+
   const handleSpotClassifyVariable = useCallback(
     async (variableName: string) => {
       const variable = (structure.variables ?? []).find((v) => v.name === variableName);
       if (!variable) return;
       const blockId = (variable.source as { blockId?: string })?.blockId || variable.name;
-      setSpotClassifyingBlockId(blockId);
-      try {
-        const res = await spotClassifyBlockAction({
-          templateId,
-          blockId,
-        });
-        if (res.success && res.data) {
-          const { mode, reason } = res.data;
+      await runSpotClassify(blockId, {
+        onMode: (mode, reason) => {
           if (mode === "static") {
             reclassifyVariableToStatic(variableName);
             toast.info(`AI detected as Static Boilerplate: ${reason}`);
@@ -51,17 +78,13 @@ export function useSpotClassify({
             reclassifyVariableToLoop(variableName);
             toast.info(`AI suggests Dynamic Table: ${reason}`);
           }
-        } else {
-          toast.error(res.errors?.api?.[0] || "Failed to analyze field with AI");
-        }
-      } catch (err) {
-        console.error("Spot classify variable error:", err);
-        toast.error("An error occurred while analyzing field with AI");
-      } finally {
-        setSpotClassifyingBlockId(null);
-      }
+        },
+        failureMessage: "Failed to analyze field with AI",
+        errorLogLabel: "Spot classify variable error:",
+        errorMessage: "An error occurred while analyzing field with AI",
+      });
     },
-    [structure.variables, templateId, reclassifyVariableToStatic, reclassifyVariableToLoop],
+    [structure.variables, runSpotClassify, reclassifyVariableToStatic, reclassifyVariableToLoop],
   );
 
   const handleSpotClassifyLoop = useCallback(
@@ -69,14 +92,8 @@ export function useSpotClassify({
       const loop = (structure.loops ?? []).find((l) => l.name === loopName);
       if (!loop) return;
       const blockId = (loop.source as { tableBlockId?: string })?.tableBlockId || loop.name;
-      setSpotClassifyingBlockId(blockId);
-      try {
-        const res = await spotClassifyBlockAction({
-          templateId,
-          blockId,
-        });
-        if (res.success && res.data) {
-          const { mode, reason } = res.data;
+      await runSpotClassify(blockId, {
+        onMode: (mode, reason) => {
           if (mode === "static") {
             reclassifyLoopToStatic(loopName);
             toast.info(`AI detected as Static Table: ${reason}`);
@@ -86,17 +103,13 @@ export function useSpotClassify({
           } else if (mode === "loop") {
             toast.info(`AI confirmed as Dynamic Table: ${reason}`);
           }
-        } else {
-          toast.error(res.errors?.api?.[0] || "Failed to analyze table with AI");
-        }
-      } catch (err) {
-        console.error("Spot classify loop error:", err);
-        toast.error("An error occurred while analyzing table with AI");
-      } finally {
-        setSpotClassifyingBlockId(null);
-      }
+        },
+        failureMessage: "Failed to analyze table with AI",
+        errorLogLabel: "Spot classify loop error:",
+        errorMessage: "An error occurred while analyzing table with AI",
+      });
     },
-    [structure.loops, templateId, reclassifyLoopToStatic, reclassifyLoopToVariable],
+    [structure.loops, runSpotClassify, reclassifyLoopToStatic, reclassifyLoopToVariable],
   );
 
   return { spotClassifyingBlockId, handleSpotClassifyVariable, handleSpotClassifyLoop };
