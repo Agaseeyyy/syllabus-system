@@ -23,10 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/components/ui/table";
-import {
-  DataTableAnimatedRows,
-  DataTablePlainRows,
-} from "./data-table-rows";
+import { DataTablePlainRows } from "./data-table-rows";
 
 // ─── Generic Base DataTable ──────────────────────────────────────────────────
 
@@ -54,8 +51,6 @@ export interface DataTableProps<TData> {
   rowCount?: number;
   /** Pagination summary text override (e.g. "Showing 1-4 of 12 templates") */
   paginationLabel?: (start: number, end: number, total: number) => string;
-  /** Enable staggered motion entrance/exit animations on table rows */
-  animateRows?: boolean;
   rowSelection?: RowSelectionState;
   onRowSelectionChange?: React.Dispatch<
     React.SetStateAction<RowSelectionState>
@@ -77,7 +72,6 @@ export function DataTable<TData>({
   manualPagination = false,
   rowCount,
   paginationLabel,
-  animateRows = false,
   rowSelection: controlledRowSelection,
   onRowSelectionChange,
   onRowClick,
@@ -176,23 +170,13 @@ export function DataTable<TData>({
             ))}
           </TableHeader>
           <TableBody>
-            {animateRows ? (
-              <DataTableAnimatedRows
-                rows={tableRows}
-                emptyLabel={emptyLabel}
-                columnCount={columns.length}
-                onRowClick={onRowClick}
-                renderRowContextMenu={renderRowContextMenu}
-              />
-            ) : (
-              <DataTablePlainRows
-                rows={tableRows}
-                emptyLabel={emptyLabel}
-                columnCount={columns.length}
-                onRowClick={onRowClick}
-                renderRowContextMenu={renderRowContextMenu}
-              />
-            )}
+            <DataTablePlainRows
+              rows={tableRows}
+              emptyLabel={emptyLabel}
+              columnCount={columns.length}
+              onRowClick={onRowClick}
+              renderRowContextMenu={renderRowContextMenu}
+            />
           </TableBody>
         </Table>
       </div>
