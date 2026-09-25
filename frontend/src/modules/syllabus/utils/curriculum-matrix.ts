@@ -1,5 +1,5 @@
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
-import { buildEmptyLoopRow, toStringValue } from "@/modules/syllabus/utils/syllabus-contents";
+import { buildEmptyLoopRow, toStringValue } from "@/modules/syllabus/utils/loop-rows";
 
 function normalizeTemplateFieldKey(name: string) {
   return String(name ?? "")

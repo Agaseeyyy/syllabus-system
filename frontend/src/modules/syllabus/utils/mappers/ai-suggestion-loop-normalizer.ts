@@ -8,10 +8,8 @@ import {
   NORMAL_ROW_TYPE,
   ROW_TYPE_FIELD,
 } from "@/modules/syllabus/lib/constants";
-import {
-  buildEmptyLoopRow,
-  supportsCareWeekRows,
-} from "@/modules/syllabus/utils/syllabus-contents";
+import { supportsCareWeekRows } from "@/modules/syllabus/utils/syllabus-contents";
+import { buildEmptyLoopRow } from "@/modules/syllabus/utils/loop-rows";
 import { getEditableLoopFields } from "@/modules/syllabus/utils/syllabus-sections";
 export function getLoop(structure: TemplateStructure, name: string) {
   return structure.loops?.find((loop) => loop.name === name);

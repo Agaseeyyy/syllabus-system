@@ -6,7 +6,7 @@ import { Table as TableIcon } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { NORMAL_ROW_TYPE } from "@/modules/syllabus/lib/constants";
-import { buildEmptyLoopRow } from "@/modules/syllabus/utils/syllabus-contents";
+import { buildEmptyLoopRow } from "@/modules/syllabus/utils/loop-rows";
 import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
 import { ListLoopFields } from "./list-loop-fields";
 import { PaginatedLoopFields } from "./paginated-loop-fields";

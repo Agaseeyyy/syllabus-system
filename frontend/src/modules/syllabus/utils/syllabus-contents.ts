@@ -9,6 +9,7 @@ import {
 } from "@/modules/syllabus/lib/constants";
 import { collapseCurriculumPoCoLoopRows } from "@/modules/syllabus/utils/curriculum-matrix";
 import { inferCourseMetadataByVariableName } from "@/modules/syllabus/utils/course-metadata";
+import { buildEmptyLoopRow, toStringValue } from "@/modules/syllabus/utils/loop-rows";
 
 export function supportsCareWeekRows(loop: TemplateLoop) {
   return (
@@ -110,17 +111,6 @@ export function normalizeDraftContents({
   });
 }
 
-export function buildEmptyLoopRow(
-  fieldNames: string[],
-  options?: { rowType?: string },
-): SyllabusLoopRow {
-  const row = Object.fromEntries(fieldNames.map((name) => [name, ""]));
-  if (options?.rowType) {
-    row[ROW_TYPE_FIELD] = options.rowType;
-  }
-  return row;
-}
-
 function normalizeLoopRow(
   row: unknown,
   fieldNames: string[],
@@ -173,12 +163,6 @@ function padRows(
 ) {
   if (rows.length >= minLength) return rows;
   return resizeRows(rows, minLength, fieldNames, emptyRowOptions);
-}
-
-export function toStringValue(value: unknown) {
-  if (value === null || value === undefined) return "";
-  if (typeof value === "string") return value;
-  return String(value);
 }
 
 function populateCourseMetadata({
