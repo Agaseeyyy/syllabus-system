@@ -15,6 +15,7 @@ import { CurriculumCard } from "./curriculum-card";
 import { PaginatedCardGrid } from "./paginated-card-grid";
 import { getCurriculumColumns } from "./curriculum-columns";
 import { useCurriculumFilters } from "@/modules/courses/hooks/use-curriculum-filters";
+import { paginateRows } from "@/modules/courses/utils/paginate-rows";
 import type {
   AdminCourse,
   CurriculumEditTarget,
@@ -81,14 +82,11 @@ export function AdminCurriculaView({
     return [...programs].sort((a, b) => a.name.localeCompare(b.name));
   }, [programs]);
 
-  const totalRows = filteredCurricula.length;
-  const pageCount = Math.max(1, Math.ceil(totalRows / pagination.pageSize));
-  const startRow = pagination.pageIndex * pagination.pageSize + 1;
-  const endRow = Math.min(
-    (pagination.pageIndex + 1) * pagination.pageSize,
-    totalRows,
+  const { totalRows, pageCount, startRow, endRow, pageRows } = paginateRows(
+    filteredCurricula,
+    pagination.pageIndex,
+    pagination.pageSize,
   );
-  const pageRows = filteredCurricula.slice(startRow - 1, endRow);
   const paginationLabel = (start: number, end: number, total: number) =>
     `Showing ${start}–${end} of ${total} curricula`;
 
