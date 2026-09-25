@@ -82,6 +82,8 @@ Single source of truth for the frontend refactor. Updated by the orchestrator af
 | D2 | 2026-09-26 | `frontend/registry/ui/*` kept, treated as intentional shadcn registry sources | matches recent commit stream; fallow "unused file" flag is a false positive |
 | D3 | 2026-09-26 | No React Compiler adoption this refactor; `<Activity>`/`<ViewTransition>`/`browser()` only where a concrete existing problem benefits | per brief; compiler = separate wave |
 | D4 | 2026-09-26 | Wave order: 1 isolated safe wins → 2 streaming/boundaries → 3 cache conversions in dependency order (settings→templates→audit/programs→action-migration→syllabus) → 4 polish | cache conversions are behavior changes gated on security fixes and the import-form migration; per §3 data-cache report |
+| D5 | 2026-09-26 | W1-B resolved by **hardening** `dashboard/actions/update-user-role` in place, not deleting/delegating to admin | live caller `faculty-management-view/role-select.tsx:12,33` exists and there is no declared `dashboard→admin` boundary edge; adding one to enable the deletion would mean editing ESLint boundaries to serve a cleanup, which the brief forbids. True dedup deferred to a W4 boundary pass. |
+| D6 | 2026-09-26 | Accepted the W1-D cross-flow guard removal in `program-chair-review-workspace.tsx` as an intentional, disclosed behavior change | the shared `submitting` flag was an incidental side effect of one `useState`, not a designed mutex; splitting it restores per-action pending truth. Concurrent approve + request-revision is now dispatchable and the server rejects the loser via its result envelope (no data corruption). Flagged for product-owner confirmation; revert = one shared flag + 2 labels if the owner objects. |
 
 ## 5. Refactor Backlog
 
@@ -91,10 +93,19 @@ Status: `todo` → `assigned` → `impl` → `review` → `done`. File scopes wi
 
 | ID | Goal | Files | Risk | Worker | Reviewer | Status |
 |----|------|-------|------|--------|----------|--------|
-| W1-A | Delete unjustified `"use client"` directives (batch): `phantom-skeleton`, `pdf-pane-skeleton`, `ui/table`, `queue-action-button`, `queue-status-badge`, `activity-feed`, `step-label`, `section-ai-diff-parts`, `import-processing-progress`, `workspace-panel-sheet`, `template-sheet-state` | 11 component files listed in phaseA-useclient (S1,S2,S4–S10,S12) | low (pure deletions; verify zero client constructs per file) | worker-uc | verifier-uc | todo |
-| W1-B | Actions security: delete/redirect `dashboard/actions/update-user-role` to admin owner **or** hard-validate role against `ROLES`; `save-course.action.ts` use `parsed.data` | `modules/dashboard/actions/update-user-role.action.ts` + its callers, `modules/courses/**/save-course.action.ts` | medium (authz change; check callers) | worker-sec | reviewer-sec | todo |
-| W1-C | Public syllabus double-fetch dedup: wrap read in `React.cache` shared by `page.tsx` + `generateMetadata` | `src/app/public/syllabus/[token]/*` + its data fetcher | low | worker-pub | reviewer-pub | todo |
-| W1-D | React-19 wiring, no semantic change: 3-tuple `useActionState` (`assign-instructors-dialog:121`, `syllabi-data-table:137`, `template-data-table:77`, `use-upload-template-dialog:114`); split shared `submitting` flag in `program-chair-review-workspace.tsx:58` into 2× `useTransition` | 5 listed component files | low-med | worker-r19 | reviewer-r19 | todo |
+| W1-A | Delete unjustified `"use client"` directives (batch): `phantom-skeleton`, `pdf-pane-skeleton`, `ui/table`, `queue-action-button`, `queue-status-badge`, `activity-feed`, `step-label`, `section-ai-diff-parts`, `import-processing-progress`, `workspace-panel-sheet`, `template-sheet-state` | 11 component files listed in phaseA-useclient (S1,S2,S4–S10,S12) | low (pure deletions; verify zero client constructs per file) | worker-uc | verifier-uc | done |
+| W1-B | Actions security: delete/redirect `dashboard/actions/update-user-role` to admin owner **or** hard-validate role against `ROLES`; `save-course.action.ts` use `parsed.data` | `modules/dashboard/actions/update-user-role.action.ts` + its callers, `modules/courses/**/save-course.action.ts` | medium (authz change; check callers) | worker-sec | reviewer-sec | done |
+| W1-C | Public syllabus double-fetch dedup: wrap read in `React.cache` shared by `page.tsx` + `generateMetadata` | `src/app/public/syllabus/[token]/*` + its data fetcher | low | worker-pub | reviewer-pub | done |
+| W1-D | React-19 wiring, no semantic change: 3-tuple `useActionState` (`assign-instructors-dialog:121`, `syllabi-data-table:137`, `template-data-table:77`, `use-upload-template-dialog:114`); split shared `submitting` flag in `program-chair-review-workspace.tsx:58` into 2× `useTransition` | 5 listed component files | low-med | worker-r19 | reviewer-r19 | done |
+
+Wave 1 residue → backlog:
+
+| ID | Goal | Origin |
+|----|------|--------|
+| W1-R1 | Validate `userId` in `dashboard/actions/update-user-role.action.ts:15-21` (currently interpolated raw into the fetch URL) — `z.string().min(1)`/uuid; same gap exists in `admin/lib/patch-user.ts`, fix both together | W1-B advisory 1 |
+| W1-R2 | Align post-write invalidation parity between the admin and dashboard role-update paths (admin invalidates in `finally`, dashboard only on success) | W1-B advisory 2 |
+| W1-R3 | Pre-existing empty-id `bind` call in `template-data-table.tsx:73-76` | W1-D advisory 2 |
+| W1-R4 | `activity-timeline.tsx:39-41` uses `toLocaleString` without an explicit locale — pin one if the file is ever server-rendered (hydration drift) | W1-A review note |
 
 ### Wave 2 — streaming + boundaries (after W1 verified)
 
@@ -129,6 +140,7 @@ Status: `todo` → `assigned` → `impl` → `review` → `done`. File scopes wi
 | Wave | Scope | Workers | Result | Commits | Verification |
 |------|-------|---------|--------|---------|--------------|
 | 0 | commit design-system tail + actions + test harness | orchestrator | done | `442e8210` state file · `8eb3e4b3` syllabus actions · `0917cba2` repository/curricula caching · `743a7d32` design-system tail · `24d89837` vitest harness | typecheck PASS · eslint src 0 err/6 warn · vitest 23/23 PASS · tree clean |
+| 1 | safe isolated wins: 11 `"use client"` deletions · action payload validation + authHeaders/revalidate hardening · public-syllabus `cache()` dedup · React-19 pending wiring | worker-uc · worker-sec · worker-pub · worker-r19 | done | `29d33a13` W1-A · `5155b5fe` W1-B · `cec0ce4b` W1-C · `41761255` W1-D | typecheck PASS · eslint touched files clean · vitest 23/23 PASS · 2 adversarial reviewers PASS (0 blocking) · **`next build` and Playwright smoke still owed as the wave-end gate** |
 
 ## 7. Risks / Failed Attempts
 
