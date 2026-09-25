@@ -1,9 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
 import { ROLES } from "@/shared/constants/roles";
-import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
+import { requestAdminJson } from "@/modules/admin/lib/request-admin-json";
 import type { AiBalanceResult } from "@/modules/admin/data/get-ai-config";
 
 export type GetAiBalanceResult =
@@ -16,21 +15,15 @@ export async function getAiBalance(): Promise<GetAiBalanceResult> {
     return { ok: false, error: "Only admins can view credit balance" };
   }
 
-  try {
-    const res = await fetch(`${API_BASE_URL}/v1/admin/ai-config/balance`, {
-      headers: {
-        Cookie: (await headers()).get("cookie") ?? "",
-      },
-      cache: "no-store",
-    });
-
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok || !json.ok) {
-      return { ok: false, error: json.error || `Failed to fetch balance (${res.status})` };
-    }
-
-    return { ok: true, result: (json.result ?? json.data) as AiBalanceResult };
-  } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  const response = await requestAdminJson("/v1/admin/ai-config/balance", {
+    fallbackError: (status) => `Failed to fetch balance (${status})`,
+  });
+  if (!response.ok) {
+    return response;
   }
+
+  return {
+    ok: true,
+    result: (response.json.result ?? response.json.data) as AiBalanceResult,
+  };
 }

@@ -1,9 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
 import { ROLES } from "@/shared/constants/roles";
-import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
+import { requestAdminJson } from "@/modules/admin/lib/request-admin-json";
 
 export type TestConnectionResult = {
   ok: boolean;
@@ -32,23 +31,14 @@ export async function testAiConnection(
     return { ok: false, error: "Only administrators can test the AI connection." };
   }
 
-  try {
-    const res = await fetch(`${API_BASE_URL}/v1/admin/ai-config/test`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: (await headers()).get("cookie") ?? "",
-      },
-      body: JSON.stringify(candidate ?? {}),
-    });
-
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok || !json.ok) {
-      return { ok: false, error: json.error || `Test request failed (${res.status}). Try again.` };
-    }
-
-    return { ok: true, result: json.result };
-  } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  const response = await requestAdminJson("/v1/admin/ai-config/test", {
+    method: "POST",
+    body: candidate ?? {},
+    fallbackError: (status) => `Test request failed (${status}). Try again.`,
+  });
+  if (!response.ok) {
+    return response;
   }
+
+  return { ok: true, result: response.json.result as TestConnectionResult };
 }

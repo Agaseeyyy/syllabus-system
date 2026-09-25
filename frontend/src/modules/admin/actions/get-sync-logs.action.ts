@@ -1,9 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
 import { ROLES } from "@/shared/constants/roles";
-import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
+import { requestAdminJson } from "@/modules/admin/lib/request-admin-json";
 
 export type SyncLogLine = {
   ts: string;
@@ -30,19 +29,15 @@ export async function getSyncLogs(args?: {
   if (args?.q) params.set("q", args.q);
   if (args?.level) params.set("level", args.level);
 
-  try {
-    const res = await fetch(`${API_BASE_URL}/v1/admin/book-sync/logs?${params}`, {
-      headers: { Cookie: (await headers()).get("cookie") ?? "" },
-      cache: "no-store",
-    });
-
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok || !json.ok) {
-      return { ok: false, error: json.error || `Failed to fetch logs (${res.status})` };
-    }
-
-    return { ok: true, logs: json.logs };
-  } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  const response = await requestAdminJson(
+    `/v1/admin/book-sync/logs?${params}`,
+    {
+      fallbackError: (status) => `Failed to fetch logs (${status})`,
+    },
+  );
+  if (!response.ok) {
+    return response;
   }
+
+  return { ok: true, logs: response.json.logs as SyncLogLine[] };
 }
