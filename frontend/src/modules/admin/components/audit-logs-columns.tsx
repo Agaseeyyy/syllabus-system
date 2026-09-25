@@ -17,6 +17,18 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
 export type SystemAuditRow = AuditLogEntry & { key: string };
 export type ActivityRow = ActivityLogEntry & { key: string };
 
+function createdAtColumn<T extends { createdAt: string }>(): ColumnDef<T> {
+  return {
+    accessorKey: "createdAt",
+    header: () => <span className="flex justify-end">When</span>,
+    cell: ({ row }) => (
+      <span className="flex justify-end whitespace-nowrap text-sm text-muted-foreground">
+        {relativeTime(row.getValue("createdAt"))}
+      </span>
+    ),
+  };
+}
+
 export function systemColumns(): ColumnDef<SystemAuditRow>[] {
   return [
     {
@@ -49,15 +61,7 @@ export function systemColumns(): ColumnDef<SystemAuditRow>[] {
         </span>
       ),
     },
-    {
-      accessorKey: "createdAt",
-      header: () => <span className="flex justify-end">When</span>,
-      cell: ({ row }) => (
-        <span className="flex justify-end whitespace-nowrap text-sm text-muted-foreground">
-          {relativeTime(row.getValue("createdAt"))}
-        </span>
-      ),
-    },
+    createdAtColumn<SystemAuditRow>(),
   ];
 }
 
@@ -98,13 +102,5 @@ export const activityColumns: ColumnDef<ActivityRow>[] = [
       </span>
     ),
   },
-  {
-    accessorKey: "createdAt",
-    header: () => <span className="flex justify-end">When</span>,
-    cell: ({ row }) => (
-      <span className="flex justify-end whitespace-nowrap text-sm text-muted-foreground">
-        {relativeTime(row.getValue("createdAt"))}
-      </span>
-    ),
-  },
+  createdAtColumn<ActivityRow>(),
 ];
