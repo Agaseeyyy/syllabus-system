@@ -24,6 +24,28 @@ type DownloadMenuProps = {
   variant?: "default" | "icon";
 };
 
+/** The format list shared by both trigger variants. */
+function FormatMenuContent({
+  onDownload,
+}: {
+  onDownload: (format: DownloadFormat) => void;
+}) {
+  return (
+    <DropdownMenuContent align="end" className="w-40">
+      <DropdownMenuGroup>
+        <DropdownMenuItem onClick={() => onDownload("pdf")}>
+          <FileTextIcon />
+          As PDF
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onDownload("docx")}>
+          <FileTextIcon />
+          As DOCX
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
+    </DropdownMenuContent>
+  );
+}
+
 export function DownloadMenu({
   onDownload,
   downloadingFormat,
@@ -49,18 +71,7 @@ export function DownloadMenu({
             </TooltipTrigger>
           </DropdownMenuTrigger>
 
-          <DropdownMenuContent align="end" className="w-40">
-            <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => onDownload("pdf")}>
-                <FileTextIcon />
-                As PDF
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onDownload("docx")}>
-                <FileTextIcon />
-                As DOCX
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
+          <FormatMenuContent onDownload={onDownload} />
         </DropdownMenu>
         <TooltipContent sideOffset={8}>Download</TooltipContent>
       </Tooltip>
@@ -80,18 +91,7 @@ export function DownloadMenu({
         </Button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" className="w-40">
-        <DropdownMenuGroup>
-          <DropdownMenuItem onClick={() => onDownload("pdf")}>
-            <FileTextIcon />
-            As PDF
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onDownload("docx")}>
-            <FileTextIcon />
-            As DOCX
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
+      <FormatMenuContent onDownload={onDownload} />
     </DropdownMenu>
   );
 }
