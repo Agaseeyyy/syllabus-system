@@ -1,6 +1,7 @@
 import { defineConfig, globalIgnores } from 'eslint/config';
 import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTs from 'eslint-config-next/typescript';
+import { plugin as shadcn } from '@shadcn/lint';
 import boundaries from 'eslint-plugin-boundaries';
 
 const eslintConfig = defineConfig([
@@ -242,7 +243,66 @@ const eslintConfig = defineConfig([
       'boundaries/no-unknown-files': 'error',
     },
   },
-  // Override default ignores of eslint-config-next.
+  // @shadcn/lint: design-system consistency for Tailwind + shadcn usage.
+  // Component and theme discovery comes from the repo-root components.json.
+  // Phased severities: no-unknown-classes has a clean baseline and gates as
+  // error; the rest report the remaining debt as warnings and flip to error
+  // wave by wave as the violations are migrated.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    plugins: { shadcn },
+    settings: {
+      shadcn: {
+        note: 'Follow the design-system rules in .agents/skills/shadcn (variants and semantic tokens over className overrides).',
+      },
+    },
+    rules: {
+      'shadcn/no-restyle': [
+        'warn',
+        {
+          allow: ['layout'],
+          contracts: [
+            // Compact toolbar/chip idiom: Button and Badge are deliberately
+            // restyled down a step across ~900 call sites, so their spacing
+            // and typography overrides are the house style, not restyling.
+            {
+              pattern: '^Button$|^Badge$',
+              allow: ['layout', 'spacing', 'typography'],
+            },
+          ],
+        },
+      ],
+      'shadcn/no-raw-colors': 'warn',
+      'shadcn/no-arbitrary-values': 'warn',
+      'shadcn/no-inline-styles': 'warn',
+      'shadcn/no-unknown-classes': 'error',
+      // Off: the repo's standard `cn(base, conditional)` pattern is flagged
+      // as dynamic everywhere (24 clean hits at wiring), so this rule is
+      // permanent noise rather than guidance here.
+      'shadcn/require-static-classes': 'off',
+    },
+  },
+  // Component sources are CLI-managed shadcn registry output: they define
+  // their own styles, use deliberate off-scale values, and must not be
+  // hand-edited, so the design-system rules are unactionable noise here.
+  {
+    files: ['src/shared/components/ui/**'],
+    rules: {
+      'shadcn/no-restyle': 'off',
+      'shadcn/no-raw-colors': 'off',
+      'shadcn/no-arbitrary-values': 'off',
+      'shadcn/no-inline-styles': 'off',
+      'shadcn/no-unknown-classes': 'off',
+    },
+  },
+  // pdf.js hooks its own class names onto rendered overlay elements; these
+  // selectors are a contract with the viewer, not Tailwind utilities.
+  {
+    files: ['src/shared/components/pdf-viewer/**'],
+    rules: {
+      'shadcn/no-unknown-classes': ['error', { allow: ['comment-highlight-layer', 'comment-popover'] }],
+    },
+  },
   globalIgnores([
     // Default ignores of eslint-config-next:
     '.next/**',

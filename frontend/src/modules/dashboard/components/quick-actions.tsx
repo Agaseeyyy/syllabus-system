@@ -87,7 +87,7 @@ export function QuickActions({ cards }: QuickActionsProps) {
                     <p className="font-bold fluid-lg text-foreground">
                       Continue Last Draft
                     </p>
-                    <p className="text-muted-foreground fluid-xs mt-1 line-clamp-1">
+                    <p className="text-muted-foreground fluid-sm mt-1 line-clamp-1">
                       {lastDraft.title}
                     </p>
                   </div>
