@@ -16,12 +16,12 @@ import { useSubmitSyllabus } from "@/modules/syllabus/hooks/use-submit-syllabus"
 import type { SubmitConfirm } from "@/modules/syllabus/hooks/use-submit-syllabus";
 import { ImportUnmappedNotice } from "./import-unmapped-notice";
 import { useSyllabusDetailBase } from "@/shared/hooks/use-syllabus-detail-href";
-import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
 import { DraftSyllabusLayoutContent } from "./draft-syllabus-layout-content";
 import { TemplateFontProvider } from "@/modules/templates";
 import { DraftSyllabusMobileAssistantTrigger } from "./draft-syllabus-layout-sidebar";
 import { buildDraftCopilotProps, DraftSyllabusAssistantPanels } from "./draft-syllabus-layout-assistant";
-import { WorkspaceHeader, WorkspaceSidebar, type WorkspaceSectionItem } from "@/shared/components/workspace";
+import { DraftSyllabusSectionsPanels } from "./draft-syllabus-sections-panels";
+import { WorkspaceHeader, type WorkspaceSectionItem } from "@/shared/components/workspace";
 import { DraftSyllabusPreviewPanels } from "./draft-syllabus-layout-preview";
 import { DownloadMenu } from "@/shared/components/download/download-menu";
 import { ActiveEditorProvider } from "@/shared/components/forms/active-editor-context";
@@ -279,34 +279,16 @@ export function DraftSyllabusLayout({
           />
 
           <div className="flex min-h-0 flex-1 overflow-hidden bg-background">
-            {isSidebarOpen && isSidebarDocked && (
-              <WorkspaceSidebar
-                sections={sidebarSections}
-                activeSectionId={activeDocSection?.id ?? ""}
-                onSelectSection={handleSelectDocSection}
-                title="Document Sections"
-                statsText={`${Math.round(overallProgress)}% complete`}
-              />
-            )}
-
-            {!isSidebarDocked && panelsMounted && (
-              <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
-                <SheetContent side="left" className="gap-0 p-0 data-[side=left]:w-72">
-                  <SheetTitle className="sr-only">Document Sections</SheetTitle>
-                  <WorkspaceSidebar
-                    className="h-full [&>div:first-child]:pr-12"
-                    sections={sidebarSections}
-                    activeSectionId={activeDocSection?.id ?? ""}
-                    onSelectSection={(id) => {
-                      handleSelectDocSection(id);
-                      setIsSidebarOpen(false);
-                    }}
-                    title="Document Sections"
-                    statsText={`${Math.round(overallProgress)}% complete`}
-                  />
-                </SheetContent>
-              </Sheet>
-            )}
+            <DraftSyllabusSectionsPanels
+              sections={sidebarSections}
+              activeSectionId={activeDocSection?.id ?? ""}
+              onSelectSection={handleSelectDocSection}
+              statsText={`${Math.round(overallProgress)}% complete`}
+              isSidebarOpen={isSidebarOpen}
+              setIsSidebarOpen={setIsSidebarOpen}
+              isSidebarDocked={isSidebarDocked}
+              panelsMounted={panelsMounted}
+            />
 
             <div className={cn("flex min-h-0 flex-1 flex-col overflow-hidden", isSplitPreviewOpen && isPreviewDocked && "lg:w-1/2")}>
               <DraftSyllabusLayoutContent
