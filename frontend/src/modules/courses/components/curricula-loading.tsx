@@ -2,17 +2,9 @@ import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 
 import { AdminCurriculaView } from "./admin-curricula-view";
-import type { AdminCourse, CurriculumEditTarget } from "../types/curriculum";
+import { placeholderCourses } from "./loading-placeholders";
+import type { CurriculumEditTarget } from "../types/curriculum";
 import type { ProgramOption } from "../types";
-
-const placeholderCourses: AdminCourse[] = Array.from({ length: 6 }, (_, i) => ({
-  id: `loading-${i}`,
-  courseCode: "IT 101",
-  title: "Introduction to Computing",
-  units: 3,
-  classes: [{ type: "Lecture", hours: 3 }],
-  curriculum: [],
-}));
 
 const placeholderCurricula: CurriculumEditTarget[] = [
   {
