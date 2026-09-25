@@ -8,6 +8,7 @@ import type { AdminCourse } from "@/modules/courses/types/curriculum";
 import { normalizeSemesterValue } from "@/modules/courses/lib/schemas";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { CourseCard } from "./course-card";
+import { PaginatedCardGrid } from "./paginated-card-grid";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
@@ -213,57 +214,27 @@ export function CourseTable({
           }}
         />
       ) : (
-        <div className="flex flex-col gap-4 px-4 lg:px-6 py-4">
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {pageRows.map((course) => (
-              <CourseCard
-                key={course.id}
-                course={course}
-                onEdit={onEdit}
-                onAssign={onAssign}
-                readOnly={readOnly}
-              />
-            ))}
-          </div>
-
-          <div className="flex items-center justify-between px-1 mt-2">
-            <p className="text-sm text-muted-foreground">
-              Showing{" "}
-              <span className="font-medium text-foreground">{startRow}</span>–
-              <span className="font-medium text-foreground">{endRow}</span> of{" "}
-              <span className="font-medium text-foreground">{totalRows}</span>{" "}
-              courses
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  setPagination((p) => ({
-                    ...p,
-                    pageIndex: p.pageIndex - 1,
-                  }))
-                }
-                disabled={pagination.pageIndex === 0}
-              >
-                Previous
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  setPagination((p) => ({
-                    ...p,
-                    pageIndex: p.pageIndex + 1,
-                  }))
-                }
-                disabled={pagination.pageIndex >= pageCount - 1}
-              >
-                Next
-              </Button>
-            </div>
-          </div>
-        </div>
+        <PaginatedCardGrid
+          startRow={startRow}
+          endRow={endRow}
+          totalRows={totalRows}
+          itemLabel="courses"
+          pageIndex={pagination.pageIndex}
+          pageCount={pageCount}
+          onPageChange={(delta) =>
+            setPagination((p) => ({ ...p, pageIndex: p.pageIndex + delta }))
+          }
+        >
+          {pageRows.map((course) => (
+            <CourseCard
+              key={course.id}
+              course={course}
+              onEdit={onEdit}
+              onAssign={onAssign}
+              readOnly={readOnly}
+            />
+          ))}
+        </PaginatedCardGrid>
       )}
     </DataTableCard>
   );

@@ -11,7 +11,8 @@ import {
 
 import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-create-dialog";
 import { ViewModeToggle } from "@/modules/courses/components/view-mode-toggle";
-import { CurriculumGridView } from "./curriculum-grid-view";
+import { CurriculumCard } from "./curriculum-card";
+import { PaginatedCardGrid } from "./paginated-card-grid";
 import { getCurriculumColumns } from "./curriculum-columns";
 import { useCurriculumFilters } from "@/modules/courses/hooks/use-curriculum-filters";
 import type {
@@ -181,18 +182,25 @@ export function AdminCurriculaView({
               )}
             />
           ) : (
-            <CurriculumGridView
-              rows={pageRows}
+            <PaginatedCardGrid
               startRow={startRow}
               endRow={endRow}
               totalRows={totalRows}
+              itemLabel="curricula"
               pageIndex={pagination.pageIndex}
               pageCount={pageCount}
               onPageChange={(delta) =>
                 setPagination((p) => ({ ...p, pageIndex: p.pageIndex + delta }))
               }
-              onEdit={openEdit}
-            />
+            >
+              {pageRows.map((curriculum) => (
+                <CurriculumCard
+                  key={curriculum.id}
+                  curriculum={curriculum}
+                  onView={openEdit}
+                />
+              ))}
+            </PaginatedCardGrid>
           )}
         </DataTableCard>
       )}
