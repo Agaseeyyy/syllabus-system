@@ -22,7 +22,7 @@ import { TemplateFontProvider } from "@/modules/templates";
 import { DraftSyllabusMobileAssistantTrigger } from "./draft-syllabus-layout-sidebar";
 import { buildDraftCopilotProps, DraftSyllabusAssistantPanels } from "./draft-syllabus-layout-assistant";
 import { WorkspaceHeader, WorkspaceSidebar, type WorkspaceSectionItem } from "@/shared/components/workspace";
-import { DraftPreviewPane } from "./draft-preview-pane";
+import { DraftSyllabusPreviewPanels } from "./draft-syllabus-layout-preview";
 import { DownloadMenu } from "@/shared/components/download/download-menu";
 import { ActiveEditorProvider } from "@/shared/components/forms/active-editor-context";
 import { cn, getOrdinalSuffix } from "@/shared/utils/utils";
@@ -340,35 +340,16 @@ export function DraftSyllabusLayout({
               />
             </div>
 
-            {isSplitPreviewOpen && isPreviewDocked && (
-              <DraftPreviewPane
-                previewUrl={previewUrl}
-                isPreviewing={isPreviewing}
-                error={previewError}
-                onRefresh={handlePreview}
-                onClose={() => setIsSplitPreviewOpen(false)}
-                className="lg:w-1/2"
-              />
-            )}
-
-            {!isPreviewDocked && panelsMounted && (
-              <Sheet open={isSplitPreviewOpen} onOpenChange={setIsSplitPreviewOpen}>
-                <SheetContent
-                  side="right"
-                  showCloseButton={false}
-                  className="w-full gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
-                >
-                  <SheetTitle className="sr-only">Live Document Preview</SheetTitle>
-                  <DraftPreviewPane
-                    previewUrl={previewUrl}
-                    isPreviewing={isPreviewing}
-                    error={previewError}
-                    onRefresh={handlePreview}
-                    onClose={() => setIsSplitPreviewOpen(false)}
-                  />
-                </SheetContent>
-              </Sheet>
-            )}
+            <DraftSyllabusPreviewPanels
+              isSplitPreviewOpen={isSplitPreviewOpen}
+              setIsSplitPreviewOpen={setIsSplitPreviewOpen}
+              isPreviewDocked={isPreviewDocked}
+              panelsMounted={panelsMounted}
+              previewUrl={previewUrl}
+              previewError={previewError}
+              isPreviewing={isPreviewing}
+              onRefresh={handlePreview}
+            />
 
             <DraftSyllabusAssistantPanels
               copilotProps={copilotProps}
