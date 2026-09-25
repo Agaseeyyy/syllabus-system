@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { headers } from "next/headers";
 
 import { API_BASE_URL } from "@/shared/lib/api";
@@ -42,6 +42,7 @@ export async function patchUser(
       error: error instanceof Error ? error.message : String(error),
     };
   } finally {
+    updateTag("users");
     // The admin users table reorders and filters on role and program, so a
     // change can move this user to another page.
     revalidatePath("/admin/users");

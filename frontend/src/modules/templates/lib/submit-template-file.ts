@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { headers } from "next/headers";
 
 import { REVALIDATE_PATHS } from "@/modules/templates/lib/constants";
@@ -69,6 +69,7 @@ export async function submitTemplateFile(params: {
     }
 
     const responseData = await response.json();
+    updateTag("templates");
     for (const path of REVALIDATE_PATHS) revalidatePath(path);
 
     return { ok: true, resource: responseData.resource };

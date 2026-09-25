@@ -1,14 +1,14 @@
 "use server";
 
 import { API_BASE_URL } from "@/shared/lib/api";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
 export async function deleteRepository(
   id: string,
-  prevState: unknown,
-  formData: FormData,
+  _prevState: unknown,
+  _formData: FormData,
 ) {
   await requireUser();
   try {
@@ -22,6 +22,7 @@ export async function deleteRepository(
     }
     await response.json();
 
+    updateTag("repository");
     revalidatePath("/instructors/repository");
     revalidatePath("/program-chair/repository");
     revalidatePath("/dean-staff/repository");

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { headers } from "next/headers";
 
 import { API_BASE_URL } from "@/shared/lib/api";
@@ -32,6 +32,7 @@ ok: boolean; error?: string }> {
       return { ok: false, error: `API Error: ${res.statusText}` };
     }
 
+    updateTag("syllabus");
     revalidatePath(`/instructors/syllabi-list/${id}`);
     return { ok: true };
   } catch (error) {

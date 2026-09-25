@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 
 import { API_BASE_URL } from "@/shared/lib/api";
 import { authHeaders } from "@/shared/lib/auth-headers";
@@ -24,6 +24,8 @@ export async function postSyllabusTransition(
       ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
     });
     if (!res.ok) return { ok: false, error: `API Error: ${res.statusText}` };
+    // Every workflow transition changes syllabus-tagged views.
+    updateTag("syllabus");
     for (const path of options.revalidatePaths) {
       revalidatePath(path);
     }

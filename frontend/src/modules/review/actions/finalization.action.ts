@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 
 import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
@@ -24,6 +24,7 @@ async function postFinalization(
       ...(body ? { body: JSON.stringify(body) } : undefined),
     });
     if (!res.ok) return { ok: false, error: `API Error: ${res.statusText}` };
+    updateTag("syllabus");
     revalidatePath(`/dean-staff/print-queue/${syllabusId}`);
     revalidatePath("/dean-staff/print-queue");
     return { ok: true };
