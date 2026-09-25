@@ -37,10 +37,13 @@ export function removeVariable(
   };
 }
 
-export function removeLoop(
+// Both loop-removing mutations drop the loop entry, unlock it and rewrite
+// removeBlocks; only the block edit differs (append vs. filter out).
+function removeLoopEntry(
   structure: TemplateStructure,
   lockedFields: LockedFieldsState,
   loopName: string,
+  editRemoveBlocks: (removeBlocks: string[], tableBlockId?: string) => string[] | undefined,
 ): StructureMutationResult {
   const loop = structure.loops.find((item) => item.name === loopName);
   const tableBlockId = (loop?.source as { tableBlockId?: string })?.tableBlockId;
@@ -48,16 +51,26 @@ export function removeLoop(
   const nextLocked = { ...lockedFields };
   delete nextLocked[loopName];
 
+  const nextRemoveBlocks = editRemoveBlocks(structure.removeBlocks ?? [], tableBlockId);
+
   return {
     structure: {
       ...structure,
       loops: structure.loops.filter((item) => item.name !== loopName),
-      removeBlocks: tableBlockId
-        ? [...new Set([...(structure.removeBlocks ?? []), tableBlockId])]
-        : structure.removeBlocks,
+      ...(nextRemoveBlocks ? { removeBlocks: nextRemoveBlocks } : {}),
     },
     lockedFields: nextLocked,
   };
+}
+
+export function removeLoop(
+  structure: TemplateStructure,
+  lockedFields: LockedFieldsState,
+  loopName: string,
+): StructureMutationResult {
+  return removeLoopEntry(structure, lockedFields, loopName, (removeBlocks, tableBlockId) =>
+    tableBlockId ? [...new Set([...removeBlocks, tableBlockId])] : undefined,
+  );
 }
 
 export function reclassifyVariableToLoop(
@@ -167,20 +180,9 @@ export function reclassifyLoopToStatic(
   lockedFields: LockedFieldsState,
   loopName: string,
 ): StructureMutationResult {
-  const loop = structure.loops.find((item) => item.name === loopName);
-  const tableBlockId = (loop?.source as { tableBlockId?: string })?.tableBlockId;
-
-  const nextLocked = { ...lockedFields };
-  delete nextLocked[loopName];
-
-  return {
-    structure: {
-      ...structure,
-      loops: structure.loops.filter((item) => item.name !== loopName),
-      removeBlocks: (structure.removeBlocks ?? []).filter((b) => b !== tableBlockId),
-    },
-    lockedFields: nextLocked,
-  };
+  return removeLoopEntry(structure, lockedFields, loopName, (removeBlocks, tableBlockId) =>
+    removeBlocks.filter((block) => block !== tableBlockId),
+  );
 }
 
 export function toggleLoopFieldLock(
