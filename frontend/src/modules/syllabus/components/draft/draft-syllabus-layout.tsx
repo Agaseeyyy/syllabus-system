@@ -95,9 +95,11 @@ export function DraftSyllabusLayout({
       });
     },
     onRemoteFieldUpdate: (fieldKey, value) => {
-      form.setValue(`contents.${fieldKey}` as any, value as any, {
-        shouldDirty: false,
-      });
+      form.setValue(
+        `contents.${fieldKey}` as `contents.${string}`,
+        value as SyllabusContents[string],
+        { shouldDirty: false },
+      );
     },
   });
 
