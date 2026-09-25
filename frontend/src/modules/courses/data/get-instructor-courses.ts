@@ -3,26 +3,13 @@ import "server-only";
 import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
-import type { InstructorCourse } from "@/modules/courses/types";
+import type {
+  InstructorCourse,
+  InstructorCourseCurriculum,
+} from "@/modules/courses/types";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { fetchResult } from "@/shared/lib/fetch-result";
 import { ROLES } from "@/shared/constants/roles";
-
-type ApiCourseCurriculum = {
-  id: string;
-  curriculumId: string;
-  courseId: string;
-  yearLevel: number[];
-  semester: string;
-  courseDescription: string | null;
-  prerequisites?: string | null;
-  curriculum: {
-    id: string;
-    name: string;
-    program?: { id: string; name: string } | null;
-  };
-  instructors: { id: string; name: string; email: string }[];
-};
 
 type ApiCourse = {
   id: string;
@@ -30,7 +17,7 @@ type ApiCourse = {
   title: string;
   units: number;
   classes?: { type: string; hours: number }[];
-  curriculum?: ApiCourseCurriculum[];
+  curriculum?: InstructorCourseCurriculum[];
 };
 
 export type GetInstructorCoursesResult =
