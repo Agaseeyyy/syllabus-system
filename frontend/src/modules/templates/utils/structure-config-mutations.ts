@@ -12,17 +12,18 @@ export interface StructureMutationResult {
   lockedFields: LockedFieldsState;
 }
 
-export function removeVariable(
+// Both variable-removing mutations drop the variable entry and unlock it;
+// only the removeBlocks edit differs (union-add vs. filter-out).
+function removeVariableEntry(
   structure: TemplateStructure,
   lockedFields: LockedFieldsState,
   variableName: string,
+  editRemoveBlocks: (
+    removeBlocks: string[],
+    variable: TemplateStructure["variables"][number] | undefined,
+  ) => string[],
 ): StructureMutationResult {
-  const v = structure.variables.find((item) => item.name === variableName);
-  const targetBlockId = (v?.source as { blockId?: string })?.blockId;
-  const regionTables = (v?.source as { regionTables?: string[] })?.regionTables ?? [];
-  const blocksToAdd: string[] = [];
-  if (targetBlockId) blocksToAdd.push(targetBlockId);
-  if (regionTables.length > 0) blocksToAdd.push(...regionTables);
+  const variable = structure.variables.find((item) => item.name === variableName);
 
   const nextLocked = { ...lockedFields };
   delete nextLocked[variableName];
@@ -31,10 +32,25 @@ export function removeVariable(
     structure: {
       ...structure,
       variables: structure.variables.filter((item) => item.name !== variableName),
-      removeBlocks: [...new Set([...(structure.removeBlocks ?? []), ...blocksToAdd])],
+      removeBlocks: editRemoveBlocks(structure.removeBlocks ?? [], variable),
     },
     lockedFields: nextLocked,
   };
+}
+
+export function removeVariable(
+  structure: TemplateStructure,
+  lockedFields: LockedFieldsState,
+  variableName: string,
+): StructureMutationResult {
+  return removeVariableEntry(structure, lockedFields, variableName, (removeBlocks, variable) => {
+    const targetBlockId = (variable?.source as { blockId?: string })?.blockId;
+    const regionTables = (variable?.source as { regionTables?: string[] })?.regionTables ?? [];
+    const blocksToAdd: string[] = [];
+    if (targetBlockId) blocksToAdd.push(targetBlockId);
+    if (regionTables.length > 0) blocksToAdd.push(...regionTables);
+    return [...new Set([...removeBlocks, ...blocksToAdd])];
+  });
 }
 
 // Both loop-removing mutations drop the loop entry, unlock it and rewrite
@@ -159,20 +175,10 @@ export function reclassifyVariableToStatic(
   lockedFields: LockedFieldsState,
   variableName: string,
 ): StructureMutationResult {
-  const v = structure.variables.find((item) => item.name === variableName);
-  const targetBlockId = (v?.source as { blockId?: string })?.blockId;
-
-  const nextLocked = { ...lockedFields };
-  delete nextLocked[variableName];
-
-  return {
-    structure: {
-      ...structure,
-      variables: structure.variables.filter((item) => item.name !== variableName),
-      removeBlocks: (structure.removeBlocks ?? []).filter((b) => b !== targetBlockId),
-    },
-    lockedFields: nextLocked,
-  };
+  return removeVariableEntry(structure, lockedFields, variableName, (removeBlocks, variable) => {
+    const targetBlockId = (variable?.source as { blockId?: string })?.blockId;
+    return removeBlocks.filter((b) => b !== targetBlockId);
+  });
 }
 
 export function reclassifyLoopToStatic(
