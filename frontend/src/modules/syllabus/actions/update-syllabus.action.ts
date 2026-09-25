@@ -8,6 +8,17 @@ import { API_BASE_URL } from "@/shared/lib/api";
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
+async function patchSyllabus(id: string, body: Record<string, unknown>) {
+  return fetch(`${API_BASE_URL}/v1/syllabus/${id}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Cookie: (await headers()).get("cookie") ?? "",
+    },
+    body: JSON.stringify(body),
+  });
+}
+
 export async function updateSyllabus(
   id: string,
   contents: SyllabusContents,
@@ -15,14 +26,7 @@ export async function updateSyllabus(
 ok: boolean; error?: string }> {
   await requireUser();
   try {
-    const res = await fetch(`${API_BASE_URL}/v1/syllabus/${id}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: (await headers()).get("cookie") ?? "",
-      },
-      body: JSON.stringify({ contents }),
-    });
+    const res = await patchSyllabus(id, { contents });
 
     if (!res.ok) {
       return { ok: false, error: `API Error: ${res.statusText}` };
@@ -46,14 +50,7 @@ export async function updateSyllabusField(
 ): Promise<{ ok: boolean; error?: string }> {
   await requireUser();
   try {
-    const res = await fetch(`${API_BASE_URL}/v1/syllabus/${id}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: (await headers()).get("cookie") ?? "",
-      },
-      body: JSON.stringify({ fieldKey, value }),
-    });
+    const res = await patchSyllabus(id, { fieldKey, value });
 
     if (!res.ok) {
       const txt = await res.text().catch(() => res.statusText);
