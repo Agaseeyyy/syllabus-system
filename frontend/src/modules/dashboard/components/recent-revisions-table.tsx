@@ -24,7 +24,7 @@ export function RecentRevisionsTable({ revisions = [] }: RecentRevisionsTablePro
       <DataTableCard
         headerContent={
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <CardTitle className="text-base font-semibold text-foreground">
+            <CardTitle className="text-base font-semibold">
               Recent Syllabus Revisions
             </CardTitle>
           </div>

@@ -121,7 +121,7 @@ export function AICopilotPanel({
             </h2>
             <Badge
               variant="outline"
-              className="shrink-0 text-xs whitespace-normal text-right"
+              className="shrink-0 whitespace-normal text-right"
             >
               {activeSection?.label ?? "N/A"}
             </Badge>

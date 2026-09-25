@@ -42,7 +42,7 @@ export function CopilotReadyBanner({
         <Button
           type="button"
           size="sm"
-          className="h-7 flex-1 text-xs"
+          className="flex-1 text-xs"
           onClick={onReviewSuggestions}
         >
           Review sections
@@ -51,7 +51,7 @@ export function CopilotReadyBanner({
           type="button"
           size="sm"
           variant="outline"
-          className="h-7 flex-1 text-xs"
+          className="flex-1 text-xs"
           disabled={pendingSectionCount === 0}
           onClick={() => onAcceptAllPending()}
         >

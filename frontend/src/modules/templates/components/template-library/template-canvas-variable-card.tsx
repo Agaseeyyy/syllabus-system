@@ -163,7 +163,7 @@ export function TemplateCanvasVariableCard({
                   <DropdownMenuItem
                     onClick={() => onSpotClassifyVariable(variable.name)}
                     disabled={Boolean(spotClassifyingBlockId)}
-                    className="gap-2 cursor-pointer"
+                    className="cursor-pointer"
                   >
                     <Bot className="size-3.5 text-primary" />
                     <span>Auto-Classify with AI</span>
@@ -172,7 +172,7 @@ export function TemplateCanvasVariableCard({
                 {onReclassifyVariableToLoop && (
                   <DropdownMenuItem
                     onClick={() => onReclassifyVariableToLoop(variable.name)}
-                    className="gap-2 cursor-pointer"
+                    className="cursor-pointer"
                   >
                     <TableIcon className="size-3.5 text-primary" />
                     <span>Convert to Table / List</span>
@@ -181,7 +181,7 @@ export function TemplateCanvasVariableCard({
                 {onReclassifyVariableToStatic && (
                   <DropdownMenuItem
                     onClick={() => onReclassifyVariableToStatic(variable.name)}
-                    className="gap-2 cursor-pointer"
+                    className="cursor-pointer"
                   >
                     <FileText className="size-3.5 text-muted-foreground" />
                     <span>Set as Static Boilerplate</span>
@@ -192,7 +192,7 @@ export function TemplateCanvasVariableCard({
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       onClick={() => onRemoveVariable(variable.name)}
-                      className="gap-2 text-destructive focus:text-destructive cursor-pointer"
+                      className="text-destructive focus:text-destructive cursor-pointer"
                     >
                       <Trash2 className="size-3.5" />
                       <span>Remove Field</span>

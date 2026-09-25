@@ -90,7 +90,7 @@ export function RepositoryCard({ item, candidates, onDeleted }: RepositoryCardPr
 
                 {/* ── Course title ── */}
                 <CardTitle
-                  className="text-base font-medium truncate cursor-help"
+                  className="text-base truncate cursor-help"
                   title={item.title}
                 >
                   {item.title}

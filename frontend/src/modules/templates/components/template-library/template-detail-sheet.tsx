@@ -89,7 +89,7 @@ export function TemplateDetailSheet({
         </div>
 
         <div className="flex items-center gap-2 border-b px-4 py-2 text-xs text-muted-foreground flex-wrap">
-          <Badge variant="secondary" className="capitalize text-xs">
+          <Badge variant="secondary" className="capitalize">
             {template.status}
           </Badge>
           <span className="hidden sm:inline">·</span>
@@ -109,7 +109,7 @@ export function TemplateDetailSheet({
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 gap-1 px-2 text-xs"
+            className="gap-1 px-2 text-xs"
             onClick={() => {
               window.open(
                 `${API_BASE_URL}/v1/templates/${template.id}/download`,
@@ -123,7 +123,7 @@ export function TemplateDetailSheet({
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 gap-1 px-2 text-xs"
+            className="gap-1 px-2 text-xs"
             onClick={onConfigureClick}
           >
             <Settings2 className="size-3" />

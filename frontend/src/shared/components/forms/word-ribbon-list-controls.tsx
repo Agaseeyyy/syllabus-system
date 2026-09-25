@@ -91,7 +91,7 @@ export function WordRibbonListControls({
                     ed.chain().focus().setBulletListStyle(style).run();
                   });
                 }}
-                className="gap-2 cursor-pointer"
+                className="cursor-pointer"
               >
                 <span className="font-mono text-sm">{token}</span>
                 <span>{label}</span>

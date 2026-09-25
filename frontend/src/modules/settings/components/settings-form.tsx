@@ -232,7 +232,7 @@ export function SettingsForm({
                       Academic Term Parameters
                     </CardTitle>
                     {hasChanges ? (
-                      <Badge variant="secondary" className="bg-amber-500/10 text-amber-500 border-amber-500/20 text-xs">
+                      <Badge variant="secondary" className="bg-amber-500/10 text-amber-500 border-amber-500/20">
                         Unsaved Changes
                       </Badge>
                     ) : (

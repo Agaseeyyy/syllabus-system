@@ -110,13 +110,13 @@ export function UsersTable({
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-center gap-3">
-              <CardTitle className="text-base font-semibold text-foreground">
+              <CardTitle className="text-base font-semibold">
                 User Management
               </CardTitle>
               {total > 0 ? (
                 <Badge
                   variant="outline"
-                  className="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                  className="rounded-full px-2.5 py-0.5 font-semibold"
                 >
                   {total} users
                 </Badge>

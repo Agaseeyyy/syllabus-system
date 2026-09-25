@@ -83,7 +83,7 @@ export function DraftNavigationFooter({
                     variant={overallProgress === 100 ? "default" : "outline"}
                     onClick={onSubmit}
                     disabled={overallProgress !== 100 || isSubmitting || isSaving}
-                    className="gap-1.5 font-medium"
+                    className=""
                   >
                     {isSubmitting ? (
                       <Spinner data-icon="inline-start" />

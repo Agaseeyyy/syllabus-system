@@ -79,11 +79,11 @@ export function DashboardMetricCard({
           <p className="text-4xl font-bold tracking-tight text-foreground">
             {value}
           </p>
-          <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardTitle className="text-sm text-muted-foreground">
             {label}
           </CardTitle>
           {helperText ? (
-            <CardDescription className="text-xs text-muted-foreground">
+            <CardDescription className="text-xs">
               {helperText}
             </CardDescription>
           ) : null}

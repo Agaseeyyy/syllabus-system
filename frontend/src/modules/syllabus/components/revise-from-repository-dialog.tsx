@@ -247,7 +247,7 @@ export function ReviseFromRepositoryDialog({
               </span>
               {selected ? (
                 <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="text-xs font-normal">
+                  <Badge variant="outline" className="font-normal">
                     {selected.courses?.courseCode || selected.courseCode} ({selected.academicYear})
                   </Badge>
                   <Button variant="ghost" size="icon-xs" asChild title="Open PDF in new tab">

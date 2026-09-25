@@ -78,7 +78,7 @@ export function TemplateStructureHeader({
 
         <Badge
           variant="outline"
-          className="hidden shrink-0 border-border font-mono text-xs font-bold text-muted-foreground sm:inline-flex"
+          className="hidden shrink-0 border-border font-mono font-bold text-muted-foreground sm:inline-flex"
         >
           TEMPLATE
         </Badge>

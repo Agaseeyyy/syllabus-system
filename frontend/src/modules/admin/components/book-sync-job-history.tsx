@@ -29,7 +29,7 @@ export function BookSyncJobHistory({
     <DataTableCard
       headerContent={
         <div className="flex flex-row items-center justify-between gap-3 w-full">
-          <CardTitle className="text-base font-semibold text-foreground">
+          <CardTitle className="text-base font-semibold">
             Job History
           </CardTitle>
           <Button variant="ghost" size="sm" onClick={() => void refresh()} disabled={isRefreshing}>

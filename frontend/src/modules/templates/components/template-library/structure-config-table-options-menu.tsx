@@ -49,14 +49,14 @@ export function StructureConfigTableOptionsMenu({
           <DropdownMenuItem
             onClick={() => onSpotClassifyLoop(loop)}
             disabled={spotClassifyingBlockId === tableBlockId}
-            className="gap-2 text-primary"
+            className="text-primary"
           >
             <Bot className="size-3.5" />
             <span>Auto-Detect with AI</span>
           </DropdownMenuItem>
         )}
         {onEditLoop && (
-          <DropdownMenuItem onClick={() => onEditLoop(loop)} className="gap-2">
+          <DropdownMenuItem onClick={() => onEditLoop(loop)} className="">
             <Settings2 className="size-3.5" />
             <span>Configure Columns & Rows</span>
           </DropdownMenuItem>
@@ -64,13 +64,13 @@ export function StructureConfigTableOptionsMenu({
         <DropdownMenuSeparator />
         <DropdownMenuLabel>Reclassify As</DropdownMenuLabel>
         {onReclassifyLoopToField && (
-          <DropdownMenuItem onClick={() => onReclassifyLoopToField(loop)} className="gap-2">
+          <DropdownMenuItem onClick={() => onReclassifyLoopToField(loop)} className="">
             <FileText className="size-3.5" />
             <span>Convert to Document Field</span>
           </DropdownMenuItem>
         )}
         {onReclassifyLoopToStatic && (
-          <DropdownMenuItem onClick={() => onReclassifyLoopToStatic(loop)} className="gap-2">
+          <DropdownMenuItem onClick={() => onReclassifyLoopToStatic(loop)} className="">
             <Lock className="size-3.5" />
             <span>Keep as Static Table</span>
           </DropdownMenuItem>
@@ -80,7 +80,7 @@ export function StructureConfigTableOptionsMenu({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => onReclassifyLoopToRemove(loop)}
-              className="gap-2 text-destructive focus:text-destructive"
+              className="text-destructive focus:text-destructive"
             >
               <Trash2 className="size-3.5" />
               <span>Remove from Document</span>

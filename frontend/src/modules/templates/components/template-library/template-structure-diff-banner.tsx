@@ -29,7 +29,7 @@ export function StructureDiffBanner({ diff, onDismiss }: StructureDiffBannerProp
               <Badge
                 key={`added-${a.kind}-${a.name}`}
                 variant="outline"
-                className="h-5 px-1.5 text-xs border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10"
+                className="px-1.5 border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10"
               >
                 {a.name}
               </Badge>
@@ -43,7 +43,7 @@ export function StructureDiffBanner({ diff, onDismiss }: StructureDiffBannerProp
               <Badge
                 key={`removed-${r.kind}-${r.name}`}
                 variant="outline"
-                className="h-5 px-1.5 text-xs border-destructive/40 text-destructive bg-destructive/10"
+                className="px-1.5 border-destructive/40 text-destructive bg-destructive/10"
               >
                 {r.name}
               </Badge>

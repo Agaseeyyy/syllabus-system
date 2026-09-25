@@ -45,7 +45,7 @@ export function WordRibbonTableControls({
             type="button"
             variant="ghost"
             size="xs"
-            className="h-6 px-1.5 text-xs font-semibold hover:bg-muted cursor-pointer"
+            className="px-1.5 font-semibold hover:bg-muted cursor-pointer"
             title="Add Row Below"
             onMouseDown={(e) => {
               e.preventDefault();
@@ -58,7 +58,7 @@ export function WordRibbonTableControls({
             type="button"
             variant="ghost"
             size="xs"
-            className="h-6 px-1.5 text-xs font-semibold hover:bg-muted cursor-pointer"
+            className="px-1.5 font-semibold hover:bg-muted cursor-pointer"
             title="Add Column Right"
             onMouseDown={(e) => {
               e.preventDefault();
@@ -71,7 +71,7 @@ export function WordRibbonTableControls({
             type="button"
             variant="ghost"
             size="xs"
-            className="h-6 px-1 text-xs text-destructive hover:bg-destructive/10 cursor-pointer"
+            className="px-1 text-destructive hover:bg-destructive/10 cursor-pointer"
             title="Delete Row"
             onMouseDown={(e) => {
               e.preventDefault();
@@ -84,7 +84,7 @@ export function WordRibbonTableControls({
             type="button"
             variant="ghost"
             size="xs"
-            className="h-6 px-1 text-xs text-destructive hover:bg-destructive/10 cursor-pointer"
+            className="px-1 text-destructive hover:bg-destructive/10 cursor-pointer"
             title="Delete Column"
             onMouseDown={(e) => {
               e.preventDefault();

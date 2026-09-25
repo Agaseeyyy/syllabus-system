@@ -24,7 +24,7 @@ export function RepositoryGridSort({
           variant="outline"
           size="sm"
           onClick={onSortToggle}
-          className="h-7.5 px-2.5 gap-1.5 text-xs font-medium bg-background text-foreground hover:text-primary hover:bg-muted/50"
+          className="h-7.5 gap-1.5 text-xs bg-background text-foreground hover:text-primary hover:bg-muted/50"
         >
           <ArrowUpDown className="size-3 text-muted-foreground" />
           <span>{sortBy === "newest" ? "Newest First" : "Oldest First"}</span>

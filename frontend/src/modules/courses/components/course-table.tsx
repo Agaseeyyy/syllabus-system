@@ -90,7 +90,7 @@ export function CourseTable({
                 <Badge
                   key={entry.id}
                   variant="secondary"
-                  className="text-xs font-medium py-0 px-2 bg-muted/40 hover:bg-muted border border-border/50 select-none whitespace-nowrap"
+                  className="py-0 px-2 bg-muted/40 hover:bg-muted border border-border/50 select-none whitespace-nowrap"
                 >
                   {entry.curriculum?.name ?? entry.curriculumId} ·{" "}
                   {entry.yearLevel

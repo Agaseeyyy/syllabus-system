@@ -30,7 +30,7 @@ export function LoopStepperNavigationBar({
         <span className="font-semibold text-foreground text-xs">
           Row {activeRowIndex + 1} of {itemCount}
         </span>
-        <Badge variant="outline" className="text-xs px-1.5 py-0">
+        <Badge variant="outline" className="px-1.5 py-0">
           {lockedCount} fixed · {editableCount} editable
         </Badge>
       </div>
@@ -47,7 +47,7 @@ export function LoopStepperNavigationBar({
               [loopName]: Math.max(0, activeRowIndex - 1),
             }))
           }
-          className="h-7 px-2 text-xs font-medium cursor-pointer gap-1"
+          className="px-2 text-xs cursor-pointer gap-1"
         >
           <ChevronLeft className="size-3.5" />
           <span className="hidden sm:inline">Prev</span>
@@ -107,7 +107,7 @@ export function LoopStepperNavigationBar({
               [loopName]: Math.min(itemCount - 1, activeRowIndex + 1),
             }))
           }
-          className="h-7 px-2 text-xs font-medium cursor-pointer gap-1"
+          className="px-2 text-xs cursor-pointer gap-1"
         >
           <span className="hidden sm:inline">Next</span>
           <ChevronRight className="size-3.5" />

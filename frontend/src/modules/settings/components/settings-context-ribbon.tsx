@@ -19,7 +19,7 @@ export function SettingsContextRibbon({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-2">
-        <Badge variant="outline" className="text-xs font-mono font-normal">
+        <Badge variant="outline" className="font-mono font-normal">
           {isAdmin ? "Admin Governance" : "Dean Staff Console"}
         </Badge>
       </div>

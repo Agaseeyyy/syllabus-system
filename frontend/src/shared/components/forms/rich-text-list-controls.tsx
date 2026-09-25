@@ -57,7 +57,7 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
                 if (!editor.isActive("bulletList")) editor.chain().focus().toggleBulletList().run();
                 editor.chain().focus().setBulletListStyle("disc").run();
               }}
-              className="gap-2 cursor-pointer"
+              className="cursor-pointer"
             >
               <span className="font-mono text-sm">•</span>
               <span>Bullet (Disc)</span>
@@ -67,7 +67,7 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
                 if (!editor.isActive("bulletList")) editor.chain().focus().toggleBulletList().run();
                 editor.chain().focus().setBulletListStyle("circle").run();
               }}
-              className="gap-2 cursor-pointer"
+              className="cursor-pointer"
             >
               <span className="font-mono text-sm">◦</span>
               <span>Hollow Circle</span>
@@ -77,7 +77,7 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
                 if (!editor.isActive("bulletList")) editor.chain().focus().toggleBulletList().run();
                 editor.chain().focus().setBulletListStyle("square").run();
               }}
-              className="gap-2 cursor-pointer"
+              className="cursor-pointer"
             >
               <span className="font-mono text-sm">▪</span>
               <span>Solid Square</span>
@@ -87,7 +87,7 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
                 if (!editor.isActive("bulletList")) editor.chain().focus().toggleBulletList().run();
                 editor.chain().focus().setBulletListStyle("dash").run();
               }}
-              className="gap-2 cursor-pointer"
+              className="cursor-pointer"
             >
               <span className="font-mono text-sm">–</span>
               <span>Hyphen / Dash</span>
@@ -97,7 +97,7 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
                 if (!editor.isActive("bulletList")) editor.chain().focus().toggleBulletList().run();
                 editor.chain().focus().setBulletListStyle("check").run();
               }}
-              className="gap-2 cursor-pointer"
+              className="cursor-pointer"
             >
               <span className="font-mono text-sm">✓</span>
               <span>Checkmark</span>
@@ -141,7 +141,7 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
                 if (!editor.isActive("orderedList")) editor.chain().focus().toggleOrderedList().run();
                 editor.chain().focus().setOrderedListStyle("outline").run();
               }}
-              className="gap-2 cursor-pointer font-medium text-primary"
+              className="cursor-pointer font-medium text-primary"
             >
               <span className="font-mono text-xs">1.1</span>
               <span>Outline (1., 1.1, 1.1.1)</span>
@@ -152,7 +152,7 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
                 if (!editor.isActive("orderedList")) editor.chain().focus().toggleOrderedList().run();
                 editor.chain().focus().setOrderedListStyle("decimal").run();
               }}
-              className="gap-2 cursor-pointer"
+              className="cursor-pointer"
             >
               <span className="font-mono text-xs">1.</span>
               <span>Standard Decimal (1, 2, 3)</span>
@@ -162,7 +162,7 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
                 if (!editor.isActive("orderedList")) editor.chain().focus().toggleOrderedList().run();
                 editor.chain().focus().setOrderedListStyle("alpha-lower").run();
               }}
-              className="gap-2 cursor-pointer"
+              className="cursor-pointer"
             >
               <span className="font-mono text-xs">a.</span>
               <span>Lower Alphabetical (a, b, c)</span>
@@ -172,7 +172,7 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
                 if (!editor.isActive("orderedList")) editor.chain().focus().toggleOrderedList().run();
                 editor.chain().focus().setOrderedListStyle("alpha-upper").run();
               }}
-              className="gap-2 cursor-pointer"
+              className="cursor-pointer"
             >
               <span className="font-mono text-xs">A.</span>
               <span>Upper Alphabetical (A, B, C)</span>
@@ -182,7 +182,7 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
                 if (!editor.isActive("orderedList")) editor.chain().focus().toggleOrderedList().run();
                 editor.chain().focus().setOrderedListStyle("roman-lower").run();
               }}
-              className="gap-2 cursor-pointer"
+              className="cursor-pointer"
             >
               <span className="font-mono text-xs">i.</span>
               <span>Lower Roman (i, ii, iii)</span>
@@ -192,7 +192,7 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
                 if (!editor.isActive("orderedList")) editor.chain().focus().toggleOrderedList().run();
                 editor.chain().focus().setOrderedListStyle("roman-upper").run();
               }}
-              className="gap-2 cursor-pointer"
+              className="cursor-pointer"
             >
               <span className="font-mono text-xs">I.</span>
               <span>Upper Roman (I, II, III)</span>

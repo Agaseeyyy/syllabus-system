@@ -38,7 +38,7 @@ export function TermImpactPreview({ termWeeks }: TermImpactPreviewProps) {
           <CardTitle className="text-base font-semibold">
             Syllabus Schedule Impact
           </CardTitle>
-          <Badge variant="outline" className="font-mono text-xs">
+          <Badge variant="outline" className="font-mono">
             Live Computation
           </Badge>
         </div>
@@ -118,7 +118,7 @@ export function TermImpactPreview({ termWeeks }: TermImpactPreviewProps) {
                 <span className="font-semibold text-amber-500">
                   Week {midtermExamWeek}
                 </span>
-                <Badge variant="outline" className="text-xs text-amber-500 border-amber-500/30 px-1.5 py-0 h-4">
+                <Badge variant="outline" className="text-amber-500 border-amber-500/30 px-1.5 py-0 h-4">
                   Midterm Exam
                 </Badge>
               </div>
@@ -134,7 +134,7 @@ export function TermImpactPreview({ termWeeks }: TermImpactPreviewProps) {
                 <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                   Week {midtermCareWeek}
                 </span>
-                <Badge variant="outline" className="text-xs text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/5 px-1.5 py-0 h-4 font-medium">
+                <Badge variant="outline" className="text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/5 px-1.5 py-0 h-4">
                   Care Week · No Activities
                 </Badge>
               </div>
@@ -166,7 +166,7 @@ export function TermImpactPreview({ termWeeks }: TermImpactPreviewProps) {
                 <span className="font-semibold text-chart-2">
                   Week {finalExamWeek}
                 </span>
-                <Badge variant="outline" className="text-xs text-chart-2 border-chart-2/30 px-1.5 py-0 h-4">
+                <Badge variant="outline" className="text-chart-2 border-chart-2/30 px-1.5 py-0 h-4">
                   Final Exam
                 </Badge>
               </div>
@@ -182,7 +182,7 @@ export function TermImpactPreview({ termWeeks }: TermImpactPreviewProps) {
                 <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                   Week {finalCareWeek}
                 </span>
-                <Badge variant="outline" className="text-xs text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/5 px-1.5 py-0 h-4 font-medium">
+                <Badge variant="outline" className="text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/5 px-1.5 py-0 h-4">
                   Care Week · No Activities
                 </Badge>
               </div>

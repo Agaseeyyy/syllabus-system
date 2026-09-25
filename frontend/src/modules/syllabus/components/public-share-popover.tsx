@@ -168,7 +168,7 @@ export function PublicSharePopover({
                 <Button
                   size="sm"
                   variant="secondary"
-                  className="h-8 px-2.5 shrink-0"
+                  className="h-8 shrink-0"
                   onClick={handleCopy}
                 >
                   {copied ? (

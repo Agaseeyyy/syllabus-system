@@ -90,7 +90,7 @@ export default function MultiSelect({
                   <Badge
                     key={item}
                     variant="secondary"
-                    className="rounded-md px-1.5 py-0 text-xs font-normal"
+                    className="rounded-md px-1.5 py-0 font-normal"
                   >
                     <span className="max-w-[200px] truncate">
                       {option?.label ?? item}

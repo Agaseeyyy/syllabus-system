@@ -118,7 +118,7 @@ export function WorkspaceHeader({
                 />
               </WorkspacePanelSheet>
               {draftComments && draftComments.length > 0 && (
-                <Badge className="absolute -right-1 -top-1 h-4 w-4 rounded-full p-0 text-xs">
+                <Badge className="absolute -right-1 -top-1 h-4 w-4 rounded-full p-0">
                   {draftComments.length}
                 </Badge>
               )}

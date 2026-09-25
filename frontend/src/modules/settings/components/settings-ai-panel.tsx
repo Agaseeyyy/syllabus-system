@@ -63,7 +63,7 @@ export function SettingsAiPanel({ aiConfig, isAdmin }: SettingsAiPanelProps) {
           </div>
           <div className="flex items-center justify-between py-2 border-b border-border">
             <span className="text-muted-foreground">Operational Status</span>
-            <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-xs">
+            <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20">
               Active & Available
             </Badge>
           </div>

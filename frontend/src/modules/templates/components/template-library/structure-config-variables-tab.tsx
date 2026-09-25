@@ -175,7 +175,7 @@ export function GlobalVariablesTab({
                                   <DropdownMenuItem
                                     onClick={() => onSpotClassifyVariable(variable)}
                                     disabled={spotClassifyingBlockId === blockId}
-                                    className="gap-2 text-primary"
+                                    className="text-primary"
                                   >
                                     <Bot className="size-3.5" />
                                     <span>Auto-Detect with AI</span>
@@ -184,13 +184,13 @@ export function GlobalVariablesTab({
                                 <DropdownMenuSeparator />
                                 <DropdownMenuLabel>Reclassify As</DropdownMenuLabel>
                                 {!Number.isInteger((variable.source as { cellIndex?: number })?.cellIndex) && onReclassifyVariableToLoop && (
-                                  <DropdownMenuItem onClick={() => onReclassifyVariableToLoop(variable)} className="gap-2">
+                                  <DropdownMenuItem onClick={() => onReclassifyVariableToLoop(variable)} className="">
                                     <Table className="size-3.5" />
                                     <span>Convert to Dynamic Table</span>
                                   </DropdownMenuItem>
                                 )}
                                 {onReclassifyVariableToStatic && (
-                                  <DropdownMenuItem onClick={() => onReclassifyVariableToStatic(variable.name)} className="gap-2">
+                                  <DropdownMenuItem onClick={() => onReclassifyVariableToStatic(variable.name)} className="">
                                     <Lock className="size-3.5" />
                                     <span>Keep as Static Text</span>
                                   </DropdownMenuItem>
@@ -200,7 +200,7 @@ export function GlobalVariablesTab({
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
                                       onClick={() => onReclassifyVariableToRemove(variable.name)}
-                                      className="gap-2 text-destructive focus:text-destructive"
+                                      className="text-destructive focus:text-destructive"
                                     >
                                       <Trash2 className="size-3.5" />
                                       <span>Remove from Document</span>

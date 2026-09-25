@@ -173,7 +173,7 @@ export function LoopSectionEditor({
           {isLockedByOther && (
             <Badge
               variant="outline"
-              className="h-5 px-1.5 text-xs font-semibold border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/10"
+              className="px-1.5 font-semibold border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/10"
             >
               Locked by {lockedByName || "another instructor"}
             </Badge>
@@ -181,11 +181,11 @@ export function LoopSectionEditor({
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {isFixed ? (
-            <Badge variant="outline" className="text-xs">{section.fixedLength} rows</Badge>
+            <Badge variant="outline" className="">{section.fixedLength} rows</Badge>
           ) : typeof minLength === "number" && minLength > 0 && typeof maxLength === "number" ? (
-            <Badge variant="outline" className="text-xs">{minLength}–{maxLength} rows</Badge>
+            <Badge variant="outline" className="">{minLength}–{maxLength} rows</Badge>
           ) : minLength > 0 ? (
-            <Badge variant="outline" className="text-xs">Minimum {minLength}</Badge>
+            <Badge variant="outline" className="">Minimum {minLength}</Badge>
           ) : null}
         </div>
       </div>

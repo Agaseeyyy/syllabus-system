@@ -31,7 +31,7 @@ export function DataTableCard({
       {title || headerContent ? (
         <CardHeader className="border-b border-border/70 py-6">
           {headerContent ?? (
-            <CardTitle className="text-base font-semibold text-foreground">
+            <CardTitle className="text-base font-semibold">
               {title}
             </CardTitle>
           )}

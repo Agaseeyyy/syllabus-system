@@ -117,7 +117,7 @@ export function TermDurationControl({ weeks, onChange }: TermDurationControlProp
                   </span>
                   <Badge
                     variant={isSelected ? "default" : "secondary"}
-                    className="text-xs px-1.5 py-0 h-4"
+                    className="px-1.5 py-0 h-4"
                   >
                     {preset.weeks}w
                   </Badge>

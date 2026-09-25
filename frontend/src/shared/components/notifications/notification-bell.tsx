@@ -192,7 +192,7 @@ export function NotificationBell() {
         <div className="border-t border-border px-4 py-2.5">
           <Button
             variant="ghost"
-            className="w-full text-xs text-muted-foreground hover:text-foreground"
+            className="w-full text-muted-foreground hover:text-foreground"
             disabled={unreadCount === 0}
             onClick={markAllRead}
           >

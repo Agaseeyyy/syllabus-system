@@ -156,7 +156,7 @@ export function DraftSyllabusLayoutContent({
                     {isAnyFieldLocked && (
                       <Badge
                         variant="outline"
-                        className="text-xs border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/10"
+                        className="border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/10"
                       >
                         Locked by {lockedByName || "another instructor"}
                       </Badge>
@@ -168,7 +168,7 @@ export function DraftSyllabusLayoutContent({
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <Badge variant="outline" className="text-xs font-medium">
+                  <Badge variant="outline" className="">
                     {variables.length > 0 ? `${variables.length} field${variables.length > 1 ? "s" : ""}` : ""}
                     {variables.length > 0 && loops.length > 0 ? " · " : ""}
                     {loops.length > 0 ? `${loops.length} table${loops.length > 1 ? "s" : ""}` : ""}

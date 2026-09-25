@@ -28,7 +28,7 @@ export function DuplicateSyllabusAlert({
       <Button
         variant="outline"
         size="sm"
-        className="text-xs h-7 shrink-0"
+        className="text-xs shrink-0"
         onClick={onOpen}
       >
         Open existing syllabus

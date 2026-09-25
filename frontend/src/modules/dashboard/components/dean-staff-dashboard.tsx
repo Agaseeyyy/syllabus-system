@@ -94,7 +94,7 @@ export default function DeanStaffDashboard({
                 format &amp; standards review.
               </p>
             </div>
-            <Button asChild variant="outline" className="h-8 shrink-0 gap-2">
+            <Button asChild variant="outline" className="shrink-0 gap-2">
               <Link href="/dean-staff/print-queue">
                 Open queue
                 <ArrowRight className="size-4" />

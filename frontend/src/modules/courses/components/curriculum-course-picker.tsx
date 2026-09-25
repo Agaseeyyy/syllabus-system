@@ -51,7 +51,7 @@ export function CurriculumCoursePicker({
             type="button"
             variant="outline"
             size="sm"
-            className="w-full text-xs h-7 bg-background border-dashed hover:bg-muted/40 gap-1"
+            className="w-full text-xs bg-background border-dashed hover:bg-muted/40 gap-1"
           >
             <PlusIcon className="size-3" />
             <span>Add Course</span>

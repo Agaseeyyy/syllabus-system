@@ -43,7 +43,7 @@ export function SectionAiDiffGrid({
                     <span>Outcome</span>
                     <Badge
                       variant="outline"
-                      className="h-4 px-1 text-xs font-normal border-muted-foreground/30 text-muted-foreground gap-0.5"
+                      className="h-4 px-1 font-normal border-muted-foreground/30 text-muted-foreground gap-0.5"
                     >
                       <Lock className="size-2" />
                       <span>Fixed</span>

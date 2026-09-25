@@ -22,13 +22,13 @@ export function PrintQueueHeader({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-3">
-          <CardTitle className="text-base font-semibold text-foreground">
+          <CardTitle className="text-base font-semibold">
             Print Queue
           </CardTitle>
           {pendingCheck > 0 ? (
             <Badge
               variant="outline"
-              className="rounded-full border-chart-3/30 bg-chart-3/10 px-2.5 py-0.5 text-xs font-semibold text-chart-3"
+              className="rounded-full border-chart-3/30 bg-chart-3/10 px-2.5 py-0.5 font-semibold text-chart-3"
             >
               {pendingCheck} awaiting check
             </Badge>

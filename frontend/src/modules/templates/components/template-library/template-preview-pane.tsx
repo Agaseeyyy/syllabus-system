@@ -139,7 +139,7 @@ export function TemplatePreviewPane({
           variant="ghost"
           size="sm"
           onClick={() => handleSetVisible(false)}
-          className="h-7 px-2 text-xs"
+          className="px-2 text-xs"
         >
           <EyeOff className="size-3.5" /> Hide
         </Button>

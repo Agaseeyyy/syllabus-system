@@ -110,7 +110,7 @@ export function DraftPreviewPane({
               variant="outline"
               size="sm"
               onClick={onRefresh}
-              className="h-7 text-xs cursor-pointer"
+              className="text-xs cursor-pointer"
             >
               Retry
             </Button>

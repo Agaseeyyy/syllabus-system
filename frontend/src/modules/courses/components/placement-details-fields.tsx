@@ -230,7 +230,7 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
               })}
               <Popover>
                 <PopoverTrigger asChild>
-                  <Button type="button" variant="outline" size="sm" className="h-7 text-xs gap-1">
+                  <Button type="button" variant="outline" size="sm" className="text-xs gap-1">
                     <PlusIcon className="size-3" />
                     Add Co-Instructor
                   </Button>

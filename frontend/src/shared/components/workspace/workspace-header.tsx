@@ -120,7 +120,7 @@ export function WorkspaceHeader({
           {(entityCode || entityType) && (
             <Badge
               variant="outline"
-              className="hidden shrink-0 border-chart-3/30 bg-chart-3/10 text-chart-3 font-mono text-xs font-bold sm:inline-flex"
+              className="hidden shrink-0 border-chart-3/30 bg-chart-3/10 text-chart-3 font-mono font-bold sm:inline-flex"
             >
               {entityCode || entityType}
             </Badge>
@@ -212,7 +212,7 @@ export function WorkspaceHeader({
               size="sm"
               onClick={saveState.onSave}
               disabled={saveState.isSaving}
-              className="h-8 px-2.5 sm:px-3 text-xs font-semibold cursor-pointer gap-1.5"
+              className="h-8 sm:px-3 text-xs font-semibold cursor-pointer gap-1.5"
             >
               {saveState.isSaving ? (
                 <Spinner className="size-3.5" />

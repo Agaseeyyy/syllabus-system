@@ -92,7 +92,7 @@ export function SuggestedBooksPanel({
                 className="border-sidebar-border bg-sidebar/50"
               >
                 <CardHeader className="pb-1">
-                  <CardTitle className="text-xs font-medium leading-tight">
+                  <CardTitle className="text-xs leading-tight">
                     {book.title}
                   </CardTitle>
                   <CardDescription className="text-xs leading-tight">

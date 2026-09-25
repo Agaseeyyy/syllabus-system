@@ -44,7 +44,7 @@ export function DashboardCard({
             {title}
           </CardTitle>
           {description ? (
-            <CardDescription className="text-xs text-muted-foreground">
+            <CardDescription className="text-xs">
               {description}
             </CardDescription>
           ) : null}

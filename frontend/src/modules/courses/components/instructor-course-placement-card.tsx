@@ -188,7 +188,7 @@ export function InstructorCoursePlacementCard({
               <span className="text-xs font-mono text-foreground/70 uppercase bg-muted/60 px-1.5 py-0.5 rounded border">
                 {getAcademicYearLabel(entry.yearLevel)}
               </span>
-              <Badge variant="secondary" className="text-xs font-medium py-0 px-2 bg-muted/40 hover:bg-muted border border-border/50">
+              <Badge variant="secondary" className="py-0 px-2 bg-muted/40 hover:bg-muted border border-border/50">
                 {normalizeSemesterValue(entry.semester)}
               </Badge>
             </div>

@@ -172,7 +172,7 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
       <Card className="lg:col-span-3">
         <CardHeader>
-          <CardTitle className="text-base font-semibold text-foreground">
+          <CardTitle className="text-base font-semibold">
             LLM Provider Configuration
           </CardTitle>
           <CardDescription>

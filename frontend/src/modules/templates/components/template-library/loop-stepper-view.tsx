@@ -136,7 +136,7 @@ export function LoopStepperView({
               onAddItem(loop.name);
               setLoopActiveIndex((prev) => ({ ...prev, [loop.name]: 0 }));
             }}
-            className="mt-1 h-8 px-3 text-xs font-medium cursor-pointer gap-1.5 shadow-2xs"
+            className="mt-1 h-8 px-3 text-xs cursor-pointer gap-1.5 shadow-2xs"
           >
             <Plus className="size-3.5 text-primary" />
             <span>Add Fixed Row</span>

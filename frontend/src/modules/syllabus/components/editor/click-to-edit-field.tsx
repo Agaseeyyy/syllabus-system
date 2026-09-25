@@ -91,7 +91,7 @@ export function ClickToEditField({
           {isFixed && (
             <Badge
               variant="outline"
-              className="h-5 px-1.5 text-xs font-medium border-muted-foreground/30 text-muted-foreground gap-1"
+              className="px-1.5 border-muted-foreground/30 text-muted-foreground"
             >
               <Lock className="size-2.5" />
               <span>Fixed</span>
@@ -102,7 +102,7 @@ export function ClickToEditField({
           {isLockedByOther && (
             <Badge
               variant="outline"
-              className="h-5 px-1.5 text-xs font-semibold border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/10 gap-1"
+              className="px-1.5 font-semibold border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/10"
             >
               <Users className="size-2.5" />
               <span>Locked by {lockedByName || "another instructor"}</span>
@@ -117,7 +117,7 @@ export function ClickToEditField({
                 size="sm"
                 variant="outline"
                 onClick={onAcceptAi}
-                className="h-6 px-2 text-xs font-medium border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 cursor-pointer gap-1"
+                className="h-6 px-2 text-xs border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 cursor-pointer gap-1"
                 title="Accept AI Suggestion"
               >
                 <Check className="size-3" />

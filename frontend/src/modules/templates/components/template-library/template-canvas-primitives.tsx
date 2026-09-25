@@ -208,7 +208,7 @@ export function CanvasTableOptionsMenu({
           <DropdownMenuItem
             onClick={() => onSpotClassifyLoop(loopName)}
             disabled={disabled}
-            className="gap-2 cursor-pointer"
+            className="cursor-pointer"
           >
             <Bot className="size-3.5 text-primary" />
             <span>Auto-Classify with AI</span>
@@ -217,7 +217,7 @@ export function CanvasTableOptionsMenu({
         {onReclassifyLoopToVariable && (
           <DropdownMenuItem
             onClick={() => onReclassifyLoopToVariable(loopName)}
-            className="gap-2 cursor-pointer"
+            className="cursor-pointer"
           >
             <FileText className="size-3.5 text-primary" />
             <span>Convert to Document Field</span>
@@ -226,7 +226,7 @@ export function CanvasTableOptionsMenu({
         {onReclassifyLoopToStatic && (
           <DropdownMenuItem
             onClick={() => onReclassifyLoopToStatic(loopName)}
-            className="gap-2 cursor-pointer"
+            className="cursor-pointer"
           >
             <TableIcon className="size-3.5 text-muted-foreground" />
             <span>Set as Static Boilerplate</span>
@@ -237,7 +237,7 @@ export function CanvasTableOptionsMenu({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => onRemoveLoop(loopName)}
-              className="gap-2 text-destructive focus:text-destructive cursor-pointer"
+              className="text-destructive focus:text-destructive cursor-pointer"
             >
               <Trash2 className="size-3.5" />
               <span>Remove Table</span>
@@ -320,7 +320,7 @@ export function AddFixedRowAction({
               variant="outline"
               size="sm"
               disabled
-              className="h-8 px-3 text-xs font-medium gap-1.5 shadow-2xs pointer-events-none opacity-50"
+              className="h-8 px-3 text-xs gap-1.5 shadow-2xs pointer-events-none opacity-50"
             >
               <Plus className="size-3.5 text-primary" />
               <span>Add Fixed Row</span>
@@ -339,7 +339,7 @@ export function AddFixedRowAction({
       variant="outline"
       size="sm"
       onClick={onAdd}
-      className="h-8 px-3 text-xs font-medium cursor-pointer gap-1.5 shadow-2xs"
+      className="h-8 px-3 text-xs cursor-pointer gap-1.5 shadow-2xs"
     >
       <Plus className="size-3.5 text-primary" />
       <span>Add Fixed Row</span>

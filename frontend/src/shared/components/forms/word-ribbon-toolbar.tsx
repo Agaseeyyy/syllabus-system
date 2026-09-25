@@ -185,28 +185,28 @@ export function WordRibbonToolbar({
             <DropdownMenuLabel className="text-xs">Alignment</DropdownMenuLabel>
             <DropdownMenuItem
               onClick={() => runEditorCommand((ed) => ed.chain().focus().setTextAlign("left").run())}
-              className="gap-2 cursor-pointer"
+              className="cursor-pointer"
             >
               <AlignLeft className="size-3.5" />
               <span>Left</span>
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => runEditorCommand((ed) => ed.chain().focus().setTextAlign("center").run())}
-              className="gap-2 cursor-pointer"
+              className="cursor-pointer"
             >
               <AlignCenter className="size-3.5" />
               <span>Center</span>
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => runEditorCommand((ed) => ed.chain().focus().setTextAlign("right").run())}
-              className="gap-2 cursor-pointer"
+              className="cursor-pointer"
             >
               <AlignRight className="size-3.5" />
               <span>Right</span>
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => runEditorCommand((ed) => ed.chain().focus().setTextAlign("justify").run())}
-              className="gap-2 cursor-pointer"
+              className="cursor-pointer"
             >
               <AlignJustify className="size-3.5" />
               <span>Justify</span>

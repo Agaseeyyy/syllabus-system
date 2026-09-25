@@ -43,7 +43,7 @@ export function CourseCard({ course, onEdit, onAssign, readOnly }: CourseCardPro
             <CourseCodeBadge code={course.courseCode} color="secondary" />
           </CardDescription>
 
-          <CardTitle className="text-base font-medium truncate cursor-help" title={course.title}>
+          <CardTitle className="text-base truncate cursor-help" title={course.title}>
             {course.title}
           </CardTitle>
 
@@ -65,14 +65,14 @@ export function CourseCard({ course, onEdit, onAssign, readOnly }: CourseCardPro
                 <Badge
                   key={entry.id}
                   variant="secondary"
-                  className="text-xs font-medium py-0 px-1.5 bg-muted/40 border border-border/50 select-none whitespace-nowrap"
+                  className="py-0 px-1.5 bg-muted/40 border border-border/50 select-none whitespace-nowrap"
                 >
                   {entry.curriculum?.name ?? "Curriculum"}
                 </Badge>
               ))
             )}
             {course.curriculum.length > 3 && (
-              <Badge variant="outline" className="text-xs font-mono py-0 px-1.5 border-dashed">
+              <Badge variant="outline" className="font-mono py-0 px-1.5 border-dashed">
                 +{course.curriculum.length - 3} more
               </Badge>
             )}

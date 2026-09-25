@@ -52,11 +52,11 @@ export function SyllabiCardItem({ card }: { card: SyllabiCard }) {
           </CardAction>
           <CardTitle
             title={card.title}
-            className="text-base font-medium tabular-nums fluid-md truncate cursor-help"
+            className="text-base tabular-nums fluid-md truncate cursor-help"
           >
             {card.title}
           </CardTitle>
-          <CardDescription className="text-muted-foreground text-xs">
+          <CardDescription className="text-xs">
             {card.updatedAt}
           </CardDescription>
         </CardHeader>

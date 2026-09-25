@@ -47,7 +47,7 @@ export function ImportUnmappedSheet({
               <FileText className="size-4 text-primary" />
               Imported Reference Notes
             </SheetTitle>
-            <Badge variant="secondary" className="font-normal text-xs">
+            <Badge variant="secondary" className="font-normal">
               {items.length} unmapped
             </Badge>
           </div>
@@ -78,7 +78,7 @@ export function ImportUnmappedSheet({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-7 px-2 text-xs gap-1 text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
+                    className="px-2 text-xs gap-1 text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
                     onClick={() => handleCopy(item.excerpt || item.heading, index)}
                   >
                     {copiedIndex === index ? (

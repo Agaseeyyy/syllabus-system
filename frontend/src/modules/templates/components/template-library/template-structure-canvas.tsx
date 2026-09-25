@@ -165,7 +165,7 @@ export function TemplateStructureCanvas({
                 />
               )}
 
-              <Badge variant="secondary" className="text-xs font-medium px-2.5 py-1 cursor-default">
+              <Badge variant="secondary" className="px-2.5 py-1 cursor-default">
                 {section.lockedCount} fixed · {section.totalCount - section.lockedCount} editable
               </Badge>
 
