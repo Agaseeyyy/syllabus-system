@@ -137,21 +137,28 @@ export function TemplateCanvasVariableCard({
                   ? "text-primary bg-primary/10 border-primary/30"
                   : "text-muted-foreground hover:bg-muted border-border/70",
               )}
-              title={isAiEnabled ? "AI Drafting Enabled (Click to disable)" : "AI Drafting Disabled (Click to enable)"}
+              title={
+                isAiEnabled
+                  ? "AI Drafting Enabled (Click to disable)"
+                  : "AI Drafting Disabled (Click to enable)"
+              }
             >
               <Bot className="size-3.5" />
             </button>
           )}
 
           {/* More Actions / Reclassify / Delete Menu */}
-          {(onReclassifyVariableToLoop || onReclassifyVariableToStatic || onSpotClassifyVariable || onRemoveVariable) && (
+          {(onReclassifyVariableToLoop ||
+            onReclassifyVariableToStatic ||
+            onSpotClassifyVariable ||
+            onRemoveVariable) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="quiet"
                   size="icon-xs"
-                  className="size-7 text-muted-foreground hover:text-foreground cursor-pointer"
+                  className="size-7 cursor-pointer"
                   aria-label="Field Options"
                 >
                   <MoreHorizontal className="size-3.5" />
@@ -247,9 +254,7 @@ export function TemplateCanvasVariableCard({
               <input
                 type="text"
                 value={variable.aiConfig?.promptHint ?? ""}
-                onChange={(e) =>
-                  onVariableAiPromptHintChange?.(variable.name, e.target.value)
-                }
+                onChange={(e) => onVariableAiPromptHintChange?.(variable.name, e.target.value)}
                 placeholder="Prompt guidance (e.g. Draft 3-5 measurable outcomes following Bloom's taxonomy)..."
                 className="w-full rounded border border-border/80 bg-background px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
               />

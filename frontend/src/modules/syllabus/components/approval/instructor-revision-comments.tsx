@@ -13,10 +13,7 @@ import type { ActivityLog } from "@/shared/types/approval";
 import { resolveComment } from "@/modules/syllabus/actions/resolve-comment.action";
 
 function isResolved(log: ActivityLog, all: ActivityLog[]) {
-  return all.some(
-    (other) =>
-      other.action === "REVISION_RESOLVED" && other.resolvedById === log.id,
-  );
+  return all.some((other) => other.action === "REVISION_RESOLVED" && other.resolvedById === log.id);
 }
 
 export function InstructorRevisionComments({
@@ -73,16 +70,11 @@ export function InstructorRevisionComments({
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
                 {comment.actor?.image ? (
-                <Avatar size="sm">
-                  <AvatarImage
-                    src={comment.actor.image}
-                    alt={comment.actor.name ?? ""}
-                  />
-                  <AvatarFallback>
-                    {(comment.actor.name ?? "?").slice(0, 2)}
-                  </AvatarFallback>
-                </Avatar>
-              ) : null}
+                  <Avatar size="sm">
+                    <AvatarImage src={comment.actor.image} alt={comment.actor.name ?? ""} />
+                    <AvatarFallback>{(comment.actor.name ?? "?").slice(0, 2)}</AvatarFallback>
+                  </Avatar>
+                ) : null}
                 <div className="min-w-0">
                   <p className="truncate text-xs font-medium text-foreground">
                     {comment.actor?.name ?? "Reviewer"}
@@ -91,9 +83,9 @@ export function InstructorRevisionComments({
               </div>
               {comment.anchorJson?.pageNumber && (onJumpToComment || onJumpToPage) && (
                 <Button
-                  variant="ghost"
+                  variant="quiet"
                   size="touch"
-                  className="size-11 text-muted-foreground hover:text-foreground"
+                  className="size-11"
                   onClick={() =>
                     onJumpToComment
                       ? onJumpToComment(comment.id)
@@ -113,9 +105,7 @@ export function InstructorRevisionComments({
               <p className="line-clamp-2 border-l-2 border-chart-3/40 pl-2 text-xs italic text-muted-foreground">
                 &ldquo;{comment.anchorJson.selectedText}&rdquo;
                 {comment.anchorJson.pageNumber && (
-                  <span className="ml-1 not-italic">
-                    (p. {comment.anchorJson.pageNumber})
-                  </span>
+                  <span className="ml-1 not-italic">(p. {comment.anchorJson.pageNumber})</span>
                 )}
               </p>
             )}

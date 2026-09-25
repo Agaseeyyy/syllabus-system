@@ -21,11 +21,7 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 import { Textarea } from "@/shared/components/ui/textarea";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/shared/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
 import {
   Command,
   CommandEmpty,
@@ -37,11 +33,7 @@ import {
 import { cn } from "@/shared/utils/utils";
 
 /** Canonical semester values rendered by the semester Select. */
-const SEMESTER_OPTIONS = [
-  "1st Semester",
-  "2nd Semester",
-  "Summer",
-] as const;
+const SEMESTER_OPTIONS = ["1st Semester", "2nd Semester", "Summer"] as const;
 
 type PlacementDetailsFieldsProps<TFieldValues extends FieldValues> = {
   control: Control<TFieldValues>;
@@ -82,9 +74,7 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
         name={yearLevelName}
         render={({ field }) => (
           <FormItem>
-            <FormLabel className="text-xs font-medium text-muted-foreground">
-              Year Levels
-            </FormLabel>
+            <FormLabel className="text-xs font-medium text-muted-foreground">Year Levels</FormLabel>
             <FormControl>
               <Input
                 placeholder="e.g. 1"
@@ -110,9 +100,7 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
         name={semesterName}
         render={({ field }) => (
           <FormItem>
-            <FormLabel className="text-xs font-medium text-muted-foreground">
-              Semester
-            </FormLabel>
+            <FormLabel className="text-xs font-medium text-muted-foreground">Semester</FormLabel>
             <Select onValueChange={field.onChange} value={field.value as string}>
               <FormControl>
                 <SelectTrigger className="w-full text-xs h-9">
@@ -164,9 +152,7 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
       render={({ field: inputField }) => (
         <FormItem>
           <FormLabel className="text-xs font-medium text-muted-foreground">
-            {isDrawer
-              ? "Course Description (this curriculum)"
-              : "Course Description (Override)"}
+            {isDrawer ? "Course Description (this curriculum)" : "Course Description (Override)"}
           </FormLabel>
           <FormControl>
             <Textarea
@@ -196,78 +182,81 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
 
   const instructorIdsName = `${namePrefix}.instructorIds` as Path<TFieldValues>;
 
-  const instructorsField = isDrawer && instructors && instructors.length > 0 ? (
-    <FormField
-      control={control}
-      name={instructorIdsName}
-      render={({ field }) => {
-        const currentIds: string[] = Array.isArray(field.value) ? (field.value as string[]) : [];
-        return (
-          <FormItem>
-            <div className="flex flex-col gap-1.5">
-              <FormLabel className="text-xs font-medium text-muted-foreground">
-                Co-Instructors
-              </FormLabel>
-            <div className="flex flex-wrap items-center gap-1.5 min-h-[36px] p-2 border rounded-md bg-background">
-              {currentIds.map((id) => {
-                const inst = instructors.find((i) => i.id === id);
-                if (!inst) return null;
-                return (
-                  <span
-                    key={id}
-                    className="inline-flex items-center gap-1 rounded bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground"
-                  >
-                    {inst.name}
-                    <button
-                      type="button"
-                      onClick={() => field.onChange(currentIds.filter((x) => x !== id))}
-                      className="hover:text-destructive text-muted-foreground"
-                    >
-                      <X className="size-3" />
-                    </button>
-                  </span>
-                );
-              })}
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button type="button" variant="outline" size="sm" className="text-xs gap-1">
-                    <PlusIcon className="size-3" />
-                    Add Co-Instructor
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-56 p-0" align="start">
-                  <Command>
-                    <CommandInput placeholder="Search faculty..." className="h-8 text-xs" />
-                    <CommandList>
-                      <CommandEmpty className="p-2 text-xs text-muted-foreground">No instructor found.</CommandEmpty>
-                      <CommandGroup>
-                        {instructors
-                          .filter((inst) => !currentIds.includes(inst.id))
-                          .map((inst) => (
-                            <CommandItem
-                              key={inst.id}
-                              value={inst.name}
-                              onSelect={() => {
-                                field.onChange([...currentIds, inst.id]);
-                              }}
-                              className="text-xs cursor-pointer"
-                            >
-                              {inst.name}
-                            </CommandItem>
-                          ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-            </div>
-            <FormMessage />
-            </div>
-          </FormItem>
-        );
-      }}
-    />
-  ) : null;
+  const instructorsField =
+    isDrawer && instructors && instructors.length > 0 ? (
+      <FormField
+        control={control}
+        name={instructorIdsName}
+        render={({ field }) => {
+          const currentIds: string[] = Array.isArray(field.value) ? (field.value as string[]) : [];
+          return (
+            <FormItem>
+              <div className="flex flex-col gap-1.5">
+                <FormLabel className="text-xs font-medium text-muted-foreground">
+                  Co-Instructors
+                </FormLabel>
+                <div className="flex flex-wrap items-center gap-1.5 min-h-[36px] p-2 border rounded-md bg-background">
+                  {currentIds.map((id) => {
+                    const inst = instructors.find((i) => i.id === id);
+                    if (!inst) return null;
+                    return (
+                      <span
+                        key={id}
+                        className="inline-flex items-center gap-1 rounded bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground"
+                      >
+                        {inst.name}
+                        <button
+                          type="button"
+                          onClick={() => field.onChange(currentIds.filter((x) => x !== id))}
+                          className="hover:text-destructive text-muted-foreground"
+                        >
+                          <X className="size-3" />
+                        </button>
+                      </span>
+                    );
+                  })}
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button type="button" variant="outline" size="sm" className="gap-1">
+                        <PlusIcon className="size-3" />
+                        Add Co-Instructor
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-56 p-0" align="start">
+                      <Command>
+                        <CommandInput placeholder="Search faculty..." className="h-8 text-xs" />
+                        <CommandList>
+                          <CommandEmpty className="p-2 text-xs text-muted-foreground">
+                            No instructor found.
+                          </CommandEmpty>
+                          <CommandGroup>
+                            {instructors
+                              .filter((inst) => !currentIds.includes(inst.id))
+                              .map((inst) => (
+                                <CommandItem
+                                  key={inst.id}
+                                  value={inst.name}
+                                  onSelect={() => {
+                                    field.onChange([...currentIds, inst.id]);
+                                  }}
+                                  className="text-xs cursor-pointer"
+                                >
+                                  {inst.name}
+                                </CommandItem>
+                              ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+                <FormMessage />
+              </div>
+            </FormItem>
+          );
+        }}
+      />
+    ) : null;
 
   return (
     <>

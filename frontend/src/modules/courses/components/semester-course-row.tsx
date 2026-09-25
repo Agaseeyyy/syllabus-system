@@ -39,19 +39,21 @@ export function SemesterCourseRow({
         </div>
         <div className="flex items-center gap-0.5 shrink-0 opacity-70 group-hover:opacity-100 transition-opacity">
           <Button
+            size="bare"
             type="button"
-            variant="ghost"
+            variant="quiet"
             onClick={onToggleEdit}
-            className="size-6 p-0 rounded-md text-muted-foreground hover:text-foreground"
+            className="size-6 rounded-md"
             title="Course details (prerequisites/description)"
           >
             <Settings2 className="size-3.5" />
           </Button>
           <Button
+            size="bare"
             type="button"
-            variant="ghost"
+            variant="quiet-destructive"
             onClick={onRemove}
-            className="size-6 p-0 rounded-md text-muted-foreground hover:text-destructive"
+            className="size-6 rounded-md"
           >
             <Trash2 className="size-3.5" />
           </Button>

@@ -5,16 +5,9 @@ import { FileText, Minus, Plus, X } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import { ButtonGroup } from "@/shared/components/ui/button-group";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@/shared/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialog";
 import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
-import {
-  PdfViewer,
-  type PdfViewerHandle,
-} from "@/shared/components/pdf-viewer";
+import { PdfViewer, type PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import { createPdfUrl, type PdfBuffer } from "@/shared/utils/pdf-helpers";
 
 /**
@@ -42,10 +35,7 @@ export function DocPreviewModal({
 }) {
   const viewerRef = useRef<PdfViewerHandle>(null);
   const [scale, setScale] = useState(1);
-  const derivedUrl = useMemo(
-    () => (buffer ? createPdfUrl(buffer) : undefined),
-    [buffer],
-  );
+  const derivedUrl = useMemo(() => (buffer ? createPdfUrl(buffer) : undefined), [buffer]);
   const fileUrl = fileUrlProp ?? derivedUrl;
 
   useEffect(() => {
@@ -69,9 +59,7 @@ export function DocPreviewModal({
         <div className="flex h-10 shrink-0 items-center justify-between border-b border-border bg-card px-3">
           <div className="flex items-center gap-2">
             <FileText className="size-3.5 text-primary" />
-            <DialogTitle className="text-xs font-semibold">
-              {title}
-            </DialogTitle>
+            <DialogTitle className="text-xs font-semibold">{title}</DialogTitle>
           </div>
           {fileUrl && !loading && !error ? (
             <div className="flex items-center gap-2">
@@ -102,9 +90,9 @@ export function DocPreviewModal({
               </ButtonGroup>
               <Button
                 type="button"
-                variant="ghost"
+                variant="quiet"
                 size="icon"
-                className="size-7 cursor-pointer text-muted-foreground hover:text-foreground"
+                className="size-7 cursor-pointer"
                 onClick={() => onOpenChange(false)}
                 aria-label="Close preview"
               >
@@ -114,9 +102,9 @@ export function DocPreviewModal({
           ) : (
             <Button
               type="button"
-              variant="ghost"
+              variant="quiet"
               size="icon"
-              className="size-7 cursor-pointer text-muted-foreground hover:text-foreground"
+              className="size-7 cursor-pointer"
               onClick={() => onOpenChange(false)}
               aria-label="Close preview"
             >

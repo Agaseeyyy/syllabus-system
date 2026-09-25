@@ -75,7 +75,7 @@ export function ClickToEditField({
         isFixed && "border-border/60 bg-muted/20",
         isLockedByOther && "border-amber-500/30 bg-amber-500/5",
         isEditing && "ring-2 ring-primary/40 border-primary/50",
-        className
+        className,
       )}
     >
       {/* Field Header */}
@@ -117,7 +117,7 @@ export function ClickToEditField({
                 size="sm"
                 variant="outline"
                 onClick={onAcceptAi}
-                className="h-6 px-2 text-xs border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 cursor-pointer gap-1"
+                className="h-6 px-2 border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 cursor-pointer gap-1"
                 title="Accept AI Suggestion"
               >
                 <Check className="size-3" />
@@ -126,9 +126,9 @@ export function ClickToEditField({
               <Button
                 type="button"
                 size="sm"
-                variant="ghost"
+                variant="quiet-destructive"
                 onClick={onRejectAi}
-                className="h-6 px-1.5 text-xs text-muted-foreground hover:text-destructive cursor-pointer"
+                className="h-6 px-1.5 cursor-pointer"
                 title="Reject AI Suggestion"
               >
                 <X className="size-3" />
@@ -150,7 +150,11 @@ export function ClickToEditField({
               />
             ) : (
               <span className="text-muted-foreground italic text-xs">
-                {isFixed ? "Fixed by institutional template." : isLockedByOther ? `Being edited by ${lockedByName || "another instructor"}...` : "No content."}
+                {isFixed
+                  ? "Fixed by institutional template."
+                  : isLockedByOther
+                    ? `Being edited by ${lockedByName || "another instructor"}...`
+                    : "No content."}
               </span>
             )}
           </div>
@@ -188,7 +192,7 @@ export function ClickToEditField({
             }}
             className={cn(
               "group/cell min-h-12 px-3 py-2 rounded-md cursor-pointer transition-all duration-150 flex items-start justify-between gap-2 border border-border/40 hover:border-border hover:bg-muted/40",
-              !displayHtml && "text-muted-foreground/60 italic text-xs"
+              !displayHtml && "text-muted-foreground/60 italic text-xs",
             )}
             title="Click to edit"
           >

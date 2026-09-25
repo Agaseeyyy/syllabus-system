@@ -1,28 +1,20 @@
-'use client';
+"use client";
 
-import { useRef } from 'react';
-import { format } from 'date-fns';
-import { Download, Settings2 } from 'lucide-react';
+import { useRef } from "react";
+import { format } from "date-fns";
+import { Download, Settings2 } from "lucide-react";
 
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from '@/shared/components/ui/sheet';
-import { Badge } from '@/shared/components/ui/badge';
-import { Button } from '@/shared/components/ui/button';
-import { ButtonGroup } from '@/shared/components/ui/button-group';
-import { PhantomSkeleton } from '@/shared/components/phantom-skeleton';
-import {
-  PdfViewer,
-  type PdfViewerHandle,
-} from '@/shared/components/pdf-viewer';
-import { createPdfCacheKey, fetchPdfBlob } from '@/shared/utils/pdf-cache';
-import { usePdfPreviewBuffer } from '@/shared/hooks/use-pdf-preview-buffer';
-import { API_BASE_URL } from '@/shared/lib/api';
-import { usePdfPreviewFrame } from '@/modules/templates/hooks/use-pdf-preview-frame';
-import { TemplatePdfZoomControls } from '@/modules/templates/components/template-library/template-pdf-zoom-controls';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/shared/components/ui/sheet";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { ButtonGroup } from "@/shared/components/ui/button-group";
+import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
+import { PdfViewer, type PdfViewerHandle } from "@/shared/components/pdf-viewer";
+import { createPdfCacheKey, fetchPdfBlob } from "@/shared/utils/pdf-cache";
+import { usePdfPreviewBuffer } from "@/shared/hooks/use-pdf-preview-buffer";
+import { API_BASE_URL } from "@/shared/lib/api";
+import { usePdfPreviewFrame } from "@/modules/templates/hooks/use-pdf-preview-frame";
+import { TemplatePdfZoomControls } from "@/modules/templates/components/template-library/template-pdf-zoom-controls";
 
 type TemplateDetailSheetProps = {
   open: boolean;
@@ -49,16 +41,16 @@ export function TemplateDetailSheet({
 
   const { buffer, error, loading } = usePdfPreviewBuffer({
     enabled: open && !!template,
-    resetKey: template ? `${template.id}:${template.updatedAt}` : '',
+    resetKey: template ? `${template.id}:${template.updatedAt}` : "",
     load: async () => {
       const cacheKey = await createPdfCacheKey([
-        'template',
+        "template",
         template!.id,
-        'placeholder',
+        "placeholder",
         template!.updatedAt,
       ]);
       const blob = await fetchPdfBlob(cacheKey, () =>
-        fetch(`/pdf/templates/${template!.id}/preview?variant=template`)
+        fetch(`/pdf/templates/${template!.id}/preview?variant=template`),
       );
       return new Uint8Array(await blob.arrayBuffer());
     },
@@ -77,14 +69,10 @@ export function TemplateDetailSheet({
       <SheetContent className="w-full! sm:max-w-5xl! flex flex-col h-full p-0 overflow-hidden">
         <div className="flex flex-col gap-1 px-4 pt-4 pb-2">
           <SheetHeader className="text-left">
-            <SheetTitle className="text-lg leading-tight">
-              {template.name}
-            </SheetTitle>
+            <SheetTitle className="text-lg leading-tight">{template.name}</SheetTitle>
           </SheetHeader>
           {template.description ? (
-            <p className="text-xs text-muted-foreground line-clamp-1">
-              {template.description}
-            </p>
+            <p className="text-xs text-muted-foreground line-clamp-1">{template.description}</p>
           ) : null}
         </div>
 
@@ -94,11 +82,11 @@ export function TemplateDetailSheet({
           </Badge>
           <span className="hidden sm:inline">·</span>
           <span className="hidden sm:inline">
-            Modified {format(new Date(template.updatedAt), 'MMM d, yyyy')}
+            Modified {format(new Date(template.updatedAt), "MMM d, yyyy")}
           </span>
           <span className="hidden sm:inline">·</span>
           <span className="hidden sm:inline">
-            Created {format(new Date(template.createdAt), 'MMM d, yyyy')}
+            Created {format(new Date(template.createdAt), "MMM d, yyyy")}
           </span>
           <span className="ml-auto" />
           {fileUrl && !loading && !error ? (
@@ -109,23 +97,15 @@ export function TemplateDetailSheet({
           <Button
             variant="ghost"
             size="sm"
-            className="gap-1 px-2 text-xs"
+            className="gap-1 px-2"
             onClick={() => {
-              window.open(
-                `${API_BASE_URL}/v1/templates/${template.id}/download`,
-                '_blank'
-              );
+              window.open(`${API_BASE_URL}/v1/templates/${template.id}/download`, "_blank");
             }}
           >
             <Download className="size-3" />
             DOCX
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="gap-1 px-2 text-xs"
-            onClick={onConfigureClick}
-          >
+          <Button variant="ghost" size="sm" className="gap-1 px-2" onClick={onConfigureClick}>
             <Settings2 className="size-3" />
             Configure
           </Button>

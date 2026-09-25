@@ -5,11 +5,7 @@ import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 
 import { Button } from "@/shared/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
@@ -25,23 +21,14 @@ export function ThemeToggle() {
     <Tooltip>
       <TooltipTrigger asChild>
         <Button
-          variant="ghost"
+          variant="quiet"
           size="icon"
           aria-label={
-            mounted
-              ? isDark
-                ? "Switch to light mode"
-                : "Switch to dark mode"
-              : "Toggle theme"
+            mounted ? (isDark ? "Switch to light mode" : "Switch to dark mode") : "Toggle theme"
           }
           onClick={() => setTheme(isDark ? "light" : "dark")}
-          className="text-muted-foreground hover:text-foreground"
         >
-          {mounted && isDark ? (
-            <Sun className="size-4" />
-          ) : (
-            <Moon className="size-4" />
-          )}
+          {mounted && isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
           <span className="sr-only">Toggle theme</span>
         </Button>
       </TooltipTrigger>

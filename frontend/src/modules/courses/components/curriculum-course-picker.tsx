@@ -4,11 +4,7 @@ import { Check, PlusIcon } from "lucide-react";
 
 import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { Button } from "@/shared/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/shared/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
 import {
   Command,
   CommandEmpty,
@@ -51,7 +47,7 @@ export function CurriculumCoursePicker({
             type="button"
             variant="outline"
             size="sm"
-            className="w-full text-xs bg-background border-dashed hover:bg-muted/40 gap-1"
+            className="w-full bg-background border-dashed hover:bg-muted/40 gap-1"
           >
             <PlusIcon className="size-3" />
             <span>Add Course</span>
@@ -71,7 +67,8 @@ export function CurriculumCoursePicker({
                   const isSelected = !!mappedEntry;
 
                   // Show custom message indicating where it's mapped if it's in another semester
-                  const isCurrentSemester = mappedEntry &&
+                  const isCurrentSemester =
+                    mappedEntry &&
                     mappedEntry.yearLevel.includes(activeYear) &&
                     mappedEntry.semester === semester;
 
@@ -86,15 +83,23 @@ export function CurriculumCoursePicker({
                         <Check
                           className={cn(
                             "size-3.5 shrink-0",
-                            isSelected ? "opacity-100" : "opacity-0"
+                            isSelected ? "opacity-100" : "opacity-0",
                           )}
                         />
-                        <span className="font-mono font-bold shrink-0 whitespace-nowrap">{course.courseCode}</span>
-                        <span className="truncate block min-w-0" title={course.title}>{course.title}</span>
+                        <span className="font-mono font-bold shrink-0 whitespace-nowrap">
+                          {course.courseCode}
+                        </span>
+                        <span className="truncate block min-w-0" title={course.title}>
+                          {course.title}
+                        </span>
                       </div>
                       {isSelected && !isCurrentSemester && (
                         <span className="text-[10px] text-muted-foreground bg-muted border px-1 py-0.5 rounded shrink-0 whitespace-nowrap">
-                          Mapped ({mappedEntry.yearLevel.map((lvl) => `${lvl}${getOrdinalSuffix(lvl)}`).join("/")} · {mappedEntry.semester})
+                          Mapped (
+                          {mappedEntry.yearLevel
+                            .map((lvl) => `${lvl}${getOrdinalSuffix(lvl)}`)
+                            .join("/")}{" "}
+                          · {mappedEntry.semester})
                         </span>
                       )}
                     </CommandItem>

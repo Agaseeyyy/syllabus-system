@@ -12,20 +12,14 @@ export function getCurriculumColumns(
   return [
     {
       accessorKey: "name",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Curriculum Name</SortableHeader>
-      ),
+      header: ({ column }) => <SortableHeader column={column}>Curriculum Name</SortableHeader>,
       cell: ({ row }) => (
-        <span className="font-semibold text-foreground transition-colors">
-          {row.original.name}
-        </span>
+        <span className="font-semibold text-foreground transition-colors">{row.original.name}</span>
       ),
     },
     {
       id: "program",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Program</SortableHeader>
-      ),
+      header: ({ column }) => <SortableHeader column={column}>Program</SortableHeader>,
       cell: ({ row }) => (
         <span className="text-muted-foreground text-xs font-medium">
           {row.original.program?.name ?? "N/A"}
@@ -34,16 +28,10 @@ export function getCurriculumColumns(
     },
     {
       id: "coursesMapped",
-      header: ({ column }) => (
-        <SortableHeader column={column}>Courses Mapped</SortableHeader>
-      ),
+      header: ({ column }) => <SortableHeader column={column}>Courses Mapped</SortableHeader>,
       cell: ({ row }) => {
         const courseCount = row.original._count?.courses ?? 0;
-        return (
-          <span className="font-mono text-foreground font-bold">
-            {courseCount}
-          </span>
-        );
+        return <span className="font-mono text-foreground font-bold">{courseCount}</span>;
       },
     },
     {
@@ -62,10 +50,10 @@ export function getCurriculumColumns(
         <div className="text-right">
           <Button
             type="button"
-            variant="ghost"
-            size="sm"
+            variant="quiet"
+            size="bare"
             onClick={() => onEdit(row.original)}
-            className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+            className="h-8 w-8"
             title="Edit curriculum"
           >
             <Pencil className="size-3.5" />

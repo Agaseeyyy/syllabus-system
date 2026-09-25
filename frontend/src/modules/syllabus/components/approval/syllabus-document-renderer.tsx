@@ -35,20 +35,12 @@ function SectionHeader({
       <div className="flex items-center gap-2">
         <h3 className="text-sm font-semibold text-foreground">{label}</h3>
         {open ? (
-          <Badge
-            variant="outline"
-            className="border-chart-3/30 bg-chart-3/10 text-chart-3"
-          >
+          <Badge variant="outline" className="border-chart-3/30 bg-chart-3/10 text-chart-3">
             Comment
           </Badge>
         ) : null}
       </div>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="text-muted-foreground hover:text-foreground"
-        onClick={() => onComment(sectionId)}
-      >
+      <Button variant="quiet" size="sm" onClick={() => onComment(sectionId)}>
         <MessageSquarePlusIcon data-icon="inline-start" />
         Comment
       </Button>
@@ -72,22 +64,13 @@ function VariableSection({
   return (
     <Card
       id={`section-${sectionId}`}
-      className={`flex flex-col gap-2 p-4 ${
-        open ? "border-chart-3/40 bg-chart-3/5" : ""
-      }`}
+      className={`flex flex-col gap-2 p-4 ${open ? "border-chart-3/40 bg-chart-3/5" : ""}`}
     >
-      <SectionHeader
-        sectionId={sectionId}
-        label={label}
-        open={open}
-        onComment={onComment}
-      />
+      <SectionHeader sectionId={sectionId} label={label} open={open} onComment={onComment} />
       {value.trim() ? (
         <p className="whitespace-pre-wrap text-sm text-foreground">{value}</p>
       ) : (
-        <p className="text-sm italic text-muted-foreground">
-          No content provided.
-        </p>
+        <p className="text-sm italic text-muted-foreground">No content provided.</p>
       )}
     </Card>
   );
@@ -109,21 +92,12 @@ function LoopSection({
   return (
     <Card
       id={`section-${sectionId}`}
-      className={`flex flex-col gap-3 p-4 ${
-        open ? "border-chart-3/40 bg-chart-3/5" : ""
-      }`}
+      className={`flex flex-col gap-3 p-4 ${open ? "border-chart-3/40 bg-chart-3/5" : ""}`}
     >
-      <SectionHeader
-        sectionId={sectionId}
-        label={label}
-        open={open}
-        onComment={onComment}
-      />
+      <SectionHeader sectionId={sectionId} label={label} open={open} onComment={onComment} />
 
       {rows.length === 0 ? (
-        <p className="text-sm italic text-muted-foreground">
-          No rows provided.
-        </p>
+        <p className="text-sm italic text-muted-foreground">No rows provided.</p>
       ) : (
         <ol className="flex flex-col gap-2">
           {rows.map((row, index) => {
@@ -132,9 +106,7 @@ function LoopSection({
             );
             return (
               <li key={index} className="rounded-md border border-border bg-card/60 p-3">
-                <p className="mb-1.5 text-xs font-medium text-muted-foreground">
-                  Row {index + 1}
-                </p>
+                <p className="mb-1.5 text-xs font-medium text-muted-foreground">Row {index + 1}</p>
                 <dl className="flex flex-col gap-1">
                   {fields.map(([key, raw]) => (
                     <div key={key} className="flex gap-2 text-sm">
@@ -166,17 +138,15 @@ export function SyllabusDocumentRenderer({
   onComment: (sectionPath: string) => void;
 }) {
   const contents = syllabi.contents as SyllabusContents;
-  const sections = getEditableSections(syllabi.template.structure).filter(
-    (section) => {
-      if (section.kind !== "variable") return true;
-      return !isCourseMetadataLikeVariable(section.id, {
-        course: syllabi.course,
-        academicYear: syllabi.academicYear,
-        semester: syllabi.semester,
-        yearLevel: syllabi.yearLevel,
-      });
-    },
-  );
+  const sections = getEditableSections(syllabi.template.structure).filter((section) => {
+    if (section.kind !== "variable") return true;
+    return !isCourseMetadataLikeVariable(section.id, {
+      course: syllabi.course,
+      academicYear: syllabi.academicYear,
+      semester: syllabi.semester,
+      yearLevel: syllabi.yearLevel,
+    });
+  });
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6">

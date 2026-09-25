@@ -2,13 +2,7 @@
 
 import { useTransition, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Calendar,
-  KeyRound,
-  RotateCcw,
-  Save,
-  ShieldCheck,
-} from "lucide-react";
+import { Calendar, KeyRound, RotateCcw, Save, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/shared/components/ui/button";
@@ -28,12 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/shared/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -83,9 +72,7 @@ export function SettingsForm({
   runtimePanel,
 }: SettingsFormProps) {
   const defaultTab =
-    initialTab && (TAB_VALUES as readonly string[]).includes(initialTab)
-      ? initialTab
-      : "academic";
+    initialTab && (TAB_VALUES as readonly string[]).includes(initialTab) ? initialTab : "academic";
   const [academicYear, setAcademicYear] = useState(settings.academicYear);
   const [semester, setSemester] = useState(settings.semester);
   const [termWeeks, setTermWeeks] = useState(settings.termWeeks);
@@ -232,7 +219,10 @@ export function SettingsForm({
                       Academic Term Parameters
                     </CardTitle>
                     {hasChanges ? (
-                      <Badge variant="secondary" className="bg-amber-500/10 text-amber-500 border-amber-500/20">
+                      <Badge
+                        variant="secondary"
+                        className="bg-amber-500/10 text-amber-500 border-amber-500/20"
+                      >
                         Unsaved Changes
                       </Badge>
                     ) : (
@@ -242,7 +232,8 @@ export function SettingsForm({
                     )}
                   </div>
                   <CardDescription>
-                    These values drive the default academic period when instructors create syllabi, generate AI draft schedules, and produce official course outlines.
+                    These values drive the default academic period when instructors create syllabi,
+                    generate AI draft schedules, and produce official course outlines.
                   </CardDescription>
                 </CardHeader>
 
@@ -253,9 +244,7 @@ export function SettingsForm({
                       <Label htmlFor="academic-year" className="text-sm font-medium">
                         Academic Year
                       </Label>
-                      <span className="text-xs text-muted-foreground">
-                        Annual cycle period
-                      </span>
+                      <span className="text-xs text-muted-foreground">Annual cycle period</span>
                     </div>
                     <Select value={academicYear} onValueChange={setAcademicYear}>
                       <SelectTrigger id="academic-year" className="h-9">
@@ -270,7 +259,8 @@ export function SettingsForm({
                       </SelectContent>
                     </Select>
                     <p className="text-xs text-muted-foreground">
-                      Reflected on syllabus header blocks, institutional archives, and export cover sheets.
+                      Reflected on syllabus header blocks, institutional archives, and export cover
+                      sheets.
                     </p>
                   </div>
 
@@ -310,7 +300,7 @@ export function SettingsForm({
                     size="sm"
                     disabled={!hasChanges || isPending}
                     onClick={handleDiscard}
-                    className="gap-1.5 text-xs"
+                    className="gap-1.5"
                   >
                     <RotateCcw className="size-3.5" />
                     <span>Discard Changes</span>
@@ -321,7 +311,7 @@ export function SettingsForm({
                     size="sm"
                     disabled={!hasChanges || isPending}
                     onClick={handleSave}
-                    className="gap-1.5 text-xs px-4"
+                    className="gap-1.5 px-4"
                   >
                     <Save className="size-3.5" />
                     <span>{isPending ? "Saving..." : "Save Settings"}</span>
@@ -387,9 +377,7 @@ export function SettingsForm({
           </div>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmArchiveDialog}>
-              Save Settings
-            </AlertDialogAction>
+            <AlertDialogAction onClick={confirmArchiveDialog}>Save Settings</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

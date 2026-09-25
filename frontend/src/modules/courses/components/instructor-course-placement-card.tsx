@@ -1,15 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import {
-  FilePlus2,
-  Pencil,
-  Eye,
-  ArrowRight,
-  Share2,
-  UserPlus,
-  Users,
-} from "lucide-react";
+import { FilePlus2, Pencil, Eye, ArrowRight, Share2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import type { InstructorCourse } from "@/modules/courses/types";
@@ -32,7 +24,10 @@ import {
 } from "@/shared/components/ui/context-menu";
 import { cn } from "@/shared/utils/utils";
 
-const statusVariantMap: Record<string, "Draft" | "Pending Review" | "Revision Needed" | "Approved"> = {
+const statusVariantMap: Record<
+  string,
+  "Draft" | "Pending Review" | "Revision Needed" | "Approved"
+> = {
   DRAFT: "Draft",
   PENDING: "Pending Review",
   REVISION: "Revision Needed",
@@ -75,9 +70,7 @@ function findPriorApprovedSyllabus(
 
 function getAcademicYearLabel(yearLevels: number[]) {
   if (!yearLevels.length) return "—";
-  return yearLevels.length === 1
-    ? `Year ${yearLevels[0]}`
-    : `Years ${yearLevels.join(", ")}`;
+  return yearLevels.length === 1 ? `Year ${yearLevels[0]}` : `Years ${yearLevels.join(", ")}`;
 }
 
 type InstructorCoursePlacementCardProps = {
@@ -99,21 +92,13 @@ export function InstructorCoursePlacementCard({
 }: InstructorCoursePlacementCardProps) {
   const router = useRouter();
 
-  const syllabus = findSyllabus(
-    syllabi,
-    course.id,
-    entry.curriculumId,
-    currentAcademicYear,
-  );
+  const syllabus = findSyllabus(syllabi, course.id, entry.curriculumId, currentAcademicYear);
 
   const priorApproved = syllabus
     ? null
     : findPriorApprovedSyllabus(syllabi, course.id, entry.curriculumId, currentAcademicYear);
 
-  const canCreateSyllabus = canCreateSyllabusForPlacement(
-    entry.semester,
-    currentSemester,
-  );
+  const canCreateSyllabus = canCreateSyllabusForPlacement(entry.semester, currentSemester);
   const unavailableReason = getPlacementTermLabel(entry.semester, currentSemester);
 
   const createHref =
@@ -128,9 +113,7 @@ export function InstructorCoursePlacementCard({
   const status = syllabus?.status ?? "NONE";
   const isDraft = status === "DRAFT" || status === "REVISION";
 
-  const targetHref = syllabus
-    ? `/instructors/syllabi-list/${syllabus.id}`
-    : createHref;
+  const targetHref = syllabus ? `/instructors/syllabi-list/${syllabus.id}` : createHref;
 
   const isCardClickable = Boolean(syllabus) || canCreateSyllabus;
 
@@ -157,8 +140,8 @@ export function InstructorCoursePlacementCard({
             <Button
               type="button"
               size="sm"
-              variant="ghost"
-              className="h-6 px-1.5 text-xs gap-1 text-muted-foreground hover:text-foreground rounded"
+              variant="quiet"
+              className="h-6 px-1.5 gap-1 rounded"
               onClick={(e) => {
                 e.stopPropagation();
                 onAssign(course, entry.curriculumId);
@@ -188,16 +171,17 @@ export function InstructorCoursePlacementCard({
               <span className="text-xs font-mono text-foreground/70 uppercase bg-muted/60 px-1.5 py-0.5 rounded border">
                 {getAcademicYearLabel(entry.yearLevel)}
               </span>
-              <Badge variant="secondary" className="py-0 px-2 bg-muted/40 hover:bg-muted border border-border/50">
+              <Badge
+                variant="secondary"
+                className="py-0 px-2 bg-muted/40 hover:bg-muted border border-border/50"
+              >
                 {normalizeSemesterValue(entry.semester)}
               </Badge>
             </div>
             {entry.instructors && entry.instructors.length > 0 && (
               <div className="flex items-center gap-1.5 mt-2 text-xs text-muted-foreground">
                 <Users className="size-3 text-primary shrink-0" />
-                <span className="truncate">
-                  {entry.instructors.map((i) => i.name).join(", ")}
-                </span>
+                <span className="truncate">{entry.instructors.map((i) => i.name).join(", ")}</span>
               </div>
             )}
           </div>
@@ -223,7 +207,7 @@ export function InstructorCoursePlacementCard({
               type="button"
               size="sm"
               variant={isDraft ? "default" : "outline"}
-              className="w-full text-xs gap-1.5 group-hover/card:border-primary/20 transition-all duration-300 pointer-events-none"
+              className="w-full gap-1.5 group-hover/card:border-primary/20 transition-all duration-300 pointer-events-none"
               tabIndex={-1}
             >
               {isDraft ? (
@@ -244,7 +228,7 @@ export function InstructorCoursePlacementCard({
               type="button"
               size="sm"
               variant="outline"
-              className="w-full text-xs gap-1.5 border border-dashed hover:border-primary/20 hover:bg-primary/5 transition-all duration-300 pointer-events-none"
+              className="w-full gap-1.5 border border-dashed hover:border-primary/20 hover:bg-primary/5 transition-all duration-300 pointer-events-none"
               tabIndex={-1}
             >
               <FilePlus2 className="size-3.5" />
@@ -263,13 +247,13 @@ export function InstructorCoursePlacementCard({
 
   return (
     <ContextMenu>
-      <ContextMenuTrigger asChild>
-        {cardContent}
-      </ContextMenuTrigger>
+      <ContextMenuTrigger asChild>{cardContent}</ContextMenuTrigger>
       <ContextMenuContent className="w-48">
         {syllabus ? (
           <>
-            <ContextMenuItem onClick={() => router.push(`/instructors/syllabi-list/${syllabus.id}`)}>
+            <ContextMenuItem
+              onClick={() => router.push(`/instructors/syllabi-list/${syllabus.id}`)}
+            >
               {isDraft ? <Pencil className="size-3.5" /> : <Eye className="size-3.5" />}
               <span>{isDraft ? "Continue Draft" : "View Syllabus"}</span>
             </ContextMenuItem>
@@ -330,9 +314,7 @@ export function InstructorCoursePlacementCard({
             )}
             {priorApproved ? (
               <ContextMenuItem
-                onClick={() =>
-                  router.push(`/instructors/syllabi-list/${priorApproved.id}`)
-                }
+                onClick={() => router.push(`/instructors/syllabi-list/${priorApproved.id}`)}
               >
                 <Eye className="size-3.5" />
                 <span>{`View ${priorApproved.academicYear} syllabus`}</span>
@@ -341,9 +323,7 @@ export function InstructorCoursePlacementCard({
           </>
         )}
         <ContextMenuSeparator />
-        <ContextMenuItem
-          onClick={() => onAssign(course, entry.curriculumId)}
-        >
+        <ContextMenuItem onClick={() => onAssign(course, entry.curriculumId)}>
           <UserPlus className="size-3.5" />
           <span>Assign Instructors</span>
         </ContextMenuItem>

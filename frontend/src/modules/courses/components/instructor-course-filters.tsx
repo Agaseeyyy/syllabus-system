@@ -118,12 +118,7 @@ export function InstructorCourseFiltersBar({
         }
         end={
           isFiltered ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="gap-1.5 text-xs"
-              onClick={() => apply(defaults)}
-            >
+            <Button size="sm" variant="ghost" className="gap-1.5" onClick={() => apply(defaults)}>
               <XIcon className="size-3.5" />
               Clear filters
             </Button>

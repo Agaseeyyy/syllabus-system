@@ -29,9 +29,9 @@ export function CopilotReadyBanner({
         </span>
         <Button
           type="button"
-          variant="ghost"
+          variant="quiet"
           size="icon"
-          className="ml-auto size-6 text-muted-foreground"
+          className="ml-auto size-6"
           onClick={() => setDismissed(true)}
           aria-label="Dismiss notice"
         >
@@ -39,19 +39,14 @@ export function CopilotReadyBanner({
         </Button>
       </div>
       <div className="flex gap-2">
-        <Button
-          type="button"
-          size="sm"
-          className="flex-1 text-xs"
-          onClick={onReviewSuggestions}
-        >
+        <Button type="button" size="sm" className="flex-1" onClick={onReviewSuggestions}>
           Review sections
         </Button>
         <Button
           type="button"
           size="sm"
           variant="outline"
-          className="flex-1 text-xs"
+          className="flex-1"
           disabled={pendingSectionCount === 0}
           onClick={() => onAcceptAllPending()}
         >

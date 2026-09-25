@@ -61,7 +61,7 @@ export function LoopStepperView({
                   className={cn(
                     "@container/card flex flex-col gap-2 rounded-lg border border-border/70 p-3.5 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
                     hasTable && "col-span-full md:col-span-2 lg:col-span-3",
-                    isColLocked && "border-primary/20 bg-card"
+                    isColLocked && "border-primary/20 bg-card",
                   )}
                 >
                   {/* Field Header inside the Card with direct Lock Toggle — stacks under the controls when the card is narrow */}
@@ -98,7 +98,9 @@ export function LoopStepperView({
                   ) : (
                     <div className="p-3 rounded-md bg-muted/20 border border-dashed border-border/60 text-xs text-muted-foreground italic flex items-center justify-between">
                       <span>Faculty will author this field during syllabus creation.</span>
-                      <span className="text-xs text-muted-foreground/80 not-italic font-medium">Editable</span>
+                      <span className="text-xs text-muted-foreground/80 not-italic font-medium">
+                        Editable
+                      </span>
                     </div>
                   )}
                 </div>
@@ -125,7 +127,8 @@ export function LoopStepperView({
           <div className="flex flex-col gap-1">
             <p className="font-semibold text-foreground text-xs">No fixed rows configured</p>
             <p className="text-muted-foreground text-xs max-w-md">
-              Click &quot;Add Fixed Row&quot; to define institutional template rows for the fixed columns in this table.
+              Click &quot;Add Fixed Row&quot; to define institutional template rows for the fixed
+              columns in this table.
             </p>
           </div>
           <Button
@@ -136,7 +139,7 @@ export function LoopStepperView({
               onAddItem(loop.name);
               setLoopActiveIndex((prev) => ({ ...prev, [loop.name]: 0 }));
             }}
-            className="mt-1 h-8 px-3 text-xs cursor-pointer gap-1.5 shadow-2xs"
+            className="mt-1 h-8 px-3 cursor-pointer gap-1.5 shadow-2xs"
           >
             <Plus className="size-3.5 text-primary" />
             <span>Add Fixed Row</span>
@@ -151,7 +154,8 @@ export function LoopStepperView({
               Dynamic Table (Populated by Faculty)
             </p>
             <p className="text-muted-foreground text-xs max-w-md">
-              All columns are editable. Instructors will author table rows during syllabus drafting. To define institutional template rows, set any column to <strong>Fixed</strong> below:
+              All columns are editable. Instructors will author table rows during syllabus drafting.
+              To define institutional template rows, set any column to <strong>Fixed</strong> below:
             </p>
           </div>
 
@@ -161,7 +165,10 @@ export function LoopStepperView({
                 key={col.name}
                 className="inline-flex items-center gap-2 rounded-md border border-border/60 bg-background px-2.5 py-1 text-xs shadow-2xs"
               >
-                <span className="font-medium text-foreground text-xs truncate max-w-[150px]" title={col.label || col.name}>
+                <span
+                  className="font-medium text-foreground text-xs truncate max-w-[150px]"
+                  title={col.label || col.name}
+                >
                   {col.label || toHeaderCase(col.name)}
                 </span>
                 <button

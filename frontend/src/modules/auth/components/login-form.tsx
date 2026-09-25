@@ -1,38 +1,34 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
-import { cn } from '@/shared/utils/utils';
-import { Button } from '@/shared/components/ui/button';
-import { Chrome, Loader2 } from 'lucide-react';
-import { authClient } from '@/shared/lib/auth/auth-client';
-import { toast } from 'sonner';
+import { useState } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import { cn } from "@/shared/utils/utils";
+import { Button } from "@/shared/components/ui/button";
+import { Chrome, Loader2 } from "lucide-react";
+import { authClient } from "@/shared/lib/auth/auth-client";
+import { toast } from "sonner";
 
 const DEV_TEST_ACCOUNTS = [
-  { role: 'INSTRUCTOR', label: 'Instructor', email: 'qa-instructor@cspc.edu.ph' },
-  { role: 'PC', label: 'Program Chair', email: 'qa-pc@cspc.edu.ph' },
-  { role: 'STAFF', label: 'Dean Staff', email: 'qa-staff@cspc.edu.ph' },
-  { role: 'ADMIN', label: 'Admin', email: 'qa-admin@cspc.edu.ph' },
+  { role: "INSTRUCTOR", label: "Instructor", email: "qa-instructor@cspc.edu.ph" },
+  { role: "PC", label: "Program Chair", email: "qa-pc@cspc.edu.ph" },
+  { role: "STAFF", label: "Dean Staff", email: "qa-staff@cspc.edu.ph" },
+  { role: "ADMIN", label: "Admin", email: "qa-admin@cspc.edu.ph" },
 ];
 
-export function LoginForm({
-  className,
-  ...props
-}: React.ComponentProps<'div'>) {
+export function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const redirectTarget = searchParams.get('redirect') || '/';
+  const redirectTarget = searchParams.get("redirect") || "/";
   const [loadingRole, setLoadingRole] = useState<string | null>(null);
 
   const isDevLoginEnabled =
-    process.env.NEXT_PUBLIC_ENABLE_DEV_LOGIN === 'true' ||
-    process.env.NODE_ENV === 'development';
+    process.env.NEXT_PUBLIC_ENABLE_DEV_LOGIN === "true" || process.env.NODE_ENV === "development";
 
   async function handleGoogleLogin() {
-    setLoadingRole('google');
+    setLoadingRole("google");
     try {
       await authClient.signIn.social({
-        provider: 'google',
+        provider: "google",
         // Dynamic: routes to / which automatically dispatches to the correct role dashboard
         callbackURL: redirectTarget,
       });
@@ -46,17 +42,17 @@ export function LoginForm({
     try {
       const res = await authClient.signIn.email({
         email,
-        password: 'QAPassword123!',
+        password: "QAPassword123!",
       });
       if (res.error) {
-        toast.error(res.error.message || 'Could not sign in. Try again.');
+        toast.error(res.error.message || "Could not sign in. Try again.");
         setLoadingRole(null);
         return;
       }
       router.push(redirectTarget);
       router.refresh();
     } catch {
-      toast.error('Could not sign in with test account. Try again.');
+      toast.error("Could not sign in with test account. Try again.");
       setLoadingRole(null);
     }
   }
@@ -64,17 +60,13 @@ export function LoginForm({
   return (
     <div
       className={cn(
-        'relative flex min-h-svh w-full flex-col items-center justify-center p-6',
-        className
+        "relative flex min-h-svh w-full flex-col items-center justify-center p-6",
+        className,
       )}
       {...props}
     >
       <div className="absolute inset-0 z-0">
-        <img
-          src="/img/cspc.jpg"
-          alt=""
-          className="h-full w-full object-cover"
-        />
+        <img src="/img/cspc.jpg" alt="" className="h-full w-full object-cover" />
         <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
       </div>
 
@@ -86,17 +78,13 @@ export function LoginForm({
               alt="CSPC"
               className="size-8 object-contain"
               onError={(e) => {
-                e.currentTarget.style.display = 'none';
+                e.currentTarget.style.display = "none";
               }}
             />
           </div>
           <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-white">
-              Syllabus Manager
-            </h1>
-            <p className="text-sm text-white/60">
-              Sign in with your CSPC account.
-            </p>
+            <h1 className="text-2xl font-semibold tracking-tight text-white">Syllabus Manager</h1>
+            <p className="text-sm text-white/60">Sign in with your CSPC account.</p>
           </div>
         </div>
 
@@ -107,7 +95,7 @@ export function LoginForm({
             onClick={handleGoogleLogin}
             className="w-full bg-white text-gray-900 shadow-lg hover:bg-white/90"
           >
-            {loadingRole === 'google' ? (
+            {loadingRole === "google" ? (
               <Loader2 className="mr-2 size-5 animate-spin" />
             ) : (
               <Chrome className="mr-2 size-5" />
@@ -129,7 +117,7 @@ export function LoginForm({
                     size="sm"
                     disabled={loadingRole !== null}
                     onClick={() => handleQuickDevLogin(acct.email, acct.role)}
-                    className="border-white/20 bg-white/10 text-xs text-white hover:bg-white/20 hover:text-white"
+                    className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
                   >
                     {loadingRole === acct.role ? (
                       <Loader2 className="mr-1.5 size-3 animate-spin" />
@@ -143,15 +131,15 @@ export function LoginForm({
         </div>
 
         <p className="text-center text-xs leading-relaxed text-white/40">
-          By continuing, you agree to our{' '}
+          By continuing, you agree to our{" "}
           <a
             href="https://cspc.edu.ph/policies-and-manuals/"
             target="_blank"
             className="underline underline-offset-2 hover:text-white/60"
           >
             Terms of Service
-          </a>{' '}
-          and{' '}
+          </a>{" "}
+          and{" "}
           <a
             href="https://cspc.edu.ph/governance/privacy-policy/"
             target="_blank"

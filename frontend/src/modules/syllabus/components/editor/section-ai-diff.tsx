@@ -52,27 +52,21 @@ export function SectionAiDiff({
 }: SectionAiDiffProps) {
   const pendingRows = Array.isArray(pending) ? pending : [];
   const existingRows = Array.isArray(existing) ? existing : [];
-  const multiColumn =
-    pendingRows.length > 0 &&
-    !isSingleColumn(pendingRows, loopPreviewColumns);
+  const multiColumn = pendingRows.length > 0 && !isSingleColumn(pendingRows, loopPreviewColumns);
   const [rowIndex, setRowIndex] = useState(0);
   const [internalViewMode, setInternalViewMode] = useState<"stepper" | "grid">("stepper");
   const activeViewMode = viewMode ?? internalViewMode;
   const handleViewModeChange = onViewModeChange ?? setInternalViewMode;
 
   const rowCount = Math.max(pendingRows.length, existingRows.length);
-  const safeIndex =
-    rowCount > 0 ? Math.min(rowIndex, rowCount - 1) : 0;
+  const safeIndex = rowCount > 0 ? Math.min(rowIndex, rowCount - 1) : 0;
 
   // 1. Generic variable richText diff: wrapped inside FieldCard by parent
   if (typeof pending === "string") {
-    const hasExistingString =
-      typeof existing === "string" && existing.trim().length > 0;
+    const hasExistingString = typeof existing === "string" && existing.trim().length > 0;
     return (
       <div className="flex flex-col gap-2 pt-0.5">
-        {hasExistingString ? (
-          <DiffRowBlock tone="current" text={existing as string} />
-        ) : null}
+        {hasExistingString ? <DiffRowBlock tone="current" text={existing as string} /> : null}
         <DiffRowBlock tone="suggested" text={pending} />
       </div>
     );
@@ -84,9 +78,7 @@ export function SectionAiDiff({
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/25 px-3.5 py-2">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-foreground">
-              {section.label}
-            </span>
+            <span className="text-xs font-semibold text-foreground">{section.label}</span>
             <Badge variant="outline" className="px-1.5 py-0 border-border/80">
               {pendingRows.length} {pendingRows.length === 1 ? "row" : "rows"}
             </Badge>
@@ -97,7 +89,7 @@ export function SectionAiDiff({
               size="sm"
               variant="outline"
               onClick={onAccept}
-              className="text-xs border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 cursor-pointer gap-1"
+              className="border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 cursor-pointer gap-1"
               title="Accept suggestion"
             >
               <Check className="size-3.5" />
@@ -106,9 +98,9 @@ export function SectionAiDiff({
             <Button
               type="button"
               size="sm"
-              variant="ghost"
+              variant="quiet-destructive"
               onClick={onReject}
-              className="px-2 text-xs text-muted-foreground hover:text-destructive cursor-pointer gap-1"
+              className="px-2 cursor-pointer gap-1"
               title="Reject suggestion"
             >
               <X className="size-3.5" />
@@ -130,9 +122,7 @@ export function SectionAiDiff({
                 className="flex flex-col gap-2 rounded-lg border border-border/70 p-3.5 bg-card/60 shadow-2xs"
               >
                 <div className="flex items-center justify-between border-b border-border/40 pb-2">
-                  <span className="text-xs font-semibold text-foreground">
-                    Row {index + 1}
-                  </span>
+                  <span className="text-xs font-semibold text-foreground">Row {index + 1}</span>
                   {anchorText ? (
                     <span className="text-xs text-muted-foreground truncate max-w-xs">
                       {anchorText}
@@ -140,9 +130,7 @@ export function SectionAiDiff({
                   ) : null}
                 </div>
                 <div className="flex flex-col gap-2 pt-0.5">
-                  {existingText ? (
-                    <DiffRowBlock tone="current" text={existingText} />
-                  ) : null}
+                  {existingText ? <DiffRowBlock tone="current" text={existingText} /> : null}
                   <DiffRowBlock
                     tone="suggested"
                     text={suggestedText}
@@ -193,7 +181,7 @@ export function SectionAiDiff({
               size="sm"
               variant="outline"
               onClick={onAccept}
-              className="text-xs border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 cursor-pointer gap-1"
+              className="border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 cursor-pointer gap-1"
               title="Accept suggestions for this section"
             >
               <Check className="size-3.5" />
@@ -202,9 +190,9 @@ export function SectionAiDiff({
             <Button
               type="button"
               size="sm"
-              variant="ghost"
+              variant="quiet-destructive"
               onClick={onReject}
-              className="px-2 text-xs text-muted-foreground hover:text-destructive cursor-pointer gap-1"
+              className="px-2 cursor-pointer gap-1"
               title="Reject suggestions for this section"
             >
               <X className="size-3.5" />
@@ -218,17 +206,17 @@ export function SectionAiDiff({
         <AnchorContextBlock label="Outcome" text={rowAnchorText} />
       ) : null}
 
-        {activeViewMode === "grid" ? (
-          <SectionAiDiffGrid
-            pendingRows={pendingRows}
-            existingRows={existingRows}
-            loopPreviewColumns={loopPreviewColumns}
-            anchorColumns={anchorColumns}
-            rowCount={rowCount}
-            safeIndex={safeIndex}
-            onRowSelect={setRowIndex}
-          />
-        ) : (
+      {activeViewMode === "grid" ? (
+        <SectionAiDiffGrid
+          pendingRows={pendingRows}
+          existingRows={existingRows}
+          loopPreviewColumns={loopPreviewColumns}
+          anchorColumns={anchorColumns}
+          rowCount={rowCount}
+          safeIndex={safeIndex}
+          onRowSelect={setRowIndex}
+        />
+      ) : (
         <div className="grid w-full grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {(loopPreviewColumns ?? []).map((column) => {
             const suggestedValue = String(suggestedRow?.[column.name] ?? "").trim();
@@ -241,7 +229,7 @@ export function SectionAiDiff({
                 key={`${safeIndex}-${column.name}`}
                 className={cn(
                   "flex flex-col gap-2 rounded-lg border border-border/70 p-3.5 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
-                  hasTable && "col-span-full md:col-span-2 lg:col-span-3"
+                  hasTable && "col-span-full md:col-span-2 lg:col-span-3",
                 )}
               >
                 {/* Field Header matching normal card */}
@@ -253,9 +241,7 @@ export function SectionAiDiff({
 
                 {/* Diff Content */}
                 <div className="flex flex-col gap-2 pt-0.5">
-                  {existingValue ? (
-                    <DiffRowBlock tone="current" text={existingValue} />
-                  ) : null}
+                  {existingValue ? <DiffRowBlock tone="current" text={existingValue} /> : null}
                   <DiffRowBlock
                     tone="suggested"
                     text={suggestedValue}
@@ -275,12 +261,6 @@ export function SectionAiDiff({
   );
 }
 
-function isSingleColumn(
-  rows: SyllabusLoopRow[],
-  loopPreviewColumns?: LoopPreviewColumn[],
-) {
-  return (
-    loopPreviewColumns?.length === 1 &&
-    rows.every((row) => nonEmptyValues(row).length <= 1)
-  );
+function isSingleColumn(rows: SyllabusLoopRow[], loopPreviewColumns?: LoopPreviewColumn[]) {
+  return loopPreviewColumns?.length === 1 && rows.every((row) => nonEmptyValues(row).length <= 1);
 }

@@ -66,9 +66,7 @@ export function WordRibbonToolbar({
   }, [editor]);
 
   const activeMarks =
-    editor && !editor.isDestroyed && editor.isEditable
-      ? getActiveMarks(editor)
-      : [];
+    editor && !editor.isDestroyed && editor.isEditable ? getActiveMarks(editor) : [];
 
   const runEditorCommand = useCallback(
     (callback: (ed: Editor) => void) => {
@@ -100,7 +98,7 @@ export function WordRibbonToolbar({
       <div
         className={cn(
           "flex flex-wrap items-center gap-1.5 transition-opacity",
-          isDisabled && "opacity-40 pointer-events-none"
+          isDisabled && "opacity-40 pointer-events-none",
         )}
       >
         {/* Font Family Indicator */}
@@ -171,12 +169,12 @@ export function WordRibbonToolbar({
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="quiet"
+              size="bare"
               disabled={isDisabled}
               aria-label="Text Alignment"
               title="Text Alignment"
-              className="size-8 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
+              className="size-8 cursor-pointer"
             >
               <AlignLeft className="size-3.5" />
             </Button>
@@ -184,28 +182,36 @@ export function WordRibbonToolbar({
           <DropdownMenuContent align="start" className="w-40 text-xs">
             <DropdownMenuLabel className="text-xs">Alignment</DropdownMenuLabel>
             <DropdownMenuItem
-              onClick={() => runEditorCommand((ed) => ed.chain().focus().setTextAlign("left").run())}
+              onClick={() =>
+                runEditorCommand((ed) => ed.chain().focus().setTextAlign("left").run())
+              }
               className="cursor-pointer"
             >
               <AlignLeft className="size-3.5" />
               <span>Left</span>
             </DropdownMenuItem>
             <DropdownMenuItem
-              onClick={() => runEditorCommand((ed) => ed.chain().focus().setTextAlign("center").run())}
+              onClick={() =>
+                runEditorCommand((ed) => ed.chain().focus().setTextAlign("center").run())
+              }
               className="cursor-pointer"
             >
               <AlignCenter className="size-3.5" />
               <span>Center</span>
             </DropdownMenuItem>
             <DropdownMenuItem
-              onClick={() => runEditorCommand((ed) => ed.chain().focus().setTextAlign("right").run())}
+              onClick={() =>
+                runEditorCommand((ed) => ed.chain().focus().setTextAlign("right").run())
+              }
               className="cursor-pointer"
             >
               <AlignRight className="size-3.5" />
               <span>Right</span>
             </DropdownMenuItem>
             <DropdownMenuItem
-              onClick={() => runEditorCommand((ed) => ed.chain().focus().setTextAlign("justify").run())}
+              onClick={() =>
+                runEditorCommand((ed) => ed.chain().focus().setTextAlign("justify").run())
+              }
               className="cursor-pointer"
             >
               <AlignJustify className="size-3.5" />
@@ -219,7 +225,7 @@ export function WordRibbonToolbar({
         {/* Clear formatting */}
         <Button
           type="button"
-          variant="ghost"
+          variant="quiet"
           size="sm"
           disabled={isDisabled}
           title="Clear formatting"
@@ -227,7 +233,7 @@ export function WordRibbonToolbar({
             e.preventDefault();
             runEditorCommand((ed) => ed.chain().focus().unsetAllMarks().clearNodes().run());
           }}
-          className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
+          className="h-8 px-2 gap-1"
         >
           <RemoveFormatting className="size-3.5" />
           <span className="hidden sm:inline">Clear</span>
@@ -243,8 +249,8 @@ export function WordRibbonToolbar({
 
         <Button
           type="button"
-          variant="ghost"
-          size="icon-xs"
+          variant="quiet"
+          size="bare"
           disabled={isDisabled}
           aria-label="Insert Page Break"
           title="Insert page break — in a table cell: above content starts the table on a new page, below content breaks after it"
@@ -252,7 +258,7 @@ export function WordRibbonToolbar({
             e.preventDefault();
             runEditorCommand((ed) => ed.chain().focus().setPageBreak().run());
           }}
-          className="size-8 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
+          className="size-8 cursor-pointer"
         >
           <SeparatorHorizontal className="size-3.5" />
         </Button>
@@ -263,7 +269,9 @@ export function WordRibbonToolbar({
         {isEditorActive ? (
           <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted/40 border border-border/70 text-xs text-muted-foreground select-none shrink-0 animate-in fade-in duration-200">
             <span className="size-1.5 rounded-full bg-primary animate-pulse shrink-0" />
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Editing:</span>
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              Editing:
+            </span>
             <span className="font-medium text-foreground text-xs truncate max-w-[170px]">
               {fieldLabel || "Rich Text Field"}
             </span>

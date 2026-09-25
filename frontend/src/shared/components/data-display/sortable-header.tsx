@@ -11,15 +11,12 @@ type SortableHeaderProps<TData> = {
   children: ReactNode;
 };
 
-export function SortableHeader<TData>({
-  column,
-  children,
-}: SortableHeaderProps<TData>) {
+export function SortableHeader<TData>({ column, children }: SortableHeaderProps<TData>) {
   return (
     <Button
-      variant="ghost"
+      variant="quiet"
       onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-      className="hover:bg-muted/50 -ml-3 font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground"
+      className="-ml-3 font-semibold uppercase tracking-wider"
     >
       {children}
       <ArrowUpDown className="ml-1.5 size-3" />

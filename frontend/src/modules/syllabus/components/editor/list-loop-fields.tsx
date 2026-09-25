@@ -2,12 +2,7 @@ import { Controller } from "react-hook-form";
 import { Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/shared/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/shared/components/ui/field";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import type { LoopRowsProps, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
 
@@ -35,8 +30,7 @@ export function ListLoopFields({
     <div className="flex flex-col gap-3">
       <FieldGroup className="gap-3">
         {rows.map((_, rowIndex) => {
-          const name =
-            `contents.${section.id}.${rowIndex}.${fieldName}` as SyllabusPath;
+          const name = `contents.${section.id}.${rowIndex}.${fieldName}` as SyllabusPath;
 
           return (
             <Controller
@@ -59,15 +53,13 @@ export function ListLoopFields({
                         placeholder={`Enter ${section.label.toLowerCase()}`}
                         variant="inline"
                       />
-                      {fieldState.invalid ? (
-                        <FieldError errors={[fieldState.error]} />
-                      ) : null}
+                      {fieldState.invalid ? <FieldError errors={[fieldState.error]} /> : null}
                     </div>
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="quiet-destructive"
                       size="icon"
-                      className="mt-1 shrink-0 text-muted-foreground hover:text-destructive"
+                      className="mt-1 shrink-0"
                       disabled={rows.length <= minLength}
                       onClick={() => onRemoveRow(rowIndex)}
                       aria-label={`Remove ${section.label} ${rowIndex + 1}`}

@@ -56,7 +56,7 @@ export function StructureDiffBanner({ diff, onDismiss }: StructureDiffBannerProp
         type="button"
         variant="ghost"
         size="sm"
-        className="h-6 px-2 text-xs text-sky-950 dark:text-sky-200 hover:bg-sky-500/20 cursor-pointer"
+        className="h-6 px-2 text-sky-950 dark:text-sky-200 hover:bg-sky-500/20 cursor-pointer"
         onClick={onDismiss}
       >
         Dismiss

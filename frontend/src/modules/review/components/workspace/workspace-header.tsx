@@ -92,10 +92,7 @@ export function WorkspaceHeader({
 
           {/* Mobile panel trigger — only visible on small screens */}
           {role === "dean-staff" ? (
-            <WorkspacePanelSheet
-              title="Print Panel"
-              triggerAriaLabel="Open print panel"
-            >
+            <WorkspacePanelSheet title="Print Panel" triggerAriaLabel="Open print panel">
               <WorkspacePanelContent
                 role="dean-staff"
                 id={id}
@@ -107,10 +104,7 @@ export function WorkspaceHeader({
             </WorkspacePanelSheet>
           ) : role === "program-chair" ? (
             <div className="relative">
-              <WorkspacePanelSheet
-                title="Review Comments"
-                triggerAriaLabel="Open review panel"
-              >
+              <WorkspacePanelSheet title="Review Comments" triggerAriaLabel="Open review panel">
                 <WorkspacePanelContent
                   role="program-chair"
                   rejectReason={rejectReason}
@@ -156,9 +150,7 @@ export function WorkspaceHeader({
                 {courseTitle ?? "Syllabus"}
               </p>
               <p className="truncate text-xs text-muted-foreground">
-                {submittedBy
-                  ? `Submitted by ${submittedBy}`
-                  : "No instructor assigned"}
+                {submittedBy ? `Submitted by ${submittedBy}` : "No instructor assigned"}
                 {draftVersion ? ` · ${draftVersion}` : ""}
               </p>
             </div>
@@ -172,20 +164,19 @@ export function WorkspaceHeader({
           {displayInstructors.length ? (
             <div className="hidden items-center sm:flex">
               {displayInstructors.map((inst) => {
-                const initials = (inst.name || "U")
-                  .split(" ")
-                  .filter(Boolean)
-                  .slice(0, 2)
-                  .map((w) => w[0])
-                  .join("")
-                  .toUpperCase() || "U";
+                const initials =
+                  (inst.name || "U")
+                    .split(" ")
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map((w) => w[0])
+                    .join("")
+                    .toUpperCase() || "U";
                 return (
                   <Tooltip key={inst.id}>
                     <TooltipTrigger asChild>
                       <Avatar className="size-8 -ml-2 first:ml-0 border border-background">
-                        {inst.image ? (
-                          <AvatarImage src={inst.image} alt={inst.name} />
-                        ) : null}
+                        {inst.image ? <AvatarImage src={inst.image} alt={inst.name} /> : null}
                         <AvatarFallback className="bg-muted text-xs font-semibold text-muted-foreground">
                           {initials}
                         </AvatarFallback>
@@ -207,12 +198,7 @@ export function WorkspaceHeader({
           {role === "instructor" ? (
             <>
               {onEdit ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 gap-1.5 text-xs"
-                  onClick={onEdit}
-                >
+                <Button variant="outline" size="sm" className="h-8 gap-1.5" onClick={onEdit}>
                   <PencilIcon className="size-3.5" />
                   Edit syllabus
                 </Button>
@@ -224,7 +210,7 @@ export function WorkspaceHeader({
                         variant="outline"
                         size="sm"
                         disabled
-                        className="h-8 gap-1.5 text-xs opacity-60"
+                        className="h-8 gap-1.5 opacity-60"
                       >
                         <PencilIcon className="size-3.5" />
                         Edit syllabus

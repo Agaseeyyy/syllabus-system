@@ -22,8 +22,8 @@ export function ImportUnmappedNotice({
         <div className="flex items-center gap-2 truncate">
           <span className="font-semibold">Import Notes:</span>
           <span className="truncate">
-            The system did not map {items.length} sections from{" "}
-            {filename || "the imported file"} to this template.
+            The system did not map {items.length} sections from {filename || "the imported file"} to
+            this template.
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -32,7 +32,7 @@ export function ImportUnmappedNotice({
             variant="outline"
             size="sm"
             onClick={() => setOpen(true)}
-            className="h-6 px-2 text-xs bg-background/80 hover:bg-background cursor-pointer"
+            className="h-6 px-2 bg-background/80 hover:bg-background cursor-pointer"
           >
             View Notes ({items.length})
           </Button>
@@ -47,12 +47,7 @@ export function ImportUnmappedNotice({
         </div>
       </div>
 
-      <ImportUnmappedSheet
-        open={open}
-        onOpenChange={setOpen}
-        items={items}
-        filename={filename}
-      />
+      <ImportUnmappedSheet open={open} onOpenChange={setOpen} items={items} filename={filename} />
     </>
   );
 }

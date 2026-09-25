@@ -13,11 +13,7 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@/shared/components/ui/input-group";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import {
   Dialog,
   DialogContent,
@@ -90,9 +86,7 @@ export function RepositoryCompareDialog({
       });
 
       if (result.ok) {
-        setItems((prev) =>
-          append ? [...prev, ...result.data.items] : result.data.items,
-        );
+        setItems((prev) => (append ? [...prev, ...result.data.items] : result.data.items));
         setPage(result.data.page);
         setTotal(result.data.total);
         setHasMore(result.data.hasMore);
@@ -182,9 +176,7 @@ export function RepositoryCompareDialog({
             </InputGroupAddon>
             <InputGroupInput
               value={search}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setSearch(e.target.value)
-              }
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
               placeholder="Search by course code, title, or academic year..."
               className="h-9 text-xs"
             />
@@ -231,7 +223,7 @@ export function RepositoryCompareDialog({
                   size="sm"
                   onClick={() => void loadMore()}
                   disabled={isLoadingMore}
-                  className="text-xs gap-1.5"
+                  className="gap-1.5"
                 >
                   {isLoadingMore ? (
                     <>

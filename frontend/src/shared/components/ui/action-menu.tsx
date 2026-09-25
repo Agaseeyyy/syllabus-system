@@ -53,13 +53,10 @@ export function ActionMenu({
         onPointerDown={(e) => e.stopPropagation()}
       >
         <Button
-          variant="ghost"
+          variant="quiet"
           size="touch"
           data-prevent-row-click
-          className={cn(
-            "text-muted-foreground hover:text-foreground data-[state=open]:bg-accent",
-            triggerClassName,
-          )}
+          className={cn("data-[state=open]:bg-accent", triggerClassName)}
         >
           <MoreVertical className="size-4" />
           <span className="sr-only">Open menu</span>
@@ -89,20 +86,13 @@ export function ActionMenu({
               title={item.title ? item.title : undefined}
               className={cn(
                 "gap-2 cursor-pointer",
-                isDestructive &&
-                  "text-destructive focus:text-destructive focus:bg-destructive/10",
-                item.disabled === true &&
-                  "opacity-50 cursor-not-allowed pointer-events-auto!",
+                isDestructive && "text-destructive focus:text-destructive focus:bg-destructive/10",
+                item.disabled === true && "opacity-50 cursor-not-allowed pointer-events-auto!",
               )}
               disabled={item.disabled}
             >
               {Icon && (
-                <Icon
-                  className={cn(
-                    "size-3.5 shrink-0",
-                    isDestructive && "text-destructive",
-                  )}
-                />
+                <Icon className={cn("size-3.5 shrink-0", isDestructive && "text-destructive")} />
               )}
               {item.label}
             </DropdownMenuItem>

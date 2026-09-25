@@ -53,9 +53,12 @@ export function ImportUnmappedSheet({
           </div>
           <SheetDescription className="text-xs text-muted-foreground">
             {filename ? (
-              <>From <span className="font-medium text-foreground">{filename}</span>. </>
+              <>
+                From <span className="font-medium text-foreground">{filename}</span>.{" "}
+              </>
             ) : null}
-            These sections did not match the template structure. Copy and paste them into the syllabus as needed.
+            These sections did not match the template structure. Copy and paste them into the
+            syllabus as needed.
           </SheetDescription>
         </SheetHeader>
 
@@ -76,9 +79,9 @@ export function ImportUnmappedSheet({
                   </p>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="quiet"
                     size="sm"
-                    className="px-2 text-xs gap-1 text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
+                    className="px-2 gap-1 shrink-0 cursor-pointer"
                     onClick={() => handleCopy(item.excerpt || item.heading, index)}
                   >
                     {copiedIndex === index ? (

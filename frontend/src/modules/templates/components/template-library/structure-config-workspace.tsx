@@ -34,11 +34,7 @@ type StructureConfigWorkspaceProps = StructureConfigClassifyProps & {
   setLoopPage: (loopName: string, page: number) => void;
   onVariableValueChange: (variableName: string, value: string) => void;
   onToggleVariableLock: (variableName: string, locked: boolean) => void;
-  onToggleLoopFieldLock: (
-    loopName: string,
-    fieldName: string,
-    locked: boolean,
-  ) => void;
+  onToggleLoopFieldLock: (loopName: string, fieldName: string, locked: boolean) => void;
   onLoopItemValueChange: (
     loopName: string,
     itemPath: number[],
@@ -84,9 +80,7 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
     const siblingLoops =
       tableBlockId && tableBlockId.startsWith("tbl_")
         ? (structure.loops ?? []).filter(
-            (l) =>
-              (l.source as { tableBlockId?: string })?.tableBlockId ===
-              tableBlockId,
+            (l) => (l.source as { tableBlockId?: string })?.tableBlockId === tableBlockId,
           )
         : [targetLoop];
 
@@ -116,7 +110,7 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
             onReclassifyLoopToStatic={props.onReclassifyLoopToStatic}
             onReclassifyLoopToRemove={props.onReclassifyLoopToRemove}
             trigger={
-              <Button type="button" variant="outline" size="sm" className="gap-1.5 text-xs">
+              <Button type="button" variant="outline" size="sm" className="gap-1.5">
                 <MoreHorizontal className="size-4" />
                 <span>Table Options</span>
               </Button>

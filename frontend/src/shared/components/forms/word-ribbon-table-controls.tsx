@@ -22,7 +22,7 @@ export function WordRibbonTableControls({
     <div className="inline-flex items-center rounded-md border border-input p-0.5 bg-background gap-0.5">
       <Button
         type="button"
-        variant="ghost"
+        variant="quiet"
         size="icon-xs"
         disabled={isDisabled}
         aria-label="Insert Table"
@@ -31,10 +31,10 @@ export function WordRibbonTableControls({
         onMouseDown={(e) => {
           e.preventDefault();
           runEditorCommand((ed) =>
-            ed.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+            ed.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
           );
         }}
-        className="size-7 p-0 text-xs text-muted-foreground hover:text-foreground data-[state=on]:bg-primary/15 data-[state=on]:text-primary cursor-pointer"
+        className="size-7 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary cursor-pointer"
       >
         <Table2 className="size-3.5" />
       </Button>
@@ -45,7 +45,7 @@ export function WordRibbonTableControls({
             type="button"
             variant="ghost"
             size="xs"
-            className="px-1.5 font-semibold hover:bg-muted cursor-pointer"
+            className="px-1.5 font-semibold cursor-pointer"
             title="Add Row Below"
             onMouseDown={(e) => {
               e.preventDefault();
@@ -58,7 +58,7 @@ export function WordRibbonTableControls({
             type="button"
             variant="ghost"
             size="xs"
-            className="px-1.5 font-semibold hover:bg-muted cursor-pointer"
+            className="px-1.5 font-semibold cursor-pointer"
             title="Add Column Right"
             onMouseDown={(e) => {
               e.preventDefault();

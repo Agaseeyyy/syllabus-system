@@ -2,21 +2,11 @@
 
 import type { ComponentPropsWithRef } from "react";
 import Link from "next/link";
-import {
-  Eye,
-  EyeOff,
-  Bot,
-  PanelLeftClose,
-  PanelLeftOpen,
-} from "lucide-react";
+import { Eye, EyeOff, Bot, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Badge } from "@/shared/components/ui/badge";
 import { Spinner } from "@/shared/components/ui/spinner";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { FormSubmitButton } from "@/shared/components/forms/form-submit-button";
 import { cn } from "@/shared/utils/utils";
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
@@ -62,10 +52,10 @@ export function TemplateStructureHeader({
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <Button
           type="button"
-          variant="ghost"
+          variant="quiet"
           size="icon"
           onClick={onToggleSidebar}
-          className="-ml-1 size-8 shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
+          className="-ml-1 size-8 shrink-0 cursor-pointer"
           title={isSidebarOpen ? "Collapse Outline" : "Expand Outline"}
           aria-label={isSidebarOpen ? "Collapse Outline" : "Expand Outline"}
         >
@@ -160,21 +150,9 @@ export function TemplateStructureHeader({
 
         {/* Save Configuration Form Action */}
         <form id="save-template-form" action={formAction}>
-          <input
-            type="hidden"
-            name="structure"
-            value={JSON.stringify(structure)}
-          />
-          <input
-            type="hidden"
-            name="lockedFields"
-            value={JSON.stringify(lockedFields)}
-          />
-          <input
-            type="hidden"
-            name="defaultFields"
-            value={JSON.stringify(defaultFields)}
-          />
+          <input type="hidden" name="structure" value={JSON.stringify(structure)} />
+          <input type="hidden" name="lockedFields" value={JSON.stringify(lockedFields)} />
+          <input type="hidden" name="defaultFields" value={JSON.stringify(defaultFields)} />
           <FormSubmitButton
             idleText="Save Configuration"
             pendingText="Saving..."

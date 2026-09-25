@@ -1,16 +1,8 @@
 "use client";
 
 import React from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  Trash2,
-  Layers,
-  LayoutGrid,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Trash2, Layers, LayoutGrid } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
-import { Badge } from "@/shared/components/ui/badge";
 import { cn } from "@/shared/utils/utils";
 
 export interface FocusCardStepperProps {
@@ -55,14 +47,12 @@ export function FocusCardStepper({
     <div
       className={cn(
         "flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-border/70 bg-muted/25 px-3.5 py-2 text-xs select-none",
-        className
+        className,
       )}
     >
       {/* Left: Row Indicator & Stats */}
       <div className="flex items-center gap-2 min-w-0">
-        <span className="font-semibold text-foreground text-xs truncate">
-          {displayLabel}
-        </span>
+        <span className="font-semibold text-foreground text-xs truncate">{displayLabel}</span>
         {statsBadge}
       </div>
 
@@ -78,7 +68,7 @@ export function FocusCardStepper({
                 "flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium transition-all cursor-pointer",
                 viewMode === "stepper"
                   ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
               )}
               title="Focus Card View"
             >
@@ -92,7 +82,7 @@ export function FocusCardStepper({
                 "flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium transition-all cursor-pointer",
                 viewMode === "grid"
                   ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
+                  : "text-muted-foreground hover:text-foreground",
               )}
               title="Table Grid View"
             >
@@ -111,7 +101,7 @@ export function FocusCardStepper({
           size="sm"
           disabled={safeIndex <= 0}
           onClick={() => onNavigate(Math.max(0, safeIndex - 1))}
-          className="px-2 text-xs cursor-pointer gap-1"
+          className="px-2 cursor-pointer gap-1"
           title="Previous row"
         >
           <ChevronLeft className="size-3.5" />
@@ -130,7 +120,7 @@ export function FocusCardStepper({
                   "size-6 rounded text-xs font-medium transition-all cursor-pointer",
                   dotIdx === safeIndex
                     ? "bg-primary text-primary-foreground font-bold shadow-xs"
-                    : "text-muted-foreground hover:bg-muted"
+                    : "text-muted-foreground hover:bg-muted",
                 )}
               >
                 {dotIdx + 1}
@@ -158,7 +148,7 @@ export function FocusCardStepper({
           size="sm"
           disabled={safeIndex >= totalCount - 1}
           onClick={() => onNavigate(Math.min(totalCount - 1, safeIndex + 1))}
-          className="px-2 text-xs cursor-pointer gap-1"
+          className="px-2 cursor-pointer gap-1"
           title="Next row"
         >
           <span className="hidden sm:inline">Next</span>
@@ -169,10 +159,10 @@ export function FocusCardStepper({
         {!readOnly && onRemoveRow && canRemoveRow && (
           <Button
             type="button"
-            variant="ghost"
+            variant="quiet-destructive"
             size="icon"
             onClick={() => onRemoveRow(safeIndex)}
-            className="size-7 text-muted-foreground hover:text-destructive cursor-pointer"
+            className="size-7 cursor-pointer"
             title="Delete this row"
           >
             <Trash2 className="size-3.5" />
@@ -186,7 +176,7 @@ export function FocusCardStepper({
             variant="outline"
             size="sm"
             onClick={onAddRow}
-            className="text-xs cursor-pointer gap-1 border-dashed"
+            className="cursor-pointer gap-1 border-dashed"
             title="Add row"
           >
             <Plus className="size-3" />

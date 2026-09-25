@@ -57,15 +57,13 @@ export function FieldCard({
         hasAiDiff && "col-span-full sm:col-span-2 lg:col-span-3",
         isLockedByOther && "border-amber-500/30 bg-amber-500/5",
         isFixed && "border-border/60 bg-muted/20",
-        className
+        className,
       )}
     >
       {/* Field Card Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-2.5">
         <div className="flex items-center gap-2 min-w-0">
-          <label className="text-xs font-semibold text-foreground truncate">
-            {label}
-          </label>
+          <label className="text-xs font-semibold text-foreground truncate">{label}</label>
 
           {/* Fixed Template Badge */}
           {isFixed && (
@@ -102,7 +100,7 @@ export function FieldCard({
                 size="sm"
                 variant="outline"
                 onClick={onAcceptAi}
-                className="h-6 px-2 text-xs border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 cursor-pointer gap-1"
+                className="h-6 px-2 border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 cursor-pointer gap-1"
                 title="Accept AI suggestion"
               >
                 <Check className="size-3" />
@@ -111,9 +109,9 @@ export function FieldCard({
               <Button
                 type="button"
                 size="sm"
-                variant="ghost"
+                variant="quiet-destructive"
                 onClick={onRejectAi}
-                className="h-6 px-1.5 text-xs text-muted-foreground hover:text-destructive cursor-pointer"
+                className="h-6 px-1.5 cursor-pointer"
                 title="Reject AI suggestion"
               >
                 <X className="size-3" />
@@ -131,7 +129,12 @@ export function FieldCard({
       </div>
 
       {/* Field Content */}
-      <div className={cn("relative min-w-0", (isLockedByOther || readOnly) && "pointer-events-none opacity-85")}>
+      <div
+        className={cn(
+          "relative min-w-0",
+          (isLockedByOther || readOnly) && "pointer-events-none opacity-85",
+        )}
+      >
         {children}
       </div>
     </div>

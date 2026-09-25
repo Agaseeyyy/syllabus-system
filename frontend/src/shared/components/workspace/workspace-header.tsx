@@ -2,14 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import {
-  PanelLeftClose,
-  PanelLeftOpen,
-  Eye,
-  EyeOff,
-  Save,
-  Send,
-} from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Eye, EyeOff, Save, Send } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Badge } from "@/shared/components/ui/badge";
 import { Spinner } from "@/shared/components/ui/spinner";
@@ -101,10 +94,10 @@ export function WorkspaceHeader({
           {onToggleSidebar && (
             <Button
               type="button"
-              variant="ghost"
+              variant="quiet"
               size="icon"
               onClick={onToggleSidebar}
-              className="size-8 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+              className="size-8 cursor-pointer shrink-0"
               title={isSidebarOpen ? "Collapse Outline" : "Expand Outline"}
               aria-label={isSidebarOpen ? "Collapse Outline" : "Expand Outline"}
             >
@@ -146,7 +139,7 @@ export function WorkspaceHeader({
               variant="outline"
               className={cn(
                 "hidden md:inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold capitalize shrink-0",
-                getStatusBadgeStyle(status)
+                getStatusBadgeStyle(status),
               )}
             >
               {status.toLowerCase()}
@@ -180,7 +173,7 @@ export function WorkspaceHeader({
                   aria-label={isPreviewOpen ? "Hide Live Preview" : "Split Live Preview"}
                   className={cn(
                     "size-8 cursor-pointer",
-                    isPreviewOpen && "bg-muted text-foreground"
+                    isPreviewOpen && "bg-muted text-foreground",
                   )}
                 >
                   {isPreviewOpen ? (
@@ -212,16 +205,14 @@ export function WorkspaceHeader({
               size="sm"
               onClick={saveState.onSave}
               disabled={saveState.isSaving}
-              className="h-8 sm:px-3 text-xs font-semibold cursor-pointer gap-1.5"
+              className="h-8 sm:px-3 font-semibold cursor-pointer gap-1.5"
             >
               {saveState.isSaving ? (
                 <Spinner className="size-3.5" />
               ) : (
                 <Save className="size-3.5 text-muted-foreground" />
               )}
-              <span className="hidden sm:inline">
-                {saveState.isSaving ? "Saving…" : "Save"}
-              </span>
+              <span className="hidden sm:inline">{saveState.isSaving ? "Saving…" : "Save"}</span>
             </Button>
           )}
 
@@ -235,7 +226,7 @@ export function WorkspaceHeader({
                     size="sm"
                     onClick={submitAction.onSubmit}
                     disabled={submitAction.isSubmitting || submitAction.disabled}
-                    className="h-8 px-3 text-xs font-semibold cursor-pointer gap-1.5"
+                    className="h-8 px-3 font-semibold cursor-pointer gap-1.5"
                   >
                     {submitAction.isSubmitting ? (
                       <Spinner className="size-3.5" />

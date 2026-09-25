@@ -7,11 +7,7 @@ type RepositoryGridSortProps = {
   onSortToggle: () => void;
 };
 
-export function RepositoryGridSort({
-  count,
-  sortBy,
-  onSortToggle,
-}: RepositoryGridSortProps) {
+export function RepositoryGridSort({ count, sortBy, onSortToggle }: RepositoryGridSortProps) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 py-3">
       <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
@@ -24,7 +20,7 @@ export function RepositoryGridSort({
           variant="outline"
           size="sm"
           onClick={onSortToggle}
-          className="h-7.5 gap-1.5 text-xs bg-background text-foreground hover:text-primary hover:bg-muted/50"
+          className="h-7.5 gap-1.5 bg-background text-foreground hover:text-primary hover:bg-muted/50"
         >
           <ArrowUpDown className="size-3 text-muted-foreground" />
           <span>{sortBy === "newest" ? "Newest First" : "Oldest First"}</span>

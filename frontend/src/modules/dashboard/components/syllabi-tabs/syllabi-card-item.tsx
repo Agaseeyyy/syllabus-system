@@ -21,10 +21,7 @@ import type { SyllabiCard } from "@/shared/types/dashboard";
 import { completionColorMap, progressColorMap } from "@/modules/dashboard/lib/dashboard-colors";
 import { useSyllabiMenuItems } from "@/modules/dashboard/hooks/use-syllabi-menu-items";
 
-function getCardAction(
-  status: SyllabiCard["status"],
-  id: string,
-): { label: string; href: string } {
+function getCardAction(status: SyllabiCard["status"], id: string): { label: string; href: string } {
   switch (status) {
     case "Draft":
       return { label: "Continue", href: `/instructors/syllabi-list/${id}?mode=edit` };
@@ -56,9 +53,7 @@ export function SyllabiCardItem({ card }: { card: SyllabiCard }) {
           >
             {card.title}
           </CardTitle>
-          <CardDescription className="text-xs">
-            {card.updatedAt}
-          </CardDescription>
+          <CardDescription className="text-xs">{card.updatedAt}</CardDescription>
         </CardHeader>
 
         <CardContent className="text-xs">
@@ -72,11 +67,7 @@ export function SyllabiCardItem({ card }: { card: SyllabiCard }) {
 
         <CardFooter className="flex-row items-center justify-between">
           <StatusBadge status={card.status} />
-          <Button
-            variant="ghost"
-            className="font-semibold text-muted-foreground hover:text-primary"
-            asChild
-          >
+          <Button variant="quiet" className="font-semibold hover:text-primary" asChild>
             <Link href={action.href}>
               {action.label}
               {card.status === "Draft" && (

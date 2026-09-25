@@ -11,12 +11,7 @@ interface SummaryStepCardProps {
   onEdit?: () => void;
 }
 
-export function SummaryStepCard({
-  state,
-  heading,
-  children,
-  onEdit,
-}: SummaryStepCardProps) {
+export function SummaryStepCard({ state, heading, children, onEdit }: SummaryStepCardProps) {
   return (
     <div
       className={cn(
@@ -29,12 +24,7 @@ export function SummaryStepCard({
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">{heading}</div>
         {onEdit ? (
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onEdit}
-            className="size-7 text-muted-foreground hover:text-foreground"
-          >
+          <Button variant="quiet" size="icon" onClick={onEdit} className="size-7">
             <Pencil className="size-3.5" />
           </Button>
         ) : null}

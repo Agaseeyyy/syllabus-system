@@ -15,13 +15,7 @@ export function QueueActionButton({
   icon: ReactNode;
 }) {
   return (
-    <Button
-      asChild
-      variant="ghost"
-      size="icon"
-      className="text-muted-foreground hover:text-foreground"
-      aria-label={label}
-    >
+    <Button asChild variant="quiet" size="icon" aria-label={label}>
       <Link href={href}>{icon}</Link>
     </Button>
   );

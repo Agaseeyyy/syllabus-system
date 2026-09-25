@@ -45,8 +45,7 @@ export function SuggestedBooksPanel({
       </div>
 
       <p className="text-muted-foreground text-xs">
-        Search the library catalog for textbooks and references that match
-        course topics.
+        Search the library catalog for textbooks and references that match course topics.
       </p>
 
       <div className="flex gap-2">
@@ -60,12 +59,7 @@ export function SuggestedBooksPanel({
           disabled={isLoading}
           className="flex-1"
         />
-        <Button
-          type="button"
-          size="sm"
-          disabled={!query.trim() || isLoading}
-          onClick={onSearch}
-        >
+        <Button type="button" size="sm" disabled={!query.trim() || isLoading} onClick={onSearch}>
           {isLoading ? <Spinner data-icon="inline-start" /> : null}
           Search
         </Button>
@@ -78,23 +72,15 @@ export function SuggestedBooksPanel({
         </p>
       ) : null}
 
-      {error ? (
-        <p className="text-destructive text-xs">{error}</p>
-      ) : null}
+      {error ? <p className="text-destructive text-xs">{error}</p> : null}
 
       {hasResults ? (
         <ScrollArea className="max-h-48">
           <div className="flex flex-col gap-2 pr-2">
             {books.map((book, idx) => (
-              <Card
-                key={idx}
-                size="sm"
-                className="border-sidebar-border bg-sidebar/50"
-              >
+              <Card key={idx} size="sm" className="border-sidebar-border bg-sidebar/50">
                 <CardHeader className="pb-1">
-                  <CardTitle className="text-xs leading-tight">
-                    {book.title}
-                  </CardTitle>
+                  <CardTitle className="text-xs leading-tight">{book.title}</CardTitle>
                   <CardDescription className="text-xs leading-tight">
                     {book.authors.join(", ") || "N/A"}
                     {book.year !== null ? ` (${book.year})` : ""}
@@ -102,9 +88,7 @@ export function SuggestedBooksPanel({
                 </CardHeader>
                 <CardContent className="flex flex-col gap-1 pt-0 pb-2">
                   {book.publisher ? (
-                    <p className="text-muted-foreground text-xs">
-                      {book.publisher}
-                    </p>
+                    <p className="text-muted-foreground text-xs">{book.publisher}</p>
                   ) : null}
                   {book.isbn13 ? (
                     <p className="text-muted-foreground text-xs font-mono">
@@ -115,7 +99,7 @@ export function SuggestedBooksPanel({
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="mt-1 h-auto px-2 py-1 text-xs cursor-pointer"
+                    className="mt-1 h-auto px-2 py-1 cursor-pointer"
                     onClick={() => onAdd(book)}
                   >
                     Add to references

@@ -30,20 +30,17 @@ export function PlacementEntryCard({
           {curriculumName ?? "Curriculum"}
         </span>
         <Button
+          size="bare"
           type="button"
-          variant="ghost"
+          variant="quiet-destructive"
           onClick={onRemove}
-          className="size-7 p-0 rounded-lg text-muted-foreground hover:text-destructive"
+          className="size-7 rounded-lg"
         >
           <Trash2 className="size-4" />
         </Button>
       </div>
 
-      <PlacementDetailsFields
-        control={control}
-        namePrefix={namePrefix}
-        instructors={instructors}
-      />
+      <PlacementDetailsFields control={control} namePrefix={namePrefix} instructors={instructors} />
     </div>
   );
 }

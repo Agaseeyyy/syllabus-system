@@ -1,13 +1,19 @@
 "use client";
 
 import type { Dispatch, SetStateAction } from "react";
-import { Bot, FileText, Lock, MoreHorizontal, Pencil, Plus, Table as TableIcon, Trash2, Unlock } from "lucide-react";
-import { Button } from "@/shared/components/ui/button";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/shared/components/ui/tooltip";
+  Bot,
+  FileText,
+  Lock,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Table as TableIcon,
+  Trash2,
+  Unlock,
+} from "lucide-react";
+import { Button } from "@/shared/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import {
   DropdownMenu,
@@ -131,10 +137,7 @@ export function CanvasEditableCell({
           onActivate();
         }
       }}
-      className={cn(
-        cellClassName,
-        !value && "text-muted-foreground/60 italic text-xs",
-      )}
+      className={cn(cellClassName, !value && "text-muted-foreground/60 italic text-xs")}
       title="Click to edit"
     >
       {value ? (
@@ -194,9 +197,9 @@ export function CanvasTableOptionsMenu({
       <DropdownMenuTrigger asChild>
         <Button
           type="button"
-          variant="ghost"
+          variant="quiet"
           size="icon-xs"
-          className="size-7 text-muted-foreground hover:text-foreground cursor-pointer"
+          className="size-7 cursor-pointer"
           aria-label="Table Options"
         >
           <MoreHorizontal className="size-3.5" />
@@ -320,7 +323,7 @@ export function AddFixedRowAction({
               variant="outline"
               size="sm"
               disabled
-              className="h-8 px-3 text-xs gap-1.5 shadow-2xs pointer-events-none opacity-50"
+              className="h-8 px-3 gap-1.5 shadow-2xs pointer-events-none opacity-50"
             >
               <Plus className="size-3.5 text-primary" />
               <span>Add Fixed Row</span>
@@ -339,7 +342,7 @@ export function AddFixedRowAction({
       variant="outline"
       size="sm"
       onClick={onAdd}
-      className="h-8 px-3 text-xs cursor-pointer gap-1.5 shadow-2xs"
+      className="h-8 px-3 cursor-pointer gap-1.5 shadow-2xs"
     >
       <Plus className="size-3.5 text-primary" />
       <span>Add Fixed Row</span>

@@ -41,10 +41,10 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="quiet"
+              size="bare"
               disabled={disabled}
-              className="size-4 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
+              className="size-4 cursor-pointer"
               aria-label="Bullet List Styles"
             >
               <ChevronDown className="size-3" />
@@ -125,10 +125,10 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="quiet"
+              size="bare"
               disabled={disabled}
-              className="size-4 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
+              className="size-4 cursor-pointer"
               aria-label="Numbered List Styles"
             >
               <ChevronDown className="size-3" />
@@ -138,7 +138,8 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
             <DropdownMenuLabel className="text-xs">Numbering & Outline Style</DropdownMenuLabel>
             <DropdownMenuItem
               onClick={() => {
-                if (!editor.isActive("orderedList")) editor.chain().focus().toggleOrderedList().run();
+                if (!editor.isActive("orderedList"))
+                  editor.chain().focus().toggleOrderedList().run();
                 editor.chain().focus().setOrderedListStyle("outline").run();
               }}
               className="cursor-pointer font-medium text-primary"
@@ -149,7 +150,8 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => {
-                if (!editor.isActive("orderedList")) editor.chain().focus().toggleOrderedList().run();
+                if (!editor.isActive("orderedList"))
+                  editor.chain().focus().toggleOrderedList().run();
                 editor.chain().focus().setOrderedListStyle("decimal").run();
               }}
               className="cursor-pointer"
@@ -159,7 +161,8 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => {
-                if (!editor.isActive("orderedList")) editor.chain().focus().toggleOrderedList().run();
+                if (!editor.isActive("orderedList"))
+                  editor.chain().focus().toggleOrderedList().run();
                 editor.chain().focus().setOrderedListStyle("alpha-lower").run();
               }}
               className="cursor-pointer"
@@ -169,7 +172,8 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => {
-                if (!editor.isActive("orderedList")) editor.chain().focus().toggleOrderedList().run();
+                if (!editor.isActive("orderedList"))
+                  editor.chain().focus().toggleOrderedList().run();
                 editor.chain().focus().setOrderedListStyle("alpha-upper").run();
               }}
               className="cursor-pointer"
@@ -179,7 +183,8 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => {
-                if (!editor.isActive("orderedList")) editor.chain().focus().toggleOrderedList().run();
+                if (!editor.isActive("orderedList"))
+                  editor.chain().focus().toggleOrderedList().run();
                 editor.chain().focus().setOrderedListStyle("roman-lower").run();
               }}
               className="cursor-pointer"
@@ -189,7 +194,8 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => {
-                if (!editor.isActive("orderedList")) editor.chain().focus().toggleOrderedList().run();
+                if (!editor.isActive("orderedList"))
+                  editor.chain().focus().toggleOrderedList().run();
                 editor.chain().focus().setOrderedListStyle("roman-upper").run();
               }}
               className="cursor-pointer"

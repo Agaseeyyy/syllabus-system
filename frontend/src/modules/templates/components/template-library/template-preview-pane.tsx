@@ -8,10 +8,7 @@ import { Button } from "@/shared/components/ui/button";
 import { ButtonGroup } from "@/shared/components/ui/button-group";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
-import {
-  PdfViewer,
-  type PdfViewerHandle,
-} from "@/shared/components/pdf-viewer";
+import { PdfViewer, type PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import { DocPreviewModal } from "@/shared/components/document-viewer/doc-preview-modal";
 import { usePdfPreviewFrame } from "@/modules/templates/hooks/use-pdf-preview-frame";
 import { TemplatePdfZoomControls } from "@/modules/templates/components/template-library/template-pdf-zoom-controls";
@@ -43,12 +40,8 @@ export function TemplatePreviewPane({
   const [internalVisible, setInternalVisible] = useState(defaultVisible ?? false);
   const isControlled = propVisible !== undefined;
   const visible = isControlled ? propVisible : internalVisible;
-  const [pdfBuffer, setPdfBuffer] = useState<Uint8Array | undefined>(
-    undefined,
-  );
-  const [pdfError, setPdfError] = useState<string | undefined>(
-    undefined,
-  );
+  const [pdfBuffer, setPdfBuffer] = useState<Uint8Array | undefined>(undefined);
+  const [pdfError, setPdfError] = useState<string | undefined>(undefined);
   const [pdfLoading, setPdfLoading] = useState(false);
   const viewerRef = useRef<PdfViewerHandle>(null);
   const [enlarged, setEnlarged] = useState(false);
@@ -69,19 +62,12 @@ export function TemplatePreviewPane({
       setPdfError(undefined);
 
       try {
-        const payload = structure
-          ? { structure, lockedFields, defaultFields }
-          : undefined;
-        const res = await fetch(
-          `/pdf/templates/${templateId}/preview?variant=template`,
-          {
-            method: payload ? "POST" : "GET",
-            headers: payload
-              ? { "Content-Type": "application/json" }
-              : undefined,
-            body: payload ? JSON.stringify(payload) : undefined,
-          },
-        );
+        const payload = structure ? { structure, lockedFields, defaultFields } : undefined;
+        const res = await fetch(`/pdf/templates/${templateId}/preview?variant=template`, {
+          method: payload ? "POST" : "GET",
+          headers: payload ? { "Content-Type": "application/json" } : undefined,
+          body: payload ? JSON.stringify(payload) : undefined,
+        });
         if (!res.ok) {
           const body = await res.json().catch(() => null);
           throw new Error(body?.error ?? "Could not load preview. Try again.");
@@ -91,9 +77,7 @@ export function TemplatePreviewPane({
         if (!cancelled) setPdfBuffer(pdfBytes);
       } catch (err) {
         if (!cancelled) {
-          setPdfError(
-            err instanceof Error ? err.message : "Could not load preview. Try again.",
-          );
+          setPdfError(err instanceof Error ? err.message : "Could not load preview. Try again.");
         }
       } finally {
         if (!cancelled) setPdfLoading(false);
@@ -139,13 +123,11 @@ export function TemplatePreviewPane({
           variant="ghost"
           size="sm"
           onClick={() => handleSetVisible(false)}
-          className="px-2 text-xs"
+          className="px-2"
         >
           <EyeOff className="size-3.5" /> Hide
         </Button>
-        <span className="text-xs font-medium text-muted-foreground">
-          Template Preview
-        </span>
+        <span className="text-xs font-medium text-muted-foreground">Template Preview</span>
         <span className="ml-auto flex items-center gap-2">
           {updating ? (
             <span className="flex items-center gap-1 text-xs text-muted-foreground">

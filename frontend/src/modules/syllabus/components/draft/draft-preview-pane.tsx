@@ -37,26 +37,24 @@ export function DraftPreviewPane({
     <aside
       className={cn(
         "flex min-h-0 flex-1 flex-col border-l border-border bg-card/30 overflow-hidden select-none",
-        className
+        className,
       )}
     >
       {/* Pane Top Header */}
       <div className="flex h-10 shrink-0 items-center justify-between border-b border-border bg-card px-3">
         <div className="flex items-center gap-2">
           <FileText className="size-3.5 text-primary" />
-          <span className="text-xs font-semibold text-foreground">
-            Document Preview
-          </span>
+          <span className="text-xs font-semibold text-foreground">Document Preview</span>
         </div>
 
         <div className="flex items-center gap-1">
           <Button
             type="button"
-            variant="ghost"
+            variant="quiet"
             size="icon"
             onClick={onRefresh}
             disabled={isPreviewing}
-            className="size-7 cursor-pointer text-muted-foreground hover:text-foreground"
+            className="size-7 cursor-pointer"
             title="Refresh preview"
           >
             <RefreshCw className={cn("size-3.5", isPreviewing && "animate-spin")} />
@@ -64,11 +62,11 @@ export function DraftPreviewPane({
 
           <Button
             type="button"
-            variant="ghost"
+            variant="quiet"
             size="icon"
             onClick={() => setEnlarged(true)}
             disabled={!previewUrl || isPreviewing}
-            className="size-7 cursor-pointer text-muted-foreground hover:text-foreground"
+            className="size-7 cursor-pointer"
             title="Enlarge preview"
           >
             <Maximize2 className="size-3.5" />
@@ -76,10 +74,10 @@ export function DraftPreviewPane({
 
           <Button
             type="button"
-            variant="ghost"
+            variant="quiet"
             size="icon"
             onClick={onClose}
-            className="size-7 cursor-pointer text-muted-foreground hover:text-foreground"
+            className="size-7 cursor-pointer"
             title="Close preview"
           >
             <EyeOff className="size-3.5" />
@@ -110,7 +108,7 @@ export function DraftPreviewPane({
               variant="outline"
               size="sm"
               onClick={onRefresh}
-              className="text-xs cursor-pointer"
+              className="cursor-pointer"
             >
               Retry
             </Button>
@@ -128,7 +126,7 @@ export function DraftPreviewPane({
               variant="outline"
               size="sm"
               onClick={onRefresh}
-              className="h-8 text-xs cursor-pointer"
+              className="h-8 cursor-pointer"
             >
               Generate Preview
             </Button>

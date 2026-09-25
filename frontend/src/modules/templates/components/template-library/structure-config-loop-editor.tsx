@@ -49,7 +49,12 @@ export function LoopWorkspaceEditor({
   loopPages: Record<string, number>;
   setLoopPage: (loopName: string, page: number) => void;
   onToggleFieldLock: (loopName: string, fieldName: string, locked: boolean) => void;
-  onItemValueChange: (loopName: string, itemPath: number[], fieldName: string, value: string) => void;
+  onItemValueChange: (
+    loopName: string,
+    itemPath: number[],
+    fieldName: string,
+    value: string,
+  ) => void;
   onAddItem: (loopName: string) => void;
   onRemoveItem: (loopName: string, itemPath: number[]) => void;
   onToggleAiEnabled?: (loopName: string, enabled: boolean) => void;
@@ -61,9 +66,7 @@ export function LoopWorkspaceEditor({
   onSpotClassifyLoop?: (loop: TemplateStructure["loops"][number]) => void;
   spotClassifyingBlockId?: string | null;
 }) {
-  const visibleFields = loop.fields.filter(
-    (field) => !isTemplateControlField(field.name),
-  );
+  const visibleFields = loop.fields.filter((field) => !isTemplateControlField(field.name));
   const lockedLoopFields = visibleFields.filter((field) => field.locked);
   const items = getLockedLoopItems(lockedFields, loop.name);
   const pageIndex = loopPages[loop.name] ?? 0;
@@ -98,7 +101,7 @@ export function LoopWorkspaceEditor({
             onReclassifyLoopToStatic={onReclassifyLoopToStatic}
             onReclassifyLoopToRemove={onReclassifyLoopToRemove}
             trigger={
-              <Button type="button" variant="outline" size="sm" className="gap-1.5 text-xs">
+              <Button type="button" variant="outline" size="sm" className="gap-1.5">
                 <MoreHorizontal className="size-4" />
                 <span>Table Options</span>
               </Button>
@@ -126,7 +129,9 @@ export function LoopWorkspaceEditor({
               className="w-full rounded border bg-background px-2 py-1 text-xs"
             />
           ) : (
-            <span className="text-xs text-muted-foreground">This section will be excluded from AI generation.</span>
+            <span className="text-xs text-muted-foreground">
+              This section will be excluded from AI generation.
+            </span>
           )}
         </div>
       ) : null}
@@ -149,9 +154,9 @@ export function LoopWorkspaceEditor({
               trigger={
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="quiet"
                   size="icon-xs"
-                  className="size-7 text-muted-foreground hover:text-foreground"
+                  className="size-7"
                   title="Table options"
                 >
                   <MoreHorizontal className="size-3.5" />
@@ -188,7 +193,7 @@ export function LoopWorkspaceEditor({
                 variant="outline"
                 size="sm"
                 onClick={() => onAddItem(loop.name)}
-                className="gap-2 text-xs"
+                className="gap-2"
               >
                 <Plus className="size-3.5" />
                 Add Row
@@ -198,16 +203,14 @@ export function LoopWorkspaceEditor({
             {activeItem ? (
               <div className="flex flex-col gap-4 rounded-xl border bg-card p-6 shadow-sm">
                 <div className="flex items-center justify-between border-b pb-4">
-                  <span className="text-sm font-semibold text-foreground">
-                    Row {safeIndex + 1}
-                  </span>
+                  <span className="text-sm font-semibold text-foreground">Row {safeIndex + 1}</span>
                   <div className="flex items-center gap-2">
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
                       onClick={() => onRemoveItem(loop.name, [safeIndex])}
-                      className="gap-1.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
                     >
                       <Trash2 className="size-3.5" />
                       Remove Row

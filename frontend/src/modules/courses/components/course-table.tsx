@@ -28,13 +28,7 @@ type Props = {
 
 const PAGE_SIZE = 9;
 
-export function CourseTable({
-  courses,
-  onEdit,
-  onAssign,
-  readOnly,
-  viewMode = "list",
-}: Props) {
+export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "list" }: Props) {
   const [pagination, setPagination] = useState({
     pageIndex: 0,
     pageSize: PAGE_SIZE,
@@ -45,9 +39,7 @@ export function CourseTable({
     const cols: ColumnDef<AdminCourse>[] = [
       {
         accessorKey: "courseCode",
-        header: ({ column }) => (
-          <SortableHeader column={column}>Code</SortableHeader>
-        ),
+        header: ({ column }) => <SortableHeader column={column}>Code</SortableHeader>,
         cell: ({ row }) => (
           <span className="bg-primary/5 text-primary border border-primary/10 rounded px-2 py-0.5 text-xs font-mono font-semibold select-all">
             {row.original.courseCode}
@@ -56,24 +48,16 @@ export function CourseTable({
       },
       {
         accessorKey: "title",
-        header: ({ column }) => (
-          <SortableHeader column={column}>Title</SortableHeader>
-        ),
+        header: ({ column }) => <SortableHeader column={column}>Title</SortableHeader>,
         cell: ({ row }) => (
-          <span className="font-medium text-foreground">
-            {row.original.title}
-          </span>
+          <span className="font-medium text-foreground">{row.original.title}</span>
         ),
       },
       {
         accessorKey: "units",
-        header: ({ column }) => (
-          <SortableHeader column={column}>Units</SortableHeader>
-        ),
+        header: ({ column }) => <SortableHeader column={column}>Units</SortableHeader>,
         cell: ({ row }) => (
-          <span className="font-mono text-muted-foreground">
-            {row.original.units}
-          </span>
+          <span className="font-mono text-muted-foreground">{row.original.units}</span>
         ),
       },
       {
@@ -82,9 +66,7 @@ export function CourseTable({
         cell: ({ row }) => (
           <div className="flex flex-wrap gap-1">
             {row.original.curriculum.length === 0 ? (
-              <span className="text-xs text-muted-foreground/60 italic">
-                Unmapped
-              </span>
+              <span className="text-xs text-muted-foreground/60 italic">Unmapped</span>
             ) : (
               row.original.curriculum.map((entry) => (
                 <Badge
@@ -93,10 +75,8 @@ export function CourseTable({
                   className="py-0 px-2 bg-muted/40 hover:bg-muted border border-border/50 select-none whitespace-nowrap"
                 >
                   {entry.curriculum?.name ?? entry.curriculumId} ·{" "}
-                  {entry.yearLevel
-                    .map((lvl) => `${lvl}${getOrdinalSuffix(lvl)} Year`)
-                    .join("/")}{" "}
-                  · {normalizeSemesterValue(entry.semester)}
+                  {entry.yearLevel.map((lvl) => `${lvl}${getOrdinalSuffix(lvl)} Year`).join("/")} ·{" "}
+                  {normalizeSemesterValue(entry.semester)}
                 </Badge>
               ))
             )}
@@ -115,10 +95,10 @@ export function CourseTable({
             <div className="flex items-center justify-end gap-1.5">
               <Button
                 type="button"
-                size="sm"
+                size="bare"
                 variant="ghost"
                 onClick={() => onEdit(course)}
-                className="size-7 p-0 rounded-md hover:bg-muted"
+                className="size-7 rounded-md"
                 title="Edit Course"
                 aria-label="Edit Course"
               >
@@ -147,12 +127,12 @@ export function CourseTable({
               ) : (
                 <Button
                   type="button"
-                  size="sm"
+                  size="bare"
                   variant="ghost"
                   title="Assign Instructors"
                   aria-label="Assign Instructors"
                   onClick={() => onAssign?.(course)}
-                  className="size-7 p-0 rounded-md hover:bg-muted"
+                  className="size-7 rounded-md"
                 >
                   <UserPlus className="size-3.5 text-muted-foreground hover:text-foreground" />
                 </Button>
@@ -203,11 +183,7 @@ export function CourseTable({
           renderRowContextMenu={(row) => {
             if (readOnly) return null;
             return (
-              <CourseContextMenuContent
-                course={row.original}
-                onEdit={onEdit}
-                onAssign={onAssign}
-              />
+              <CourseContextMenuContent course={row.original} onEdit={onEdit} onAssign={onAssign} />
             );
           }}
         />
@@ -219,9 +195,7 @@ export function CourseTable({
           itemLabel="courses"
           pageIndex={pagination.pageIndex}
           pageCount={pageCount}
-          onPageChange={(delta) =>
-            setPagination((p) => ({ ...p, pageIndex: p.pageIndex + delta }))
-          }
+          onPageChange={(delta) => setPagination((p) => ({ ...p, pageIndex: p.pageIndex + delta }))}
         >
           {pageRows.map((course) => (
             <CourseCard

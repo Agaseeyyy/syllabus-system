@@ -10,10 +10,7 @@ type DuplicateSyllabusAlertProps = {
   onOpen: () => void;
 };
 
-export function DuplicateSyllabusAlert({
-  message,
-  onOpen,
-}: DuplicateSyllabusAlertProps) {
+export function DuplicateSyllabusAlert({ message, onOpen }: DuplicateSyllabusAlertProps) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -22,15 +19,9 @@ export function DuplicateSyllabusAlert({
       className="shrink-0 rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm flex flex-wrap items-center justify-between gap-2"
     >
       <span className="text-destructive font-medium">
-        {message ||
-          "A syllabus already exists for this course, curriculum, and academic year."}
+        {message || "A syllabus already exists for this course, curriculum, and academic year."}
       </span>
-      <Button
-        variant="outline"
-        size="sm"
-        className="text-xs shrink-0"
-        onClick={onOpen}
-      >
+      <Button variant="outline" size="sm" className="shrink-0" onClick={onOpen}>
         Open existing syllabus
         <ArrowRight data-icon="inline-end" className="size-3.5" />
       </Button>

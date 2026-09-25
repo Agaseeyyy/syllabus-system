@@ -23,10 +23,7 @@ import {
  * groups render in template order. Anything not in the sequence (e.g. a field
  * the user added) is pinned to the end, preserving insertion order among them.
  */
-function orderBySectionOrder<T extends { name: string }>(
-  items: T[],
-  sectionOrder?: string[],
-): T[] {
+function orderBySectionOrder<T extends { name: string }>(items: T[], sectionOrder?: string[]): T[] {
   if (!sectionOrder || sectionOrder.length === 0) return items;
   const rank = new Map(sectionOrder.map((id, i) => [id, i]));
   return [...items].sort((a, b) => {
@@ -65,9 +62,7 @@ export function GlobalVariablesTab({
   onSpotClassifyVariable?: (variable: TemplateStructure["variables"][number]) => void;
   spotClassifyingBlockId?: string | null;
 }) {
-  const uniqueVariables = Array.from(
-    new Map((variables ?? []).map((v) => [v.name, v])).values(),
-  );
+  const uniqueVariables = Array.from(new Map((variables ?? []).map((v) => [v.name, v])).values());
   // The backend's sectionOrder is authoritative; without it the map below would
   // group by the LLM's emission order, which does not match the template.
   const orderedVariables = orderBySectionOrder(uniqueVariables, sectionOrder);
@@ -75,8 +70,7 @@ export function GlobalVariablesTab({
   const sectionMap = new Map<string, typeof uniqueVariables>();
   for (const variable of orderedVariables) {
     const sectionTitle =
-      (variable.source as { sectionTitle?: string })?.sectionTitle ||
-      "General Fields";
+      (variable.source as { sectionTitle?: string })?.sectionTitle || "General Fields";
     if (!sectionMap.has(sectionTitle)) {
       sectionMap.set(sectionTitle, []);
     }
@@ -109,7 +103,9 @@ export function GlobalVariablesTab({
               <div key={section.title} className="flex flex-col gap-4">
                 <div className="flex items-center gap-2 border-b pb-2">
                   <span className="text-sm font-semibold text-foreground">{section.title}</span>
-                  <span className="text-xs text-muted-foreground">({section.vars.length} fields)</span>
+                  <span className="text-xs text-muted-foreground">
+                    ({section.vars.length} fields)
+                  </span>
                 </div>
 
                 <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-4 items-start w-full">
@@ -134,7 +130,9 @@ export function GlobalVariablesTab({
                             <div
                               className={cn(
                                 "rounded-lg p-2 transition-colors shrink-0",
-                                isLocked ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground"
+                                isLocked
+                                  ? "bg-primary/20 text-primary"
+                                  : "bg-muted text-muted-foreground",
                               )}
                             >
                               <Braces className="size-4" />
@@ -161,9 +159,9 @@ export function GlobalVariablesTab({
                               <DropdownMenuTrigger asChild>
                                 <Button
                                   type="button"
-                                  variant="ghost"
+                                  variant="quiet"
                                   size="icon-xs"
-                                  className="size-7 text-muted-foreground hover:text-foreground"
+                                  className="size-7"
                                   title="Field options & reclassification"
                                 >
                                   <MoreHorizontal className="size-3.5" />
@@ -183,14 +181,23 @@ export function GlobalVariablesTab({
                                 )}
                                 <DropdownMenuSeparator />
                                 <DropdownMenuLabel>Reclassify As</DropdownMenuLabel>
-                                {!Number.isInteger((variable.source as { cellIndex?: number })?.cellIndex) && onReclassifyVariableToLoop && (
-                                  <DropdownMenuItem onClick={() => onReclassifyVariableToLoop(variable)} className="">
-                                    <Table className="size-3.5" />
-                                    <span>Convert to Dynamic Table</span>
-                                  </DropdownMenuItem>
-                                )}
+                                {!Number.isInteger(
+                                  (variable.source as { cellIndex?: number })?.cellIndex,
+                                ) &&
+                                  onReclassifyVariableToLoop && (
+                                    <DropdownMenuItem
+                                      onClick={() => onReclassifyVariableToLoop(variable)}
+                                      className=""
+                                    >
+                                      <Table className="size-3.5" />
+                                      <span>Convert to Dynamic Table</span>
+                                    </DropdownMenuItem>
+                                  )}
                                 {onReclassifyVariableToStatic && (
-                                  <DropdownMenuItem onClick={() => onReclassifyVariableToStatic(variable.name)} className="">
+                                  <DropdownMenuItem
+                                    onClick={() => onReclassifyVariableToStatic(variable.name)}
+                                    className=""
+                                  >
                                     <Lock className="size-3.5" />
                                     <span>Keep as Static Text</span>
                                   </DropdownMenuItem>
@@ -228,12 +235,16 @@ export function GlobalVariablesTab({
                                 type="text"
                                 placeholder="Prompt hint"
                                 value={variable.aiConfig?.promptHint ?? ""}
-                                onChange={(e) => onAiPromptHintChange?.(variable.name, e.target.value)}
+                                onChange={(e) =>
+                                  onAiPromptHintChange?.(variable.name, e.target.value)
+                                }
                                 className="w-full rounded border bg-background px-2 py-1 text-xs"
                               />
                             ) : null}
                             {isLocked ? (
-                              <span className="text-xs text-muted-foreground">Locked fields are fixed and not AI-generated.</span>
+                              <span className="text-xs text-muted-foreground">
+                                Locked fields are fixed and not AI-generated.
+                              </span>
                             ) : null}
                           </div>
                         ) : null}
@@ -251,8 +262,16 @@ export function GlobalVariablesTab({
                                 <>
                                   {showPrev ? (
                                     <div className="flex items-center justify-between gap-2 rounded-md border border-amber-500/20 bg-amber-500/5 px-2 py-1.5">
-                                      <span className="text-xs text-muted-foreground truncate flex-1">Previous: “{prevVal.slice(0, 80)}”</span>
-                                      <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-xs shrink-0" onClick={() => onValueChange(variable.name, prevVal)}>
+                                      <span className="text-xs text-muted-foreground truncate flex-1">
+                                        Previous: “{prevVal.slice(0, 80)}”
+                                      </span>
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-6 px-2 shrink-0"
+                                        onClick={() => onValueChange(variable.name, prevVal)}
+                                      >
                                         Restore
                                       </Button>
                                     </div>

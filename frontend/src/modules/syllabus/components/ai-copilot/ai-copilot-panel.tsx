@@ -101,9 +101,7 @@ export function AICopilotPanel({
     : undefined;
 
   function handleQuickPrompt(prompt: string) {
-    const next = fullDraftInstruction
-      ? `${fullDraftInstruction.trim()}\n${prompt}`
-      : prompt;
+    const next = fullDraftInstruction ? `${fullDraftInstruction.trim()}\n${prompt}` : prompt;
     onFullDraftInstructionChange(next);
   }
 
@@ -113,16 +111,10 @@ export function AICopilotPanel({
         <header className="flex shrink-0 flex-col gap-1.5 px-4 pb-3 pt-4">
           <div className="flex items-center justify-between gap-3 pr-12">
             <h2 className="flex min-w-0 items-center gap-2 truncate font-semibold">
-              <BotIcon
-                className="shrink-0 text-muted-foreground size-5"
-                aria-hidden
-              />
+              <BotIcon className="shrink-0 text-muted-foreground size-5" aria-hidden />
               <span className="truncate text-sm">SAM</span>
             </h2>
-            <Badge
-              variant="outline"
-              className="shrink-0 whitespace-normal text-right"
-            >
+            <Badge variant="outline" className="shrink-0 whitespace-normal text-right">
               {activeSection?.label ?? "N/A"}
             </Badge>
           </div>
@@ -150,9 +142,8 @@ export function AICopilotPanel({
             <ScrollArea className="min-h-0 flex-1">
               <div className="flex flex-col gap-4 pb-4 pr-3">
                 <p className="text-muted-foreground text-xs leading-relaxed">
-                  Generate a full draft for the complete syllabus, or select
-                  specific sections below. Suggestions appear in each section
-                  for your review.
+                  Generate a full draft for the complete syllabus, or select specific sections
+                  below. Suggestions appear in each section for your review.
                 </p>
 
                 <div className="flex flex-wrap gap-1.5">
@@ -162,7 +153,7 @@ export function AICopilotPanel({
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="h-auto px-2 py-1 text-xs font-normal"
+                      className="h-auto px-2 py-1 font-normal"
                       disabled={!canUseAi || busy}
                       onClick={() => handleQuickPrompt(prompt)}
                     >
@@ -228,9 +219,7 @@ export function AICopilotPanel({
                   placeholder="Type instructions for the syllabus draft…"
                   className="w-full resize-none rounded-lg bg-transparent px-0 py-1.5 text-sm text-foreground placeholder:text-muted-foreground/60 !outline-none disabled:opacity-50"
                   style={{ outline: "none" }}
-                  onChange={(e) =>
-                    onFullDraftInstructionChange(e.target.value)
-                  }
+                  onChange={(e) => onFullDraftInstructionChange(e.target.value)}
                 />
                 <Button
                   type="button"
@@ -240,11 +229,7 @@ export function AICopilotPanel({
                   onClick={() => void onGenerateFullDraft()}
                   aria-label={scoped ? "Generate selected sections" : "Generate complete draft"}
                 >
-                  {busy ? (
-                    <Spinner />
-                  ) : (
-                    <Send className="size-4" aria-hidden />
-                  )}
+                  {busy ? <Spinner /> : <Send className="size-4" aria-hidden />}
                 </Button>
               </div>
             </div>
@@ -258,14 +243,12 @@ export function AICopilotPanel({
                     Selected Program Outcomes
                   </SidebarGroupLabel>
                   {selectedProgramOutcomes.length > 0 ? (
-                    <ProgramOutcomesReference
-                      selectedOutcomes={selectedProgramOutcomes}
-                    />
+                    <ProgramOutcomesReference selectedOutcomes={selectedProgramOutcomes} />
                   ) : (
                     <Empty className="min-h-0 flex-none border border-dashed border-sidebar-border bg-transparent py-6">
                       <EmptyDescription>
-                        This draft has no program outcomes. Set program
-                        outcomes when you create the syllabus.
+                        This draft has no program outcomes. Set program outcomes when you create the
+                        syllabus.
                       </EmptyDescription>
                     </Empty>
                   )}

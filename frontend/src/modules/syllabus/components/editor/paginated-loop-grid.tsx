@@ -9,10 +9,7 @@ import { useTemplateFont } from "@/shared/components/forms/template-font-context
 import { cleanHtmlForDisplay } from "@/shared/utils/rich-text";
 import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
 import { CareWeekToggle } from "./care-week-toggle/care-week-toggle";
-import {
-  CARE_WEEK_FIELDS,
-  CARE_WEEK_ROW_TYPE,
-} from "@/modules/syllabus/lib/constants";
+import { CARE_WEEK_FIELDS, CARE_WEEK_ROW_TYPE } from "@/modules/syllabus/lib/constants";
 import type { LoopRowsProps, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
 
 type PaginatedLoopGridProps = LoopRowsProps & {
@@ -37,7 +34,7 @@ export function PaginatedLoopGrid({
   const [activeCellKey, setActiveCellKey] = useState<string | null>(null);
   const fontFamily = useTemplateFont();
   const nonSpecialCols = section.fields.filter(
-    (col) => !col.name.startsWith("_") && col.name !== "row_type"
+    (col) => !col.name.startsWith("_") && col.name !== "row_type",
   );
 
   return (
@@ -79,8 +76,7 @@ export function PaginatedLoopGrid({
           <tbody className="divide-y divide-border/60">
             {rows.map((rowItem, rowIndex) => {
               const rType = rowItem?.row_type;
-              const rowIsCareWeek =
-                section.supportsCareWeek && rType === CARE_WEEK_ROW_TYPE;
+              const rowIsCareWeek = section.supportsCareWeek && rType === CARE_WEEK_ROW_TYPE;
 
               return (
                 <tr
@@ -101,19 +97,14 @@ export function PaginatedLoopGrid({
                   )}
                   {nonSpecialCols.map((col) => {
                     const isColLocked = Boolean(col.locked);
-                    const isCareWeekHidden =
-                      rowIsCareWeek && !CARE_WEEK_FIELDS.includes(col.name);
-                    const name =
-                      `contents.${section.id}.${rowIndex}.${col.name}` as SyllabusPath;
+                    const isCareWeekHidden = rowIsCareWeek && !CARE_WEEK_FIELDS.includes(col.name);
+                    const name = `contents.${section.id}.${rowIndex}.${col.name}` as SyllabusPath;
                     const cellKey = `${rowIndex}-${col.name}`;
                     const isEditing = activeCellKey === cellKey;
 
                     if (isCareWeekHidden) {
                       return (
-                        <td
-                          key={`${rowIndex}-${col.name}`}
-                          className="px-3 py-1.5 align-top"
-                        >
+                        <td key={`${rowIndex}-${col.name}`} className="px-3 py-1.5 align-top">
                           <div className="px-2 py-1 text-xs text-muted-foreground/50 italic">
                             Not applicable (Care Week)
                           </div>
@@ -122,10 +113,7 @@ export function PaginatedLoopGrid({
                     }
 
                     return (
-                      <td
-                        key={`${rowIndex}-${col.name}`}
-                        className="px-3 py-1.5 align-top"
-                      >
+                      <td key={`${rowIndex}-${col.name}`} className="px-3 py-1.5 align-top">
                         <Controller
                           name={name}
                           control={control}
@@ -183,7 +171,7 @@ export function PaginatedLoopGrid({
                                 }}
                                 className={cn(
                                   "group/cell min-h-8 px-2.5 py-1.5 rounded-md cursor-pointer transition-all duration-150 flex items-start justify-between gap-2 border border-transparent hover:border-border/60 hover:bg-muted/40",
-                                  !val && "text-muted-foreground/60 italic text-xs"
+                                  !val && "text-muted-foreground/60 italic text-xs",
                                 )}
                                 title="Click to edit"
                               >
@@ -215,11 +203,11 @@ export function PaginatedLoopGrid({
                     <td className="px-2 py-1.5 text-center align-top pt-2">
                       <Button
                         type="button"
-                        variant="ghost"
+                        variant="quiet-destructive"
                         size="icon-xs"
                         onClick={() => onRemoveRow(rowIndex)}
                         disabled={rows.length <= (section.minLength ?? 0)}
-                        className="size-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer opacity-0 group-hover/row:opacity-100 transition-opacity"
+                        className="size-7 cursor-pointer opacity-0 group-hover/row:opacity-100 transition-opacity"
                         title="Remove Row"
                         aria-label={`Remove row ${rowIndex + 1}`}
                       >

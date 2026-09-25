@@ -71,10 +71,10 @@ export function WordRibbonListControls({
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="quiet"
+              size="bare"
               disabled={isDisabled}
-              className="size-4 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
+              className="size-4 cursor-pointer"
               aria-label="Bullet List Styles"
             >
               <ChevronDown className="size-3" />
@@ -123,10 +123,10 @@ export function WordRibbonListControls({
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
-              variant="ghost"
-              size="icon-xs"
+              variant="quiet"
+              size="bare"
               disabled={isDisabled}
-              className="size-4 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
+              className="size-4 cursor-pointer"
               aria-label="Numbered List Styles"
             >
               <ChevronDown className="size-3" />

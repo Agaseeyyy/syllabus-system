@@ -47,7 +47,7 @@ export function LoopStepperNavigationBar({
               [loopName]: Math.max(0, activeRowIndex - 1),
             }))
           }
-          className="px-2 text-xs cursor-pointer gap-1"
+          className="px-2 cursor-pointer gap-1"
         >
           <ChevronLeft className="size-3.5" />
           <span className="hidden sm:inline">Prev</span>
@@ -70,7 +70,7 @@ export function LoopStepperNavigationBar({
                   "size-6 rounded text-xs font-medium transition-all cursor-pointer",
                   dotIdx === activeRowIndex
                     ? "bg-primary text-primary-foreground shadow-2xs font-bold"
-                    : "text-muted-foreground hover:bg-muted"
+                    : "text-muted-foreground hover:bg-muted",
                 )}
               >
                 {dotIdx + 1}
@@ -107,7 +107,7 @@ export function LoopStepperNavigationBar({
               [loopName]: Math.min(itemCount - 1, activeRowIndex + 1),
             }))
           }
-          className="px-2 text-xs cursor-pointer gap-1"
+          className="px-2 cursor-pointer gap-1"
         >
           <span className="hidden sm:inline">Next</span>
           <ChevronRight className="size-3.5" />
@@ -115,7 +115,7 @@ export function LoopStepperNavigationBar({
 
         <Button
           type="button"
-          variant="ghost"
+          variant="quiet-destructive"
           size="icon-xs"
           onClick={() => {
             onRemoveItem(loopName, [activeRowIndex]);
@@ -126,7 +126,7 @@ export function LoopStepperNavigationBar({
               }));
             }
           }}
-          className="size-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer ml-1"
+          className="size-7 cursor-pointer ml-1"
           title="Delete this entry"
         >
           <Trash2 className="size-3.5" />

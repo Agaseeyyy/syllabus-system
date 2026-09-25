@@ -37,13 +37,11 @@ export function buildDraftCopilotProps({
     isGeneratingFull: ai.isGenerating,
     generationProgress: ai.generationProgress,
     generationEvents: ai.generationEvents,
-    scopeOptions: sections
-      .filter(isAiCopilotEligibleSection)
-      .map((section) => ({
-        id: section.id,
-        label: section.label,
-        value: section.id,
-      })),
+    scopeOptions: sections.filter(isAiCopilotEligibleSection).map((section) => ({
+      id: section.id,
+      label: section.label,
+      value: section.id,
+    })),
     selectedSectionIds: ai.selectedSectionIds,
     onSelectedSectionIdsChange: ai.setSelectedSectionIds,
     pendingSectionCount: ai.pendingSectionCount,
@@ -91,10 +89,10 @@ export function DraftSyllabusAssistantPanels({
             </div>
             <Button
               type="button"
-              variant="ghost"
+              variant="quiet"
               size="icon"
               onClick={() => setIsAiPanelOpen(false)}
-              className="size-7 cursor-pointer text-muted-foreground hover:text-foreground"
+              className="size-7 cursor-pointer"
             >
               <span className="text-xs">✕</span>
             </Button>
@@ -107,7 +105,10 @@ export function DraftSyllabusAssistantPanels({
 
       {!isWideLayout && panelsMounted && (
         <Sheet open={isAiPanelOpen} onOpenChange={setIsAiPanelOpen}>
-          <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
+          <SheetContent
+            side="right"
+            className="flex w-full flex-col gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md"
+          >
             <SheetTitle className="sr-only">SAM</SheetTitle>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               <AICopilotPanel {...copilotProps} />

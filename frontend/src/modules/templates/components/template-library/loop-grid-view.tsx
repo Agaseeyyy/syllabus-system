@@ -45,16 +45,17 @@ export function LoopGridView({
                   </div>
                 </th>
               ))}
-              {lockedColumns.length > 0 && (
-                <th className="w-16 px-2 py-2.5 text-center">Action</th>
-              )}
+              {lockedColumns.length > 0 && <th className="w-16 px-2 py-2.5 text-center">Action</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
             {lockedColumns.length > 0 ? (
               <>
                 {items.map((rowItem, rowIndex) => (
-                  <tr key={`row-${rowIndex}`} className="group/row hover:bg-muted/25 transition-colors">
+                  <tr
+                    key={`row-${rowIndex}`}
+                    className="group/row hover:bg-muted/25 transition-colors"
+                  >
                     <td className="w-10 px-2.5 py-2 text-center font-mono text-xs text-muted-foreground/60 align-top pt-2.5">
                       {rowIndex + 1}
                     </td>
@@ -95,10 +96,10 @@ export function LoopGridView({
                     <td className="px-2 py-1.5 text-center align-top pt-2">
                       <Button
                         type="button"
-                        variant="ghost"
+                        variant="quiet-destructive"
                         size="icon-xs"
                         onClick={() => onRemoveItem(loop.name, [rowIndex])}
-                        className="size-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer opacity-0 group-hover/row:opacity-100 transition-opacity"
+                        className="size-7 cursor-pointer opacity-0 group-hover/row:opacity-100 transition-opacity"
                         title="Remove Row"
                         aria-label={`Remove row ${rowIndex + 1}`}
                       >
@@ -113,7 +114,8 @@ export function LoopGridView({
                       colSpan={nonSpecialCols.length + 2}
                       className="p-4 text-center text-xs text-muted-foreground"
                     >
-                      No fixed rows configured. Click &quot;Add Fixed Row&quot; below to define institutional template rows.
+                      No fixed rows configured. Click &quot;Add Fixed Row&quot; below to define
+                      institutional template rows.
                     </td>
                   </tr>
                 )}
@@ -130,7 +132,9 @@ export function LoopGridView({
                       Dynamic Table (Populated by Faculty)
                     </p>
                     <p className="text-muted-foreground text-xs max-w-md">
-                      All columns are editable. Instructors will author table rows during syllabus drafting. Switch any column to <strong>Fixed</strong> above to configure institutional template rows.
+                      All columns are editable. Instructors will author table rows during syllabus
+                      drafting. Switch any column to <strong>Fixed</strong> above to configure
+                      institutional template rows.
                     </p>
                   </div>
                 </td>

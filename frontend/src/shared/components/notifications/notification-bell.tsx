@@ -13,14 +13,13 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/shared/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
 import { relativeTime } from "@/shared/utils/relative-time";
 import { useNotificationFeed } from "@/shared/hooks/use-notification-feed";
-import { useSyllabusDetailBase, useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
+import {
+  useSyllabusDetailBase,
+  useSyllabusDetailHref,
+} from "@/shared/hooks/use-syllabus-detail-href";
 import type { AppNotification, NotificationType } from "@/shared/types/notification";
 import { cn } from "@/shared/utils/utils";
 
@@ -85,20 +84,13 @@ function NotificationRow({
           {notification.title}
         </p>
         {notification.body ? (
-          <p className="text-xs text-muted-foreground line-clamp-2">
-            {notification.body}
-          </p>
+          <p className="text-xs text-muted-foreground line-clamp-2">{notification.body}</p>
         ) : null}
-        <p className="text-xs text-muted-foreground">
-          {relativeTime(notification.createdAt)}
-        </p>
+        <p className="text-xs text-muted-foreground">{relativeTime(notification.createdAt)}</p>
       </div>
 
       {!notification.readAt && (
-        <span
-          className="mt-2 size-2 shrink-0 rounded-full bg-primary"
-          aria-label="Unread"
-        />
+        <span className="mt-2 size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />
       )}
     </button>
   );
@@ -126,10 +118,7 @@ export function NotificationBell() {
     markRead(notification.id);
     if (notification.syllabusId) {
       router.push(detailHref(notification.syllabusId));
-    } else if (
-      notification.type === "COURSE_ASSIGNED" &&
-      !detailBase.includes("syllabus-view")
-    ) {
+    } else if (notification.type === "COURSE_ASSIGNED" && !detailBase.includes("syllabus-view")) {
       // No syllabus exists yet — send them to the wizard that starts one.
       // Staff/admin trees are review-only and have no create route.
       router.push(`${detailBase}/create-syllabus`);
@@ -139,7 +128,7 @@ export function NotificationBell() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative text-muted-foreground hover:text-foreground">
+        <Button variant="quiet" size="icon" className="relative">
           <Bell className="size-4" />
           {unreadCount > 0 && (
             <span className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground leading-none">
@@ -170,10 +159,7 @@ export function NotificationBell() {
             <p className="text-sm">No notifications yet.</p>
           </div>
         ) : (
-          <div
-            className="max-h-96 divide-y divide-border overflow-y-auto"
-            onScroll={handleScroll}
-          >
+          <div className="max-h-96 divide-y divide-border overflow-y-auto" onScroll={handleScroll}>
             {items.map((notification) => (
               <NotificationRow
                 key={notification.id}
@@ -191,8 +177,8 @@ export function NotificationBell() {
 
         <div className="border-t border-border px-4 py-2.5">
           <Button
-            variant="ghost"
-            className="w-full text-muted-foreground hover:text-foreground"
+            variant="quiet"
+            className="w-full"
             disabled={unreadCount === 0}
             onClick={markAllRead}
           >
