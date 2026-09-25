@@ -49,7 +49,9 @@ export function ProgramChairReviewWorkspace({
   previewUrl?: string;
   nextId?: string;
   initialComments: ActivityLog[];
-  activity: ActivityLog[];
+  /** Server-started promise; unwrapped with `use()` inside the panel's
+   * Suspense boundary so the activity log streams after the shell. */
+  activity: Promise<ActivityLog[]>;
 }) {
   const router = useRouter();
   const { setOpen: setSidebarOpen } = useSidebar();

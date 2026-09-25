@@ -15,11 +15,16 @@ export default async function ReviewQueueDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [syllabi, nextId, initialComments, activity] = await Promise.all([
+  // All four legs still start concurrently; the activity log feeds only the
+  // panel's Activity section, so it is handed to the workspace as a promise
+  // and streams behind its own Suspense boundary instead of blocking the
+  // first flush. getReviewQueueNext stays awaited here: its cached
+  // `requireUser` redirect guards the streamed children below.
+  const activityPromise = getActivity(id);
+  const [syllabi, nextId, initialComments] = await Promise.all([
     getSyllabus({ id }),
     getReviewQueueNext(id),
     getComments(id),
-    getActivity(id),
   ]);
 
   return (
@@ -28,7 +33,7 @@ export default async function ReviewQueueDetailPage({
       previewUrl={`/pdf/syllabus/${id}/preview`}
       nextId={nextId ?? undefined}
       initialComments={initialComments}
-      activity={activity}
+      activity={activityPromise}
     />
   );
 }

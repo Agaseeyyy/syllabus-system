@@ -19,6 +19,13 @@ export async function CreateSyllabusContent({
   curriculumId?: string;
   templateId?: string;
 }) {
+  // Templates, repositories and curricula don't depend on the academic-year
+  // setting, so their fetches start now and overlap with `getSettings` instead
+  // of queueing behind it. Only the courses leg genuinely needs the semester.
+  const templatesPromise = getTemplates();
+  const repositoriesPromise = getRepositories({ paginate: false });
+  const curriculaPromise = getCurricula();
+
   const settingsResult = await getSettings();
   // An unset academic year means the term was never configured, so nothing is filtered.
   const activeSemester =
@@ -26,12 +33,12 @@ export async function CreateSyllabusContent({
       ? settingsResult.data.semester
       : null;
 
-  const [templatesResult, coursesResult, repositoriesResult, curriculaResult] =
+  const coursesResult = await getAssignedCoursesForCreation(activeSemester);
+  const [templatesResult, repositoriesResult, curriculaResult] =
     await Promise.all([
-      getTemplates(),
-      getAssignedCoursesForCreation(activeSemester),
-      getRepositories({ paginate: false }),
-      getCurricula(),
+      templatesPromise,
+      repositoriesPromise,
+      curriculaPromise,
     ]);
 
   const templates = templatesResult.ok ? templatesResult.data.templates : [];

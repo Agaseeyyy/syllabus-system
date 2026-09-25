@@ -28,7 +28,7 @@ interface WorkspaceLayoutProps {
   id?: string;
   status?: string;
   syllabi?: SyllabusDraft;
-  activity?: ActivityLog[];
+  activity?: ActivityLog[] | Promise<ActivityLog[]>;
   previewUrl?: string;
   pdfBuffer?: PdfBuffer;
   pdfError?: string;

@@ -1,9 +1,12 @@
 'use client';
 
+import { Suspense, use } from 'react';
+
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { ArrowLeftIcon, MessageSquareIcon, Trash2Icon } from 'lucide-react';
 import Link from 'next/link';
+import { PhantomSkeleton } from '@/shared/components/phantom-skeleton';
 import {
   SidebarContent,
   SidebarFooter,
@@ -18,7 +21,42 @@ import {
 
 import { ActivityFeed } from '@/modules/syllabus';
 
+import type { ActivityLog } from '@/shared/types/approval';
 import type { PanelContentProps } from '@/modules/review/types/workspace';
+
+// The page may hand the activity log over as a promise so the feed streams
+// behind this boundary while the workspace shell renders first. Plain arrays
+// (other workspace callers) render unchanged.
+const placeholderActivityLogs: ActivityLog[] = Array.from({ length: 2 }, (_, i) => ({
+  id: `activity-loading-${i}`,
+  action: 'SUBMITTED',
+  note: null,
+  sectionPath: null,
+  changes: null,
+  resolvedById: null,
+  createdAt: '2026-08-04T00:00:00.000Z',
+}));
+
+function ActivityFeedFromPromise({ logs }: { logs: Promise<ActivityLog[]> }) {
+  return <ActivityFeed logs={use(logs)} />;
+}
+
+function ActivityFeedSection({ logs }: { logs: PanelContentProps['activity'] }) {
+  if (logs instanceof Promise) {
+    return (
+      <Suspense
+        fallback={
+          <PhantomSkeleton>
+            <ActivityFeed logs={placeholderActivityLogs} />
+          </PhantomSkeleton>
+        }
+      >
+        <ActivityFeedFromPromise logs={logs} />
+      </Suspense>
+    );
+  }
+  return <ActivityFeed logs={logs ?? []} />;
+}
 
 export function ProgramChairWorkspacePanelContent({
   comments = [],
@@ -141,7 +179,7 @@ export function ProgramChairWorkspacePanelContent({
 
       <SidebarFooter>
         <p className="px-1 text-sm font-semibold text-foreground">Activity</p>
-        <ActivityFeed logs={activity ?? []} />
+        <ActivityFeedSection logs={activity} />
       </SidebarFooter>
     </>
   );

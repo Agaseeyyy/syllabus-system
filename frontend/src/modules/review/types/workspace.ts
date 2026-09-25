@@ -24,8 +24,9 @@ export interface PanelContentProps {
   courseTitle?: string;
   /** Persisted revision comments on the syllabus. */
   comments?: PdfComment[];
-  /** Activity feed logs for the syllabus. */
-  activity?: ActivityLog[];
+  /** Activity feed logs for the syllabus. A promise lets the page start the
+   * fetch and stream the feed inside the panel's Suspense boundary. */
+  activity?: ActivityLog[] | Promise<ActivityLog[]>;
   /** Comments staged locally, awaiting batch submission. */
   draftComments?: DraftComment[];
   /** Removes a staged draft comment. */
