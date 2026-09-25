@@ -1,0 +1,120 @@
+"use client";
+
+import type { Dispatch, SetStateAction } from "react";
+import { BotIcon } from "lucide-react";
+
+import { Button } from "@/shared/components/ui/button";
+import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
+import { AICopilotPanel } from "@/modules/syllabus/components/ai-copilot/ai-copilot-panel";
+import { isAiCopilotEligibleSection } from "@/modules/syllabus/utils/ai-copilot";
+import type { useDraftSyllabusAi } from "@/modules/syllabus/hooks/use-draft-syllabus-ai";
+import type { useDraftSyllabusNavigation } from "@/modules/syllabus/hooks/use-draft-syllabus-navigation";
+import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
+
+type DraftAiApi = ReturnType<typeof useDraftSyllabusAi>;
+type DraftNavigation = ReturnType<typeof useDraftSyllabusNavigation>;
+
+/**
+ * The prop bundle the SAM copilot panel and the mobile assistant trigger
+ * share, built once by the draft layout and passed through both.
+ */
+export function buildDraftCopilotProps({
+  ai,
+  sections,
+  activeSection,
+  syllabi,
+}: {
+  ai: DraftAiApi;
+  sections: DraftNavigation["sections"];
+  activeSection: DraftNavigation["activeSection"];
+  syllabi: SyllabusDraft;
+}) {
+  return {
+    activeSection,
+    selectedProgramOutcomes: syllabi.selectedProgramOutcomes,
+    fullDraftInstruction: ai.fullDraftInstruction,
+    onFullDraftInstructionChange: ai.setFullDraftInstruction,
+    isGeneratingFull: ai.isGenerating,
+    generationProgress: ai.generationProgress,
+    generationEvents: ai.generationEvents,
+    scopeOptions: sections
+      .filter(isAiCopilotEligibleSection)
+      .map((section) => ({
+        id: section.id,
+        label: section.label,
+        value: section.id,
+      })),
+    selectedSectionIds: ai.selectedSectionIds,
+    onSelectedSectionIdsChange: ai.setSelectedSectionIds,
+    pendingSectionCount: ai.pendingSectionCount,
+    onGenerateFullDraft: ai.runGenerate,
+    onReviewSuggestions: ai.reviewPendingSuggestions,
+    onAcceptAllPending: ai.acceptAllPending,
+
+    suggestedBooks: ai.suggestedBooks,
+    isSuggestingBooks: ai.isSuggestingBooks,
+    suggestBooksError: ai.suggestBooksError,
+    bookQuery: ai.bookQuery,
+    onBookQueryChange: ai.setBookQuery,
+    onSearchBooks: () => ai.suggestBooks(ai.bookQuery),
+    onAddBookToReferences: ai.addBookToReferences,
+  };
+}
+
+export type DraftCopilotProps = ReturnType<typeof buildDraftCopilotProps>;
+
+/**
+ * The AI assistant panel in its two placements: a docked aside on wide
+ * layouts, and a right-hand sheet (mounted lazily) on narrow ones.
+ */
+export function DraftSyllabusAssistantPanels({
+  copilotProps,
+  isAiPanelOpen,
+  setIsAiPanelOpen,
+  isWideLayout,
+  panelsMounted,
+}: {
+  copilotProps: DraftCopilotProps;
+  isAiPanelOpen: boolean;
+  setIsAiPanelOpen: Dispatch<SetStateAction<boolean>>;
+  isWideLayout: boolean;
+  panelsMounted: boolean;
+}) {
+  return (
+    <>
+      {isAiPanelOpen && isWideLayout && (
+        <aside className="h-full w-96 shrink-0 border-l bg-card flex flex-col z-10">
+          <div className="flex h-10 shrink-0 items-center justify-between border-b border-border bg-card px-3">
+            <div className="flex items-center gap-2">
+              <BotIcon className="size-3.5 text-primary" />
+              <span className="text-xs font-semibold text-foreground">SAM</span>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setIsAiPanelOpen(false)}
+              className="size-7 cursor-pointer text-muted-foreground hover:text-foreground"
+            >
+              <span className="text-xs">✕</span>
+            </Button>
+          </div>
+          <div className="flex-1 min-h-0 overflow-hidden">
+            <AICopilotPanel {...copilotProps} hideHeader />
+          </div>
+        </aside>
+      )}
+
+      {!isWideLayout && panelsMounted && (
+        <Sheet open={isAiPanelOpen} onOpenChange={setIsAiPanelOpen}>
+          <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
+            <SheetTitle className="sr-only">SAM</SheetTitle>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <AICopilotPanel {...copilotProps} />
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
+    </>
+  );
+}

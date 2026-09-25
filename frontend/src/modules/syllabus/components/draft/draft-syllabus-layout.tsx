@@ -15,19 +15,16 @@ import { useDraftPanelLayout } from "@/modules/syllabus/hooks/use-draft-panel-la
 import { useSubmitSyllabus } from "@/modules/syllabus/hooks/use-submit-syllabus";
 import type { SubmitConfirm } from "@/modules/syllabus/hooks/use-submit-syllabus";
 import { ImportUnmappedNotice } from "./import-unmapped-notice";
-import { Button } from "@/shared/components/ui/button";
 import { useSyllabusDetailBase } from "@/shared/hooks/use-syllabus-detail-href";
 import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
 import { DraftSyllabusLayoutContent } from "./draft-syllabus-layout-content";
 import { TemplateFontProvider } from "@/modules/templates";
 import { DraftSyllabusMobileAssistantTrigger } from "./draft-syllabus-layout-sidebar";
-import { isAiCopilotEligibleSection } from "@/modules/syllabus/utils/ai-copilot";
+import { buildDraftCopilotProps, DraftSyllabusAssistantPanels } from "./draft-syllabus-layout-assistant";
 import { WorkspaceHeader, WorkspaceSidebar, type WorkspaceSectionItem } from "@/shared/components/workspace";
 import { DraftPreviewPane } from "./draft-preview-pane";
 import { DownloadMenu } from "@/shared/components/download/download-menu";
 import { ActiveEditorProvider } from "@/shared/components/forms/active-editor-context";
-import { AICopilotPanel } from "@/modules/syllabus/components/ai-copilot/ai-copilot-panel";
-import { BotIcon } from "lucide-react";
 import { cn, getOrdinalSuffix } from "@/shared/utils/utils";
 import type { SyllabusDraft, SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import type { ActivityLog } from "@/shared/types/approval";
@@ -151,36 +148,12 @@ export function DraftSyllabusLayout({
     unlockField(fieldKey);
   };
 
-  const copilotProps = {
+  const copilotProps = buildDraftCopilotProps({
+    ai,
+    sections,
     activeSection,
-    selectedProgramOutcomes: syllabi.selectedProgramOutcomes,
-    fullDraftInstruction: ai.fullDraftInstruction,
-    onFullDraftInstructionChange: ai.setFullDraftInstruction,
-    isGeneratingFull: ai.isGenerating,
-    generationProgress: ai.generationProgress,
-    generationEvents: ai.generationEvents,
-    scopeOptions: sections
-      .filter(isAiCopilotEligibleSection)
-      .map((section) => ({
-        id: section.id,
-        label: section.label,
-        value: section.id,
-      })),
-    selectedSectionIds: ai.selectedSectionIds,
-    onSelectedSectionIdsChange: ai.setSelectedSectionIds,
-    pendingSectionCount: ai.pendingSectionCount,
-    onGenerateFullDraft: ai.runGenerate,
-    onReviewSuggestions: ai.reviewPendingSuggestions,
-    onAcceptAllPending: ai.acceptAllPending,
-
-    suggestedBooks: ai.suggestedBooks,
-    isSuggestingBooks: ai.isSuggestingBooks,
-    suggestBooksError: ai.suggestBooksError,
-    bookQuery: ai.bookQuery,
-    onBookQueryChange: ai.setBookQuery,
-    onSearchBooks: () => ai.suggestBooks(ai.bookQuery),
-    onAddBookToReferences: ai.addBookToReferences,
-  };
+    syllabi,
+  });
 
   const poCount = syllabi.selectedProgramOutcomes.length;
   const currentContents = form.getValues("contents");
@@ -397,39 +370,13 @@ export function DraftSyllabusLayout({
               </Sheet>
             )}
 
-            {isAiPanelOpen && isWideLayout && (
-              <aside className="h-full w-96 shrink-0 border-l bg-card flex flex-col z-10">
-                <div className="flex h-10 shrink-0 items-center justify-between border-b border-border bg-card px-3">
-                  <div className="flex items-center gap-2">
-                    <BotIcon className="size-3.5 text-primary" />
-                    <span className="text-xs font-semibold text-foreground">SAM</span>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setIsAiPanelOpen(false)}
-                    className="size-7 cursor-pointer text-muted-foreground hover:text-foreground"
-                  >
-                    <span className="text-xs">✕</span>
-                  </Button>
-                </div>
-                <div className="flex-1 min-h-0 overflow-hidden">
-                  <AICopilotPanel {...copilotProps} hideHeader />
-                </div>
-              </aside>
-            )}
-
-            {!isWideLayout && panelsMounted && (
-              <Sheet open={isAiPanelOpen} onOpenChange={setIsAiPanelOpen}>
-                <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
-                  <SheetTitle className="sr-only">SAM</SheetTitle>
-                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                    <AICopilotPanel {...copilotProps} />
-                  </div>
-                </SheetContent>
-              </Sheet>
-            )}
+            <DraftSyllabusAssistantPanels
+              copilotProps={copilotProps}
+              isAiPanelOpen={isAiPanelOpen}
+              setIsAiPanelOpen={setIsAiPanelOpen}
+              isWideLayout={isWideLayout}
+              panelsMounted={panelsMounted}
+            />
           </div>
         </div>
       </TemplateFontProvider>
