@@ -10,13 +10,13 @@ import {
 import { cn, isTableLabelRedundant } from "@/shared/utils/utils";
 import { toHeaderCase } from "js-convert-case";
 import type { TemplateDocumentSection } from "@/modules/templates/utils/template-document-sections";
-import { CanvasTableOptionsMenu, type CanvasLoopViewProps } from "./template-canvas-primitives";
+import { CanvasTableOptionsMenu, type CanvasLoopCellProps, type CanvasLoopViewProps } from "./template-canvas-primitives";
 import { LoopGridView } from "./loop-grid-view";
 import { LoopStepperView } from "./loop-stepper-view";
 
 type CanvasLoop = TemplateDocumentSection["loops"][number];
 
-interface TemplateCanvasLoopSectionProps {
+interface TemplateCanvasLoopSectionProps extends CanvasLoopCellProps {
   loop: CanvasLoop;
   sectionTitle: string;
   isSingleTableSection: boolean;
@@ -24,20 +24,6 @@ interface TemplateCanvasLoopSectionProps {
   loopViewModes: Record<string, "grid" | "stepper">;
   setLoopViewModes: Dispatch<SetStateAction<Record<string, "grid" | "stepper">>>;
   loopActiveIndex: Record<string, number>;
-  setLoopActiveIndex: Dispatch<SetStateAction<Record<string, number>>>;
-  activeCellKey: string | null;
-  onActivateCell: (key: string) => void;
-  onDeactivateCell: () => void;
-  fontFamily?: string;
-  onToggleLoopFieldLock: (loopName: string, fieldName: string, locked: boolean) => void;
-  onLoopItemValueChange: (
-    loopName: string,
-    itemPath: number[],
-    fieldName: string,
-    value: string,
-  ) => void;
-  onAddItem: (loopName: string, parentPath?: number[]) => void;
-  onRemoveItem: (loopName: string, path: number[]) => void;
   onLoopAiPromptHintChange?: (loopName: string, promptHint: string) => void;
   onReclassifyLoopToVariable?: (loopName: string) => void;
   onReclassifyLoopToStatic?: (loopName: string) => void;

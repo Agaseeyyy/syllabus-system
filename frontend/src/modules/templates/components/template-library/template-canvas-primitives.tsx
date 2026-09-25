@@ -24,14 +24,8 @@ import type { TemplateDocumentSection } from "@/modules/templates/utils/template
 export type CanvasLoop = TemplateDocumentSection["loops"][number];
 export type CanvasLoopColumn = NonNullable<CanvasLoop["fields"]>[number];
 
-/** Props shared by both loop canvas views (focus stepper and table grid). */
-export interface CanvasLoopViewProps {
-  loop: CanvasLoop;
-  items: Record<string, unknown>[];
-  nonSpecialCols: CanvasLoopColumn[];
-  lockedColumns: CanvasLoopColumn[];
-  editableColumns: CanvasLoopColumn[];
-  activeRowIndex: number;
+/** Cell-editing callbacks and state shared by the loop container and its canvas views. */
+export interface CanvasLoopCellProps {
   activeCellKey: string | null;
   fontFamily?: string;
   setLoopActiveIndex: Dispatch<SetStateAction<Record<string, number>>>;
@@ -46,6 +40,16 @@ export interface CanvasLoopViewProps {
   ) => void;
   onAddItem: (loopName: string, parentPath?: number[]) => void;
   onRemoveItem: (loopName: string, path: number[]) => void;
+}
+
+/** Props shared by both loop canvas views (focus stepper and table grid). */
+export interface CanvasLoopViewProps extends CanvasLoopCellProps {
+  loop: CanvasLoop;
+  items: Record<string, unknown>[];
+  nonSpecialCols: CanvasLoopColumn[];
+  lockedColumns: CanvasLoopColumn[];
+  editableColumns: CanvasLoopColumn[];
+  activeRowIndex: number;
 }
 
 interface CanvasEditableCellProps {
