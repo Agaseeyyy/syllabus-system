@@ -60,6 +60,14 @@ function FilterSelect({
   );
 }
 
+async function copyAuditDetail(row: SystemAuditRow) {
+  const detail = row.metadata
+    ? JSON.stringify(row.metadata)
+    : (row.entityId ?? row.action);
+  await navigator.clipboard.writeText(detail);
+  toast.success("Copied audit detail.");
+}
+
 export function AuditLogsView({
   logs,
   activityLogs,
@@ -161,21 +169,13 @@ export function AuditLogsView({
             pageSize={12}
             paginationLabel={(s, e, t) => `Showing ${s}–${e} of ${t} events`}
             onRowClick={async (row) => {
-              const detail = row.original.metadata
-                ? JSON.stringify(row.original.metadata)
-                : (row.original.entityId ?? row.original.action);
-              await navigator.clipboard.writeText(detail);
-              toast.success("Copied audit detail.");
+              await copyAuditDetail(row.original);
             }}
             renderRowContextMenu={(row) => (
               <ContextMenuContent className="w-48">
                 <ContextMenuItem
                   onClick={async () => {
-                    const detail = row.original.metadata
-                      ? JSON.stringify(row.original.metadata)
-                      : (row.original.entityId ?? row.original.action);
-                    await navigator.clipboard.writeText(detail);
-                    toast.success("Copied audit detail.");
+                    await copyAuditDetail(row.original);
                   }}
                 >
                   <Copy className="size-3.5" />
