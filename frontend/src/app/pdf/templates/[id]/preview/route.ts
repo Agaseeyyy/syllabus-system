@@ -47,22 +47,26 @@ async function buildPreviewResponse(res: Response): Promise<NextResponse> {
   });
 }
 
-export async function GET(
+async function callPreview(
   request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+  params: Promise<{ id: string }>,
+  method: "GET" | "POST",
+): Promise<NextResponse> {
   try {
     const { id } = await params;
     const { searchParams } = new URL(request.url);
     const variant = searchParams.get("variant") ?? "compiled";
     const cookie = request.headers.get("cookie") || (await headers()).get("cookie") || "";
+    const isPost = method === "POST";
+    const fetchHeaders: Record<string, string> = { Cookie: cookie };
+    if (isPost) fetchHeaders["Content-Type"] = "application/json";
 
     const res = await fetch(
       `${API_BASE_URL}/v1/templates/${id}/preview?variant=${variant}`,
       {
-        headers: {
-          Cookie: cookie,
-        },
+        ...(isPost ? { method: "POST" } : undefined),
+        headers: fetchHeaders,
+        ...(isPost ? { body: JSON.stringify(await request.json()) } : undefined),
         cache: "no-store",
       },
     );
@@ -77,36 +81,16 @@ export async function GET(
   }
 }
 
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  return callPreview(request, params, "GET");
+}
+
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  try {
-    const { id } = await params;
-    const { searchParams } = new URL(request.url);
-    const variant = searchParams.get("variant") ?? "compiled";
-    const body = await request.json();
-    const cookie = request.headers.get("cookie") || (await headers()).get("cookie") || "";
-
-    const res = await fetch(
-      `${API_BASE_URL}/v1/templates/${id}/preview?variant=${variant}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: cookie,
-        },
-        body: JSON.stringify(body),
-        cache: "no-store",
-      },
-    );
-
-    return await buildPreviewResponse(res);
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "Internal error";
-    return NextResponse.json(
-      { ok: false, error: `Failed to generate preview: ${msg}` },
-      { status: 500 },
-    );
-  }
+  return callPreview(request, params, "POST");
 }
