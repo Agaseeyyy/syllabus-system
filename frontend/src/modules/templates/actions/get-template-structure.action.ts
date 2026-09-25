@@ -1,8 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
-import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
+import { fetchTemplateResource } from "@/modules/templates/utils/fetch-template-resource";
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
 
@@ -29,29 +28,18 @@ export async function getTemplateStructureAction(
     return { success: false, error: "Template ID is required" };
   }
 
-  try {
-    const response = await fetch(
-      `${API_BASE_URL}/v1/templates/${templateId}/structure`,
-      {
-        headers: { Cookie: (await headers()).get("cookie") ?? "" },
-        cache: "no-store",
-      },
-    );
-
-    if (!response.ok) {
-      return { success: false, error: "Failed to fetch structure" };
-    }
-
-    const data = await response.json();
-    return {
-      success: true,
-      structure: data.structure ?? null,
-      lockedFields: data.lockedFields ?? null,
-      defaultFields: data.defaultFields ?? null,
-      fileHasStructure: Boolean(data.fileHasStructure),
-    };
-  } catch (err) {
-    console.error("Error fetching template structure:", err);
-    return { success: false, error: "Network error" };
+  const result = await fetchTemplateResource(templateId, "structure");
+  if (!result.ok) {
+    return { success: false, error: result.error };
   }
+
+  return {
+    success: true,
+    structure: (result.data.structure as TemplateStructure | null) ?? null,
+    lockedFields:
+      (result.data.lockedFields as LockedFieldsState | null) ?? null,
+    defaultFields:
+      (result.data.defaultFields as LockedFieldsState | null) ?? null,
+    fileHasStructure: Boolean(result.data.fileHasStructure),
+  };
 }
