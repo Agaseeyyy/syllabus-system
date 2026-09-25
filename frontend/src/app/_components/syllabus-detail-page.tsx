@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { DraftSyllabusLayout } from "@/modules/syllabus/components/draft/draft-syllabus-layout";
+import { ReviewWorkspaceSkeleton } from "@/modules/review/components/workspace/review-workspace-skeleton";
 import { SyllabusDocumentView } from "@/modules/review/components/workspace/syllabus-document-view";
 import { getComments } from "@/modules/syllabus/data/get-comments";
 import { getSyllabus } from "@/modules/syllabus/data/get-syllabus";
@@ -34,7 +35,7 @@ export async function SyllabusDetailPage({
 
   if (isEditorOpen) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<ReviewWorkspaceSkeleton />}>
         <DraftSyllabusLayout
           syllabi={syllabi}
           initialComments={initialComments}
@@ -45,7 +46,7 @@ export async function SyllabusDetailPage({
   }
 
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<ReviewWorkspaceSkeleton />}>
       <SyllabusDocumentView
         syllabi={syllabi}
         initialComments={initialComments}
