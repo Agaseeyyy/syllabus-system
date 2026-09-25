@@ -21,6 +21,15 @@ type WordRibbonListControlsProps = {
   runEditorCommand: RunEditorCommand;
 };
 
+// The bullet markers offered in the bullet-list picker.
+const BULLET_LIST_STYLES = [
+  { style: "disc", token: "•", label: "Bullet (Disc)" },
+  { style: "circle", token: "◦", label: "Hollow Circle" },
+  { style: "square", token: "▪", label: "Solid Square" },
+  { style: "dash", token: "–", label: "Hyphen / Dash" },
+  { style: "check", token: "✓", label: "Checkmark" },
+] as const;
+
 // The ordered-list numbering styles offered in the numbered-list picker.
 // `isDefault` marks the recommended style, which is separated from the rest.
 const ORDERED_LIST_STYLES = [
@@ -73,66 +82,21 @@ export function WordRibbonListControls({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-48 text-xs">
             <DropdownMenuLabel className="text-xs">Bullet Style</DropdownMenuLabel>
-            <DropdownMenuItem
-              onClick={() => {
-                runEditorCommand((ed) => {
-                  if (!ed.isActive("bulletList")) ed.chain().focus().toggleBulletList().run();
-                  ed.chain().focus().setBulletListStyle("disc").run();
-                });
-              }}
-              className="gap-2 cursor-pointer"
-            >
-              <span className="font-mono text-sm">•</span>
-              <span>Bullet (Disc)</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                runEditorCommand((ed) => {
-                  if (!ed.isActive("bulletList")) ed.chain().focus().toggleBulletList().run();
-                  ed.chain().focus().setBulletListStyle("circle").run();
-                });
-              }}
-              className="gap-2 cursor-pointer"
-            >
-              <span className="font-mono text-sm">◦</span>
-              <span>Hollow Circle</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                runEditorCommand((ed) => {
-                  if (!ed.isActive("bulletList")) ed.chain().focus().toggleBulletList().run();
-                  ed.chain().focus().setBulletListStyle("square").run();
-                });
-              }}
-              className="gap-2 cursor-pointer"
-            >
-              <span className="font-mono text-sm">▪</span>
-              <span>Solid Square</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                runEditorCommand((ed) => {
-                  if (!ed.isActive("bulletList")) ed.chain().focus().toggleBulletList().run();
-                  ed.chain().focus().setBulletListStyle("dash").run();
-                });
-              }}
-              className="gap-2 cursor-pointer"
-            >
-              <span className="font-mono text-sm">–</span>
-              <span>Hyphen / Dash</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                runEditorCommand((ed) => {
-                  if (!ed.isActive("bulletList")) ed.chain().focus().toggleBulletList().run();
-                  ed.chain().focus().setBulletListStyle("check").run();
-                });
-              }}
-              className="gap-2 cursor-pointer"
-            >
-              <span className="font-mono text-sm">✓</span>
-              <span>Checkmark</span>
-            </DropdownMenuItem>
+            {BULLET_LIST_STYLES.map(({ style, token, label }) => (
+              <DropdownMenuItem
+                key={style}
+                onClick={() => {
+                  runEditorCommand((ed) => {
+                    if (!ed.isActive("bulletList")) ed.chain().focus().toggleBulletList().run();
+                    ed.chain().focus().setBulletListStyle(style).run();
+                  });
+                }}
+                className="gap-2 cursor-pointer"
+              >
+                <span className="font-mono text-sm">{token}</span>
+                <span>{label}</span>
+              </DropdownMenuItem>
+            ))}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
