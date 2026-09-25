@@ -14,7 +14,7 @@ Single source of truth for the frontend refactor. Updated by the orchestrator af
 
 ### Git
 - Branch `main`, base commit `e6072890` (design-system registry work stream).
-- ~218-file uncommitted changeset (design-system refactor tail + 2 new syllabus Server Actions + vitest harness) is being verified and committed as **Wave 0** before any refactor work. User authorized verify-then-commit and deletion of root scratch files (done: 4 root PNGs + 3 backend tmp scripts deleted; 2 frontend tmp-*.js probes moved to /tmp/syllabus-scratch, unreferenced).
+- Wave 0 complete: the ~218-file uncommitted changeset landed as 5 seams (see §6). Tree clean at `24d89837`.
 
 ### Toolchain / verification commands (from package.json)
 - Typecheck: `pnpm --filter frontend type-check` — **PASS on dirty tree** (2026-09-26)
@@ -37,14 +37,42 @@ Single source of truth for the frontend refactor. Updated by the orchestrator af
 - Top complexity: `inferCourseMetadataByVariableName` (cyc 58), `TemplateStructureWorkspace` (cog 55, 443 LOC), `compareStructures` (cyc 39), `file-upload.tsx` (1415 LOC monster)
 - Fallow boundary zones: not configured (repo's real boundaries = eslint-plugin-boundaries; fallow boundary checks are blind)
 
-### Inventory counts
-- `"use client"` files: _(pending Wave-A report)_
-- Module-boundary lint violations: _(pending)_
-- Suspense/loading boundaries, cache usage, Server Actions, direct client REST: _(pending)_
+### Inventory counts (Phase A, 2026-09-26, clean tree at 24d89837)
+- `"use client"` files: **255** (skill doc's 208 is stale); zero client pages/layouts/loadings (4 `error.tsx` are legitimately client)
+- Module-boundary lint violations: **0 errors / 6 warnings** (`npx eslint src`) — SKILL.md's "11 errors as of 2026-09-23" is stale
+- Server Actions: 42 action files; canonical shape = `modules/review/actions/finalization.action.ts:37-50`
+- Suspense/cache/actions/useclient/react19/streaming/boundaries reports: logged in mind space `projects/syllabus-system-frontend-refactor` (8 memories)
 
-## 3. Discovered Architecture
+## 3. Discovered Architecture (Phase A, 2026-09-26 — 6 reports in mind space `projects/syllabus-system-frontend-refactor`)
 
-_(populated from Phase A discovery reports — pending)_
+### Routes & client boundaries
+- All 50 `app/**/page.tsx` are Server Components; zero client pages/layouts/loadings (only 4 Next-mandated `error.tsx`). Zero forbidden segment exports.
+- 255 `"use client"` files; ~231 justified. 24 suspects catalogued in phaseA-useclient: 11 easy directive deletions (incl. high-payoff `phantom-skeleton` consumed by ~15 server `loading.tsx`), medium conversions (`admin-dashboard` blocked by sync-IO `new Date()` at :54-62), and 4 role sidebars that pass icon **component refs** into client `AppSidebar` (throws as server→client prop; fix = `NavItem.icon: ReactNode`, also a dedupe case).
+
+### Data layer & cache
+- Chokepoint: `shared/lib/fetch-result.ts:23` hard `no-store` pins nearly all reads dynamic. `API_BASE_URL="/api"` rewrites to Express; client REST bypasses Next entirely.
+- Only 4 `"use cache"` fetchers exist (repository ×3 tag `repository`, curricula tag `courses`) — landed in Wave 0 `0917cba2`. Wrapper pattern: `React.cache` outer → `requireUser` → cookie passed into cached inner. No `revalidateTag`/`cacheLife`/`connection` anywhere.
+- Dead `updateTag` calls for tags with no cached reader: `syllabus` ×5, `templates`, `users`. `update-settings.action` has **zero** revalidation.
+- Conversion order (per report): settings → templates → audit+programs → public-syllabus (React.cache dedup is a free win now) → **last**: syllabus list/detail (precondition: migrate `import-course-setup-form.tsx:67-101` undocumented client POST to an action).
+- NOT candidates: queues/badges, admin monitors, dashboards.
+
+### Server Actions (42 files)
+- Canonical shape = `modules/review/actions/finalization.action.ts:37-50`.
+- HIGH-1: `dashboard/actions/update-user-role.action.ts:15-28` unvalidated `role: string`, duplicates admin action with divergent invalidation → delete or hard-validate; admin owns it.
+- HIGH-2: bare `requireUser()` (no role gate) on delete-syllabus, update-syllabus, add-to-repository, delete-repository, create/update-curriculum, save-course, assign-instructors → verify backend enforcement or gate.
+- MEDIUM: `save-course.action.ts:25-30` forwards raw payload past zod (use `parsed.data`); delete-syllabus returns void + revalidates on failure; 12 hand-rolled Cookie headers; 7 `NEXT_PUBLIC_API_URL` call sites.
+
+### Streaming
+- Dominant pattern = page-top await + route `loading.tsx` (whole segment is one dynamic hole). Gold patterns to replicate exist: program-chair review-queue (Suspense+skeleton from loading.tsx), repository-detail (keyed Suspense), dean-staff badge streaming.
+- Ranked fixes: program-chair dashboard serial waterfall; create-syllabus 2-leg waterfall; public-syllabus double uncached fetch; review/print-queue `Promise.all` → Suspense-split; 5 admin routes with generic `PageLoadingShell` → matched skeletons.
+
+### React 19.3
+- `useOptimistic`/`useDeferredValue`/`use()` = zero uses. Top: 3-tuple `useActionState` destructurings missing `isPending` (4 files); `program-chair-review-workspace.tsx:58` shared submitting flag cross-disables two mutations; `public-share-popover` is the best `useOptimistic` case; `useDeferredValue` for per-keystroke table filters.
+- Keep `memo`/`useMemo` (no compiler). Real `forwardRef`→ref-prop candidates: only `pdf-viewer.tsx:47` + `pdf-viewer/index.tsx:24`.
+
+### Module boundaries
+- `npx eslint src`: **0 errors / 6 warnings** — SKILL.md's "11 errors (2026-09-23)" is stale. Graph: `default disallow`; `modulePublic` = `index.ts` + `server-actions.ts`; `serverEntry` = `server-lib.ts`. Declared edges: review→syllabus, courses→syllabus, syllabus→templates, syllabus→repository, settings→admin.
+- Barrels only for externally-consumed modules (syllabus, templates, repository, admin) — don't add to leaf modules. Fragile: `admin/index.ts:8` type-only export from a server-only file (guard-comment candidate). `shared/lib/query-string.ts` → `utils/` misplacement candidate.
 
 ## 4. Decisions Log
 
@@ -53,18 +81,54 @@ _(populated from Phase A discovery reports — pending)_
 | D1 | 2026-09-26 | Wave 0 = verify + commit existing dirty tree in seams before refactor baseline | 197-file in-flight design-system workstream would poison before/after metrics and block safe worker scoping. User approved. |
 | D2 | 2026-09-26 | `frontend/registry/ui/*` kept, treated as intentional shadcn registry sources | matches recent commit stream; fallow "unused file" flag is a false positive |
 | D3 | 2026-09-26 | No React Compiler adoption this refactor; `<Activity>`/`<ViewTransition>`/`browser()` only where a concrete existing problem benefits | per brief; compiler = separate wave |
+| D4 | 2026-09-26 | Wave order: 1 isolated safe wins → 2 streaming/boundaries → 3 cache conversions in dependency order (settings→templates→audit/programs→action-migration→syllabus) → 4 polish | cache conversions are behavior changes gated on security fixes and the import-form migration; per §3 data-cache report |
 
 ## 5. Refactor Backlog
 
-(work items populated after Phase A — format: ID / goal / files / risk / worker / reviewer / status)
+Status: `todo` → `assigned` → `impl` → `review` → `done`. File scopes within a wave are disjoint; never two workers in one file.
 
-_Pending Phase A._
+### Wave 1 — safe isolated wins (no behavior coupling)
+
+| ID | Goal | Files | Risk | Worker | Reviewer | Status |
+|----|------|-------|------|--------|----------|--------|
+| W1-A | Delete unjustified `"use client"` directives (batch): `phantom-skeleton`, `pdf-pane-skeleton`, `ui/table`, `queue-action-button`, `queue-status-badge`, `activity-feed`, `step-label`, `section-ai-diff-parts`, `import-processing-progress`, `workspace-panel-sheet`, `template-sheet-state` | 11 component files listed in phaseA-useclient (S1,S2,S4–S10,S12) | low (pure deletions; verify zero client constructs per file) | worker-uc | verifier-uc | todo |
+| W1-B | Actions security: delete/redirect `dashboard/actions/update-user-role` to admin owner **or** hard-validate role against `ROLES`; `save-course.action.ts` use `parsed.data` | `modules/dashboard/actions/update-user-role.action.ts` + its callers, `modules/courses/**/save-course.action.ts` | medium (authz change; check callers) | worker-sec | reviewer-sec | todo |
+| W1-C | Public syllabus double-fetch dedup: wrap read in `React.cache` shared by `page.tsx` + `generateMetadata` | `src/app/public/syllabus/[token]/*` + its data fetcher | low | worker-pub | reviewer-pub | todo |
+| W1-D | React-19 wiring, no semantic change: 3-tuple `useActionState` (`assign-instructors-dialog:121`, `syllabi-data-table:137`, `template-data-table:77`, `use-upload-template-dialog:114`); split shared `submitting` flag in `program-chair-review-workspace.tsx:58` into 2× `useTransition` | 5 listed component files | low-med | worker-r19 | reviewer-r19 | todo |
+
+### Wave 2 — streaming + boundaries (after W1 verified)
+
+| ID | Goal | Files | Risk |
+|----|------|-------|------|
+| W2-A | Sidebar fix: `NavItem.icon` → ReactNode; convert 4 role sidebars to Server Components; evaluate dedupe into one parametrized nav-source | 4 `shared/components/layouts/sidebar-*.tsx` + `AppSidebar` | medium (used by 4 layouts) |
+| W2-B | `admin-dashboard.tsx` → Server Component; handle sync-IO `formatJobTime` (precompute strings server-side or Suspense) | `modules/admin/components/admin-dashboard.tsx` + page | medium (first build-affecting conversion) |
+| W2-C | Waterfalls: program-chair dashboard + create-syllabus 2-leg; review/print-queue `Promise.all` → Suspense-split with existing skeletons | streaming report items 1,2,4 | medium |
+| W2-D | Matched skeletons for 5 generic `PageLoadingShell` routes; `syllabus-detail` `fallback={null}` → real skeleton | streaming report items 5,6 | low |
+
+### Wave 3 — cache conversions (strict order; each needs invalidation story + Playwright proof)
+
+| ID | Goal | Precondition |
+|----|------|--------------|
+| W3-A | `getSettings` + tag `settings`; fix `update-settings.action` revalidation incl. term-archive side effects | — |
+| W3-B | Templates: `getTemplates`/`getTemplate` + wire dead `updateTag("templates")` sites | — |
+| W3-C | Audit facets + dedupe `get-programs` (admin vs courses) under tag `courses` | — |
+| W3-D | Migrate `import-course-setup-form` client POST → server action | before W3-E |
+| W3-E | Syllabus list/detail: `"use cache"` + `cacheTag("syllabus")` reviving 5 dead `updateTag` sites | W3-D, W1-B |
+
+### Wave 4 — polish + enforce
+
+| ID | Goal |
+|----|------|
+| W4-A | `useDeferredValue` on 5 per-keystroke filters; `useOptimistic` in `public-share-popover`; remaining manual-flag → `useTransition` |
+| W4-B | Boundary guard: comment on `admin/index.ts:8`; move `shared/lib/query-string.ts` → `utils/`; `forwardRef`→ref on the 2 pdf-viewer files |
+| W4-C | Verify HIGH-2 bare-`requireUser` actions against backend enforcement; add gates where backend is permissive |
+| W4-D | `authHeaders` adoption sweep (12 hand-rolled Cookie headers); `API_BASE_URL` for the 7 `NEXT_PUBLIC_API_URL` sites |
 
 ## 6. Wave Log
 
 | Wave | Scope | Workers | Result | Commits | Verification |
 |------|-------|---------|--------|---------|--------------|
-| 0 | commit design-system tail + actions + test harness | orchestrator | in progress | — | typecheck PASS; lint/test pending |
+| 0 | commit design-system tail + actions + test harness | orchestrator | done | `442e8210` state file · `8eb3e4b3` syllabus actions · `0917cba2` repository/curricula caching · `743a7d32` design-system tail · `24d89837` vitest harness | typecheck PASS · eslint src 0 err/6 warn · vitest 23/23 PASS · tree clean |
 
 ## 7. Risks / Failed Attempts
 
