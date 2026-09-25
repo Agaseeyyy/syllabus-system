@@ -4,3 +4,4 @@
 // consumer that only wants a component.
 
 export { requestRevision } from "./actions/request-revision.action";
+export { setSyllabusPublicShare } from "./actions/set-public-share.action";
