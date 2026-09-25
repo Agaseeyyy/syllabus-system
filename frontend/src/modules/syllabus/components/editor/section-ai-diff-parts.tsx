@@ -1,5 +1,3 @@
-"use client";
-
 import { cleanHtmlForDisplay, isHtml } from "@/shared/utils/rich-text";
 import { cn } from "@/shared/utils/utils";
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";

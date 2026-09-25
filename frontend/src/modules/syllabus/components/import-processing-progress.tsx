@@ -1,5 +1,3 @@
-"use client";
-
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
 
 export function ImportProcessingProgress() {

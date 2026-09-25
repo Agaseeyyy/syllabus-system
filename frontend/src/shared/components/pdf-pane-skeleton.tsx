@@ -1,5 +1,3 @@
-"use client";
-
 import { cn } from "@/shared/utils/utils";
 import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 
