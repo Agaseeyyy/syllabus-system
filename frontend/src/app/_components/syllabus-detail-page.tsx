@@ -54,3 +54,20 @@ export async function SyllabusDetailPage({
     </Suspense>
   );
 }
+
+/**
+ * Route adapter for the editable syllabi-list trees: awaits the segment
+ * promises below the page shell, then renders the editor-capable body.
+ */
+export async function SyllabusDetailRoute({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ mode?: string; section?: string }>;
+}) {
+  const { id } = await params;
+  const { mode, section } = await searchParams;
+
+  return <SyllabusDetailPage id={id} mode={mode} section={section} />;
+}

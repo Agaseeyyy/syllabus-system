@@ -1,13 +1,15 @@
 import { SyllabusDetailPage } from "@/app/_components/syllabus-detail-page";
-import { syllabusViewMetadata } from "@/app/_components/syllabus-view-metadata";
+import { syllabusDetailMetadata } from "@/app/_components/syllabus-detail-metadata";
 
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
-  return syllabusViewMetadata(id, "Admin");
+  return syllabusDetailMetadata(params, {
+    roleLabel: "Admin",
+    description: "View a syllabus record.",
+  });
 }
 
 export default async function Page({
