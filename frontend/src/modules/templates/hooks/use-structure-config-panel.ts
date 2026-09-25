@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
@@ -95,32 +95,29 @@ export function useStructureConfigPanel({
     initialDefaultFields ?? {},
   );
 
-  const prevStructureJsonRef = useRef<string>(JSON.stringify(initialStructure));
-  useEffect(() => {
-    const nextJson = JSON.stringify(initialStructure);
-    if (initialStructure && prevStructureJsonRef.current !== nextJson) {
-      prevStructureJsonRef.current = nextJson;
-      setStructure(initialStructure);
-    }
-  }, [initialStructure]);
+  // Adjust state when props change (render-phase pattern): reset local copies
+  // only when the incoming JSON content actually differs, preserving the
+  // previous effect's semantics of ignoring no-op identity changes.
+  const structureJson = JSON.stringify(initialStructure);
+  const [prevStructureJson, setPrevStructureJson] = useState(() => JSON.stringify(initialStructure));
+  if (initialStructure && prevStructureJson !== structureJson) {
+    setPrevStructureJson(structureJson);
+    setStructure(initialStructure);
+  }
 
-  const prevLockedJsonRef = useRef<string>(JSON.stringify(initialLockedFields));
-  useEffect(() => {
-    const nextJson = JSON.stringify(initialLockedFields);
-    if (initialLockedFields && prevLockedJsonRef.current !== nextJson) {
-      prevLockedJsonRef.current = nextJson;
-      setLockedFields(initialLockedFields);
-    }
-  }, [initialLockedFields]);
+  const lockedJson = JSON.stringify(initialLockedFields);
+  const [prevLockedJson, setPrevLockedJson] = useState(() => JSON.stringify(initialLockedFields));
+  if (initialLockedFields && prevLockedJson !== lockedJson) {
+    setPrevLockedJson(lockedJson);
+    setLockedFields(initialLockedFields);
+  }
 
-  const prevDefaultJsonRef = useRef<string>(JSON.stringify(initialDefaultFields));
-  useEffect(() => {
-    const nextJson = JSON.stringify(initialDefaultFields);
-    if (initialDefaultFields && prevDefaultJsonRef.current !== nextJson) {
-      prevDefaultJsonRef.current = nextJson;
-      setDefaultFields(initialDefaultFields);
-    }
-  }, [initialDefaultFields]);
+  const defaultJson = JSON.stringify(initialDefaultFields);
+  const [prevDefaultJson, setPrevDefaultJson] = useState(() => JSON.stringify(initialDefaultFields));
+  if (initialDefaultFields && prevDefaultJson !== defaultJson) {
+    setPrevDefaultJson(defaultJson);
+    setDefaultFields(initialDefaultFields);
+  }
 
   const defaultTab =
     (initialStructure?.variables?.length ?? 0) > 0
@@ -130,11 +127,12 @@ export function useStructureConfigPanel({
   const [activeTab, setActiveTab] = useState<string>(defaultTab);
   const [loopPages, setLoopPages] = useState<Record<string, number>>({});
 
-  useEffect(() => {
-    if (activeTab !== "variables" && !structure.loops.some((l) => l.name === activeTab)) {
-      setActiveTab("variables");
-    }
-  }, [structure.loops, activeTab]);
+  // Derive the fallback instead of an effect: a stale loop tab reads as
+  // "variables" while its loop is absent, without a state update.
+  const effectiveActiveTab =
+    activeTab !== "variables" && !structure.loops.some((l) => l.name === activeTab)
+      ? "variables"
+      : activeTab;
 
   function setLoopPage(loopName: string, page: number) {
     setLoopPages((current) => ({ ...current, [loopName]: page }));
@@ -331,7 +329,7 @@ export function useStructureConfigPanel({
     structure,
     lockedFields,
     defaultFields,
-    activeTab,
+    activeTab: effectiveActiveTab,
     setActiveTab,
     loopPages,
     setLoopPage,

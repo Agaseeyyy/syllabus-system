@@ -92,7 +92,7 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
         <div className="flex items-center justify-between border-b p-6 bg-card/10 shrink-0">
           <div className="flex flex-col gap-1">
             <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              <Table className="size-5 text-primary" />
+              <Table className="size-5" />
               <span>{mainTitle}</span>
             </h2>
             <p className="text-sm text-muted-foreground">

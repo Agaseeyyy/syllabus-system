@@ -74,7 +74,7 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
         name={yearLevelName}
         render={({ field }) => (
           <FormItem>
-            <FormLabel className="text-xs font-medium text-muted-foreground">Year Levels</FormLabel>
+            <FormLabel>Year Levels</FormLabel>
             <FormControl>
               <Input
                 placeholder="e.g. 1"
@@ -87,7 +87,7 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
                       .filter((n) => !Number.isNaN(n)),
                   )
                 }
-                className="text-xs h-9"
+                className="h-9"
               />
             </FormControl>
             <FormMessage />
@@ -100,10 +100,10 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
         name={semesterName}
         render={({ field }) => (
           <FormItem>
-            <FormLabel className="text-xs font-medium text-muted-foreground">Semester</FormLabel>
+            <FormLabel>Semester</FormLabel>
             <Select onValueChange={field.onChange} value={field.value as string}>
               <FormControl>
-                <SelectTrigger className="w-full text-xs h-9">
+                <SelectTrigger className="w-full h-9">
                   <SelectValue placeholder="Select semester" />
                 </SelectTrigger>
               </FormControl>
@@ -128,7 +128,7 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
       name={prerequisitesName}
       render={({ field: inputField }) => (
         <FormItem>
-          <FormLabel className="text-xs font-medium text-muted-foreground">
+          <FormLabel>
             {isDrawer ? "Prerequisites (this curriculum)" : "Prerequisites"}
           </FormLabel>
           <FormControl>
@@ -136,7 +136,7 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
               placeholder="e.g. CS 100"
               {...inputField}
               value={(inputField.value as string | null | undefined) ?? ""}
-              className={cn("text-xs", isDrawer ? "h-9" : "h-7 px-2")}
+              className={cn(isDrawer ? "h-9" : "h-7")}
             />
           </FormControl>
           <FormMessage />
@@ -151,7 +151,7 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
       name={courseDescriptionName}
       render={({ field: inputField }) => (
         <FormItem>
-          <FormLabel className="text-xs font-medium text-muted-foreground">
+          <FormLabel>
             {isDrawer ? "Course Description (this curriculum)" : "Course Description (Override)"}
           </FormLabel>
           <FormControl>
@@ -159,10 +159,7 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
               rows={2}
               {...inputField}
               value={(inputField.value as string | null | undefined) ?? ""}
-              className={cn(
-                "text-xs",
-                isDrawer ? "[field-sizing:fixed]! min-h-[60px]" : "min-h-[44px] px-2 py-1",
-              )}
+              className={cn(isDrawer ? "[field-sizing:fixed]! min-h-15" : "min-h-11")}
             />
           </FormControl>
           <FormMessage />
@@ -192,10 +189,10 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
           return (
             <FormItem>
               <div className="flex flex-col gap-1.5">
-                <FormLabel className="text-xs font-medium text-muted-foreground">
+                <FormLabel>
                   Co-Instructors
                 </FormLabel>
-                <div className="flex flex-wrap items-center gap-1.5 min-h-[36px] p-2 border rounded-md bg-background">
+                <div className="flex flex-wrap items-center gap-1.5 min-h-9 p-2 border rounded-md bg-background">
                   {currentIds.map((id) => {
                     const inst = instructors.find((i) => i.id === id);
                     if (!inst) return null;
@@ -222,11 +219,11 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
                         Add Co-Instructor
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-56 p-0" align="start">
+                    <PopoverContent className="w-56" align="start">
                       <Command>
-                        <CommandInput placeholder="Search faculty..." className="h-8 text-xs" />
+                        <CommandInput placeholder="Search faculty..." className="h-8" />
                         <CommandList>
-                          <CommandEmpty className="p-2 text-xs text-muted-foreground">
+                          <CommandEmpty>
                             No instructor found.
                           </CommandEmpty>
                           <CommandGroup>
@@ -239,7 +236,7 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
                                   onSelect={() => {
                                     field.onChange([...currentIds, inst.id]);
                                   }}
-                                  className="text-xs cursor-pointer"
+                                  className="cursor-pointer"
                                 >
                                   {inst.name}
                                 </CommandItem>

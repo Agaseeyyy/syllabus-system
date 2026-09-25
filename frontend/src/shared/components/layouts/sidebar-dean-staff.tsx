@@ -38,7 +38,7 @@ const navItems: NavItem[] = [
 const footer = (
   <SidebarMenu>
     <SidebarMenuItem>
-      <SidebarMenuButton asChild tooltip="Settings" className="py-5 my-0.5">
+      <SidebarMenuButton asChild size="lg" tooltip="Settings" className="my-0.5">
         <Link href="/dean-staff/settings">
           <Settings />
           <span>Settings</span>

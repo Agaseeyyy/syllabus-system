@@ -62,16 +62,15 @@ function VariableSection({
   onComment: (sectionPath: string) => void;
 }) {
   return (
-    <Card
-      id={`section-${sectionId}`}
-      className={`flex flex-col gap-2 p-4 ${open ? "border-chart-3/40 bg-chart-3/5" : ""}`}
-    >
-      <SectionHeader sectionId={sectionId} label={label} open={open} onComment={onComment} />
-      {value.trim() ? (
-        <p className="whitespace-pre-wrap text-sm text-foreground">{value}</p>
-      ) : (
-        <p className="text-sm italic text-muted-foreground">No content provided.</p>
-      )}
+    <Card id={`section-${sectionId}`}>
+      <div className="flex flex-col gap-2 px-4">
+        <SectionHeader sectionId={sectionId} label={label} open={open} onComment={onComment} />
+        {value.trim() ? (
+          <p className="whitespace-pre-wrap text-sm text-foreground">{value}</p>
+        ) : (
+          <p className="text-sm italic text-muted-foreground">No content provided.</p>
+        )}
+      </div>
     </Card>
   );
 }
@@ -90,40 +89,39 @@ function LoopSection({
   onComment: (sectionPath: string) => void;
 }) {
   return (
-    <Card
-      id={`section-${sectionId}`}
-      className={`flex flex-col gap-3 p-4 ${open ? "border-chart-3/40 bg-chart-3/5" : ""}`}
-    >
-      <SectionHeader sectionId={sectionId} label={label} open={open} onComment={onComment} />
+    <Card id={`section-${sectionId}`}>
+      <div className="flex flex-col gap-3 px-4">
+        <SectionHeader sectionId={sectionId} label={label} open={open} onComment={onComment} />
 
-      {rows.length === 0 ? (
-        <p className="text-sm italic text-muted-foreground">No rows provided.</p>
-      ) : (
-        <ol className="flex flex-col gap-2">
-          {rows.map((row, index) => {
-            const fields = Object.entries(row).filter(
-              ([key]) => key !== "row_type" && key !== "children",
-            );
-            return (
-              <li key={index} className="rounded-md border border-border bg-card/60 p-3">
-                <p className="mb-1.5 text-xs font-medium text-muted-foreground">Row {index + 1}</p>
-                <dl className="flex flex-col gap-1">
-                  {fields.map(([key, raw]) => (
-                    <div key={key} className="flex gap-2 text-sm">
-                      <dt className="w-40 shrink-0 text-muted-foreground">
-                        {toSafeHeaderCase(key)}
-                      </dt>
-                      <dd className="min-w-0 flex-1 text-foreground">
-                        {typeof raw === "string" && raw.trim() ? raw : "N/A"}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </li>
-            );
-          })}
-        </ol>
-      )}
+        {rows.length === 0 ? (
+          <p className="text-sm italic text-muted-foreground">No rows provided.</p>
+        ) : (
+          <ol className="flex flex-col gap-2">
+            {rows.map((row, index) => {
+              const fields = Object.entries(row).filter(
+                ([key]) => key !== "row_type" && key !== "children",
+              );
+              return (
+                <li key={index} className="rounded-md border border-border bg-card/60 p-3">
+                  <p className="mb-1.5 text-xs font-medium text-muted-foreground">Row {index + 1}</p>
+                  <dl className="flex flex-col gap-1">
+                    {fields.map(([key, raw]) => (
+                      <div key={key} className="flex gap-2 text-sm">
+                        <dt className="w-40 shrink-0 text-muted-foreground">
+                          {toSafeHeaderCase(key)}
+                        </dt>
+                        <dd className="min-w-0 flex-1 text-foreground">
+                          {typeof raw === "string" && raw.trim() ? raw : "N/A"}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </div>
     </Card>
   );
 }

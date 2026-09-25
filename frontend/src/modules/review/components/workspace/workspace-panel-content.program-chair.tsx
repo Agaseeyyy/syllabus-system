@@ -28,14 +28,10 @@ export function ProgramChairWorkspacePanelContent({
 }: PanelContentProps) {
   return (
     <>
-      <SidebarHeader className="gap-2 border-b border-border p-3">
+      <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton
-              asChild
-              size="sm"
-              className="-ml-1.5 w-fit text-muted-foreground"
-            >
+            <SidebarMenuButton asChild size="sm" className="-ml-1.5 w-fit">
               <Link href="/program-chair/review-queue">
                 <ArrowLeftIcon className="size-3.5" />
                 <span className="text-xs">Back</span>
@@ -58,12 +54,13 @@ export function ProgramChairWorkspacePanelContent({
 
       <SidebarContent className="overflow-y-auto">
         {draftComments.length ? (
-          <SidebarGroup className="p-2">
-            <SidebarGroupContent className="flex flex-col gap-1.5">
-              <p className="px-1 text-sm font-semibold text-foreground">
-                Staged, not yet sent
-              </p>
-              {draftComments.map((draft) => (
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <div className="flex flex-col gap-1.5">
+                <p className="px-1 text-sm font-semibold text-foreground">
+                  Staged, not yet sent
+                </p>
+                {draftComments.map((draft) => (
                 <div
                   key={draft.id}
                   className="flex items-start justify-between gap-2 rounded-md border border-chart-3/30 bg-chart-3/10 px-2 py-1.5"
@@ -90,11 +87,12 @@ export function ProgramChairWorkspacePanelContent({
                     <Trash2Icon className="size-3" />
                   </Button>
                 </div>
-              ))}
+                ))}
+              </div>
             </SidebarGroupContent>
           </SidebarGroup>
         ) : (
-          <SidebarGroup className="p-2">
+          <SidebarGroup>
             <SidebarGroupContent>
               <p className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
                 <MessageSquareIcon className="size-3 shrink-0" />
@@ -108,14 +106,15 @@ export function ProgramChairWorkspacePanelContent({
         {comments.length ? (
           <>
             <SidebarSeparator />
-            <SidebarGroup className="p-2">
-              <SidebarGroupContent className="flex flex-col gap-1.5">
-                <p className="px-1 text-sm font-semibold text-foreground">
-                  Submitted
-                </p>
-                {comments
-                  .filter((comment) => comment.anchorJson)
-                  .map((comment) => (
+            <SidebarGroup>
+              <SidebarGroupContent>
+                <div className="flex flex-col gap-1.5">
+                  <p className="px-1 text-sm font-semibold text-foreground">
+                    Submitted
+                  </p>
+                  {comments
+                    .filter((comment) => comment.anchorJson)
+                    .map((comment) => (
                   <div
                     key={comment.id}
                     className="rounded-md border border-border bg-card px-2 py-1.5"
@@ -130,7 +129,8 @@ export function ProgramChairWorkspacePanelContent({
                       {comment.note ?? 'No note'}
                     </p>
                   </div>
-                ))}
+                    ))}
+                </div>
               </SidebarGroupContent>
             </SidebarGroup>
           </>
@@ -139,7 +139,7 @@ export function ProgramChairWorkspacePanelContent({
         <SidebarSeparator />
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-border p-3">
+      <SidebarFooter>
         <p className="px-1 text-sm font-semibold text-foreground">Activity</p>
         <ActivityFeed logs={activity ?? []} />
       </SidebarFooter>

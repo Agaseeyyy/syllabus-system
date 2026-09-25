@@ -38,7 +38,6 @@ export function CourseContextMenuContent({
           <ContextMenuItem
             disabled
             title="Add course to a curriculum first to assign instructors"
-            className="opacity-50"
           >
             <UserPlus className="size-3.5" />
             <span>Assign Instructors</span>

@@ -1,6 +1,5 @@
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 
-import { getTemplateConfiguration } from "@/modules/templates/data/get-template-configuration";
 import { getTemplates } from "@/modules/templates/data/get-templates";
 import type { TemplateDataTableProps } from "./template-data-table";
 import { TemplateDataTable } from "./template-data-table";
@@ -21,10 +20,7 @@ export async function TemplateLibraryView({
 }: TemplateLibraryViewProps) {
   const { template: templateId } = await searchParams;
 
-  const [result, configuration] = await Promise.all([
-    getTemplates(),
-    templateId ? getTemplateConfiguration(templateId) : Promise.resolve(null),
-  ]);
+  const result = await getTemplates();
   const templateData = result.ok ? result.data.templates : [];
 
   if (!result.ok) {
@@ -38,7 +34,6 @@ export async function TemplateLibraryView({
         mode={mode}
         useHref={useHref}
         selectedTemplateId={templateId}
-        initialConfiguration={configuration?.success ? configuration : null}
       />
     </AppPageShell>
   );

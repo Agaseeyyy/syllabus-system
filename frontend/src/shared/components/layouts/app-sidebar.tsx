@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import type { TablerIcon } from "@tabler/icons-react";
-import type { LucideIcon } from "lucide-react";
 import { PencilLineIcon } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
@@ -73,7 +71,6 @@ export function AppSidebar({
     <Sidebar
       collapsible={props.collapsible || "icon"}
       {...props}
-      className="bg-background group-data-[variant=sidebar]:p-0!"
       variant="sidebar"
     >
       <SidebarHeader>

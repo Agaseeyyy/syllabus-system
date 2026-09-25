@@ -32,10 +32,10 @@ export function TermImpactPreview({ termWeeks }: TermImpactPreviewProps) {
     computeMilestones(termWeeks);
 
   return (
-    <Card className="border-border shadow-xs">
-      <CardHeader className="pb-3">
+    <Card>
+      <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle className="text-base font-semibold">
+          <CardTitle>
             Syllabus Schedule Impact
           </CardTitle>
           <Badge variant="outline" mono>
@@ -47,157 +47,159 @@ export function TermImpactPreview({ termWeeks }: TermImpactPreviewProps) {
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-4">
-        {/* Key Metrics */}
-        <div className="grid grid-cols-3 gap-2 p-3 rounded-lg bg-muted/40 border border-border text-center">
-          <div>
-            <div className="text-xl font-bold text-foreground tabular-nums">
-              {termWeeks}
-            </div>
-            <div className="text-xs text-muted-foreground uppercase font-medium">
-              Total Weeks
-            </div>
-          </div>
-          <div>
-            <div className="text-xl font-bold text-foreground tabular-nums">
-              {termWeeks * 3}h
-            </div>
-            <div className="text-xs text-muted-foreground uppercase font-medium">
-              Lecture Hours
-            </div>
-          </div>
-          <div>
-            <div className="text-xl font-bold text-foreground tabular-nums">
-              {termWeeks * 3}h
-            </div>
-            <div className="text-xs text-muted-foreground uppercase font-medium">
-              Lab Hours
-            </div>
-          </div>
-        </div>
-
-        {/* Milestones timeline */}
-        <div className="flex flex-col gap-2.5 pt-1">
-          <span className="text-xs font-semibold text-foreground">
-            Estimated Exam & Milestone Distribution
-          </span>
-
-          <div className="relative pl-5 border-l-2 border-border space-y-3.5 text-xs">
-            {/* Week 1 */}
-            <div className="relative">
-              <div className="absolute -left-[25px] top-1 size-2.5 rounded-full bg-primary ring-4 ring-background" />
-              <div className="flex items-baseline justify-between">
-                <span className="font-semibold text-foreground">Week 1</span>
-                <span className="text-xs text-muted-foreground">Orientation & Kickoff</span>
+      <CardContent>
+        <div className="flex flex-col gap-4">
+          {/* Key Metrics */}
+          <div className="grid grid-cols-3 gap-2 p-3 rounded-lg bg-muted/40 border border-border text-center">
+            <div>
+              <div className="text-xl font-bold text-foreground tabular-nums">
+                {termWeeks}
               </div>
-              <p className="text-muted-foreground text-xs mt-0.5">
-                Course Orientation, Grading System, Vision/Mission integration, & Course Introduction.
-              </p>
+              <div className="text-xs text-muted-foreground uppercase font-medium">
+                Total Weeks
+              </div>
             </div>
+            <div>
+              <div className="text-xl font-bold text-foreground tabular-nums">
+                {termWeeks * 3}h
+              </div>
+              <div className="text-xs text-muted-foreground uppercase font-medium">
+                Lecture Hours
+              </div>
+            </div>
+            <div>
+              <div className="text-xl font-bold text-foreground tabular-nums">
+                {termWeeks * 3}h
+              </div>
+              <div className="text-xs text-muted-foreground uppercase font-medium">
+                Lab Hours
+              </div>
+            </div>
+          </div>
 
-            {/* Instruction Weeks */}
-            {midtermExamWeek > 2 && (
+          {/* Milestones timeline */}
+          <div className="flex flex-col gap-2.5 pt-1">
+            <span className="text-xs font-semibold text-foreground">
+              Estimated Exam & Milestone Distribution
+            </span>
+
+            <div className="relative pl-5 border-l-2 border-border space-y-3.5 text-xs">
+              {/* Week 1 */}
               <div className="relative">
-                <div className="absolute -left-[25px] top-1 size-2.5 rounded-full bg-border ring-4 ring-background" />
+                <div className="absolute -left-6.25 top-1 size-2.5 rounded-full bg-primary ring-4 ring-background" />
                 <div className="flex items-baseline justify-between">
-                  <span className="font-semibold text-foreground">
-                    Weeks 2–{midtermExamWeek - 1}
-                  </span>
-                  <span className="text-xs text-muted-foreground">Pre-Midterm</span>
+                  <span className="font-semibold text-foreground">Week 1</span>
+                  <span className="text-xs text-muted-foreground">Orientation & Kickoff</span>
                 </div>
                 <p className="text-muted-foreground text-xs mt-0.5">
-                  Foundational lectures, formative assessments, and introductory laboratory exercises.
+                  Course Orientation, Grading System, Vision/Mission integration, & Course Introduction.
                 </p>
               </div>
-            )}
 
-            {/* Midterm Exam Week */}
-            <div className="relative">
-              <div className="absolute -left-[25px] top-1 size-2.5 rounded-full bg-amber-500 ring-4 ring-background" />
-              <div className="flex items-baseline justify-between">
-                <span className="font-semibold text-amber-500">
-                  Week {midtermExamWeek}
-                </span>
-                <Badge variant="outline" size="xs" tint="chart-3">
-                  Midterm Exam
-                </Badge>
-              </div>
-              <p className="text-muted-foreground text-xs mt-0.5">
-                Midterm examination period and summative evaluations on pre-midterm subject coverage.
-              </p>
-            </div>
+              {/* Instruction Weeks */}
+              {midtermExamWeek > 2 && (
+                <div className="relative">
+                  <div className="absolute -left-6.25 top-1 size-2.5 rounded-full bg-border ring-4 ring-background" />
+                  <div className="flex items-baseline justify-between">
+                    <span className="font-semibold text-foreground">
+                      Weeks 2–{midtermExamWeek - 1}
+                    </span>
+                    <span className="text-xs text-muted-foreground">Pre-Midterm</span>
+                  </div>
+                  <p className="text-muted-foreground text-xs mt-0.5">
+                    Foundational lectures, formative assessments, and introductory laboratory exercises.
+                  </p>
+                </div>
+              )}
 
-            {/* Midterm Care Week */}
-            <div className="relative">
-              <div className="absolute -left-[25px] top-1 size-2.5 rounded-full bg-emerald-500 ring-4 ring-background" />
-              <div className="flex items-baseline justify-between">
-                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                  Week {midtermCareWeek}
-                </span>
-                <Badge variant="outline" size="xs" tint="success">
-                  Care Week · No Activities
-                </Badge>
-              </div>
-              <p className="text-muted-foreground text-xs mt-0.5">
-                Midterm Care Week. Strictly zero academic activities or scheduled assessments. Reserved for mental health break, student feedback, and consultations.
-              </p>
-            </div>
-
-            {/* Post-Midterm Instruction */}
-            {finalExamWeek > midtermCareWeek + 1 && (
+              {/* Midterm Exam Week */}
               <div className="relative">
-                <div className="absolute -left-[25px] top-1 size-2.5 rounded-full bg-border ring-4 ring-background" />
+                <div className="absolute -left-6.25 top-1 size-2.5 rounded-full bg-warning ring-4 ring-background" />
                 <div className="flex items-baseline justify-between">
-                  <span className="font-semibold text-foreground">
-                    Weeks {midtermCareWeek + 1}–{finalExamWeek - 1}
+                  <span className="font-semibold text-warning">
+                    Week {midtermExamWeek}
                   </span>
-                  <span className="text-xs text-muted-foreground">Post-Midterm</span>
+                  <Badge variant="outline" size="xs" tint="chart-3">
+                    Midterm Exam
+                  </Badge>
                 </div>
                 <p className="text-muted-foreground text-xs mt-0.5">
-                  Advanced course specializations, applied laboratory projects, and comprehensive practicum.
+                  Midterm examination period and summative evaluations on pre-midterm subject coverage.
                 </p>
               </div>
-            )}
 
-            {/* Final Exam Week */}
-            <div className="relative">
-              <div className="absolute -left-[25px] top-1 size-2.5 rounded-full bg-chart-2 ring-4 ring-background" />
-              <div className="flex items-baseline justify-between">
-                <span className="font-semibold text-chart-2">
-                  Week {finalExamWeek}
-                </span>
-                <Badge variant="outline" size="xs" tint="chart-2">
-                  Final Exam
-                </Badge>
+              {/* Midterm Care Week */}
+              <div className="relative">
+                <div className="absolute -left-6.25 top-1 size-2.5 rounded-full bg-success ring-4 ring-background" />
+                <div className="flex items-baseline justify-between">
+                  <span className="font-semibold text-success">
+                    Week {midtermCareWeek}
+                  </span>
+                  <Badge variant="outline" size="xs" tint="success">
+                    Care Week · No Activities
+                  </Badge>
+                </div>
+                <p className="text-muted-foreground text-xs mt-0.5">
+                  Midterm Care Week. Strictly zero academic activities or scheduled assessments. Reserved for mental health break, student feedback, and consultations.
+                </p>
               </div>
-              <p className="text-muted-foreground text-xs mt-0.5">
-                Final Examination period, practical defense, and comprehensive learning outcome evaluations.
-              </p>
-            </div>
 
-            {/* Post-Finals Care Week */}
-            <div className="relative">
-              <div className="absolute -left-[25px] top-1 size-2.5 rounded-full bg-emerald-500 ring-4 ring-background" />
-              <div className="flex items-baseline justify-between">
-                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                  Week {finalCareWeek}
-                </span>
-                <Badge variant="outline" size="xs" tint="success">
-                  Care Week · No Activities
-                </Badge>
+              {/* Post-Midterm Instruction */}
+              {finalExamWeek > midtermCareWeek + 1 && (
+                <div className="relative">
+                  <div className="absolute -left-6.25 top-1 size-2.5 rounded-full bg-border ring-4 ring-background" />
+                  <div className="flex items-baseline justify-between">
+                    <span className="font-semibold text-foreground">
+                      Weeks {midtermCareWeek + 1}–{finalExamWeek - 1}
+                    </span>
+                    <span className="text-xs text-muted-foreground">Post-Midterm</span>
+                  </div>
+                  <p className="text-muted-foreground text-xs mt-0.5">
+                    Advanced course specializations, applied laboratory projects, and comprehensive practicum.
+                  </p>
+                </div>
+              )}
+
+              {/* Final Exam Week */}
+              <div className="relative">
+                <div className="absolute -left-6.25 top-1 size-2.5 rounded-full bg-chart-2 ring-4 ring-background" />
+                <div className="flex items-baseline justify-between">
+                  <span className="font-semibold text-chart-2">
+                    Week {finalExamWeek}
+                  </span>
+                  <Badge variant="outline" size="xs" tint="chart-2">
+                    Final Exam
+                  </Badge>
+                </div>
+                <p className="text-muted-foreground text-xs mt-0.5">
+                  Final Examination period, practical defense, and comprehensive learning outcome evaluations.
+                </p>
               </div>
-              <p className="text-muted-foreground text-xs mt-0.5">
-                Post-Finals Care Week. Strictly zero class activities. Grade completion, student clearance, faculty deliberation, and term closing.
-              </p>
+
+              {/* Post-Finals Care Week */}
+              <div className="relative">
+                <div className="absolute -left-6.25 top-1 size-2.5 rounded-full bg-success ring-4 ring-background" />
+                <div className="flex items-baseline justify-between">
+                  <span className="font-semibold text-success">
+                    Week {finalCareWeek}
+                  </span>
+                  <Badge variant="outline" size="xs" tint="success">
+                    Care Week · No Activities
+                  </Badge>
+                </div>
+                <p className="text-muted-foreground text-xs mt-0.5">
+                  Post-Finals Care Week. Strictly zero class activities. Grade completion, student clearance, faculty deliberation, and term closing.
+                </p>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="flex items-start gap-2.5 p-3 rounded-lg bg-primary/5 border border-primary/15 text-xs text-muted-foreground mt-2">
-          <Info className="size-4 text-primary shrink-0 mt-0.5" />
-          <span>
-            Care Weeks contain zero assigned topics or assessments. The AI generator automatically distributes Intended Learning Outcomes (ILOs) strictly across instructional and examination periods.
-          </span>
+          <div className="flex items-start gap-2.5 p-3 rounded-lg bg-primary/5 border border-primary/15 text-xs text-muted-foreground mt-2">
+            <Info className="size-4 text-primary shrink-0 mt-0.5" />
+            <span>
+              Care Weeks contain zero assigned topics or assessments. The AI generator automatically distributes Intended Learning Outcomes (ILOs) strictly across instructional and examination periods.
+            </span>
+          </div>
         </div>
       </CardContent>
     </Card>

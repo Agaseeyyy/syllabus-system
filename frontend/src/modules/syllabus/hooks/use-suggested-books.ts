@@ -47,7 +47,8 @@ export function useSuggestedBooks(
 
   const addBookToReferences = useCallback(
     (book: BookSearchResult, activeSectionId?: string) => {
-      const current = (form.getValues("contents") || {}) as Record<string, unknown>;
+      const current: SyllabusDraftFormValues["contents"] =
+        form.getValues("contents") || {};
       const targetKey = resolveReferenceFieldKey(current, sections, activeSectionId);
       const refs = current[targetKey];
 
@@ -69,8 +70,11 @@ export function useSuggestedBooks(
         typeof refs === "string" && refs.trim()
           ? `${refs}\n${refStr}`
           : refStr;
-      const updated = { ...current, [targetKey]: updatedRef };
-      form.setValue("contents" as any, updated as any, {
+      const updated: SyllabusDraftFormValues["contents"] = {
+        ...current,
+        [targetKey]: updatedRef,
+      };
+      form.setValue("contents", updated, {
         shouldDirty: true,
         shouldTouch: true,
         shouldValidate: true,

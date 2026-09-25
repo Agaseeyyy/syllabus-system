@@ -66,10 +66,10 @@ export function TemplateDetailSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full! sm:max-w-5xl! flex flex-col h-full p-0 overflow-hidden">
+      <SheetContent className="w-full! sm:max-w-5xl! flex flex-col h-full overflow-hidden">
         <div className="flex flex-col gap-1 px-4 pt-4 pb-2">
           <SheetHeader className="text-left">
-            <SheetTitle className="text-lg leading-tight">{template.name}</SheetTitle>
+            <SheetTitle>{template.name}</SheetTitle>
           </SheetHeader>
           {template.description ? (
             <p className="text-xs text-muted-foreground line-clamp-1">{template.description}</p>
@@ -110,8 +110,8 @@ export function TemplateDetailSheet({
           </Button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-hidden">
-          <PhantomSkeleton loading={loading} style={{ height: "100%" }}>
+        <div className="min-h-0 flex-1 overflow-hidden [&>phantom-ui]:h-full">
+          <PhantomSkeleton loading={loading}>
             {error ? (
               <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
                 {error}

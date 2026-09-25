@@ -54,14 +54,14 @@ export function TemplateDataTableToolbar({
                   placeholder="Search templates…"
                   value={search}
                   onChange={(event) => onSearchChange(event.target.value)}
-                  className="fluid-sm w-full"
+                  className="w-full"
                 />
               </InputGroup>
             </div>
 
             <div className="w-full sm:w-auto">
               <Select value={statusFilter} onValueChange={onStatusChange}>
-                <SelectTrigger className="w-full sm:w-42 gap-2">
+                <SelectTrigger className="w-full sm:w-42">
                   <Filter className="text-muted-foreground shrink-0" />
                   <SelectValue placeholder="All Statuses" />
                 </SelectTrigger>

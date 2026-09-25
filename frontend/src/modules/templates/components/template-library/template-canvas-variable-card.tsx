@@ -164,8 +164,8 @@ export function TemplateCanvasVariableCard({
                   <MoreHorizontal className="size-3.5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52 text-xs">
-                <DropdownMenuLabel className="text-xs">Field Settings</DropdownMenuLabel>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuLabel>Field Settings</DropdownMenuLabel>
                 {onSpotClassifyVariable && (
                   <DropdownMenuItem
                     onClick={() => onSpotClassifyVariable(variable.name)}
@@ -181,7 +181,7 @@ export function TemplateCanvasVariableCard({
                     onClick={() => onReclassifyVariableToLoop(variable.name)}
                     className="cursor-pointer"
                   >
-                    <TableIcon className="size-3.5 text-primary" />
+                    <TableIcon className="size-3.5" />
                     <span>Convert to Table / List</span>
                   </DropdownMenuItem>
                 )}
@@ -199,7 +199,8 @@ export function TemplateCanvasVariableCard({
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       onClick={() => onRemoveVariable(variable.name)}
-                      className="text-destructive focus:text-destructive cursor-pointer"
+                      variant="destructive"
+                      className="cursor-pointer"
                     >
                       <Trash2 className="size-3.5" />
                       <span>Remove Field</span>
@@ -223,7 +224,7 @@ export function TemplateCanvasVariableCard({
             onChange={(val) => onVariableValueChange(variable.name, val)}
             fontFamily={fontFamily}
             cellClassName="group/cell min-h-12 px-3 py-2 rounded-md cursor-pointer transition-all duration-150 flex items-start justify-between gap-2 border border-border/40 hover:border-border hover:bg-muted/40"
-            contentClassName="rich-text-content text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline flex-1 min-w-0 overflow-x-auto"
+            contentClassName="rich-text-content text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed keep-empty-line [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline flex-1 min-w-0 overflow-x-auto"
             emptyHintClassName="flex items-center gap-1.5 opacity-70 text-xs"
             pencilClassName="size-3.5"
             emptyText={`Click to enter institutional default for ${label}...`}
@@ -232,7 +233,7 @@ export function TemplateCanvasVariableCard({
             editorFieldLabel={label}
           />
           {showPrev && (
-            <div className="flex items-start gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-950 dark:text-amber-200">
+            <div className="flex items-start gap-1.5 rounded-md border border-warning/30 bg-warning/10 p-2 text-xs text-warning">
               <span className="font-semibold shrink-0">Previous:</span>
               <span className="line-clamp-2 text-xs opacity-90">{prevVal}</span>
             </div>

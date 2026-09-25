@@ -21,7 +21,6 @@ export interface ClickToEditFieldProps {
   hasAiDiff?: boolean;
   onAcceptAi?: () => void;
   onRejectAi?: () => void;
-  isGeneratingAi?: boolean;
   extraHeaderActions?: React.ReactNode;
   readOnly?: boolean;
   className?: string;
@@ -41,7 +40,6 @@ export function ClickToEditField({
   hasAiDiff = false,
   onAcceptAi,
   onRejectAi,
-  isGeneratingAi = false,
   extraHeaderActions,
   readOnly = false,
   className,
@@ -73,7 +71,7 @@ export function ClickToEditField({
         "flex flex-col gap-2 rounded-lg border border-border/70 p-3.5 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
         hasTable && "col-span-full sm:col-span-2 lg:col-span-3",
         isFixed && "border-border/60 bg-muted/20",
-        isLockedByOther && "border-amber-500/30 bg-amber-500/5",
+        isLockedByOther && "border-warning/30 bg-warning/5",
         isEditing && "ring-2 ring-primary/40 border-primary/50",
         className,
       )}
@@ -138,8 +136,8 @@ export function ClickToEditField({
           <div className="min-h-12 px-3 py-2 rounded-md border border-border/40 bg-muted/20 text-xs text-foreground/80">
             {displayHtml ? (
               <div
-                className="rich-text-content text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline overflow-x-auto max-w-full"
-                style={fontFamily ? { fontFamily } : undefined}
+                className="rich-text-content text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed keep-empty-line font-(family-name:--rich-font) [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline overflow-x-auto max-w-full"
+                style={fontFamily ? ({ "--rich-font": fontFamily } as React.CSSProperties) : undefined}
                 dangerouslySetInnerHTML={{ __html: displayHtml }}
               />
             ) : (
@@ -192,8 +190,8 @@ export function ClickToEditField({
           >
             {displayHtml ? (
               <div
-                className="rich-text-content text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline flex-1 min-w-0 overflow-x-auto"
-                style={fontFamily ? { fontFamily } : undefined}
+                className="rich-text-content text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed keep-empty-line font-(family-name:--rich-font) [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline flex-1 min-w-0 overflow-x-auto"
+                style={fontFamily ? ({ "--rich-font": fontFamily } as React.CSSProperties) : undefined}
                 dangerouslySetInnerHTML={{ __html: displayHtml }}
               />
             ) : (

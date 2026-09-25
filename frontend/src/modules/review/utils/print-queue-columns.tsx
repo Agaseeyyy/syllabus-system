@@ -38,7 +38,6 @@ export function createQueueColumns(): ColumnDef<DeanStaffQueueItem>[] {
             title={row.original.facultyName}
             src={row.original.facultyImage}
             name={row.original.facultyName}
-            fallbackClassName="bg-secondary text-muted-foreground"
           />
           <span className="text-sm text-muted-foreground">
             {row.original.facultyName}

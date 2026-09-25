@@ -16,7 +16,7 @@ export function CourseRepositoryCard() {
           <div className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10">
             <FolderOpen className="size-5 text-primary" />
           </div>
-          <CardDescription className="text-sm">
+          <CardDescription>
             Access master syllabi files
           </CardDescription>
         </div>

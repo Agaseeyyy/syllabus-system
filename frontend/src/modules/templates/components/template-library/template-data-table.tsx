@@ -21,7 +21,6 @@ import {
   ContextMenuItems,
 } from "@/shared/components/ui/context-menu";
 import { TemplateDataTableToolbar } from "./template-data-table-toolbar";
-import type { TemplateConfigurationInitial } from "@/modules/templates/data/get-template-configuration";
 
 // ─── TemplateDataTable ────────────────────────────────────────────────────────
 
@@ -34,10 +33,8 @@ export type TemplateDataTableProps = {
   mode?: TemplateColumnMode;
   /** Href template for the "Use this template" button. Must include `{id}`. */
   useHref?: string;
-  /** Template selected via the `?template=` URL param — drives server-side config fetch. */
+  /** Template selected via the `?template=` URL param — opens its detail dialog on load. */
   selectedTemplateId?: string;
-  /** Structure config fetched server-side for the selected template. */
-  initialConfiguration?: TemplateConfigurationInitial | null;
 };
 
 export function TemplateDataTable({
@@ -45,7 +42,6 @@ export function TemplateDataTable({
   mode = "manage",
   useHref,
   selectedTemplateId,
-  initialConfiguration,
 }: TemplateDataTableProps) {
   const router = useRouter();
   const pathname = usePathname();

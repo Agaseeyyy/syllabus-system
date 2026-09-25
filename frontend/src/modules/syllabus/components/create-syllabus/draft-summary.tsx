@@ -29,15 +29,15 @@ export function DraftSummary({
   return (
     <Sidebar
       collapsible="none"
-      className="sticky top-0 hidden h-svh w-72! border-r border-sidebar-border md:flex"
+      className="sticky top-0 hidden h-svh w-72! md:flex"
     >
       {/* Header */}
-      <SidebarHeader className="border-b border-sidebar-border px-5 py-4 gap-0">
+      <SidebarHeader>
         <h2 className="text-xl font-bold text-foreground">Draft Summary</h2>
       </SidebarHeader>
 
       {/* Step cards */}
-      <SidebarContent className="px-4 py-4 gap-3">
+      <SidebarContent>
         {/* ── Step 1: Course Selection ── */}
         <StepDivider active={step === 1} />
 

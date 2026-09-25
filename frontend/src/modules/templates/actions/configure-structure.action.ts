@@ -11,7 +11,6 @@ import {
   mergeEditedStructureIntoClassification,
   structureHasSourceMetadata,
 } from "@/modules/templates/utils/classification/classification-transforms";
-import type { TemplateStructure } from "@/modules/templates/types/template-structure";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { ROLES } from "@/shared/constants/roles";
 

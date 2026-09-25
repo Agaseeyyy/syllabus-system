@@ -42,7 +42,7 @@ export function PublicSyllabusDocumentViewer({
   }, []);
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden min-h-screen bg-neutral-50 dark:bg-neutral-950 text-foreground">
+    <div className="flex flex-1 flex-col overflow-hidden min-h-screen bg-background text-foreground">
       {/* Header */}
       <header className="sticky top-0 z-20 border-b bg-background/80 backdrop-blur-md px-4 sm:px-8 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-3 min-w-0">
@@ -112,8 +112,8 @@ export function PublicSyllabusDocumentViewer({
 
       {/* Main Document Viewer */}
       <main className="flex-1 flex flex-col p-2 sm:p-6 max-w-6xl w-full mx-auto min-h-0">
-        <div className="flex-1 w-full rounded-xl border bg-card shadow-xs overflow-hidden flex flex-col min-h-[82vh]">
-          <PdfViewer ref={viewerRef} fileUrl={pdfUrl} className="h-full min-h-[82vh]" />
+        <div className="flex-1 w-full rounded-xl border bg-card shadow-xs overflow-hidden flex flex-col min-h-viewer">
+          <PdfViewer ref={viewerRef} fileUrl={pdfUrl} className="h-full min-h-viewer" />
         </div>
       </main>
     </div>

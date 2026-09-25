@@ -24,6 +24,8 @@ import {
 } from "@/shared/components/ui/context-menu";
 import { cn } from "@/shared/utils/utils";
 
+import { setSyllabusPublicShare } from "@/modules/syllabus/server-actions";
+
 const statusVariantMap: Record<
   string,
   "Draft" | "Pending Review" | "Revision Needed" | "Approved"
@@ -120,10 +122,8 @@ export function InstructorCoursePlacementCard({
   const cardContent = (
     <Card
       className={cn(
-        "relative overflow-hidden group/card bg-card/40 border transition-all duration-300 flex flex-col select-none",
-        isCardClickable
-          ? "cursor-pointer hover:-translate-y-1 hover:border-primary/30 hover:shadow-md hover:bg-card/70"
-          : "opacity-90",
+        "relative group/card select-none",
+        isCardClickable && "cursor-pointer",
       )}
       onClick={(e) => {
         const target = e.target as HTMLElement;
@@ -132,7 +132,7 @@ export function InstructorCoursePlacementCard({
         router.push(targetHref);
       }}
     >
-      <CardContent className="p-5 flex flex-col gap-4 h-full">
+      <CardContent className="flex flex-col h-full">
         {/* Monospace Code Tag & Units Badge + Quick Assign */}
         <div className="flex items-center justify-between">
           <CourseCodeBadge code={course.courseCode} color="secondary" />
@@ -204,7 +204,7 @@ export function InstructorCoursePlacementCard({
               type="button"
               size="sm"
               variant={isDraft ? "default" : "outline"}
-              className="w-full group-hover/card:border-primary/20 duration-300 pointer-events-none"
+              className="w-full pointer-events-none"
               tabIndex={-1}
             >
               {isDraft ? (
@@ -225,7 +225,7 @@ export function InstructorCoursePlacementCard({
               type="button"
               size="sm"
               variant="outline" dashed
-              className="w-full hover:border-primary/20 hover:bg-primary/5 duration-300 pointer-events-none"
+              className="w-full pointer-events-none"
               tabIndex={-1}
             >
               <FilePlus2 className="size-3.5" />
@@ -258,19 +258,13 @@ export function InstructorCoursePlacementCard({
               <ContextMenuItem
                 onClick={async () => {
                   try {
-                    const res = await fetch(`/api/v1/syllabus/${syllabus.id}/public-share`, {
-                      method: "PATCH",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ isPublic: true }),
-                    });
-                    if (res.ok) {
-                      const data = await res.json();
-                      const token = data.resources?.publicShareToken;
-                      if (token) {
-                        const url = `${window.location.origin}/public/syllabus/${token}`;
-                        await navigator.clipboard.writeText(url);
-                        toast.success("Public share link copied to clipboard!");
-                      }
+                    const result = await setSyllabusPublicShare(syllabus.id, true);
+                    if (result.ok && result.token) {
+                      const url = `${window.location.origin}/public/syllabus/${result.token}`;
+                      await navigator.clipboard.writeText(url);
+                      toast.success("Public share link copied to clipboard!");
+                    } else if (!result.ok) {
+                      toast.error(result.error || "Failed to copy public link");
                     }
                   } catch {
                     toast.error("Failed to copy public link");
@@ -284,7 +278,6 @@ export function InstructorCoursePlacementCard({
               <ContextMenuItem
                 disabled
                 title="Public share link is available once the syllabus is approved"
-                className="opacity-50"
               >
                 <Share2 className="size-3.5" />
                 <span>Copy Public Link</span>
@@ -304,7 +297,7 @@ export function InstructorCoursePlacementCard({
                 <span>Create Syllabus</span>
               </ContextMenuItem>
             ) : (
-              <ContextMenuItem disabled className="opacity-50">
+              <ContextMenuItem disabled>
                 <FilePlus2 className="size-3.5" />
                 <span>{unavailableReason}</span>
               </ContextMenuItem>

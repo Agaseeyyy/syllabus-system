@@ -4,7 +4,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
-import { cn } from "@/shared/utils/utils";
 
 type DataTableCardProps = {
   title?: React.ReactNode;
@@ -12,6 +11,7 @@ type DataTableCardProps = {
   children: React.ReactNode;
   className?: string;
   contentClassName?: string;
+  size?: "default" | "sm";
 };
 
 export function DataTableCard({
@@ -20,27 +20,17 @@ export function DataTableCard({
   children,
   className,
   contentClassName,
+  size = "default",
 }: DataTableCardProps) {
   return (
-    <Card
-      className={cn(
-        "border border-border/70 bg-card/95 py-0",
-        className,
-      )}
-    >
+    <Card size={size} className={className}>
       {title || headerContent ? (
-        <CardHeader className="border-b border-border/70 py-6">
-          {headerContent ?? (
-            <CardTitle className="text-base font-semibold">
-              {title}
-            </CardTitle>
-          )}
+        <CardHeader>
+          {headerContent ?? <CardTitle>{title}</CardTitle>}
         </CardHeader>
       ) : null}
 
-      <CardContent className={cn("p-0", contentClassName)}>
-        {children}
-      </CardContent>
+      <CardContent className={contentClassName}>{children}</CardContent>
     </Card>
   );
 }

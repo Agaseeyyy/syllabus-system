@@ -27,15 +27,17 @@ export async function FacultyManagementContent({
   if (!result.ok) {
     return (
       <AppPageShell>
-        <Empty className="py-16">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <FileQuestion className="size-4" />
-            </EmptyMedia>
-            <EmptyTitle>Could not load faculty</EmptyTitle>
-            <EmptyDescription>{result.error}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <div className="py-16">
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <FileQuestion className="size-4" />
+              </EmptyMedia>
+              <EmptyTitle>Could not load faculty</EmptyTitle>
+              <EmptyDescription>{result.error}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        </div>
       </AppPageShell>
     );
   }

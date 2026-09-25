@@ -19,7 +19,7 @@ export default async function AdminAuditLogsPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <div className="@container/main flex min-h-[calc(100vh-var(--header-height))] flex-1 flex-col gap-4 p-4 lg:p-6 bg-muted/40">
+      <div className="@container/main flex min-h-page flex-1 flex-col gap-4 p-4 lg:p-6 bg-muted/40">
         <AuditLogsView
           logs={audit.ok ? audit.logs : []}
           activityLogs={activity.ok ? activity.logs : []}

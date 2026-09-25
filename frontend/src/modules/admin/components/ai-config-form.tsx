@@ -13,6 +13,12 @@ import {
   CardTitle,
 } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/shared/components/ui/input-group";
 import { Label } from "@/shared/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 import {
@@ -172,7 +178,7 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
       <Card className="lg:col-span-3">
         <CardHeader>
-          <CardTitle className="text-base font-semibold">
+          <CardTitle>
             LLM Provider Configuration
           </CardTitle>
           <CardDescription>
@@ -180,7 +186,7 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
             stored in the database and take effect immediately.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-5">
+        <CardContent className="flex flex-col">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
@@ -239,8 +245,8 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
               <Label htmlFor="llm-api-key">API Key</Label>
               <SourceBadge source={config.source.apiKey} />
             </div>
-            <div className="relative">
-              <Input
+            <InputGroup>
+              <InputGroupInput
                 id="llm-api-key"
                 type={showKey ? "text" : "password"}
                 value={apiKey}
@@ -253,18 +259,19 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
                     ? `Saved: ${config.apiKeyMasked}. Leave empty to keep.`
                     : "No key configured"
                 }
-                className="pr-10"
                 autoComplete="off"
               />
-              <button
-                type="button"
-                onClick={() => setShowKey((v) => !v)}
-                aria-label={showKey ? "Hide key" : "Show key"}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              >
-                {showKey ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
-              </button>
-            </div>
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton
+                  type="button"
+                  size="icon-xs"
+                  onClick={() => setShowKey((v) => !v)}
+                  aria-label={showKey ? "Hide key" : "Show key"}
+                >
+                  {showKey ? <EyeOffIcon /> : <EyeIcon />}
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
             <p className="text-xs text-muted-foreground">
               {config.hasApiKey && config.source.apiKey === "db" ? (
                 <>
@@ -306,18 +313,22 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
             </div>
 
             {testState.status === "success" ? (
-              <Alert className="border-chart-2/30 bg-chart-2/10 text-foreground">
+              <Alert>
                 <CheckCircle2Icon className="size-4 text-chart-2" />
-                <AlertTitle className="text-xs font-semibold text-chart-2">Connection successful</AlertTitle>
-                <AlertDescription className="text-xs text-muted-foreground flex flex-col gap-1.5 mt-0.5">
-                  <span>
-                    Provider responded in <span className="font-semibold text-foreground">{testState.latencyMs}ms</span>.
-                  </span>
-                  {testState.sample ? (
-                    <span className="font-mono text-[11px] bg-background/70 px-2 py-1 rounded border border-border/60 text-foreground/80 break-all select-all">
-                      Sample: {testState.sample}
+                <AlertTitle>
+                  <span className="text-chart-2">Connection successful</span>
+                </AlertTitle>
+                <AlertDescription>
+                  <div className="flex flex-col gap-1.5">
+                    <span>
+                      Provider responded in <span className="font-semibold text-foreground">{testState.latencyMs}ms</span>.
                     </span>
-                  ) : null}
+                    {testState.sample ? (
+                      <span className="font-mono text-xs bg-background/70 px-2 py-1 rounded border border-border/60 text-foreground/80 break-all select-all">
+                        Sample: {testState.sample}
+                      </span>
+                    ) : null}
+                  </div>
                 </AlertDescription>
               </Alert>
             ) : null}
@@ -325,12 +336,12 @@ export function AiConfigForm({ config }: { config: AiPublicConfig }) {
             {testState.status === "error" ? (() => {
               const err = parseAiErrorMessage(testState.message);
               return (
-                <Alert variant="destructive" className="border-destructive/30 bg-destructive/10">
+                <Alert variant="destructive">
                   <AlertCircleIcon className="size-4 text-destructive" />
-                  <AlertTitle className="text-xs font-semibold text-destructive break-words">
+                  <AlertTitle className="break-words">
                     {err.title}
                   </AlertTitle>
-                  <AlertDescription className="text-xs text-destructive/90 min-w-0 [overflow-wrap:anywhere] break-all sm:break-words mt-0.5">
+                  <AlertDescription className="min-w-0 wrap-anywhere break-all sm:break-words mt-0.5">
                     {err.message}
                   </AlertDescription>
                 </Alert>

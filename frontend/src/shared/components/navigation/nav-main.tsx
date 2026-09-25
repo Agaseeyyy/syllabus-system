@@ -57,13 +57,13 @@ export function NavMain({ items, groups }: Props) {
   return (
     <>
       {normalizedGroups.map((group, groupIdx) => (
-        <SidebarGroup key={group.label ?? groupIdx} className="py-1">
+        <SidebarGroup key={group.label ?? groupIdx}>
           {group.label ? (
-            <SidebarGroupLabel className="font-semibold text-xs uppercase tracking-wider">
+            <SidebarGroupLabel>
               {group.label}
             </SidebarGroupLabel>
           ) : null}
-          <SidebarGroupContent className="flex flex-col gap-1">
+          <SidebarGroupContent>
             <SidebarMenu>
               {group.items.map((item) => {
                 const isActive = item.url !== "#" && item.url === pathname;
@@ -77,8 +77,9 @@ export function NavMain({ items, groups }: Props) {
                       <SidebarMenuItem key={item.title}>
                         <SidebarMenuButton
                           asChild
+                          size="lg"
                           tooltip={item.title}
-                          className="py-5 my-0.5"
+                          className="my-0.5"
                           isActive={isActive || !!hasActiveSubItem}
                         >
                           <Link href={item.subItems[0].url}>
@@ -99,8 +100,9 @@ export function NavMain({ items, groups }: Props) {
                       <SidebarMenuItem>
                         <CollapsibleTrigger asChild>
                           <SidebarMenuButton
+                            size="lg"
                             tooltip={item.title}
-                            className="py-5 my-0.5"
+                            className="my-0.5"
                             isActive={isActive || !!hasActiveSubItem}
                           >
                             {item.icon && <item.icon />}
@@ -133,8 +135,9 @@ export function NavMain({ items, groups }: Props) {
               <SidebarMenuItem key={item.title}>
                 <SidebarMenuButton
                   asChild
+                  size="lg"
                   tooltip={item.title}
-                  className="py-3 my-0.5"
+                  className="my-0.5"
                   isActive={isActive}
                 >
                   <Link href={item.url}>

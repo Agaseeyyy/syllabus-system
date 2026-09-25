@@ -3,8 +3,7 @@
 import { useMemo, useState, useActionState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { RowSelectionState } from "@tanstack/react-table";
-import { ArchiveIcon, Eye, Pencil, Share2, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { ArchiveIcon } from "lucide-react";
 
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
@@ -19,6 +18,8 @@ import {
 import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
 
 import { SyllabiDataTableToolbar } from "./syllabi-data-table-toolbar";
+import type { RepositoryItem } from "@/modules/syllabus/components/repository-syllabus-list-item";
+import type { Template } from "@/shared/types/template";
 import {
   useSyllabiColumns,
   getSyllabusActionItems,
@@ -28,11 +29,18 @@ import type {
   InstructorSyllabus,
   InstructorSyllabusStatus,
 } from "@/modules/syllabus/types/instructor-syllabus";
+import type { CurriculumOption } from "@/modules/syllabus/types/curriculum";
 
 export function SyllabiDataTable({
   data: initialData,
+  repositoryItems,
+  templates,
+  curricula,
 }: {
   data: InstructorSyllabus[];
+  repositoryItems: RepositoryItem[];
+  templates: Template[];
+  curricula: CurriculumOption[];
 }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<
@@ -119,14 +127,14 @@ export function SyllabiDataTable({
     setDeleteDialogOpen(true);
   }
 
-  async function handleDeleteAction(_formData: FormData) {
+  async function handleDeleteAction() {
     await deleteSyllabus(idsToDelete);
     setRowSelection({});
     setDeleteDialogOpen(false);
     router.refresh();
   }
 
-  const [archiveState, archiveAction, archivePending] = useActionState(
+  const [archiveState, archiveAction] = useActionState(
     addToRepository,
     undefined,
   );
@@ -178,6 +186,9 @@ export function SyllabiDataTable({
               rowSelectionCount={Object.keys(rowSelection).length}
               onBulkDeleteClick={handleBulkDeleteClick}
               currentPath={currentPath}
+              repositoryItems={repositoryItems}
+              templates={templates}
+              curricula={curricula}
             />
           }
         >
@@ -232,7 +243,6 @@ export function SyllabiDataTable({
         formAction={archiveAction}
         icon={<ArchiveIcon className="size-5" />}
         variant="default"
-        className="bg-primary/10 text-primary"
       >
         {idsToArchive.map((id) => (
           <input key={id} type="hidden" name="ids" value={id} />

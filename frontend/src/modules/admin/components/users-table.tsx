@@ -110,7 +110,7 @@ export function UsersTable({
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-center gap-3">
-              <CardTitle className="text-base font-semibold">
+              <CardTitle>
                 User Management
               </CardTitle>
               {total > 0 ? (

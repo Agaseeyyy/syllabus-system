@@ -55,7 +55,7 @@ export function FieldCard({
       className={cn(
         "flex flex-col gap-2 rounded-lg border border-border/70 bg-card/60 p-3.5 shadow-2xs transition-colors col-span-1 min-w-0 max-w-full overflow-hidden",
         hasAiDiff && "col-span-full sm:col-span-2 lg:col-span-3",
-        isLockedByOther && "border-amber-500/30 bg-amber-500/5",
+        isLockedByOther && "border-warning/30 bg-warning/5",
         isFixed && "border-border/60 bg-muted/20",
         className,
       )}
@@ -115,7 +115,7 @@ export function FieldCard({
 
           {isGeneratingAi && (
             <span className="flex items-center gap-1 text-xs text-primary font-medium">
-              <Spinner className="size-3 text-primary" />
+              <Spinner className="size-3" />
               <span>AI drafting…</span>
             </span>
           )}

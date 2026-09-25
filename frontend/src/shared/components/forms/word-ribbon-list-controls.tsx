@@ -80,8 +80,8 @@ export function WordRibbonListControls({
               <ChevronDown className="size-3" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-48 text-xs">
-            <DropdownMenuLabel className="text-xs">Bullet Style</DropdownMenuLabel>
+          <DropdownMenuContent align="start" className="w-48">
+            <DropdownMenuLabel>Bullet Style</DropdownMenuLabel>
             {BULLET_LIST_STYLES.map(({ style, token, label }) => (
               <DropdownMenuItem
                 key={style}
@@ -132,8 +132,8 @@ export function WordRibbonListControls({
               <ChevronDown className="size-3" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-56 text-xs">
-            <DropdownMenuLabel className="text-xs">Numbering & Outline Style</DropdownMenuLabel>
+          <DropdownMenuContent align="start" className="w-56">
+            <DropdownMenuLabel>Numbering & Outline Style</DropdownMenuLabel>
             {ORDERED_LIST_STYLES.map(({ style, token, label, isDefault }) => (
               <Fragment key={style}>
                 <DropdownMenuItem
@@ -143,10 +143,10 @@ export function WordRibbonListControls({
                       ed.chain().focus().setOrderedListStyle(style).run();
                     });
                   }}
-                  className={`gap-2 cursor-pointer${isDefault ? " font-medium text-primary" : ""}`}
+                  className="cursor-pointer"
                 >
                   <span className="font-mono text-xs">{token}</span>
-                  <span>{label}</span>
+                  <span className={isDefault ? "font-medium text-primary" : undefined}>{label}</span>
                 </DropdownMenuItem>
                 {isDefault && <DropdownMenuSeparator />}
               </Fragment>

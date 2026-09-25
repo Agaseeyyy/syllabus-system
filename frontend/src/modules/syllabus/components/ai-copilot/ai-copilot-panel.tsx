@@ -123,11 +123,11 @@ export function AICopilotPanel({
 
       {!hideHeader && <Separator />}
 
-      <div className="flex min-h-0 flex-1 flex-col px-4">
+      <div className="flex min-h-0 flex-1 flex-col px-4 py-3">
         <Tabs
           value={tab}
           onValueChange={(value) => setTab(value as "assist" | "reference")}
-          className="flex min-h-0 flex-1 flex-col gap-3 py-3"
+          className="flex min-h-0 flex-1 flex-col"
         >
           <TabsList className="w-full">
             <TabsTrigger value="assist" className="flex-1">
@@ -218,7 +218,6 @@ export function AICopilotPanel({
                   disabled={!canUseAi || busy}
                   placeholder="Type instructions for the syllabus draft…"
                   className="w-full resize-none rounded-lg bg-transparent px-0 py-1.5 text-sm text-foreground placeholder:text-muted-foreground/60 !outline-none disabled:opacity-50"
-                  style={{ outline: "none" }}
                   onChange={(e) => onFullDraftInstructionChange(e.target.value)}
                 />
                 <Button
@@ -240,13 +239,13 @@ export function AICopilotPanel({
             <ScrollArea className="min-h-0 flex-1">
               <div className="flex flex-col gap-5 pb-2 pr-3">
                 <div className="flex flex-col gap-3">
-                  <SidebarGroupLabel className="h-auto px-0 uppercase tracking-wide">
+                  <SidebarGroupLabel className="h-auto">
                     Selected Program Outcomes
                   </SidebarGroupLabel>
                   {selectedProgramOutcomes.length > 0 ? (
                     <ProgramOutcomesReference selectedOutcomes={selectedProgramOutcomes} />
                   ) : (
-                    <Empty className="min-h-0 flex-none border border-dashed border-sidebar-border bg-transparent py-6">
+                    <Empty className="min-h-0 flex-none">
                       <EmptyDescription>
                         This draft has no program outcomes. Set program outcomes when you create the
                         syllabus.

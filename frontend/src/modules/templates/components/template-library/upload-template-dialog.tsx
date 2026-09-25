@@ -10,7 +10,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/shared/components/ui/dialog";
-import { cn } from "@/shared/utils/utils";
 import { useUploadTemplateWizard } from "@/modules/templates/hooks/use-upload-template-dialog";
 import {
   UploadTemplateDropzoneStep,
@@ -84,7 +83,6 @@ export function UploadTemplateDialog({
         </DialogHeader>
 
         <UploadTemplateDropzoneStep
-          existingTemplate={existingTemplate ?? undefined}
           isReplace={Boolean(existingTemplate?.id)}
           formKey={state.formKey}
           templateFiles={state.templateFiles}

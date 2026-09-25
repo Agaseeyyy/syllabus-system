@@ -39,7 +39,7 @@ export function SuggestedBooksPanel({
   return (
     <div className="flex shrink-0 flex-col gap-3">
       <div className="flex items-center justify-between">
-        <SidebarGroupLabel className="h-auto px-0 uppercase tracking-wide">
+        <SidebarGroupLabel className="h-auto">
           Book References
         </SidebarGroupLabel>
       </div>
@@ -78,32 +78,34 @@ export function SuggestedBooksPanel({
         <ScrollArea className="max-h-48">
           <div className="flex flex-col gap-2 pr-2">
             {books.map((book, idx) => (
-              <Card key={idx} size="sm" className="border-sidebar-border bg-sidebar/50">
-                <CardHeader className="pb-1">
-                  <CardTitle className="text-xs leading-tight">{book.title}</CardTitle>
-                  <CardDescription className="text-xs leading-tight">
+              <Card key={idx} size="sm">
+                <CardHeader>
+                  <CardTitle>{book.title}</CardTitle>
+                  <CardDescription>
                     {book.authors.join(", ") || "N/A"}
                     {book.year !== null ? ` (${book.year})` : ""}
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="flex flex-col gap-1 pt-0 pb-2">
-                  {book.publisher ? (
-                    <p className="text-muted-foreground text-xs">{book.publisher}</p>
-                  ) : null}
-                  {book.isbn13 ? (
-                    <p className="text-muted-foreground text-xs font-mono">
-                      ISBN-13: {book.isbn13}
-                    </p>
-                  ) : null}
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="mt-1 h-auto cursor-pointer"
-                    onClick={() => onAdd(book)}
-                  >
-                    Add to references
-                  </Button>
+                <CardContent>
+                  <div className="flex flex-col gap-1">
+                    {book.publisher ? (
+                      <p className="text-muted-foreground text-xs">{book.publisher}</p>
+                    ) : null}
+                    {book.isbn13 ? (
+                      <p className="text-muted-foreground text-xs font-mono">
+                        ISBN-13: {book.isbn13}
+                      </p>
+                    ) : null}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="mt-1 h-auto cursor-pointer"
+                      onClick={() => onAdd(book)}
+                    >
+                      Add to references
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
             ))}

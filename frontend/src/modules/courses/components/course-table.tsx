@@ -165,7 +165,7 @@ export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "l
     `Showing ${start}–${end} of ${total} courses`;
 
   return (
-    <DataTableCard title="Academic Course Catalog" className="p-0">
+    <DataTableCard title="Academic Course Catalog">
       {viewMode === "list" ? (
         <DataTable
           columns={columns}

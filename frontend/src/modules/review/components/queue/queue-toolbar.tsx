@@ -33,21 +33,17 @@ export function QueueToolbar({
     <DataViewToolbar
       start={
         <>
-          <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <div className="flex w-full items-center gap-2 sm:w-64">
+            <Search className="size-4 shrink-0 text-muted-foreground" />
             <Input
               placeholder="Search by code, title, or faculty..."
               value={searchQuery}
               onChange={(e) => onSearchQueryChange(e.target.value)}
-              className="bg-card/25 pl-9"
             />
           </div>
 
           <Select value={selectedProgram} onValueChange={onProgramChange}>
-            <SelectTrigger
-              className="border-border/70 bg-card/70"
-              aria-label="Filter by program"
-            >
+            <SelectTrigger aria-label="Filter by program">
               <SelectValue placeholder="Program: All" />
             </SelectTrigger>
             <SelectContent>

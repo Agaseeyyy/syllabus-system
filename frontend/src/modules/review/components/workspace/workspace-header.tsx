@@ -87,7 +87,7 @@ export function WorkspaceHeader({
       <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center border-b border-border/70 bg-background px-3 sm:px-4 gap-2">
         {/* Left: navigation + course info */}
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <SidebarTrigger className="-ml-1 shrink-0 text-muted-foreground hover:text-foreground" />
+          <SidebarTrigger className="-ml-1 shrink-0" />
 
           {/* Mobile panel trigger — only visible on small screens */}
           {role === "dean-staff" ? (
@@ -111,7 +111,7 @@ export function WorkspaceHeader({
                 />
               </WorkspacePanelSheet>
               {draftComments && draftComments.length > 0 && (
-                <Badge className="absolute -right-1 -top-1 h-4 w-4 p-0">
+                <Badge size="xs" className="absolute -right-1 -top-1 h-4 w-4 justify-center">
                   {draftComments.length}
                 </Badge>
               )}
@@ -174,11 +174,9 @@ export function WorkspaceHeader({
                 return (
                   <Tooltip key={inst.id}>
                     <TooltipTrigger asChild>
-                      <Avatar className="size-8 -ml-2 first:ml-0 border border-background">
+                      <Avatar className="-ml-2 first:ml-0">
                         {inst.image ? <AvatarImage src={inst.image} alt={inst.name} /> : null}
-                        <AvatarFallback className="bg-muted text-xs font-semibold text-muted-foreground">
-                          {initials}
-                        </AvatarFallback>
+                        <AvatarFallback>{initials}</AvatarFallback>
                       </Avatar>
                     </TooltipTrigger>
                     <TooltipContent sideOffset={8}>{inst.name}</TooltipContent>

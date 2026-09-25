@@ -85,7 +85,7 @@ function getSectionOutlineIndex(title: string): number | null {
  */
 export function buildTemplateDocumentSections(
   structure: TemplateStructure,
-  lockedFields: LockedFieldsState,
+  _lockedFields: LockedFieldsState,
 ): TemplateDocumentSection[] {
   const sections: TemplateDocumentSection[] = [];
   const sectionMap = new Map<string, TemplateDocumentSection>();

@@ -58,8 +58,8 @@ export function CourseStep({
       icon={<ClipboardList className="size-4 sm:size-5" />}
       title="Select Course"
       description="Select the syllabus template. Then select the course for this syllabus."
-      className="flex h-full min-h-0 flex-col border-border"
-      contentClassName="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4 overflow-hidden"
+      className="flex h-full min-h-0 flex-col"
+      contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
       {/* Template */}
       <motion.div
@@ -80,7 +80,7 @@ export function CourseStep({
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, ease: "easeOut", delay: 0.05 }}
-        className="shrink-0"
+        className="shrink-0 mt-3 sm:mt-4"
       >
         <InputGroup>
           <InputGroupAddon>
@@ -92,12 +92,12 @@ export function CourseStep({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search course code or title…"
-            className="text-xs sm:text-sm h-9 sm:h-10"
+            className="h-9 sm:h-10"
           />
         </InputGroup>
       </motion.div>
 
-      <ScrollArea className="flex-1 min-h-0">
+      <ScrollArea className="flex-1 min-h-0 mt-3 sm:mt-4">
         <div className="flex flex-col gap-3 sm:gap-4 pb-2 pr-2">
           {selectableCourses.length === 1 ? (
             <p className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs sm:text-sm text-foreground">
@@ -114,10 +114,10 @@ export function CourseStep({
             />
           </AnimatePresence>
 
-          <Alert className="border-primary/25 bg-primary/8 py-2.5 sm:py-3">
+          <Alert>
             <CircleAlert className="size-4 text-primary shrink-0" />
-            <AlertTitle className="text-xs sm:text-sm font-semibold">Note</AlertTitle>
-            <AlertDescription className="text-xs text-muted-foreground">
+            <AlertTitle>Note</AlertTitle>
+            <AlertDescription>
               If your course is not listed, verify the selected template or
               contact the office of the Dean.
             </AlertDescription>

@@ -38,7 +38,7 @@ export function DraftSyllabusSectionsPanels({
 
       {!isSidebarDocked && panelsMounted && (
         <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
-          <SheetContent side="left" className="gap-0 p-0 data-[side=left]:w-72">
+          <SheetContent side="left" className="data-[side=left]:w-72">
             <SheetTitle className="sr-only">Document Sections</SheetTitle>
             <WorkspaceSidebar
               className="h-full [&>div:first-child]:pr-12"

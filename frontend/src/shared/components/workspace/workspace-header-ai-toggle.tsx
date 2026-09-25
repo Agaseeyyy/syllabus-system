@@ -32,13 +32,10 @@ export function WorkspaceHeaderAiToggle({
           size="icon"
           onClick={onToggle}
           aria-label={isOpen ? "Close SAM" : "Open SAM"}
-          className={cn(
-            "size-8 cursor-pointer relative",
-            isOpen && "bg-primary/10 text-primary border border-primary/20",
-          )}
+          className="size-8 cursor-pointer relative"
         >
           {isGenerating ? (
-            <Spinner className="size-4 text-primary" />
+            <Spinner className="size-4" />
           ) : (
             <Bot
               className={cn(

@@ -120,11 +120,8 @@ export function InstructorCoursesView({
       {courseAssignments.map(({ course, entry, key }) => {
         if (!entry) {
           return (
-            <Card
-              key={key}
-              className="relative overflow-hidden bg-card/40 border opacity-85 flex flex-col justify-between"
-            >
-              <CardContent className="p-5 flex flex-col gap-3">
+            <Card key={key} className="relative">
+              <CardContent className="flex flex-col">
                 <div className="flex items-center justify-between">
                   <CourseCodeBadge code={course.courseCode} color="secondary" />
                   <span className="text-xs text-muted-foreground font-mono">

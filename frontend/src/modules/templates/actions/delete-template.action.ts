@@ -7,7 +7,7 @@ import { REVALIDATE_PATHS } from "@/modules/templates/lib/constants";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { ROLES } from "@/shared/constants/roles";
 
-export async function deleteTemplate(id: string, prevState: unknown) {
+export async function deleteTemplate(id: string, _prevState: unknown) {
   await requireUser([ROLES.STAFF, ROLES.PC, ROLES.ADMIN]);
   if (!id) {
     return {

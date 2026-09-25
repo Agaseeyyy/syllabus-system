@@ -43,13 +43,12 @@ export function StructureConfigTableOptionsMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56 text-xs">
+      <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel>Table Configuration</DropdownMenuLabel>
         {onSpotClassifyLoop && (
           <DropdownMenuItem
             onClick={() => onSpotClassifyLoop(loop)}
             disabled={spotClassifyingBlockId === tableBlockId}
-            className="text-primary"
           >
             <Bot className="size-3.5" />
             <span>Auto-Detect with AI</span>
@@ -80,7 +79,7 @@ export function StructureConfigTableOptionsMenu({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => onReclassifyLoopToRemove(loop)}
-              className="text-destructive focus:text-destructive"
+              variant="destructive"
             >
               <Trash2 className="size-3.5" />
               <span>Remove from Document</span>

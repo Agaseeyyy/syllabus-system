@@ -39,7 +39,7 @@ export function SyllabiCardItem({ card }: { card: SyllabiCard }) {
 
   return (
     <InteractiveCard>
-      <Card className="@container/card py-3 gap-5 h-full">
+      <Card size="sm" className="@container/card h-full">
         <CardHeader>
           <CardDescription>
             <CourseCodeBadge code={card.courseCode} color="secondary" />
@@ -47,16 +47,13 @@ export function SyllabiCardItem({ card }: { card: SyllabiCard }) {
           <CardAction>
             <ActionMenu items={menuItems} triggerClassName="-mr-1" />
           </CardAction>
-          <CardTitle
-            title={card.title}
-            className="text-base tabular-nums fluid-md truncate cursor-help"
-          >
+          <CardTitle title={card.title} className="cursor-help">
             {card.title}
           </CardTitle>
-          <CardDescription className="text-xs">{card.updatedAt}</CardDescription>
+          <CardDescription>{card.updatedAt}</CardDescription>
         </CardHeader>
 
-        <CardContent className="text-xs">
+        <CardContent>
           <ProgressSummary
             value={card.completion}
             label={<span className="text-foreground">Completion</span>}
@@ -65,7 +62,7 @@ export function SyllabiCardItem({ card }: { card: SyllabiCard }) {
           />
         </CardContent>
 
-        <CardFooter className="flex-row items-center justify-between">
+        <CardFooter className="justify-between">
           <StatusBadge status={card.status} />
           <Button variant="quiet" asChild>
             <Link href={action.href}>

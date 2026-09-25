@@ -179,7 +179,7 @@ export function ProgramChairReviewWorkspace({
             </p>
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="approve-note" className="text-xs font-medium">
+            <Label htmlFor="approve-note">
               Note (optional)
             </Label>
             <Textarea
@@ -187,7 +187,7 @@ export function ProgramChairReviewWorkspace({
               value={approveNote}
               onChange={(e) => setApproveNote(e.target.value)}
               placeholder="Approval notes for the record…"
-              className="min-h-20 resize-none text-sm"
+              className="min-h-20 resize-none"
             />
           </div>
           <DialogFooter>

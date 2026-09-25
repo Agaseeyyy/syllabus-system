@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
+import type { CurriculumOption } from "@/modules/syllabus/types/curriculum";
 
 type DetectedCourse = { courseCode?: string; title?: string; units?: number };
 
@@ -26,43 +27,33 @@ type CourseSetupData = {
 // named a course with no matching DB record, so this form collects the course
 // details and curriculum placement, creates the course, then commits the
 // staged import against it. Owned state, two exit callbacks (cancel / created).
+// The curriculum picker is server-fetched data passed in as props.
 export function ImportCourseSetupForm({
   courseSetupData,
+  curricula,
   onCancel,
   onCreated,
 }: {
   courseSetupData: CourseSetupData;
+  curricula: CurriculumOption[];
   onCancel: () => void;
   onCreated: (id: string) => void;
 }) {
   const [newCourseCode, setNewCourseCode] = useState("");
   const [newCourseTitle, setNewCourseTitle] = useState("");
   const [newCourseUnits, setNewCourseUnits] = useState(3);
-  const [newCurriculumId, setNewCurriculumId] = useState("");
+  const [newCurriculumId, setNewCurriculumId] = useState(curricula[0]?.id ?? "");
   const [newYearLevel, setNewYearLevel] = useState(1);
   const [newSemester, setNewSemester] = useState("1st Semester");
-  const [curriculaList, setCurriculaList] = useState<{ id: string; name: string }[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  // Prefill from the detected course and load curricula once, on mount.
+  // Prefill from the detected course on mount.
   useEffect(() => {
     const det = courseSetupData.detectedCourse || {};
     setNewCourseCode(det.courseCode || "");
     setNewCourseTitle(det.title || "");
     setNewCourseUnits(det.units || 3);
-    let cancelled = false;
-    fetch("/api/v1/curriculums")
-      .then((res) => (res.ok ? res.json() : []))
-      .then((currs) => {
-        if (cancelled || !Array.isArray(currs) || currs.length === 0) return;
-        setCurriculaList(currs);
-        setNewCurriculumId(currs[0].id);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
   }, [courseSetupData]);
 
   const handleCommit = async () => {
@@ -114,8 +105,8 @@ export function ImportCourseSetupForm({
 
   return (
     <div className="space-y-4 py-2">
-      <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
-        <AlertCircle className="size-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+      <div className="rounded-lg border border-warning/30 bg-warning/10 p-3.5 text-xs text-warning flex items-start gap-2.5">
+        <AlertCircle className="size-4 shrink-0 mt-0.5 text-warning" />
         <div className="flex-1 space-y-1">
           <p className="font-semibold">Course not found in database</p>
           <p className="text-muted-foreground">
@@ -126,47 +117,47 @@ export function ImportCourseSetupForm({
 
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <Label className="text-xs">Course Code</Label>
+          <Label>Course Code</Label>
           <Input
             value={newCourseCode}
             onChange={(e) => setNewCourseCode(e.target.value)}
             placeholder="e.g. IT 311"
-            className="h-9 text-xs"
+            className="h-9"
           />
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs">Credit Units</Label>
+          <Label>Credit Units</Label>
           <Input
             type="number"
             min={1}
             max={12}
             value={newCourseUnits}
             onChange={(e) => setNewCourseUnits(Number(e.target.value) || 3)}
-            className="h-9 text-xs"
+            className="h-9"
           />
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <Label className="text-xs">Course Title</Label>
+        <Label>Course Title</Label>
         <Input
           value={newCourseTitle}
           onChange={(e) => setNewCourseTitle(e.target.value)}
           placeholder="e.g. Web Development"
-          className="h-9 text-xs"
+          className="h-9"
         />
       </div>
 
       <div className="space-y-1.5">
-        <Label className="text-xs">Curriculum</Label>
+        <Label>Curriculum</Label>
         <Select value={newCurriculumId} onValueChange={setNewCurriculumId}>
-          <SelectTrigger className="w-full h-9 text-xs">
+          <SelectTrigger className="w-full h-9">
             <SelectValue placeholder="Select curriculum" />
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
-              {curriculaList.map((c) => (
-                <SelectItem key={c.id} value={c.id} className="text-xs">
+              {curricula.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
                   {c.name}
                 </SelectItem>
               ))}
@@ -177,29 +168,29 @@ export function ImportCourseSetupForm({
 
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <Label className="text-xs">Year Level</Label>
+          <Label>Year Level</Label>
           <Select value={String(newYearLevel)} onValueChange={(v) => setNewYearLevel(Number(v))}>
-            <SelectTrigger className="w-full h-9 text-xs">
+            <SelectTrigger className="w-full h-9">
               <SelectValue placeholder="Year level" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="1" className="text-xs">1st Year</SelectItem>
-              <SelectItem value="2" className="text-xs">2nd Year</SelectItem>
-              <SelectItem value="3" className="text-xs">3rd Year</SelectItem>
-              <SelectItem value="4" className="text-xs">4th Year</SelectItem>
+              <SelectItem value="1">1st Year</SelectItem>
+              <SelectItem value="2">2nd Year</SelectItem>
+              <SelectItem value="3">3rd Year</SelectItem>
+              <SelectItem value="4">4th Year</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs">Semester</Label>
+          <Label>Semester</Label>
           <Select value={newSemester} onValueChange={setNewSemester}>
-            <SelectTrigger className="w-full h-9 text-xs">
+            <SelectTrigger className="w-full h-9">
               <SelectValue placeholder="Semester" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="1st Semester" className="text-xs">1st Semester</SelectItem>
-              <SelectItem value="2nd Semester" className="text-xs">2nd Semester</SelectItem>
-              <SelectItem value="Summer" className="text-xs">Summer</SelectItem>
+              <SelectItem value="1st Semester">1st Semester</SelectItem>
+              <SelectItem value="2nd Semester">2nd Semester</SelectItem>
+              <SelectItem value="Summer">Summer</SelectItem>
             </SelectContent>
           </Select>
         </div>

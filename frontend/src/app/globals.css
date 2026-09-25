@@ -5,6 +5,44 @@
 @import "@fontsource/space-grotesk";
 @import "@fontsource/jetbrains-mono";
 
+/* Static, theme-invariant layer: sizes and the terminal palette. Unlike the
+   `@theme inline` block below, these values do not follow the light/dark
+   theme — a size is a size, and the log console is a dark pane in both. */
+@theme {
+  /* Document viewers and dialogs. Values are the pre-token shell sizes, kept
+     exact so no surface changes height while it loses its arbitrary-value class. */
+  --height-doc-modal: 92svh;
+  --height-sheet: 92vh;
+  --height-sheet-md: 88vh;
+  --height-dialog: 85vh;
+  --height-compare-pane: 55vh;
+  --height-pdf-pane: 55svh;
+  --height-pdf-pane-tall: 70svh;
+  --max-height-sheet: 92vh;
+  --max-height-dialog: 85vh;
+  --max-height-dialog-tall: 90vh;
+  --min-height-viewer: 82vh;
+  --min-height-panel: 50vh;
+  /* Fills the viewport below a sidebar layout's header. */
+  --min-height-page: calc(100vh - var(--header-height, 0px));
+  /* Skeleton equivalent: header plus the toolbar row the loaded page renders. */
+  --min-height-page-skeleton: calc(100vh - 8rem);
+  --width-doc-modal: 96vw;
+  --max-width-doc-modal: 96vw;
+  --width-dialog-flush: calc(100vw - 2rem);
+  --width-dialog-flush-sm: calc(100vw - 1.5rem);
+  --width-dialog-near: 95vw;
+  --width-picker: min(300px, calc(100vw - 2rem));
+  --width-picker-wide: min(380px, calc(100vw - 2rem));
+
+  /* GitHub-dark console surface for the sync-log viewer. */
+  --color-console-bg: #0d1117;
+  --color-console-fg: #c9d1d9;
+  --color-console-muted: #8b949e;
+  --color-console-error: #f85149;
+  --color-console-warning: #d29922;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 :root {
@@ -26,6 +64,10 @@
   --destructive-foreground: oklch(1 0 0);
   --success: oklch(0.6416 0.1565 154.2227);
   --success-foreground: oklch(1 0 0);
+  --warning: oklch(0.666 0.168 62);
+  --warning-foreground: oklch(1 0 0);
+  --info: oklch(0.62 0.15 248);
+  --info-foreground: oklch(1 0 0);
   --border: oklch(0.885 0.014 255.5);
   --input: oklch(0.885 0.014 255.5);
   --ring: oklch(0.5461 0.2152 262.8809);
@@ -88,6 +130,10 @@
   --destructive-foreground: oklch(1 0 0);
   --success: oklch(0.7392 0.1667 163.7991);
   --success-foreground: oklch(1 0 0);
+  --warning: oklch(0.8 0.16 78);
+  --warning-foreground: oklch(1 0 0);
+  --info: oklch(0.75 0.12 235);
+  --info-foreground: oklch(1 0 0);
   --border: oklch(0.3116 0.0337 260.871);
   --input: oklch(0.3116 0.0337 260.871);
   --ring: oklch(0.6231 0.188 259.8145);
@@ -148,6 +194,10 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -251,6 +301,34 @@
   }
 }
 
+/* A cleared rich-text paragraph has no line box, so the field would collapse
+   to zero height. Same remedy as the `.rich-text-content p:empty` rule below,
+   exposed for editor surfaces that are not inside that wrapper. */
+@utility keep-empty-line {
+  & p:empty {
+    min-height: 1.25em;
+  }
+  & p:empty::before {
+    content: "\00a0";
+  }
+}
+
+@utility wrap-anywhere {
+  overflow-wrap: anywhere;
+}
+
+/* No built-in transition covers size alone; this is the `transition-*` shape
+   (property plus the shared timing/duration defaults) restricted to width/height. */
+@utility transition-size {
+  transition-property: width, height;
+  transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+  transition-duration: var(--tw-duration, var(--default-transition-duration));
+}
+
+@utility grid-cols-side-pane {
+  grid-template-columns: 1fr 20rem;
+}
+
 /* Sidebar group-label contrast — override shadcn /70 to /80 via theme (do not edit sidebar.tsx) */
 [data-sidebar="group-label"] {
   color: color-mix(in oklch, var(--sidebar-foreground) 80%, transparent) !important;
@@ -293,6 +371,14 @@
 .rich-text-content th {
   font-weight: 600;
   background: color-mix(in oklch, currentColor 7%, transparent) !important;
+}
+/* An empty paragraph has no line box, so a cleared field would collapse.
+   Give it a line's height and a non-breaking space to render. */
+.rich-text-content p:empty {
+  min-height: 1.25em;
+}
+.rich-text-content p:empty::before {
+  content: "\00a0";
 }
 .tiptap .selectedCell::after,
 .ProseMirror .selectedCell::after {

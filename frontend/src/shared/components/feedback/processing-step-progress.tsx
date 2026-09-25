@@ -133,7 +133,7 @@ export function ProcessingStepProgress({
                 )}
               >
                 {isDone ? (
-                  <CheckCircle2 className="size-3.5 text-emerald-500 shrink-0" />
+                  <CheckCircle2 className="size-3.5 text-success shrink-0" />
                 ) : isCurrent ? (
                   <Loader2 className="size-3.5 animate-spin text-primary shrink-0" />
                 ) : (
@@ -196,7 +196,7 @@ export function ProcessingStepProgress({
             >
               <div className="mt-0.5 shrink-0">
                 {isDone ? (
-                  <CheckCircle2 className="size-3.5 text-emerald-500" />
+                  <CheckCircle2 className="size-3.5 text-success" />
                 ) : isCurrent ? (
                   <Loader2 className="size-3.5 animate-spin text-primary" />
                 ) : (

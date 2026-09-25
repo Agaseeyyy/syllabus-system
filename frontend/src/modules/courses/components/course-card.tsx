@@ -37,23 +37,23 @@ export function CourseCard({ course, onEdit, onAssign, readOnly }: CourseCardPro
         if (!readOnly) onEdit(course);
       }}
     >
-      <Card className="h-fit border-t-4 border-t-chart-1 flex flex-col justify-between">
-        <CardHeader className="p-4 pb-2 gap-2">
+      <Card className="h-fit">
+        <CardHeader>
           <CardDescription>
             <CourseCodeBadge code={course.courseCode} color="secondary" />
           </CardDescription>
 
-          <CardTitle className="text-base truncate cursor-help" title={course.title}>
+          <CardTitle className="cursor-help" title={course.title}>
             {course.title}
           </CardTitle>
 
-          <CardDescription className="text-xs">
+          <CardDescription>
             {course.units} {course.units === 1 ? "unit" : "units"}
           </CardDescription>
         </CardHeader>
 
         {/* Mappings inside Card Body */}
-        <CardContent className="px-4 py-3 flex flex-col gap-1.5 border-t border-border/40 bg-muted/5">
+        <CardContent>
           <p className="text-xs font-mono uppercase tracking-wider text-muted-foreground font-semibold">
             Mapped Curricula ({course.curriculum.length})
           </p>
@@ -79,7 +79,7 @@ export function CourseCard({ course, onEdit, onAssign, readOnly }: CourseCardPro
 
         {/* Actions Card Footer */}
         {!readOnly && (
-          <CardFooter className="gap-2 p-3 bg-muted/15 border-0">
+          <CardFooter>
             <Button
               variant="muted"
               size="sm"

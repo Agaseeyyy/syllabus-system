@@ -41,7 +41,7 @@ export function TermDurationControl({ weeks, onChange }: TermDurationControlProp
     <>
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <Label htmlFor="term-weeks" className="text-sm font-medium">
+          <Label htmlFor="term-weeks">
             Term Duration (Weeks)
           </Label>
           <span className="text-xs font-mono font-medium text-foreground">
@@ -68,7 +68,7 @@ export function TermDurationControl({ weeks, onChange }: TermDurationControlProp
             max={MAX_WEEKS}
             value={weeks}
             onChange={(e) => setWeeks(Number(e.target.value))}
-            className="h-9 text-center font-semibold text-foreground tabular-nums"
+            className="h-9 text-center"
           />
 
           <Button

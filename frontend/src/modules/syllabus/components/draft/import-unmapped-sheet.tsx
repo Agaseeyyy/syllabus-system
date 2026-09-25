@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, FileText, HelpCircle } from "lucide-react";
+import { Check, Copy, FileText } from "lucide-react";
 import { toast } from "sonner";
 import {
   Sheet,
@@ -40,10 +40,10 @@ export function ImportUnmappedSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="flex flex-col h-full sm:max-w-md p-0 gap-0">
-        <SheetHeader className="text-left p-6 pb-4 border-b shrink-0 bg-background">
+      <SheetContent className="h-full sm:max-w-md">
+        <SheetHeader className="text-left shrink-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <SheetTitle className="text-base flex items-center gap-2">
+            <SheetTitle className="flex items-center">
               <FileText className="size-4 text-primary" />
               Imported Reference Notes
             </SheetTitle>
@@ -51,7 +51,7 @@ export function ImportUnmappedSheet({
               {items.length} unmapped
             </Badge>
           </div>
-          <SheetDescription className="text-xs text-muted-foreground">
+          <SheetDescription>
             {filename ? (
               <>
                 From <span className="font-medium text-foreground">{filename}</span>.{" "}
@@ -86,8 +86,8 @@ export function ImportUnmappedSheet({
                   >
                     {copiedIndex === index ? (
                       <>
-                        <Check className="size-3 text-emerald-500" />
-                        <span className="text-emerald-500">Copied</span>
+                        <Check className="size-3 text-success" />
+                        <span className="text-success">Copied</span>
                       </>
                     ) : (
                       <>

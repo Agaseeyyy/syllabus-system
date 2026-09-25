@@ -29,7 +29,7 @@ export function CompareCandidateCard({
           {item.courseCode ?? "Syllabus"}
         </div>
         {isSameCourse && (
-          <span className="text-[10px] bg-primary/10 text-primary font-medium px-1.5 py-0.5 rounded">
+          <span className="text-xs bg-primary/10 text-primary font-medium px-1.5 py-0.5 rounded">
             Same Course
           </span>
         )}
@@ -37,7 +37,7 @@ export function CompareCandidateCard({
       <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
         {item.title ?? "Untitled syllabus"}
       </p>
-      <p className="mt-2.5 text-[11px] text-muted-foreground/80">
+      <p className="mt-2.5 text-xs text-muted-foreground/80">
         {item.academicYear ?? "No academic year"} ·{" "}
         {item.semester ?? "No semester"}
       </p>

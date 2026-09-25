@@ -11,7 +11,12 @@ import type { InstructorOption } from "@/modules/courses/types/curriculum";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Label } from "@/shared/components/ui/label";
-import { Input } from "@/shared/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupText,
+  InputGroupInput,
+} from "@/shared/components/ui/input-group";
 import {
   Select,
   SelectContent,
@@ -80,25 +85,31 @@ export function AssignInstructorsDialog({
         ? course.curriculum[0].curriculumId
         : "";
 
+  const initialInstructorIds = (curriculumId: string) =>
+    course.curriculum.find((c) => c.curriculumId === curriculumId)?.instructors?.map((i) => i.id) ?? [];
+
   const [selectedCurriculumId, setSelectedCurriculumId] = useState(fallbackCurriculumId);
-  const [selectedInstructorIds, setSelectedInstructorIds] = useState<string[]>([]);
+  const [selectedInstructorIds, setSelectedInstructorIds] = useState<string[]>(() =>
+    initialInstructorIds(fallbackCurriculumId),
+  );
   const [search, setSearch] = useState("");
 
-  // Sync initial instructor assignments when curriculum changes or dialog opens
-  useEffect(() => {
-    if (!open) return;
-    const curId =
-      defaultCurriculumId &&
-      course.curriculum.some((c) => c.curriculumId === defaultCurriculumId)
-        ? defaultCurriculumId
-        : fallbackCurriculumId;
-
-    setSelectedCurriculumId(curId);
-    const entry = course.curriculum.find((c) => c.curriculumId === curId);
-    const initialIds = entry?.instructors?.map((i) => i.id) ?? [];
-    setSelectedInstructorIds(initialIds);
-    setSearch("");
-  }, [open, course, defaultCurriculumId, fallbackCurriculumId]);
+  // Re-seed the selection (React's "adjust state when a prop changes" pattern)
+  // when the dialog opens or the course/default-curriculum props change while
+  // it is open — replacing the previous sync-on-open effect.
+  const [prevSync, setPrevSync] = useState({ open, course, defaultCurriculumId });
+  if (
+    prevSync.open !== open ||
+    prevSync.course !== course ||
+    prevSync.defaultCurriculumId !== defaultCurriculumId
+  ) {
+    setPrevSync({ open, course, defaultCurriculumId });
+    if (open) {
+      setSelectedCurriculumId(fallbackCurriculumId);
+      setSelectedInstructorIds(initialInstructorIds(fallbackCurriculumId));
+      setSearch("");
+    }
+  }
 
   const handleCurriculumChange = (curId: string) => {
     setSelectedCurriculumId(curId);
@@ -154,16 +165,16 @@ export function AssignInstructorsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100vw-2rem)] sm:w-full sm:max-w-lg max-h-[90vh] flex flex-col p-4 sm:p-6 overflow-hidden">
-        <DialogHeader className="shrink-0 pb-1">
-          <DialogTitle className="flex items-center gap-2">
-            <Users className="size-4 text-primary shrink-0" />
+      <DialogContent className="w-(--width-dialog-flush) sm:w-full sm:max-w-lg max-h-(--max-height-dialog-tall) flex flex-col overflow-hidden">
+        <DialogHeader className="shrink-0">
+          <DialogTitle className="flex items-center">
+            <Users className="size-4 text-primary shrink-0 mr-2" />
             <span className="truncate">
               Assign Instructors to{" "}
               <span className="font-mono font-semibold whitespace-nowrap">{course.courseCode}</span>
             </span>
           </DialogTitle>
-          <DialogDescription className="text-xs sm:text-sm">
+          <DialogDescription>
             {course.title} — {course.units} {course.units === 1 ? "unit" : "units"}
           </DialogDescription>
         </DialogHeader>
@@ -171,7 +182,7 @@ export function AssignInstructorsDialog({
         <form action={assignAction} className="flex flex-col gap-4 flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-0.5">
           {course.curriculum.length > 0 ? (
             <fieldset className="flex flex-col gap-1.5 min-w-0">
-              <Label htmlFor="curriculum-select" className="text-xs font-semibold">
+              <Label htmlFor="curriculum-select">
                 Curriculum Placement
               </Label>
               <Select
@@ -205,19 +216,23 @@ export function AssignInstructorsDialog({
           {/* Instructor checklist */}
           <fieldset className="flex flex-col gap-2 min-w-0">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <Label className="text-xs font-semibold shrink-0">
+              <Label className="shrink-0">
                 Faculty / Instructors ({selectedInstructorIds.length} selected)
               </Label>
               {instructors.length > 3 && (
-                <div className="relative w-full sm:w-48">
-                  <Search className="absolute left-2 top-2 size-3.5 text-muted-foreground" />
-                  <Input
+                <InputGroup className="w-full sm:w-48">
+                  <InputGroupAddon>
+                    <InputGroupText>
+                      <Search />
+                    </InputGroupText>
+                  </InputGroupAddon>
+                  <InputGroupInput
                     placeholder="Filter faculty..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="h-7 pl-7 text-xs w-full"
+                    className="h-7"
                   />
-                </div>
+                </InputGroup>
               )}
             </div>
 
@@ -252,13 +267,13 @@ export function AssignInstructorsDialog({
                               <span className="font-medium text-foreground truncate">
                                 {instructor.name}
                               </span>
-                              <span className="text-muted-foreground text-[11px] truncate">
+                              <span className="text-muted-foreground text-xs truncate">
                                 {instructor.email}
                               </span>
                             </div>
                           </div>
                           {isChecked && (
-                            <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium shrink-0">
+                            <span className="text-xs uppercase font-mono px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium shrink-0">
                               Assigned
                             </span>
                           )}
@@ -276,7 +291,7 @@ export function AssignInstructorsDialog({
             <p className="text-destructive text-xs shrink-0">{assignState.errors}</p>
           ) : null}
 
-          <DialogFooter className="gap-2 shrink-0 pt-2">
+          <DialogFooter className="shrink-0">
             <Button
               type="button"
               variant="outline"

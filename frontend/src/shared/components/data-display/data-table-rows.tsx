@@ -36,10 +36,7 @@ export function DataTablePlainRows<TData>({
             <TableRow
               key={row.id}
               data-state={row.getIsSelected() && "selected"}
-              className={cn(
-                "border-border hover:bg-accent/40 transition-colors",
-                onRowClick && "cursor-pointer",
-              )}
+              className={cn(onRowClick && "cursor-pointer")}
               onClick={(e) => {
                 const target = e.target as HTMLElement;
                 if (
@@ -53,7 +50,7 @@ export function DataTablePlainRows<TData>({
               }}
             >
               {row.getVisibleCells().map((cell) => (
-                <TableCell key={cell.id} className="py-4">
+                <TableCell key={cell.id}>
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </TableCell>
               ))}
@@ -78,7 +75,7 @@ export function DataTablePlainRows<TData>({
     <TableRow>
       <TableCell
         colSpan={columnCount}
-        className="h-32 text-center text-muted-foreground"
+        className="h-32 text-center"
       >
         {emptyLabel}
       </TableCell>

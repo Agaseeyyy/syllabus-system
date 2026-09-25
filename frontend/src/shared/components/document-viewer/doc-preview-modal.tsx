@@ -54,40 +54,55 @@ export function DocPreviewModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="h-[92svh] w-[96vw] max-w-[96vw] sm:max-w-[96vw] gap-0 overflow-hidden p-0"
+        className="flex h-(--height-doc-modal) w-(--width-doc-modal) max-w-(--max-width-doc-modal) flex-col overflow-hidden"
       >
-        <div className="flex h-10 shrink-0 items-center justify-between border-b border-border bg-card px-3">
-          <div className="flex items-center gap-2">
-            <FileText className="size-3.5 text-primary" />
-            <DialogTitle className="text-xs font-semibold">{title}</DialogTitle>
-          </div>
-          {fileUrl && !loading && !error ? (
+        {/* no-restyle forbids p-0/gap-0 on DialogContent, so the flush shell is a
+            plain wrapper that cancels the dialog's own padding. */}
+        <div className="-m-4 flex flex-1 flex-col overflow-hidden">
+          <div className="flex h-10 shrink-0 items-center justify-between border-b border-border bg-card px-3">
             <div className="flex items-center gap-2">
-              <ButtonGroup>
+              <FileText className="size-3.5 text-primary" />
+              <DialogTitle>{title}</DialogTitle>
+            </div>
+            {fileUrl && !loading && !error ? (
+              <div className="flex items-center gap-2">
+                <ButtonGroup>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-7"
+                    onClick={() => viewerRef.current?.zoomOut()}
+                    aria-label="Zoom out"
+                  >
+                    <Minus className="size-3.5" />
+                  </Button>
+                  <span className="flex w-10 items-center justify-center text-xs font-medium tabular-nums text-foreground">
+                    {Math.round(scale * 100)}%
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-7"
+                    onClick={() => viewerRef.current?.zoomIn()}
+                    aria-label="Zoom in"
+                  >
+                    <Plus className="size-3.5" />
+                  </Button>
+                </ButtonGroup>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="quiet"
                   size="icon"
-                  className="size-7"
-                  onClick={() => viewerRef.current?.zoomOut()}
-                  aria-label="Zoom out"
+                  className="size-7 cursor-pointer"
+                  onClick={() => onOpenChange(false)}
+                  aria-label="Close preview"
                 >
-                  <Minus className="size-3.5" />
+                  <X className="size-4" />
                 </Button>
-                <span className="flex w-10 items-center justify-center text-xs font-medium tabular-nums text-foreground">
-                  {Math.round(scale * 100)}%
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-7"
-                  onClick={() => viewerRef.current?.zoomIn()}
-                  aria-label="Zoom in"
-                >
-                  <Plus className="size-3.5" />
-                </Button>
-              </ButtonGroup>
+              </div>
+            ) : (
               <Button
                 type="button"
                 variant="quiet"
@@ -98,36 +113,25 @@ export function DocPreviewModal({
               >
                 <X className="size-4" />
               </Button>
-            </div>
-          ) : (
-            <Button
-              type="button"
-              variant="quiet"
-              size="icon"
-              className="size-7 cursor-pointer"
-              onClick={() => onOpenChange(false)}
-              aria-label="Close preview"
-            >
-              <X className="size-4" />
-            </Button>
-          )}
-        </div>
+            )}
+          </div>
 
-        <div className="min-h-0 flex-1 overflow-hidden bg-muted/40">
-          <PhantomSkeleton loading={loading || (!fileUrl && !error)} style={{ height: "100%" }}>
-            {error ? (
-              <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
-                {error}
-              </div>
-            ) : fileUrl ? (
-              <PdfViewer
-                ref={viewerRef}
-                fileUrl={fileUrl}
-                className="h-full"
-                onPageChange={handlePageChange}
-              />
-            ) : null}
-          </PhantomSkeleton>
+          <div className="min-h-0 flex-1 overflow-hidden bg-muted/40 [&>phantom-ui]:h-full">
+            <PhantomSkeleton loading={loading || (!fileUrl && !error)}>
+              {error ? (
+                <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
+                  {error}
+                </div>
+              ) : fileUrl ? (
+                <PdfViewer
+                  ref={viewerRef}
+                  fileUrl={fileUrl}
+                  className="h-full"
+                  onPageChange={handlePageChange}
+                />
+              ) : null}
+            </PhantomSkeleton>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

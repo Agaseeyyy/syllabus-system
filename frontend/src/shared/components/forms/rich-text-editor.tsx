@@ -229,9 +229,9 @@ export function RichTextEditor({
 
   return (
     <div
-      style={resolvedFont ? { fontFamily: resolvedFont } : undefined}
+      style={resolvedFont ? ({ "--rich-font": resolvedFont } as React.CSSProperties) : undefined}
       className={cn(
-        "group min-w-0 max-w-full overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 transition-all",
+        "group min-w-0 max-w-full overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 font-(family-name:--rich-font) transition-all",
         disabled && "opacity-50",
         className,
       )}

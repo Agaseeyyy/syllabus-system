@@ -80,7 +80,7 @@ export function RepositoryCard({ item, candidates, onDeleted }: RepositoryCardPr
           >
             <Card className="h-full">
               {/* ── Header with badge and action menu ── */}
-              <CardHeader className="gap-3">
+              <CardHeader>
                 <CardDescription>
                   <CourseCodeBadge code={item.courseCode} color="secondary" />
                 </CardDescription>
@@ -89,19 +89,18 @@ export function RepositoryCard({ item, candidates, onDeleted }: RepositoryCardPr
                 </CardAction>
 
                 {/* ── Course title ── */}
-                <CardTitle
-                  className="text-base truncate cursor-help"
-                  title={item.title}
-                >
-                  {item.title}
+                <CardTitle className="cursor-help" title={item.title}>
+                  <div className="truncate">{item.title}</div>
                 </CardTitle>
 
                 {/* ── Semester ── */}
-                <CardDescription className="flex items-center gap-1.5 text-xs">
-                  <CalendarDays className="size-3 shrink-0" />
-                  {item.academicYear
-                    ? `${item.semester}, ${item.academicYear}`
-                    : item.semester}
+                <CardDescription>
+                  <span className="flex items-center gap-1.5">
+                    <CalendarDays className="size-3 shrink-0" />
+                    {item.academicYear
+                      ? `${item.semester}, ${item.academicYear}`
+                      : item.semester}
+                  </span>
                 </CardDescription>
               </CardHeader>
 

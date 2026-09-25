@@ -62,20 +62,20 @@ export function BookSyncManualOperations({
     >
       <Tabs defaultValue="sync" className="w-full">
         <TabsList className="grid w-full grid-cols-2 mb-4">
-          <TabsTrigger value="sync" className="gap-1.5 text-xs">
+          <TabsTrigger value="sync">
             <CloudDownload className="size-3.5" />
             Catalog Ingestion
           </TabsTrigger>
-          <TabsTrigger value="backfill" className="gap-1.5 text-xs">
+          <TabsTrigger value="backfill">
             <Cpu className="size-3.5" />
             Data Enrichment
           </TabsTrigger>
         </TabsList>
 
         {/* Tab 1: Catalog Sync */}
-        <TabsContent value="sync" className="flex flex-col gap-4 mt-0">
+        <TabsContent value="sync" className="flex flex-col mt-0">
           <div className="flex flex-col gap-2">
-            <Label className="text-xs font-semibold text-foreground">Target Data Sources</Label>
+            <Label>Target Data Sources</Label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {Object.entries(SOURCE_LABELS).map(([value, label]) => {
                 const isChecked = selectedSources.includes(value);
@@ -102,14 +102,14 @@ export function BookSyncManualOperations({
                 );
               })}
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {selectedSources.length === 0
                 ? "No source selected — will scan all default configured sources."
                 : `Selected: ${selectedSources.map((s) => SOURCE_LABELS[s] ?? s).join(", ")}`}
             </p>
           </div>
 
-          <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-muted/20 p-3">
+          <div className="mt-4 flex flex-col gap-3 rounded-lg border border-border/60 bg-muted/20 p-3">
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="sync-full-scan" className="flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
                 <Checkbox
@@ -123,7 +123,7 @@ export function BookSyncManualOperations({
             </div>
 
             <div className="flex items-center gap-3">
-              <Label htmlFor="koha-start-page" className="text-xs text-muted-foreground whitespace-nowrap">
+              <Label htmlFor="koha-start-page" className="whitespace-nowrap">
                 Start from page:
               </Label>
               <Input
@@ -134,9 +134,9 @@ export function BookSyncManualOperations({
                 value={startPageValue}
                 onChange={(e) => setStartPageValue(e.target.value)}
                 disabled={isRunning}
-                className="w-20 h-8 text-xs"
+                className="w-20 h-8"
               />
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 of ~450 · Nightly cursor: page {schedule.kohaSweepPage ?? 1}
               </span>
             </div>
@@ -144,7 +144,7 @@ export function BookSyncManualOperations({
 
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button size="sm" disabled={isRunning || isTriggering} className="w-full">
+              <Button size="sm" disabled={isRunning || isTriggering} className="mt-4 w-full">
                 <Play className="size-3.5 fill-current" />
                 {isRunning ? "Sync in progress..." : "Start Catalog Ingestion"}
               </Button>
@@ -182,11 +182,11 @@ export function BookSyncManualOperations({
         </TabsContent>
 
         {/* Tab 2: Data Enrichment */}
-        <TabsContent value="backfill" className="flex flex-col gap-4 mt-0">
+        <TabsContent value="backfill" className="flex flex-col mt-0">
           <div className="flex items-center justify-between">
             <div className="flex flex-col gap-0.5">
-              <Label className="text-xs font-semibold text-foreground">Enrichment Phases</Label>
-              <p className="text-[11px] text-muted-foreground">
+              <Label>Enrichment Phases</Label>
+              <p className="text-xs text-muted-foreground">
                 Re-run AI and text enrichment on stored records without re-fetching APIs.
               </p>
             </div>
@@ -194,7 +194,7 @@ export function BookSyncManualOperations({
               <button
                 type="button"
                 onClick={() => setSelectedPhases(BACKFILL_PHASES.map((p) => p.value))}
-                className="text-primary hover:underline text-[11px]"
+                className="text-primary hover:underline text-xs"
                 disabled={isRunning}
               >
                 Select all
@@ -203,7 +203,7 @@ export function BookSyncManualOperations({
               <button
                 type="button"
                 onClick={() => setSelectedPhases([])}
-                className="text-muted-foreground hover:text-foreground text-[11px]"
+                className="text-muted-foreground hover:text-foreground text-xs"
                 disabled={isRunning}
               >
                 Clear
@@ -211,7 +211,7 @@ export function BookSyncManualOperations({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
             {BACKFILL_PHASES.map((phase) => {
               const isChecked = selectedPhases.includes(phase.value);
               return (
@@ -243,7 +243,7 @@ export function BookSyncManualOperations({
             variant="default"
             onClick={() => void handleBackfill()}
             disabled={isRunning || isBackfilling || selectedPhases.length === 0}
-            className="w-full"
+            className="mt-4 w-full"
           >
             <Cpu className="size-3.5" />
             {isRunning

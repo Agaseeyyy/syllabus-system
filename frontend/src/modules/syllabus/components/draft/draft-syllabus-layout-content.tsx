@@ -178,8 +178,8 @@ export function DraftSyllabusLayoutContent({
 
               {/* Collaborative SSE Lock Alert */}
               {isAnyFieldLocked && (
-                <div className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
-                  <Lock className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                <div className="flex items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
+                  <Lock className="size-3.5 shrink-0 text-warning" />
                   <span>
                     One or more fields in <strong>{documentSection.title}</strong> are currently being edited by <strong>{lockedByName}</strong>. Edits to those fields are locked; changes will auto-sync when saved.
                   </span>

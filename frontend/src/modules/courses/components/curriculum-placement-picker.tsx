@@ -40,11 +40,11 @@ export function CurriculumPlacementPicker({ curricula, selectedIds, onToggle }: 
           Add Placements
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[min(300px,calc(100vw-2rem))] p-0" align="end">
+      <PopoverContent className="w-(--width-picker)" align="end">
         <Command>
-          <CommandInput placeholder="Search curriculum..." className="h-8 text-xs" />
-          <CommandList className="max-h-[250px] overflow-y-auto">
-            <CommandEmpty className="py-2 text-xs text-center text-muted-foreground">
+          <CommandInput placeholder="Search curriculum..." className="h-8" />
+          <CommandList className="max-h-62.5 overflow-y-auto">
+            <CommandEmpty>
               No curricula found
             </CommandEmpty>
             <CommandGroup>
@@ -56,7 +56,7 @@ export function CurriculumPlacementPicker({ curricula, selectedIds, onToggle }: 
                     key={c.id}
                     value={c.name}
                     onSelect={() => onToggle(c.id)}
-                    className="text-xs flex items-center cursor-pointer"
+                    className="flex items-center cursor-pointer"
                   >
                     <Check
                       className={cn(

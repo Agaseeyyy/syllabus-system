@@ -4,7 +4,6 @@ import { AvatarGroup } from "@/shared/components/ui/avatar";
 import { Button } from "@/shared/components/ui/button";
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
 import { PersonAvatar } from "@/shared/components/branding/person-avatar";
-import { cn } from "@/shared/utils/utils";
 import { avatarColorMap } from "@/modules/repository/lib/constants";
 import type { RepositoryItem } from "@/modules/repository/types/repository";
 
@@ -19,7 +18,7 @@ export function RepositoryCardFooter({
 }: RepositoryCardFooterProps) {
   return (
     <>
-      <CardFooter className="flex items-center justify-between gap-2 bg-sidebar border-0 py-0">
+      <CardFooter className="justify-between">
         {item.instructors.length > 0 ? (
           <AvatarGroup>
             {item.instructors.map((instructor) => (
@@ -28,10 +27,7 @@ export function RepositoryCardFooter({
                 size="default"
                 initials={instructor.instructorInitials}
                 title={instructor.name}
-                fallbackClassName={cn(
-                  "text-xs font-bold ring-1 ring-foreground/10",
-                  avatarColorMap[instructor.instructorColor]
-                )}
+                fallbackClassName={avatarColorMap[instructor.instructorColor]}
                 src={instructor.image}
                 name={instructor.name}
               />
@@ -42,13 +38,12 @@ export function RepositoryCardFooter({
             initials="NA"
             title="No instructor assigned"
             size="default"
-            fallbackClassName="text-xs font-bold ring-1 ring-foreground/10 bg-muted text-muted-foreground"
           />
         )}
         <StatusBadge status={item.status} />
       </CardFooter>
 
-      <CardFooter className="gap-2">
+      <CardFooter>
         <Button
           variant="muted"
           className="flex-1"

@@ -22,8 +22,8 @@ export function AnimatedCardGrid({
       {cards.length > 0 ? (
         cards.map((card) => <SyllabiCardItem key={card.id} card={card} />)
       ) : (
-        <div className="col-span-full">
-          <Empty className="border border-dashed border-border py-8">
+        <div className="col-span-full border border-dashed rounded-xl">
+          <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <FileEdit className="size-4" />

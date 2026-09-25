@@ -80,7 +80,7 @@ export function RepositoryFilters({
       <DataViewToolbar
         start={
           <>
-            <div className="w-full sm:w-auto sm:min-w-56 sm:max-w-xs flex-1">
+            <div className="w-full sm:w-auto sm:min-w-56 sm:max-w-xs flex-1 fluid-sm">
               <InputGroup className="w-full">
                 <InputGroupAddon>
                   <InputGroupText>
@@ -88,7 +88,7 @@ export function RepositoryFilters({
                   </InputGroupText>
                 </InputGroupAddon>
                 <InputGroupInput
-                  className="fluid-sm w-full"
+                  className="w-full"
                   value={search}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                     onSearchChange(e.target.value)

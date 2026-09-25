@@ -37,17 +37,11 @@ export function NavUser({
       <SidebarMenuItem>
         <PhantomSkeleton loading={!user.name}>
           <DropdownMenu>
-            <DropdownMenuTrigger
-              asChild
-              className="bg-secondary border py-7 group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0"
-            >
-              <SidebarMenuButton
-                size="lg"
-                className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-              >
-                <Avatar className="h-8 w-8 rounded-lg">
+            <DropdownMenuTrigger asChild>
+              <SidebarMenuButton size="lg">
+                <Avatar>
                   <AvatarImage src={user.avatar} alt={user.name} />
-                  <AvatarFallback className="rounded-lg">
+                  <AvatarFallback>
                     {getInstructorInitials(user.name || "Jane Doe")}
                   </AvatarFallback>
                 </Avatar>
@@ -63,20 +57,20 @@ export function NavUser({
               </SidebarMenuButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent
-              className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+              className="w-(--radix-dropdown-menu-trigger-width) min-w-56"
               side={isMobile ? "bottom" : "right"}
               align="end"
               sideOffset={4}
             >
-              <DropdownMenuLabel className="p-0 font-normal">
+              <DropdownMenuLabel>
                 <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                  <Avatar className="size-8 rounded-lg">
+                  <Avatar className="size-8">
                     <AvatarImage
                       src={user.avatar}
                       alt={user.name}
                       loading="lazy"
                     />
-                    <AvatarFallback className="rounded-lg">
+                    <AvatarFallback>
                       {getInstructorInitials(user.name || "Jane Doe")}
                     </AvatarFallback>
                   </Avatar>

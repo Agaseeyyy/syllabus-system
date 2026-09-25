@@ -89,6 +89,8 @@ export function useNotificationFeed() {
     }
   }, [fetchPage]);
 
+  // Channel 2 (client REST) by design: realtime stream. The per-user SSE feed
+  // is a persistent EventSource connection and cannot be a Server Action.
   useEffect(() => {
     if (typeof EventSource === "undefined") return;
 

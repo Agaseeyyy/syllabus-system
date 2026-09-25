@@ -7,7 +7,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
-import { cn } from "@/shared/utils/utils";
 
 interface WizardStepCardProps {
   icon: ReactNode;
@@ -27,19 +26,19 @@ export function WizardStepCard({
   contentClassName,
 }: WizardStepCardProps) {
   return (
-    <Card className={cn("border-border shadow-sm", className)}>
-      <CardHeader className="p-3.5 sm:p-5 pb-2 sm:pb-3 shrink-0">
-        <CardTitle className="flex items-center gap-2.5 sm:gap-3 text-lg sm:text-xl font-bold">
+    <Card className={className}>
+      <CardHeader className="shrink-0">
+        <CardTitle className="flex items-center">
           <div className="grid size-7 sm:size-8 shrink-0 place-items-center rounded-lg bg-primary/15 text-primary text-sm sm:text-base">
             {icon}
           </div>
-          <span className="truncate">{title}</span>
+          <span className="ms-2.5 truncate text-lg font-bold sm:text-xl sm:ms-3">
+            {title}
+          </span>
         </CardTitle>
-        <CardDescription className="mt-0.5 sm:mt-1 text-xs sm:text-sm leading-relaxed">
-          {description}
-        </CardDescription>
+        <CardDescription>{description}</CardDescription>
       </CardHeader>
-      <CardContent className={cn("p-3.5 sm:p-5 pt-0 sm:pt-0", contentClassName)}>{children}</CardContent>
+      <CardContent className={contentClassName}>{children}</CardContent>
     </Card>
   );
 }

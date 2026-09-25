@@ -53,11 +53,11 @@ export function CurriculumCoursePicker({
             <span>Add Course</span>
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[min(380px,calc(100vw-2rem))] p-0" align="start">
+        <PopoverContent className="w-(--width-picker-wide)" align="start">
           <Command>
-            <CommandInput placeholder="Search course code or title..." className="h-8 text-xs" />
-            <CommandList className="max-h-[250px] overflow-y-auto">
-              <CommandEmpty className="py-2 text-xs text-center text-muted-foreground">
+            <CommandInput placeholder="Search course code or title..." className="h-8" />
+            <CommandList className="max-h-62.5 overflow-y-auto">
+              <CommandEmpty>
                 No courses found
               </CommandEmpty>
               <CommandGroup>
@@ -77,7 +77,7 @@ export function CurriculumCoursePicker({
                       key={course.id}
                       value={`${course.courseCode} ${course.title}`}
                       onSelect={() => onCourseSelect(course.id)}
-                      className="text-xs flex items-center justify-between gap-2 cursor-pointer"
+                      className="flex items-center justify-between cursor-pointer"
                     >
                       <div className="flex items-center min-w-0 flex-1 gap-1.5">
                         <Check
@@ -94,7 +94,7 @@ export function CurriculumCoursePicker({
                         </span>
                       </div>
                       {isSelected && !isCurrentSemester && (
-                        <span className="text-[10px] text-muted-foreground bg-muted border px-1 py-0.5 rounded shrink-0 whitespace-nowrap">
+                        <span className="text-xs text-muted-foreground bg-muted border px-1 py-0.5 rounded shrink-0 whitespace-nowrap">
                           Mapped (
                           {mappedEntry.yearLevel
                             .map((lvl) => `${lvl}${getOrdinalSuffix(lvl)}`)

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useWatch } from "react-hook-form";
 import { Table as TableIcon } from "lucide-react";
 
@@ -18,7 +18,6 @@ import { SectionAiDiff } from "./section-ai-diff";
 type LoopSectionEditorProps = LoopEditorProps & {
   setValue: SetSyllabusValue;
   sectionAi?: SectionAiBindings;
-  hideDescription?: boolean;
   isLockedByOther?: boolean;
   lockedByName?: string;
   isSingleTableSection?: boolean;
@@ -30,7 +29,6 @@ export function LoopSectionEditor({
   control,
   setValue,
   sectionAi,
-  hideDescription,
   isLockedByOther = false,
   lockedByName,
   isSingleTableSection = false,
@@ -38,9 +36,13 @@ export function LoopSectionEditor({
 }: LoopSectionEditorProps) {
   const rowsPath = `contents.${section.id}` as SyllabusPath;
   const watchedRows = useWatch({ control, name: rowsPath });
-  const rows = Array.isArray(watchedRows)
-    ? (watchedRows as SyllabusLoopRow[])
-    : [];
+  const rows = useMemo(
+    () =>
+      Array.isArray(watchedRows)
+        ? (watchedRows as SyllabusLoopRow[])
+        : [],
+    [watchedRows],
+  );
   const fieldNames = useMemo(
     () => section.fields.map((field) => field.name),
     [section.fields],
@@ -52,20 +54,25 @@ export function LoopSectionEditor({
   const isPaginatedLoop = !isSingleFieldLoop && (isFixed || rows.length > 1);
   const [viewMode, setViewMode] = useState<"stepper" | "grid">("stepper");
 
-  function setRows(nextRows: SyllabusLoopRow[]) {
-    setValue(rowsPath, nextRows, {
-      shouldDirty: true,
-      shouldTouch: true,
-      shouldValidate: true,
-    });
-  }
+  const setRows = useCallback(
+    (nextRows: SyllabusLoopRow[]) => {
+      setValue(rowsPath, nextRows, {
+        shouldDirty: true,
+        shouldTouch: true,
+        shouldValidate: true,
+      });
+    },
+    [rowsPath, setValue],
+  );
 
-  function buildEmptyRow() {
-    return buildEmptyLoopRow(
-      fieldNames,
-      section.supportsCareWeek ? { rowType: NORMAL_ROW_TYPE } : undefined,
-    );
-  }
+  const buildEmptyRow = useCallback(
+    () =>
+      buildEmptyLoopRow(
+        fieldNames,
+        section.supportsCareWeek ? { rowType: NORMAL_ROW_TYPE } : undefined,
+      ),
+    [fieldNames, section.supportsCareWeek],
+  );
 
   useEffect(() => {
     if (minLength > 0 && rows.length < minLength) {
@@ -75,7 +82,7 @@ export function LoopSectionEditor({
       }
       setRows(nextRows);
     }
-  }, [fieldNames, minLength, rows]);
+  }, [buildEmptyRow, fieldNames, minLength, rows, setRows]);
 
   function addRow() {
     if (section.hideAddRow) return;
@@ -161,12 +168,12 @@ export function LoopSectionEditor({
     <div
       className={cn(
         "flex flex-col gap-3.5 rounded-lg border border-border/80 bg-card/60 p-4 shadow-2xs transition-colors",
-        isLockedByOther && "border-amber-500/30 bg-amber-500/5"
+        isLockedByOther && "border-warning/30 bg-warning/5"
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/60 pb-3">
         <div className="flex items-center gap-2">
-          <TableIcon className="size-4 text-primary shrink-0" />
+          <TableIcon className="size-4 shrink-0" />
           <h3 className="text-sm sm:text-base font-bold text-foreground">
             {section.label}
           </h3>

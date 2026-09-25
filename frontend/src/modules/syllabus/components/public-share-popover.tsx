@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Copy, Globe, Link2, Loader2, Share2 } from "lucide-react";
+import { Check, Copy, Globe, Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
@@ -11,8 +11,15 @@ import {
   PopoverTrigger,
 } from "@/shared/components/ui/popover";
 import { Switch } from "@/shared/components/ui/switch";
-import { Input } from "@/shared/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/shared/components/ui/input-group";
 import { cn } from "@/shared/utils/utils";
+
+import { setSyllabusPublicShare } from "@/modules/syllabus/actions/set-public-share.action";
 
 type Props = {
   syllabusId: string;
@@ -75,23 +82,17 @@ export function PublicSharePopover({
   const handleToggle = async (checked: boolean) => {
     setIsLoading(true);
     try {
-      const res = await fetch(`/api/v1/syllabus/${syllabusId}/public-share`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isPublic: checked }),
-      });
+      const result = await setSyllabusPublicShare(syllabusId, checked);
 
-      if (!res.ok) {
-        const txt = await res.text().catch(() => res.statusText);
-        throw new Error(txt || "Could not update public share status. Try again.");
+      if (!result.ok) {
+        toast.error(result.error || "Could not update share link. Try again.");
+        return;
       }
 
-      const json = await res.json();
-      const updated = json.resources || {};
-      setIsPublic(Boolean(updated.isPublic));
-      setToken(updated.publicShareToken || null);
+      setIsPublic(result.isPublic);
+      setToken(result.token);
       toast.success(
-        updated.isPublic ? "Activated public link." : "Disabled public link.",
+        result.isPublic ? "Activated public link." : "Disabled public link.",
       );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update share link. Try again.");
@@ -125,16 +126,16 @@ export function PublicSharePopover({
         <Button
           variant="outline"
           size="sm"
-          className={className ?? "h-8 text-xs gap-1.5"}
+          className={className ?? "h-8"}
         >
           <Share2 className="size-3.5" />
           <span>Share</span>
           {isPublic && (
-            <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="size-1.5 rounded-full bg-success animate-pulse" />
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-84 p-4" align="end">
+      <PopoverContent className="w-84" align="end">
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -159,25 +160,24 @@ export function PublicSharePopover({
             </div>
           ) : isPublic && token ? (
             <div className="space-y-2 pt-1">
-              <div className="flex items-center gap-1.5">
-                <Input
+              <InputGroup>
+                <InputGroupInput
                   value={publicUrl}
                   readOnly
-                  className="h-8 text-xs font-mono select-all bg-muted/50"
+                  className="select-all"
+                  aria-label="Public link"
                 />
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="h-8 shrink-0"
-                  onClick={handleCopy}
-                >
-                  {copied ? (
-                    <Check className="size-3.5 text-emerald-600" />
-                  ) : (
-                    <Copy className="size-3.5" />
-                  )}
-                </Button>
-              </div>
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    size="icon-xs"
+                    variant="secondary"
+                    onClick={handleCopy}
+                    aria-label={copied ? "Link copied" : "Copy public link"}
+                  >
+                    {copied ? <Check /> : <Copy />}
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 Public viewers see only the official syllabus PDF. The system keeps internal comments, logs, and creator accounts private.
               </p>

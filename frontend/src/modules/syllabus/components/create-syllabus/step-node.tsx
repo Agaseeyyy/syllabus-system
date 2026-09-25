@@ -35,7 +35,7 @@ export function StepNode({
       </motion.div>
       <span
         className={cn(
-          "text-[11px] sm:text-xs font-medium text-center transition-colors duration-200",
+          "text-xs font-medium text-center transition-colors duration-200",
           active || done ? "text-primary" : "text-muted-foreground",
         )}
       >

@@ -11,7 +11,12 @@ import { useCourseFilters } from "@/modules/courses/hooks/use-course-filters";
 import type { AdminCourse, CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
 import { StatCard } from "@/shared/components/data-display/stat-card";
 import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupText,
+  InputGroupInput,
+} from "@/shared/components/ui/input-group";
 import {
   Select,
   SelectContent,
@@ -88,22 +93,25 @@ export function AdminCoursesView({ courses, curricula, instructors }: Props) {
 
       {/* Filter Toolbar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
+        <InputGroup className="flex-1">
+          <InputGroupAddon>
+            <InputGroupText>
+              <Search />
+            </InputGroupText>
+          </InputGroupAddon>
+          <InputGroupInput
             placeholder="Search by code or title..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 bg-card/25"
           />
-        </div>
+        </InputGroup>
         <div className="flex items-center gap-2 shrink-0">
           <div className="w-full sm:w-64">
             <Select
               value={selectedCurriculum}
               onValueChange={setSelectedCurriculum}
             >
-              <SelectTrigger className="w-full sm:w-64 bg-card/25">
+              <SelectTrigger className="w-full sm:w-64">
                 <SelectValue placeholder="All Curricula" />
               </SelectTrigger>
               <SelectContent>

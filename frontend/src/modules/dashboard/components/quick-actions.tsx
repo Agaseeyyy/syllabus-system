@@ -31,7 +31,7 @@ export function QuickActions({ cards }: QuickActionsProps) {
           className="group block h-full"
         >
           <InteractiveCard hoverY={-3} hoverScale={1.02}>
-            <Card className="@container/card h-full min-h-44 cursor-pointer ring-1 ring-foreground/10 flex flex-col">
+            <Card className="@container/card h-full min-h-44 cursor-pointer flex flex-col">
               <CardHeader>
                 <CardDescription />
                 <CardTitle>
@@ -41,14 +41,11 @@ export function QuickActions({ cards }: QuickActionsProps) {
                 </CardTitle>
                 <CardAction>
                   <div className="ml-auto">
-                    <StatusBadge
-                      status="AI Assisted"
-                      className="bg-primary/10 border-primary/20 text-primary"
-                    />
+                    <StatusBadge status="AI Assisted" />
                   </div>
                 </CardAction>
               </CardHeader>
-              <CardFooter className="flex-col items-start gap-1.5 bg-card border-0">
+              <CardFooter className="flex-col items-start">
                 <p className="font-bold fluid-lg text-foreground">
                   New Syllabus
                 </p>
@@ -82,7 +79,7 @@ export function QuickActions({ cards }: QuickActionsProps) {
                     </div>
                   </CardAction>
                 </CardHeader>
-                <CardFooter className="flex-col items-start gap-3 bg-sidebar border-0">
+                <CardFooter className="flex-col items-start">
                   <div>
                     <p className="font-bold fluid-lg text-foreground">
                       Continue Last Draft

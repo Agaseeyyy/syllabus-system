@@ -35,7 +35,7 @@ function FieldText({ value }: { value: string }) {
   if (isHtml(value)) {
     return (
       <div
-        className="rich-text-content text-xs [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline overflow-x-auto max-w-full [&_table]:w-full [&_table]:border-collapse [&_table]:my-1.5 [&_th]:border [&_th]:border-current [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:font-semibold [&_th]:bg-current/5 [&_td]:border [&_td]:border-current [&_td]:px-2.5 [&_td]:py-1.5"
+        className="rich-text-content text-xs [&_p]:m-0 [&_p]:leading-relaxed keep-empty-line [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline overflow-x-auto max-w-full [&_table]:w-full [&_table]:border-collapse [&_table]:my-1.5 [&_th]:border [&_th]:border-current [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:font-semibold [&_th]:bg-current/5 [&_td]:border [&_td]:border-current [&_td]:px-2.5 [&_td]:py-1.5"
         dangerouslySetInnerHTML={{ __html: cleanHtmlForDisplay(value) }}
       />
     );
@@ -57,7 +57,7 @@ export function DiffRowBlock({
   const tones = {
     current:
       "border-destructive/20 bg-destructive/5 text-destructive/90 line-through decoration-destructive/40",
-    suggested: "border-emerald-500/25 bg-emerald-500/5 text-foreground",
+    suggested: "border-success/25 bg-success/5 text-foreground",
   } as const;
   const labels = { current: "Current", suggested: "Suggested" } as const;
 
@@ -72,7 +72,7 @@ export function DiffRowBlock({
         <span
           className={cn(
             "text-xs font-bold uppercase tracking-wider",
-            tone === "current" ? "text-destructive/80" : "text-emerald-600 dark:text-emerald-400"
+            tone === "current" ? "text-destructive/80" : "text-success"
           )}
         >
           {labels[tone]}

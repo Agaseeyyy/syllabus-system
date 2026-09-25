@@ -107,7 +107,7 @@ export function DraftSyllabusAssistantPanels({
         <Sheet open={isAiPanelOpen} onOpenChange={setIsAiPanelOpen}>
           <SheetContent
             side="right"
-            className="flex w-full flex-col gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md"
+            className="flex w-full flex-col data-[side=right]:w-full data-[side=right]:sm:max-w-md"
           >
             <SheetTitle className="sr-only">SAM</SheetTitle>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">

@@ -307,7 +307,7 @@ export function TemplateStructureWorkspace({
 
                 {!isSidebarDocked && panelsMounted && (
                   <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
-                    <SheetContent side="left" className="gap-0 p-0 data-[side=left]:w-72">
+                    <SheetContent side="left" className="data-[side=left]:w-72">
                       <SheetTitle className="sr-only">Document Sections</SheetTitle>
                       <WorkspaceSidebar
                         className="h-full [&>div:first-child]:pr-12"
@@ -403,7 +403,7 @@ export function TemplateStructureWorkspace({
                     <SheetContent
                       side="right"
                       showCloseButton={false}
-                      className="w-full gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
+                      className="w-full data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
                     >
                       <SheetTitle className="sr-only">Document Preview</SheetTitle>
                       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">

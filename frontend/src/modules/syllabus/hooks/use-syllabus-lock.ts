@@ -42,9 +42,11 @@ export function useSyllabusLock({
   const eventSourceRef = useRef<EventSource | null>(null);
 
   const onRemoteUpdateRef = useRef(onRemoteUpdate);
-  onRemoteUpdateRef.current = onRemoteUpdate;
   const onRemoteFieldUpdateRef = useRef(onRemoteFieldUpdate);
-  onRemoteFieldUpdateRef.current = onRemoteFieldUpdate;
+  useEffect(() => {
+    onRemoteUpdateRef.current = onRemoteUpdate;
+    onRemoteFieldUpdateRef.current = onRemoteFieldUpdate;
+  }, [onRemoteUpdate, onRemoteFieldUpdate]);
 
   /**
    * Acquire or renew a lock on a specific field/section.
@@ -233,7 +235,10 @@ export function useSyllabusLock({
     };
   }, [syllabusId, currentUserId, currentUserName, lockField, unlockField]);
 
-  // Field lock heartbeat every 15s
+  // Field lock heartbeat every 15s.
+  // Channel 2 (client REST) by design: lease/acquire/release heartbeats are
+  // high-frequency abortable UI-state calls; Server Actions dispatch
+  // sequentially per client and cannot be aborted.
   useEffect(() => {
     if (readOnly || !syllabusId || !currentUserId) return;
 

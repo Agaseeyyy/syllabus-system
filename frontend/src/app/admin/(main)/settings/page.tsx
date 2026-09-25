@@ -24,7 +24,7 @@ export default async function AdminSettingsPage(props: {
 
   if (!result.ok) {
     return (
-      <div className="flex flex-1 items-center justify-center min-h-[400px]">
+      <div className="flex flex-1 items-center justify-center min-h-100">
         <p className="text-sm text-muted-foreground">{result.error}</p>
       </div>
     );
@@ -34,7 +34,7 @@ export default async function AdminSettingsPage(props: {
 
   return (
     <div className="flex flex-1 flex-col">
-      <div className="@container/main flex min-h-[calc(100vh-var(--header-height))] flex-1 flex-col gap-6 p-4 lg:p-6 bg-muted/40">
+      <div className="@container/main flex min-h-page flex-1 flex-col gap-6 p-4 lg:p-6 bg-muted/40">
         <SettingsForm
           settings={result.data}
           isAdmin={isAdmin}

@@ -124,6 +124,9 @@ export function WorkspaceLayout({
         pdfBuffer: buffer,
         pdfFilename: `${courseCode ?? "syllabus"}.pdf`,
         fetchDocx: async () => {
+          // Direct client REST by design (server-first-frontend §4, Channel 2):
+          // binary DOCX transfer feeding an immediate download, not a mutation
+          // that any cacheTag'd view reads back.
           const res = await fetch(
             `/api/v1/templates/${syllabi.template.id}/export`,
             {
@@ -214,7 +217,7 @@ export function WorkspaceLayout({
               onClick={() => setEnlarged(true)}
               aria-label="Enlarge preview"
               title="Enlarge preview"
-              className="absolute right-3 top-3 z-10 size-8 cursor-pointer bg-background/90 backdrop-blur"
+              className="absolute right-3 top-3 z-10 size-8 cursor-pointer"
             >
               <Maximize2 className="size-4" />
             </Button>

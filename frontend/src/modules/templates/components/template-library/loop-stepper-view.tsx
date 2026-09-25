@@ -87,7 +87,7 @@ export function LoopStepperView({
                       }
                       fontFamily={fontFamily}
                       cellClassName="group/cell min-h-14 px-3 py-2 rounded-md cursor-pointer transition-all duration-150 flex items-start justify-between gap-2 border border-border/40 hover:border-border hover:bg-muted/40"
-                      contentClassName="rich-text-content text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline overflow-x-auto max-w-full"
+                      contentClassName="rich-text-content text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed keep-empty-line [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline overflow-x-auto max-w-full"
                       emptyHintClassName="flex items-center gap-1.5 opacity-70"
                       pencilClassName="size-3"
                       emptyText={`Click to enter ${col.label || col.name}...`}
@@ -123,7 +123,7 @@ export function LoopStepperView({
       ) : lockedColumns.length > 0 ? (
         /* When columns are locked but 0 entries exist */
         <div className="rounded-lg border border-dashed border-border/80 bg-card/40 p-8 flex flex-col items-center justify-center text-center gap-3">
-          <TableIcon className="size-6 text-muted-foreground/60" />
+          <TableIcon className="size-6" />
           <div className="flex flex-col gap-1">
             <p className="font-semibold text-foreground text-xs">No fixed rows configured</p>
             <p className="text-muted-foreground text-xs max-w-md">
@@ -148,7 +148,7 @@ export function LoopStepperView({
       ) : (
         /* Dynamic Table: When ALL columns are editable */
         <div className="rounded-lg border border-dashed border-border/80 bg-card/40 p-6 flex flex-col items-center justify-center text-center gap-3">
-          <TableIcon className="size-5 text-muted-foreground/60" />
+          <TableIcon className="size-5" />
           <div className="flex flex-col gap-1">
             <p className="font-semibold text-foreground text-xs">
               Dynamic Table (Populated by Faculty)
@@ -166,7 +166,7 @@ export function LoopStepperView({
                 className="inline-flex items-center gap-2 rounded-md border border-border/60 bg-background px-2.5 py-1 text-xs shadow-2xs"
               >
                 <span
-                  className="font-medium text-foreground text-xs truncate max-w-[150px]"
+                  className="font-medium text-foreground text-xs truncate max-w-37.5"
                   title={col.label || col.name}
                 >
                   {col.label || toHeaderCase(col.name)}

@@ -23,7 +23,12 @@ import type {
 } from "@/modules/courses/types/curriculum";
 import type { ProgramOption } from "@/modules/courses/types";
 import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupText,
+  InputGroupInput,
+} from "@/shared/components/ui/input-group";
 import {
   Select,
   SelectContent,
@@ -94,22 +99,25 @@ export function AdminCurriculaView({
     <div className="flex flex-col gap-6">
       {/* Search & Program Filter Toolbar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
+        <InputGroup className="flex-1">
+          <InputGroupAddon>
+            <InputGroupText>
+              <Search />
+            </InputGroupText>
+          </InputGroupAddon>
+          <InputGroupInput
             placeholder="Search curricula..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 bg-card/25"
           />
-        </div>
+        </InputGroup>
         <div className="flex items-center gap-2 shrink-0">
           <div className="w-full sm:w-64">
             <Select
               value={selectedProgram}
               onValueChange={setSelectedProgram}
             >
-              <SelectTrigger className="w-full sm:w-64 bg-card/25">
+              <SelectTrigger className="w-full sm:w-64">
                 <SelectValue placeholder="All Programs" />
               </SelectTrigger>
               <SelectContent>
@@ -159,7 +167,7 @@ export function AdminCurriculaView({
           </Button>
         </div>
       ) : (
-        <DataTableCard title="Curriculum Records" className="p-0">
+        <DataTableCard title="Curriculum Records">
           {viewMode === "list" ? (
             <DataTable
               columns={columns}

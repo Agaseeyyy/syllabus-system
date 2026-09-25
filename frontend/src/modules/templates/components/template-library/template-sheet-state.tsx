@@ -105,11 +105,13 @@ export function TemplateSheetEmptyState({
   description: string;
 }) {
   return (
-    <Empty className="min-h-48 border border-dashed border-border bg-muted/30">
-      <EmptyHeader>
-        <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription>{description}</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
+    <div className="flex min-h-48 rounded-xl border border-dashed border-border bg-muted/30">
+      <Empty>
+        <EmptyHeader>
+          <EmptyTitle>{title}</EmptyTitle>
+          <EmptyDescription>{description}</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    </div>
   );
 }

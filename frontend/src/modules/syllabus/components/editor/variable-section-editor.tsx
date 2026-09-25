@@ -9,7 +9,6 @@ type VariableSectionEditorProps = {
   section: EditableVariableSection;
   control: SectionControl;
   sectionAi?: SectionAiBindings;
-  hideDescription?: boolean;
   isLockedByOther?: boolean;
   lockedByName?: string;
   onFocus?: () => void;
@@ -20,7 +19,6 @@ export function VariableSectionEditor({
   section,
   control,
   sectionAi,
-  hideDescription,
   isLockedByOther = false,
   lockedByName,
   onFocus,
@@ -35,7 +33,7 @@ export function VariableSectionEditor({
     <Controller
       name={fieldName}
       control={control}
-      render={({ field, fieldState }) => {
+      render={({ field }) => {
         if (hasPending && sectionAi) {
           return (
             <FieldCard

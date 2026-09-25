@@ -44,7 +44,7 @@ export function BookSyncLogsSheet({ controller }: { controller: BookSyncControll
           )}
         </Button>
       </SheetTrigger>
-      <SheetContent className="flex w-full flex-col gap-3 data-[side=right]:sm:max-w-2xl data-[side=right]:lg:max-w-4xl">
+      <SheetContent className="flex w-full flex-col data-[side=right]:sm:max-w-2xl data-[side=right]:lg:max-w-4xl">
         <SheetHeader>
           <SheetTitle>Live Server Logs</SheetTitle>
           <SheetDescription>
@@ -58,7 +58,7 @@ export function BookSyncLogsSheet({ controller }: { controller: BookSyncControll
             value={logQuery}
             onChange={(e) => setLogQuery(e.target.value)}
             placeholder="Filter log lines..."
-            className="h-8 font-mono text-xs"
+            className="h-8"
           />
           <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
             <Checkbox checked={showAllLogs} onCheckedChange={(v) => setShowAllLogs(v === true)} />
@@ -70,27 +70,27 @@ export function BookSyncLogsSheet({ controller }: { controller: BookSyncControll
         </div>
         <div
           ref={logBoxRef}
-          className="min-h-0 flex-1 overflow-y-auto rounded-lg bg-[#0d1117] p-3 font-mono text-xs leading-relaxed text-[#c9d1d9]"
+          className="min-h-0 flex-1 overflow-y-auto rounded-lg bg-console-bg p-3 font-mono text-xs leading-relaxed text-console-fg"
         >
           {(() => {
             const visible = logQuery
               ? logs.filter((l) => l.text.toLowerCase().includes(logQuery.toLowerCase()))
               : logs;
             if (visible.length === 0) {
-              return <p className="text-[#8b949e]">No matching log lines.</p>;
+              return <p className="text-console-muted">No matching log lines.</p>;
             }
             return visible.map((l, i) => (
               <div key={`${l.ts}-${i}`} className="flex gap-2 whitespace-pre-wrap break-all">
-                <span className="shrink-0 text-[#8b949e]">
+                <span className="shrink-0 text-console-muted">
                   {new Date(l.ts).toLocaleTimeString("en-US", { hour12: false })}
                 </span>
                 <span
                   className={
                     l.level === "error"
-                      ? "text-[#f85149]"
+                      ? "text-console-error"
                       : l.level === "warn"
-                        ? "text-[#d29922]"
-                        : "text-[#c9d1d9]"
+                        ? "text-console-warning"
+                        : "text-console-fg"
                   }
                 >
                   {l.text}

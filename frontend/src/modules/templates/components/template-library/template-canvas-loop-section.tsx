@@ -105,7 +105,7 @@ export function TemplateCanvasLoopSection({
       {!isRedundant && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-3">
           <div className="flex items-center gap-2.5">
-            <TableIcon className="size-4 text-primary shrink-0" />
+            <TableIcon className="size-4 shrink-0" />
             <h3 className="text-base font-bold text-foreground">
               {loop.label || toHeaderCase(loop.name)}
             </h3>

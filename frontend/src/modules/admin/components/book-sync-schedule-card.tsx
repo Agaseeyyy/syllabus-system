@@ -49,7 +49,7 @@ export function BookSyncScheduleCard({
       description="Cron-based automated nightly sync"
       action={
         <div className="flex items-center gap-2">
-          <Label htmlFor="sync-enabled" className="text-xs font-normal text-muted-foreground cursor-pointer">
+          <Label htmlFor="sync-enabled" className="cursor-pointer">
             {enabledValue ? "Enabled" : "Disabled"}
           </Label>
           <Switch
@@ -77,7 +77,7 @@ export function BookSyncScheduleCard({
             </Select>
             {frequency === "daily" && (
               <div className="flex items-center gap-2">
-                <Label className="text-xs text-muted-foreground shrink-0">Time</Label>
+                <Label className="shrink-0">Time</Label>
                 <Input
                   type="time"
                   value={timeValue}
@@ -111,7 +111,7 @@ export function BookSyncScheduleCard({
             )}
             {frequency === "monthly" && (
               <div className="flex items-center gap-2">
-                <Label className="text-xs text-muted-foreground shrink-0">Day</Label>
+                <Label className="shrink-0">Day</Label>
                 <Input
                   type="number"
                   min={1}
@@ -134,7 +134,7 @@ export function BookSyncScheduleCard({
                   value={customCron}
                   onChange={(e) => setCustomCron(e.target.value)}
                   placeholder="0 3 * * *"
-                  className="font-mono text-xs flex-1"
+                  className="flex-1"
                 />
                 <span className="text-xs text-muted-foreground shrink-0">cron</span>
               </div>

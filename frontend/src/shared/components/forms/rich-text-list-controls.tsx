@@ -50,8 +50,8 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
               <ChevronDown className="size-3" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-48 text-xs">
-            <DropdownMenuLabel className="text-xs">Bullet Style</DropdownMenuLabel>
+          <DropdownMenuContent align="start" className="w-48">
+            <DropdownMenuLabel>Bullet Style</DropdownMenuLabel>
             <DropdownMenuItem
               onClick={() => {
                 if (!editor.isActive("bulletList")) editor.chain().focus().toggleBulletList().run();
@@ -134,15 +134,15 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
               <ChevronDown className="size-3" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-56 text-xs">
-            <DropdownMenuLabel className="text-xs">Numbering & Outline Style</DropdownMenuLabel>
+          <DropdownMenuContent align="start" className="w-56">
+            <DropdownMenuLabel>Numbering & Outline Style</DropdownMenuLabel>
             <DropdownMenuItem
               onClick={() => {
                 if (!editor.isActive("orderedList"))
                   editor.chain().focus().toggleOrderedList().run();
                 editor.chain().focus().setOrderedListStyle("outline").run();
               }}
-              className="cursor-pointer font-medium text-primary"
+              className="cursor-pointer"
             >
               <span className="font-mono text-xs">1.1</span>
               <span>Outline (1., 1.1, 1.1.1)</span>

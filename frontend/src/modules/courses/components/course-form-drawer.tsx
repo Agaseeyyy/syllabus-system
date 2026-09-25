@@ -127,7 +127,7 @@ export function CourseFormDrawer({
   return (
     <Drawer open={open} onOpenChange={onOpenChange} direction="right">
       <DrawerContent className="w-full sm:max-w-xl flex flex-col h-full overflow-hidden">
-        <DrawerHeader className="shrink-0 border-b">
+        <DrawerHeader className="shrink-0">
           <DrawerTitle>
             {mode === "create" ? "New Course" : "Edit Course"}
           </DrawerTitle>
@@ -145,7 +145,7 @@ export function CourseFormDrawer({
               <div className="px-6 pt-4 shrink-0">
                 <Alert variant="destructive">
                   <AlertCircle className="size-4" />
-                  <AlertDescription className="text-xs">{error}</AlertDescription>
+                  <AlertDescription>{error}</AlertDescription>
                 </Alert>
               </div>
             )}
@@ -207,7 +207,7 @@ export function CourseFormDrawer({
                       Curriculum Placements
                     </h3>
                     {watchedEntries.length > 0 && (
-                      <span className="size-4 rounded-full bg-primary/10 text-primary text-[10px] flex items-center justify-center font-bold font-mono">
+                      <span className="size-4 rounded-full bg-primary/10 text-primary text-xs flex items-center justify-center font-bold font-mono">
                         {watchedEntries.length}
                       </span>
                     )}

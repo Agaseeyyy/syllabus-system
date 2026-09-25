@@ -25,7 +25,8 @@ export function RepositoryErrorState({
   // lives in, which is only knowable from the URL.
   const backHref = repositoryListBase(usePathname());
   return (
-    <Empty className="py-16">
+    <div className="py-16">
+    <Empty>
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <FileQuestion className="size-4" />
@@ -37,5 +38,6 @@ export function RepositoryErrorState({
         <Link href={backHref}>Back to Repository</Link>
       </Button>
     </Empty>
+    </div>
   );
 }

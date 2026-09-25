@@ -79,11 +79,11 @@ export function GenerationStatus({
   // remains visible after generation completes to explain the result.
   const guardFlagBanner = guardFlagEvent ? (
     <div
-      className="mb-2 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-snug"
+      className="mb-2 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs leading-snug"
       role="note"
     >
       <ShieldAlertIcon
-        className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
+        className="mt-0.5 size-4 shrink-0 text-warning"
         aria-hidden
       />
       <span className="text-foreground">
@@ -99,11 +99,11 @@ export function GenerationStatus({
   if (guardEvent) {
     return (
       <div
-        className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-snug"
+        className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs leading-snug"
         role="alert"
       >
         <ShieldAlertIcon
-          className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
+          className="mt-0.5 size-4 shrink-0 text-warning"
           aria-hidden
         />
         <span className="text-foreground">{guardEvent.message}</span>
@@ -137,11 +137,11 @@ export function GenerationStatus({
       <>
         {guardFlagBanner}
         <div
-          className="flex items-start gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs leading-snug"
+          className="flex items-start gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-xs leading-snug"
           role="status"
         >
           <CheckCircle2Icon
-            className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+            className="mt-0.5 size-4 shrink-0 text-success"
             aria-hidden
           />
           <span className="text-foreground">

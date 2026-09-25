@@ -106,7 +106,7 @@ export function WordRibbonToolbar({
           <>
             <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-muted/60 border text-xs text-muted-foreground font-mono">
               <Type className="size-3 text-primary" />
-              <span className="truncate max-w-[120px]">{templateFont}</span>
+              <span className="truncate max-w-30">{templateFont}</span>
             </div>
             <Separator orientation="vertical" className="h-5 mx-1" />
           </>
@@ -179,8 +179,8 @@ export function WordRibbonToolbar({
               <AlignLeft className="size-3.5" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-40 text-xs">
-            <DropdownMenuLabel className="text-xs">Alignment</DropdownMenuLabel>
+          <DropdownMenuContent align="start" className="w-40">
+            <DropdownMenuLabel>Alignment</DropdownMenuLabel>
             <DropdownMenuItem
               onClick={() =>
                 runEditorCommand((ed) => ed.chain().focus().setTextAlign("left").run())
@@ -272,7 +272,7 @@ export function WordRibbonToolbar({
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Editing:
             </span>
-            <span className="font-medium text-foreground text-xs truncate max-w-[170px]">
+            <span className="font-medium text-foreground text-xs truncate max-w-42.5">
               {fieldLabel || "Rich Text Field"}
             </span>
           </div>

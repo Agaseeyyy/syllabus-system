@@ -167,13 +167,12 @@ export function GlobalVariablesTab({
                                   <MoreHorizontal className="size-3.5" />
                                 </Button>
                               </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end" className="w-52 text-xs">
+                              <DropdownMenuContent align="end" className="w-52">
                                 <DropdownMenuLabel>Field Options</DropdownMenuLabel>
                                 {onSpotClassifyVariable && (
                                   <DropdownMenuItem
                                     onClick={() => onSpotClassifyVariable(variable)}
                                     disabled={spotClassifyingBlockId === blockId}
-                                    className="text-primary"
                                   >
                                     <Bot className="size-3.5" />
                                     <span>Auto-Detect with AI</span>
@@ -205,7 +204,7 @@ export function GlobalVariablesTab({
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
                                       onClick={() => onReclassifyVariableToRemove(variable.name)}
-                                      className="text-destructive focus:text-destructive"
+                                      variant="destructive"
                                     >
                                       <Trash2 className="size-3.5" />
                                       <span>Remove from Document</span>
@@ -259,7 +258,7 @@ export function GlobalVariablesTab({
                               return (
                                 <>
                                   {showPrev ? (
-                                    <div className="flex items-center justify-between gap-2 rounded-md border border-amber-500/20 bg-amber-500/5 px-2 py-1.5">
+                                    <div className="flex items-center justify-between gap-2 rounded-md border border-warning/20 bg-warning/5 px-2 py-1.5">
                                       <span className="text-xs text-muted-foreground truncate flex-1">
                                         Previous: “{prevVal.slice(0, 80)}”
                                       </span>
@@ -281,7 +280,7 @@ export function GlobalVariablesTab({
                                     variant="default"
                                     showToolbar="external"
                                     fieldLabel={variable.label || toSafeHeaderCase(variable.name)}
-                                    className="min-h-[100px]"
+                                    className="min-h-25"
                                   />
                                 </>
                               );

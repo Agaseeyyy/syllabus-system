@@ -58,6 +58,9 @@ export function usePdfPreview(
       );
 
       try {
+        // Channel 2 (client REST) by design: binary transfer. The POST returns a
+        // PDF blob cached in IndexedDB via fetchPdfBlob; a Server Action cannot
+        // round-trip a binary response, and generation must stay abortable.
         const blob = await fetchPdfBlob(cacheKey, () =>
           fetch(previewUrl, {
             method: "POST",

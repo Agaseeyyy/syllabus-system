@@ -24,11 +24,10 @@ export function ListLoopFields({
 }: ListLoopFieldsProps) {
   const fieldName = section.fields[0]?.name;
   if (!fieldName) return null;
-  const templateField = section.fields[0];
 
   return (
     <div className="flex flex-col gap-3">
-      <FieldGroup className="gap-3">
+      <FieldGroup>
         {rows.map((_, rowIndex) => {
           const name = `contents.${section.id}.${rowIndex}.${fieldName}` as SyllabusPath;
 
@@ -42,7 +41,7 @@ export function ListLoopFields({
                   <div className="flex items-start gap-3">
                     <FieldLabel
                       htmlFor={field.name}
-                      className="mt-2 w-8 shrink-0 justify-end text-muted-foreground"
+                      className="mt-2 w-8 shrink-0 justify-end"
                     >
                       {rowIndex + 1}.
                     </FieldLabel>

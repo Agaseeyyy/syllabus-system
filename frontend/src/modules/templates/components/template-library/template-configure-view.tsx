@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import type { Role } from "@/shared/constants/roles";
@@ -13,7 +13,7 @@ type ConfigureSearchParams = Promise<{ section?: string }>;
 
 function ConfigureLoading() {
   return (
-    <PhantomSkeleton style={{ height: "100svh", width: "100%" }}>
+    <PhantomSkeleton>
       <div className="h-svh w-full" />
     </PhantomSkeleton>
   );
@@ -30,7 +30,7 @@ async function TemplateConfigureRoute({
   allowedRoles: Role[];
   backHref: string;
 }) {
-  const session = await requireUser(allowedRoles);
+  await requireUser(allowedRoles);
 
   const { id } = await params;
   const { section } = await searchParams;

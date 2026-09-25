@@ -38,13 +38,8 @@ export function DashboardMetricCard({
   noteClassName,
 }: DashboardMetricCardProps) {
   return (
-    <Card
-      className={cn(
-        "h-full gap-0 border border-border/70 bg-card/95 py-0",
-        cardClassName,
-      )}
-    >
-      <CardHeader className="gap-4 border-b border-border/60 py-5">
+    <Card className={cn("h-full", cardClassName)}>
+      <CardHeader>
         <div className="flex items-start justify-between gap-3">
           <div
             className={cn(
@@ -57,16 +52,16 @@ export function DashboardMetricCard({
         </div>
       </CardHeader>
 
-      <CardContent className="flex flex-1 flex-col gap-3 py-5">
+      <CardContent className="flex flex-1 flex-col">
         <div className="flex flex-col gap-1">
           <p className="text-4xl font-bold tracking-tight text-foreground">
             {value}
           </p>
-          <CardTitle className="text-sm text-muted-foreground">
+          <CardTitle>
             {label}
           </CardTitle>
           {helperText ? (
-            <CardDescription className="text-xs">
+            <CardDescription>
               {helperText}
             </CardDescription>
           ) : null}
@@ -75,7 +70,7 @@ export function DashboardMetricCard({
         {progressValue != null ? (
           <Progress
             value={progressValue}
-            className={cn("h-1.5 [&_[data-slot=progress-indicator]]:bg-primary", progressClassName)}
+            className={cn("h-1.5", progressClassName)}
           />
         ) : null}
 

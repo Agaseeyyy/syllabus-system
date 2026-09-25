@@ -14,7 +14,7 @@ const placeholderSettings = {
 // Streaming skeleton shared by the admin/dean-staff (main)/settings/loading.tsx.
 export function SettingsLoading() {
   return (
-    <div className="flex items-center justify-center min-h-[calc(100vh-8rem)]">
+    <div className="flex items-center justify-center min-h-page-skeleton">
       <PhantomSkeleton>
         <SettingsForm settings={placeholderSettings} />
       </PhantomSkeleton>

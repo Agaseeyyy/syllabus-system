@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, Plus, RefreshCw } from "lucide-react";
+import { Search, Plus } from "lucide-react";
 import { Trash2 } from "lucide-react";
 import Link from "next/link";
 
@@ -23,6 +23,9 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 import type { InstructorSyllabusStatus } from "@/modules/syllabus/types/instructor-syllabus";
+import type { CurriculumOption } from "@/modules/syllabus/types/curriculum";
+import type { RepositoryItem } from "@/modules/syllabus/components/repository-syllabus-list-item";
+import type { Template } from "@/shared/types/template";
 
 type SyllabiDataTableToolbarProps = {
   search: string;
@@ -35,6 +38,9 @@ type SyllabiDataTableToolbarProps = {
   rowSelectionCount: number;
   onBulkDeleteClick: () => void;
   currentPath: string;
+  repositoryItems: RepositoryItem[];
+  templates: Template[];
+  curricula: CurriculumOption[];
 };
 
 export function SyllabiDataTableToolbar({
@@ -48,6 +54,9 @@ export function SyllabiDataTableToolbar({
   rowSelectionCount,
   onBulkDeleteClick,
   currentPath,
+  repositoryItems,
+  templates,
+  curricula,
 }: SyllabiDataTableToolbarProps) {
   return (
     <div>
@@ -62,7 +71,7 @@ export function SyllabiDataTableToolbar({
                   </InputGroupText>
                 </InputGroupAddon>
                 <InputGroupInput
-                  className="fluid-sm w-full"
+                  className="w-full"
                   placeholder="Search by code or title..."
                   value={search}
                   onChange={(e) => onSearchChange(e.target.value)}
@@ -77,9 +86,9 @@ export function SyllabiDataTableToolbar({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectItem className="text-xs" value="all">All A.Y.</SelectItem>
+                    <SelectItem value="all">All A.Y.</SelectItem>
                     {academicYears.map((ay) => (
-                      <SelectItem key={ay} className="text-xs" value={ay}>
+                      <SelectItem key={ay} value={ay}>
                         AY {ay}
                       </SelectItem>
                     ))}
@@ -127,11 +136,14 @@ export function SyllabiDataTableToolbar({
                 triggerLabel="Import from File"
                 variant="outline"
                 className="w-full sm:w-auto"
+                templates={templates}
+                curricula={curricula}
               />
               <ReviseFromRepositoryDialog
                 triggerLabel="Revise from Repository"
                 variant="outline"
                 className="w-full sm:w-auto"
+                repositoryItems={repositoryItems}
               />
             </div>
           </div>

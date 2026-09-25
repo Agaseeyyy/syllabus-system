@@ -73,7 +73,7 @@ export function FileUploadDropzone5({
       label={label}
       multiple={multiple}
     >
-      <FileUploadDropzone className="min-h-[160px]">
+      <FileUploadDropzone className="min-h-40">
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="rounded-full border-2 border-dashed border-muted-foreground/25 p-4">
             <FileText className="size-8 text-muted-foreground" />

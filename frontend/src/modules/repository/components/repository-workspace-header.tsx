@@ -71,7 +71,7 @@ export function RepositoryWorkspaceHeader({
       }
     }, 300);
     return () => clearInterval(interval);
-  }, []);
+  }, [viewerRef]);
 
   async function handleDownload(format: DownloadFormat) {
     setDownloadingFormat(format);
@@ -126,7 +126,7 @@ export function RepositoryWorkspaceHeader({
     <TooltipProvider>
       <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b border-border/70 bg-background px-3 sm:px-4">
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-        <SidebarTrigger className="-ml-1 shrink-0 text-muted-foreground hover:text-foreground" />
+        <SidebarTrigger className="-ml-1 shrink-0" />
 
         {courseCode ? (
           <Badge

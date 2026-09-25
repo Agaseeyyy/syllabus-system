@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, Loader2, RefreshCw, Eye, Search, ExternalLink } from "lucide-react";
 
@@ -15,7 +15,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/shared/components/ui/dialog";
-import { Input } from "@/shared/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/shared/components/ui/input-group";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { Label } from "@/shared/components/ui/label";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
@@ -28,11 +33,13 @@ import {
   RepositorySyllabusListItem,
   type RepositoryItem,
 } from "@/modules/syllabus/components/repository-syllabus-list-item";
+import { createRevisionDraft } from "@/modules/syllabus/actions/create-revision-draft.action";
 
 export function ReviseFromRepositoryDialog({
   triggerLabel = "Revise from Repository",
   variant = "default",
   className,
+  repositoryItems,
   courseId,
   curriculumId,
   onSuccess,
@@ -40,6 +47,7 @@ export function ReviseFromRepositoryDialog({
   triggerLabel?: string;
   variant?: "default" | "outline" | "secondary";
   className?: string;
+  repositoryItems: RepositoryItem[];
   courseId?: string;
   curriculumId?: string;
   onSuccess?: (syllabusId: string) => void;
@@ -48,48 +56,25 @@ export function ReviseFromRepositoryDialog({
   const detailHref = useSyllabusDetailHref();
 
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<RepositoryItem[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [pickedId, setPickedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [instruction, setInstruction] = useState("");
   const [isPending, startTransition] = useTransition();
+
+  // Effective selection: user pick, else the item matching the course, else first.
+  const courseIdMatch = courseId
+    ? repositoryItems.find((it) => it.courses?.id === courseId || it.courseCode === courseId)
+    : undefined;
+  const selectedId = pickedId ?? courseIdMatch?.id ?? repositoryItems[0]?.id ?? null;
 
   // Load actual PDF document for the currently selected repository syllabus
   const {
     buffer: pdfBuffer,
     loading: pdfLoading,
     error: pdfError,
-  } = useRepositoryPreview(selectedId ?? undefined);
+  } = useRepositoryPreview(open ? (selectedId ?? undefined) : undefined);
 
-  useEffect(() => {
-    if (!open) {
-      setSelectedId(null);
-      setInstruction("");
-      return;
-    }
-    setLoading(true);
-    fetch("/api/v1/repository?paginate=false", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((data) => {
-        const list: RepositoryItem[] = Array.isArray(data) ? data : data?.items ?? data?.resources ?? data?.data ?? [];
-        setItems(list);
-
-        // Auto-select matching course if provided, otherwise first item
-        if (list.length > 0 && !selectedId) {
-          const match = courseId
-            ? list.find((it) => it.courses?.id === courseId || it.courseCode === courseId)
-            : null;
-          setSelectedId(match ? match.id : list[0].id);
-        }
-      })
-      .catch(() => {
-        toast.error("Could not load repository syllabi. Try again.");
-      })
-      .finally(() => setLoading(false));
-  }, [open, courseId]);
-
-  const filtered = items.filter((it) => {
+  const filtered = repositoryItems.filter((it) => {
     if (!search) return true;
     const q = search.toLowerCase();
     return (
@@ -101,7 +86,7 @@ export function ReviseFromRepositoryDialog({
     );
   });
 
-  const selected = items.find((i) => i.id === selectedId);
+  const selected = repositoryItems.find((i) => i.id === selectedId);
 
   const handleGenerate = () => {
     if (!selectedId) {
@@ -110,46 +95,18 @@ export function ReviseFromRepositoryDialog({
     }
     startTransition(async () => {
       try {
-        const body: Record<string, unknown> = {
+        const result = await createRevisionDraft({
           sourceRepositoryId: selectedId,
-          isRevision: true,
-        };
-        if (courseId) body.courseId = courseId;
-        if (curriculumId) body.curriculumId = curriculumId;
-        if (instruction.trim()) body.instruction = instruction.trim();
+          ...(courseId ? { courseId } : {}),
+          ...(curriculumId ? { curriculumId } : {}),
+          ...(instruction.trim() ? { instruction: instruction.trim() } : {}),
+        });
 
-        // Primary: POST /api/v1/syllabus/draft?sourceRepositoryId= (createDraftFromRepository
-        // creates a NEW draft revised from the approved source)
-        let res = await fetch(
-          `/api/v1/syllabus/draft?sourceRepositoryId=${encodeURIComponent(selectedId)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-          },
-        );
-
-        // Fallback: POST /api/v1/syllabus/revise (LLM Revise prompt on an existing syllabus)
-        if (!res.ok && res.status === 404) {
-          res = await fetch("/api/v1/syllabus/revise", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ...body, syllabusId: selectedId }),
-          });
+        if (!result.ok) {
+          throw new Error(result.error || "Could not generate revision. Try again.");
         }
 
-        if (!res.ok) {
-          const txt = await res.text().catch(() => res.statusText);
-          let msg = txt;
-          try {
-            const j = JSON.parse(txt);
-            msg = j?.error || j?.message || txt;
-          } catch {}
-          throw new Error(msg || "Could not generate revision. Try again.");
-        }
-
-        const data = await res.json().catch(() => ({}));
-        const newId = data?.resources?.id ?? data?.id ?? data?.syllabus?.id;
+        const newId = result.syllabusId;
 
         toast.success("Created revision draft.", {
           description: "Loaded approved syllabus structure and content as the base.",
@@ -167,21 +124,30 @@ export function ReviseFromRepositoryDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) {
+          setPickedId(null);
+          setInstruction("");
+        }
+      }}
+    >
       <DialogTrigger asChild>
         <Button variant={variant} className={cn("", className)}>
           <RefreshCw className="h-4 w-4" />
           {triggerLabel}
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-6xl w-[95vw] h-[85vh] max-h-[85vh] flex flex-col p-0 gap-0 overflow-hidden">
+      <DialogContent className="sm:max-w-6xl w-(--width-dialog-near) h-(--height-dialog) max-h-(--max-height-dialog) flex flex-col overflow-hidden">
         {/* Header */}
-        <DialogHeader className="px-6 py-4 border-b shrink-0 bg-background">
-          <DialogTitle className="flex items-center gap-2 text-base font-semibold">
+        <DialogHeader className="shrink-0">
+          <DialogTitle className="flex items-center">
             <FileText className="h-5 w-5 text-primary" />
             Revise from Repository
           </DialogTitle>
-          <DialogDescription className="text-xs">
+          <DialogDescription>
             Select an approved syllabus from the repository to use as the base for revision.
           </DialogDescription>
         </DialogHeader>
@@ -191,35 +157,33 @@ export function ReviseFromRepositoryDialog({
           {/* Left Column: Repository Syllabi List */}
           <div className="col-span-4 flex flex-col min-h-0 bg-muted/15">
             <div className="p-3 border-b bg-background">
-              <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
+              <InputGroup>
+                <InputGroupAddon>
+                  <InputGroupText>
+                    <Search />
+                  </InputGroupText>
+                </InputGroupAddon>
+                <InputGroupInput
                   placeholder="Search by code, title, year..."
-                  className="pl-8 h-8 text-xs bg-muted/30"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
-              </div>
+              </InputGroup>
             </div>
 
-            <ScrollArea className="flex-1 min-h-0 p-3">
-              {loading ? (
-                <div className="flex flex-col items-center justify-center py-20 gap-2 text-xs text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                  Loading approved syllabi…
-                </div>
-              ) : filtered.length === 0 ? (
+            <ScrollArea className="flex-1 min-h-0">
+              {filtered.length === 0 ? (
                 <div className="text-xs text-muted-foreground text-center py-20 px-4">
-                  {items.length === 0 ? "No approved syllabi in repository." : "No matches for search."}
+                  {repositoryItems.length === 0 ? "No approved syllabi in repository." : "No matches for search."}
                 </div>
               ) : (
-                <div className="space-y-2">
+                <div className="space-y-2 p-3">
                   {filtered.map((it) => (
                     <RepositorySyllabusListItem
                       key={it.id}
                       item={it}
                       isSelected={selectedId === it.id}
-                      onSelect={() => setSelectedId(it.id)}
+                      onSelect={() => setPickedId(it.id)}
                     />
                   ))}
                 </div>
@@ -281,7 +245,7 @@ export function ReviseFromRepositoryDialog({
 
             {/* Revision Instructions Input */}
             <div className="p-4 border-t bg-background shrink-0 space-y-1.5">
-              <Label htmlFor="revision-instruction" className="text-xs font-medium">
+              <Label htmlFor="revision-instruction">
                 Revision Instructions (Optional)
               </Label>
               <Textarea
@@ -290,7 +254,7 @@ export function ReviseFromRepositoryDialog({
                 rows={2}
                 value={instruction}
                 onChange={(e) => setInstruction(e.target.value)}
-                className="text-xs resize-none"
+                className="resize-none"
               />
               <p className="text-xs text-muted-foreground">
                 Instructions guide the AI. The system keeps approved syllabus text as the base.
@@ -300,7 +264,7 @@ export function ReviseFromRepositoryDialog({
         </div>
 
         {/* Footer */}
-        <DialogFooter className="m-0! px-6 py-3.5 border-t shrink-0 bg-muted/20 flex flex-row items-center justify-end gap-2 sm:justify-end">
+        <DialogFooter className="shrink-0">
           <Button variant="outline" size="sm" onClick={() => setOpen(false)} disabled={isPending}>
             Cancel
           </Button>

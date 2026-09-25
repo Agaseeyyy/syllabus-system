@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Controller } from "react-hook-form";
 import { Lock, Pencil, Plus, Trash2 } from "lucide-react";
 
@@ -50,7 +50,7 @@ export function PaginatedLoopGrid({
               {nonSpecialCols.map((col) => {
                 const isColLocked = Boolean(col.locked);
                 return (
-                  <th key={col.name} className="px-3 py-2.5 min-w-[220px]">
+                  <th key={col.name} className="px-3 py-2.5 min-w-55">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-foreground font-semibold">
                         {col.label || toSafeHeaderCase(col.name)}
@@ -122,8 +122,8 @@ export function PaginatedLoopGrid({
                                 <div className="px-2.5 py-1.5 rounded bg-muted/30 border border-border/40 text-xs text-muted-foreground">
                                   {val ? (
                                     <div
-                                      className="rich-text-content text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline overflow-x-auto max-w-full"
-                                      style={fontFamily ? { fontFamily } : undefined}
+                                      className="rich-text-content text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed keep-empty-line font-(family-name:--rich-font) [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline overflow-x-auto max-w-full"
+                                      style={fontFamily ? ({ "--rich-font": fontFamily } as CSSProperties) : undefined}
                                       dangerouslySetInnerHTML={{
                                         __html: cleanHtmlForDisplay(val),
                                       }}
@@ -174,8 +174,8 @@ export function PaginatedLoopGrid({
                               >
                                 {val ? (
                                   <div
-                                    className="rich-text-content text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline flex-1 min-w-0 overflow-x-auto"
-                                    style={fontFamily ? { fontFamily } : undefined}
+                                    className="rich-text-content text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed keep-empty-line font-(family-name:--rich-font) [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline flex-1 min-w-0 overflow-x-auto"
+                                    style={fontFamily ? ({ "--rich-font": fontFamily } as CSSProperties) : undefined}
                                     dangerouslySetInnerHTML={{
                                       __html: cleanHtmlForDisplay(val),
                                     }}

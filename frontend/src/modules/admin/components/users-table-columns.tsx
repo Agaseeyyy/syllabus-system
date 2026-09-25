@@ -167,7 +167,6 @@ export function makeColumns({
             src={row.original.image}
             name={row.original.name}
             className="size-8 shrink-0"
-            fallbackClassName="bg-muted text-xs font-semibold text-muted-foreground"
           />
           <span className="font-medium text-sm text-foreground">{row.getValue("name")}</span>
         </div>

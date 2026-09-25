@@ -26,12 +26,12 @@ export function DraftCreationLoadingOverlay({ open }: { open: boolean }) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-background/85 backdrop-blur-sm"
+      className="fixed inset-0 z-100 flex flex-col items-center justify-center gap-4 bg-background/85 backdrop-blur-sm"
       role="status"
       aria-live="polite"
       aria-busy="true"
     >
-      <Spinner className="size-10 text-primary" />
+      <Spinner className="size-10" />
       <p className="max-w-xs text-center text-sm font-medium text-foreground">
         {MESSAGES[msgIndex]}
       </p>

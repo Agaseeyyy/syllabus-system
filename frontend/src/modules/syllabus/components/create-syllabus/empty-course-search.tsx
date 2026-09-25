@@ -17,9 +17,9 @@ export function EmptyCourseSearch() {
       key="empty"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="col-span-3"
+      className="col-span-3 rounded-xl border border-dashed border-border"
     >
-      <Empty className="border border-dashed border-border py-10">
+      <Empty>
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <Search className="size-4" />

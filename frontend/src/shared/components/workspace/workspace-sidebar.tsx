@@ -96,14 +96,14 @@ export function WorkspaceSidebar({
           </div>
 
           {/* Search Sections */}
-          <div className="relative">
-            <Search className="absolute left-2.5 top-2.5 size-3.5 text-muted-foreground" />
+          <div className="flex h-8 items-center gap-2">
+            <Search className="size-3.5 shrink-0 text-muted-foreground" />
             <Input
               type="text"
               placeholder={searchPlaceholder}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 h-8 text-xs bg-background"
+              className="h-8"
             />
           </div>
         </div>
@@ -166,9 +166,9 @@ export function WorkspaceSidebar({
                     {section.isLockedByOther && (
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <span className="flex items-center gap-1 rounded bg-amber-500/15 border border-amber-500/30 px-1.5 py-0 text-xs font-semibold text-amber-700 dark:text-amber-400">
+                          <span className="flex items-center gap-1 rounded bg-warning/15 border border-warning/30 px-1.5 py-0 text-xs font-semibold text-warning">
                             <Users className="size-2.5" />
-                            <span className="truncate max-w-[50px]">
+                            <span className="truncate max-w-12.5">
                               {section.lockedByName || "In use"}
                             </span>
                           </span>
@@ -212,9 +212,9 @@ export function WorkspaceSidebar({
                         className={cn(
                           "rounded px-1.5 py-0.5 text-xs font-mono font-medium shrink-0",
                           section.progress.status === "done"
-                            ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+                            ? "bg-success/15 text-success border border-success/20"
                             : section.progress.status === "active"
-                              ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
+                              ? "bg-warning/10 text-warning border border-warning/20"
                               : "bg-muted/60 text-muted-foreground border border-border/50"
                         )}
                       >
@@ -228,9 +228,9 @@ export function WorkspaceSidebar({
                         className={cn(
                           "flex size-5 items-center justify-center rounded-full border text-xs transition-colors shrink-0",
                           section.progress.status === "done"
-                            ? "border-emerald-500/20 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                            ? "border-success/20 bg-success/15 text-success"
                             : section.progress.status === "active"
-                              ? "border-amber-500/20 bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                              ? "border-warning/20 bg-warning/15 text-warning"
                               : "border-border/60 bg-muted/30 text-muted-foreground/45"
                         )}
                         title={
@@ -242,7 +242,7 @@ export function WorkspaceSidebar({
                         }
                       >
                         {section.progress.status === "done" ? (
-                          <Check className="size-3 stroke-[2.5]" aria-hidden />
+                          <Check className="size-3" strokeWidth={2.5} aria-hidden />
                         ) : section.progress.status === "active" ? (
                           <span className="size-1.5 rounded-full bg-current" aria-hidden />
                         ) : (

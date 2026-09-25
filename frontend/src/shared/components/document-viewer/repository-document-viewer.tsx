@@ -1,7 +1,7 @@
 "use client";
 import { cn } from "@/shared/utils/utils";
 import { createPdfUrl, type PdfBuffer } from "@/shared/utils/pdf-helpers";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { RepositoryDocumentViewerSkeletonContent } from "./repository-document-viewer-skeleton";
 import { PdfViewer, type PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import type { CommentAnchor, PdfComment } from "@/shared/types/approval";
@@ -107,36 +107,33 @@ export function RepositoryDocumentViewer({
   }, []);
 
   // Expose unified imperative handle to the header controls for navigation and zooming
-  useEffect(() => {
-    if (!viewerRef) return;
-    (viewerRef as React.MutableRefObject<PdfViewerHandle | null>).current = {
-      goToPrevPage: () => {
-        primaryViewerRef.current?.goToPrevPage();
-        if (isCompareMode) compareViewerRef.current?.goToPrevPage();
-      },
-      goToNextPage: () => {
-        primaryViewerRef.current?.goToNextPage();
-        if (isCompareMode) compareViewerRef.current?.goToNextPage();
-      },
-      zoomIn: () => {
-        const currentScale = sharedScale ?? primaryViewerRef.current?.getScale() ?? 1;
-        const nextScale = Math.min(3, Math.round((currentScale + 0.25) / 0.25) * 0.25);
-        setSharedScale(nextScale);
-        primaryViewerRef.current?.zoomIn();
-        if (isCompareMode) compareViewerRef.current?.zoomIn();
-      },
-      zoomOut: () => {
-        const currentScale = sharedScale ?? primaryViewerRef.current?.getScale() ?? 1;
-        const nextScale = Math.max(0.5, Math.round((currentScale - 0.25) / 0.25) * 0.25);
-        setSharedScale(nextScale);
-        primaryViewerRef.current?.zoomOut();
-        if (isCompareMode) compareViewerRef.current?.zoomOut();
-      },
-      getPage: () => primaryViewerRef.current?.getPage() ?? 1,
-      getTotalPages: () => primaryViewerRef.current?.getTotalPages() ?? 0,
-      getScale: () => sharedScale ?? primaryViewerRef.current?.getScale() ?? 1,
-    };
-  });
+  useImperativeHandle(viewerRef, () => ({
+    goToPrevPage: () => {
+      primaryViewerRef.current?.goToPrevPage();
+      if (isCompareMode) compareViewerRef.current?.goToPrevPage();
+    },
+    goToNextPage: () => {
+      primaryViewerRef.current?.goToNextPage();
+      if (isCompareMode) compareViewerRef.current?.goToNextPage();
+    },
+    zoomIn: () => {
+      const currentScale = sharedScale ?? primaryViewerRef.current?.getScale() ?? 1;
+      const nextScale = Math.min(3, Math.round((currentScale + 0.25) / 0.25) * 0.25);
+      setSharedScale(nextScale);
+      primaryViewerRef.current?.zoomIn();
+      if (isCompareMode) compareViewerRef.current?.zoomIn();
+    },
+    zoomOut: () => {
+      const currentScale = sharedScale ?? primaryViewerRef.current?.getScale() ?? 1;
+      const nextScale = Math.max(0.5, Math.round((currentScale - 0.25) / 0.25) * 0.25);
+      setSharedScale(nextScale);
+      primaryViewerRef.current?.zoomOut();
+      if (isCompareMode) compareViewerRef.current?.zoomOut();
+    },
+    getPage: () => primaryViewerRef.current?.getPage() ?? 1,
+    getTotalPages: () => primaryViewerRef.current?.getTotalPages() ?? 0,
+    getScale: () => sharedScale ?? primaryViewerRef.current?.getScale() ?? 1,
+  }));
 
   return (
     <div className="flex flex-col min-h-0 h-full w-full overflow-hidden">

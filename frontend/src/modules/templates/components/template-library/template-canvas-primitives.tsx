@@ -1,6 +1,6 @@
 "use client";
 
-import type { Dispatch, SetStateAction } from "react";
+import type { CSSProperties, Dispatch, SetStateAction } from "react";
 import {
   Bot,
   FileText,
@@ -142,8 +142,8 @@ export function CanvasEditableCell({
     >
       {value ? (
         <div
-          className={contentClassName}
-          style={fontFamily ? { fontFamily } : undefined}
+          className={cn(contentClassName, "font-(family-name:--rich-font)")}
+          style={fontFamily ? ({ "--rich-font": fontFamily } as CSSProperties) : undefined}
           dangerouslySetInnerHTML={{ __html: cleanHtmlForDisplay(value) }}
         />
       ) : (
@@ -205,8 +205,8 @@ export function CanvasTableOptionsMenu({
           <MoreHorizontal className="size-3.5" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-52 text-xs">
-        <DropdownMenuLabel className="text-xs">Table Settings</DropdownMenuLabel>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuLabel>Table Settings</DropdownMenuLabel>
         {onSpotClassifyLoop && (
           <DropdownMenuItem
             onClick={() => onSpotClassifyLoop(loopName)}
@@ -231,7 +231,7 @@ export function CanvasTableOptionsMenu({
             onClick={() => onReclassifyLoopToStatic(loopName)}
             className="cursor-pointer"
           >
-            <TableIcon className="size-3.5 text-muted-foreground" />
+            <TableIcon className="size-3.5" />
             <span>Set as Static Boilerplate</span>
           </DropdownMenuItem>
         )}
@@ -240,7 +240,8 @@ export function CanvasTableOptionsMenu({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => onRemoveLoop(loopName)}
-              className="text-destructive focus:text-destructive cursor-pointer"
+              variant="destructive"
+              className="cursor-pointer"
             >
               <Trash2 className="size-3.5" />
               <span>Remove Table</span>

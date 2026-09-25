@@ -17,7 +17,7 @@ export function SyllabiTabs({ cards, counts }: SyllabiTabsProps) {
     <Tabs defaultValue="all">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold text-foreground">Recent Syllabi</h2>
-        <TabsList className="hidden **:data-[slot=badge]:size-5 **:data-[slot=badge]:rounded-full **:data-[slot=badge]:bg-muted-foreground/30 **:data-[slot=badge]:px-1 @4xl/main:flex">
+        <TabsList className="hidden **:data-[slot=badge]:size-5 @4xl/main:flex">
           <TabsTrigger value="all">All</TabsTrigger>
           <TabsTrigger value="drafts">
             Drafts <Badge variant="secondary">{counts.drafts}</Badge>

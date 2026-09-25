@@ -16,6 +16,7 @@ import {
 import { getOrdinalSuffix, toUiSyllabusStatus } from "@/shared/utils/utils";
 
 import type { InstructorSyllabus } from "@/modules/syllabus/types/instructor-syllabus";
+import { setSyllabusPublicShare } from "@/modules/syllabus/actions/set-public-share.action";
 
 type UseSyllabiColumnsParams = {
   onDeleteClick: (id: string) => void;
@@ -24,19 +25,13 @@ type UseSyllabiColumnsParams = {
 
 export async function copySyllabusPublicShareLink(syllabusId: string) {
   try {
-    const res = await fetch(`/api/v1/syllabus/${syllabusId}/public-share`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isPublic: true }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const token = data.resources?.publicShareToken;
-      if (token) {
-        const url = `${window.location.origin}/public/syllabus/${token}`;
-        await navigator.clipboard.writeText(url);
-        toast.success("Copied public link to clipboard.");
-      }
+    const result = await setSyllabusPublicShare(syllabusId, true);
+    if (result.ok && result.token) {
+      const url = `${window.location.origin}/public/syllabus/${result.token}`;
+      await navigator.clipboard.writeText(url);
+      toast.success("Copied public link to clipboard.");
+    } else if (!result.ok) {
+      toast.error(result.error || "Could not copy public link. Try again.");
     }
   } catch {
     toast.error("Could not copy public link. Try again.");

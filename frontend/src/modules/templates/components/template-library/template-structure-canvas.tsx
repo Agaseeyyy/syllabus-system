@@ -139,7 +139,7 @@ export function TemplateStructureCanvas({
 
       {/* Main Document Canvas */}
       <ScrollArea className="flex-1 min-h-0 overflow-hidden">
-        <div className="w-full max-w-7xl 2xl:max-w-[1600px] mx-auto p-4 @lg:p-6 @3xl:p-8 flex flex-col gap-6">
+        <div className="w-full max-w-7xl 2xl:max-w-400 mx-auto p-4 @lg:p-6 @3xl:p-8 flex flex-col gap-6">
           {/* Section Heading with Integrated Batch Actions & View Switcher */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3.5">
             <div className="flex flex-col gap-0.5 min-w-0">

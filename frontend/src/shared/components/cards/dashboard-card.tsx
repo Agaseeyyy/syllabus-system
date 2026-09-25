@@ -40,13 +40,9 @@ export function DashboardCard({
     <InteractiveCard hoverY={hoverY} hoverScale={hoverScale}>
       <Card size={size} className={cn("flex h-full flex-col", cardClassName)}>
         <CardHeader>
-          <CardTitle className={size === "sm" ? "text-sm font-semibold text-foreground" : "text-base font-semibold text-foreground"}>
-            {title}
-          </CardTitle>
+          <CardTitle>{title}</CardTitle>
           {description ? (
-            <CardDescription className="text-xs">
-              {description}
-            </CardDescription>
+            <CardDescription>{description}</CardDescription>
           ) : null}
           {action ? <CardAction>{action}</CardAction> : null}
         </CardHeader>

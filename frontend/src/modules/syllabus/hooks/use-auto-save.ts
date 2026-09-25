@@ -54,7 +54,10 @@ export function useAutoSave(
   }, [activeFieldKey, flushSave, form.formState.isDirty]);
 
 
-  // Save on tab close / reload via keepalive fetch
+  // Save on tab close / reload via keepalive fetch.
+  // Channel 2 (client REST) by design: a keepalive fire-and-forget PATCH during
+  // unload cannot be a Server Action — actions dispatch sequentially per client
+  // and cannot be aborted or guaranteed past page teardown.
   useEffect(() => {
     const handleBeforeUnload = () => {
       if (!form.formState.isDirty || !activeFieldKey) return;

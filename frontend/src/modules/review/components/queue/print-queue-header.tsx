@@ -22,7 +22,7 @@ export function PrintQueueHeader({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-3">
-          <CardTitle className="text-base font-semibold">
+          <CardTitle>
             Print Queue
           </CardTitle>
           {pendingCheck > 0 ? (

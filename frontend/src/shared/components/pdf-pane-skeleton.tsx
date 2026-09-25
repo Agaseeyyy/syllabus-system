@@ -20,7 +20,7 @@ export function PdfPaneSkeleton({
       <div
         className={cn(
           "mx-auto w-full rounded-sm border border-border/50 bg-background",
-          compact ? "h-[70svh] max-w-2xl" : "h-full w-full",
+          compact ? "h-pdf-pane-tall max-w-2xl" : "h-full w-full",
         )}
       >
         <div className="flex flex-col gap-2 p-6">
@@ -35,7 +35,7 @@ export function PdfPaneSkeleton({
       </div>
 
       {compact && (
-        <div className="mx-auto w-full max-w-2xl rounded-sm border border-border/50 bg-background h-[55svh]">
+        <div className="mx-auto w-full max-w-2xl rounded-sm border border-border/50 bg-background h-pdf-pane">
           <div className="flex flex-col gap-2 p-6">
             <div className="h-4 w-1/3 rounded-sm" />
             <div className="h-3 w-2/3 rounded-sm" />
@@ -49,9 +49,9 @@ export function PdfPaneSkeleton({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-sm bg-card">
-      <div className="flex flex-1 justify-center overflow-hidden bg-muted/60 p-4">
+      <div className="flex flex-1 justify-center overflow-hidden bg-muted/60 p-4 [&>phantom-ui]:flex-auto [&>phantom-ui]:min-w-0">
         {wrap ? (
-          <PhantomSkeleton style={{ flex: "1 1 auto", minWidth: 0 }}>
+          <PhantomSkeleton>
             {content}
           </PhantomSkeleton>
         ) : (

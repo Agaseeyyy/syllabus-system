@@ -13,8 +13,6 @@ import {
   AlertDialogTitle,
 } from "@/shared/components/ui/alert-dialog";
 import { FormSubmitButton } from "@/shared/components/forms/form-submit-button";
-import { Button } from "../ui/button";
-import { cn } from "@/shared/utils/utils";
 
 type ConfirmDeleteDialogProps = {
   open: boolean;
@@ -44,13 +42,8 @@ export function ConfirmDeleteDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent size="sm">
         <AlertDialogHeader>
-          <AlertDialogMedia
-            className={cn(
-              "bg-destructive/10 text-destructive",
-              props.className,
-            )}
-          >
-            {icon ? icon : <Trash2 className="size-5" />}
+          <AlertDialogMedia className={props.className}>
+            {icon ? icon : <Trash2 className="size-5 text-destructive" />}
           </AlertDialogMedia>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>

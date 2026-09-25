@@ -181,7 +181,9 @@ export function StructureConfigTabs({
                   aria-selected={isTabActive}
                   onClick={() => setActiveTab(group.primaryName)}
                 >
-                  <Table className={cn("size-4", isTabActive ? "text-primary" : "text-muted-foreground")} />
+                  <span className={cn(isTabActive ? "text-primary" : "text-muted-foreground")}>
+                    <Table className="size-4" />
+                  </span>
                   <span>{group.label}</span>
                   {group.lockedCount > 0 && (
                     <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-xs font-bold text-primary">

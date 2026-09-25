@@ -96,8 +96,13 @@ export function CommentPopover({
   return (
     <div
       ref={popoverRef}
-      className="comment-popover absolute z-50 w-80 rounded-lg border border-border bg-card shadow-lg p-3"
-      style={{ top: position.top, left: position.left }}
+      className="comment-popover absolute z-50 top-(--pop-top) left-(--pop-left) w-80 rounded-lg border border-border bg-card shadow-lg p-3"
+      style={
+        {
+          "--pop-top": `${position.top}px`,
+          "--pop-left": `${position.left}px`,
+        } as React.CSSProperties
+      }
     >
       <p className="mb-2 line-clamp-2 text-xs italic text-muted-foreground">
         &ldquo;{selectedText}&rdquo;

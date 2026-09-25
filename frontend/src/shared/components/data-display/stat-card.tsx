@@ -25,28 +25,30 @@ export function StatCard({
   labelClassName,
 }: StatCardProps) {
   return (
-    <Card className={cn("border", cardClassName)}>
-      <CardContent className="flex items-center gap-4 py-6">
-        <div
-          className={cn(
-            "flex size-12 shrink-0 items-center justify-center rounded-xl",
-            iconContainerClassName,
-          )}
-        >
-          <Icon className={cn("size-6", iconClassName)} />
-        </div>
-        <div>
-          <p
+    <Card className={cardClassName}>
+      <CardContent>
+        <div className="flex items-center gap-4 py-6">
+          <div
             className={cn(
-              "text-3xl leading-none font-bold tabular-nums text-foreground",
-              valueClassName,
+              "flex size-12 shrink-0 items-center justify-center rounded-xl",
+              iconContainerClassName,
             )}
           >
-            {value}
-          </p>
-          <p className={cn("mt-1 text-sm text-muted-foreground", labelClassName)}>
-            {label}
-          </p>
+            <Icon className={cn("size-6", iconClassName)} />
+          </div>
+          <div>
+            <p
+              className={cn(
+                "text-3xl leading-none font-bold tabular-nums text-foreground",
+                valueClassName,
+              )}
+            >
+              {value}
+            </p>
+            <p className={cn("mt-1 text-sm text-muted-foreground", labelClassName)}>
+              {label}
+            </p>
+          </div>
         </div>
       </CardContent>
     </Card>

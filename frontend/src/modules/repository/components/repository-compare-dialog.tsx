@@ -178,13 +178,13 @@ export function RepositoryCompareDialog({
               value={search}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
               placeholder="Search by course code, title, or academic year..."
-              className="h-9 text-xs"
+              className="h-9"
             />
           </InputGroup>
         </div>
 
         {isPending && displayItems.length === 0 ? (
-          <div className="grid h-[55vh] gap-3 sm:grid-cols-2 p-2">
+          <div className="grid h-compare-pane gap-3 sm:grid-cols-2 p-2">
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
@@ -193,7 +193,8 @@ export function RepositoryCompareDialog({
             ))}
           </div>
         ) : displayItems.length > 0 ? (
-          <ScrollArea className="h-[55vh] pr-3">
+          <ScrollArea className="h-(--height-compare-pane)">
+            <div className="pr-3">
             <div className="grid gap-3 sm:grid-cols-2">
               {displayItems.map((item) => {
                 const selected = selectedId === item.id;
@@ -235,9 +236,11 @@ export function RepositoryCompareDialog({
                 </Button>
               </div>
             ) : null}
+            </div>
           </ScrollArea>
         ) : (
-          <Empty className="border border-dashed border-border py-10">
+          <div className="border border-dashed rounded-xl">
+          <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <GitCompareIcon className="size-4" />
@@ -250,6 +253,7 @@ export function RepositoryCompareDialog({
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
+          </div>
         )}
 
         <DialogFooter>

@@ -83,7 +83,7 @@ export function LoopWorkspaceEditor({
         <div className="flex items-center justify-between border-b p-6 bg-card/10 shrink-0">
           <div className="flex flex-col gap-1">
             <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              <Table className="size-5 text-primary" />
+              <Table className="size-5" />
               <span>{loop.label || toHeaderCase(loop.name)}</span>
             </h2>
             <p className="text-sm text-muted-foreground">
@@ -167,9 +167,9 @@ export function LoopWorkspaceEditor({
         )}
 
         <div className="flex flex-col gap-4">
-          <FieldLabel className="text-xs uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
             Template Table Columns
-          </FieldLabel>
+          </span>
           <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-4">
             {visibleFields.map((field) => (
               <LoopColumnLockCard
@@ -185,9 +185,9 @@ export function LoopWorkspaceEditor({
         {lockedLoopFields.length > 0 ? (
           <div className="flex flex-col gap-4 border-t pt-6">
             <div className="flex items-center justify-between">
-              <FieldLabel className="text-xs uppercase tracking-wider text-muted-foreground">
+              <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 Configured Default Rows ({items.length})
-              </FieldLabel>
+              </span>
               <Button
                 type="button"
                 variant="outline"
@@ -222,7 +222,7 @@ export function LoopWorkspaceEditor({
                     const strValue = typeof value === "string" ? value : "";
                     return (
                       <Field key={`${loop.name}-${safeIndex}-${field.name}`}>
-                        <FieldLabel className="text-xs font-semibold">
+                        <FieldLabel>
                           {field.label || toSafeHeaderCase(field.name)}
                         </FieldLabel>
                         {field.richText ? (
@@ -235,7 +235,7 @@ export function LoopWorkspaceEditor({
                             variant="default"
                             showToolbar="external"
                             fieldLabel={field.label || toSafeHeaderCase(field.name)}
-                            className="min-h-[90px]"
+                            className="min-h-22.5"
                           />
                         ) : (
                           <input

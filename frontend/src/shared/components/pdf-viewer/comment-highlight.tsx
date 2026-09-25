@@ -35,18 +35,17 @@ export function CommentHighlight({
           id={comment.id ? `comment-${comment.id}` : undefined}
           data-comment-highlight={comment.id ? "true" : undefined}
           title={comment.note ?? undefined}
-          className={`absolute z-[1] rounded-sm ${
+          className={`absolute z-1 top-(--hl-top) left-(--hl-left) w-(--hl-w) h-(--hl-h) rounded-sm bg-warning/30 inset-ring-1 inset-ring-warning/55 ${
             interactive ? "cursor-pointer" : "pointer-events-none"
           }`}
-          style={{
-            position: "absolute",
-            top: rect.top * scale,
-            left: rect.left * scale,
-            width: rect.width * scale,
-            height: rect.height * scale,
-            backgroundColor: "rgba(230, 177, 60, 0.3)",
-            boxShadow: "inset 0 0 0 1px rgba(230, 177, 60, 0.55)",
-          }}
+          style={
+            {
+              "--hl-top": `${rect.top * scale}px`,
+              "--hl-left": `${rect.left * scale}px`,
+              "--hl-w": `${rect.width * scale}px`,
+              "--hl-h": `${rect.height * scale}px`,
+            } as React.CSSProperties
+          }
         />
       ))}
     </>

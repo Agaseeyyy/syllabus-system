@@ -40,7 +40,7 @@ export function WorkspacePanelSheet({
           <PanelLeftOpen />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className={cn("w-80 p-0", contentClassName)}>
+      <SheetContent side="left" className={cn("w-80", contentClassName)}>
         <SheetHeader className="sr-only">
           <SheetTitle>{title}</SheetTitle>
         </SheetHeader>

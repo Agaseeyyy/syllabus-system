@@ -45,7 +45,7 @@ export function DraftSyllabusPreviewPanels({
           <SheetContent
             side="right"
             showCloseButton={false}
-            className="w-full gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
+            className="w-full data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
           >
             <SheetTitle className="sr-only">Live Document Preview</SheetTitle>
             <DraftPreviewPane

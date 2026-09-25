@@ -12,7 +12,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
-import { cn } from "@/shared/utils/utils";
 import { WorkspaceHeaderAiToggle } from "./workspace-header-ai-toggle";
 
 export interface WorkspaceHeaderProps {
@@ -136,7 +135,7 @@ export function WorkspaceHeader({
               {breadcrumbLabel}
             </Link>
             <span className="shrink-0 text-muted-foreground">/</span>
-            <span className="truncate font-medium text-foreground max-w-[180px] sm:max-w-xs md:max-w-md">
+            <span className="truncate font-medium text-foreground max-w-45 sm:max-w-xs md:max-w-md">
               {title}
             </span>
           </div>
@@ -180,10 +179,7 @@ export function WorkspaceHeader({
                   size="icon"
                   onClick={onTogglePreview}
                   aria-label={isPreviewOpen ? "Hide Live Preview" : "Split Live Preview"}
-                  className={cn(
-                    "size-8 cursor-pointer",
-                    isPreviewOpen && "bg-muted text-foreground",
-                  )}
+                  className="size-8 cursor-pointer"
                 >
                   {isPreviewOpen ? (
                     <Eye className="size-4" />
@@ -214,7 +210,7 @@ export function WorkspaceHeader({
               size="sm"
               onClick={saveState.onSave}
               disabled={saveState.isSaving}
-              className="h-8 sm:px-3 cursor-pointer"
+              className="h-8 cursor-pointer"
             >
               {saveState.isSaving ? (
                 <Spinner className="size-3.5" />

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, FileUp } from "lucide-react";
 import { FileUploadDropzone5 } from "@/shared/components/forms/file-upload-dropzone";
@@ -30,8 +30,9 @@ import { Badge } from "@/shared/components/ui/badge";
 import { toast } from "sonner";
 import { cn } from "@/shared/utils/utils";
 import type { Template } from "@/shared/types/template";
+import type { CurriculumOption } from "@/modules/syllabus/types/curriculum";
 
-type TemplateOpt = Template & { version?: string | number };
+export type TemplateOpt = Template & { version?: string | number };
 
 function sortByLatest<T extends { updatedAt?: string; createdAt?: string }>(arr: T[]): T[] {
   return [...arr].sort(
@@ -39,14 +40,6 @@ function sortByLatest<T extends { updatedAt?: string; createdAt?: string }>(arr:
       new Date(b.updatedAt || b.createdAt || 0).getTime() -
       new Date(a.updatedAt || a.createdAt || 0).getTime(),
   );
-}
-
-function extractList<T>(data: unknown): T[] {
-  if (Array.isArray(data)) return data as T[];
-  const d = data as Record<string, unknown>;
-  const v = d?.resources ?? d?.data ?? d?.templates ?? d;
-  if (Array.isArray(v)) return v as T[];
-  return [];
 }
 
 export function ImportSyllabusDialog({
@@ -57,6 +50,7 @@ export function ImportSyllabusDialog({
   curriculumId: initialCurriculumId,
   templateId: initialTemplateId,
   templates: templatesProp,
+  curricula,
   onSuccess,
 }: {
   triggerLabel?: string;
@@ -65,22 +59,25 @@ export function ImportSyllabusDialog({
   courseId?: string;
   curriculumId?: string;
   templateId?: string;
-  templates?: Template[];
+  templates: TemplateOpt[];
+  curricula: CurriculumOption[];
   onSuccess?: (id: string) => void;
 }) {
   const router = useRouter();
   const detailHref = useSyllabusDetailHref();
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
-  const [templateId, setTemplateId] = useState(initialTemplateId || "");
+  const [pickedTemplateId, setPickedTemplateId] = useState(initialTemplateId || "");
   const [courseId] = useState(initialCourseId || "");
   const [curriculumId] = useState(initialCurriculumId || "");
-  const [templates, setTemplates] = useState<TemplateOpt[]>(
-    () => (templatesProp ? sortByLatest(templatesProp as TemplateOpt[]) : []),
-  );
-  const [templatesLoading, setTemplatesLoading] = useState(false);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
+
+  // Effective template: user pick, else the active (or newest) template, resolved at render.
+  const templates = sortByLatest(templatesProp);
+  const defaultTemplate =
+    templates.find((t) => t.status?.toLowerCase() === "active") ?? templates[0];
+  const templateId = pickedTemplateId || defaultTemplate?.id || "";
 
   // Course setup state if course is not found in DB
   const [courseSetupData, setCourseSetupData] = useState<{
@@ -92,40 +89,6 @@ export function ImportSyllabusDialog({
       units?: number;
     };
   } | null>(null);
-
-  useEffect(() => {
-    if (templatesProp && templatesProp.length) setTemplates(sortByLatest(templatesProp as TemplateOpt[]));
-  }, [templatesProp]);
-
-  useEffect(() => {
-    if (!open) return;
-    setError("");
-    if (!templatesProp || templatesProp.length === 0) {
-      setTemplatesLoading(true);
-      fetch("/api/v1/templates", { cache: "no-store" })
-        .then((r) => {
-          if (!r.ok) throw new Error(`Could not load templates (${r.status}).`);
-          return r.json();
-        })
-        .then((d) => {
-          const list = extractList<TemplateOpt>(d);
-          const sorted = sortByLatest(list);
-          setTemplates(sorted);
-          if (!initialTemplateId && !templateId && sorted.length) {
-            const active = sorted.find((t) => t.status?.toLowerCase() === "active") || sorted[0];
-            if (active) setTemplateId(active.id);
-          }
-        })
-        .catch(() => {
-          toast.error("Could not load templates. Try again.");
-        })
-        .finally(() => setTemplatesLoading(false));
-    } else if (!initialTemplateId && !templateId && templates.length) {
-      const active = templates.find((t) => t.status?.toLowerCase() === "active") || templates[0];
-      if (active) setTemplateId(active.id);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
 
   const handleFile = (f: File | null) => {
     if (!f) {
@@ -244,7 +207,7 @@ export function ImportSyllabusDialog({
         </Button>
       </DialogTrigger>
       <DialogContent
-        className="max-w-xl sm:max-w-xl max-h-[85vh] overflow-y-auto overflow-x-hidden"
+        className="max-w-xl sm:max-w-xl max-h-(--max-height-dialog) overflow-y-auto overflow-x-hidden"
         onPointerDownOutside={(e) => {
           if (isPending) e.preventDefault();
         }}
@@ -253,7 +216,7 @@ export function ImportSyllabusDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+          <DialogTitle className="flex items-center">
             <FileUp className="h-5 w-5" />
             Import Syllabus from File
           </DialogTitle>
@@ -267,6 +230,7 @@ export function ImportSyllabusDialog({
         ) : courseSetupData ? (
           <ImportCourseSetupForm
             courseSetupData={courseSetupData}
+            curricula={curricula}
             onCancel={() => {
               setCourseSetupData(null);
               setError("");
@@ -287,15 +251,13 @@ export function ImportSyllabusDialog({
           <div className="space-y-4 py-2">
             <div className="space-y-2">
               <Label>Template</Label>
-              <Select value={templateId} onValueChange={setTemplateId}>
+              <Select value={templateId} onValueChange={setPickedTemplateId}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder={templatesLoading ? "Loading templates…" : "Select template"} />
+                  <SelectValue placeholder="Select template" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    {templatesLoading ? (
-                      <div className="px-2 py-2 text-sm text-muted-foreground">Loading templates…</div>
-                    ) : templates.length === 0 ? (
+                    {templates.length === 0 ? (
                       <div className="px-2 py-2 text-sm text-muted-foreground">No templates available.</div>
                     ) : (
                       templates.map((t) => (

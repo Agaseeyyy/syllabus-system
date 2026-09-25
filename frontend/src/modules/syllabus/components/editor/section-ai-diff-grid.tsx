@@ -38,7 +38,7 @@ export function SectionAiDiffGrid({
             <tr className="border-b bg-muted/40 text-muted-foreground font-semibold">
               <th className="w-10 px-2.5 py-2.5 text-center">#</th>
               {anchorColumns && anchorColumns.length > 0 && (
-                <th className="px-3 py-2.5 min-w-[180px]">
+                <th className="px-3 py-2.5 min-w-45">
                   <div className="flex items-center gap-1.5 text-foreground font-semibold">
                     <span>Outcome</span>
                     <Badge variant="muted" size="xs" normal>
@@ -49,7 +49,7 @@ export function SectionAiDiffGrid({
                 </th>
               )}
               {(loopPreviewColumns ?? []).map((col) => (
-                <th key={col.name} className="px-3 py-2.5 min-w-[220px]">
+                <th key={col.name} className="px-3 py-2.5 min-w-55">
                   <span className="text-foreground font-semibold">
                     {toSafeHeaderCase(col.label || col.name)}
                   </span>
@@ -77,7 +77,7 @@ export function SectionAiDiffGrid({
                     {idx + 1}
                   </td>
                   {anchorColumns && anchorColumns.length > 0 && (
-                    <td className="px-3 py-2 align-top text-xs text-muted-foreground min-w-[180px]">
+                    <td className="px-3 py-2 align-top text-xs text-muted-foreground min-w-45">
                       {anchor || "—"}
                     </td>
                   )}
@@ -95,7 +95,7 @@ export function SectionAiDiffGrid({
                     const hasChanges = sVal !== eVal;
 
                     return (
-                      <td key={col.name} className="px-3 py-2 align-top min-w-[220px]">
+                      <td key={col.name} className="px-3 py-2 align-top min-w-55">
                         <div className="flex flex-col gap-1.5">
                           {eVal && hasChanges ? (
                             <DiffRowBlock tone="current" text={eVal} />

@@ -23,14 +23,10 @@ export function PersonAvatar({
   return (
     <Avatar size={size} title={title} className={cn("cursor-help", className)}>
       <AvatarImage src={src ?? ""} alt={name} loading="lazy" />
-      <AvatarFallback
-        className={cn(
-          "bg-primary text-xs font-semibold text-foreground",
-          fallbackClassName,
-        )}
-        title={title}
-      >
-        {initials}
+      <AvatarFallback className={cn(fallbackClassName)} title={title}>
+        <span className="flex size-full items-center justify-center rounded-full bg-primary text-xs font-semibold text-foreground">
+          {initials}
+        </span>
       </AvatarFallback>
     </Avatar>
   );

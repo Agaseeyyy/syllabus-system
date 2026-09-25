@@ -13,6 +13,11 @@ type DownloadSyllabusArgs = {
   format: DownloadFormat;
 };
 
+/**
+ * Channel 2 (client REST) by design: binary transfer. The POST returns a PDF/DOCX
+ * blob consumed via URL.createObjectURL; a Server Action cannot round-trip a
+ * binary response to the browser.
+ */
 export async function downloadSyllabus({
   syllabusId,
   templateId,

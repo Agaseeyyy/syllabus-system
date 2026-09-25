@@ -157,14 +157,14 @@ export function CurriculumCreateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-5xl lg:max-w-6xl h-[92vh] max-h-[92vh] md:h-[88vh] md:max-h-[850px] flex flex-col p-0 gap-0 overflow-hidden">
+      <DialogContent className="w-(--width-dialog-flush-sm) sm:w-full sm:max-w-5xl lg:max-w-6xl h-(--height-sheet) max-h-(--max-height-sheet) md:h-(--height-sheet-md) md:max-h-212.5 flex flex-col overflow-hidden">
         <Form {...form}>
           <form onSubmit={onSubmit} className="flex flex-col h-full min-h-0 w-full overflow-hidden">
             {/* Modal Header */}
             <div className="p-4 sm:p-6 pb-3 sm:pb-4 border-b shrink-0 bg-background">
               <DialogHeader>
                 <DialogTitle>{isEditMode ? "Edit Curriculum" : "New Curriculum Planner"}</DialogTitle>
-                <DialogDescription className="text-xs sm:text-sm">
+                <DialogDescription>
                   {isEditMode
                     ? "Update the curriculum details, courses, and mappings."
                     : "Configure the year and semester layout for the new curriculum program."}
@@ -212,14 +212,14 @@ export function CurriculumCreateDialog({
                       return (
                         <div
                           key={semester}
-                          className="flex flex-col border rounded-lg bg-card shadow-2xs h-[300px] overflow-hidden w-full min-w-0"
+                          className="flex flex-col border rounded-lg bg-card shadow-2xs h-75 overflow-hidden w-full min-w-0"
                         >
                           {/* Semester Header */}
                           <div className="px-3 py-2 border-b bg-muted/20 flex items-center justify-between shrink-0">
                             <span className="text-xs font-bold font-mono tracking-wide uppercase text-foreground/90">
                               {semester === "1st Semester" ? "First Semester" : "Second Semester"}
                             </span>
-                            <span className="text-[11px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
+                            <span className="text-xs font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
                               {semesterCourses.length} mapped
                             </span>
                           </div>

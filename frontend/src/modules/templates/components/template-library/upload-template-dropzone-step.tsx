@@ -24,7 +24,6 @@ export type ExistingTemplate = {
 };
 
 export type UploadTemplateDropzoneStepProps = {
-  existingTemplate: ExistingTemplate | undefined;
   isReplace: boolean;
   formKey: string;
   templateFiles: File[];
@@ -41,7 +40,6 @@ export type UploadTemplateDropzoneStepProps = {
 };
 
 export function UploadTemplateDropzoneStep({
-  existingTemplate,
   isReplace,
   formKey,
   templateFiles,
@@ -76,7 +74,7 @@ export function UploadTemplateDropzoneStep({
             value={templateDescription}
             onChange={(e) => onTemplateDescriptionChange(e.target.value)}
             placeholder="Add notes for this template (optional)…"
-            className="min-h-[80px]"
+            className="min-h-20"
           />
         </Field>
 

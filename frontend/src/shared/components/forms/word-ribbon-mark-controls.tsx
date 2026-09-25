@@ -30,8 +30,8 @@ export function WordRibbonMarkControls({
       type="multiple"
       value={activeMarks}
       size="sm"
+      spacing={0.5}
       disabled={isDisabled}
-      className="gap-0.5"
     >
       <ToggleGroupItem
         value="bold"
@@ -42,7 +42,7 @@ export function WordRibbonMarkControls({
           e.preventDefault();
           runEditorCommand((ed) => ed.chain().focus().toggleBold().run());
         }}
-        className="size-8 p-0 text-xs font-bold data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
+        className="size-8"
       >
         <Bold className="size-3.5" />
       </ToggleGroupItem>
@@ -56,7 +56,7 @@ export function WordRibbonMarkControls({
           e.preventDefault();
           runEditorCommand((ed) => ed.chain().focus().toggleItalic().run());
         }}
-        className="size-8 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
+        className="size-8"
       >
         <Italic className="size-3.5" />
       </ToggleGroupItem>
@@ -70,7 +70,7 @@ export function WordRibbonMarkControls({
           e.preventDefault();
           runEditorCommand((ed) => ed.chain().focus().toggleUnderline().run());
         }}
-        className="size-8 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
+        className="size-8"
       >
         <UnderlineIcon className="size-3.5" />
       </ToggleGroupItem>
@@ -84,7 +84,7 @@ export function WordRibbonMarkControls({
           e.preventDefault();
           runEditorCommand((ed) => ed.chain().focus().toggleStrike().run());
         }}
-        className="size-8 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
+        className="size-8"
       >
         <Strikethrough className="size-3.5" />
       </ToggleGroupItem>
@@ -98,7 +98,7 @@ export function WordRibbonMarkControls({
           e.preventDefault();
           runEditorCommand((ed) => ed.chain().focus().toggleSuperscript().run());
         }}
-        className="size-8 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
+        className="size-8"
       >
         <SuperscriptIcon className="size-3.5" />
       </ToggleGroupItem>
@@ -112,7 +112,7 @@ export function WordRibbonMarkControls({
           e.preventDefault();
           runEditorCommand((ed) => ed.chain().focus().toggleSubscript().run());
         }}
-        className="size-8 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
+        className="size-8"
       >
         <SubscriptIcon className="size-3.5" />
       </ToggleGroupItem>

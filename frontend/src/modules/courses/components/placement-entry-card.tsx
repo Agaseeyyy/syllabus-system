@@ -26,7 +26,7 @@ export function PlacementEntryCard({
   return (
     <div className="flex flex-col gap-3 rounded-xl border p-4 bg-muted/10">
       <div className="flex items-center justify-between border-b border-border/50 pb-2">
-        <span className="text-xs font-bold text-foreground truncate max-w-[280px]">
+        <span className="text-xs font-bold text-foreground truncate max-w-70">
           {curriculumName ?? "Curriculum"}
         </span>
         <Button

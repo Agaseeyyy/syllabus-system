@@ -8,7 +8,6 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { FormSubmitButton } from "@/shared/components/forms/form-submit-button";
-import { cn } from "@/shared/utils/utils";
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
 import type { Template } from "@/modules/templates/types/template";
@@ -78,7 +77,7 @@ export function TemplateStructureHeader({
             Template Library
           </Link>
           <span className="shrink-0 text-muted-foreground">/</span>
-          <span className="truncate font-medium text-foreground max-w-[200px] md:max-w-md">
+          <span className="truncate font-medium text-foreground max-w-50 md:max-w-md">
             {template.name}
           </span>
         </div>
@@ -126,11 +125,11 @@ export function TemplateStructureHeader({
           <TooltipTrigger asChild>
             <Button
               type="button"
-              variant="ghost"
+              variant={isPreviewOpen ? "secondary" : "ghost"}
               size="icon"
               onClick={onTogglePreview}
               aria-label={isPreviewOpen ? "Hide Preview" : "Split Preview"}
-              className={cn("size-8 cursor-pointer", isPreviewOpen && "bg-muted text-foreground")}
+              className="size-8 cursor-pointer"
             >
               {isPreviewOpen ? (
                 <Eye className="size-4" />
@@ -153,7 +152,7 @@ export function TemplateStructureHeader({
             idleText="Save Configuration"
             pendingText="Saving..."
             disabled={loading || !hasConfig}
-            className="h-8 px-3 text-xs font-semibold"
+            size="sm"
           />
         </form>
       </div>

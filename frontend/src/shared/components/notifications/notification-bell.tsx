@@ -139,7 +139,7 @@ export function NotificationBell() {
         </Button>
       </PopoverTrigger>
 
-      <PopoverContent align="end" className="w-80 overflow-hidden p-0" sideOffset={8}>
+      <PopoverContent align="end" className="w-80 overflow-hidden" sideOffset={8}>
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <h3 className="text-sm font-semibold text-foreground">Notifications</h3>
           <span className="text-xs text-muted-foreground">

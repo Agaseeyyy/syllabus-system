@@ -45,8 +45,6 @@ const badgeVariants = cva(
       semibold: { true: "font-semibold" },
       bold: { true: "font-bold" },
       normal: { true: "font-normal" },
-      dashed: { true: "border-dashed" },
-      capitalize: { true: "capitalize" },
     },
     defaultVariants: {
       variant: "default",
@@ -64,8 +62,6 @@ function Badge({
   semibold,
   bold,
   normal,
-  dashed,
-  capitalize,
   asChild = false,
   ...props
 }: React.ComponentProps<"span"> &
@@ -76,7 +72,7 @@ function Badge({
     <Comp
       data-slot="badge"
       data-variant={variant}
-      className={cn(badgeVariants({ variant, tint, size, mono, semibold, bold, normal, dashed, capitalize }), className)}
+      className={cn(badgeVariants({ variant, tint, size, mono, semibold, bold, normal }), className)}
       {...props}
     />
   )

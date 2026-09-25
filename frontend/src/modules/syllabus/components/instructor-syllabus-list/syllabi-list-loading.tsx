@@ -24,7 +24,12 @@ export function SyllabiListLoading() {
   return (
     <AppPageShell>
       <PhantomSkeleton>
-        <SyllabiDataTable data={placeholderSyllabi} />
+        <SyllabiDataTable
+          data={placeholderSyllabi}
+          repositoryItems={[]}
+          templates={[]}
+          curricula={[]}
+        />
       </PhantomSkeleton>
     </AppPageShell>
   );

@@ -94,14 +94,10 @@ export function DeanStaffWorkspacePanelContent({
 
   return (
     <>
-      <SidebarHeader className="gap-2 border-b border-border p-3">
+      <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton
-              asChild
-              size="sm"
-              className="-ml-1.5 w-fit text-muted-foreground"
-            >
+            <SidebarMenuButton asChild size="sm" className="-ml-1.5 w-fit">
               <Link href="/dean-staff/print-queue">
                 <ArrowLeftIcon className="size-3.5" />
                 <span className="text-xs">Back</span>
@@ -118,8 +114,8 @@ export function DeanStaffWorkspacePanelContent({
       </SidebarHeader>
 
       <SidebarContent className="overflow-y-auto">
-        <SidebarGroup className="p-4 pb-0">
-          <SidebarGroupContent className="flex flex-col gap-2">
+        <SidebarGroup>
+          <SidebarGroupContent>
             <AlertDialog open={checkOpen} onOpenChange={setCheckOpen}>
               <AlertDialogContent>
                 <AlertDialogHeader>
@@ -155,8 +151,9 @@ export function DeanStaffWorkspacePanelContent({
 
         <SidebarSeparator className="my-4" />
 
-        <SidebarGroup className="p-4 pt-0">
-          <SidebarGroupContent className="flex flex-col gap-3">
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <div className="flex flex-col gap-3">
             <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
               Return for Revision
             </p>
@@ -168,7 +165,7 @@ export function DeanStaffWorkspacePanelContent({
                 }}
                 placeholder="Detailed reason for return..."
                 aria-label="Revision reason"
-                className="min-h-20 resize-none text-sm"
+                className="min-h-20 resize-none"
                 disabled={returning}
               />
               {rejectError ? (
@@ -208,13 +205,14 @@ export function DeanStaffWorkspacePanelContent({
                 <XCircleIcon className="size-4" />
                 {returning ? "Returning…" : "Return for Revision"}
               </Button>
+            </div>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
 
       <SidebarSeparator />
 
-      <SidebarFooter className="border-t border-border p-4">
+      <SidebarFooter>
         <div className="text-sm text-muted-foreground">
           Print queue workspace
         </div>

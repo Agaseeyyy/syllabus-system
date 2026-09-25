@@ -14,7 +14,7 @@ export default async function AdminDashboardPage() {
 
   if (!result.ok) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <div className="flex items-center justify-center min-h-100">
         <p className="text-sm text-muted-foreground">{result.error}</p>
       </div>
     );

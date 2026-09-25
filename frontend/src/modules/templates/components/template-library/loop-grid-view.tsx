@@ -33,7 +33,7 @@ export function LoopGridView({
             <tr className="border-b bg-muted/40 text-muted-foreground font-semibold">
               <th className="w-10 px-2.5 py-2.5 text-center">#</th>
               {nonSpecialCols.map((col) => (
-                <th key={col.name} className="px-3 py-2.5 min-w-[240px]">
+                <th key={col.name} className="px-3 py-2.5 min-w-60">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-foreground font-semibold">
                       {col.label || toHeaderCase(col.name)}
@@ -77,7 +77,7 @@ export function LoopGridView({
                               }
                               fontFamily={fontFamily}
                               cellClassName="group/cell min-h-8 px-2.5 py-1.5 rounded-md cursor-pointer transition-all duration-150 flex items-start justify-between gap-2 border border-transparent hover:border-border/60 hover:bg-muted/40"
-                              contentClassName="rich-text-content text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed [&_p:empty]:min-h-[1.25em] [&_p:empty]:before:content-['\00a0'] [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline overflow-x-auto max-w-full"
+                              contentClassName="rich-text-content text-xs text-foreground [&_p]:m-0 [&_p]:leading-relaxed keep-empty-line [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline overflow-x-auto max-w-full"
                               emptyHintClassName="flex items-center gap-1.5 opacity-70"
                               pencilClassName="size-3"
                               emptyText={`Click to enter ${col.label || col.name}...`}
@@ -128,7 +128,7 @@ export function LoopGridView({
                   className="p-6 text-center text-xs text-muted-foreground"
                 >
                   <div className="flex flex-col items-center justify-center gap-1.5 py-2">
-                    <TableIcon className="size-5 text-muted-foreground/60" />
+                    <TableIcon className="size-5" />
                     <p className="font-semibold text-foreground">
                       Dynamic Table (Populated by Faculty)
                     </p>

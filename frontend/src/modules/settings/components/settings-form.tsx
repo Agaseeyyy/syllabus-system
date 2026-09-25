@@ -183,39 +183,30 @@ export function SettingsForm({
       />
 
       {/* Main Tabs Navigation */}
-      <Tabs defaultValue={defaultTab} className="flex flex-col gap-6">
-        <TabsList className="w-full justify-start h-auto p-1 bg-card border border-border/80 rounded-xl gap-1 overflow-x-auto">
-          <TabsTrigger
-            value="academic"
-            className="flex items-center gap-2 py-2 px-3 text-xs md:text-sm rounded-lg data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-xs"
-          >
+      <Tabs defaultValue={defaultTab}>
+        <TabsList className="w-full justify-start overflow-x-auto">
+          <TabsTrigger value="academic">
             <Calendar className="size-4" />
             <span>Academic Calendar</span>
           </TabsTrigger>
-          <TabsTrigger
-            value="ai"
-            className="flex items-center gap-2 py-2 px-3 text-xs md:text-sm rounded-lg data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-xs"
-          >
+          <TabsTrigger value="ai">
             <KeyRound className="size-4" />
             <span>{isAdmin ? "AI & API Keys" : "AI & Model Policies"}</span>
           </TabsTrigger>
-          <TabsTrigger
-            value="governance"
-            className="flex items-center gap-2 py-2 px-3 text-xs md:text-sm rounded-lg data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-xs"
-          >
+          <TabsTrigger value="governance">
             <ShieldCheck className="size-4" />
             <span>Runtime & Governance</span>
           </TabsTrigger>
         </TabsList>
 
         {/* TAB 1: Academic Calendar (Primary functional form) */}
-        <TabsContent value="academic" className="m-0 focus-visible:outline-hidden">
+        <TabsContent value="academic" className="mt-4">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="lg:col-span-7 flex flex-col gap-6">
-              <Card className="border-border shadow-xs">
+              <Card>
                 <CardHeader>
                   <div className="flex items-center justify-between">
-                    <CardTitle className="text-base font-semibold">
+                    <CardTitle>
                       Academic Term Parameters
                     </CardTitle>
                     {hasChanges ? (
@@ -234,63 +225,65 @@ export function SettingsForm({
                   </CardDescription>
                 </CardHeader>
 
-                <CardContent className="flex flex-col gap-5">
-                  {/* Academic Year */}
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between">
-                      <Label htmlFor="academic-year" className="text-sm font-medium">
-                        Academic Year
-                      </Label>
-                      <span className="text-xs text-muted-foreground">Annual cycle period</span>
+                <CardContent>
+                  <div className="flex flex-col gap-5">
+                    {/* Academic Year */}
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="academic-year">
+                          Academic Year
+                        </Label>
+                        <span className="text-xs text-muted-foreground">Annual cycle period</span>
+                      </div>
+                      <Select value={academicYear} onValueChange={setAcademicYear}>
+                        <SelectTrigger id="academic-year" className="h-9">
+                          <SelectValue placeholder="Select academic year" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {years.map((year) => (
+                            <SelectItem key={year} value={year}>
+                              {year}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground">
+                        Reflected on syllabus header blocks, institutional archives, and export cover
+                        sheets.
+                      </p>
                     </div>
-                    <Select value={academicYear} onValueChange={setAcademicYear}>
-                      <SelectTrigger id="academic-year" className="h-9">
-                        <SelectValue placeholder="Select academic year" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {years.map((year) => (
-                          <SelectItem key={year} value={year}>
-                            {year}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-muted-foreground">
-                      Reflected on syllabus header blocks, institutional archives, and export cover
-                      sheets.
-                    </p>
-                  </div>
 
-                  {/* Semester */}
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between">
-                      <Label htmlFor="semester" className="text-sm font-medium">
-                        Active Semester
-                      </Label>
-                      <span className="text-xs text-muted-foreground">
-                        Current instructional term
-                      </span>
+                    {/* Semester */}
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="semester">
+                          Active Semester
+                        </Label>
+                        <span className="text-xs text-muted-foreground">
+                          Current instructional term
+                        </span>
+                      </div>
+                      <Select value={semester} onValueChange={setSemester}>
+                        <SelectTrigger id="semester" className="h-9">
+                          <SelectValue placeholder="Select semester" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="1st Semester">1st Semester</SelectItem>
+                          <SelectItem value="2nd Semester">2nd Semester</SelectItem>
+                          <SelectItem value="Midterm">Midterm Term</SelectItem>
+                          <SelectItem value="Summer">Summer Term</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground">
+                        Determines active course assignments and submission deadlines for faculty.
+                      </p>
                     </div>
-                    <Select value={semester} onValueChange={setSemester}>
-                      <SelectTrigger id="semester" className="h-9">
-                        <SelectValue placeholder="Select semester" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="1st Semester">1st Semester</SelectItem>
-                        <SelectItem value="2nd Semester">2nd Semester</SelectItem>
-                        <SelectItem value="Midterm">Midterm Term</SelectItem>
-                        <SelectItem value="Summer">Summer Term</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-muted-foreground">
-                      Determines active course assignments and submission deadlines for faculty.
-                    </p>
-                  </div>
 
-                  <TermDurationControl weeks={termWeeks} onChange={setTermWeeks} />
+                    <TermDurationControl weeks={termWeeks} onChange={setTermWeeks} />
+                  </div>
                 </CardContent>
 
-                <CardFooter className="flex items-center justify-between p-4 bg-muted/20 border-t border-border">
+                <CardFooter className="justify-between">
                   <Button
                     type="button"
                     variant="ghost"
@@ -323,12 +316,12 @@ export function SettingsForm({
         </TabsContent>
 
         {/* TAB 2: AI configuration (admin form, or the safe staff view) */}
-        <TabsContent value="ai" className="m-0 focus-visible:outline-hidden">
+        <TabsContent value="ai" className="mt-4">
           {aiPanel}
         </TabsContent>
 
         {/* TAB 3: Governance & System Runtime */}
-        <TabsContent value="governance" className="m-0 focus-visible:outline-hidden">
+        <TabsContent value="governance" className="mt-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {runtimePanel}
 
@@ -357,7 +350,7 @@ export function SettingsForm({
           </AlertDialogHeader>
           <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3">
             <div className="flex flex-col gap-0.5">
-              <Label htmlFor="auto-archive-toggle" className="text-sm font-medium">
+              <Label htmlFor="auto-archive-toggle">
                 Archive automatically
               </Label>
               <span className="text-xs text-muted-foreground">

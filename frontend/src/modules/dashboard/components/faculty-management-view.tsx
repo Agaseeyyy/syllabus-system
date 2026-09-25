@@ -117,9 +117,8 @@ export function FacultyManagementView({
                     variant="ghost"
                     size="icon"
                     aria-label="Filter faculty list"
-                    className={cn(roleFilter && "text-primary")}
                   >
-                    <Filter />
+                    <Filter className={cn(roleFilter && "text-primary")} />
                   </Button>
                 </TooltipTrigger>
               </PopoverTrigger>
@@ -127,14 +126,14 @@ export function FacultyManagementView({
                 {roleFilter ? `Filtered: ${roleFilter}` : "Filter"}
               </TooltipContent>
             </Tooltip>
-            <PopoverContent align="start" className="w-64 p-2">
+            <PopoverContent align="start" className="w-64">
               <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Filter by role
               </p>
               <Button
                 type="button"
                 variant="ghost"
-                className="flex w-full items-center justify-between text-sm"
+                className="flex w-full items-center justify-between"
                 onClick={() => handleRoleFilter(null)}
               >
                 All roles
@@ -145,7 +144,7 @@ export function FacultyManagementView({
                   key={role}
                   type="button"
                   variant="ghost"
-                  className="flex w-full items-center justify-between text-left text-sm"
+                  className="flex w-full items-center justify-between text-left"
                   onClick={() => handleRoleFilter(role)}
                 >
                   <span className="truncate">{role}</span>
@@ -163,9 +162,8 @@ export function FacultyManagementView({
                 size="icon"
                 aria-label="Sort faculty list"
                 onClick={cycleSort}
-                className={cn(sort !== "none" && "text-primary")}
               >
-                <ArrowUpDown />
+                <ArrowUpDown className={cn(sort !== "none" && "text-primary")} />
               </Button>
             </TooltipTrigger>
             <TooltipContent sideOffset={8}>

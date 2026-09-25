@@ -8,16 +8,11 @@ import {
 } from "react";
 
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
-import { analyzeTemplateById } from "@/modules/templates/actions/analyze-template-by-id.action";
 import { configureStructure } from "@/modules/templates/actions/configure-structure.action";
 import { uploadTemplate } from "@/modules/templates/actions/upload-template.action";
-import {
-  classificationToStructureWithDefaults,
-} from "@/modules/templates/utils/classification/template-classification";
 import type {
   LockedFieldsState,
   TemplateClassification,
-  TemplateSemanticStructure,
 } from "@/modules/templates/types/template-classification";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
 import type { ExistingTemplate } from "@/modules/templates/components/template-library/upload-template-dropzone-step";
@@ -86,16 +81,6 @@ function uploadErrorMessage(result: ActionResult | null | undefined, isReplace: 
     firstError(result, "name") ||
     firstError(result, "file") ||
     (isReplace ? "Could not replace template. Try again." : "Could not create template. Try again.")
-  );
-}
-
-function analysisErrorMessage(result: ActionResult | null | undefined, isReplace: boolean): string {
-  return (
-    firstError(result, "api") ||
-    firstError(result, "network") ||
-    (isReplace
-      ? "Analysis failed. The template was replaced. You can configure it manually."
-      : "Analysis failed. The template was created. You can configure it manually.")
   );
 }
 

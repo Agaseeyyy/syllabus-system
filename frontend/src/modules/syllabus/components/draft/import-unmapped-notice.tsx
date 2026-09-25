@@ -18,7 +18,7 @@ export function ImportUnmappedNotice({
 
   return (
     <>
-      <div className="flex items-center justify-between border-b bg-amber-500/10 px-4 py-1.5 text-xs text-amber-950 dark:text-amber-200 shrink-0">
+      <div className="flex items-center justify-between border-b bg-warning/10 px-4 py-1.5 text-xs text-warning shrink-0">
         <div className="flex items-center gap-2 truncate">
           <span className="font-semibold">Import Notes:</span>
           <span className="truncate">

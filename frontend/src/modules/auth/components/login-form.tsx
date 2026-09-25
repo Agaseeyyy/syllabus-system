@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useSearchParams, useRouter } from "next/navigation";
 import { cn } from "@/shared/utils/utils";
 import { Button } from "@/shared/components/ui/button";
@@ -66,16 +67,25 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
       {...props}
     >
       <div className="absolute inset-0 z-0">
-        <img src="/img/cspc.jpg" alt="" className="h-full w-full object-cover" />
+        <Image
+          src="/img/cspc.jpg"
+          alt=""
+          fill
+          sizes="100vw"
+          priority
+          className="object-cover"
+        />
         <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
       </div>
 
       <div className="relative z-10 flex w-full max-w-sm flex-col items-center gap-8">
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="flex size-14 items-center justify-center rounded-2xl bg-white/10 backdrop-blur-sm ring-1 ring-white/20">
-            <img
+            <Image
               src="/img/logo.png"
               alt="CSPC"
+              width={32}
+              height={32}
               className="size-8 object-contain"
               onError={(e) => {
                 e.currentTarget.style.display = "none";

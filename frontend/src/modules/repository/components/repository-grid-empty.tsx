@@ -9,8 +9,8 @@ import {
 
 export function RepositoryGridEmpty() {
   return (
-    <div className="py-20">
-      <Empty className="border border-dashed border-border py-12">
+    <div className="py-20 border border-dashed rounded-xl">
+      <Empty>
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <Package className="size-4" />

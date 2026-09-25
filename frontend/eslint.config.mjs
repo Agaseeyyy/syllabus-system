@@ -183,6 +183,24 @@ const eslintConfig = defineConfig([
                 },
               },
             },
+            // The syllabus module owns the public-share toggle. The instructor
+            // courses placement card's "Copy Public Link" rides syllabus's
+            // published setSyllabusPublicShare action (server-actions) rather
+            // than duplicating the mutation.
+            {
+              from: {
+                element: { type: 'module', captured: { moduleName: 'courses' } },
+              },
+              allow: {
+                to: {
+                  element: {
+                    type: 'module',
+                    captured: { moduleName: 'syllabus' },
+                  },
+                  file: { categories: 'modulePublic' },
+                },
+              },
+            },
             // The syllabus draft editor previews the syllabus document with its
             // source template's font and section structure, so syllabus
             // consumes the templates module's public API (TemplateFontProvider,
@@ -245,9 +263,12 @@ const eslintConfig = defineConfig([
   },
   // @shadcn/lint: design-system consistency for Tailwind + shadcn usage.
   // Component and theme discovery comes from the repo-root components.json.
-  // no-restyle gates as error: every contract below encodes an established
-  // house pattern (2+ occurrences or a deliberate chrome family), so new code
-  // cannot restyle a component outside what the design system already does.
+  // no-restyle gates as error, generic (allow: ['layout'] only): call sites
+  // must use a component's built-in variants/props or a registry component,
+  // never className color/typography/spacing overrides on a shadcn component.
+  // The raw-color / arbitrary-value / inline-style trio also gates as error —
+  // semantic tokens and @theme scale names are the only sanctioned values,
+  // so the design system cannot silently drift back to ad-hoc styling.
   {
     files: ['src/**/*.{ts,tsx}'],
     plugins: { shadcn },
@@ -266,9 +287,9 @@ const eslintConfig = defineConfig([
           allow: ['layout'],
         },
       ],
-      'shadcn/no-raw-colors': 'warn',
-      'shadcn/no-arbitrary-values': 'warn',
-      'shadcn/no-inline-styles': 'warn',
+      'shadcn/no-raw-colors': 'error',
+      'shadcn/no-arbitrary-values': 'error',
+      'shadcn/no-inline-styles': 'error',
       'shadcn/no-unknown-classes': 'error',
       // Off: the repo's standard `cn(base, conditional)` pattern is flagged
       // as dynamic everywhere (24 clean hits at wiring), so this rule is
@@ -276,9 +297,30 @@ const eslintConfig = defineConfig([
       'shadcn/require-static-classes': 'off',
     },
   },
-  // Component sources are CLI-managed shadcn registry output: they define
-  // their own styles, use deliberate off-scale values, and must not be
-  // hand-edited, so the design-system rules are unactionable noise here.
+  // The repo deliberately uses `_`-prefixed names for structurally-required
+  // but intentionally-unused bindings (server-action prevState/formData slots,
+  // ignored callback args). ESLint's default no-unused-vars ignores none of
+  // them; this restores the standard `noUnusedParameters` convention so those
+  // signals aren't reported as dead code.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-unused-vars': [
+        'warn',
+        {
+          varsIgnorePattern: '^_',
+          argsIgnorePattern: '^_',
+          caughtErrorsIgnorePattern: '^_',
+          destructuredArrayIgnorePattern: '^_',
+          ignoreRestSiblings: true,
+        },
+      ],
+    },
+  },
+  // ui/ is the single shadcn install target (components.json aliases.ui):
+  // upstream CLI-owned component sources. The design-system rules are off here
+  // because these files define the styling by definition — do not edit them
+  // from call sites; consume their variants/props, or add a registry component.
   {
     files: ['src/shared/components/ui/**'],
     rules: {

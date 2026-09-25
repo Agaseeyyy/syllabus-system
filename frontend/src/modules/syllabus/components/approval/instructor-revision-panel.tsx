@@ -94,7 +94,7 @@ export function InstructorRevisionPanel(props: InstructorRevisionPanelProps) {
   return (
     <Sidebar
       collapsible="none"
-      className="hidden h-full shrink-0 border-r border-border bg-sidebar lg:flex"
+      className="hidden h-full shrink-0 lg:flex"
       style={{ "--sidebar-width": "20rem" } as React.CSSProperties}
     >
       <SidebarContent className="overflow-hidden">

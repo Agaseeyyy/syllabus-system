@@ -89,14 +89,14 @@ export function DraftPreviewPane({
       <div className="relative flex-1 min-h-0 bg-muted/20">
         {isPreviewing ? (
           <div className="flex h-full flex-col items-center justify-center gap-2.5 p-6 text-center">
-            <Spinner className="size-6 text-primary" />
+            <Spinner className="size-6" />
             <p className="text-xs font-medium text-muted-foreground">
               Generating document preview…
             </p>
           </div>
         ) : error ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-            <div className="flex size-10 items-center justify-center rounded-full bg-rose-500/10 text-rose-600">
+            <div className="flex size-10 items-center justify-center rounded-full bg-destructive/10 text-destructive">
               <AlertCircle className="size-5" />
             </div>
             <div className="max-w-xs space-y-1">

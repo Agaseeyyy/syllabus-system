@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Suspense,
   forwardRef,
   useCallback,
   useEffect,
@@ -9,7 +8,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { Spinner } from "@/shared/components/ui/spinner";
 import type { CommentAnchor, PdfComment } from "@/shared/types/approval";
 import { useNavRemountKey } from "@/shared/components/nav-remount-provider";
 import { PdfDocument } from "./pdf-document";

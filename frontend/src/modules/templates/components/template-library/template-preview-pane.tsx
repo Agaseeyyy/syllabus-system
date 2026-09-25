@@ -153,13 +153,13 @@ export function TemplatePreviewPane({
         </span>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-hidden">
+      <div className="min-h-0 flex-1 overflow-hidden [&>phantom-ui]:h-full">
         {!templateId ? (
           <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
             Save the template to preview it.
           </div>
         ) : (
-          <PhantomSkeleton loading={loading} style={{ height: "100%" }}>
+          <PhantomSkeleton loading={loading}>
             {error ? (
               <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted-foreground">
                 {error}

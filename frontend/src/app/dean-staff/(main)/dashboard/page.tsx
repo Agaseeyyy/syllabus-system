@@ -14,7 +14,7 @@ export default async function DeanStaffDashboardPage() {
 
   if (!result.ok) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center">
+      <div className="flex min-h-panel items-center justify-center">
         <p className="text-sm text-muted-foreground">{result.error}</p>
       </div>
     );
