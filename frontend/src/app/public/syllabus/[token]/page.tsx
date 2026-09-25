@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { API_BASE_URL } from "@/shared/lib/api";
 
 type Props = {
@@ -19,7 +20,7 @@ type PublicSyllabusData = {
   pdfUrl: string;
 };
 
-async function getPublicSyllabus(token: string): Promise<PublicSyllabusData | null> {
+const getPublicSyllabus = cache(async (token: string): Promise<PublicSyllabusData | null> => {
   try {
     const res = await fetch(`${API_BASE_URL}/v1/syllabus/public/${token}`, {
       cache: "no-store",
@@ -30,7 +31,7 @@ async function getPublicSyllabus(token: string): Promise<PublicSyllabusData | nu
   } catch {
     return null;
   }
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { token } = await params;
