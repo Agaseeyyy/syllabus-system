@@ -69,7 +69,7 @@ export function DocPreviewModal({
         <div className="flex h-10 shrink-0 items-center justify-between border-b border-border bg-card px-3">
           <div className="flex items-center gap-2">
             <FileText className="size-3.5 text-primary" />
-            <DialogTitle className="text-xs font-semibold text-foreground">
+            <DialogTitle className="text-xs font-semibold">
               {title}
             </DialogTitle>
           </div>

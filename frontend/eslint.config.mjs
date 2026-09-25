@@ -245,9 +245,9 @@ const eslintConfig = defineConfig([
   },
   // @shadcn/lint: design-system consistency for Tailwind + shadcn usage.
   // Component and theme discovery comes from the repo-root components.json.
-  // Phased severities: no-unknown-classes has a clean baseline and gates as
-  // error; the rest report the remaining debt as warnings and flip to error
-  // wave by wave as the violations are migrated.
+  // no-restyle gates as error: every contract below encodes an established
+  // house pattern (2+ occurrences or a deliberate chrome family), so new code
+  // cannot restyle a component outside what the design system already does.
   {
     files: ['src/**/*.{ts,tsx}'],
     plugins: { shadcn },
@@ -258,16 +258,118 @@ const eslintConfig = defineConfig([
     },
     rules: {
       'shadcn/no-restyle': [
-        'warn',
+        'error',
         {
+          // Layout (w-/h-/flex/grid/position) is always fair game. A
+          // contract's own allow list replaces this one, so the fluid-*
+          // type utilities live in the contracts that actually use them.
           allow: ['layout'],
           contracts: [
-            // Compact toolbar/chip idiom: Button and Badge are deliberately
-            // restyled down a step across ~900 call sites, so their spacing
-            // and typography overrides are the house style, not restyling.
+            // Plain size/spacing tweaks on containers without their own chrome.
             {
-              pattern: '^Button$|^Badge$',
+              pattern: '^DialogContent$|^Field$|^FieldGroup$|^FieldSet$|^PopoverContent$|^ScrollArea$|^SheetContent$|^SidebarContent$|^SidebarGroup$|^SidebarGroupContent$|^Tabs$|^ToggleGroup$',
+              allow: ['layout', 'spacing'],
+            },
+            // Panel chrome family: bordered headers/footers and full-bleed
+            // surfaces routinely get dividers, backgrounds and padding edits.
+            {
+              pattern: '^CardFooter$|^CardHeader$|^DialogFooter$|^DialogHeader$|^DropdownMenuTrigger$|^Empty$|^SheetHeader$|^Sidebar$|^SidebarFooter$|^SidebarHeader$|^TabsList$',
+              allow: ['layout', 'color', 'shape', 'spacing'],
+            },
+            // Compact label/control idiom (same family as Button/Badge below).
+            // fluid-* are our own responsive-type utilities from globals.css,
+            // which the rule's grammar cannot classify.
+            {
+              pattern: '^AlertDescription$|^CardDescription$|^CardTitle$|^CommandEmpty$|^DropdownMenuItem$|^Input$|^SelectTrigger$|^TableHead$|^ToggleGroupItem$',
+              allow: ['layout', 'color', 'spacing', 'typography', 'fluid-*'],
+            },
+            {
+              pattern: '^CommandItem$|^DialogTitle$|^DropdownMenuLabel$|^SheetTitle$|^SidebarGroupLabel$|^Textarea$',
               allow: ['layout', 'spacing', 'typography'],
+            },
+            // Tinted icon/status surfaces: semantic color tokens on media,
+            // indicators and spinner accents.
+            {
+              pattern: '^AlertDialogAction$|^AlertDialogMedia$|^Progress$|^SidebarTrigger$|^Spinner$|^Table$',
+              allow: ['layout', 'color'],
+            },
+            {
+              pattern: '^AlertTitle$|^FormLabel$|^Label$|^SheetDescription$',
+              allow: ['layout', 'color', 'typography'],
+            },
+            {
+              pattern: '^CommandInput$|^DialogDescription$|^FieldTitle$|^SelectItem$',
+              allow: ['layout', 'typography'],
+            },
+            {
+              pattern: '^Alert$|^SidebarMenuButton$|^TableCell$',
+              allow: ['layout', 'color', 'spacing'],
+            },
+            // Avatar family: PersonAvatar forwards className to Avatar, so
+            // the contract keys on the inner component.
+            {
+              pattern: '^Avatar$|^AvatarFallback$',
+              allow: ['layout', 'color', 'shape', 'typography'],
+            },
+            {
+              pattern: '^Badge$',
+              allow: ['layout', 'color', 'shape', 'spacing', 'typography'],
+            },
+            {
+              pattern: '^Separator$',
+              allow: ['layout', 'color', 'shape'],
+            },
+            {
+              pattern: '^CardContent$',
+              allow: ['layout', 'color', 'shape', 'spacing', 'typography'],
+            },
+            {
+              pattern: '^TabsTrigger$',
+              allow: ['layout', 'color', 'effects', 'shape', 'spacing', 'typography'],
+            },
+            {
+              pattern: '^TabsContent$',
+              allow: ['layout', 'shape', 'spacing'],
+            },
+            // Compact toolbar/chip idiom: Button and Badge are deliberately
+            // restyled down a step across ~900 call sites — spacing and
+            // typography edits are the house style, and the size/shape/
+            // effect/motion tweaks are established variants. no-raw-colors
+            // and no-arbitrary-values still police the values themselves.
+            {
+              pattern: '^Button$',
+              allow: ['layout', 'color', 'effects', 'motion', 'shape', 'spacing', 'typography'],
+            },
+            // DataTableCard and WizardStepCard forward className to Card.
+            {
+              pattern: '^Card$',
+              allow: ['layout', 'color', 'effects', 'motion', 'shape', 'spacing'],
+            },
+            {
+              pattern: '^ContextMenuItem$',
+              allow: ['layout', 'effects'],
+            },
+            {
+              pattern: '^DrawerHeader$',
+              allow: ['layout', 'shape'],
+            },
+            {
+              pattern: '^InputGroupInput$',
+              allow: ['layout', 'typography', 'fluid-*'],
+            },
+            // Checkbox-as-card selector (program outcomes wizard): the label
+            // is deliberately promoted to an interactive surface.
+            {
+              pattern: '^FieldLabel$',
+              allow: ['layout', 'color', 'effects', 'motion', 'shape', 'spacing', 'typography'],
+            },
+            {
+              pattern: '^DropdownMenuContent$',
+              allow: ['layout', 'shape', 'typography'],
+            },
+            {
+              pattern: '^TableRow$',
+              allow: ['layout', 'color', 'motion'],
             },
           ],
         },

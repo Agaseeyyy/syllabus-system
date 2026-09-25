@@ -14,12 +14,14 @@ export function SyllabusDocumentViewer({
 }) {
   if (!syllabi) return null;
   return (
-    <ScrollArea className="min-h-0 flex-1 bg-muted/40">
-      <SyllabusDocumentRenderer
-        syllabi={syllabi}
-        openSectionPaths={openSectionPaths ?? new Set<string>()}
-        onComment={onComment ?? (() => {})}
-      />
-    </ScrollArea>
+    <div className="min-h-0 flex-1 bg-muted/40">
+      <ScrollArea className="h-full">
+        <SyllabusDocumentRenderer
+          syllabi={syllabi}
+          openSectionPaths={openSectionPaths ?? new Set<string>()}
+          onComment={onComment ?? (() => {})}
+        />
+      </ScrollArea>
+    </div>
   );
 }

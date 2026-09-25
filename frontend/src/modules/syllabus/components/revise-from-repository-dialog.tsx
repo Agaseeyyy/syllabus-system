@@ -181,7 +181,7 @@ export function ReviseFromRepositoryDialog({
             <FileText className="h-5 w-5 text-primary" />
             Revise from Repository
           </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground">
+          <DialogDescription className="text-xs">
             Select an approved syllabus from the repository to use as the base for revision.
           </DialogDescription>
         </DialogHeader>

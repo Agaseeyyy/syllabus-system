@@ -27,8 +27,11 @@ export function LoopPagination({
 }: LoopPaginationProps) {
   return (
     <Pagination className="mx-0 w-full justify-start sm:w-auto">
-      <PaginationContent className="flex-wrap gap-1">
-        <PaginationItem>
+      {/* Plain wrapper: PaginationContent is a ul, so the compact gap is
+          inherited through Tailwind preflight's gap: inherit. */}
+      <div className="flex flex-wrap gap-1">
+        <PaginationContent>
+          <PaginationItem>
           <Button
             type="button"
             variant="outline"
@@ -75,6 +78,7 @@ export function LoopPagination({
           </Button>
         </PaginationItem>
       </PaginationContent>
+      </div>
     </Pagination>
   );
 }

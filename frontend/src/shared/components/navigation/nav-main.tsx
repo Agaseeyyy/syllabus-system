@@ -59,7 +59,7 @@ export function NavMain({ items, groups }: Props) {
       {normalizedGroups.map((group, groupIdx) => (
         <SidebarGroup key={group.label ?? groupIdx} className="py-1">
           {group.label ? (
-            <SidebarGroupLabel className="font-semibold text-xs uppercase tracking-wider text-muted-foreground/75">
+            <SidebarGroupLabel className="font-semibold text-xs uppercase tracking-wider">
               {group.label}
             </SidebarGroupLabel>
           ) : null}

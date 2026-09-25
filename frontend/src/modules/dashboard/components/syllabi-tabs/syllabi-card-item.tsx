@@ -70,7 +70,7 @@ export function SyllabiCardItem({ card }: { card: SyllabiCard }) {
           />
         </CardContent>
 
-        <CardFooter className="flex-row items-center justify-between text-sm">
+        <CardFooter className="flex-row items-center justify-between">
           <StatusBadge status={card.status} />
           <Button
             variant="ghost"

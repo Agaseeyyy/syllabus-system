@@ -76,10 +76,10 @@ export function SyllabiDataTableToolbar({
                   <SelectValue placeholder="All A.Y." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectGroup className="text-xs">
-                    <SelectItem value="all">All A.Y.</SelectItem>
+                  <SelectGroup>
+                    <SelectItem className="text-xs" value="all">All A.Y.</SelectItem>
                     {academicYears.map((ay) => (
-                      <SelectItem key={ay} value={ay}>
+                      <SelectItem key={ay} className="text-xs" value={ay}>
                         AY {ay}
                       </SelectItem>
                     ))}

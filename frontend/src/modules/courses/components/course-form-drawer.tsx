@@ -127,7 +127,7 @@ export function CourseFormDrawer({
   return (
     <Drawer open={open} onOpenChange={onOpenChange} direction="right">
       <DrawerContent className="w-full sm:max-w-xl flex flex-col h-full overflow-hidden">
-        <DrawerHeader className="shrink-0 border-b pb-4">
+        <DrawerHeader className="shrink-0 border-b">
           <DrawerTitle>
             {mode === "create" ? "New Course" : "Edit Course"}
           </DrawerTitle>
@@ -139,7 +139,7 @@ export function CourseFormDrawer({
         <Form {...form}>
           <form
             onSubmit={onSubmit}
-            className="flex-1 flex flex-col min-h-0 overflow-hidden"
+            className="pt-4 flex-1 flex flex-col min-h-0 overflow-hidden"
           >
             {error && (
               <div className="px-6 pt-4 shrink-0">

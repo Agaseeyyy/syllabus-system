@@ -203,10 +203,11 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
       render={({ field }) => {
         const currentIds: string[] = Array.isArray(field.value) ? (field.value as string[]) : [];
         return (
-          <FormItem className="flex flex-col gap-1.5">
-            <FormLabel className="text-xs font-medium text-muted-foreground">
-              Co-Instructors
-            </FormLabel>
+          <FormItem>
+            <div className="flex flex-col gap-1.5">
+              <FormLabel className="text-xs font-medium text-muted-foreground">
+                Co-Instructors
+              </FormLabel>
             <div className="flex flex-wrap items-center gap-1.5 min-h-[36px] p-2 border rounded-md bg-background">
               {currentIds.map((id) => {
                 const inst = instructors.find((i) => i.id === id);
@@ -261,6 +262,7 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
               </Popover>
             </div>
             <FormMessage />
+            </div>
           </FormItem>
         );
       }}
