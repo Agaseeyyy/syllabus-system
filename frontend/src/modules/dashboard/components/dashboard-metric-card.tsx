@@ -1,6 +1,5 @@
 import type { LucideIcon } from "lucide-react";
 
-import { Badge } from "@/shared/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -15,14 +14,12 @@ interface DashboardMetricCardProps {
   value: string | number;
   label: string;
   icon: LucideIcon;
-  status?: string;
   helperText?: string;
   progressValue?: number;
   note?: string;
   cardClassName?: string;
   iconWrapperClassName?: string;
   iconClassName?: string;
-  statusClassName?: string;
   progressClassName?: string;
   noteClassName?: string;
 }
@@ -31,14 +28,12 @@ export function DashboardMetricCard({
   value,
   label,
   icon: Icon,
-  status,
   helperText,
   progressValue,
   note,
   cardClassName,
   iconWrapperClassName,
   iconClassName,
-  statusClassName,
   progressClassName,
   noteClassName,
 }: DashboardMetricCardProps) {
@@ -59,18 +54,6 @@ export function DashboardMetricCard({
           >
             <Icon className={cn("size-5 text-foreground", iconClassName)} />
           </div>
-
-          {status ? (
-            <Badge
-              variant="outline"
-              className={cn(
-                "rounded-full border-border/70 bg-secondary/70 px-3 py-1 text-xs font-semibold text-secondary-foreground",
-                statusClassName,
-              )}
-            >
-              {status}
-            </Badge>
-          ) : null}
         </div>
       </CardHeader>
 

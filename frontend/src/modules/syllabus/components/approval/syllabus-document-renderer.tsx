@@ -35,7 +35,7 @@ function SectionHeader({
       <div className="flex items-center gap-2">
         <h3 className="text-sm font-semibold text-foreground">{label}</h3>
         {open ? (
-          <Badge variant="outline" className="border-chart-3/30 bg-chart-3/10 text-chart-3">
+          <Badge variant="outline" tint="chart-3">
             Comment
           </Badge>
         ) : null}

@@ -322,8 +322,7 @@ export function AddFixedRowAction({
               type="button"
               variant="outline"
               size="sm"
-              disabled
-              className="h-8 px-3 gap-1.5 shadow-2xs pointer-events-none opacity-50"
+              disabled className="h-8 pointer-events-none"
             >
               <Plus className="size-3.5 text-primary" />
               <span>Add Fixed Row</span>
@@ -342,7 +341,7 @@ export function AddFixedRowAction({
       variant="outline"
       size="sm"
       onClick={onAdd}
-      className="h-8 px-3 cursor-pointer gap-1.5 shadow-2xs"
+      className="h-8 cursor-pointer"
     >
       <Plus className="size-3.5 text-primary" />
       <span>Add Fixed Row</span>

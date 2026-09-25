@@ -35,7 +35,7 @@ export function CreateSyllabusSubmitForm({
         <Tooltip>
           <TooltipTrigger asChild>
             <span className="inline-flex">
-              <Button type="submit" disabled className="opacity-60 sm:text-sm">
+              <Button type="submit" disabled>
                 <SquarePen data-icon="inline-start" className="size-3.5 sm:size-4" />
                 Create Draft
               </Button>
@@ -46,7 +46,7 @@ export function CreateSyllabusSubmitForm({
           </TooltipContent>
         </Tooltip>
       ) : (
-        <Button type="submit" className="sm:text-sm">
+        <Button type="submit">
           <SquarePen data-icon="inline-start" className="size-3.5 sm:size-4" />
           Create Draft
         </Button>

@@ -79,10 +79,10 @@ export function StructureConfigTabs({
         <div className="absolute left-0 top-0 bottom-0 z-10 flex items-center bg-gradient-to-r from-background via-background/95 to-transparent pr-4 pl-1">
           <Button
             type="button"
-            variant="outline"
-            size="icon-xs"
+            variant="surface"
+            size="icon-sm"
+            pill
             onClick={() => handleScrollClick("left")}
-            className="size-7 rounded-full bg-card hover:bg-accent shrink-0 border"
           >
             <ChevronLeftIcon className="size-3.5" />
           </Button>
@@ -98,15 +98,10 @@ export function StructureConfigTabs({
         <div className="flex-1 flex items-center gap-2 px-4 py-2 select-none">
           <Button
             type="button"
-            variant="ghost"
+            variant="tab"
             size="sm"
+            aria-selected={activeTab === "variables"}
             onClick={() => setActiveTab("variables")}
-            className={cn(
-              "gap-2 shrink-0 select-none rounded-lg px-3 py-1.5 text-xs md:text-sm font-medium transition-all",
-              activeTab === "variables"
-                ? "bg-background text-foreground shadow-xs font-semibold border border-border"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
-            )}
           >
             <Braces className={cn("size-4", activeTab === "variables" ? "text-primary" : "text-muted-foreground")} />
             <span>Global Fields</span>
@@ -181,15 +176,10 @@ export function StructureConfigTabs({
                 <Button
                   key={group.key}
                   type="button"
-                  variant="ghost"
+                  variant="tab"
                   size="sm"
+                  aria-selected={isTabActive}
                   onClick={() => setActiveTab(group.primaryName)}
-                  className={cn(
-                    "gap-2 shrink-0 select-none rounded-lg px-3 py-1.5 text-xs md:text-sm font-medium transition-all",
-                    isTabActive
-                      ? "bg-background text-foreground shadow-xs font-semibold border border-border"
-                      : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
-                  )}
                 >
                   <Table className={cn("size-4", isTabActive ? "text-primary" : "text-muted-foreground")} />
                   <span>{group.label}</span>
@@ -210,10 +200,10 @@ export function StructureConfigTabs({
         <div className="absolute right-0 top-0 bottom-0 z-10 flex items-center bg-gradient-to-l from-background via-background/95 to-transparent pl-4 pr-1">
           <Button
             type="button"
-            variant="outline"
-            size="icon-xs"
+            variant="surface"
+            size="icon-sm"
+            pill
             onClick={() => handleScrollClick("right")}
-            className="size-7 rounded-full bg-card hover:bg-accent shrink-0 border"
           >
             <ChevronRightIcon className="size-3.5" />
           </Button>

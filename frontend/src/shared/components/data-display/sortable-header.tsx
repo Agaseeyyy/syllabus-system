@@ -16,7 +16,7 @@ export function SortableHeader<TData>({ column, children }: SortableHeaderProps<
     <Button
       variant="quiet"
       onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-      className="-ml-3 font-semibold uppercase tracking-wider"
+      className="-ml-3 uppercase tracking-wider"
     >
       {children}
       <ArrowUpDown className="ml-1.5 size-3" />

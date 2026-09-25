@@ -99,7 +99,7 @@ export function SuggestedBooksPanel({
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="mt-1 h-auto px-2 py-1 cursor-pointer"
+                    className="mt-1 h-auto cursor-pointer"
                     onClick={() => onAdd(book)}
                   >
                     Add to references

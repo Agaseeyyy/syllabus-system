@@ -67,10 +67,7 @@ export function FieldCard({
 
           {/* Fixed Template Badge */}
           {isFixed && (
-            <Badge
-              variant="outline"
-              className="h-4 px-1 border-muted-foreground/30 text-muted-foreground"
-            >
+            <Badge variant="muted" size="xs">
               <Lock className="size-2 mr-0.5" />
               Fixed by Template
             </Badge>
@@ -78,10 +75,7 @@ export function FieldCard({
 
           {/* Collaborative SSE Lock Presence */}
           {isLockedByOther && (
-            <Badge
-              variant="outline"
-              className="px-1.5 font-semibold border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/10"
-            >
+            <Badge variant="outline" size="sm" semibold tint="chart-3">
               <Users className="size-2.5" />
               <span>Locked by {lockedByName || "another instructor"}</span>
             </Badge>
@@ -98,9 +92,9 @@ export function FieldCard({
               <Button
                 type="button"
                 size="sm"
-                variant="outline"
+                variant="soft-success"
                 onClick={onAcceptAi}
-                className="h-6 px-2 border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 cursor-pointer gap-1"
+                className="h-6 cursor-pointer"
                 title="Accept AI suggestion"
               >
                 <Check className="size-3" />
@@ -111,7 +105,7 @@ export function FieldCard({
                 size="sm"
                 variant="quiet-destructive"
                 onClick={onRejectAi}
-                className="h-6 px-1.5 cursor-pointer"
+                className="h-6 cursor-pointer"
                 title="Reject AI suggestion"
               >
                 <X className="size-3" />

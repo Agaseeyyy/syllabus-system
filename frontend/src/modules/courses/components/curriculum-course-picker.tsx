@@ -45,9 +45,9 @@ export function CurriculumCoursePicker({
         <PopoverTrigger asChild>
           <Button
             type="button"
-            variant="outline"
+            variant="outline" dashed
             size="sm"
-            className="w-full bg-background border-dashed hover:bg-muted/40 gap-1"
+            className="w-full"
           >
             <PlusIcon className="size-3" />
             <span>Add Course</span>

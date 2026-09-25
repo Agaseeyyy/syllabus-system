@@ -165,7 +165,7 @@ export function TemplateStructureCanvas({
                 />
               )}
 
-              <Badge variant="secondary" className="px-2.5 py-1 cursor-default">
+              <Badge variant="secondary" size="pill" className="cursor-default">
                 {section.lockedCount} fixed · {section.totalCount - section.lockedCount} editable
               </Badge>
 
@@ -174,15 +174,10 @@ export function TemplateStructureCanvas({
                 <>
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="outline-toggle"
                     size="sm"
+                    data-state={isAllSectionLocked ? "on" : "off"}
                     onClick={() => handleSectionLockAll(!isAllSectionLocked)}
-                    className={cn(
-                      "h-7 px-2.5 text-xs font-medium cursor-pointer gap-1.5 transition-colors",
-                      isAllSectionLocked
-                        ? "bg-primary/10 border-primary/30 text-primary hover:bg-primary/15"
-                        : "hover:bg-muted"
-                    )}
                     title={isAllSectionLocked ? "Unlock all fields in this section" : "Lock all fields in this section as institutional defaults"}
                   >
                     {isAllSectionLocked ? (
@@ -201,15 +196,10 @@ export function TemplateStructureCanvas({
                   {onToggleVariableAiEnabled && hasEditableVars && (
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="outline-toggle"
                       size="sm"
+                      data-state={isAllSectionAiEnabled ? "on" : "off"}
                       onClick={() => handleSectionAiAll(!isAllSectionAiEnabled)}
-                      className={cn(
-                        "h-7 px-2.5 text-xs font-medium cursor-pointer gap-1.5 transition-colors",
-                        isAllSectionAiEnabled
-                          ? "bg-primary/10 border-primary/30 text-primary hover:bg-primary/15"
-                          : "hover:bg-muted"
-                      )}
                       title={isAllSectionAiEnabled ? "Disable AI generation for all fields in this section" : "Enable AI Assistance SAM for all editable fields in this section"}
                     >
                       <Bot className="size-3.5 text-primary" />

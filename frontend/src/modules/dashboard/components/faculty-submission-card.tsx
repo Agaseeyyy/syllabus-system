@@ -19,8 +19,7 @@ export function FacultySubmissionCard({ faculty }: FacultySubmissionCardProps) {
       title="Faculty Submission Progress"
       action={
         <Button
-          variant="ghost"
-          className="px-0 text-primary hover:text-primary/80"
+          variant="accent-ghost"
           asChild
         >
           <Link href="/program-chair/faculty">View All</Link>

@@ -168,7 +168,7 @@ export function CreateSyllabusWizard({
           <Button
             variant="ghost"
             onClick={handleBack}
-            className="px-0 text-base sm:text-lg font-bold text-foreground hover:text-primary gap-2 shrink-0"
+            className="text-base sm:text-lg hover:text-primary shrink-0"
           >
             <ArrowLeft data-icon="inline-start" className="size-4 sm:size-5" />
             Create Syllabus
@@ -240,7 +240,7 @@ export function CreateSyllabusWizard({
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.3, delay: 0.15, ease: "easeOut" }}
         >
-          <Button variant="outline" onClick={handleBack} className="sm:text-sm">
+          <Button variant="outline" onClick={handleBack}>
             {step > 1 && (
               <ArrowLeft data-icon="inline-start" className="size-3.5 sm:size-4" />
             )}
@@ -252,7 +252,7 @@ export function CreateSyllabusWizard({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className="inline-flex">
-                    <Button disabled className="opacity-60 sm:text-sm">
+                    <Button disabled>
                       {nextLabel}
                       <ArrowRight data-icon="inline-end" className="size-3.5 sm:size-4" />
                     </Button>
@@ -267,7 +267,7 @@ export function CreateSyllabusWizard({
                 </TooltipContent>
               </Tooltip>
             ) : (
-              <Button onClick={handleNext} className="sm:text-sm">
+              <Button onClick={handleNext}>
                 {nextLabel}
                 <ArrowRight data-icon="inline-end" className="size-3.5 sm:size-4" />
               </Button>

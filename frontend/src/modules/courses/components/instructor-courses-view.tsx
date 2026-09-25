@@ -58,7 +58,7 @@ export function InstructorCoursesView({
           <Button
             size="sm"
             onClick={() => setCreateOpen(true)}
-            className="mt-2 gap-1.5"
+            className="mt-2"
           >
             <PlusIcon className="size-4" />
             Create Course
@@ -110,7 +110,6 @@ export function InstructorCoursesView({
         <Button
           size="sm"
           onClick={() => setCreateOpen(true)}
-          className="gap-1.5"
         >
           <PlusIcon className="size-4" />
           Add Course

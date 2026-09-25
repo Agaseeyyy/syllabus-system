@@ -56,10 +56,7 @@ export function PaginatedLoopGrid({
                         {col.label || toSafeHeaderCase(col.name)}
                       </span>
                       {isColLocked && (
-                        <Badge
-                          variant="outline"
-                          className="h-4 px-1 font-normal border-muted-foreground/30 text-muted-foreground gap-0.5"
-                        >
+                        <Badge variant="muted" size="xs" normal>
                           <Lock className="size-2" />
                           <span>Fixed</span>
                         </Badge>
@@ -205,9 +202,10 @@ export function PaginatedLoopGrid({
                         type="button"
                         variant="quiet-destructive"
                         size="icon-xs"
+                        reveal
                         onClick={() => onRemoveRow(rowIndex)}
                         disabled={rows.length <= (section.minLength ?? 0)}
-                        className="size-7 cursor-pointer opacity-0 group-hover/row:opacity-100 transition-opacity"
+                        className="size-7"
                         title="Remove Row"
                         aria-label={`Remove row ${rowIndex + 1}`}
                       >
@@ -230,7 +228,7 @@ export function PaginatedLoopGrid({
             size="sm"
             disabled={atRowCap}
             onClick={onAddRow}
-            className="cursor-pointer gap-1.5"
+            className="cursor-pointer"
           >
             <Plus className="size-3.5 text-primary" />
             <span>Add Row</span>

@@ -227,7 +227,6 @@ export function ImportCourseSetupForm({
           size="sm"
           onClick={handleCommit}
           disabled={isSubmitting}
-          className="gap-1.5"
         >
           {isSubmitting ? (
             <>

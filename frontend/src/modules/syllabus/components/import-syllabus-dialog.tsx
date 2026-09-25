@@ -238,7 +238,7 @@ export function ImportSyllabusDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button variant={variant as unknown as "outline"} className={cn("gap-2", className)}>
+        <Button variant={variant as unknown as "outline"} className={cn("", className)}>
           <FileUp className="h-4 w-4" />
           {triggerLabel}
         </Button>
@@ -312,7 +312,7 @@ export function ImportSyllabusDialog({
                                     | "default"
                                     | "secondary"
                                 }
-                                className="ml-1 px-1.5 py-0"
+                                size="sm" className="ml-1"
                               >
                                 {t.status}
                               </Badge>

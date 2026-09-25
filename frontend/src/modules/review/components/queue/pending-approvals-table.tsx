@@ -167,14 +167,13 @@ export function PendingApprovalsTable({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
-                    variant="ghost"
+                    variant={sort === "asc" ? "accent-ghost" : "ghost"}
                     size="icon"
                     aria-label="Sort by submission date"
                     onClick={() =>
                       pushHref({ sort: sort === "desc" ? "asc" : undefined })
                     }
-                    className={sort === "asc" ? "text-primary" : undefined}
-                  >
+                    >
                     <ArrowUpDown />
                   </Button>
                 </TooltipTrigger>

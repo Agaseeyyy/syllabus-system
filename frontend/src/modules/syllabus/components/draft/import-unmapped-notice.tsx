@@ -30,9 +30,9 @@ export function ImportUnmappedNotice({
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            size="chip"
             onClick={() => setOpen(true)}
-            className="h-6 px-2 bg-background/80 hover:bg-background cursor-pointer"
+            className="cursor-pointer"
           >
             View Notes ({items.length})
           </Button>

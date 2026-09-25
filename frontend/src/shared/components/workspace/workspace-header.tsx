@@ -70,19 +70,24 @@ export function WorkspaceHeader({
   extraActions,
   readOnly = false,
 }: WorkspaceHeaderProps) {
-  const getStatusBadgeStyle = (st?: string) => {
+  const getStatusBadgeStyle = (
+    st?: string,
+  ): {
+    variant?: "muted";
+    tint?: "chart-1" | "chart-2" | "chart-3" | "destructive";
+  } => {
     switch (st?.toUpperCase()) {
       case "ACTIVE":
       case "APPROVED":
-        return "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400";
+        return { tint: "chart-2" };
       case "REVISION":
-        return "bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-400";
+        return { tint: "destructive" };
       case "PENDING":
-        return "bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-400";
+        return { tint: "chart-3" };
       case "DRAFT":
-        return "bg-sky-500/10 border-sky-500/30 text-sky-700 dark:text-sky-400";
+        return { tint: "chart-1" };
       default:
-        return "bg-muted text-muted-foreground";
+        return { variant: "muted" };
     }
   };
 
@@ -113,7 +118,10 @@ export function WorkspaceHeader({
           {(entityCode || entityType) && (
             <Badge
               variant="outline"
-              className="hidden shrink-0 border-chart-3/30 bg-chart-3/10 text-chart-3 font-mono font-bold sm:inline-flex"
+              tint="chart-3"
+              mono
+              bold
+              className="hidden shrink-0 sm:inline-flex"
             >
               {entityCode || entityType}
             </Badge>
@@ -137,10 +145,11 @@ export function WorkspaceHeader({
           {status && status.toUpperCase() !== "DRAFT" && (
             <Badge
               variant="outline"
-              className={cn(
-                "hidden md:inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold capitalize shrink-0",
-                getStatusBadgeStyle(status),
-              )}
+              {...getStatusBadgeStyle(status)}
+              size="pill"
+              bold
+              capitalize
+              className="hidden md:inline-flex shrink-0"
             >
               {status.toLowerCase()}
             </Badge>
@@ -205,7 +214,7 @@ export function WorkspaceHeader({
               size="sm"
               onClick={saveState.onSave}
               disabled={saveState.isSaving}
-              className="h-8 sm:px-3 font-semibold cursor-pointer gap-1.5"
+              className="h-8 sm:px-3 cursor-pointer"
             >
               {saveState.isSaving ? (
                 <Spinner className="size-3.5" />
@@ -226,7 +235,7 @@ export function WorkspaceHeader({
                     size="sm"
                     onClick={submitAction.onSubmit}
                     disabled={submitAction.isSubmitting || submitAction.disabled}
-                    className="h-8 px-3 font-semibold cursor-pointer gap-1.5"
+                    className="h-8 cursor-pointer"
                   >
                     {submitAction.isSubmitting ? (
                       <Spinner className="size-3.5" />

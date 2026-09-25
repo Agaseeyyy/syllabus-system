@@ -1,0 +1,6 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "syllabus",
+  "homepage": "http://localhost:3000",
+  "include": ["registry/ui/registry.json"]
+}

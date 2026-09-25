@@ -187,7 +187,6 @@ export function GlobalVariablesTab({
                                   onReclassifyVariableToLoop && (
                                     <DropdownMenuItem
                                       onClick={() => onReclassifyVariableToLoop(variable)}
-                                      className=""
                                     >
                                       <Table className="size-3.5" />
                                       <span>Convert to Dynamic Table</span>
@@ -196,7 +195,6 @@ export function GlobalVariablesTab({
                                 {onReclassifyVariableToStatic && (
                                   <DropdownMenuItem
                                     onClick={() => onReclassifyVariableToStatic(variable.name)}
-                                    className=""
                                   >
                                     <Lock className="size-3.5" />
                                     <span>Keep as Static Text</span>
@@ -269,7 +267,7 @@ export function GlobalVariablesTab({
                                         type="button"
                                         variant="ghost"
                                         size="sm"
-                                        className="h-6 px-2 shrink-0"
+                                        className="h-6 shrink-0"
                                         onClick={() => onValueChange(variable.name, prevVal)}
                                       >
                                         Restore

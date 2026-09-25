@@ -43,7 +43,7 @@ export function SemesterCourseRow({
             type="button"
             variant="quiet"
             onClick={onToggleEdit}
-            className="size-6 rounded-md"
+            className="size-6"
             title="Course details (prerequisites/description)"
           >
             <Settings2 className="size-3.5" />
@@ -53,7 +53,7 @@ export function SemesterCourseRow({
             type="button"
             variant="quiet-destructive"
             onClick={onRemove}
-            className="size-6 rounded-md"
+            className="size-6"
           >
             <Trash2 className="size-3.5" />
           </Button>

@@ -173,7 +173,7 @@ export function createTemplateColumns(
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className="inline-flex">
-                    <Button size="sm" variant="outline" disabled className="gap-1.5 opacity-60">
+                    <Button size="sm" variant="outline" disabled>
                       <PencilLine data-icon="inline-start" />
                       Use this template
                     </Button>

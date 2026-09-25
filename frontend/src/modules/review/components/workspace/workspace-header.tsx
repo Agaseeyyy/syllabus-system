@@ -21,7 +21,6 @@ import type { DownloadFormat } from "@/shared/types/download";
 import { DownloadMenu } from "@/shared/components/download/download-menu";
 import { PublicSharePopover } from "@/modules/syllabus";
 import { getCourseCodeStatus } from "@/modules/review/utils/workspace-status";
-import { cn } from "@/shared/utils/utils";
 import { WorkspacePanelContent } from "./workspace-panel-content";
 import { WorkspacePdfControls } from "./workspace-pdf-controls";
 
@@ -112,7 +111,7 @@ export function WorkspaceHeader({
                 />
               </WorkspacePanelSheet>
               {draftComments && draftComments.length > 0 && (
-                <Badge className="absolute -right-1 -top-1 h-4 w-4 rounded-full p-0">
+                <Badge className="absolute -right-1 -top-1 h-4 w-4 p-0">
                   {draftComments.length}
                 </Badge>
               )}
@@ -131,11 +130,11 @@ export function WorkspaceHeader({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Badge
-                    variant="outline"
-                    className={cn(
-                      "hidden sm:inline-flex font-mono text-xs font-semibold cursor-default",
-                      courseStatus.className,
-                    )}
+                    variant={courseStatus.variant ?? "outline"}
+                    tint={courseStatus.tint}
+                    mono
+                    semibold
+                    className="hidden sm:inline-flex cursor-default"
                   >
                     {courseCode}
                   </Badge>
@@ -198,7 +197,7 @@ export function WorkspaceHeader({
           {role === "instructor" ? (
             <>
               {onEdit ? (
-                <Button variant="outline" size="sm" className="h-8 gap-1.5" onClick={onEdit}>
+                <Button variant="outline" size="sm" className="h-8" onClick={onEdit}>
                   <PencilIcon className="size-3.5" />
                   Edit syllabus
                 </Button>
@@ -210,7 +209,7 @@ export function WorkspaceHeader({
                         variant="outline"
                         size="sm"
                         disabled
-                        className="h-8 gap-1.5 opacity-60"
+                        className="h-8"
                       >
                         <PencilIcon className="size-3.5" />
                         Edit syllabus

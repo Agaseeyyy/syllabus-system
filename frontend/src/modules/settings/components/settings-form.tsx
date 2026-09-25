@@ -219,10 +219,7 @@ export function SettingsForm({
                       Academic Term Parameters
                     </CardTitle>
                     {hasChanges ? (
-                      <Badge
-                        variant="secondary"
-                        className="bg-amber-500/10 text-amber-500 border-amber-500/20"
-                      >
+                      <Badge variant="outline" tint="chart-3">
                         Unsaved Changes
                       </Badge>
                     ) : (
@@ -300,7 +297,6 @@ export function SettingsForm({
                     size="sm"
                     disabled={!hasChanges || isPending}
                     onClick={handleDiscard}
-                    className="gap-1.5"
                   >
                     <RotateCcw className="size-3.5" />
                     <span>Discard Changes</span>
@@ -311,7 +307,6 @@ export function SettingsForm({
                     size="sm"
                     disabled={!hasChanges || isPending}
                     onClick={handleSave}
-                    className="gap-1.5 px-4"
                   >
                     <Save className="size-3.5" />
                     <span>{isPending ? "Saving..." : "Save Settings"}</span>

@@ -98,8 +98,9 @@ export function LoopGridView({
                         type="button"
                         variant="quiet-destructive"
                         size="icon-xs"
+                        reveal
                         onClick={() => onRemoveItem(loop.name, [rowIndex])}
-                        className="size-7 cursor-pointer opacity-0 group-hover/row:opacity-100 transition-opacity"
+                        className="size-7"
                         title="Remove Row"
                         aria-label={`Remove row ${rowIndex + 1}`}
                       >

@@ -41,10 +41,7 @@ export function SectionAiDiffGrid({
                 <th className="px-3 py-2.5 min-w-[180px]">
                   <div className="flex items-center gap-1.5 text-foreground font-semibold">
                     <span>Outcome</span>
-                    <Badge
-                      variant="outline"
-                      className="h-4 px-1 font-normal border-muted-foreground/30 text-muted-foreground gap-0.5"
-                    >
+                    <Badge variant="muted" size="xs" normal>
                       <Lock className="size-2" />
                       <span>Fixed</span>
                     </Badge>

@@ -53,7 +53,7 @@ export function WordRibbonListControls({
       <div className="inline-flex items-center rounded-md border border-input p-0.5 bg-background">
         <Button
           type="button"
-          variant="ghost"
+          variant="toggle"
           size="icon-xs"
           aria-label="Bullet List"
           title="Bullet List"
@@ -63,7 +63,7 @@ export function WordRibbonListControls({
             e.preventDefault();
             runEditorCommand((ed) => ed.chain().focus().toggleBulletList().run());
           }}
-          className="size-7 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary cursor-pointer"
+          className="size-7 cursor-pointer"
         >
           <List className="size-3.5" />
         </Button>
@@ -105,7 +105,7 @@ export function WordRibbonListControls({
       <div className="inline-flex items-center rounded-md border border-input p-0.5 bg-background">
         <Button
           type="button"
-          variant="ghost"
+          variant="toggle"
           size="icon-xs"
           aria-label="Numbered List"
           title="Numbered List (Outline 1., 1.1)"
@@ -115,7 +115,7 @@ export function WordRibbonListControls({
             e.preventDefault();
             runEditorCommand((ed) => ed.chain().focus().toggleOrderedList().run());
           }}
-          className="size-7 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary cursor-pointer"
+          className="size-7 cursor-pointer"
         >
           <ListOrdered className="size-3.5" />
         </Button>

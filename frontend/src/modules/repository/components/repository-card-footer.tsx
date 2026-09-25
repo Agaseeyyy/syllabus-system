@@ -50,8 +50,8 @@ export function RepositoryCardFooter({
 
       <CardFooter className="gap-2">
         <Button
-          variant="outline"
-          className="flex-1 hover:bg-muted/50 gap-2 text-muted-foreground hover:text-primary"
+          variant="muted"
+          className="flex-1"
           onClick={onView}
         >
           <Eye data-icon="inline-start" className="size-4" />

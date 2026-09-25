@@ -26,10 +26,7 @@ export function PrintQueueHeader({
             Print Queue
           </CardTitle>
           {pendingCheck > 0 ? (
-            <Badge
-              variant="outline"
-              className="rounded-full border-chart-3/30 bg-chart-3/10 px-2.5 py-0.5 font-semibold text-chart-3"
-            >
+            <Badge variant="outline" tint="chart-3" size="pill" semibold>
               {pendingCheck} awaiting check
             </Badge>
           ) : null}

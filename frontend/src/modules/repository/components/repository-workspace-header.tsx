@@ -131,7 +131,8 @@ export function RepositoryWorkspaceHeader({
         {courseCode ? (
           <Badge
             variant="outline"
-            className="hidden shrink-0 border-chart-3/30 bg-chart-3/10 text-chart-3 sm:inline-flex"
+            tint="chart-3"
+            className="hidden shrink-0 sm:inline-flex"
           >
             {courseCode}
           </Badge>

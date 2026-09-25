@@ -169,7 +169,7 @@ export function ReviseFromRepositoryDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant={variant} className={cn("gap-2", className)}>
+        <Button variant={variant} className={cn("", className)}>
           <RefreshCw className="h-4 w-4" />
           {triggerLabel}
         </Button>
@@ -247,7 +247,7 @@ export function ReviseFromRepositoryDialog({
               </span>
               {selected ? (
                 <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="font-normal">
+                  <Badge variant="outline" normal>
                     {selected.courses?.courseCode || selected.courseCode} ({selected.academicYear})
                   </Badge>
                   <Button variant="ghost" size="icon-xs" asChild title="Open PDF in new tab">
@@ -308,7 +308,6 @@ export function ReviseFromRepositoryDialog({
             size="sm"
             onClick={handleGenerate}
             disabled={!selectedId || isPending}
-            className="gap-2"
           >
             {isPending ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -183,7 +183,8 @@ export function WorkspaceSidebar({
                     {typeof section.revisionCommentsCount === "number" && section.revisionCommentsCount > 0 && (
                       <Badge
                         variant="outline"
-                        className="px-1.5 py-0 border-rose-500/30 text-rose-600 bg-rose-500/10 gap-0.5"
+                        size="sm"
+                        tint="destructive"
                       >
                         <MessageSquareWarning className="size-2.5" />
                         {section.revisionCommentsCount}
@@ -193,8 +194,12 @@ export function WorkspaceSidebar({
                     {/* AI Pending Suggestion */}
                     {section.hasPendingAi && (
                       <Badge
-                        variant="secondary"
-                        className="h-4 gap-0.5 px-1 font-mono font-bold uppercase tracking-tight bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20 shrink-0"
+                        variant="outline"
+                        size="xs"
+                        mono
+                        bold
+                        tint="chart-3"
+                        className="shrink-0"
                       >
                         <Bot className="size-2.5" />
                         AI
@@ -250,7 +255,8 @@ export function WorkspaceSidebar({
                     {!section.progress && typeof section.lockedCount === "number" && section.lockedCount > 0 && !section.isLockedByOther && (
                       <Badge
                         variant="outline"
-                        className="px-1.5 py-0 border-primary/30 text-primary bg-primary/10 gap-0.5"
+                        size="sm"
+                        tint="primary"
                       >
                         <Lock className="size-2.5" />
                         {section.lockedCount}

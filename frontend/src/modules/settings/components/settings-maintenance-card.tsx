@@ -55,10 +55,9 @@ export function SettingsMaintenanceCard({
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button
-                variant="outline"
+                variant="soft-destructive"
                 size="sm"
                 disabled={isPending}
-                className="text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive gap-1.5"
               >
                 <RotateCcw className="size-3.5" />
                 <span>Reset to CHED Defaults</span>

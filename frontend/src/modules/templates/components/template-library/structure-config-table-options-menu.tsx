@@ -56,7 +56,7 @@ export function StructureConfigTableOptionsMenu({
           </DropdownMenuItem>
         )}
         {onEditLoop && (
-          <DropdownMenuItem onClick={() => onEditLoop(loop)} className="">
+          <DropdownMenuItem onClick={() => onEditLoop(loop)}>
             <Settings2 className="size-3.5" />
             <span>Configure Columns & Rows</span>
           </DropdownMenuItem>
@@ -64,13 +64,13 @@ export function StructureConfigTableOptionsMenu({
         <DropdownMenuSeparator />
         <DropdownMenuLabel>Reclassify As</DropdownMenuLabel>
         {onReclassifyLoopToField && (
-          <DropdownMenuItem onClick={() => onReclassifyLoopToField(loop)} className="">
+          <DropdownMenuItem onClick={() => onReclassifyLoopToField(loop)}>
             <FileText className="size-3.5" />
             <span>Convert to Document Field</span>
           </DropdownMenuItem>
         )}
         {onReclassifyLoopToStatic && (
-          <DropdownMenuItem onClick={() => onReclassifyLoopToStatic(loop)} className="">
+          <DropdownMenuItem onClick={() => onReclassifyLoopToStatic(loop)}>
             <Lock className="size-3.5" />
             <span>Keep as Static Table</span>
           </DropdownMenuItem>

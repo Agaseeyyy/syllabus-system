@@ -25,7 +25,29 @@ const buttonVariants = cva(
           "text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         "quiet-destructive":
           "text-muted-foreground hover:bg-destructive/10 hover:text-destructive aria-expanded:bg-destructive/10 aria-expanded:text-destructive dark:hover:bg-destructive/20",
+        toggle:
+          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 data-[state=on]:bg-primary/15 data-[state=on]:text-primary",
+        "soft-success":
+          "border-success/30 bg-success/10 text-success hover:bg-success/20",
+        "soft-destructive":
+          "border-destructive/30 bg-transparent text-destructive hover:bg-destructive/10 hover:text-destructive",
+        muted:
+          "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
+        "accent-ghost": "text-primary hover:bg-primary/10 hover:text-primary",
+        surface: "border-border bg-card text-foreground hover:bg-accent",
+        tab:
+          "border-transparent text-xs md:text-sm whitespace-nowrap shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground aria-[selected=true]:border-border aria-[selected=true]:bg-background aria-[selected=true]:text-foreground aria-[selected=true]:font-semibold aria-[selected=true]:shadow-xs",
+        "outline-toggle":
+          "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground data-[state=on]:border-primary/30 data-[state=on]:bg-primary/10 data-[state=on]:text-primary",
+        "on-dark":
+          "border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white",
+        "brand-white": "bg-white text-gray-900 shadow-lg hover:bg-white/90",
       },
+      dashed: { true: "border-dashed" },
+      reveal: {
+        true: "opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100",
+      },
+      pill: { true: "rounded-full" },
       size: {
         default:
           "h-8 text-xs gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
@@ -41,6 +63,7 @@ const buttonVariants = cva(
         bare: "size-auto p-0",
         touch:
           "min-h-11 min-w-11 gap-1.5 px-3 text-sm has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
+        chip: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs",
       },
     },
     defaultVariants: {
@@ -54,6 +77,9 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  dashed,
+  reveal,
+  pill,
   asChild = false,
   ...props
 }: React.ComponentProps<"button"> &
@@ -67,7 +93,9 @@ function Button({
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(
+        buttonVariants({ variant, size, dashed, reveal, pill, className }),
+      )}
       {...props}
     />
   );

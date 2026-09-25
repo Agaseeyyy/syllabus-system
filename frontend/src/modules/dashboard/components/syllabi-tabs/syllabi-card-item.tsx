@@ -67,7 +67,7 @@ export function SyllabiCardItem({ card }: { card: SyllabiCard }) {
 
         <CardFooter className="flex-row items-center justify-between">
           <StatusBadge status={card.status} />
-          <Button variant="quiet" className="font-semibold hover:text-primary" asChild>
+          <Button variant="quiet" asChild>
             <Link href={action.href}>
               {action.label}
               {card.status === "Draft" && (

@@ -144,7 +144,7 @@ export function BookSyncManualOperations({
 
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button size="sm" disabled={isRunning || isTriggering} className="w-full gap-2">
+              <Button size="sm" disabled={isRunning || isTriggering} className="w-full">
                 <Play className="size-3.5 fill-current" />
                 {isRunning ? "Sync in progress..." : "Start Catalog Ingestion"}
               </Button>
@@ -243,7 +243,7 @@ export function BookSyncManualOperations({
             variant="default"
             onClick={() => void handleBackfill()}
             disabled={isRunning || isBackfilling || selectedPhases.length === 0}
-            className="w-full gap-2"
+            className="w-full"
           >
             <Cpu className="size-3.5" />
             {isRunning

@@ -71,8 +71,7 @@ export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "l
               row.original.curriculum.map((entry) => (
                 <Badge
                   key={entry.id}
-                  variant="secondary"
-                  className="py-0 px-2 bg-muted/40 hover:bg-muted border border-border/50 select-none whitespace-nowrap"
+                  variant="muted"
                 >
                   {entry.curriculum?.name ?? entry.curriculumId} ·{" "}
                   {entry.yearLevel.map((lvl) => `${lvl}${getOrdinalSuffix(lvl)} Year`).join("/")} ·{" "}
@@ -98,7 +97,7 @@ export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "l
                 size="bare"
                 variant="ghost"
                 onClick={() => onEdit(course)}
-                className="size-7 rounded-md"
+                className="size-7"
                 title="Edit Course"
                 aria-label="Edit Course"
               >
@@ -113,8 +112,7 @@ export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "l
                         size="sm"
                         variant="ghost"
                         disabled
-                        aria-label="Add course to a curriculum first to assign instructors"
-                        className="size-7 p-0 rounded-md opacity-50"
+                        aria-label="Add course to a curriculum first to assign instructors" className="size-7"
                       >
                         <UserPlus className="size-3.5 text-muted-foreground" />
                       </Button>
@@ -132,7 +130,7 @@ export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "l
                   title="Assign Instructors"
                   aria-label="Assign Instructors"
                   onClick={() => onAssign?.(course)}
-                  className="size-7 rounded-md"
+                  className="size-7"
                 >
                   <UserPlus className="size-3.5 text-muted-foreground hover:text-foreground" />
                 </Button>

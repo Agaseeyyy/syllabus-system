@@ -77,7 +77,7 @@ export function TemplateDetailSheet({
         </div>
 
         <div className="flex items-center gap-2 border-b px-4 py-2 text-xs text-muted-foreground flex-wrap">
-          <Badge variant="secondary" className="capitalize">
+          <Badge variant="secondary" capitalize>
             {template.status}
           </Badge>
           <span className="hidden sm:inline">·</span>
@@ -97,7 +97,6 @@ export function TemplateDetailSheet({
           <Button
             variant="ghost"
             size="sm"
-            className="gap-1 px-2"
             onClick={() => {
               window.open(`${API_BASE_URL}/v1/templates/${template.id}/download`, "_blank");
             }}
@@ -105,7 +104,7 @@ export function TemplateDetailSheet({
             <Download className="size-3" />
             DOCX
           </Button>
-          <Button variant="ghost" size="sm" className="gap-1 px-2" onClick={onConfigureClick}>
+          <Button variant="ghost" size="sm" onClick={onConfigureClick}>
             <Settings2 className="size-3" />
             Configure
           </Button>

@@ -34,7 +34,7 @@ export function PlacementEntryCard({
           type="button"
           variant="quiet-destructive"
           onClick={onRemove}
-          className="size-7 rounded-lg"
+          className="size-7"
         >
           <Trash2 className="size-4" />
         </Button>

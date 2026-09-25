@@ -114,10 +114,7 @@ export function UsersTable({
                 User Management
               </CardTitle>
               {total > 0 ? (
-                <Badge
-                  variant="outline"
-                  className="rounded-full px-2.5 py-0.5 font-semibold"
-                >
+                <Badge variant="outline" size="pill" semibold>
                   {total} users
                 </Badge>
               ) : null}

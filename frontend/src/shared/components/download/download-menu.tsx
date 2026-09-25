@@ -81,7 +81,7 @@ export function DownloadMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="" disabled={isDownloading}>
+        <Button variant="outline" disabled={isDownloading}>
           {isDownloading ? (
             <Spinner data-icon="inline-start" />
           ) : (

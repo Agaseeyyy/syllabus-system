@@ -76,8 +76,7 @@ export function ListLoopFields({
 
       <Button
         type="button"
-        variant="outline"
-        className="border-dashed"
+        variant="outline" dashed
         disabled={typeof maxLength === "number" && rows.length >= maxLength}
         onClick={onAddRow}
       >

@@ -91,9 +91,10 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
         <div className="flex w-full flex-col gap-3">
           <Button
             size="lg"
+            variant="brand-white"
             disabled={loadingRole !== null}
             onClick={handleGoogleLogin}
-            className="w-full bg-white text-gray-900 shadow-lg hover:bg-white/90"
+            className="w-full"
           >
             {loadingRole === "google" ? (
               <Loader2 className="mr-2 size-5 animate-spin" />
@@ -113,11 +114,10 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
                   <Button
                     key={acct.role}
                     type="button"
-                    variant="outline"
+                    variant="on-dark"
                     size="sm"
                     disabled={loadingRole !== null}
                     onClick={() => handleQuickDevLogin(acct.email, acct.role)}
-                    className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
                   >
                     {loadingRole === acct.role ? (
                       <Loader2 className="mr-1.5 size-3 animate-spin" />

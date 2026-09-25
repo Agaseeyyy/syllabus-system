@@ -101,7 +101,7 @@ export function FocusCardStepper({
           size="sm"
           disabled={safeIndex <= 0}
           onClick={() => onNavigate(Math.max(0, safeIndex - 1))}
-          className="px-2 cursor-pointer gap-1"
+          className="cursor-pointer"
           title="Previous row"
         >
           <ChevronLeft className="size-3.5" />
@@ -148,7 +148,7 @@ export function FocusCardStepper({
           size="sm"
           disabled={safeIndex >= totalCount - 1}
           onClick={() => onNavigate(Math.min(totalCount - 1, safeIndex + 1))}
-          className="px-2 cursor-pointer gap-1"
+          className="cursor-pointer"
           title="Next row"
         >
           <span className="hidden sm:inline">Next</span>
@@ -173,10 +173,10 @@ export function FocusCardStepper({
         {!readOnly && onAddRow && canAddRow && (
           <Button
             type="button"
-            variant="outline"
+            variant="outline" dashed
             size="sm"
             onClick={onAddRow}
-            className="cursor-pointer gap-1 border-dashed"
+            className="cursor-pointer"
             title="Add row"
           >
             <Plus className="size-3" />

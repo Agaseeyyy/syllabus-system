@@ -141,7 +141,7 @@ export function InstructorCoursePlacementCard({
               type="button"
               size="sm"
               variant="quiet"
-              className="h-6 px-1.5 gap-1 rounded"
+              className="h-6"
               onClick={(e) => {
                 e.stopPropagation();
                 onAssign(course, entry.curriculumId);
@@ -171,10 +171,7 @@ export function InstructorCoursePlacementCard({
               <span className="text-xs font-mono text-foreground/70 uppercase bg-muted/60 px-1.5 py-0.5 rounded border">
                 {getAcademicYearLabel(entry.yearLevel)}
               </span>
-              <Badge
-                variant="secondary"
-                className="py-0 px-2 bg-muted/40 hover:bg-muted border border-border/50"
-              >
+              <Badge variant="muted">
                 {normalizeSemesterValue(entry.semester)}
               </Badge>
             </div>
@@ -207,7 +204,7 @@ export function InstructorCoursePlacementCard({
               type="button"
               size="sm"
               variant={isDraft ? "default" : "outline"}
-              className="w-full gap-1.5 group-hover/card:border-primary/20 transition-all duration-300 pointer-events-none"
+              className="w-full group-hover/card:border-primary/20 duration-300 pointer-events-none"
               tabIndex={-1}
             >
               {isDraft ? (
@@ -227,8 +224,8 @@ export function InstructorCoursePlacementCard({
             <Button
               type="button"
               size="sm"
-              variant="outline"
-              className="w-full gap-1.5 border border-dashed hover:border-primary/20 hover:bg-primary/5 transition-all duration-300 pointer-events-none"
+              variant="outline" dashed
+              className="w-full hover:border-primary/20 hover:bg-primary/5 duration-300 pointer-events-none"
               tabIndex={-1}
             >
               <FilePlus2 className="size-3.5" />

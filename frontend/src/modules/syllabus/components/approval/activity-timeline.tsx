@@ -81,10 +81,7 @@ export function ActivityTimeline({ logs }: { logs: ActivityLog[] }) {
                 </span>
               </div>
               {log.sectionPath ? (
-                <Badge
-                  variant="outline"
-                  className="mt-1 border-border bg-card font-normal text-muted-foreground"
-                >
+                <Badge variant="muted" normal className="mt-1">
                   {log.sectionPath}
                 </Badge>
               ) : null}

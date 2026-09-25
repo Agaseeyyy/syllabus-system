@@ -94,7 +94,7 @@ export function PaginatedLoopFields({
         canRemoveRow={!fixed && rows.length > (section.minLength ?? 0)}
         entryLabel={showAll ? `All rows · ${rows.length} rows` : entryLabel}
         statsBadge={
-          <Badge variant="outline" className="px-1.5 py-0 border-border/80">
+          <Badge variant="outline" size="sm">
             {getRowCompletedCount(section, rows[safeIndex], visibleFieldNames)}/{visibleFieldCount} fields
           </Badge>
         }

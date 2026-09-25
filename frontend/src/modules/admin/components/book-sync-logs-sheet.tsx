@@ -34,11 +34,11 @@ export function BookSyncLogsSheet({ controller }: { controller: BookSyncControll
   return (
     <Sheet open={logsOpen} onOpenChange={setLogsOpen}>
       <SheetTrigger asChild>
-        <Button variant="outline" size="sm" className="w-full justify-center gap-2">
+        <Button variant="outline" size="sm" className="w-full justify-center">
           <ScrollTextIcon className="size-4" />
           <span>View Server Logs</span>
           {errorCount > 0 && (
-            <Badge variant="destructive" className="ml-1 px-1.5 py-0 text-[10px]">
+            <Badge variant="destructive" size="xs" className="ml-1">
               {errorCount}
             </Badge>
           )}

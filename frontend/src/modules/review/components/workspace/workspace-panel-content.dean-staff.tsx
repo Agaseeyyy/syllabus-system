@@ -143,7 +143,7 @@ export function DeanStaffWorkspacePanelContent({
               </AlertDialogContent>
             </AlertDialog>
             <Button
-              className="w-full gap-2 font-semibold"
+              className="w-full"
               onClick={() => setCheckOpen(true)}
               disabled={checking || returning || !id || isChecked}
             >
@@ -201,7 +201,7 @@ export function DeanStaffWorkspacePanelContent({
               </AlertDialog>
               <Button
                 variant="destructive"
-                className="w-full gap-2 font-semibold"
+                className="w-full"
                 disabled={returning || checking}
                 onClick={handleReturnClick}
               >

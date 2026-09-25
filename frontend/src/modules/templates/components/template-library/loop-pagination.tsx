@@ -38,7 +38,6 @@ export function LoopPagination({
             size="sm"
             disabled={safeIndex === 0}
             onClick={() => onPageChange((p) => Math.max(0, p - 1))}
-            className="gap-1"
           >
             <ChevronLeftIcon data-icon="inline-start" />
             <span className="hidden sm:inline">Previous</span>
@@ -71,7 +70,6 @@ export function LoopPagination({
             size="sm"
             disabled={safeIndex >= rowCount - 1}
             onClick={() => onPageChange((p) => Math.min(rowCount - 1, p + 1))}
-            className="gap-1"
           >
             <span className="hidden sm:inline">Next</span>
             <ChevronRightIcon data-icon="inline-end" />

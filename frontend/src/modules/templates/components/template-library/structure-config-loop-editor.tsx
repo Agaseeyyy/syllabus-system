@@ -101,7 +101,7 @@ export function LoopWorkspaceEditor({
             onReclassifyLoopToStatic={onReclassifyLoopToStatic}
             onReclassifyLoopToRemove={onReclassifyLoopToRemove}
             trigger={
-              <Button type="button" variant="outline" size="sm" className="gap-1.5">
+              <Button type="button" variant="outline" size="sm">
                 <MoreHorizontal className="size-4" />
                 <span>Table Options</span>
               </Button>
@@ -193,7 +193,6 @@ export function LoopWorkspaceEditor({
                 variant="outline"
                 size="sm"
                 onClick={() => onAddItem(loop.name)}
-                className="gap-2"
               >
                 <Plus className="size-3.5" />
                 Add Row
@@ -207,10 +206,9 @@ export function LoopWorkspaceEditor({
                   <div className="flex items-center gap-2">
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="quiet-destructive"
                       size="sm"
                       onClick={() => onRemoveItem(loop.name, [safeIndex])}
-                      className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
                     >
                       <Trash2 className="size-3.5" />
                       Remove Row

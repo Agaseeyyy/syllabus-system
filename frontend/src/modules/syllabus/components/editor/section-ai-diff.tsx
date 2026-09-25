@@ -79,7 +79,7 @@ export function SectionAiDiff({
         <div className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/25 px-3.5 py-2">
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-foreground">{section.label}</span>
-            <Badge variant="outline" className="px-1.5 py-0 border-border/80">
+            <Badge variant="outline" size="sm">
               {pendingRows.length} {pendingRows.length === 1 ? "row" : "rows"}
             </Badge>
           </div>
@@ -87,9 +87,9 @@ export function SectionAiDiff({
             <Button
               type="button"
               size="sm"
-              variant="outline"
+              variant="soft-success"
               onClick={onAccept}
-              className="border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 cursor-pointer gap-1"
+              className="cursor-pointer"
               title="Accept suggestion"
             >
               <Check className="size-3.5" />
@@ -100,7 +100,7 @@ export function SectionAiDiff({
               size="sm"
               variant="quiet-destructive"
               onClick={onReject}
-              className="px-2 cursor-pointer gap-1"
+              className="cursor-pointer"
               title="Reject suggestion"
             >
               <X className="size-3.5" />
@@ -167,7 +167,7 @@ export function SectionAiDiff({
         }
         statsBadge={
           section.kind === "loop" ? (
-            <Badge variant="outline" className="px-1.5 py-0 border-border/80">
+            <Badge variant="outline" size="sm">
               {activeViewMode === "grid"
                 ? `${rowCount} rows`
                 : `${getRowCompletedCount(section, suggestedRow, undefined)}/${Object.keys(suggestedRow ?? {}).length} fields`}
@@ -179,9 +179,9 @@ export function SectionAiDiff({
             <Button
               type="button"
               size="sm"
-              variant="outline"
+              variant="soft-success"
               onClick={onAccept}
-              className="border-emerald-500/40 text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 cursor-pointer gap-1"
+              className="cursor-pointer"
               title="Accept suggestions for this section"
             >
               <Check className="size-3.5" />
@@ -192,7 +192,7 @@ export function SectionAiDiff({
               size="sm"
               variant="quiet-destructive"
               onClick={onReject}
-              className="px-2 cursor-pointer gap-1"
+              className="cursor-pointer"
               title="Reject suggestions for this section"
             >
               <X className="size-3.5" />

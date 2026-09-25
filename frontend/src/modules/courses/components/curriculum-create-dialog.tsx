@@ -35,7 +35,6 @@ import { Dialog,
 } from "@/shared/components/ui/dialog";
 import { Form } from "@/shared/components/ui/form";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
-import { cn } from "@/shared/utils/utils";
 
 type Props = {
   open: boolean;
@@ -188,16 +187,13 @@ export function CurriculumCreateDialog({
                         <Button
                           key={year}
                           type="button"
-                          variant={activeYearTab === year ? "secondary" : "ghost"}
+                          variant="tab"
                           size="sm"
+                          aria-selected={activeYearTab === year}
                           onClick={() => {
                             setActiveYearTab(year);
                             setEditingIndex(null);
                           }}
-                          className={cn(
-                            "text-xs px-3 h-7 font-medium shrink-0 whitespace-nowrap",
-                            activeYearTab === year && "bg-background shadow-xs text-foreground font-semibold"
-                          )}
                         >
                           {year}{getOrdinalSuffix(year)} Year
                         </Button>

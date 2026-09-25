@@ -66,10 +66,7 @@ export function TemplateStructureHeader({
           )}
         </Button>
 
-        <Badge
-          variant="outline"
-          className="hidden shrink-0 border-border font-mono font-bold text-muted-foreground sm:inline-flex"
-        >
+        <Badge variant="muted" mono bold className="hidden shrink-0 sm:inline-flex">
           TEMPLATE
         </Badge>
 
@@ -87,13 +84,12 @@ export function TemplateStructureHeader({
         </div>
 
         <Badge
-          variant="outline"
-          className={cn(
-            "hidden md:inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold capitalize",
-            template.status === "active"
-              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400"
-              : "bg-muted text-muted-foreground",
-          )}
+          variant={template.status === "active" ? "outline" : "muted"}
+          tint={template.status === "active" ? "chart-2" : undefined}
+          size="pill"
+          bold
+          capitalize
+          className="hidden md:inline-flex"
         >
           {template.status}
         </Badge>

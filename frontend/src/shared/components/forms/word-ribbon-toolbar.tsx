@@ -233,7 +233,7 @@ export function WordRibbonToolbar({
             e.preventDefault();
             runEditorCommand((ed) => ed.chain().focus().unsetAllMarks().clearNodes().run());
           }}
-          className="h-8 px-2 gap-1"
+          className="h-8"
         >
           <RemoveFormatting className="size-3.5" />
           <span className="hidden sm:inline">Clear</span>

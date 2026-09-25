@@ -26,8 +26,7 @@ export function SingleLoopObjectFields({
         {!section.hideAddRow ? (
           <Button
             type="button"
-            variant="outline"
-            className="border-dashed"
+            variant="outline" dashed
             onClick={onAddRow}
           >
             <Plus data-icon="inline-start" />
@@ -45,8 +44,7 @@ export function SingleLoopObjectFields({
       {!section.hideAddRow ? (
         <Button
           type="button"
-          variant="outline"
-          className="border-dashed"
+          variant="outline" dashed
           onClick={onAddRow}
         >
           <Plus data-icon="inline-start" />

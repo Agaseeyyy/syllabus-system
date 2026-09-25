@@ -75,9 +75,9 @@ export function CurriculumCard({ curriculum, onView }: CurriculumCardProps) {
 
         <CardFooter className="gap-2 p-3 bg-muted/15 border-0">
           <Button
-            variant="outline"
+            variant="muted"
             size="sm"
-            className="flex-1 hover:bg-muted/50 gap-1.5 text-muted-foreground hover:text-foreground h-8 px-3 rounded-lg border border-border"
+            className="flex-1 h-8"
             onClick={() => onView?.(curriculum)}
           >
             <Eye className="size-3.5" />

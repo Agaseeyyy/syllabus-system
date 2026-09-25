@@ -17,7 +17,7 @@ export function ImportSubmitButton({
       <Tooltip>
         <TooltipTrigger asChild>
           <span className="w-full inline-flex">
-            <Button disabled className="w-full gap-2 opacity-60">
+            <Button disabled className="w-full">
               <FileUp className="h-4 w-4" />
               <span>Import and Open Draft</span>
             </Button>
@@ -35,7 +35,7 @@ export function ImportSubmitButton({
   }
 
   return (
-    <Button onClick={onImport} className="w-full gap-2 cursor-pointer">
+    <Button onClick={onImport} className="w-full cursor-pointer">
       <FileUp className="h-4 w-4" />
       <span>Import and Open Draft</span>
     </Button>

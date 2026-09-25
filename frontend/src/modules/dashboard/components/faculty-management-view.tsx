@@ -134,7 +134,7 @@ export function FacultyManagementView({
               <Button
                 type="button"
                 variant="ghost"
-                className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-sm text-foreground"
+                className="flex w-full items-center justify-between text-sm"
                 onClick={() => handleRoleFilter(null)}
               >
                 All roles
@@ -145,7 +145,7 @@ export function FacultyManagementView({
                   key={role}
                   type="button"
                   variant="ghost"
-                  className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm text-foreground"
+                  className="flex w-full items-center justify-between text-left text-sm"
                   onClick={() => handleRoleFilter(role)}
                 >
                   <span className="truncate">{role}</span>

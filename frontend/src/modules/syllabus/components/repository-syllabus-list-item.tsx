@@ -47,7 +47,7 @@ export function RepositorySyllabusListItem({
       >
         <Badge
           variant={isSelected ? "secondary" : "outline"}
-          className="px-1.5 py-0 font-normal"
+          size="sm" normal
         >
           {item.academicYear}
         </Badge>

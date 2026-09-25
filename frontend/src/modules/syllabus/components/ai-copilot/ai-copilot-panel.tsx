@@ -153,7 +153,7 @@ export function AICopilotPanel({
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="h-auto px-2 py-1 font-normal"
+                      className="h-auto"
                       disabled={!canUseAi || busy}
                       onClick={() => handleQuickPrompt(prompt)}
                     >
@@ -224,7 +224,8 @@ export function AICopilotPanel({
                 <Button
                   type="button"
                   size="icon"
-                  className="mb-1 size-8 shrink-0 rounded-full"
+                  pill
+                  className="mb-1 shrink-0"
                   disabled={!canUseAi || busy}
                   onClick={() => void onGenerateFullDraft()}
                   aria-label={scoped ? "Generate selected sections" : "Generate complete draft"}

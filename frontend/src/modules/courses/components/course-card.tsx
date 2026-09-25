@@ -62,17 +62,13 @@ export function CourseCard({ course, onEdit, onAssign, readOnly }: CourseCardPro
               <span className="text-muted-foreground text-xs italic">Unmapped</span>
             ) : (
               course.curriculum.slice(0, 3).map((entry) => (
-                <Badge
-                  key={entry.id}
-                  variant="secondary"
-                  className="py-0 px-1.5 bg-muted/40 border border-border/50 select-none whitespace-nowrap"
-                >
+                <Badge key={entry.id} variant="muted" size="sm">
                   {entry.curriculum?.name ?? "Curriculum"}
                 </Badge>
               ))
             )}
             {course.curriculum.length > 3 && (
-              <Badge variant="outline" className="font-mono py-0 px-1.5 border-dashed">
+              <Badge variant="outline" mono size="sm" dashed>
                 +{course.curriculum.length - 3} more
               </Badge>
             )}
@@ -85,9 +81,9 @@ export function CourseCard({ course, onEdit, onAssign, readOnly }: CourseCardPro
         {!readOnly && (
           <CardFooter className="gap-2 p-3 bg-muted/15 border-0">
             <Button
-              variant="outline"
+              variant="muted"
               size="sm"
-              className="flex-1 hover:bg-muted/50 gap-1.5 text-muted-foreground hover:text-foreground h-8 px-3 rounded-lg border border-border"
+              className="flex-1 h-8"
               onClick={() => onEdit(course)}
             >
               <Pencil className="size-3.5" />
@@ -98,10 +94,10 @@ export function CourseCard({ course, onEdit, onAssign, readOnly }: CourseCardPro
                 <TooltipTrigger asChild>
                   <span className="flex-1 inline-flex">
                     <Button
-                      variant="outline"
+                      variant="muted"
                       size="sm"
                       disabled
-                      className="w-full hover:bg-muted/50 gap-1.5 text-muted-foreground hover:text-foreground h-8 px-3 rounded-lg border border-border"
+                      className="w-full h-8"
                     >
                       <UserPlus className="size-3.5" />
                       <span className="text-xs font-semibold">Assign</span>
@@ -114,9 +110,9 @@ export function CourseCard({ course, onEdit, onAssign, readOnly }: CourseCardPro
               </Tooltip>
             ) : (
               <Button
-                variant="outline"
+                variant="muted"
                 size="sm"
-                className="flex-1 hover:bg-muted/50 gap-1.5 text-muted-foreground hover:text-foreground h-8 px-3 rounded-lg border border-border"
+                className="flex-1 h-8"
                 onClick={() => onAssign?.(course)}
               >
                 <UserPlus className="size-3.5" />

@@ -22,7 +22,7 @@ export function WordRibbonTableControls({
     <div className="inline-flex items-center rounded-md border border-input p-0.5 bg-background gap-0.5">
       <Button
         type="button"
-        variant="quiet"
+        variant="toggle"
         size="icon-xs"
         disabled={isDisabled}
         aria-label="Insert Table"
@@ -34,7 +34,7 @@ export function WordRibbonTableControls({
             ed.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
           );
         }}
-        className="size-7 p-0 text-xs data-[state=on]:bg-primary/15 data-[state=on]:text-primary cursor-pointer"
+        className="size-7 cursor-pointer"
       >
         <Table2 className="size-3.5" />
       </Button>
@@ -45,7 +45,7 @@ export function WordRibbonTableControls({
             type="button"
             variant="ghost"
             size="xs"
-            className="px-1.5 font-semibold cursor-pointer"
+            className="cursor-pointer"
             title="Add Row Below"
             onMouseDown={(e) => {
               e.preventDefault();
@@ -58,7 +58,7 @@ export function WordRibbonTableControls({
             type="button"
             variant="ghost"
             size="xs"
-            className="px-1.5 font-semibold cursor-pointer"
+            className="cursor-pointer"
             title="Add Column Right"
             onMouseDown={(e) => {
               e.preventDefault();
@@ -69,9 +69,9 @@ export function WordRibbonTableControls({
           </Button>
           <Button
             type="button"
-            variant="ghost"
+            variant="quiet-destructive"
             size="xs"
-            className="px-1 text-destructive hover:bg-destructive/10 cursor-pointer"
+            className="cursor-pointer"
             title="Delete Row"
             onMouseDown={(e) => {
               e.preventDefault();
@@ -82,9 +82,9 @@ export function WordRibbonTableControls({
           </Button>
           <Button
             type="button"
-            variant="ghost"
+            variant="quiet-destructive"
             size="xs"
-            className="px-1 text-destructive hover:bg-destructive/10 cursor-pointer"
+            className="cursor-pointer"
             title="Delete Column"
             onMouseDown={(e) => {
               e.preventDefault();
@@ -95,9 +95,9 @@ export function WordRibbonTableControls({
           </Button>
           <Button
             type="button"
-            variant="ghost"
+            variant="quiet-destructive"
             size="icon-xs"
-            className="size-6 text-destructive hover:bg-destructive/10 cursor-pointer"
+            className="size-6 cursor-pointer"
             title="Delete Table"
             onMouseDown={(e) => {
               e.preventDefault();

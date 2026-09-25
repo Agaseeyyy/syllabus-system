@@ -110,7 +110,7 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
             onReclassifyLoopToStatic={props.onReclassifyLoopToStatic}
             onReclassifyLoopToRemove={props.onReclassifyLoopToRemove}
             trigger={
-              <Button type="button" variant="outline" size="sm" className="gap-1.5">
+              <Button type="button" variant="outline" size="sm">
                 <MoreHorizontal className="size-4" />
                 <span>Table Options</span>
               </Button>

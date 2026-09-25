@@ -18,17 +18,13 @@ function FacultyCourses({
       {assignedCourses.map((course) => (
         <Badge
           key={course}
-          variant="outline"
-          className="border-border/70 bg-muted/60 text-muted-foreground"
+          variant="muted"
         >
           {course}
         </Badge>
       ))}
       {hiddenCourseCount ? (
-        <Badge
-          variant="outline"
-          className="border-border/70 bg-muted/40 text-muted-foreground"
-        >
+        <Badge variant="muted">
           +{hiddenCourseCount} more
         </Badge>
       ) : null}
@@ -42,10 +38,7 @@ function FacultyRoleCell({ row }: { row: Row<FacultyMember> }) {
   // viewers get a read-only badge there.
   if (role === ROLES.ADMIN) {
     return (
-      <Badge
-        variant="outline"
-        className="border-border/70 bg-muted/60 text-muted-foreground"
-      >
+      <Badge variant="muted">
         {ROLE_LABELS[role]}
       </Badge>
     );

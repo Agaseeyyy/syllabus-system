@@ -49,10 +49,7 @@ export function ProgramChairWorkspacePanelContent({
             Review Comments
           </p>
           {draftComments.length ? (
-            <Badge
-              variant="outline"
-              className="border-chart-3/30 bg-chart-3/10 text-chart-3 px-1.5 py-0"
-            >
+            <Badge variant="outline" tint="chart-3" size="sm">
               {draftComments.length} staged
             </Badge>
           ) : null}

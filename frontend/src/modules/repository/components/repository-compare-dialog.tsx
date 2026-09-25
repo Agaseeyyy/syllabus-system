@@ -223,7 +223,6 @@ export function RepositoryCompareDialog({
                   size="sm"
                   onClick={() => void loadMore()}
                   disabled={isLoadingMore}
-                  className="gap-1.5"
                 >
                   {isLoadingMore ? (
                     <>
@@ -258,7 +257,7 @@ export function RepositoryCompareDialog({
             <Tooltip>
               <TooltipTrigger asChild>
                 <span className="inline-flex">
-                  <Button type="button" disabled className="opacity-60">
+                  <Button type="button" disabled>
                     Continue
                   </Button>
                 </span>

@@ -26,14 +26,14 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
       <div className="inline-flex items-center rounded-md border border-input p-0.5 bg-background">
         <Button
           type="button"
-          variant="ghost"
+          variant="toggle"
           size="icon-xs"
           aria-label="Bullet List"
           title="Bullet List"
           disabled={disabled}
           data-state={editor.isActive("bulletList") ? "on" : "off"}
           onClick={() => editor.chain().focus().toggleBulletList().run()}
-          className="size-7 p-0 data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
+          className="size-7"
         >
           <List className="size-3.5" />
         </Button>
@@ -110,14 +110,14 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
       <div className="inline-flex items-center rounded-md border border-input p-0.5 bg-background">
         <Button
           type="button"
-          variant="ghost"
+          variant="toggle"
           size="icon-xs"
           aria-label="Numbered List"
           title="Numbered List (Outline 1., 1.1)"
           disabled={disabled}
           data-state={editor.isActive("orderedList") ? "on" : "off"}
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
-          className="size-7 p-0 data-[state=on]:bg-primary/15 data-[state=on]:text-primary"
+          className="size-7"
         >
           <ListOrdered className="size-3.5" />
         </Button>

@@ -223,7 +223,6 @@ export function RepositoryGrid({
                   size="sm"
                   onClick={() => void loadMore()}
                   disabled={isLoadingMore}
-                  className="gap-2 px-6"
                 >
                   {isLoadingMore ? (
                     <>

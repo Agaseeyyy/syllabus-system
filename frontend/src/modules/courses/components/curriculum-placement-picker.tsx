@@ -35,7 +35,6 @@ export function CurriculumPlacementPicker({ curricula, selectedIds, onToggle }: 
           type="button"
           size="sm"
           variant="outline"
-          className="gap-1.5"
         >
           <PlusIcon className="size-4" />
           Add Placements
