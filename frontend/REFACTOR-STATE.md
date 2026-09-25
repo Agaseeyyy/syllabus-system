@@ -84,6 +84,7 @@ Single source of truth for the frontend refactor. Updated by the orchestrator af
 | D4 | 2026-09-26 | Wave order: 1 isolated safe wins → 2 streaming/boundaries → 3 cache conversions in dependency order (settings→templates→audit/programs→action-migration→syllabus) → 4 polish | cache conversions are behavior changes gated on security fixes and the import-form migration; per §3 data-cache report |
 | D5 | 2026-09-26 | W1-B resolved by **hardening** `dashboard/actions/update-user-role` in place, not deleting/delegating to admin | live caller `faculty-management-view/role-select.tsx:12,33` exists and there is no declared `dashboard→admin` boundary edge; adding one to enable the deletion would mean editing ESLint boundaries to serve a cleanup, which the brief forbids. True dedup deferred to a W4 boundary pass. |
 | D6 | 2026-09-26 | Accepted the W1-D cross-flow guard removal in `program-chair-review-workspace.tsx` as an intentional, disclosed behavior change | the shared `submitting` flag was an incidental side effect of one `useState`, not a designed mutex; splitting it restores per-action pending truth. Concurrent approve + request-revision is now dispatchable and the server rejects the loser via its result envelope (no data corruption). Flagged for product-owner confirmation; revert = one shared flag + 2 labels if the owner objects. |
+| D7 | 2026-09-26 | Print-queue `activity` promise is started **before** the page auth guard: acceptable — `fetchSyllabusActivityList` swallows all errors (returns `[]`), so no unhandled rejection, and the backend still denies unauthenticated reads | W2-C reviewer verification |
 
 ## 5. Refactor Backlog
 
@@ -109,12 +110,23 @@ Wave 1 residue → backlog:
 
 ### Wave 2 — streaming + boundaries (after W1 verified)
 
-| ID | Goal | Files | Risk |
-|----|------|-------|------|
-| W2-A | Sidebar fix: `NavItem.icon` → ReactNode; convert 4 role sidebars to Server Components; evaluate dedupe into one parametrized nav-source | 4 `shared/components/layouts/sidebar-*.tsx` + `AppSidebar` | medium (used by 4 layouts) |
-| W2-B | `admin-dashboard.tsx` → Server Component; handle sync-IO `formatJobTime` (precompute strings server-side or Suspense) | `modules/admin/components/admin-dashboard.tsx` + page | medium (first build-affecting conversion) |
-| W2-C | Waterfalls: program-chair dashboard + create-syllabus 2-leg; review/print-queue `Promise.all` → Suspense-split with existing skeletons | streaming report items 1,2,4 | medium |
-| W2-D | Matched skeletons for 5 generic `PageLoadingShell` routes; `syllabus-detail` `fallback={null}` → real skeleton | streaming report items 5,6 | low |
+| ID | Goal | Files | Risk | Status |
+|----|------|-------|------|--------|
+| W2-A | Sidebar fix: `NavItem.icon` → ReactNode; convert 4 role sidebars to Server Components; evaluate dedupe into one parametrized nav-source | 4 `shared/components/layouts/sidebar-*.tsx` + `AppSidebar` | medium (used by 4 layouts) | done |
+| W2-B | `admin-dashboard.tsx` → Server Component; handle sync-IO `formatJobTime` (precompute strings server-side or Suspense) | `modules/admin/components/admin-dashboard.tsx` + page | medium (first build-affecting conversion) | done |
+| W2-C | Waterfalls: program-chair dashboard + create-syllabus 2-leg; review/print-queue `Promise.all` → Suspense-split with existing skeletons | streaming report items 1,2,4 | medium | done |
+| W2-D | Matched skeletons for 5 generic `PageLoadingShell` routes; `syllabus-detail` `fallback={null}` → real skeleton | streaming report items 5,6 | low | done |
+
+Wave 2 residue → backlog:
+
+| ID | Goal | Origin |
+|----|------|--------|
+| W2-R1 | `PageLoadingShell` now has zero route consumers (all 5 loading.tsx replaced) — delete or justify keeping it | W2-D |
+| W2-R2 | Relative-vs-absolute time consistency: `audit-logs-columns.tsx:26` server-renders `relativeTime()` in a table cell → proven pre-existing hydration error (Playwright 2026-09-26, "41 vs 42 minutes ago"); same pattern in `book-sync-columns.tsx:80`, `book-sync-status-card.tsx:56,82` ("Started " prefix drift) | W2-D Playwright sweep, W2-A/B reviewer nits |
+| W2-R3 | `formatTimestamp` RangeError guard for malformed ISO input (`admin-dashboard.tsx:26-28`) | W2-B review nit |
+| W2-R4 | `review-queue/[id]/page.tsx` lacks an explicit `await requireUser(...)` before starting promises — guard is implicit via `getReviewQueueNext`'s internal check (single point of failure) | W2-C reviewer minor |
+| W2-R5 | Compliance `Suspense` fallback renders `ProgramComplianceCard` with its internal `DEFAULT_STATS` mock numbers (visually plausible fake data) | W2-C reviewer nit |
+| W2-R6 | Users/audit-logs/book-sync loading files duplicate the page-shell wrapper markup (`min-h-page bg-muted/40`) | W2-D review nit |
 
 ### Wave 3 — cache conversions (strict order; each needs invalidation story + Playwright proof)
 
@@ -141,6 +153,7 @@ Wave 1 residue → backlog:
 |------|-------|---------|--------|---------|--------------|
 | 0 | commit design-system tail + actions + test harness | orchestrator | done | `442e8210` state file · `8eb3e4b3` syllabus actions · `0917cba2` repository/curricula caching · `743a7d32` design-system tail · `24d89837` vitest harness | typecheck PASS · eslint src 0 err/6 warn · vitest 23/23 PASS · tree clean |
 | 1 | safe isolated wins: 11 `"use client"` deletions · action payload validation + authHeaders/revalidate hardening · public-syllabus `cache()` dedup · React-19 pending wiring | worker-uc · worker-sec · worker-pub · worker-r19 | done | `29d33a13` W1-A · `5155b5fe` W1-B · `cec0ce4b` W1-C · `41761255` W1-D | typecheck PASS · eslint touched files clean · vitest 23/23 PASS · 2 adversarial reviewers PASS (0 blocking) · **end gate DONE 2026-09-26: `next build` PASS (53/53 routes, no blocking-prerender/sync-IO errors)** · Playwright: W1-A create-syllabus step labels render server-side · W1-B faculty role dropdown omits Admin + live Program-Chair↔Instructor round-trip clean (0 console errors) · W1-C bogus token → "Syllabus Not Found", real token → full render with `cache()`-deduped metadata title · W1-D archive-dialog e2e + template delete dialog cancel · `/program-chair/review-queue` renders (queue empty — no pending syllabus, so `review-queue/[id]` workspace untested live) · QA side effect on record: instructor CS 101 syllabus archived into repository |
+| 2 | streaming + boundaries: role sidebars → Server Components with ReactNode icons · admin dashboard Server Component + deterministic timestamps · PC dashboard/create-syllabus/print-queue waterfall splits behind matched Suspense · 5 route-matched loading skeletons + review-workspace fallback | worker-w2a..d · reviewer-w2cd | done | `875e12c3` W2-A · `1e854a3b` W2-B · `a50d3e1a` W2-C · `ef5adc82` W2-D | typecheck PASS · eslint touched files clean · adversarial reviewer: **0 blocking** (1 minor → W2-R4, 2 nits → W2-R5/R6; verified ReactPromise `instanceof Promise` soundness post-client-nav, all `activity` consumers, create-syllabus arg independence, W2-D skeleton determinism) · **`next build` PASS** — restructured routes compile as `◐ (Partial Prerender)` · Playwright: qa-admin ×4 routes + qa-pc dashboard/create-syllabus/review-queue list — 0 console errors except **pre-existing** audit-logs hydration mismatch (W2-R2, proven via untouched `audit-logs-columns.tsx`) · `review-queue/[id]` workspace **untested-live** (queue empty — no pending syllabus; carried from W1) |
 
 ## 7. Risks / Failed Attempts
 
