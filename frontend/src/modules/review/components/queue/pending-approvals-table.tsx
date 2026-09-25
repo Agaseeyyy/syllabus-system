@@ -16,14 +16,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
-import { CheckCircle, Eye, Info } from "lucide-react";
+import { CheckCircle, Info } from "lucide-react";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
-import {
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-} from "@/shared/components/ui/context-menu";
 import {
   Select,
   SelectContent,
@@ -38,6 +33,7 @@ import {
   type ReviewStatusFilter,
 } from "@/modules/review/types/queue";
 import { columns } from "@/modules/review/utils/pending-approvals-columns";
+import { QueueRowContextMenu } from "@/modules/review/components/queue/queue-row-context-menu";
 import {
   REVIEW_QUEUE_BASE_PATH,
   buildReviewQueueHref,
@@ -221,23 +217,15 @@ export function PendingApprovalsTable({
             router.push(`/program-chair/review-queue/${row.original.id}`);
           }}
           renderRowContextMenu={(row) => (
-            <ContextMenuContent className="w-48">
-              <ContextMenuItem
-                onClick={() =>
-                  router.push(`/program-chair/review-queue/${row.original.id}`)
-                }
-              >
-                <CheckCircle className="size-3.5" />
-                <span>Review Syllabus</span>
-              </ContextMenuItem>
-              <ContextMenuSeparator />
-              <ContextMenuItem
-                onClick={() => router.push(detailHref(row.original.id))}
-              >
-                <Eye className="size-3.5" />
-                <span>Open Full View</span>
-              </ContextMenuItem>
-            </ContextMenuContent>
+            <QueueRowContextMenu
+              className="w-48"
+              primaryIcon={<CheckCircle className="size-3.5" />}
+              primaryLabel="Review Syllabus"
+              onPrimaryClick={() =>
+                router.push(`/program-chair/review-queue/${row.original.id}`)
+              }
+              detailHref={detailHref(row.original.id)}
+            />
           )}
         />
       </DataTableCard>

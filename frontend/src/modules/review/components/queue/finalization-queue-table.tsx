@@ -13,13 +13,9 @@ import type {
   DeanStaffQueueItem,
   CheckStatusFilter,
 } from "@/shared/types/dean-staff";
-import {
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-} from "@/shared/components/ui/context-menu";
 
 import { QueueToolbar } from "@/modules/review/components/queue/queue-toolbar";
+import { QueueRowContextMenu } from "@/modules/review/components/queue/queue-row-context-menu";
 import { createQueueColumns } from "@/modules/review/utils/print-queue-columns";
 import { QueueActionButton } from "@/modules/review/components/queue/queue-action-button";
 import { QueueStatusBadge } from "@/modules/review/components/queue/queue-status-badge";
@@ -150,25 +146,17 @@ export function FinalizationQueueTable({
               );
             }}
             renderRowContextMenu={(row) => (
-              <ContextMenuContent className="w-52">
-                <ContextMenuItem
-                  onClick={() =>
-                    router.push(
-                      `/dean-staff/print-queue/${row.original.id}?step=preview`,
-                    )
-                  }
-                >
-                  <Printer className="size-3.5" />
-                  <span>Review & Print</span>
-                </ContextMenuItem>
-                <ContextMenuSeparator />
-                <ContextMenuItem
-                  onClick={() => router.push(detailHref(row.original.id))}
-                >
-                  <Eye className="size-3.5" />
-                  <span>Open Full View</span>
-                </ContextMenuItem>
-              </ContextMenuContent>
+              <QueueRowContextMenu
+                className="w-52"
+                primaryIcon={<Printer className="size-3.5" />}
+                primaryLabel="Review & Print"
+                onPrimaryClick={() =>
+                  router.push(
+                    `/dean-staff/print-queue/${row.original.id}?step=preview`,
+                  )
+                }
+                detailHref={detailHref(row.original.id)}
+              />
             )}
           />
         </div>
