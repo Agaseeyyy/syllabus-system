@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useDeferredValue, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, Loader2, RefreshCw, Eye, Search, ExternalLink } from "lucide-react";
 
@@ -58,6 +58,7 @@ export function ReviseFromRepositoryDialog({
   const [open, setOpen] = useState(false);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
   const [instruction, setInstruction] = useState("");
   const [isPending, startTransition] = useTransition();
 
@@ -75,8 +76,8 @@ export function ReviseFromRepositoryDialog({
   } = useRepositoryPreview(open ? (selectedId ?? undefined) : undefined);
 
   const filtered = repositoryItems.filter((it) => {
-    if (!search) return true;
-    const q = search.toLowerCase();
+    if (!deferredSearch) return true;
+    const q = deferredSearch.toLowerCase();
     return (
       it.courseCode?.toLowerCase().includes(q) ||
       it.title?.toLowerCase().includes(q) ||

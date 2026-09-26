@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath, revalidateTag, updateTag } from "next/cache";
-import { headers } from "next/headers";
 
 import { REVALIDATE_PATHS } from "@/modules/templates/lib/constants";
+import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { ROLES } from "@/shared/constants/roles";
 
@@ -18,10 +19,10 @@ export async function deleteTemplate(id: string, _prevState: unknown) {
 
   try {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates/${id}`,
+      `${API_BASE_URL}/v1/templates/${id}`,
       {
         method: "DELETE",
-        headers: { Cookie: (await headers()).get("cookie") ?? "" },
+        headers: await authHeaders(),
       },
     );
 

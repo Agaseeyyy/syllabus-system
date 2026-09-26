@@ -41,6 +41,7 @@ export function CourseStep({
   onTemplateChange,
 }: CourseStepProps) {
   const [query, setQuery] = React.useState("");
+  const deferredQuery = React.useDeferredValue(query);
 
   const selectableCourses = React.useMemo(
     () => courses.filter((c) => !c.locked),
@@ -49,8 +50,8 @@ export function CourseStep({
 
   const filtered = courses.filter(
     (c) =>
-      c.title.toLowerCase().includes(query.toLowerCase()) ||
-      c.code.toLowerCase().includes(query.toLowerCase()),
+      c.title.toLowerCase().includes(deferredQuery.toLowerCase()) ||
+      c.code.toLowerCase().includes(deferredQuery.toLowerCase()),
   );
 
   return (
@@ -107,7 +108,7 @@ export function CourseStep({
           ) : null}
           <AnimatePresence mode="wait">
             <CourseGrid
-              query={query}
+              query={deferredQuery}
               courses={filtered}
               selectedCourseId={selectedCourseId}
               onSelectCourse={onSelectCourse}

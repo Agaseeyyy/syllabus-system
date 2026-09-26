@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
-import { headers } from "next/headers";
 
 import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import { requireUser } from "@/shared/lib/auth/require-user";
@@ -11,10 +11,7 @@ import { requireUser } from "@/shared/lib/auth/require-user";
 async function patchSyllabus(id: string, body: Record<string, unknown>) {
   return fetch(`${API_BASE_URL}/v1/syllabus/${id}`, {
     method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      Cookie: (await headers()).get("cookie") ?? "",
-    },
+    headers: await authHeaders(),
     body: JSON.stringify(body),
   });
 }

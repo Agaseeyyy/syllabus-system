@@ -1,7 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { ROLES } from "@/shared/constants/roles";
 
@@ -43,10 +43,7 @@ export async function spotClassifyBlockAction({
 
     const response = await fetch(url, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: (await headers()).get("cookie") ?? "",
-      },
+      headers: await authHeaders(),
       body: JSON.stringify({ blockId, tableData, semanticStructure }),
       cache: "no-store",
     });

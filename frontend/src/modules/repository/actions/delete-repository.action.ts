@@ -1,8 +1,8 @@
 "use server";
 
 import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 import { revalidatePath, updateTag } from "next/cache";
-import { headers } from "next/headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
 export async function deleteRepository(
@@ -14,7 +14,7 @@ export async function deleteRepository(
   try {
     const response = await fetch(`${API_BASE_URL}/v1/repository/${id}`, {
       method: "DELETE",
-      headers: { Cookie: (await headers()).get("cookie") ?? "" },
+      headers: await authHeaders(),
     });
 
     if (!response.ok) {

@@ -1,8 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
 import { ROLES } from "@/shared/constants/roles";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
 export async function getTermSyllabusCount(
@@ -16,7 +16,7 @@ export async function getTermSyllabusCount(
     const res = await fetch(
       `${API_BASE_URL}/v1/repository/term-count?${params.toString()}`,
       {
-        headers: { Cookie: (await headers()).get("cookie") ?? "" },
+        headers: await authHeaders(),
       },
     );
     if (!res.ok) return 0;

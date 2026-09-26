@@ -1,8 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
-
 import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 
 import { readApiError } from "@/modules/syllabus/utils/api-error";
 import type { GenerationEvent, GenerationProgress, SyllabusAiSuggestion } from "@/modules/syllabus/types/ai";
@@ -36,10 +35,7 @@ export async function startSyllabusGeneration({
   try {
     const submit = await fetch(`${API_BASE_URL}/v1/ai/generate-syllabus`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: (await headers()).get("cookie") ?? "",
-      },
+      headers: await authHeaders(),
       body: JSON.stringify({
         syllabusId,
         mode,
@@ -80,10 +76,9 @@ export async function getSyllabusGenerationJob(
 > {
   await requireUser();
   try {
-    const cookie = (await headers()).get("cookie") ?? "";
     const poll = await fetch(
       `${API_BASE_URL}/v1/ai/generate-syllabus/${jobId}`,
-      { headers: { Cookie: cookie } },
+      { headers: await authHeaders() },
     );
     if (!poll.ok) {
       const error = await readApiError(poll);

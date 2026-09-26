@@ -1,6 +1,7 @@
 import { revalidatePath, revalidateTag, updateTag } from "next/cache";
 import { headers } from "next/headers";
 
+import { API_BASE_URL } from "@/shared/lib/api";
 import { REVALIDATE_PATHS } from "@/modules/templates/lib/constants";
 import { parseApiErrors } from "@/modules/templates/utils/api-errors";
 
@@ -49,7 +50,7 @@ export async function submitTemplateFile(params: {
 
   try {
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}${params.path}`,
+      `${API_BASE_URL}${params.path}`,
       {
         method: params.method,
         headers: { Cookie: (await headers()).get("cookie") ?? "" },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useDeferredValue } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpDown, Check, Filter, Search, Eye, Mail, Copy } from "lucide-react";
 import { toast } from "sonner";
@@ -47,6 +47,7 @@ export function FacultyManagementView({
   const router = useRouter();
   const columns = useMemo(() => createFacultyColumns(queuePath), [queuePath]);
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
   const [roleFilter, setRoleFilter] = useState<string | null>(null);
   const [sort, setSort] = useState<SortMode>("none");
   const [pagination, setPagination] = useState({
@@ -60,7 +61,7 @@ export function FacultyManagementView({
   );
 
   const filteredFaculty = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query = deferredSearch.trim().toLowerCase();
     let result = faculty;
 
     if (roleFilter) {
@@ -83,7 +84,7 @@ export function FacultyManagementView({
     }
 
     return result;
-  }, [faculty, search, roleFilter, sort]);
+  }, [faculty, deferredSearch, roleFilter, sort]);
 
   function handleSearch(value: string) {
     setSearch(value);

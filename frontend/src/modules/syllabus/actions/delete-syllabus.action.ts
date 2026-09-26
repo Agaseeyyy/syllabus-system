@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
-import { headers } from "next/headers";
 
 import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
 export async function deleteSyllabus(ids: string[]): Promise<void> {
@@ -11,10 +11,7 @@ export async function deleteSyllabus(ids: string[]): Promise<void> {
   try {
     const res = await fetch(`${API_BASE_URL}/v1/syllabus/`, {
       method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: (await headers()).get("cookie") ?? "",
-      },
+      headers: await authHeaders(),
       body: JSON.stringify(ids),
     });
 

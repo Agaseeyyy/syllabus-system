@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  forwardRef,
   useCallback,
   useEffect,
   useImperativeHandle,
@@ -38,27 +37,26 @@ export interface PdfViewerProps {
   onScaleChange?: (scale: number) => void;
   scrollContainerRef?: React.Ref<HTMLDivElement>;
   onScroll?: (e: React.UIEvent<HTMLDivElement>) => void;
+  ref?: React.Ref<PdfViewerHandle>;
 }
 
 type ScrollApi = {
   scrollPageIntoView: (args: { pageNumber: number }) => void;
 };
 
-export const PdfViewer = forwardRef<PdfViewerHandle, PdfViewerProps>(function PdfViewer(
-  {
-    fileUrl,
-    className,
-    comments = [],
-    commentEnabled = false,
-    onCommentSubmit,
-    onPageChange,
-    scale: controlledScale,
-    onScaleChange,
-    scrollContainerRef,
-    onScroll,
-  },
+export function PdfViewer({
+  fileUrl,
+  className,
+  comments = [],
+  commentEnabled = false,
+  onCommentSubmit,
+  onPageChange,
+  scale: controlledScale,
+  onScaleChange,
+  scrollContainerRef,
+  onScroll,
   ref,
-) {
+}: PdfViewerProps) {
   const [numPages, setNumPages] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [internalScale, setInternalScale] = useState(controlledScale ?? 1);
@@ -200,4 +198,4 @@ export const PdfViewer = forwardRef<PdfViewerHandle, PdfViewerProps>(function Pd
       </div>
     </div>
   );
-});
+}

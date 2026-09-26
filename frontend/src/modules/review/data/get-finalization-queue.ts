@@ -5,7 +5,7 @@ import { cache } from "react";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
-import { buildQuery } from "@/shared/lib/query-string";
+import { buildQuery } from "@/shared/utils/query-string";
 import { fetchResult } from "@/shared/lib/fetch-result";
 import type { DeanStaffQueueItem, CheckStatusFilter } from "@/shared/types/dean-staff";
 

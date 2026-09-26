@@ -36,7 +36,7 @@ export async function createTemplate(
 
   const submit = await submitTemplateFile({
     method: "POST",
-    path: "/api/v1/templates",
+    path: "/v1/templates",
     name: validatedData.data.name,
     description: validatedData.data.description,
     file,

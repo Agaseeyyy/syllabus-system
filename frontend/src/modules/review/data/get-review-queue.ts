@@ -5,7 +5,7 @@ import { ROLES } from "@/shared/constants/roles";
 import { headers } from "next/headers";
 
 import { API_BASE_URL } from "@/shared/lib/api";
-import { buildQuery } from "@/shared/lib/query-string";
+import { buildQuery } from "@/shared/utils/query-string";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import {
   mapToQueueItem,

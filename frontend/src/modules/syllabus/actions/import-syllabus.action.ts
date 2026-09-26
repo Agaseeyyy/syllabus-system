@@ -2,6 +2,7 @@
 
 import { updateTag } from "next/cache";
 import { headers } from "next/headers";
+import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
 export async function importSyllabusAction(formData: FormData) {
@@ -15,11 +16,9 @@ export async function importSyllabusAction(formData: FormData) {
     };
   }
 
-  const backendUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
+  const cookieHeader = (await headers()).get("cookie") ?? "";
   try {
-    const cookieHeader = (await headers()).get("cookie") ?? "";
-    const response = await fetch(`${backendUrl}/api/v1/syllabus/import`, {
+    const response = await fetch(`${API_BASE_URL}/v1/syllabus/import`, {
       method: "POST",
       headers: {
         Cookie: cookieHeader,

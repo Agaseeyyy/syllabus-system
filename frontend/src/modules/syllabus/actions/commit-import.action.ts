@@ -1,9 +1,10 @@
 "use server";
 
 import { updateTag } from "next/cache";
-import { headers } from "next/headers";
 
 import { ROLES } from "@/shared/constants/roles";
+import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
 // Server-side twin of the old client POST in import-course-setup-form: creates
@@ -38,16 +39,10 @@ export async function commitImportCourseSetupAction(input: {
     };
   }
 
-  const backendUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-
   try {
-    const cookieHeader = (await headers()).get("cookie") ?? "";
-    const response = await fetch(`${backendUrl}/api/v1/syllabus/import/commit`, {
+    const response = await fetch(`${API_BASE_URL}/v1/syllabus/import/commit`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: cookieHeader,
-      },
+      headers: await authHeaders(),
       body: JSON.stringify({
         templateId,
         contents: input.contents,

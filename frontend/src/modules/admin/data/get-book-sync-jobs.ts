@@ -6,7 +6,7 @@ import { cache } from "react";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { fetchResult } from "@/shared/lib/fetch-result";
-import { buildQuery } from "@/shared/lib/query-string";
+import { buildQuery } from "@/shared/utils/query-string";
 import type { BookSyncJob } from "./get-book-sync-overview";
 import type { Pagination } from "./get-audit-logs";
 

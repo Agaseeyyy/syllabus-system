@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useFieldArray, useForm } from "react-hook-form";
 import type { Resolver } from "react-hook-form";
@@ -60,7 +60,7 @@ export function CurriculumCreateDialog({
     defaultValues: { name: "", programId: programs[0]?.id ?? "", courses: [] },
   });
   const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
   // Navigation states for visual semester board
   const [activeYearTab, setActiveYearTab] = useState<number>(1);
@@ -119,30 +119,30 @@ export function CurriculumCreateDialog({
 
   const onSubmit = form.handleSubmit(async (values) => {
     setError(null);
-    setSubmitting(true);
-    const result = isEditMode && curriculumToEdit
-      ? await updateCurriculum(curriculumToEdit.id, {
-          name: values.name,
-          programId: values.programId,
-          courses: values.courses,
-        })
-      : await createCurriculum({
-          name: values.name,
-          programId: values.programId,
-          courses: values.courses,
-        });
-    setSubmitting(false);
-    if (result.success) {
-      if (!isEditMode) {
-        reset({ name: "", programId: programs[0]?.id ?? "", courses: [] });
+    startTransition(async () => {
+      const result = isEditMode && curriculumToEdit
+        ? await updateCurriculum(curriculumToEdit.id, {
+            name: values.name,
+            programId: values.programId,
+            courses: values.courses,
+          })
+        : await createCurriculum({
+            name: values.name,
+            programId: values.programId,
+            courses: values.courses,
+          });
+      if (result.success) {
+        if (!isEditMode) {
+          reset({ name: "", programId: programs[0]?.id ?? "", courses: [] });
+        }
+        setEditingIndex(null);
+        onSuccess?.();
+        onOpenChange(false);
+        router.refresh();
+      } else {
+        setError(result.errors ?? null);
       }
-      setEditingIndex(null);
-      onSuccess?.();
-      onOpenChange(false);
-      router.refresh();
-    } else {
-      setError(result.errors ?? null);
-    }
+    });
   });
 
   // Helper to filter fields by year and semester
@@ -283,12 +283,12 @@ export function CurriculumCreateDialog({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
-                disabled={submitting}
+                disabled={isPending}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={submitting}>
-                {submitting
+              <Button type="submit" disabled={isPending}>
+                {isPending
                   ? isEditMode
                     ? "Saving..."
                     : "Creating..."

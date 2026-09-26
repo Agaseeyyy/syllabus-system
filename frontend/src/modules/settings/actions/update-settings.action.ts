@@ -1,9 +1,9 @@
 "use server";
 
-import { headers } from "next/headers";
 import { revalidateTag, updateTag } from "next/cache";
 import { ROLES } from "@/shared/constants/roles";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
 export type UpdateSettingsResult =
@@ -20,10 +20,7 @@ export async function updateSettings(
   try {
     const res = await fetch(`${API_BASE_URL}/v1/settings`, {
       method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: (await headers()).get("cookie") ?? "",
-      },
+      headers: await authHeaders(),
       body: JSON.stringify({ academicYear, semester, termWeeks, archiveOldTerm }),
     });
 

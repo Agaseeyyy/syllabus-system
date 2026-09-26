@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useActionState } from "react";
+import { useMemo, useState, useActionState, useDeferredValue } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { RowSelectionState } from "@tanstack/react-table";
 import { ArchiveIcon } from "lucide-react";
@@ -43,6 +43,7 @@ export function SyllabiDataTable({
   curricula: CurriculumOption[];
 }) {
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
   const [statusFilter, setStatusFilter] = useState<
     "all" | InstructorSyllabusStatus
   >("all");
@@ -75,8 +76,8 @@ export function SyllabiDataTable({
   const filteredData = useMemo(() => {
     let result = initialData;
 
-    if (search.trim()) {
-      const q = search.toLowerCase();
+    if (deferredSearch.trim()) {
+      const q = deferredSearch.toLowerCase();
       result = result.filter(
         (item) =>
           item.courses.courseCode.toLowerCase().includes(q) ||
@@ -93,7 +94,7 @@ export function SyllabiDataTable({
     }
 
     return result;
-  }, [initialData, search, statusFilter, ayFilter]);
+  }, [initialData, deferredSearch, statusFilter, ayFilter]);
 
   function handleSearchChange(value: string) {
     setSearch(value);

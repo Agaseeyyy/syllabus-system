@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useFieldArray, useForm } from "react-hook-form";
 import type { Resolver } from "react-hook-form";
@@ -65,7 +65,7 @@ export function CourseFormDrawer({
     },
   });
   const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
   const { control, reset, handleSubmit, watch } = form;
   const { fields, append, remove } = useFieldArray({
@@ -78,7 +78,6 @@ export function CourseFormDrawer({
   useEffect(() => {
     if (!open) return;
     setError(null);
-    setSubmitting(false);
     if (mode === "edit" && course) {
       reset({
         courseCode: course.courseCode,
@@ -104,24 +103,23 @@ export function CourseFormDrawer({
 
   const onSubmit = handleSubmit(async (values) => {
     setError(null);
-    setSubmitting(true);
-    try {
-      const result = await saveCourse({
-        mode,
-        courseId: course?.id,
-        payload: values,
-      });
-      if (result.success) {
-        onOpenChange(false);
-        router.refresh();
-      } else {
-        setError(result.errors ?? null);
+    startTransition(async () => {
+      try {
+        const result = await saveCourse({
+          mode,
+          courseId: course?.id,
+          payload: values,
+        });
+        if (result.success) {
+          onOpenChange(false);
+          router.refresh();
+        } else {
+          setError(result.errors ?? null);
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "An unexpected error occurred");
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "An unexpected error occurred");
-    } finally {
-      setSubmitting(false);
-    }
+    });
   });
 
   return (
@@ -268,12 +266,12 @@ export function CourseFormDrawer({
 
             <div className="shrink-0 border-t px-6 py-4 flex items-center justify-end gap-2 bg-muted/10">
               <DrawerClose asChild>
-                <Button type="button" variant="outline" disabled={submitting}>
+                <Button type="button" variant="outline" disabled={isPending}>
                   Cancel
                 </Button>
               </DrawerClose>
-              <Button type="submit" disabled={submitting}>
-                {submitting
+              <Button type="submit" disabled={isPending}>
+                {isPending
                   ? mode === "create"
                     ? "Creating..."
                     : "Saving..."

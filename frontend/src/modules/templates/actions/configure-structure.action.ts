@@ -2,7 +2,6 @@
 
 import { TemplateConfigurationSchema } from "@syllabus-system/shared";
 import { revalidatePath, revalidateTag, updateTag } from "next/cache";
-import { headers } from "next/headers";
 
 import { REVALIDATE_PATHS } from "@/modules/templates/lib/constants";
 import { parseApiErrors } from "@/modules/templates/utils/api-errors";
@@ -11,6 +10,8 @@ import {
   mergeEditedStructureIntoClassification,
   structureHasSourceMetadata,
 } from "@/modules/templates/utils/classification/classification-transforms";
+import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { ROLES } from "@/shared/constants/roles";
 
@@ -52,13 +53,10 @@ export async function configureStructure(
           );
 
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates/${id}/compile`,
+        `${API_BASE_URL}/v1/templates/${id}/compile`,
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Cookie: (await headers()).get("cookie") ?? "",
-          },
+          headers: await authHeaders(),
           body: JSON.stringify({ classification }),
         },
       );
@@ -82,13 +80,10 @@ export async function configureStructure(
     }
 
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/templates/${id}/structure`,
+      `${API_BASE_URL}/v1/templates/${id}/structure`,
       {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: (await headers()).get("cookie") ?? "",
-        },
+        headers: await authHeaders(),
         body: JSON.stringify({
           structure: validatedData.data.structure,
           lockedFields: validatedData.data.lockedFields,

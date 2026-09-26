@@ -4,5 +4,8 @@
 // still import their own siblings directly, and the route files under `src/app`
 // compose the module as the application's wiring layer.
 
+// AiConfigForm is a "use client" component, safe to mount from any client tree.
+// AiPublicConfig is type-only, so it erases at compile time and never drags the
+// server-only data layer into a client bundle.
 export { AiConfigForm } from "./components/ai-config-form";
 export type { AiPublicConfig } from "./data/get-ai-config";

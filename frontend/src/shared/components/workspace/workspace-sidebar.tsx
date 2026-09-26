@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useDeferredValue, useMemo, useState } from "react";
 import {
   FileText,
   Table as TableIcon,
@@ -63,16 +63,17 @@ export function WorkspaceSidebar({
   className,
 }: WorkspaceSidebarProps) {
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredQuery = useDeferredValue(searchQuery);
 
   const filteredSections = useMemo(() => {
-    if (!searchQuery.trim()) return sections;
-    const q = searchQuery.toLowerCase();
+    if (!deferredQuery.trim()) return sections;
+    const q = deferredQuery.toLowerCase();
     return sections.filter(
       (s) =>
         s.title.toLowerCase().includes(q) ||
         (s.searchText?.toLowerCase().includes(q) ?? false),
     );
-  }, [sections, searchQuery]);
+  }, [sections, deferredQuery]);
 
   return (
     <TooltipProvider>

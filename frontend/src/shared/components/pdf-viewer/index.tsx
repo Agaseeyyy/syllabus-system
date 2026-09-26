@@ -1,9 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { forwardRef } from "react";
 import { Spinner } from "@/shared/components/ui/spinner";
-import type { PdfViewerHandle, PdfViewerProps } from "./pdf-viewer";
+import type { PdfViewerProps } from "./pdf-viewer";
 
 /**
  * PdfViewer must be loaded client-side only — react-pdf references DOMMatrix
@@ -21,10 +20,8 @@ const PdfViewerInner = dynamic(
   },
 );
 
-export const PdfViewer = forwardRef<PdfViewerHandle, PdfViewerProps>(
-  function PdfViewer(props, ref) {
-    return <PdfViewerInner {...props} ref={ref} />;
-  },
-);
+export function PdfViewer(props: PdfViewerProps) {
+  return <PdfViewerInner {...props} />;
+}
 
 export type { PdfViewerHandle, PdfViewerProps } from "./pdf-viewer";

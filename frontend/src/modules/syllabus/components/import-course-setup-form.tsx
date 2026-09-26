@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { AlertCircle, FileUp, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
@@ -46,7 +46,7 @@ export function ImportCourseSetupForm({
   const [newCurriculumId, setNewCurriculumId] = useState(curricula[0]?.id ?? "");
   const [newYearLevel, setNewYearLevel] = useState(1);
   const [newSemester, setNewSemester] = useState("1st Semester");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const [error, setError] = useState("");
 
   // Prefill from the detected course on mount.
@@ -57,40 +57,39 @@ export function ImportCourseSetupForm({
     setNewCourseUnits(det.units || 3);
   }, [courseSetupData]);
 
-  const handleCommit = async () => {
+  const handleCommit = () => {
     if (!newCourseCode.trim() || !newCourseTitle.trim() || !newCurriculumId) {
       setError("Enter the course code and title, and select a curriculum.");
       return;
     }
-    setIsSubmitting(true);
     setError("");
-    try {
-      const result = await commitImportCourseSetupAction({
-        templateId: courseSetupData.templateId,
-        contents: courseSetupData.contents,
-        newCourse: {
-          courseCode: newCourseCode.trim(),
-          title: newCourseTitle.trim(),
-          units: Number(newCourseUnits) || 3,
-          curriculumId: newCurriculumId,
-          yearLevel: [Number(newYearLevel) || 1],
-          semester: newSemester,
-        },
-      });
-      if (result.success) {
-        toast.success("Created course and imported syllabus draft.");
-        onCreated(result.data.id);
-      } else {
-        setError(result.error);
-        toast.error(result.error);
+    startTransition(async () => {
+      try {
+        const result = await commitImportCourseSetupAction({
+          templateId: courseSetupData.templateId,
+          contents: courseSetupData.contents,
+          newCourse: {
+            courseCode: newCourseCode.trim(),
+            title: newCourseTitle.trim(),
+            units: Number(newCourseUnits) || 3,
+            curriculumId: newCurriculumId,
+            yearLevel: [Number(newYearLevel) || 1],
+            semester: newSemester,
+          },
+        });
+        if (result.success) {
+          toast.success("Created course and imported syllabus draft.");
+          onCreated(result.data.id);
+        } else {
+          setError(result.error);
+          toast.error(result.error);
+        }
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        setError(msg);
+        toast.error(msg);
       }
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      setError(msg);
-      toast.error(msg);
-    } finally {
-      setIsSubmitting(false);
-    }
+    });
   };
 
   return (
@@ -199,7 +198,7 @@ export function ImportCourseSetupForm({
           variant="outline"
           size="sm"
           onClick={onCancel}
-          disabled={isSubmitting}
+          disabled={isPending}
         >
           Cancel
         </Button>
@@ -207,9 +206,9 @@ export function ImportCourseSetupForm({
           type="button"
           size="sm"
           onClick={handleCommit}
-          disabled={isSubmitting}
+          disabled={isPending}
         >
-          {isSubmitting ? (
+          {isPending ? (
             <>
               <Loader2 className="size-3.5 animate-spin" />
               Creating and importing…

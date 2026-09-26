@@ -1,8 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
 import { ROLES } from "@/shared/constants/roles";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
 export type CancelJobResult =
@@ -22,10 +22,7 @@ export async function cancelBookSyncJob(jobId: string): Promise<CancelJobResult>
   try {
     const res = await fetch(`${API_BASE_URL}/v1/admin/book-sync/jobs/${jobId}/cancel`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: (await headers()).get("cookie") ?? "",
-      },
+      headers: await authHeaders(),
     });
 
     const json = await res.json().catch(() => ({}));

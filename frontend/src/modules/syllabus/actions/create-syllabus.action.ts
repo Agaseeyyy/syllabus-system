@@ -1,9 +1,10 @@
 "use server";
 
 import { updateTag } from "next/cache";
-import { headers } from "next/headers";
 
 import { parseSelectedProgramOutcomes } from "@/modules/syllabus/utils/parse-program-outcomes";
+import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
 export type CreateSyllabusActionState =
@@ -55,17 +56,11 @@ export async function createSyllabus(
   };
 
   try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/syllabus`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: (await headers()).get("cookie") ?? "",
-        },
-        body: JSON.stringify(body),
-      },
-    );
+    const res = await fetch(`${API_BASE_URL}/v1/syllabus`, {
+      method: "POST",
+      headers: await authHeaders(),
+      body: JSON.stringify(body),
+    });
 
     if (!res.ok) {
       const errorData = await res.json();

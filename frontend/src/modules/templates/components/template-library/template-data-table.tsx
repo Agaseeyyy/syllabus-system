@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useDeferredValue } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { ConfirmDeleteDialog } from "@/shared/components/feedback/confirm-delete-dialog";
@@ -48,6 +48,7 @@ export function TemplateDataTable({
   const canManage = mode === "manage";
 
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
   const [statusFilter, setStatusFilter] = useState("all");
   const [pagination, setPagination] = useState({
     pageIndex: 0,
@@ -131,8 +132,8 @@ export function TemplateDataTable({
   const filteredData = useMemo(() => {
     let result = initialData;
 
-    if (search.trim()) {
-      const q = search.toLowerCase();
+    if (deferredSearch.trim()) {
+      const q = deferredSearch.toLowerCase();
       result = result.filter(
         (item) =>
           item.name.toLowerCase().includes(q) ||
@@ -147,7 +148,7 @@ export function TemplateDataTable({
     }
 
     return result;
-  }, [initialData, search, statusFilter]);
+  }, [initialData, deferredSearch, statusFilter]);
 
   function handleSearchChange(value: string) {
     setSearch(value);

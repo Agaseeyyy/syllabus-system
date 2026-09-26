@@ -49,7 +49,7 @@ export async function updateTemplate(
 
   const submit = await submitTemplateFile({
     method: "PUT",
-    path: `/api/v1/templates/${id}`,
+    path: `/v1/templates/${id}`,
     name: validatedData.data.name,
     description: validatedData.data.description,
     file,

@@ -1,7 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
 import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { ROLES } from "@/shared/constants/roles";
 import { parseApiErrors } from "@/modules/templates/utils/api-errors";
@@ -20,7 +20,7 @@ export async function analyzeTemplateById(templateId: string) {
       `${API_BASE_URL}/v1/templates/${templateId}/analyze`,
       {
         method: "POST",
-        headers: { Cookie: (await headers()).get("cookie") ?? "" },
+        headers: await authHeaders(),
         cache: "no-store",
         signal: AbortSignal.timeout(1800000),
       },

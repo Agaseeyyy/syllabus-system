@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { Check, Copy, Globe, Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
@@ -42,18 +42,12 @@ export function PublicSharePopover({
     status === "Checked" ||
     status === "CHECKED";
   const [open, setOpen] = useState(false);
-  const [isPublic, setIsPublic] = useState(initialIsPublic);
-  const [token, setToken] = useState(initialToken);
-  const [isLoading, setIsLoading] = useState(false);
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    setIsPublic(Boolean(initialIsPublic));
-  }, [initialIsPublic]);
-
-  useEffect(() => {
-    setToken(initialToken);
-  }, [initialToken]);
+  const [isPending, startTransition] = useTransition();
+  const [share, setOptimisticShare] = useOptimistic({
+    isPublic: Boolean(initialIsPublic),
+    token: initialToken ?? null,
+  });
 
   if (!isApproved) {
     return (
@@ -79,33 +73,30 @@ export function PublicSharePopover({
     );
   }
 
-  const handleToggle = async (checked: boolean) => {
-    setIsLoading(true);
-    try {
+  function runShareToggle(checked: boolean) {
+    const run = async () => {
+      setOptimisticShare({ isPublic: checked, token: null });
       const result = await setSyllabusPublicShare(syllabusId, checked);
-
-      if (!result.ok) {
+      if (result.ok) {
+        toast.success(
+          result.isPublic ? "Activated public link." : "Disabled public link.",
+        );
+      } else {
         toast.error(result.error || "Could not update share link. Try again.");
-        return;
       }
-
-      setIsPublic(result.isPublic);
-      setToken(result.token);
-      toast.success(
-        result.isPublic ? "Activated public link." : "Disabled public link.",
-      );
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not update share link. Try again.");
-    } finally {
-      setIsLoading(false);
+    };
+    try {
+      startTransition(run);
+    } catch {
+      toast.error("Could not update share link. Try again.");
     }
-  };
+  }
 
   const publicUrl =
-    typeof window !== "undefined" && token
-      ? `${window.location.origin}/public/syllabus/${token}`
-      : token
-      ? `/public/syllabus/${token}`
+    typeof window !== "undefined" && share.token
+      ? `${window.location.origin}/public/syllabus/${share.token}`
+      : share.token
+      ? `/public/syllabus/${share.token}`
       : "";
 
   const handleCopy = async () => {
@@ -130,7 +121,7 @@ export function PublicSharePopover({
         >
           <Share2 className="size-3.5" />
           <span>Share</span>
-          {isPublic && (
+          {share.isPublic && (
             <span className="size-1.5 rounded-full bg-success animate-pulse" />
           )}
         </Button>
@@ -148,17 +139,17 @@ export function PublicSharePopover({
               </div>
             </div>
             <Switch
-              checked={isPublic}
-              onCheckedChange={handleToggle}
-              disabled={isLoading}
+              checked={share.isPublic}
+              onCheckedChange={runShareToggle}
+              disabled={isPending}
             />
           </div>
 
-          {isLoading ? (
+          {isPending ? (
             <div className="flex items-center justify-center py-2 text-muted-foreground">
               <Loader2 className="size-4 animate-spin" />
             </div>
-          ) : isPublic && token ? (
+          ) : share.isPublic && share.token ? (
             <div className="space-y-2 pt-1">
               <InputGroup>
                 <InputGroupInput
