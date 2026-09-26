@@ -7,15 +7,6 @@ import { SyllabusDocumentView } from "@/modules/review/components/workspace/syll
 import { getComments } from "@/modules/syllabus/data/get-comments";
 import { getSyllabus } from "@/modules/syllabus/data/get-syllabus";
 
-/**
- * Body of every role's syllabus detail route. Each tree keeps its own page for
- * metadata and its own layout for the sidebar, so this decides only whether the
- * editor or the read-only document opens. A submitted syllabus ignores
- * `?mode=edit`, because only a draft or a returned revision may be edited.
- * `SidebarCollapseOnEnter` folds the nav to its icon rail on client-side entry
- * so the document/comments panel gets room whether the route is reloaded or
- * clicked into.
- */
 export async function SyllabusDetailPage({
   id,
   mode,
@@ -59,10 +50,6 @@ export async function SyllabusDetailPage({
   );
 }
 
-/**
- * Route adapter for the editable syllabi-list trees: awaits the segment
- * promises below the page shell, then renders the editor-capable body.
- */
 export async function SyllabusDetailRoute({
   params,
   searchParams,
