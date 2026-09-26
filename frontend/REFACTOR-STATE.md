@@ -105,7 +105,7 @@ Wave 1 residue → backlog:
 
 | ID | Goal | Origin |
 |----|------|--------|
-| W1-R1 | Validate `userId` in `dashboard/actions/update-user-role.action.ts:15-21` (currently interpolated raw into the fetch URL) — `z.string().min(1)`/uuid; same gap exists in `admin/lib/patch-user.ts`, fix both together | W1-B advisory 1 |
+| W1-R1 | Validate `userId` in `dashboard/actions/update-user-role.action.ts:29` (currently interpolated raw into the fetch URL) — `z.string().min(1)`/uuid; same gap exists in `admin/lib/patch-user.ts:18`, `courses/actions/update-curriculum.action.ts:8` (raw `id` in `/v1/curriculums/${id}`) and `admin/actions/cancel-book-sync-job.action.ts:23` (raw `jobId`), fix all together | W1-B advisory 1; widened by 2026-09-26 re-verification |
 | W1-R2 | Align post-write invalidation parity between the admin and dashboard role-update paths (admin invalidates in `finally`, dashboard only on success) | W1-B advisory 2 |
 | W1-R3 | Pre-existing empty-id `bind` call in `template-data-table.tsx:73-76` | W1-D advisory 2 |
 | W1-R4 | `activity-timeline.tsx:39-41` uses `toLocaleString` without an explicit locale — pin one if the file is ever server-rendered (hydration drift) | W1-A review note |
@@ -170,6 +170,7 @@ Wave 4 findings → backlog (W4-C authz audit, citations disk-verified 2026-09-2
 | W4-R3 | **Backend — unscoped archive/approve/share**: `repository.service.js:300-316 addToArchive` archives arbitrary ids; `approval.service.js:5-21 submitForReview` flips any syllabus to PENDING (frontend gate `[INSTRUCTOR]` exists); `public-syllabus.service.js:65-93 togglePublicShare` checks APPROVED only; `approval.service.js:65-74 resolveRevisions` has no relation check (frontend gate `[INSTRUCTOR,PC]` exists) | W4-C gaps 3,4,5,7 |
 | W4-R4 | **Backend — AI route enforcement**: `ai.routes.js:5` has no `requireRole`, no `syllabusId` ownership check, and job records are unbound to caller (`generate-ai-suggestion.action.ts:35`) | W4-C gap 6 |
 | W4-R5 | Backend auth baseline for the above: global `isAuthenticated` at `backend/app.js:65` (whitelist only `book-lookup/healthz` + `syllabus/public`); `requireRole.js:10` ADMIN bypass ⇒ `requireRole(all roles)` ≡ any authenticated user. Frontend `requireUser()` is session-existence-only with a mirrored ADMIN bypass — it is UX gating, never a security boundary | W4-C audit context |
+| W4-R6 | W4-D's `authHeaders` sweep was scoped to `*.action.ts` files only; 5 **lib** files reached from actions still hand-roll `Cookie:` on JSON requests: `courses/lib/submit-course.ts:22`, `courses/lib/submit-curriculum.ts:37`, `admin/lib/patch-user.ts:22`, `admin/lib/request-admin-json.ts:96`, `templates/utils/fetch-template-resource.ts:27`. Functionally identical to `authHeaders()` (no security flaw) — dedup sweep. Multipart exceptions (`import-syllabus`, `submit-template-file`) stay cookie-only by design | 2026-09-26 multi-agent re-verification |
 
 Disposition: gaps 1–7 are **backend** authorization fixes, outside the frontend-refactor brief's blast radius → surfaced to the user as W4-R1..R4, not silently rewritten in this wave. The one frontend-side mismatch (gap 8: `courses/lib/submit-curriculum.ts` bare `requireUser` where the backend is `requireRole(STAFF,PC)`) is folded into W4-D.
 
