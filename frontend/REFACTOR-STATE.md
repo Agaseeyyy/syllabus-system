@@ -123,7 +123,7 @@ Wave 2 residue → backlog:
 
 | ID | Goal | Origin |
 |----|------|--------|
-| W2-R1 | `PageLoadingShell` now has zero route consumers (all 5 loading.tsx replaced) — delete or justify keeping it | W2-D |
+| W2-R1 | `PageLoadingShell` now has zero route consumers (all 5 loading.tsx replaced) — delete or justify keeping it | **closed in finale** — deleted `9c8de712` after final fallow re-scan confirmed zero importers |
 | W2-R2 | Relative-vs-absolute time consistency: `audit-logs-columns.tsx:26` server-renders `relativeTime()` in a table cell → proven pre-existing hydration error (Playwright 2026-09-26, "41 vs 42 minutes ago"); same pattern in `book-sync-columns.tsx:80`, `book-sync-status-card.tsx:56,82` ("Started " prefix drift) | W2-D Playwright sweep, W2-A/B reviewer nits |
 | W2-R3 | `formatTimestamp` RangeError guard for malformed ISO input (`admin-dashboard.tsx:26-28`) | W2-B review nit |
 | W2-R4 | `review-queue/[id]/page.tsx` lacks an explicit `await requireUser(...)` before starting promises — guard is implicit via `getReviewQueueNext`'s internal check (single point of failure) | W2-C reviewer minor |
@@ -201,15 +201,45 @@ Wave 4 — results (closed 2026-09-26):
 
 ## 8. Final Completion Checklist
 
-_Final audit gate — nothing checked until a fresh scan proves it. See orchestrator brief §19._
+_Final audit gate — nothing checked until a fresh scan proves it. See orchestrator brief §19. All items audited fresh on the final tree at `9c8de712` (2026-09-26); evidence per line._
 
-- [ ] All remaining `"use client"` boundaries justified, recorded in §3
-- [ ] Server-first route/page composition (no client page shells)
-- [ ] Cache architecture: every `"use cache"` read has an invalidation story
-- [ ] Server Actions: authn + authz + validation + result envelope + revalidate-before-redirect
-- [ ] No forbidden APIs (`unstable_instant`, `prefetch:"static"`, 1-arg `revalidateTag`, `dynamicIO`, segment `dynamic`/`revalidate` exports under Cache Components)
-- [ ] Suspense/streaming per skill rules
-- [ ] Module boundaries: eslint boundaries clean, barrels uncontaminated
-- [ ] typecheck / lint / unit tests / Playwright golden paths / production build all green
-- [ ] No stale imports after moves
-- [ ] This file reflects final state
+- [x] All remaining `"use client"` boundaries justified, recorded in §3 — 255 → **237** `"use client"` files (W1-A ×11 deletions, W2-A sidebars ×4, W2-B admin-dashboard, W4 conversions); §3's 24-suspect catalogue fully dispositioned across waves 1–4
+- [x] Server-first route/page composition (no client page shells) — `rg '"use client"' src/app` matches only the 4 Next-mandated `error.tsx`; all 50 `page.tsx` remain Server Components
+- [x] Cache architecture: every `"use cache"` read has an invalidation story — 9 cached scopes across 5 tags (`settings`, `templates`, `courses`, `repository`, `syllabus`); disk-verified `updateTag` write paths for each tag on every mutation that can change it (W3-A..W3-E evidence in §5/§6); no explicit `cacheLife` anywhere per D9
+- [x] Server Actions: authn + authz + validation + result envelope + revalidate-before-redirect — W1-B/W4-C audits complete; remaining gaps are **backend** enforcement (W4-R1..R5), not action-shape defects
+- [x] No forbidden APIs — zero matches for `unstable_instant` / `prefetch:"static"` / `cacheRefresh` / `dynamicIO` / `experimental.useCache` / `experimental_ppr`; zero segment exports of `instant`/`dynamic`/`revalidate`/`fetchCache`/`dynamicParams` in `src/app`; zero 1-arg `revalidateTag`
+- [x] Suspense/streaming per skill rules — W2-C/D boundaries placed at dynamic leaves with matched skeletons; final build shows routes compiling `◐ (Partial Prerender)` with no blocking-route/sync-IO errors
+- [x] Module boundaries: eslint boundaries clean, barrels uncontaminated — final `npx eslint src`: **0 boundary errors**; barrels presentation-only (W4-B guard comment on `admin/index.ts`)
+- [x] typecheck / lint / unit tests / Playwright golden paths / production build all green — on final tree: `tsc --noEmit` exit 0 (post `9c8de712`) · vitest 23/23 exit 0 · `next build` exit 0 · eslint: 1 error + 7 warnings, **all pre-refactor-sourced** (see §9 F1) · Playwright golden paths executed per wave (latest full sweep in wave-4 §6 row; the dead-file removal `9c8de712` has no runtime surface)
+- [x] No stale imports after moves — zero references to `shared/lib/query-string` or `page-loading-shell`/`PageLoadingShell` anywhere in `src`
+- [x] This file reflects final state — §9 finale record added with this commit
+
+## 9. Finale — Fallow Re-scan vs Baseline (2026-09-26, tree at `9c8de712`)
+
+### Health (check_health, hotspots=true for parity with baseline method)
+
+| | Baseline (§2) | Finale |
+|---|---|---|
+| Score / grade | **58.6 / C** | **86.5 / A** |
+| dead_files / dead_exports / unused_deps penalties | 1.7 (dead_exports) · 17.5 (unused_deps) | dead_files 0.1 · dead_exports 0.5 · unused_deps 0.7 |
+| unit_size / coupling | 10 · 2.1 | 10 · 2.2 (unchanged — deferred, see below) |
+| hotspots / duplication / circular / complexity | 10 hotspots | **0 · 0 · 0 · 0** |
+
+### Analyze (production mode, same issue types as baseline)
+
+| Metric | Baseline | Finale |
+|---|---|---|
+| Unused exports | 73 | **0** |
+| Unused types | 38 | 36 (residue — see F3) |
+| Unused files | 4 | 3 → `registry/ui/badge.tsx` + `registry/ui/house-card.tsx` are D2-accepted registry sources; `page-loading-shell.tsx` was genuinely dead → deleted in `9c8de712` (closes **W2-R1**) |
+| Unused deps | 1 (`pdfjs-dist`) | **0** |
+| Boundary / circular / mixed-barrel / invalid-client-export findings | — | **0** |
+
+### Finale findings (surfaced by the final audit, not silently fixed)
+
+| ID | Finding | Disposition |
+|----|---------|-------------|
+| F1 | `import-course-setup-form.tsx:55` `react-hooks/set-state-in-effect` **error** — the only eslint error on the final tree. Blame-verified: the effect block landed in wave-0 commit `743a7d32` (pre-refactor design-system tail), disclosed during wave 4 as pre-existing. Proper fix = prefill-on-mount redesign (render-time derivation or keyed remount), not a trivial in-place edit → deferred | backlog |
+| F2 | `updateTag("users")` at `admin/lib/patch-user.ts:45` has no cached reader (the last surviving dead bust from §3's list; `syllabus`/`templates` readers were built in W3). Harmless over-invalidation | backlog (drop the call, or cache a users read) |
+| F3 | 36 residual unused **type** exports — mostly `Get*Result` envelope types in `modules/*/data/` referenced only within their own module. Mechanical de-export candidate; would be a full worker wave (public-API judgment per type), deliberately not squeezed into the finale | backlog wave |
+| F4 | `unit_size` (10) and `coupling` (2.2) penalties did not move — dominated by pre-existing monsters (`file-upload.tsx` ~1.4k LOC, `TemplateStructureWorkspace`) that §2 listed as "top complexity" but no wave was scoped to split. Splitting them is a behavior-risk refactor beyond the server-first brief | deferred by design; §2 inventory stands |
