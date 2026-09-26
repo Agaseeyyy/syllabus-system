@@ -24,9 +24,16 @@ import {
 } from "@/shared/components/ui/context-menu";
 import { toast } from "sonner";
 import type { AdminUser } from "@/modules/admin/data/get-users";
-import type { AdminProgram } from "@/modules/admin/data/get-programs";
 import { cn } from "@/shared/utils/utils";
 import { makeColumns, type SortField } from "./users-table-columns";
+
+// Props contract for the program list. The data now comes from the courses
+// module's cached loader, and admin components must not import courses types,
+// so the shape is declared here and satisfied structurally.
+export type AdminProgram = {
+  id: string;
+  name: string;
+};
 
 // Radix Select forbids an empty-string item value (it is reserved for clearing
 // the selection), so the program filter uses a sentinel that the backend never

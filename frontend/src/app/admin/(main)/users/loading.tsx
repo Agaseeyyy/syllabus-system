@@ -1,7 +1,7 @@
 import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 import { UsersTable } from "@/modules/admin/components/users-table";
 import type { AdminUser } from "@/modules/admin/data/get-users";
-import type { AdminProgram } from "@/modules/admin/data/get-programs";
+import type { AdminProgram } from "@/modules/admin/components/users-table";
 
 // Mirrors the page's PAGE_SIZE so the skeleton table has the same row count.
 const PAGE_SIZE = 10;

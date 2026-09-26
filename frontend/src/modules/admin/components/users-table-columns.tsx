@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { updateUserRole } from "@/modules/admin/actions/update-user-role.action";
 import { updateUserProgram } from "@/modules/admin/actions/update-user-program.action";
 import type { AdminUser } from "@/modules/admin/data/get-users";
-import type { AdminProgram } from "@/modules/admin/data/get-programs";
+import type { AdminProgram } from "./users-table";
 import { ROLE_LABELS, ROLES, type Role } from "@/shared/constants/roles";
 import { PersonAvatar } from "@/shared/components/branding/person-avatar";
 import { getInitials } from "@/shared/utils/initials";

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { getPrograms } from "@/modules/admin/data/get-programs";
+import { getPrograms } from "@/modules/courses/data/get-programs";
 import { getUsers } from "@/modules/admin/data/get-users";
 import { UsersTable } from "@/modules/admin/components/users-table";
 
@@ -60,7 +60,7 @@ export default async function AdminUsersPage({
           page={usersResult.ok ? usersResult.page : 1}
           pageSize={usersResult.ok ? usersResult.pageSize : PAGE_SIZE}
           error={usersResult.ok ? undefined : usersResult.error}
-          programs={programsResult.ok ? programsResult.programs : []}
+          programs={programsResult.ok ? programsResult.data : []}
           query={sp.q ?? ""}
           programFilter={sp.program ?? null}
           needsAssignment={sp.needs === "true"}
