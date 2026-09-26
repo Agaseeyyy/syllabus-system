@@ -78,7 +78,7 @@ export function NavMain({ items, groups }: Props) {
                           asChild
                           size="lg"
                           tooltip={item.title}
-                          className="my-0.5"
+                          className="my-0.5 group-data-[collapsible=icon]:justify-center"
                           isActive={isActive || !!hasActiveSubItem}
                         >
                           <Link href={item.subItems[0].url}>
@@ -101,7 +101,7 @@ export function NavMain({ items, groups }: Props) {
                           <SidebarMenuButton
                             size="lg"
                             tooltip={item.title}
-                            className="my-0.5"
+                            className="my-0.5 group-data-[collapsible=icon]:justify-center"
                             isActive={isActive || !!hasActiveSubItem}
                           >
                             {item.icon}
@@ -136,7 +136,7 @@ export function NavMain({ items, groups }: Props) {
                   asChild
                   size="lg"
                   tooltip={item.title}
-                  className="my-0.5"
+                  className="my-0.5 group-data-[collapsible=icon]:justify-center"
                   isActive={isActive}
                 >
                   <Link href={item.url}>
