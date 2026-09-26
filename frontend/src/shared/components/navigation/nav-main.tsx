@@ -83,7 +83,7 @@ export function NavMain({ items, groups }: Props) {
                         >
                           <Link href={item.subItems[0].url}>
                             {item.icon}
-                            <span>{item.title}</span>
+                            <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
                           </Link>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
@@ -105,7 +105,7 @@ export function NavMain({ items, groups }: Props) {
                             isActive={isActive || !!hasActiveSubItem}
                           >
                             {item.icon}
-                            <span>{item.title}</span>
+                            <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
                             <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                           </SidebarMenuButton>
                         </CollapsibleTrigger>
@@ -141,7 +141,7 @@ export function NavMain({ items, groups }: Props) {
                 >
                   <Link href={item.url}>
                     {item.icon}
-                    <span>{item.title}</span>
+                    <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
                     {item.badge != null && item.badge > 0 && (
                       <span className="ml-auto flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground group-data-[collapsible=icon]:hidden">
                         {item.badge > 99 ? "99+" : item.badge}

@@ -15,7 +15,7 @@ export function DeanStaffSidebarFooter() {
         <SidebarMenuButton asChild size="lg" tooltip="Settings" className="my-0.5">
           <Link href="/dean-staff/settings">
             <Settings />
-            <span>Settings</span>
+            <span className="group-data-[collapsible=icon]:hidden">Settings</span>
           </Link>
         </SidebarMenuButton>
       </SidebarMenuItem>
