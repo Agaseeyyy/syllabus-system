@@ -1,4 +1,4 @@
-import { revalidatePath, updateTag } from "next/cache";
+import { revalidatePath, revalidateTag, updateTag } from "next/cache";
 import { headers } from "next/headers";
 
 import { REVALIDATE_PATHS } from "@/modules/templates/lib/constants";
@@ -69,7 +69,10 @@ export async function submitTemplateFile(params: {
     }
 
     const responseData = await response.json();
+    // updateTag gives the actor read-your-own-writes on the tagged template
+    // reads; the "max" profile lets other sessions converge in the background.
     updateTag("templates");
+    revalidateTag("templates", "max");
     for (const path of REVALIDATE_PATHS) revalidatePath(path);
 
     return { ok: true, resource: responseData.resource };

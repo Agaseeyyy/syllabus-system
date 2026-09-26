@@ -1,7 +1,7 @@
 "use server";
 
 import { TemplateConfigurationSchema } from "@syllabus-system/shared";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag, updateTag } from "next/cache";
 import { headers } from "next/headers";
 
 import { REVALIDATE_PATHS } from "@/modules/templates/lib/constants";
@@ -71,6 +71,11 @@ export async function configureStructure(
         };
       }
 
+      // Bust the tagged template reads alongside the path revalidation:
+      // updateTag for read-your-own-writes, "max" profile for background
+      // convergence in other sessions.
+      updateTag("templates");
+      revalidateTag("templates", "max");
       for (const path of REVALIDATE_PATHS) revalidatePath(path);
       return { success: true };
     }
@@ -100,6 +105,12 @@ export async function configureStructure(
         formData: raw,
       };
     }
+
+    // The structure PATCH persists changes to the template record, so the
+    // tagged template reads must be busted even though this branch has never
+    // revalidated the paths.
+    updateTag("templates");
+    revalidateTag("templates", "max");
 
     return { success: true };
   } catch (err) {

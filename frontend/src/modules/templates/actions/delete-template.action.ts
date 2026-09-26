@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag, updateTag } from "next/cache";
 import { headers } from "next/headers";
 
 import { REVALIDATE_PATHS } from "@/modules/templates/lib/constants";
@@ -42,6 +42,11 @@ export async function deleteTemplate(id: string, _prevState: unknown) {
       };
     }
 
+    // revalidatePath alone does not bust the "use cache" template reads, so
+    // bust the tag too: updateTag for read-your-own-writes, "max" profile for
+    // background convergence in other sessions.
+    updateTag("templates");
+    revalidateTag("templates", "max");
     for (const path of REVALIDATE_PATHS) revalidatePath(path);
     return { success: true };
   } catch (err) {
