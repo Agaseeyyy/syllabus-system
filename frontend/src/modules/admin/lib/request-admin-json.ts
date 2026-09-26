@@ -1,6 +1,5 @@
-import { headers } from "next/headers";
-
 import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 
 /** Backend envelope for admin proxy endpoints: `{ ok, error?, ...payload }`. */
 type AdminJsonEnvelope = { ok?: boolean; error?: string } & Record<string, unknown>;
@@ -29,12 +28,7 @@ export async function requestAdminJson(
       ...(options.method
         ? { method: options.method }
         : { cache: "no-store" as const }),
-      headers: {
-        ...(options.body !== undefined
-          ? { "Content-Type": "application/json" }
-          : null),
-        Cookie: (await headers()).get("cookie") ?? "",
-      },
+      headers: await authHeaders(),
       ...(options.body !== undefined
         ? { body: JSON.stringify(options.body) }
         : null),

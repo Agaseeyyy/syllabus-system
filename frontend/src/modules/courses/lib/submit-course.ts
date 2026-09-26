@@ -1,6 +1,5 @@
-import { headers } from "next/headers";
-
 import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 import { revalidateCourses } from "@/modules/courses/lib/revalidate-courses";
 
 /**
@@ -17,10 +16,7 @@ export async function submitCourse(
   try {
     const res = await fetch(`${API_BASE_URL}${path}`, {
       method,
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: (await headers()).get("cookie") ?? "",
-      },
+      headers: await authHeaders(),
       body: JSON.stringify(body),
     });
 

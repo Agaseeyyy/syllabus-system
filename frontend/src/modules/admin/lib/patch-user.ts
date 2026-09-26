@@ -1,7 +1,7 @@
 import { revalidatePath, updateTag } from "next/cache";
-import { headers } from "next/headers";
 
 import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 
 export type UserMutationResult = { ok: true } | { ok: false; error: string };
 
@@ -15,14 +15,14 @@ export async function patchUser(
   failureMessage: string,
 ): Promise<UserMutationResult> {
   try {
-    const res = await fetch(`${API_BASE_URL}/v1/users/${userId}/${field}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: (await headers()).get("cookie") ?? "",
+    const res = await fetch(
+      `${API_BASE_URL}/v1/users/${encodeURIComponent(userId)}/${encodeURIComponent(field)}`,
+      {
+        method: "PATCH",
+        headers: await authHeaders(),
+        body: JSON.stringify(body),
       },
-      body: JSON.stringify(body),
-    });
+    );
 
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));

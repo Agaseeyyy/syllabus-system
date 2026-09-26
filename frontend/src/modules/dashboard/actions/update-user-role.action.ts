@@ -26,11 +26,14 @@ export async function updateUserRole(
   }
 
   try {
-    const res = await fetch(`${API_BASE_URL}/v1/users/${userId}/role`, {
-      method: "PATCH",
-      headers: await authHeaders(),
-      body: JSON.stringify({ role: parsed.data }),
-    });
+    const res = await fetch(
+      `${API_BASE_URL}/v1/users/${encodeURIComponent(userId)}/role`,
+      {
+        method: "PATCH",
+        headers: await authHeaders(),
+        body: JSON.stringify({ role: parsed.data }),
+      },
+    );
 
     if (!res.ok) {
       let message = "";

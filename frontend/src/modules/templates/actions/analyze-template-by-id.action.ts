@@ -17,7 +17,7 @@ export async function analyzeTemplateById(templateId: string) {
 
   try {
     const response = await fetch(
-      `${API_BASE_URL}/v1/templates/${templateId}/analyze`,
+      `${API_BASE_URL}/v1/templates/${encodeURIComponent(templateId)}/analyze`,
       {
         method: "POST",
         headers: await authHeaders(),

@@ -25,11 +25,14 @@ export async function setSyllabusPublicShare(
   await requireUser();
 
   try {
-    const res = await fetch(`${API_BASE_URL}/v1/syllabus/${id}/public-share`, {
-      method: "PATCH",
-      headers: await authHeaders(),
-      body: JSON.stringify({ isPublic }),
-    });
+    const res = await fetch(
+      `${API_BASE_URL}/v1/syllabus/${encodeURIComponent(id)}/public-share`,
+      {
+        method: "PATCH",
+        headers: await authHeaders(),
+        body: JSON.stringify({ isPublic }),
+      },
+    );
 
     if (!res.ok) {
       return { ok: false, error: await readApiError(res) };

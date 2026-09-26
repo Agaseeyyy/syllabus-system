@@ -20,10 +20,13 @@ export async function cancelBookSyncJob(jobId: string): Promise<CancelJobResult>
   }
 
   try {
-    const res = await fetch(`${API_BASE_URL}/v1/admin/book-sync/jobs/${jobId}/cancel`, {
-      method: "POST",
-      headers: await authHeaders(),
-    });
+    const res = await fetch(
+      `${API_BASE_URL}/v1/admin/book-sync/jobs/${encodeURIComponent(jobId)}/cancel`,
+      {
+        method: "POST",
+        headers: await authHeaders(),
+      },
+    );
 
     const json = await res.json().catch(() => ({}));
     if (!res.ok || !json.ok) {

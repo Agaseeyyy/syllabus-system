@@ -12,10 +12,13 @@ export async function deleteRepository(
 ) {
   await requireUser();
   try {
-    const response = await fetch(`${API_BASE_URL}/v1/repository/${id}`, {
-      method: "DELETE",
-      headers: await authHeaders(),
-    });
+    const response = await fetch(
+      `${API_BASE_URL}/v1/repository/${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
+        headers: await authHeaders(),
+      },
+    );
 
     if (!response.ok) {
       throw new Error("Failed to delete repository");

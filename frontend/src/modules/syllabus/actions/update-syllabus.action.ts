@@ -9,7 +9,7 @@ import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
 async function patchSyllabus(id: string, body: Record<string, unknown>) {
-  return fetch(`${API_BASE_URL}/v1/syllabus/${id}`, {
+  return fetch(`${API_BASE_URL}/v1/syllabus/${encodeURIComponent(id)}`, {
     method: "PATCH",
     headers: await authHeaders(),
     body: JSON.stringify(body),

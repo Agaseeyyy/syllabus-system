@@ -18,11 +18,16 @@ async function postFinalization(
   body?: Record<string, unknown>,
 ): Promise<FinalizationResult> {
   try {
-    const res = await fetch(`${API_BASE_URL}/v1/syllabus/${syllabusId}/${path}`, {
-      method: "POST",
-      headers: await authHeaders(),
-      ...(body ? { body: JSON.stringify(body) } : undefined),
-    });
+    const encodedId = encodeURIComponent(syllabusId);
+    const encodedPath = encodeURIComponent(path);
+    const res = await fetch(
+      `${API_BASE_URL}/v1/syllabus/${encodedId}/${encodedPath}`,
+      {
+        method: "POST",
+        headers: await authHeaders(),
+        ...(body ? { body: JSON.stringify(body) } : undefined),
+      },
+    );
     if (!res.ok) return { ok: false, error: `API Error: ${res.statusText}` };
     updateTag("syllabus");
     revalidatePath(`/dean-staff/print-queue/${syllabusId}`);

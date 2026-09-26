@@ -19,7 +19,7 @@ export async function deleteTemplate(id: string, _prevState: unknown) {
 
   try {
     const response = await fetch(
-      `${API_BASE_URL}/v1/templates/${id}`,
+      `${API_BASE_URL}/v1/templates/${encodeURIComponent(id)}`,
       {
         method: "DELETE",
         headers: await authHeaders(),

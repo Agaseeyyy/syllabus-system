@@ -53,7 +53,7 @@ export async function configureStructure(
           );
 
       const response = await fetch(
-        `${API_BASE_URL}/v1/templates/${id}/compile`,
+        `${API_BASE_URL}/v1/templates/${encodeURIComponent(id)}/compile`,
         {
           method: "POST",
           headers: await authHeaders(),
@@ -80,7 +80,7 @@ export async function configureStructure(
     }
 
     const response = await fetch(
-      `${API_BASE_URL}/v1/templates/${id}/structure`,
+      `${API_BASE_URL}/v1/templates/${encodeURIComponent(id)}/structure`,
       {
         method: "PATCH",
         headers: await authHeaders(),

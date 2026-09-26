@@ -77,7 +77,7 @@ export async function getSyllabusGenerationJob(
   await requireUser();
   try {
     const poll = await fetch(
-      `${API_BASE_URL}/v1/ai/generate-syllabus/${jobId}`,
+      `${API_BASE_URL}/v1/ai/generate-syllabus/${encodeURIComponent(jobId)}`,
       { headers: await authHeaders() },
     );
     if (!poll.ok) {

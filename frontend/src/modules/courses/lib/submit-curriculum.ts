@@ -1,6 +1,5 @@
-import { headers } from "next/headers";
-
 import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 import { ROLES } from "@/shared/constants/roles";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { curriculumSchema } from "@/modules/courses/lib/schemas";
@@ -32,10 +31,7 @@ export async function submitCurriculum(
   try {
     const res = await fetch(`${API_BASE_URL}${path}`, {
       method,
-      headers: {
-        "Content-Type": "application/json",
-        Cookie: (await headers()).get("cookie") ?? "",
-      },
+      headers: await authHeaders(),
       body,
     });
 

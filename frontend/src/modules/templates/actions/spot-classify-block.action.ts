@@ -38,7 +38,7 @@ export async function spotClassifyBlockAction({
 
   try {
     const url = templateId
-      ? `${API_BASE_URL}/v1/templates/${templateId}/spot-classify`
+      ? `${API_BASE_URL}/v1/templates/${encodeURIComponent(templateId)}/spot-classify`
       : `${API_BASE_URL}/v1/templates/spot-classify`;
 
     const response = await fetch(url, {

@@ -2,9 +2,9 @@ import "server-only";
 
 import { cache } from "react";
 import { ROLES } from "@/shared/constants/roles";
-import { headers } from "next/headers";
 
 import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 import { buildQuery } from "@/shared/utils/query-string";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import {
@@ -45,7 +45,7 @@ export const getReviewQueue = cache(
       const res = await fetch(
         `${API_BASE_URL}/v1/syllabus/queue?${params}`,
         {
-          headers: { Cookie: (await headers()).get("cookie") ?? "" },
+          headers: await authHeaders(),
           cache: "no-store",
         },
       );
@@ -106,7 +106,7 @@ export const getReviewQueueNext = cache(
       const res = await fetch(
         `${API_BASE_URL}/v1/syllabus/queue?nextOf=${encodeURIComponent(id)}`,
         {
-          headers: { Cookie: (await headers()).get("cookie") ?? "" },
+          headers: await authHeaders(),
           cache: "no-store",
         },
       );

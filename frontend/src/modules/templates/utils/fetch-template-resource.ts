@@ -1,6 +1,5 @@
-import { headers } from "next/headers";
-
 import { API_BASE_URL } from "@/shared/lib/api";
+import { authHeaders } from "@/shared/lib/auth-headers";
 
 type TemplateResourceBody = {
   fontFamily?: unknown;
@@ -24,7 +23,7 @@ export async function fetchTemplateResource(
     const response = await fetch(
       `${API_BASE_URL}/v1/templates/${templateId}/${resource}`,
       {
-        headers: { Cookie: (await headers()).get("cookie") ?? "" },
+        headers: await authHeaders(),
         cache: "no-store",
       },
     );
