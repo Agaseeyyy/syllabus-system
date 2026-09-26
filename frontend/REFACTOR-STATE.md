@@ -200,6 +200,7 @@ Wave 4 — results (closed 2026-09-26):
 - R2: (cleared 2026-09-26) First full `next build` on the refactored tree PASSED — 53/53 routes, no blocking-prerender or sync-IO errors.
 - R3: fallow miscounts Next entry points (playwright-tagged) → treat its dead-export findings as leads, not truth.
 - R4 (2026-09-26, from W4-C): the backend's global `isAuthenticated` + ADMIN-bypass `requireRole` leaves several syllabus mutation routes (delete, field-patch, archive, submit, share-toggle, AI generate) with **no per-record ownership enforcement** — any authenticated user can act on any id. Frontend role gates are UX only. Tracked as W4-R1..R4; needs a user decision on a backend authz wave.
+- R5 (F-OPS-3, fixed 2026-09-26): hydration mismatch on all dean-staff routes — root cause: a **server-built JSX element passed as AppSidebar's `footer` prop** while the sidebar streams inside the app-level Suspense boundary (page `loading.tsx`); the streamed HTML contained the footer but client hydration rendered an empty `<li>`. Proven by eliding the prop (0 errors) vs `/admin/dashboard` (same streaming, no footer, 0 errors). Fix: footer markup extracted to `"use client"` `shared/components/layouts/dean-staff-sidebar-footer.tsx`, passed as `footer={<DeanStaffSidebarFooter />}`. Playwright: `/dean-staff/dashboard`, `/settings`, `/print-queue` fresh loads — 0 hydration errors, Settings footer link present in DOM; `tsc --noEmit` and scoped eslint clean.
 
 ## 8. Final Completion Checklist
 
