@@ -27,6 +27,8 @@ export async function addToRepository(prevState: unknown, formData: FormData) {
 
     await res.json();
     updateTag("repository");
+    // An archived/repository copy also appears in includeArchived syllabus lists.
+    updateTag("syllabus");
     revalidatePath("/instructors/syllabi-list");
     revalidatePath("/instructors/repository");
     revalidatePath("/dean-staff/repository");

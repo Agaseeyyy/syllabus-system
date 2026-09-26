@@ -1,5 +1,6 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { headers } from "next/headers";
 
 import { parseSelectedProgramOutcomes } from "@/modules/syllabus/utils/parse-program-outcomes";
@@ -93,6 +94,7 @@ export async function createSyllabus(
 
     const data = await res.json();
 
+    updateTag("syllabus");
     return {
       success: true,
       syllabusId: data.resources.id,

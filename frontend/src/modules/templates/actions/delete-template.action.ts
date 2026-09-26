@@ -46,6 +46,7 @@ export async function deleteTemplate(id: string, _prevState: unknown) {
     // bust the tag too: updateTag for read-your-own-writes, "max" profile for
     // background convergence in other sessions.
     updateTag("templates");
+    updateTag("syllabus");
     revalidateTag("templates", "max");
     for (const path of REVALIDATE_PATHS) revalidatePath(path);
     return { success: true };

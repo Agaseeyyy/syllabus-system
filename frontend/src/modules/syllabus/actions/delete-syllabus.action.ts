@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { headers } from "next/headers";
 
 import { API_BASE_URL } from "@/shared/lib/api";
@@ -26,4 +26,5 @@ export async function deleteSyllabus(ids: string[]): Promise<void> {
   }
 
   revalidatePath("/instructors/syllabi-list");
+  updateTag("syllabus");
 }

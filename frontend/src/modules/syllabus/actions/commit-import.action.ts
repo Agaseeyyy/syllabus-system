@@ -1,5 +1,6 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { headers } from "next/headers";
 
 import { ROLES } from "@/shared/constants/roles";
@@ -70,6 +71,8 @@ export async function commitImportCourseSetupAction(input: {
     const data = await response.json().catch(() => ({}));
     const row = (data?.resources ?? data) as Record<string, unknown>;
     const id = (row?.id as string) || "";
+    updateTag("syllabus");
+    updateTag("courses");
     return {
       success: true,
       data: { id },

@@ -75,6 +75,7 @@ export async function configureStructure(
       // updateTag for read-your-own-writes, "max" profile for background
       // convergence in other sessions.
       updateTag("templates");
+      updateTag("syllabus");
       revalidateTag("templates", "max");
       for (const path of REVALIDATE_PATHS) revalidatePath(path);
       return { success: true };
@@ -110,6 +111,7 @@ export async function configureStructure(
     // tagged template reads must be busted even though this branch has never
     // revalidated the paths.
     updateTag("templates");
+    updateTag("syllabus");
     revalidateTag("templates", "max");
 
     return { success: true };

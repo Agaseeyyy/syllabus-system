@@ -63,6 +63,7 @@ export async function updateSyllabusField(
       return { ok: false, error: m };
     }
 
+    updateTag("syllabus");
     return { ok: true };
   } catch (error) {
     console.error(error);

@@ -1,31 +1,65 @@
 import "server-only";
 
-import { authHeaders } from "@/shared/lib/auth-headers";
+import { cacheTag } from "next/cache";
+import { headers } from "next/headers";
+
 import { API_BASE_URL } from "@/shared/lib/api";
 import { normalizeDraftContents } from "@/modules/syllabus/utils/syllabus-contents";
 
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 
-export async function getSyllabus({ id }: { id: string }): Promise<SyllabusDraft> {
-  let res: Response;
+// `Response.json()` resolves to the raw parsed body; alias it so the cached
+// result stays serializable without spelling an `any` keyword.
+type SyllabusJson = Awaited<ReturnType<Response["json"]>>;
+
+/**
+ * Raw, serializable fetch outcome. `"use cache"` stores the entry even when the
+ * scope throws, so the cached loader must never throw or build a draft: it only
+ * reports status/json, and the uncached wrapper decides the 403/404 throw versus
+ * fallback. Caching those decisions would pin a stub draft after a transient
+ * backend outage.
+ */
+type SyllabusFetch =
+  | { ok: true; status: 200; json: SyllabusJson }
+  | { ok: false; status: number };
+
+async function loadSyllabusData(
+  id: string,
+  cookie: string,
+): Promise<SyllabusFetch> {
+  "use cache";
+  cacheTag("syllabus");
+
   try {
-    res = await fetch(`${API_BASE_URL}/v1/syllabus/${id}`, {
-      headers: await authHeaders(),
+    const res = await fetch(`${API_BASE_URL}/v1/syllabus/${id}`, {
+      headers: { cookie },
     });
+
+    if (!res.ok) {
+      return { ok: false, status: res.status };
+    }
+
+    return { ok: true, status: 200, json: await res.json() };
   } catch (error) {
     console.error(error);
-    return createFallbackDraft(id);
+    // Network or malformed-JSON failure; status 0 maps to the fallback below.
+    return { ok: false, status: 0 };
   }
+}
 
-  if (!res.ok) {
-    if (res.status === 403 || res.status === 404) {
+export async function getSyllabus({ id }: { id: string }): Promise<SyllabusDraft> {
+  const cookie = (await headers()).get("cookie") ?? "";
+  const result = await loadSyllabusData(id, cookie);
+
+  if (!result.ok) {
+    if (result.status === 403 || result.status === 404) {
       throw new Error("Syllabus not found or you don't have access to it.");
     }
-    console.error(`getSyllabus: ${res.status} ${res.statusText}`);
+    console.error(`getSyllabus: ${result.status}`);
     return createFallbackDraft(id);
   }
 
-  const json = await res.json();
+  const json = result.json;
   const structure = json.template?.structure ?? {};
 
   return {

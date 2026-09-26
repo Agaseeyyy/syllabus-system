@@ -1,5 +1,6 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
 
@@ -47,6 +48,7 @@ export async function importSyllabusAction(formData: FormData) {
         error: data.message || data.error || "Could not import syllabus. Try again.",
       };
     }
+    updateTag("syllabus");
     return {
       success: true,
       data,
