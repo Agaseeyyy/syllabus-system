@@ -13,7 +13,9 @@ import type { TemplateStructure } from "@/modules/templates/types/template-struc
 import type { Template } from "@/modules/templates/types/template";
 
 type TemplateStructureHeaderProps = {
-  template: Template;
+  // null renders the same geometry with placeholder strips so the Suspense
+  // fallback can mount the real header and phantom-ui measures actual DOM.
+  template: Pick<Template, "name" | "status"> | null;
   backHref: string;
   isSidebarOpen: boolean;
   onToggleSidebar: () => void;
@@ -77,21 +79,35 @@ export function TemplateStructureHeader({
             Template Library
           </Link>
           <span className="shrink-0 text-muted-foreground">/</span>
-          <span className="truncate font-medium text-foreground max-w-50 md:max-w-md">
-            {template.name}
-          </span>
+          {template ? (
+            <span className="truncate font-medium text-foreground max-w-50 md:max-w-md">
+              {template.name}
+            </span>
+          ) : (
+            <span
+              aria-hidden
+              className="h-4 w-40 min-w-0 shrink-0 rounded-sm bg-muted/60"
+            />
+          )}
         </div>
 
-        <Badge
-          variant={template.status === "active" ? "outline" : "muted"}
-          tint={template.status === "active" ? "chart-2" : undefined}
-          size="pill"
-          bold
-          capitalize
-          className="hidden md:inline-flex"
-        >
-          {template.status}
-        </Badge>
+        {template ? (
+          <Badge
+            variant={template.status === "active" ? "outline" : "muted"}
+            tint={template.status === "active" ? "chart-2" : undefined}
+            size="pill"
+            bold
+            capitalize
+            className="hidden md:inline-flex"
+          >
+            {template.status}
+          </Badge>
+        ) : (
+          <span
+            aria-hidden
+            className="hidden h-5 w-16 shrink-0 rounded-full border border-border/60 md:block"
+          />
+        )}
       </div>
 
       {/* Right: Actions & Primary Save CTA */}

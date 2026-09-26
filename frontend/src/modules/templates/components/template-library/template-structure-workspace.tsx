@@ -30,10 +30,8 @@ import type {
 import { useTemplateReanalysis, type LoadedTemplateConfiguration } from "@/modules/templates/hooks/use-template-reanalysis";
 import { useSpotClassify } from "@/modules/templates/hooks/use-spot-classify";
 import { StructureDiffBanner } from "./template-structure-diff-banner";
-import {
-  TemplateSheetEmptyState,
-  TemplateSheetLoadingState,
-} from "./template-sheet-state";
+import { TemplateSheetEmptyState } from "./template-sheet-state";
+import { TemplateStudioLoadingBody } from "./template-configure-loading";
 import { useTemplateConfiguration } from "@/modules/templates/hooks/use-template-configuration";
 import type { TemplateConfigurationInitial } from "@/modules/templates/data/get-template-configuration";
 import type { Template } from "@/modules/templates/types/template";
@@ -288,11 +286,9 @@ export function TemplateStructureWorkspace({
           {/* Main Studio Workspace Layout */}
           <main className="flex min-h-0 flex-1 overflow-hidden bg-background">
             {loading ? (
-              <div className="flex-1 flex items-center justify-center p-12">
-                <TemplateSheetLoadingState
-                  variant={isAiAnalyzingInitial || isReanalyzing ? "ai" : "fetch"}
-                />
-              </div>
+              <TemplateStudioLoadingBody
+                variant={isAiAnalyzingInitial || isReanalyzing ? "ai" : "fetch"}
+              />
             ) : rawConfig ? (
               <div className="flex min-h-0 flex-1 overflow-hidden">
                 {/* 1. Left Document Outline Sidebar */}

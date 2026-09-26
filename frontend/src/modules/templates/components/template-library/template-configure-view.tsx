@@ -3,21 +3,13 @@ import { notFound } from "next/navigation";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
 import type { Role } from "@/shared/constants/roles";
-import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 import { getTemplateById } from "../../data/get-template";
 import { getTemplateConfiguration } from "../../data/get-template-configuration";
 import { TemplateStructureWorkspace } from "./template-structure-workspace";
+import { TemplateConfigureLoading } from "./template-configure-loading";
 
 type ConfigureParams = Promise<{ id: string }>;
 type ConfigureSearchParams = Promise<{ section?: string }>;
-
-function ConfigureLoading() {
-  return (
-    <PhantomSkeleton>
-      <div className="h-svh w-full" />
-    </PhantomSkeleton>
-  );
-}
 
 async function TemplateConfigureRoute({
   params,
@@ -55,7 +47,9 @@ async function TemplateConfigureRoute({
 }
 
 // The role check and the template reads are request data, so the workspace streams
-// behind this boundary instead of blocking the route's static shell.
+// behind this boundary instead of blocking the route's static shell. The fallback
+// mounts the real header/sidebar/panel chrome with mock data so phantom-ui derives
+// the skeleton from the actual component DOM instead of hand-maintained geometry.
 export function TemplateConfigureView({
   params,
   searchParams,
@@ -68,7 +62,7 @@ export function TemplateConfigureView({
   backHref: string;
 }) {
   return (
-    <Suspense fallback={<ConfigureLoading />}>
+    <Suspense fallback={<TemplateConfigureLoading backHref={backHref} />}>
       <TemplateConfigureRoute
         params={params}
         searchParams={searchParams}
