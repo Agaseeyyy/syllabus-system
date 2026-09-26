@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import { SidebarCollapseOnEnter } from "@/app/_components/sidebar-collapse-on-enter";
 import { DraftSyllabusLayout } from "@/modules/syllabus/components/draft/draft-syllabus-layout";
 import { ReviewWorkspaceSkeleton } from "@/modules/review/components/workspace/review-workspace-skeleton";
 import { SyllabusDocumentView } from "@/modules/review/components/workspace/syllabus-document-view";
@@ -11,6 +12,9 @@ import { getSyllabus } from "@/modules/syllabus/data/get-syllabus";
  * metadata and its own layout for the sidebar, so this decides only whether the
  * editor or the read-only document opens. A submitted syllabus ignores
  * `?mode=edit`, because only a draft or a returned revision may be edited.
+ * `SidebarCollapseOnEnter` folds the nav to its icon rail on client-side entry
+ * so the document/comments panel gets room whether the route is reloaded or
+ * clicked into.
  */
 export async function SyllabusDetailPage({
   id,
@@ -33,26 +37,25 @@ export async function SyllabusDetailPage({
     (syllabi.status === "DRAFT" || syllabi.status === "REVISION") &&
     mode === "edit";
 
-  if (isEditorOpen) {
-    return (
-      <Suspense fallback={<ReviewWorkspaceSkeleton />}>
-        <DraftSyllabusLayout
-          syllabi={syllabi}
-          initialComments={initialComments}
-          initialSectionId={section}
-        />
-      </Suspense>
-    );
-  }
-
   return (
-    <Suspense fallback={<ReviewWorkspaceSkeleton />}>
-      <SyllabusDocumentView
-        syllabi={syllabi}
-        initialComments={initialComments}
-        canEdit={canEdit}
-      />
-    </Suspense>
+    <>
+      <SidebarCollapseOnEnter />
+      <Suspense fallback={<ReviewWorkspaceSkeleton />}>
+        {isEditorOpen ? (
+          <DraftSyllabusLayout
+            syllabi={syllabi}
+            initialComments={initialComments}
+            initialSectionId={section}
+          />
+        ) : (
+          <SyllabusDocumentView
+            syllabi={syllabi}
+            initialComments={initialComments}
+            canEdit={canEdit}
+          />
+        )}
+      </Suspense>
+    </>
   );
 }
 
