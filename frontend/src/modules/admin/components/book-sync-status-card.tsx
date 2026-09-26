@@ -5,7 +5,7 @@ import { Square } from "lucide-react";
 import { DashboardCard } from "@/shared/components/cards/dashboard-card";
 import { Button } from "@/shared/components/ui/button";
 import { Status, StatusIndicator, StatusLabel } from "@/shared/components/ui/status";
-import { relativeTime } from "@/shared/utils/relative-time";
+import { RelativeTime } from "@/shared/components/relative-time";
 import type { SyncMonitorSnapshot } from "@/modules/admin/actions/get-sync-monitor.action";
 import { SOURCE_LABELS } from "./book-sync-model";
 import { BookSyncLogsSheet } from "./book-sync-logs-sheet";
@@ -53,7 +53,7 @@ export function BookSyncStatusCard({
                 Active Job: {SOURCE_LABELS[runningJob.sourceType] ?? runningJob.sourceType}
               </span>
               <span className="text-xs text-muted-foreground truncate">
-                Started {relativeTime(runningJob.startedAt)}
+                Started <RelativeTime date={runningJob.startedAt} />
               </span>
             </div>
             {runningJob.sourceType === "CSPC_LIBRARY" && runningJob.status === "RUNNING" && (
@@ -78,9 +78,15 @@ export function BookSyncStatusCard({
           <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
             <span>Last completed run</span>
             <span className="font-medium text-foreground text-right truncate">
-              {lastCompletedJob
-                ? `${SOURCE_LABELS[lastCompletedJob.sourceType] ?? lastCompletedJob.sourceType} · ${relativeTime(lastCompletedJob.finishedAt ?? lastCompletedJob.startedAt)}`
-                : "Never"}
+              {lastCompletedJob ? (
+                <>
+                  {SOURCE_LABELS[lastCompletedJob.sourceType] ?? lastCompletedJob.sourceType}
+                  {" · "}
+                  <RelativeTime date={lastCompletedJob.finishedAt ?? lastCompletedJob.startedAt} />
+                </>
+              ) : (
+                "Never"
+              )}
             </span>
           </div>
         )}

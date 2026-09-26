@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, updateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { API_BASE_URL } from "@/shared/lib/api";
@@ -46,7 +46,6 @@ export async function updateUserRole(
       return { ok: false, error: message || `API Error: ${res.statusText}` };
     }
 
-    updateTag("users");
     revalidatePath("/admin/users");
     revalidatePath("/program-chair/faculty");
     revalidatePath("/dean-staff/faculty");

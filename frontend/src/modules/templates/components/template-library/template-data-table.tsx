@@ -71,9 +71,17 @@ export function TemplateDataTable({
     (id: string) => `${pathname}/${id}/configure`,
     [pathname],
   );
-  const deleteTemplateWithId = deleteTemplate.bind(
-    null,
-    selectedTemplate?.id ?? "",
+  // Guard instead of bind: binding `selectedTemplate?.id ?? ""` could fire the
+  // action with an empty id if the selection clears while the dialog is open.
+  const deleteTemplateWithId = useCallback(
+    async (prevState: unknown) => {
+      const id = selectedTemplate?.id;
+      if (!id) {
+        return { success: false, errors: "Template ID is required." };
+      }
+      return deleteTemplate(id, prevState);
+    },
+    [selectedTemplate?.id],
   );
   const [deleteState, deleteAction, isDeleting] = useActionState(
     deleteTemplateWithId,

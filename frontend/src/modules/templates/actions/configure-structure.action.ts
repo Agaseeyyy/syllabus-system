@@ -102,12 +102,14 @@ export async function configureStructure(
       };
     }
 
-    // The structure PATCH persists changes to the template record, so the
-    // tagged template reads must be busted even though this branch has never
-    // revalidated the paths.
+    // Structure edits change template rows and the detail/config routes
+    // render them, so bust both the tagged template reads and the paths:
+    // updateTag for read-your-own-writes, "max" profile for background
+    // convergence in other sessions.
     updateTag("templates");
     updateTag("syllabus");
     revalidateTag("templates", "max");
+    for (const path of REVALIDATE_PATHS) revalidatePath(path);
 
     return { success: true };
   } catch (err) {

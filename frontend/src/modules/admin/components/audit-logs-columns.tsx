@@ -1,7 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { Badge } from "@/shared/components/ui/badge";
-import { relativeTime } from "@/shared/utils/relative-time";
+import { RelativeTime } from "@/shared/components/relative-time";
 import type { AuditLogEntry } from "@/modules/admin/data/get-audit-logs";
 import type { ActivityLogEntry } from "@/modules/admin/data/get-activity-logs";
 
@@ -23,7 +23,7 @@ function createdAtColumn<T extends { createdAt: string }>(): ColumnDef<T> {
     header: () => <span className="flex justify-end">When</span>,
     cell: ({ row }) => (
       <span className="flex justify-end whitespace-nowrap text-sm text-muted-foreground">
-        {relativeTime(row.getValue("createdAt"))}
+        <RelativeTime date={row.getValue("createdAt")} />
       </span>
     ),
   };

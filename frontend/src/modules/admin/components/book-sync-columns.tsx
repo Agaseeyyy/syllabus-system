@@ -1,7 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Status, StatusIndicator, StatusLabel } from "@/shared/components/ui/status";
 import { TimerIcon } from "lucide-react";
-import { relativeTime } from "@/shared/utils/relative-time";
+import { RelativeTime } from "@/shared/components/relative-time";
 import type { SyncJobWithDuration } from "@/modules/admin/data/get-book-sync-jobs";
 import {
   SOURCE_LABELS,
@@ -77,7 +77,7 @@ export const columns: ColumnDef<SyncJobWithDuration>[] = [
           {formatDateTime(row.getValue("startedAt"))}
         </span>
         <span className="text-xs text-muted-foreground/70">
-          {relativeTime(row.original.startedAt)}
+          <RelativeTime date={row.original.startedAt} />
         </span>
       </div>
     ),
