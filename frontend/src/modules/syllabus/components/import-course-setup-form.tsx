@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
+import { commitImportCourseSetupAction } from "@/modules/syllabus/actions/commit-import.action";
 import type { CurriculumOption } from "@/modules/syllabus/types/curriculum";
 
 type DetectedCourse = { courseCode?: string; title?: string; units?: number };
@@ -64,36 +65,25 @@ export function ImportCourseSetupForm({
     setIsSubmitting(true);
     setError("");
     try {
-      const res = await fetch("/api/v1/syllabus/import/commit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          templateId: courseSetupData.templateId,
-          contents: courseSetupData.contents,
-          newCourse: {
-            courseCode: newCourseCode.trim(),
-            title: newCourseTitle.trim(),
-            units: Number(newCourseUnits) || 3,
-            curriculumId: newCurriculumId,
-            yearLevel: [Number(newYearLevel) || 1],
-            semester: newSemester,
-          },
-        }),
+      const result = await commitImportCourseSetupAction({
+        templateId: courseSetupData.templateId,
+        contents: courseSetupData.contents,
+        newCourse: {
+          courseCode: newCourseCode.trim(),
+          title: newCourseTitle.trim(),
+          units: Number(newCourseUnits) || 3,
+          curriculumId: newCurriculumId,
+          yearLevel: [Number(newYearLevel) || 1],
+          semester: newSemester,
+        },
       });
-      if (!res.ok) {
-        const txt = await res.text().catch(() => res.statusText);
-        let m = txt;
-        try {
-          const parsed = JSON.parse(txt);
-          m = parsed.error || parsed.message || txt;
-        } catch {}
-        throw new Error(m);
+      if (result.success) {
+        toast.success("Created course and imported syllabus draft.");
+        onCreated(result.data.id);
+      } else {
+        setError(result.error);
+        toast.error(result.error);
       }
-      const data = await res.json().catch(() => ({}));
-      const row = (data?.resources ?? data) as Record<string, unknown>;
-      const newId = (row?.id as string) || "";
-      toast.success("Created course and imported syllabus draft.");
-      onCreated(newId);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       setError(msg);
