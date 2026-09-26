@@ -54,8 +54,9 @@ export function useDraftSyllabusDraftActions({
     [form, normalizeContentsForTemplate, syllabi.id, readOnly],
   );
 
+  // Preview renders the posted contents without writing — like handleDownload,
+  // it must stay usable while another user holds a field lock. Only saves gate.
   const handlePreview = useCallback(async () => {
-    if (readOnly) return;
     setIsPreviewing(true);
     setPreviewError(null);
     try {
@@ -78,7 +79,7 @@ export function useDraftSyllabusDraftActions({
     } finally {
       setIsPreviewing(false);
     }
-  }, [normalizeContentsForTemplate, syllabi.id, syllabi.template.id, watchedContents, readOnly]);
+  }, [normalizeContentsForTemplate, syllabi.id, syllabi.template.id, watchedContents]);
 
   const handleDownload = useCallback(
     async (format: DownloadFormat) => {
