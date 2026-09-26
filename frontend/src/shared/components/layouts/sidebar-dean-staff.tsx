@@ -4,17 +4,11 @@ import {
   FolderKanban,
   LayoutDashboard,
   LayoutTemplate,
-  Settings,
   Users,
 } from "lucide-react";
-import Link from "next/link";
 import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
+import { DeanStaffSidebarFooter } from "@/shared/components/layouts/dean-staff-sidebar-footer";
 import type { NavItem } from "@/shared/components/layouts/app-sidebar";
-import {
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-} from "@/shared/components/ui/sidebar";
 
 const navItems: NavItem[] = [
   { title: "Dashboard", url: "/dean-staff/dashboard", icon: <LayoutDashboard /> },
@@ -32,19 +26,6 @@ const navItems: NavItem[] = [
   { title: "Faculty", url: "/dean-staff/faculty", icon: <Users /> },
   { title: "Repository", url: "/dean-staff/repository", icon: <FolderKanban /> },
 ];
-
-const footer = (
-  <SidebarMenu>
-    <SidebarMenuItem>
-      <SidebarMenuButton asChild size="lg" tooltip="Settings" className="my-0.5">
-        <Link href="/dean-staff/settings">
-          <Settings />
-          <span>Settings</span>
-        </Link>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-  </SidebarMenu>
-);
 
 export function DeanStaffSidebar({
   printQueueCount = 0,
@@ -64,7 +45,7 @@ export function DeanStaffSidebar({
       brand={{ type: "image", src: "/img/logo.png", alt: "logo" }}
       brandName={<>CSPC<span className="text-primary">SAM</span></>}
       subtitle="SYLLABUS ASSISTANT MANAGER"
-      footer={footer}
+      footer={<DeanStaffSidebarFooter />}
       {...props}
     />
   );
