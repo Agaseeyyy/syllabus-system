@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheTag } from "next/cache";
 import { headers } from "next/headers";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
@@ -15,13 +15,13 @@ export type GetSettingsResult = ApiResult<Settings>;
  * Tagged cache boundary for the institutional settings read. `"use cache"`
  * scopes cannot call `headers()`, so the session cookie is passed in as part
  * of the cache key (same pattern as the repository loaders); the unauth
- * redirect stays outside the cached scope in `getSettings`. `hours` fits:
- * low-changelog admin config that writes invalidate immediately anyway.
+ * redirect stays outside the cached scope in `getSettings`. The implicit
+ * default lifetime fits: low-changelog admin config whose writes invalidate
+ * the tag immediately anyway.
  */
 async function fetchSettings(cookie: string): Promise<GetSettingsResult> {
   "use cache";
   cacheTag("settings");
-  cacheLife("hours");
 
   try {
     const response = await fetch(`${API_BASE_URL}/v1/settings`, {

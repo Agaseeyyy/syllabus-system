@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheTag } from "next/cache";
 import { headers } from "next/headers";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
@@ -24,7 +24,6 @@ async function fetchTemplateById(
 ): Promise<GetTemplateByIdResult> {
   "use cache";
   cacheTag("templates");
-  cacheLife("hours");
 
   try {
     const res = await fetch(`${API_BASE_URL}/v1/templates/${id}`, {
