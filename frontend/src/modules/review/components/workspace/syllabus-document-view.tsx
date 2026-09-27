@@ -47,6 +47,8 @@ export function SyllabusDocumentView({
           id={syllabi.id}
           status={status}
           activity={initialComments}
+          courseCode={syllabi.course?.courseCode}
+          courseTitle={syllabi.course?.title}
         />
       }
       mobilePanel={
@@ -54,6 +56,8 @@ export function SyllabusDocumentView({
           id={syllabi.id}
           status={status}
           activity={initialComments}
+          courseCode={syllabi.course?.courseCode}
+          courseTitle={syllabi.course?.title}
         />
       }
     />

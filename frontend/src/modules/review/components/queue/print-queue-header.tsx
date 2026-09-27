@@ -26,7 +26,13 @@ export function PrintQueueHeader({
             Print Queue
           </CardTitle>
           {pendingCheck > 0 ? (
-            <Badge variant="outline" tint="chart-3" size="pill" semibold>
+            <Badge
+              variant="outline"
+              tint="chart-3"
+              size="pill"
+              semibold
+              className="hidden sm:inline-flex"
+            >
               {pendingCheck} awaiting check
             </Badge>
           ) : null}

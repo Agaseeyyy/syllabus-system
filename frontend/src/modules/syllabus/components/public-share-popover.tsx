@@ -17,7 +17,6 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/shared/components/ui/input-group";
-import { cn } from "@/shared/utils/utils";
 
 import { setSyllabusPublicShare } from "@/modules/syllabus/actions/set-public-share.action";
 
@@ -56,13 +55,12 @@ export function PublicSharePopover({
           <span className="inline-flex">
             <Button
               variant="outline"
-              size="sm"
               disabled
-              className={cn("h-8", className)}
+              className={className}
               aria-label="Public Share"
             >
-              <Share2 className="size-3.5" />
-              <span>Share</span>
+              <Share2 className="size-4" />
+              <span className="hidden sm:inline">Share</span>
             </Button>
           </span>
         </TooltipTrigger>
@@ -116,11 +114,11 @@ export function PublicSharePopover({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          size="sm"
-          className={className ?? "h-8"}
+          className={className}
+          aria-label={share.isPublic ? "Share, public link active" : "Share"}
         >
-          <Share2 className="size-3.5" />
-          <span>Share</span>
+          <Share2 className="size-4" />
+          <span className="hidden sm:inline">Share</span>
           {share.isPublic && (
             <span className="size-1.5 rounded-full bg-success animate-pulse" />
           )}

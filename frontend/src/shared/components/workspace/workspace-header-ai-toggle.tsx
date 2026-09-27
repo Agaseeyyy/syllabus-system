@@ -13,26 +13,33 @@ import { cn } from "@/shared/utils/utils";
 type WorkspaceHeaderAiToggleProps = {
   isOpen: boolean;
   isGenerating: boolean;
-  hasPending: boolean;
+  pendingCount: number;
   onToggle: () => void;
 };
 
 export function WorkspaceHeaderAiToggle({
   isOpen,
   isGenerating,
-  hasPending,
+  pendingCount,
   onToggle,
 }: WorkspaceHeaderAiToggleProps) {
+  const hasPending = pendingCount > 0;
+  const label = isGenerating
+    ? "Generating…"
+    : hasPending
+      ? `Review ${pendingCount}`
+      : "SAM";
+
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <Button
           type="button"
-          variant="ghost"
-          size="icon"
+          variant="outline-toggle"
           onClick={onToggle}
+          data-state={isOpen ? "on" : "off"}
           aria-label={isOpen ? "Close SAM" : "Open SAM"}
-          className="size-8 cursor-pointer relative"
+          className="relative cursor-pointer"
         >
           {isGenerating ? (
             <Spinner className="size-4" />
@@ -40,16 +47,13 @@ export function WorkspaceHeaderAiToggle({
             <Bot
               className={cn(
                 "size-4",
-                isOpen
-                  ? "text-primary"
-                  : hasPending
-                    ? "text-primary animate-pulse"
-                    : "text-muted-foreground hover:text-foreground",
+                !isOpen && hasPending && "text-primary animate-pulse",
               )}
             />
           )}
+          <span className="hidden sm:inline">{label}</span>
           {hasPending && (
-            <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary ring-2 ring-background" />
+            <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary ring-2 ring-background sm:hidden" />
           )}
         </Button>
       </TooltipTrigger>
@@ -57,7 +61,7 @@ export function WorkspaceHeaderAiToggle({
         {isGenerating
           ? "AI is drafting content…"
           : hasPending
-            ? "Review pending AI suggestions."
+            ? `Review ${pendingCount} pending AI suggestion${pendingCount === 1 ? "" : "s"}.`
             : isOpen
               ? "Close SAM"
               : "Open SAM"}

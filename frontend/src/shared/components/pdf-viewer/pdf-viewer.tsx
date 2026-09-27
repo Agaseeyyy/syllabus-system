@@ -14,7 +14,9 @@ import { PdfDocument } from "./pdf-document";
 const SCALE_STEP = 0.25;
 const MIN_SCALE = 0.3;
 const MAX_SCALE = 3;
-const FIT_MARGIN = 0.8;
+// Matches the horizontal p-4 padding of the inner content container so a
+// fit-to-width page plus its padding exactly fills the viewport.
+const FIT_GUTTER = 32;
 
 export interface PdfViewerHandle {
   goToPrevPage: () => void;
@@ -104,17 +106,27 @@ export function PdfViewer({
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const viewportWidth = entry.contentRect.width;
-        if (viewportWidth <= 0 || pageWidth <= 0) continue;
+        if (viewportWidth <= FIT_GUTTER || pageWidth <= 0) continue;
         if (hasUserZoomed.current) continue;
-        const fit = (viewportWidth * FIT_MARGIN) / pageWidth;
-        const snapped = snapScale(fit);
-        const clamped = Math.min(MAX_SCALE, Math.max(MIN_SCALE, snapped));
-        changeScale(clamped);
+        // Why: syllabus PDFs are landscape (~936px at scale 1). On narrow
+        // viewports the old 0.25 snap grid rounded the fit down onto the
+        // MIN_SCALE floor, rendering the page at ~30% zoom. Auto-fit is
+        // therefore continuous fit-to-width below 1; MIN_SCALE and
+        // snapScale stay as-is for stepped manual zoom.
+        const fit = (viewportWidth - FIT_GUTTER) / pageWidth;
+        if (fit < 1) {
+          setInternalScale(fit);
+          onScaleChange?.(fit);
+        } else {
+          const snapped = snapScale(fit);
+          const clamped = Math.min(MAX_SCALE, Math.max(MIN_SCALE, snapped));
+          changeScale(clamped);
+        }
       }
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [pageWidth, changeScale, snapScale]);
+  }, [pageWidth, changeScale, onScaleChange, snapScale]);
 
   const handlePageWidth = useCallback((w: number) => {
     setPageWidth(w);

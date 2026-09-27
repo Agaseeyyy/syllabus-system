@@ -44,6 +44,7 @@ function sortByLatest<T extends { updatedAt?: string; createdAt?: string }>(arr:
 
 export function ImportSyllabusDialog({
   triggerLabel = "Import from File",
+  hideLabelOnMobile = false,
   variant = "outline",
   className,
   courseId: initialCourseId,
@@ -54,6 +55,7 @@ export function ImportSyllabusDialog({
   onSuccess,
 }: {
   triggerLabel?: string;
+  hideLabelOnMobile?: boolean;
   variant?: "default" | "outline" | "secondary";
   className?: string;
   courseId?: string;
@@ -201,9 +203,16 @@ export function ImportSyllabusDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button variant={variant as unknown as "outline"} className={cn("", className)}>
+        <Button
+          variant={variant as unknown as "outline"}
+          aria-label={hideLabelOnMobile ? triggerLabel : undefined}
+          title={hideLabelOnMobile ? triggerLabel : undefined}
+          className={cn("", className)}
+        >
           <FileUp className="h-4 w-4" />
-          {triggerLabel}
+          <span className={hideLabelOnMobile ? "hidden sm:inline" : undefined}>
+            {triggerLabel}
+          </span>
         </Button>
       </DialogTrigger>
       <DialogContent

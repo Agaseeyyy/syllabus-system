@@ -2,7 +2,7 @@
 
 import type { ComponentPropsWithRef } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, Bot, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Eye, EyeOff, Bot, Save, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Badge } from "@/shared/components/ui/badge";
 import { Spinner } from "@/shared/components/ui/spinner";
@@ -74,13 +74,13 @@ export function TemplateStructureHeader({
         <div className="flex min-w-0 items-center gap-1.5 text-sm">
           <Link
             href={backHref}
-            className="truncate font-semibold text-foreground transition-colors hover:text-muted-foreground"
+            className="hidden truncate font-semibold text-foreground transition-colors hover:text-muted-foreground sm:inline"
           >
             Template Library
           </Link>
-          <span className="shrink-0 text-muted-foreground">/</span>
+          <span className="hidden shrink-0 text-muted-foreground sm:inline">/</span>
           {template ? (
-            <span className="truncate font-medium text-foreground max-w-50 md:max-w-md">
+            <span className="hidden truncate font-medium text-foreground sm:inline sm:max-w-50 md:max-w-md">
               {template.name}
             </span>
           ) : (
@@ -112,30 +112,6 @@ export function TemplateStructureHeader({
 
       {/* Right: Actions & Primary Save CTA */}
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-        {/* Re-analyze with AI Tooltip Button */}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={onReanalyze}
-              disabled={loading}
-              aria-label="Re-analyze with AI"
-              className="size-8 cursor-pointer"
-            >
-              {isReanalyzing ? (
-                <Spinner className="size-4" />
-              ) : (
-                <Bot className="size-4 text-muted-foreground hover:text-foreground" />
-              )}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent sideOffset={8}>
-            {isReanalyzing ? "Re-analyzing…" : "Re-analyze with AI"}
-          </TooltipContent>
-        </Tooltip>
-
         {/* Split Document Preview Tooltip Button */}
         <Tooltip>
           <TooltipTrigger asChild>
@@ -159,6 +135,32 @@ export function TemplateStructureHeader({
           </TooltipContent>
         </Tooltip>
 
+        {/* Re-analyze with AI */}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onReanalyze}
+              disabled={loading}
+              aria-label="Re-analyze with AI"
+              className="cursor-pointer"
+            >
+              {isReanalyzing ? (
+                <Spinner className="size-4" />
+              ) : (
+                <Bot className="size-4 text-muted-foreground" />
+              )}
+              <span className="hidden sm:inline">
+                {isReanalyzing ? "Analyzing…" : "Reanalyze"}
+              </span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent sideOffset={8}>
+            {isReanalyzing ? "Re-analyzing…" : "Re-analyze with AI"}
+          </TooltipContent>
+        </Tooltip>
+
         {/* Save Configuration Form Action */}
         <form id="save-template-form" action={formAction}>
           <input type="hidden" name="structure" value={JSON.stringify(structure)} />
@@ -167,8 +169,8 @@ export function TemplateStructureHeader({
           <FormSubmitButton
             idleText="Save Configuration"
             pendingText="Saving..."
+            icon={<Save data-icon="inline-start" />}
             disabled={loading || !hasConfig}
-            size="sm"
           />
         </form>
       </div>

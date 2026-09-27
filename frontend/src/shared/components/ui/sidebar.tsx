@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
+import { usePathname } from "next/navigation";
 import { Slot } from "radix-ui";
 
 import { useIsMobile } from "@/shared/hooks/use-mobile";
@@ -106,6 +107,18 @@ function SidebarProvider({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [toggleSidebar]);
+
+  // This app mounts a SidebarProvider per route layout and Next's Activity
+  // boundaries keep the previous route's tree mounted (hidden). A mobile
+  // Sheet left open there would linger as a ghost overlay on the new route
+  // and block its SidebarTrigger, so close the Sheet on every navigation.
+  // React also re-runs effect cleanup when a tree is deactivated, so a
+  // stale provider closes its Sheet as it goes out of view.
+  const pathname = usePathname();
+  React.useEffect(() => {
+    setOpenMobile(false);
+    return () => setOpenMobile(false);
+  }, [pathname]);
 
   // We add a state so that we can do data-state="expanded" or "collapsed".
   // This makes it easier to style the sidebar with Tailwind classes.

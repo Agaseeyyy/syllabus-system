@@ -13,6 +13,12 @@ export function useIsMobile() {
       setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
     }
     mql.addEventListener("change", onChange)
+    // Re-sync on every effect run: with Next's Activity boundaries a cached
+    // tree's effects disconnect while hidden and re-run when shown again, and
+    // no "change" event reaches a disconnected listener. Without this, a
+    // re-mounted provider keeps a stale isMobile and the trigger toggles the
+    // wrong state (mobile Sheet instead of the desktop sidebar).
+    onChange()
     return () => mql.removeEventListener("change", onChange)
   }, [])
 

@@ -217,8 +217,9 @@ export function SectionAiDiff({
           onRowSelect={setRowIndex}
         />
       ) : (
-        <div className="grid w-full grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {(loopPreviewColumns ?? []).map((column) => {
+        <div className="@container w-full">
+          <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-3.5">
+            {(loopPreviewColumns ?? []).map((column) => {
             const suggestedValue = String(suggestedRow?.[column.name] ?? "").trim();
             const existingValue = String(existingRow?.[column.name] ?? "").trim();
             if (!suggestedValue && !existingValue) return null;
@@ -229,7 +230,7 @@ export function SectionAiDiff({
                 key={`${safeIndex}-${column.name}`}
                 className={cn(
                   "flex flex-col gap-2 rounded-lg border border-border/70 p-3.5 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
-                  hasTable && "col-span-full md:col-span-2 lg:col-span-3",
+                  hasTable && "col-span-full",
                 )}
               >
                 {/* Field Header matching normal card */}
@@ -255,6 +256,7 @@ export function SectionAiDiff({
               </div>
             );
           })}
+          </div>
         </div>
       )}
     </div>

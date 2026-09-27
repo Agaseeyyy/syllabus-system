@@ -9,11 +9,13 @@ import { Spinner } from '@/shared/components/ui/spinner';
 type FormSubmitButtonProps = React.ComponentProps<typeof Button> & {
   idleText: string;
   pendingText: string;
+  icon?: React.ReactNode;
 };
 
 export function FormSubmitButton({
   idleText,
   pendingText,
+  icon,
   disabled,
   onClick,
   type,
@@ -44,7 +46,10 @@ export function FormSubmitButton({
           {pendingText}
         </>
       ) : (
-        idleText
+        <>
+          {icon}
+          {idleText}
+        </>
       )}
     </Button>
   );

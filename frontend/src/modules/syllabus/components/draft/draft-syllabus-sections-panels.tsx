@@ -10,6 +10,7 @@ export function DraftSyllabusSectionsPanels({
   activeSectionId,
   onSelectSection,
   statsText,
+  courseTitle,
   isSidebarOpen,
   setIsSidebarOpen,
   isSidebarDocked,
@@ -19,6 +20,7 @@ export function DraftSyllabusSectionsPanels({
   activeSectionId: string;
   onSelectSection: (id: string) => void;
   statsText: string;
+  courseTitle?: string;
   isSidebarOpen: boolean;
   setIsSidebarOpen: Dispatch<SetStateAction<boolean>>;
   isSidebarDocked: boolean;
@@ -32,6 +34,7 @@ export function DraftSyllabusSectionsPanels({
           activeSectionId={activeSectionId}
           onSelectSection={onSelectSection}
           title="Document Sections"
+          subtitle={courseTitle}
           statsText={statsText}
         />
       )}
@@ -49,6 +52,7 @@ export function DraftSyllabusSectionsPanels({
                 setIsSidebarOpen(false);
               }}
               title="Document Sections"
+              subtitle={courseTitle}
               statsText={statsText}
             />
           </SheetContent>

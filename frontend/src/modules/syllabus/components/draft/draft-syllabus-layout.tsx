@@ -231,7 +231,7 @@ export function DraftSyllabusLayout({
               setIsSplitPreviewOpen(false);
             }}
             isAiGenerating={ai.isGenerating}
-            hasPendingAi={ai.pendingSectionCount > 0}
+            pendingAiCount={ai.pendingSectionCount}
             downloadMenu={
               <DownloadMenu
                 onDownload={handleDownload}
@@ -264,6 +264,7 @@ export function DraftSyllabusLayout({
               activeSectionId={activeDocSection?.id ?? ""}
               onSelectSection={handleSelectDocSection}
               statsText={`${Math.round(overallProgress)}% complete`}
+              courseTitle={syllabi.course?.title}
               isSidebarOpen={isSidebarOpen}
               setIsSidebarOpen={setIsSidebarOpen}
               isSidebarDocked={isSidebarDocked}

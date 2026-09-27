@@ -63,6 +63,8 @@ export function ProgramChairWorkspacePanelContent({
   draftComments = [],
   onRemoveDraft,
   activity,
+  courseCode,
+  courseTitle,
 }: PanelContentProps) {
   return (
     <>
@@ -77,6 +79,19 @@ export function ProgramChairWorkspacePanelContent({
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+
+        {courseTitle ? (
+          <div className="min-w-0 sm:hidden">
+            <p className="truncate text-sm font-semibold text-foreground">
+              {courseTitle}
+            </p>
+            {courseCode ? (
+              <p className="truncate text-xs text-muted-foreground">
+                {courseCode}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         <div className="flex items-center justify-between">
           <p className="text-sm font-semibold text-foreground">

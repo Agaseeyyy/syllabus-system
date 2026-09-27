@@ -296,6 +296,7 @@ export function TemplateStructureWorkspace({
                   <WorkspaceSidebar
                     sections={sidebar.items}
                     statsText={sidebar.statsText}
+                    subtitle={template.name}
                     activeSectionId={activeSection?.id ?? ""}
                     onSelectSection={handleSelectSection}
                   />
@@ -309,6 +310,7 @@ export function TemplateStructureWorkspace({
                         className="h-full [&>div:first-child]:pr-12"
                         sections={sidebar.items}
                         statsText={sidebar.statsText}
+                        subtitle={template.name}
                         activeSectionId={activeSection?.id ?? ""}
                         onSelectSection={(id) => {
                           handleSelectSection(id);

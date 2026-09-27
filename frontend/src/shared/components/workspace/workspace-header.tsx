@@ -5,6 +5,7 @@ import Link from "next/link";
 import { PanelLeftClose, PanelLeftOpen, Eye, EyeOff, Save, Send } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Badge } from "@/shared/components/ui/badge";
+import { SidebarTrigger } from "@/shared/components/ui/sidebar";
 import { Spinner } from "@/shared/components/ui/spinner";
 import {
   Tooltip,
@@ -29,7 +30,7 @@ export interface WorkspaceHeaderProps {
   isAiOpen?: boolean;
   onToggleAi?: () => void;
   isAiGenerating?: boolean;
-  hasPendingAi?: boolean;
+  pendingAiCount?: number;
   downloadMenu?: React.ReactNode;
   saveState?: {
     isSaving?: boolean;
@@ -62,7 +63,7 @@ export function WorkspaceHeader({
   isAiOpen,
   onToggleAi,
   isAiGenerating = false,
-  hasPendingAi = false,
+  pendingAiCount = 0,
   downloadMenu,
   saveState,
   submitAction,
@@ -95,6 +96,8 @@ export function WorkspaceHeader({
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-3 sm:px-4 z-20">
         {/* Left: Navigation, Badges & Breadcrumbs */}
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <SidebarTrigger className="-ml-1 shrink-0 md:hidden" />
+
           {onToggleSidebar && (
             <Button
               type="button"
@@ -130,12 +133,12 @@ export function WorkspaceHeader({
           <div className="flex min-w-0 items-center gap-1.5 text-sm">
             <Link
               href={breadcrumbHref}
-              className="truncate font-semibold text-foreground transition-colors hover:text-muted-foreground"
+              className="hidden truncate font-semibold text-foreground transition-colors hover:text-muted-foreground sm:inline"
             >
               {breadcrumbLabel}
             </Link>
-            <span className="shrink-0 text-muted-foreground">/</span>
-            <span className="truncate font-medium text-foreground max-w-45 sm:max-w-xs md:max-w-md">
+            <span className="hidden shrink-0 text-muted-foreground sm:inline">/</span>
+            <span className="hidden truncate font-medium text-foreground sm:inline sm:max-w-xs md:max-w-md">
               {title}
             </span>
           </div>
@@ -164,7 +167,7 @@ export function WorkspaceHeader({
             <WorkspaceHeaderAiToggle
               isOpen={isAiOpen ?? false}
               isGenerating={isAiGenerating}
-              hasPending={hasPendingAi}
+              pendingCount={pendingAiCount}
               onToggle={onToggleAi}
             />
           )}
@@ -207,15 +210,14 @@ export function WorkspaceHeader({
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={saveState.onSave}
               disabled={saveState.isSaving}
-              className="h-8 cursor-pointer"
+              className="cursor-pointer"
             >
               {saveState.isSaving ? (
-                <Spinner className="size-3.5" />
+                <Spinner className="size-4" />
               ) : (
-                <Save className="size-3.5 text-muted-foreground" />
+                <Save className="size-4 text-muted-foreground" />
               )}
               <span className="hidden sm:inline">{saveState.isSaving ? "Saving…" : "Save"}</span>
             </Button>
@@ -228,15 +230,14 @@ export function WorkspaceHeader({
                 <span tabIndex={submitAction.disabled ? 0 : undefined} className="inline-flex">
                   <Button
                     type="button"
-                    size="sm"
                     onClick={submitAction.onSubmit}
                     disabled={submitAction.isSubmitting || submitAction.disabled}
-                    className="h-8 cursor-pointer"
+                    className="cursor-pointer"
                   >
                     {submitAction.isSubmitting ? (
-                      <Spinner className="size-3.5" />
+                      <Spinner className="size-4" />
                     ) : (
-                      <Send className="size-3.5" />
+                      <Send className="size-4" />
                     )}
                     <span className="hidden sm:inline">
                       {submitAction.isSubmitting

@@ -139,10 +139,10 @@ export function RepositoryWorkspaceHeader({
         ) : null}
 
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-foreground sm:text-base">
+          <p className="hidden truncate text-sm font-semibold text-foreground sm:block sm:text-base">
             {title ?? "Syllabus"}
           </p>
-          <p className="truncate text-xs text-muted-foreground">
+          <p className="hidden truncate text-xs text-muted-foreground sm:block">
             {metaParts.join(" · ") || "Archived syllabus"}
           </p>
         </div>

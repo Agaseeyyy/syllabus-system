@@ -29,6 +29,28 @@ export function buildDraftCopilotProps({
   activeSection: DraftNavigation["activeSection"];
   syllabi: SyllabusDraft;
 }) {
+  const eligibleSections = sections.filter(isAiCopilotEligibleSection);
+  // Label the scope options with the same document-section title the sidebar
+  // renders (source.sectionTitle), so users match dropdown entries to sections
+  // by eye. When one section title covers several eligible subsections
+  // (e.g. a document section holding two tables), append the subsection's own
+  // label to keep the options distinguishable.
+  const titleCounts = new Map<string, number>();
+  for (const section of eligibleSections) {
+    const title = section.sectionTitle ?? section.label;
+    titleCounts.set(title, (titleCounts.get(title) ?? 0) + 1);
+  }
+  const scopeOptions = eligibleSections.map((section) => {
+    const title = section.sectionTitle ?? section.label;
+    const sharedTitle =
+      (titleCounts.get(title) ?? 0) > 1 && section.label !== title;
+    return {
+      id: section.id,
+      label: sharedTitle ? `${title} — ${section.label}` : title,
+      value: section.id,
+    };
+  });
+
   return {
     activeSection,
     selectedProgramOutcomes: syllabi.selectedProgramOutcomes,
@@ -37,11 +59,7 @@ export function buildDraftCopilotProps({
     isGeneratingFull: ai.isGenerating,
     generationProgress: ai.generationProgress,
     generationEvents: ai.generationEvents,
-    scopeOptions: sections.filter(isAiCopilotEligibleSection).map((section) => ({
-      id: section.id,
-      label: section.label,
-      value: section.id,
-    })),
+    scopeOptions,
     selectedSectionIds: ai.selectedSectionIds,
     onSelectedSectionIdsChange: ai.setSelectedSectionIds,
     pendingSectionCount: ai.pendingSectionCount,

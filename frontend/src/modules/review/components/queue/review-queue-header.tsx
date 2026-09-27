@@ -38,7 +38,13 @@ export function ReviewQueueHeader({
           Pending Approvals
         </CardTitle>
         {stats.pendingCount > 0 ? (
-          <Badge variant="outline" tint="chart-3" size="pill" semibold>
+          <Badge
+            variant="outline"
+            tint="chart-3"
+            size="pill"
+            semibold
+            className="hidden sm:inline-flex"
+          >
             {stats.pendingCount} awaiting review
           </Badge>
         ) : null}

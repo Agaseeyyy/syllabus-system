@@ -48,6 +48,7 @@ export interface WorkspaceSidebarProps {
   activeSectionId: string;
   onSelectSection: (sectionId: string) => void;
   title?: string;
+  subtitle?: string;
   statsText?: string;
   searchPlaceholder?: string;
   className?: string;
@@ -58,6 +59,7 @@ export function WorkspaceSidebar({
   activeSectionId,
   onSelectSection,
   title = "Document Sections",
+  subtitle,
   statsText,
   searchPlaceholder = "Search sections or fields...",
   className,
@@ -85,6 +87,14 @@ export function WorkspaceSidebar({
       >
         {/* Top Sidebar Header & Stats */}
         <div className="flex flex-col gap-3 p-3.5 border-b border-border bg-card shrink-0">
+          {subtitle && (
+            <p
+              title={subtitle}
+              className="truncate text-sm font-semibold text-foreground sm:hidden"
+            >
+              {subtitle}
+            </p>
+          )}
           <div className="flex items-center justify-between gap-2 min-w-0">
             <h3 className="text-xs font-semibold text-foreground truncate">
               {title}

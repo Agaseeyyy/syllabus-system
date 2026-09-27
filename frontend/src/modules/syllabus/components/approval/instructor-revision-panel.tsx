@@ -53,12 +53,16 @@ export interface InstructorRevisionPanelProps {
   id?: string;
   status?: string;
   activity?: ActivityLog[];
+  courseCode?: string;
+  courseTitle?: string;
 }
 
 export function InstructorRevisionPanelContent({
   id,
   status,
   activity,
+  courseCode,
+  courseTitle,
 }: InstructorRevisionPanelProps) {
   const onJumpToComment = useJumpToComment();
   const logs = activity ?? [];
@@ -75,6 +79,16 @@ export function InstructorRevisionPanelContent({
 
   return (
     <div className="flex flex-col gap-3 p-3">
+      {courseTitle ? (
+        <div className="min-w-0 sm:hidden">
+          <p className="truncate text-sm font-semibold text-foreground">
+            {courseTitle}
+          </p>
+          {courseCode ? (
+            <p className="truncate text-xs text-muted-foreground">{courseCode}</p>
+          ) : null}
+        </div>
+      ) : null}
       {latestRejection ? <RevisionBanner rejection={latestRejection} /> : null}
       <p className="text-sm font-semibold text-foreground">
         Revision Comments

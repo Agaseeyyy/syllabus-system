@@ -106,6 +106,9 @@ export function WorkspaceHeader({
               <WorkspacePanelSheet title="Review Comments" triggerAriaLabel="Open review panel">
                 <WorkspacePanelContent
                   role="program-chair"
+                  id={id}
+                  courseCode={courseCode}
+                  courseTitle={courseTitle}
                   rejectReason={rejectReason}
                   onRejectReasonChange={onRejectReasonChange}
                 />
@@ -145,10 +148,10 @@ export function WorkspaceHeader({
               </Tooltip>
             )}
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-foreground sm:text-base">
+              <p className="hidden truncate text-sm font-semibold text-foreground sm:block sm:text-base">
                 {courseTitle ?? "Syllabus"}
               </p>
-              <p className="truncate text-xs text-muted-foreground">
+              <p className="hidden truncate text-xs text-muted-foreground sm:block">
                 {submittedBy ? `Submitted by ${submittedBy}` : "No instructor assigned"}
                 {draftVersion ? ` · ${draftVersion}` : ""}
               </p>
@@ -195,22 +198,21 @@ export function WorkspaceHeader({
           {role === "instructor" ? (
             <>
               {onEdit ? (
-                <Button variant="outline" size="sm" className="h-8" onClick={onEdit}>
-                  <PencilIcon className="size-3.5" />
-                  Edit syllabus
+                <Button
+                  variant="outline"
+                  aria-label="Edit syllabus"
+                  onClick={onEdit}
+                >
+                  <PencilIcon className="size-4" />
+                  <span className="hidden sm:inline">Edit syllabus</span>
                 </Button>
               ) : (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <span className="inline-flex">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled
-                        className="h-8"
-                      >
-                        <PencilIcon className="size-3.5" />
-                        Edit syllabus
+                      <Button variant="outline" disabled aria-label="Edit syllabus">
+                        <PencilIcon className="size-4" />
+                        <span className="hidden sm:inline">Edit syllabus</span>
                       </Button>
                     </span>
                   </TooltipTrigger>
