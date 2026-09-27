@@ -65,6 +65,7 @@ async function updateUserProgram(req, res, next) {
     const { programId = null } = req.body;
     const user = await usersService.updateUserProgram(id, programId, {
       actorId: req.user.id,
+      actorRole: req.user.role,
     });
     recordAudit({
       actorId: req.user.id,

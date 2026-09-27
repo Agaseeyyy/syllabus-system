@@ -39,13 +39,21 @@ type SortMode = "none" | "name-asc" | "name-desc";
 export function FacultyManagementView({
   faculty,
   queuePath,
+  canManage,
+  programs,
 }: {
   faculty: FacultyMember[];
   /** Role-appropriate syllabi landing page the row actions point to. */
   queuePath: string;
+  /** Dean staff may edit roles and programs inline; program chairs may not. */
+  canManage: boolean;
+  programs: { id: string; name: string }[];
 }) {
   const router = useRouter();
-  const columns = useMemo(() => createFacultyColumns(queuePath), [queuePath]);
+  const columns = useMemo(
+    () => createFacultyColumns(queuePath, { canManage, programs }),
+    [queuePath, canManage, programs],
+  );
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
   const [roleFilter, setRoleFilter] = useState<string | null>(null);

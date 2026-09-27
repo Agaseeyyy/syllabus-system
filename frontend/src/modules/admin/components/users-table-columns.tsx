@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Info, ArrowUpDown } from "lucide-react";
+import { Info } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -19,7 +19,7 @@ import type { AdminProgram } from "./users-table";
 import { ROLE_LABELS, ROLES, type Role } from "@/shared/constants/roles";
 import { PersonAvatar } from "@/shared/components/branding/person-avatar";
 import { getInitials } from "@/shared/utils/initials";
-import { cn } from "@/shared/utils/utils";
+import { SortHeader } from "./sort-header";
 import type { ColumnDef } from "@tanstack/react-table";
 
 // Radix Select forbids an empty-string item value (it is reserved for clearing
@@ -105,44 +105,6 @@ function ProgramCell({ user, programs }: { user: AdminUser; programs: AdminProgr
         ))}
       </SelectContent>
     </Select>
-  );
-}
-
-function SortHeader({
-  label,
-  field,
-  sort,
-  onSort,
-  icon,
-}: {
-  label: string;
-  field: SortField;
-  sort?: string;
-  onSort: (field: SortField) => void;
-  icon?: React.ReactNode;
-}) {
-  const active = sort?.startsWith(`${field}:`);
-  const direction = active ? sort?.split(":")[1] : undefined;
-  return (
-    <button
-      type="button"
-      onClick={() => onSort(field)}
-      className="inline-flex items-center gap-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase hover:text-foreground transition-colors"
-      aria-label={`Sort by ${label}`}
-    >
-      <span className="inline-flex items-center gap-0.5">
-        {label}
-        {icon}
-      </span>
-      <ArrowUpDown
-        className={cn("size-3.5", active ? "text-foreground" : "text-muted-foreground/60")}
-      />
-      {active ? (
-        <span className="sr-only">
-          {direction === "asc" ? "sorted ascending" : "sorted descending"}
-        </span>
-      ) : null}
-    </button>
   );
 }
 

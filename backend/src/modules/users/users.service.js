@@ -99,6 +99,9 @@ async function listTeachingUsersWithStats(roles, { actor = null } = {}) {
       role: true,
       image: true,
       title: true,
+      // Needed by attachChairPrograms below; without it the joined program is
+      // always null and the faculty table can never show a reviewer's program.
+      programId: true,
       curriculumCourseAssignments: {
         // A reviewer's scope is program-level, so placements outside it are
         // invisible to them and must not feed their course counts.
@@ -170,6 +173,7 @@ async function listTeachingUsersWithStats(roles, { actor = null } = {}) {
       role: instructor.role,
       image: instructor.image,
       title: instructor.title,
+      programId: instructor.programId,
       assignedCourses,
       totalCourses,
       approvedCount,
@@ -246,7 +250,7 @@ async function updateUserRole(id, role, { actorId, actorRole } = {}) {
   });
 }
 
-async function updateUserProgram(id, programId, { actorId } = {}) {
+async function updateUserProgram(id, programId, { actorId, actorRole } = {}) {
   if (!actorId) {
     const error = new Error("Forbidden: missing actor id");
     error.status = 403;
@@ -255,7 +259,7 @@ async function updateUserProgram(id, programId, { actorId } = {}) {
 
   const target = await prisma.user.findUnique({
     where: { id },
-    select: { id: true },
+    select: { id: true, role: true },
   });
   if (!target) {
     const error = new Error("User not found");
@@ -266,6 +270,14 @@ async function updateUserProgram(id, programId, { actorId } = {}) {
   // No one may change their own program.
   if (target.id === actorId) {
     const error = new Error("Forbidden: cannot change your own program");
+    error.status = 403;
+    throw error;
+  }
+
+  // Admin accounts are out of bounds for everyone except other admins, so a
+  // dean staff assigning programs can never reach one.
+  if (actorRole !== ROLES.ADMIN && target.role === ROLES.ADMIN) {
+    const error = new Error("Forbidden: admin accounts can only be managed by admins");
     error.status = 403;
     throw error;
   }

@@ -16,11 +16,11 @@ type RawUser = {
   email: string;
   role: string;
   image?: string | null;
-  title?: string | null;
   assignedCourses?: string[];
   totalCourses?: number;
   approvedCount?: number;
   progress?: number;
+  chairProgram?: { id: string } | null;
 };
 
 function mapToFacultyMember(user: RawUser): FacultyMember {
@@ -29,8 +29,11 @@ function mapToFacultyMember(user: RawUser): FacultyMember {
     initials: getInitials(user.name),
     name: user.name,
     email: user.email,
-    role: user.title ?? user.role,
+    // The system role, not `User.title` (an honorific): the role cell's select
+    // and its admin badge both compare against ROLES.
+    role: user.role,
     image: user.image ?? null,
+    programId: user.chairProgram?.id ?? null,
     assignedCourses: user.assignedCourses ?? [],
     completedCourses: user.approvedCount ?? 0,
     totalCourses: user.totalCourses ?? 0,

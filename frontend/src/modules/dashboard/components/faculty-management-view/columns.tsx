@@ -5,9 +5,12 @@ import { Button } from "@/shared/components/ui/button";
 import { ProgramChairFacultyIdentity } from "@/modules/dashboard/components/program-chair-faculty-identity";
 import { ProgramChairSubmissionProgress } from "@/modules/dashboard/components/program-chair-submission-progress";
 import { RoleSelect } from "./role-select";
-import { ROLES, ROLE_LABELS } from "@/shared/constants/roles";
+import { ProgramSelect } from "./program-select";
+import { ROLES, ROLE_LABELS, type Role } from "@/shared/constants/roles";
 import type { FacultyMember } from "@/shared/types/faculty";
 import Link from "next/link";
+
+type ProgramChoice = { id: string; name: string };
 
 function FacultyCourses({
   assignedCourses,
@@ -32,24 +35,61 @@ function FacultyCourses({
   );
 }
 
-function FacultyRoleCell({ row }: { row: Row<FacultyMember> }) {
+function FacultyRoleCell({
+  row,
+  canManage,
+}: {
+  row: Row<FacultyMember>;
+  canManage: boolean;
+}) {
   const role = row.original.role;
-  // Admin accounts are managed from the admin users table; non-admin
-  // viewers get a read-only badge there.
-  if (role === ROLES.ADMIN) {
+  // Admin accounts are managed from the admin users table, and a program chair
+  // gets no editing affordance at all: both cases render a read-only badge.
+  if (role === ROLES.ADMIN || !canManage) {
     return (
       <Badge variant="muted">
-        {ROLE_LABELS[role]}
+        {ROLE_LABELS[role as Role] ?? role}
       </Badge>
     );
   }
   return <RoleSelect userId={row.original.id} currentRole={role} />;
 }
 
+function FacultyProgramCell({
+  row,
+  canManage,
+  programs,
+}: {
+  row: Row<FacultyMember>;
+  canManage: boolean;
+  programs: ProgramChoice[];
+}) {
+  const { programId, role } = row.original;
+  // programId is the admin-assigned oversight program, which only Program
+  // Chairs and Dean Staff have; instructors take their program from the
+  // curricula their courses sit in, so there is nothing to assign here.
+  if (role !== ROLES.PC && role !== ROLES.STAFF) {
+    return <span className="text-sm text-muted-foreground">—</span>;
+  }
+  if (!canManage) {
+    return <Badge variant="muted">{programId ?? "—"}</Badge>;
+  }
+  return (
+    <ProgramSelect
+      userId={row.original.id}
+      currentProgramId={programId}
+      programs={programs}
+    />
+  );
+}
+
 /** queuePath: role-appropriate syllabi landing page the "View Syllabi"
- * action and row links point to (PC review queue or dean-staff print queue). */
+ * action and row links point to (PC review queue or dean staff print queue).
+ * canManage/programs: dean staff mirror the admin users table's inline role
+ * and program editing; program-chair viewers get read-only cells instead. */
 export function createFacultyColumns(
   queuePath: string,
+  { canManage, programs }: { canManage: boolean; programs: ProgramChoice[] },
 ): ColumnDef<FacultyMember>[] {
   return [
     {
@@ -69,7 +109,18 @@ export function createFacultyColumns(
     {
       accessorKey: "role",
       header: "Role",
-      cell: ({ row }) => <FacultyRoleCell row={row} />,
+      cell: ({ row }) => <FacultyRoleCell row={row} canManage={canManage} />,
+    },
+    {
+      id: "program",
+      header: "Program",
+      cell: ({ row }) => (
+        <FacultyProgramCell
+          row={row}
+          canManage={canManage}
+          programs={programs}
+        />
+      ),
     },
     {
       id: "assignedCourses",
