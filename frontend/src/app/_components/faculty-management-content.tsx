@@ -10,6 +10,9 @@ import {
 
 import { FacultyManagementView } from "@/modules/dashboard/components/faculty-management-view";
 import { getFaculty } from "@/modules/dashboard/data/get-faculty";
+import { getPrograms } from "@/modules/courses/data/get-programs";
+import { requireUser } from "@/shared/lib/auth/require-user";
+import { ROLES } from "@/shared/constants/roles";
 
 /**
  * Body of both the dean-staff and program-chair faculty routes. The pages are
@@ -22,7 +25,11 @@ export async function FacultyManagementContent({
 }: {
   queuePath: string;
 }) {
-  const result = await getFaculty();
+  const [result, programsResult, session] = await Promise.all([
+    getFaculty(),
+    getPrograms(),
+    requireUser(),
+  ]);
 
   if (!result.ok) {
     return (
@@ -44,7 +51,12 @@ export async function FacultyManagementContent({
 
   return (
     <AppPageShell>
-      <FacultyManagementView faculty={result.data} queuePath={queuePath} />
+      <FacultyManagementView
+        faculty={result.data}
+        queuePath={queuePath}
+        canManage={session.user.role === ROLES.STAFF}
+        programs={programsResult.ok ? programsResult.data : []}
+      />
     </AppPageShell>
   );
 }
