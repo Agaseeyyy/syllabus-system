@@ -24,7 +24,6 @@ import {
 } from "@/shared/components/ui/select";
 import type { InstructorSyllabusStatus } from "@/modules/syllabus/types/instructor-syllabus";
 import type { CurriculumOption } from "@/modules/syllabus/types/curriculum";
-import type { RepositoryItem } from "@/modules/syllabus/components/repository-syllabus-list-item";
 import type { Template } from "@/shared/types/template";
 
 type SyllabiDataTableToolbarProps = {
@@ -38,7 +37,6 @@ type SyllabiDataTableToolbarProps = {
   rowSelectionCount: number;
   onBulkDeleteClick: () => void;
   currentPath: string;
-  repositoryItems: RepositoryItem[];
   templates: Template[];
   curricula: CurriculumOption[];
 };
@@ -54,7 +52,6 @@ export function SyllabiDataTableToolbar({
   rowSelectionCount,
   onBulkDeleteClick,
   currentPath,
-  repositoryItems,
   templates,
   curricula,
 }: SyllabiDataTableToolbarProps) {
@@ -143,7 +140,6 @@ export function SyllabiDataTableToolbar({
                 triggerLabel="Revise from Repository"
                 variant="outline"
                 className="w-full sm:w-auto"
-                repositoryItems={repositoryItems}
               />
             </div>
           </div>

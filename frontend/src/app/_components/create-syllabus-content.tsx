@@ -3,7 +3,6 @@ import type { Course } from "@/modules/syllabus/types/wizard";
 import { getAssignedCoursesForCreation } from "@/modules/courses/data/get-assigned-courses-for-creation";
 import { getCurricula } from "@/modules/courses/data/get-curricula";
 import { getTemplates } from "@/modules/templates/data/get-templates";
-import { getRepositories } from "@/modules/repository/data/get-repositories";
 import { getSettings } from "@/modules/settings/data/get-settings";
 
 /**
@@ -19,11 +18,10 @@ export async function CreateSyllabusContent({
   curriculumId?: string;
   templateId?: string;
 }) {
-  // Templates, repositories and curricula don't depend on the academic-year
+  // Templates and curricula don't depend on the academic-year
   // setting, so their fetches start now and overlap with `getSettings` instead
   // of queueing behind it. Only the courses leg genuinely needs the semester.
   const templatesPromise = getTemplates();
-  const repositoriesPromise = getRepositories({ paginate: false });
   const curriculaPromise = getCurricula();
 
   const settingsResult = await getSettings();
@@ -34,12 +32,10 @@ export async function CreateSyllabusContent({
       : null;
 
   const coursesResult = await getAssignedCoursesForCreation(activeSemester);
-  const [templatesResult, repositoriesResult, curriculaResult] =
-    await Promise.all([
-      templatesPromise,
-      repositoriesPromise,
-      curriculaPromise,
-    ]);
+  const [templatesResult, curriculaResult] = await Promise.all([
+    templatesPromise,
+    curriculaPromise,
+  ]);
 
   const templates = templatesResult.ok ? templatesResult.data.templates : [];
 
@@ -47,15 +43,6 @@ export async function CreateSyllabusContent({
     console.error(
       "Failed to load templates for create-syllabus page:",
       templatesResult.error,
-    );
-  }
-
-  const repositoryItems = repositoriesResult.ok ? repositoriesResult.data.items : [];
-
-  if (!repositoriesResult.ok) {
-    console.error(
-      "Failed to load repository syllabi for create-syllabus page:",
-      repositoriesResult.error,
     );
   }
 
@@ -81,7 +68,6 @@ export async function CreateSyllabusContent({
     <CreateSyllabusWizard
       courses={courses}
       templates={templates}
-      repositoryItems={repositoryItems}
       curricula={curricula}
       curriculumId={curriculumId}
       templateId={templateId}

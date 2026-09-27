@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, Loader2, RefreshCw, Eye, Search, ExternalLink } from "lucide-react";
 
@@ -25,10 +25,11 @@ import { Textarea } from "@/shared/components/ui/textarea";
 import { Label } from "@/shared/components/ui/label";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { Badge } from "@/shared/components/ui/badge";
+import { Spinner } from "@/shared/components/ui/spinner";
 import { toast } from "sonner";
 import { cn } from "@/shared/utils/utils";
 import { RepositoryDocumentViewer } from "@/shared/components/document-viewer/repository-document-viewer";
-import { useRepositoryPreview } from "@/modules/repository";
+import { useRepositoryItems, useRepositoryPreview } from "@/modules/repository";
 import {
   RepositorySyllabusListItem,
   type RepositoryItem,
@@ -37,17 +38,17 @@ import { createRevisionDraft } from "@/modules/syllabus/actions/create-revision-
 
 export function ReviseFromRepositoryDialog({
   triggerLabel = "Revise from Repository",
+  hideLabelOnMobile = false,
   variant = "default",
   className,
-  repositoryItems,
   courseId,
   curriculumId,
   onSuccess,
 }: {
   triggerLabel?: string;
+  hideLabelOnMobile?: boolean;
   variant?: "default" | "outline" | "secondary";
   className?: string;
-  repositoryItems: RepositoryItem[];
   courseId?: string;
   curriculumId?: string;
   onSuccess?: (syllabusId: string) => void;
@@ -57,16 +58,46 @@ export function ReviseFromRepositoryDialog({
 
   const [open, setOpen] = useState(false);
   const [pickedId, setPickedId] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-  const deferredSearch = useDeferredValue(search);
   const [instruction, setInstruction] = useState("");
   const [isPending, startTransition] = useTransition();
 
-  // Effective selection: user pick, else the item matching the course, else first.
-  const courseIdMatch = courseId
-    ? repositoryItems.find((it) => it.courses?.id === courseId || it.courseCode === courseId)
-    : undefined;
-  const selectedId = pickedId ?? courseIdMatch?.id ?? repositoryItems[0]?.id ?? null;
+  const {
+    items,
+    hasMore,
+    isLoadingMore,
+    isSearching,
+    isEmpty,
+    loadMore,
+    search,
+    setSearch,
+  } = useRepositoryItems({ enabled: open });
+
+  // The list lives in a ScrollArea whose viewport is the real scroller; the
+  // IntersectionObserver must use it as `root` or it never fires.
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || !hasMore) return;
+
+    const root = listRef.current?.querySelector<HTMLElement>(
+      "[data-slot='scroll-area-viewport']",
+    ) ?? null;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) loadMore();
+      },
+      { root, rootMargin: "250px" },
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, loadMore, open]);
+
+  // Effective selection: user pick, else the first loaded item.
+  const selectedId = pickedId ?? items[0]?.id ?? null;
 
   // Load actual PDF document for the currently selected repository syllabus
   const {
@@ -75,19 +106,7 @@ export function ReviseFromRepositoryDialog({
     error: pdfError,
   } = useRepositoryPreview(open ? (selectedId ?? undefined) : undefined);
 
-  const filtered = repositoryItems.filter((it) => {
-    if (!deferredSearch) return true;
-    const q = deferredSearch.toLowerCase();
-    return (
-      it.courseCode?.toLowerCase().includes(q) ||
-      it.title?.toLowerCase().includes(q) ||
-      it.academicYear?.toLowerCase().includes(q) ||
-      it.courses?.title?.toLowerCase().includes(q) ||
-      it.courses?.courseCode?.toLowerCase().includes(q)
-    );
-  });
-
-  const selected = repositoryItems.find((i) => i.id === selectedId);
+  const selected: RepositoryItem | undefined = items.find((i) => i.id === selectedId);
 
   const handleGenerate = () => {
     if (!selectedId) {
@@ -136,12 +155,19 @@ export function ReviseFromRepositoryDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button variant={variant} className={cn("", className)}>
+        <Button
+          variant={variant}
+          aria-label={hideLabelOnMobile ? triggerLabel : undefined}
+          title={hideLabelOnMobile ? triggerLabel : undefined}
+          className={cn("", className)}
+        >
           <RefreshCw className="h-4 w-4" />
-          {triggerLabel}
+          <span className={hideLabelOnMobile ? "hidden sm:inline" : undefined}>
+            {triggerLabel}
+          </span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-6xl w-(--width-dialog-near) h-(--height-dialog) max-h-(--max-height-dialog) flex flex-col overflow-hidden">
+      <DialogContent className="sm:max-w-6xl w-(--width-dialog-near) h-dvh max-h-none sm:h-(--height-dialog) sm:max-h-(--max-height-dialog) flex flex-col overflow-hidden">
         {/* Header */}
         <DialogHeader className="shrink-0">
           <DialogTitle className="flex items-center">
@@ -153,10 +179,10 @@ export function ReviseFromRepositoryDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {/* Body (Split View) */}
-        <div className="grid grid-cols-12 flex-1 min-h-0 divide-x bg-background overflow-hidden">
+        {/* Body (Split View) — fixed-height grid; each column owns its scroller */}
+        <div className="flex min-h-0 flex-1 flex-col divide-y overflow-hidden bg-background sm:grid sm:grid-cols-12 sm:grid-rows-1 sm:divide-x sm:divide-y-0">
           {/* Left Column: Repository Syllabi List */}
-          <div className="col-span-4 flex flex-col min-h-0 bg-muted/15">
+          <div ref={listRef} className="flex h-2/5 shrink-0 flex-col overflow-hidden bg-muted/15 sm:col-span-4 sm:h-auto sm:min-h-0 sm:shrink">
             <div className="p-3 border-b bg-background">
               <InputGroup>
                 <InputGroupAddon>
@@ -172,29 +198,43 @@ export function ReviseFromRepositoryDialog({
               </InputGroup>
             </div>
 
-            <ScrollArea className="flex-1 min-h-0">
-              {filtered.length === 0 ? (
-                <div className="text-xs text-muted-foreground text-center py-20 px-4">
-                  {repositoryItems.length === 0 ? "No approved syllabi in repository." : "No matches for search."}
-                </div>
-              ) : (
-                <div className="space-y-2 p-3">
-                  {filtered.map((it) => (
-                    <RepositorySyllabusListItem
-                      key={it.id}
-                      item={it}
-                      isSelected={selectedId === it.id}
-                      onSelect={() => setPickedId(it.id)}
-                    />
-                  ))}
+            {/* Radix sets position:relative inline on ScrollArea.Root, so it can only be
+                sized by a definite parent height: absolute box -> h-full -> size-full viewport. */}
+            <div className="relative min-h-0 flex-1 overflow-hidden">
+              <div className="absolute inset-0">
+                <ScrollArea className="h-full">
+                {isEmpty ? (
+                  <div className="text-xs text-muted-foreground text-center py-20 px-4">
+                    {search ? "No matches for search." : "No approved syllabi in repository."}
+                  </div>
+                ) : (
+                  <div className="space-y-2 p-3">
+                    {items.map((it) => (
+                      <RepositorySyllabusListItem
+                        key={it.id}
+                        item={it}
+                        isSelected={selectedId === it.id}
+                        onSelect={() => setPickedId(it.id)}
+                      />
+                    ))}
+                    {isLoadingMore || isSearching ? (
+                      <div className="flex items-center justify-center py-3 text-xs text-muted-foreground gap-2">
+                        <Spinner className="size-3.5" />
+                        Loading…
+                      </div>
+                    ) : null}
+                    {/* Sentinel for infinite scroll */}
+                    {hasMore ? <div ref={sentinelRef} className="h-4 w-full" /> : null}
                 </div>
               )}
-            </ScrollArea>
+                </ScrollArea>
+              </div>
+            </div>
 
             {selected ? (
               <div className="p-3 border-t bg-background shrink-0 text-xs">
                 <div className="font-semibold text-foreground truncate">
-                  {selected.courses?.title || selected.title}
+                  {selected.title}
                 </div>
                 <div className="text-muted-foreground text-xs mt-0.5">
                   Selected • {selected.academicYear} • {selected.semester}
@@ -204,7 +244,7 @@ export function ReviseFromRepositoryDialog({
           </div>
 
           {/* Right Column: PDF Preview & Instructions */}
-          <div className="col-span-8 flex flex-col min-h-0 bg-background overflow-hidden">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background sm:col-span-8">
             {/* Preview Toolbar */}
             <div className="px-4 py-2.5 border-b bg-muted/10 flex items-center justify-between shrink-0">
               <span className="text-xs font-semibold flex items-center gap-2 text-foreground">
@@ -213,7 +253,7 @@ export function ReviseFromRepositoryDialog({
               {selected ? (
                 <div className="flex items-center gap-2">
                   <Badge variant="outline" normal>
-                    {selected.courses?.courseCode || selected.courseCode} ({selected.academicYear})
+                    {selected.courseCode} ({selected.academicYear})
                   </Badge>
                   <Button variant="ghost" size="icon-xs" asChild title="Open PDF in new tab">
                     <a

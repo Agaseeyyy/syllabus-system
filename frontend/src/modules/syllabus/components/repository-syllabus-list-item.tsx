@@ -2,19 +2,9 @@
 
 import { Badge } from "@/shared/components/ui/badge";
 import { cn } from "@/shared/utils/utils";
+import type { RepositoryItem } from "@/modules/repository";
 
-export type RepositoryItem = {
-  id: string;
-  courseCode: string;
-  title: string;
-  academicYear: string;
-  semester: string;
-  yearLevel?: number;
-  courses?: { id?: string; courseCode: string; title: string };
-  curriculum?: { name: string };
-  createdAt?: string;
-  contents?: unknown;
-};
+export type { RepositoryItem };
 
 export function RepositorySyllabusListItem({
   item,
@@ -37,7 +27,7 @@ export function RepositorySyllabusListItem({
       )}
     >
       <div className="font-semibold text-sm truncate">
-        {item.courses?.courseCode || item.courseCode} — {item.courses?.title || item.title}
+        {item.courseCode} — {item.title}
       </div>
       <div
         className={cn(
@@ -51,7 +41,7 @@ export function RepositorySyllabusListItem({
         >
           {item.academicYear}
         </Badge>
-        <span className="truncate">{item.semester || item.curriculum?.name || ""}</span>
+        <span className="truncate">{item.semester || item.programs?.[0]?.name || ""}</span>
       </div>
     </button>
   );

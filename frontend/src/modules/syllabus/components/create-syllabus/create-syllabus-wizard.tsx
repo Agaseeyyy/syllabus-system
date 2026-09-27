@@ -22,7 +22,6 @@ import { ReviseFromRepositoryDialog } from "@/modules/syllabus/components/revise
 
 import type { Course } from "@/modules/syllabus/types/wizard";
 import type { CurriculumOption } from "@/modules/syllabus/types/curriculum";
-import type { RepositoryItem } from "@/modules/syllabus/components/repository-syllabus-list-item";
 import { useRouter } from "next/navigation";
 import { Template } from "@/shared/types/template";
 import { createSyllabus } from "@/modules/syllabus/actions/create-syllabus.action";
@@ -49,14 +48,12 @@ function getStepVariants(direction: 1 | -1) {
 export function CreateSyllabusWizard({
   courses,
   templates,
-  repositoryItems,
   curricula,
   curriculumId,
   templateId,
 }: {
   courses: Course[];
   templates: Template[];
-  repositoryItems: RepositoryItem[];
   curricula: CurriculumOption[];
   curriculumId?: string;
   templateId?: string;
@@ -174,15 +171,17 @@ export function CreateSyllabusWizard({
           <Button
             variant="ghost"
             onClick={handleBack}
+            aria-label="Create Syllabus"
             className="shrink-0"
           >
             <ArrowLeft data-icon="inline-start" className="size-4 sm:size-5" />
-            Create Syllabus
+            <span className="hidden sm:inline">Create Syllabus</span>
           </Button>
 
           <div className="flex items-center gap-2 shrink-0">
             <ImportSyllabusDialog
               triggerLabel="Import from File"
+              hideLabelOnMobile
               variant="secondary"
               templateId={template || undefined}
               templates={templates}
@@ -190,8 +189,8 @@ export function CreateSyllabusWizard({
             />
             <ReviseFromRepositoryDialog
               triggerLabel="Revise from Repository"
+              hideLabelOnMobile
               variant="outline"
-              repositoryItems={repositoryItems}
               courseId={selectedCourseId ?? undefined}
               curriculumId={(curriculumId ?? selectedCourse?.curriculumId) ?? undefined}
             />

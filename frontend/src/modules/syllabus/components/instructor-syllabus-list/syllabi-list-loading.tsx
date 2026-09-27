@@ -26,7 +26,6 @@ export function SyllabiListLoading() {
       <PhantomSkeleton>
         <SyllabiDataTable
           data={placeholderSyllabi}
-          repositoryItems={[]}
           templates={[]}
           curricula={[]}
         />

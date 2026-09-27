@@ -18,7 +18,6 @@ import {
 import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
 
 import { SyllabiDataTableToolbar } from "./syllabi-data-table-toolbar";
-import type { RepositoryItem } from "@/modules/syllabus/components/repository-syllabus-list-item";
 import type { Template } from "@/shared/types/template";
 import {
   useSyllabiColumns,
@@ -33,12 +32,10 @@ import type { CurriculumOption } from "@/modules/syllabus/types/curriculum";
 
 export function SyllabiDataTable({
   data: initialData,
-  repositoryItems,
   templates,
   curricula,
 }: {
   data: InstructorSyllabus[];
-  repositoryItems: RepositoryItem[];
   templates: Template[];
   curricula: CurriculumOption[];
 }) {
@@ -187,7 +184,6 @@ export function SyllabiDataTable({
               rowSelectionCount={Object.keys(rowSelection).length}
               onBulkDeleteClick={handleBulkDeleteClick}
               currentPath={currentPath}
-              repositoryItems={repositoryItems}
               templates={templates}
               curricula={curricula}
             />

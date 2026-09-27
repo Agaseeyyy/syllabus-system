@@ -5,3 +5,5 @@
 // under `src/app` compose the module as the application's wiring layer.
 
 export { useRepositoryPreview } from "./hooks/use-repository-preview";
+export { useRepositoryItems } from "./hooks/use-repository-items";
+export type { RepositoryItem } from "./types/repository";
