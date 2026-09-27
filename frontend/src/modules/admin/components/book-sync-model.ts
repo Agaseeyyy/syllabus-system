@@ -3,11 +3,19 @@
 // formatters. No React and no server-action imports so the columns and the
 // presentational sub-components can share one source of truth.
 
+// Display names for every book_sync_job kind, including kinds that are not
+// user-selectable data sources (EMBEDDING_BACKFILL). Picker options must come
+// from SELECTABLE_SOURCES, not from the keys of this map.
 export const SOURCE_LABELS: Record<string, string> = {
   OPEN_ALEX: "OpenAlex",
   OAPEN: "OAPEN",
   CSPC_LIBRARY: "CSPC Library (Koha)",
+  EMBEDDING_BACKFILL: "Embedding Backfill",
 };
+
+// Catalog sources a manual sync may target. Enrichment and backfill job kinds
+// are recorded in sync history but cannot be requested as a source.
+export const SELECTABLE_SOURCES = ["OPEN_ALEX", "OAPEN", "CSPC_LIBRARY"] as const;
 
 export const BACKFILL_PHASES = [
   { value: "descriptions", label: "Descriptions" },

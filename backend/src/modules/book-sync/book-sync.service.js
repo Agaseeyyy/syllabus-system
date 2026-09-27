@@ -9,36 +9,72 @@ const { syncBooksFromKoha } = require("./sources/koha.sync");
 const { backfillDescriptions } = require("./enrichment/description-backfill");
 const { ingestContentForBooks, rechunkBooksWithShortContent, upgradeThinBooks } = require("./enrichment/content-ingestion");
 const { backfillEmbeddings } = require("./enrichment/embedding-backfill");
+const { runStage } = require("./utils/sync-stage");
 
 // Backfill-only phases (no external fetching). Batch sizes mirror runBookSync.
 const BACKFILL_PHASES = ["descriptions", "upgrade", "rechunk", "embeddings", "content"];
 
+/**
+ * Runs every requested phase even when an earlier one throws, then reports the
+ * failures together. An aborted phase used to take the phases after it down
+ * with it, which is how a description-backfill throw silently withheld
+ * embeddings from the whole catalog for thirteen nights. The aggregate throw
+ * keeps the admin manual run red; the nightly wraps this call in runStage, so
+ * there its failure stays a log line.
+ */
 async function runBackfillPhases(phases, allowedTags, onPhase) {
   const results = {};
+  const failures = [];
+
+  async function runPhase(key, label, fn) {
+    const outcome = await runStage(label, fn);
+    if (outcome.ok) results[key] = outcome.value;
+    else failures.push(`${label}: ${outcome.error}`);
+  }
+
   if (phases.includes("descriptions")) {
     if (onPhase) await onPhase("descriptions");
-    results.descriptions = await backfillDescriptions({ batchSize: 50, allowedTags });
+    await runPhase("descriptions", "description backfill", () =>
+      backfillDescriptions({ batchSize: 50, allowedTags }),
+    );
   }
   if (phases.includes("upgrade")) {
     if (onPhase) await onPhase("upgrade");
     if (!allowedTags || allowedTags.includes("OAPEN")) {
-      results.oapenRemap = await remapOapenSourceUrls({ batchSize: 20 });
+      await runPhase("oapenRemap", "OAPEN URL remap", () =>
+        remapOapenSourceUrls({ batchSize: 20 }),
+      );
     }
-    results.upgrade = await upgradeThinBooks({ batchSize: 20, allowedTags });
+    await runPhase("upgrade", "thin-book upgrade", () =>
+      upgradeThinBooks({ batchSize: 20, allowedTags }),
+    );
   }
   if (phases.includes("rechunk")) {
     if (onPhase) await onPhase("rechunk");
-    results.rechunk = await rechunkBooksWithShortContent({ batchSize: 20, allowedTags });
+    await runPhase("rechunk", "rechunk", () =>
+      rechunkBooksWithShortContent({ batchSize: 20, allowedTags }),
+    );
   }
   if (phases.includes("embeddings")) {
     if (onPhase) await onPhase("embeddings");
-    results.embeddings = await backfillEmbeddings({ batchSize: 50, allowedTags });
+    await runPhase("embeddings", "embedding backfill", () =>
+      backfillEmbeddings({ batchSize: 50, allowedTags }),
+    );
   }
   if (phases.includes("content")) {
     if (onPhase) await onPhase("content-ingestion");
-    results.content = await ingestContentForBooks({ batchSize: 10, allowedTags });
+    await runPhase("content", "content ingestion", () =>
+      ingestContentForBooks({ batchSize: 10, allowedTags }),
+    );
   }
   if (onPhase) await onPhase(null);
+
+  if (failures.length > 0) {
+    const err = new Error(`${failures.length} backfill phase(s) failed — ${failures.join("; ")}`);
+    // Let callers report how many phases broke without parsing this message.
+    err.failedPhaseCount = failures.length;
+    throw err;
+  }
   return results;
 }
 

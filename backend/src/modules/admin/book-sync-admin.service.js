@@ -51,7 +51,9 @@ async function getOverview() {
       prisma.bookSyncJob.findMany({ take: 10, orderBy: { startedAt: "desc" } }),
       prisma.bookSyncJob.findFirst({
         where: { status: { notIn: ["RUNNING", "CANCEL_REQUESTED"] } },
-        orderBy: { finishedAt: "desc" },
+        // Postgres sorts NULLs first on DESC, and the boot sweep can leave a job
+        // with a null finishedAt — without nulls:"last" that orphan wins.
+        orderBy: { finishedAt: { sort: "desc", nulls: "last" } },
       }),
       getSchedule(),
     ]);

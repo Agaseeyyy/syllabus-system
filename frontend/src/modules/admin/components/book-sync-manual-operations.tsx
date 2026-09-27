@@ -26,7 +26,7 @@ import {
   TabsTrigger,
 } from "@/shared/components/ui/tabs";
 import type { SyncMonitorSnapshot } from "@/modules/admin/actions/get-sync-monitor.action";
-import { BACKFILL_PHASES, SOURCE_LABELS } from "./book-sync-model";
+import { BACKFILL_PHASES, SELECTABLE_SOURCES, SOURCE_LABELS } from "./book-sync-model";
 import type { BookSyncController } from "./use-book-sync-monitor";
 
 export function BookSyncManualOperations({
@@ -77,7 +77,8 @@ export function BookSyncManualOperations({
           <div className="flex flex-col gap-2">
             <Label>Target Data Sources</Label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {Object.entries(SOURCE_LABELS).map(([value, label]) => {
+              {SELECTABLE_SOURCES.map((value) => {
+                const label = SOURCE_LABELS[value];
                 const isChecked = selectedSources.includes(value);
                 return (
                   <label
