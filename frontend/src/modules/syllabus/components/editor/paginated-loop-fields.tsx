@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Empty, EmptyDescription } from "@/shared/components/ui/empty";
@@ -22,6 +22,8 @@ type PaginatedLoopFieldsProps = LoopRowsProps & {
   onRemoveRow: (rowIndex: number) => void;
   viewMode?: "stepper" | "grid";
   onViewModeChange?: (mode: "stepper" | "grid") => void;
+  visibleFieldNames?: string[];
+  extraControls?: ReactNode;
 };
 
 export function PaginatedLoopFields({
@@ -33,6 +35,8 @@ export function PaginatedLoopFields({
   onRemoveRow,
   viewMode,
   onViewModeChange,
+  visibleFieldNames: lockedFilteredFieldNames,
+  extraControls,
 }: PaginatedLoopFieldsProps) {
   const [pageIndex, setPageIndex] = useState(0);
   const [internalShowAll, setInternalShowAll] = useState(false);
@@ -75,8 +79,14 @@ export function PaginatedLoopFields({
   const entryLabel = fixedLoopEntryLabel(section.id, safeIndex);
   const rowType = rows[safeIndex]?.row_type;
   const isCareWeek = section.supportsCareWeek && rowType === CARE_WEEK_ROW_TYPE;
-  const visibleFieldNames = isCareWeek ? CARE_WEEK_FIELDS : undefined;
-  const visibleFieldCount = visibleFieldNames?.length ?? section.fields.length;
+  const careWeekFieldNames = isCareWeek ? CARE_WEEK_FIELDS : undefined;
+  const visibleFieldNames =
+    careWeekFieldNames && lockedFilteredFieldNames
+      ? careWeekFieldNames.filter((name) => lockedFilteredFieldNames.includes(name))
+      : careWeekFieldNames ?? lockedFilteredFieldNames;
+  const visibleFields = visibleFieldNames
+    ? section.fields.filter((field) => visibleFieldNames.includes(field.name))
+    : section.fields;
   const atRowCap =
     typeof section.maxLength === "number" && rows.length >= section.maxLength;
 
@@ -92,12 +102,17 @@ export function PaginatedLoopFields({
         onRemoveRow={onRemoveRow}
         canAddRow={!atRowCap}
         canRemoveRow={!fixed && rows.length > (section.minLength ?? 0)}
-        entryLabel={showAll ? `All rows · ${rows.length} rows` : entryLabel}
+        entryLabel={
+          showAll
+            ? `All rows · ${rows.length} row${rows.length === 1 ? "" : "s"}`
+            : entryLabel
+        }
         statsBadge={
           <Badge variant="outline" size="sm">
-            {getRowCompletedCount(section, rows[safeIndex], visibleFieldNames)}/{visibleFieldCount} fields
+            {getRowCompletedCount(section, rows[safeIndex], visibleFieldNames)}/{visibleFields.length} fields
           </Badge>
         }
+        extraControls={extraControls}
       />
 
       {showAll ? (
@@ -109,6 +124,7 @@ export function PaginatedLoopFields({
           onAddRow={onAddRow}
           onRemoveRow={onRemoveRow}
           atRowCap={atRowCap}
+          visibleFieldNames={visibleFieldNames}
         />
       ) : (
         <div ref={panelRef} className="flex flex-col gap-3.5 pt-1">

@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useWatch } from "react-hook-form";
-import { Table as TableIcon } from "lucide-react";
+import { Lock, Table as TableIcon, Unlock } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
 import { NORMAL_ROW_TYPE } from "@/modules/syllabus/lib/constants";
 import { buildEmptyLoopRow } from "@/modules/syllabus/utils/loop-rows";
 import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
@@ -51,8 +52,16 @@ export function LoopSectionEditor({
   const minLength = section.minLength ?? 0;
   const maxLength = section.maxLength;
   const isSingleFieldLoop = section.fields.length === 1;
-  const isPaginatedLoop = !isSingleFieldLoop && (isFixed || rows.length > 1);
+  const isPaginatedLoop = !isSingleFieldLoop && (isFixed || rows.length > 0);
   const [viewMode, setViewMode] = useState<"stepper" | "grid">("stepper");
+  const [showLockedFields, setShowLockedFields] = useState(false);
+  const hasLockedFields = section.fields.some((field) => field.locked);
+  const visibleFieldNames = useMemo(() => {
+    if (!hasLockedFields || showLockedFields) return undefined;
+    return section.fields
+      .filter((field) => !field.locked)
+      .map((field) => field.name);
+  }, [hasLockedFields, section.fields, showLockedFields]);
 
   const setRows = useCallback(
     (nextRows: SyllabusLoopRow[]) => {
@@ -95,6 +104,25 @@ export function LoopSectionEditor({
     if (rows.length <= minLength) return;
     setRows(rows.filter((_, index) => index !== rowIndex));
   }
+
+  const lockFieldsToggle = hasLockedFields ? (
+    <Button
+      type="button"
+      size="sm"
+      variant={showLockedFields ? "outline" : "ghost"}
+      onClick={() => setShowLockedFields((v) => !v)}
+      className="cursor-pointer"
+      aria-pressed={showLockedFields}
+      title={showLockedFields ? "Hide locked fields" : "Show locked fields"}
+    >
+      {showLockedFields ? (
+        <Unlock className="size-3.5" />
+      ) : (
+        <Lock className="size-3.5" />
+      )}
+      <span>{showLockedFields ? "Hide locked" : "Show locked"}</span>
+    </Button>
+  ) : null;
 
   const loopContent = (
     <div className={cn("flex flex-col gap-3.5", isLockedByOther && "pointer-events-none opacity-85")}>
@@ -144,6 +172,8 @@ export function LoopSectionEditor({
           onRemoveRow={removeRow}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
+          visibleFieldNames={visibleFieldNames}
+          extraControls={lockFieldsToggle}
         />
       ) : (
         <SingleLoopObjectFields
@@ -151,6 +181,7 @@ export function LoopSectionEditor({
           control={control}
           rows={rows}
           onAddRow={addRow}
+          visibleFieldNames={visibleFieldNames}
         />
       )}
     </div>

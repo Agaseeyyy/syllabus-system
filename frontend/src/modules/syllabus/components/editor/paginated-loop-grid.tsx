@@ -17,6 +17,7 @@ type PaginatedLoopGridProps = LoopRowsProps & {
   onAddRow: () => void;
   onRemoveRow: (rowIndex: number) => void;
   atRowCap: boolean;
+  visibleFieldNames?: string[];
 };
 
 // The all-rows table view of a loop section. It owns its own cell-editing state
@@ -30,11 +31,15 @@ export function PaginatedLoopGrid({
   onAddRow,
   onRemoveRow,
   atRowCap,
+  visibleFieldNames,
 }: PaginatedLoopGridProps) {
   const [activeCellKey, setActiveCellKey] = useState<string | null>(null);
   const fontFamily = useTemplateFont();
   const nonSpecialCols = section.fields.filter(
-    (col) => !col.name.startsWith("_") && col.name !== "row_type",
+    (col) =>
+      !col.name.startsWith("_")
+      && col.name !== "row_type"
+      && (!visibleFieldNames || visibleFieldNames.includes(col.name)),
   );
 
   return (

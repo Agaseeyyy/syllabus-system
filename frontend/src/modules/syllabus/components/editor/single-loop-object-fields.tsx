@@ -7,6 +7,7 @@ import type { LoopRowsProps } from "@/modules/syllabus/types/syllabus-section";
 
 type SingleLoopObjectFieldsProps = LoopRowsProps & {
   onAddRow: () => void;
+  visibleFieldNames?: string[];
 };
 
 export function SingleLoopObjectFields({
@@ -14,6 +15,7 @@ export function SingleLoopObjectFields({
   control,
   rows,
   onAddRow,
+  visibleFieldNames,
 }: SingleLoopObjectFieldsProps) {
   if (rows.length === 0) {
     return (
@@ -39,7 +41,12 @@ export function SingleLoopObjectFields({
 
   return (
     <div className="flex flex-col gap-4">
-      <LoopRowFields section={section} control={control} rowIndex={0} />
+      <LoopRowFields
+        section={section}
+        control={control}
+        rowIndex={0}
+        visibleFieldNames={visibleFieldNames}
+      />
 
       {!section.hideAddRow ? (
         <Button
