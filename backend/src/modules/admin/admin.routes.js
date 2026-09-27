@@ -144,6 +144,84 @@ router.get("/ai-config/balance", async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// book catalog - read-only browse of the rows the sync pipeline writes. The
+// select deliberately omits `rawData` (a full upstream payload per row), the
+// `description` long text, and the pgvector `embedding` column, which Prisma
+// cannot serialize.
+const BOOK_SORTS = {
+  title: [{ title: "asc" }],
+  // Newest acquisitions first is the useful default when no sort is given.
+  publishYear: [{ publishYear: "desc" }, { title: "asc" }],
+  chunkCount: [{ chunks: { _count: "desc" } }, { title: "asc" }],
+  addedAt: [{ createdAt: "desc" }],
+};
+
+router.get("/books", async (req, res, next) => {
+  try {
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const pageSize = Math.min(100, Number(req.query.pageSize) || 20);
+    const where = {};
+
+    const q = (req.query.q || "").toString().trim();
+    if (q) {
+      where.OR = [
+        { title: { contains: q, mode: "insensitive" } },
+        { subtitle: { contains: q, mode: "insensitive" } },
+        { publisher: { contains: q, mode: "insensitive" } },
+        { isbn13: { contains: q } },
+        { isbn10: { contains: q } },
+        { authors: { some: { name: { contains: q, mode: "insensitive" } } } },
+      ];
+    }
+    // sourceTags is a Json array of the SOURCE_TYPES values that contributed a
+    // book; containment is how the enrichment jobs filter it elsewhere.
+    if (req.query.source) where.sourceTags = { array_contains: String(req.query.source) };
+    // Enrichment state: a null embeddedAt means the vector backfill has not
+    // reached this book yet, which is what the "missing" filter is for.
+    if (req.query.embedding === "embedded") where.embeddedAt = { not: null };
+    else if (req.query.embedding === "missing") where.embeddedAt = null;
+
+    const [field, direction] = String(req.query.sort || "").split(":");
+    const sort = BOOK_SORTS[field]
+      ? BOOK_SORTS[field].map((clause) => {
+          const key = Object.keys(clause)[0];
+          // Relation counts need the nested `_count` shape, so only flip the
+          // direction for the field the sort column names.
+          if (key === "chunks") return { chunks: { _count: direction === "asc" ? "asc" : "desc" } };
+          return { [key]: direction === "asc" ? "asc" : "desc" };
+        })
+      : BOOK_SORTS.addedAt;
+
+    const [total, books] = await Promise.all([
+      prisma.book.count({ where }),
+      prisma.book.findMany({
+        where,
+        orderBy: sort,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        select: {
+          id: true,
+          title: true,
+          subtitle: true,
+          isbn13: true,
+          publisher: true,
+          publishYear: true,
+          sourceTags: true,
+          createdAt: true,
+          embeddedAt: true,
+          authors: { select: { id: true, name: true } },
+          _count: { select: { chunks: true } },
+        },
+      }),
+    ]);
+
+    res.json({
+      books: books.map(({ _count, ...book }) => ({ ...book, chunkCount: _count.chunks })),
+      pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) },
+    });
+  } catch (err) { next(err); }
+});
+
 // book-sync admin
 router.get("/book-sync/overview", async (req, res, next) => {
   try {

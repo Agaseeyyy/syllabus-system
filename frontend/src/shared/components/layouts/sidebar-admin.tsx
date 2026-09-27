@@ -4,6 +4,8 @@ import {
   ScrollText,
   DatabaseZap,
   BookOpen,
+  FilePlus2,
+  Library,
   LayoutTemplate,
   FolderKanban,
 } from "lucide-react";
@@ -30,6 +32,7 @@ const navGroups: NavGroup[] = [
         ],
       },
       { title: "Templates", url: "/admin/template-library", icon: <LayoutTemplate /> },
+      { title: "Create Syllabus", url: "/admin/create-syllabus", icon: <FilePlus2 /> },
       { title: "Repository", url: "/admin/repository", icon: <FolderKanban /> },
     ],
   },
@@ -37,6 +40,7 @@ const navGroups: NavGroup[] = [
     label: "System & Services",
     items: [
       { title: "Users", url: "/admin/users", icon: <IconUsers /> },
+      { title: "Books", url: "/admin/books", icon: <Library /> },
       { title: "Book Sync", url: "/admin/book-sync", icon: <DatabaseZap /> },
     ],
   },
