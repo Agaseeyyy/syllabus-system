@@ -32,7 +32,7 @@ const SYLLABUS_DETAIL_BASE: Record<string, string> = {
   instructors: "/instructors/syllabi-list",
   "program-chair": "/program-chair/syllabi-list",
   "dean-staff": "/dean-staff/syllabus-view",
-  admin: "/admin/syllabus-view",
+  admin: "/admin/syllabi-list",
 };
 
 export function syllabusDetailBase(pathname: string | null): string {

@@ -132,6 +132,10 @@ export const headerConfig: Record<
     title: "Template Library",
     description: "Manage and use template libraries for syllabus formatting.",
   },
+  "/admin/syllabi-list": {
+    title: "Syllabi List",
+    description: "View and manage all your course syllabi in one place.",
+  },
   "/admin/repository": {
     title: "Repository",
     description:

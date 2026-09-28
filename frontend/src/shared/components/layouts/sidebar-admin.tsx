@@ -4,7 +4,7 @@ import {
   ScrollText,
   DatabaseZap,
   BookOpen,
-  FilePlus2,
+  FileText,
   Library,
   LayoutTemplate,
   FolderKanban,
@@ -32,7 +32,18 @@ const navGroups: NavGroup[] = [
         ],
       },
       { title: "Templates", url: "/admin/template-library", icon: <LayoutTemplate /> },
-      { title: "Create Syllabus", url: "/admin/create-syllabus", icon: <FilePlus2 /> },
+      {
+        title: "My Syllabi",
+        url: "/admin/syllabi-list",
+        icon: <FileText />,
+        subItems: [
+          { title: "Syllabi List", url: "/admin/syllabi-list" },
+          {
+            title: "Create Syllabus",
+            url: "/admin/syllabi-list/create-syllabus",
+          },
+        ],
+      },
       { title: "Repository", url: "/admin/repository", icon: <FolderKanban /> },
     ],
   },

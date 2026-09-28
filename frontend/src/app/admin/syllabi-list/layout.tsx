@@ -5,9 +5,13 @@ type Props = {
   children: React.ReactNode;
 };
 
-export default function AdminSyllabusViewLayout({ children }: Props) {
+// The create wizard and the editor are full-height, two-pane surfaces: they get
+// their own inset with overflow hidden instead of the scrolling admin (main)
+// shell, and the sidebar starts collapsed to icons so the panes keep the width.
+export default function AdminSyllabiListLayout({ children }: Props) {
   return (
     <SidebarProvider
+      defaultOpen={false}
       style={
         {
           "--sidebar-width": "calc(var(--spacing) * 72)",

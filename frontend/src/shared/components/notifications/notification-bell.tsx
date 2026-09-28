@@ -15,6 +15,7 @@ import {
 import { Button } from "@/shared/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
 import { relativeTime } from "@/shared/utils/relative-time";
+import { routeTree } from "@/shared/utils/role";
 import { useNotificationFeed } from "@/shared/hooks/use-notification-feed";
 import {
   useSyllabusDetailBase,
@@ -118,9 +119,9 @@ export function NotificationBell() {
     markRead(notification.id);
     if (notification.syllabusId) {
       router.push(detailHref(notification.syllabusId));
-    } else if (notification.type === "COURSE_ASSIGNED" && !detailBase.includes("syllabus-view")) {
+    } else if (notification.type === "COURSE_ASSIGNED" && routeTree(detailBase) !== "dean-staff") {
       // No syllabus exists yet — send them to the wizard that starts one.
-      // Staff/admin trees are review-only and have no create route.
+      // The dean-staff tree is review-only and has no create route.
       router.push(`${detailBase}/create-syllabus`);
     }
   };
