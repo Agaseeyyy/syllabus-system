@@ -30,9 +30,9 @@ Single source of truth for the frontend refactor. Updated by the orchestrator af
 
 ### Fallow structural baseline (v3.25.0, production mode, dirty tree)
 - Health score **58.6 / C** (penalties: unused_deps 17.5, hotspots 10, unit_size 10, coupling 2.1, dead_exports 1.7)
-- Unused exports: 73 · unused types: 38 · unused files: 4 (incl. `registry/ui/*` — intentional shadcn registry sources, false positive)
+- Unused exports: 73 · unused types: 38 · unused files: 4 (incl. `registry/ui/*` — since deleted, see reversed D2)
 - Unused deps: 1 (`pdfjs-dist` — likely dynamic-import false positive, verify before touching)
-- Duplication: 0 groups at ≥3 occurrences; 6 pair-only groups (notable: registry badge ↔ shared badge)
+- Duplication: 0 groups at ≥3 occurrences; 6 pair-only groups (the registry badge ↔ shared badge pair is gone — registry sources deleted, see reversed D2)
 - Circular deps: 0
 - Top complexity: `inferCourseMetadataByVariableName` (cyc 58), `TemplateStructureWorkspace` (cog 55, 443 LOC), `compareStructures` (cyc 39), `file-upload.tsx` (1415 LOC monster)
 - Fallow boundary zones: not configured (repo's real boundaries = eslint-plugin-boundaries; fallow boundary checks are blind)
@@ -79,7 +79,7 @@ Single source of truth for the frontend refactor. Updated by the orchestrator af
 | # | Date | Decision | Reason |
 |---|------|----------|--------|
 | D1 | 2026-09-26 | Wave 0 = verify + commit existing dirty tree in seams before refactor baseline | 197-file in-flight design-system workstream would poison before/after metrics and block safe worker scoping. User approved. |
-| D2 | 2026-09-26 | `frontend/registry/ui/*` kept, treated as intentional shadcn registry sources | matches recent commit stream; fallow "unused file" flag is a false positive |
+| D2 | 2026-09-26 | `frontend/registry/ui/*` kept, treated as intentional shadcn registry sources | **REVERSED 2026-09-28 — deleted.** Nothing imported them, there is no `registry.json` and `components.json` aliases `ui` to `@/shared/components/ui`, so no registry endpoint could serve them. The registry badge had also drifted stale: installed `shared/components/ui/badge.tsx` carries `dashed` and `capitalize` variants the registry source lacks. Original reason ("matches recent commit stream") was provenance, not a consumer. |
 | D3 | 2026-09-26 | No React Compiler adoption this refactor; `<Activity>`/`<ViewTransition>`/`browser()` only where a concrete existing problem benefits | per brief; compiler = separate wave |
 | D4 | 2026-09-26 | Wave order: 1 isolated safe wins → 2 streaming/boundaries → 3 cache conversions in dependency order (settings→templates→audit/programs→action-migration→syllabus) → 4 polish | cache conversions are behavior changes gated on security fixes and the import-form migration; per §3 data-cache report |
 | D5 | 2026-09-26 | W1-B resolved by **hardening** `dashboard/actions/update-user-role` in place, not deleting/delegating to admin | live caller `faculty-management-view/role-select.tsx:12,33` exists and there is no declared `dashboard→admin` boundary edge; adding one to enable the deletion would mean editing ESLint boundaries to serve a cleanup, which the brief forbids. True dedup deferred to a W4 boundary pass. |
