@@ -14,7 +14,6 @@ async function listSyllabus(req, res, next) {
   try {
     const syllabus = await syllabusService.listSyllabus({
       userId: req.user.id,
-      role: req.user.role,
       courseId: req.query.courseId,
       curriculumId: req.query.curriculumId,
       academicYear: req.query.academicYear,

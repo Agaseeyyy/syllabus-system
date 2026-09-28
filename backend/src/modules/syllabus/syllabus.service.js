@@ -20,7 +20,6 @@ const programScopeService = require("../../shared/lib/program-scope");
 
 async function listSyllabus({
   userId,
-  role,
   courseId,
   curriculumId,
   academicYear,
@@ -28,15 +27,14 @@ async function listSyllabus({
 }) {
   // This endpoint backs "My Syllabi", so it always shows only the viewer's own
   // syllabi: created by them, co-assigned as an instructor, or tied to one of
-  // their curriculum placements. The review queue (`/queue`) is the scoped list
-  // for overseeing a whole program, so it does not need the reviewer's own rows
-  // mixed in here.
-  const canViewAll = role === "ADMIN";
+  // their curriculum placements. Program-wide oversight is the review queue
+  // (`/queue`), which PC, STAFF and ADMIN can all reach, so no role needs its
+  // own rows mixed in here.
 
   // Placement assignments are the source of truth for access, so the list
   // mirrors canViewSyllabus.
   let placementFilter = [];
-  if (!canViewAll && userId) {
+  if (userId) {
     const placements = await prisma.curriculumCourse.findMany({
       where: { instructors: { some: { id: userId } } },
       select: { courseId: true, curriculumId: true },
@@ -87,15 +85,13 @@ async function listSyllabus({
     },
     where: {
       AND: [
-        canViewAll
-          ? {}
-          : {
-              OR: [
-                { creatorId: userId },
-                { instructors: { some: { id: userId } } },
-                ...placementFilter,
-              ],
-            },
+        {
+          OR: [
+            { creatorId: userId },
+            { instructors: { some: { id: userId } } },
+            ...placementFilter,
+          ],
+        },
         ...(includeArchived ? [] : [{ OR: [{ archived: null }, { archived: false }] }]),
         ...(courseId ? [{ courseId }] : []),
         ...(curriculumId ? [{ curriculumId }] : []),
