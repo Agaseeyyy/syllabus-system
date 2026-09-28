@@ -556,6 +556,33 @@ test("the teaching-roles branch stays unpaginated and returns an array", async (
   });
 });
 
+test("the faculty roster lists a teaching administrator beside its teachers", async () => {
+  const stub = seededStub();
+  stub.users.push({
+    id: "admin-teach",
+    name: "Registrar Part-Time",
+    email: "registrar@example.com",
+    role: "ADMIN",
+    curriculumCourseAssignments: [],
+  });
+
+  await withStub(stub, async () => {
+    const { listUsers } = freshService();
+    // The roster's own query string: administrators hold placements part-time,
+    // so their load is reviewed in the same list as its teachers.
+    const result = await listUsers("INSTRUCTOR,PC,ADMIN", {
+      actor: { id: ASSIGNED_PC.id, role: "PC" },
+    });
+
+    assert.ok(Array.isArray(result), "the roster still reads the stats branch");
+    const admin = result.find((user) => user.id === "admin-teach");
+    assert.ok(admin, "an administrator is not filtered out of the roster");
+    // An admin with no placements must show an empty load, not a divided total.
+    assert.equal(admin.totalCourses, 0);
+    assert.equal(admin.progress, 0);
+  });
+});
+
 test("a scoped reviewer only counts placements inside their program", async () => {
   const stub = seededStub();
   stub.syllabi.push({

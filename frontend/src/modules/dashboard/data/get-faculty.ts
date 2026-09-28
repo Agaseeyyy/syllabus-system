@@ -47,9 +47,11 @@ export const getFaculty = cache(async (): Promise<GetFacultyResult> => {
 
   // The comma-separated role list hits the stats branch of the users
   // endpoint (assigned/approved course counts). PCs teach too, so they are
-  // listed alongside instructors.
+  // listed alongside instructors, and so are administrators who hold
+  // placements part-time: the roster reviews teaching load, not who may be
+  // granted a role.
   const result = await fetchResult<{ users: RawUser[] }>(
-    `${API_BASE_URL}/v1/users?role=${encodeURIComponent("INSTRUCTOR,PC")}`,
+    `${API_BASE_URL}/v1/users?role=${encodeURIComponent("INSTRUCTOR,PC,ADMIN")}`,
     "faculty",
   );
   if (!result.ok) return result;

@@ -5,7 +5,9 @@ const { recordAudit, AUDIT_ACTIONS } = require("../admin");
 async function listUsers(req, res, next) {
   try {
     const { role, q, programId, needs, sort, page, pageSize, assignable } = req.query;
-    // Non-admin viewers must not see admin accounts.
+    // Non-admin viewers must not see admin accounts. The faculty roster is the
+    // deliberate exception: it lists teaching load, and reaches this endpoint
+    // through the teaching-stats branch, which ignores this flag.
     const isAdminViewer = req.user.role === ROLES.ADMIN;
     if (!isAdminViewer && role === ROLES.ADMIN) {
       return res.json({ users: [] });

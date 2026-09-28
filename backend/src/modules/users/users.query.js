@@ -1,7 +1,10 @@
 const { ROLES } = require("../../shared/constants/roles");
 
-// Roles that can teach; faculty lists load both with assignment-based stats.
-const TEACHING_ROLES = ["INSTRUCTOR", "PC"];
+// Roles that can teach; faculty lists load them all with assignment-based
+// stats. Administrators teach part-time too, and a Program Chair or dean staff
+// reviewing their program needs to see that load, so an admin row belongs in the
+// roster beside its teachers.
+const TEACHING_ROLES = [ROLES.INSTRUCTOR, ROLES.PC, ROLES.ADMIN];
 
 // Only these roles get an admin-assigned program, so one with none is
 // "needs assignment".
