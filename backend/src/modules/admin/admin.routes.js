@@ -62,11 +62,16 @@ router.get("/activity-logs", async (req, res, next) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
     const pageSize = Math.min(100, Number(req.query.pageSize) || 20);
-    // ActivityLogs model is plural in schema
-    const [total, logs] = await Promise.all([
-      prisma.activityLogs.count().catch(() => 0),
-      prisma.activityLogs.findMany({ orderBy: { createdAt: "desc" }, skip: (page-1)*pageSize, take: pageSize, include: { actor: { select: { id: true, name: true, email: true, role: true } }, syllabus: { select: { id: true, title: true, status: true } } } }).catch(() => []),
+    // ActivityLogs model is plural in schema. A syllabus carries no title of
+    // its own; the label this table shows is the title of the course it's for.
+    const [total, rows] = await Promise.all([
+      prisma.activityLogs.count(),
+      prisma.activityLogs.findMany({ orderBy: { createdAt: "desc" }, skip: (page-1)*pageSize, take: pageSize, include: { actor: { select: { id: true, name: true, email: true, role: true } }, syllabus: { select: { id: true, status: true, courses: { select: { title: true } } } } } }),
     ]);
+    const logs = rows.map(({ syllabus, ...log }) => ({
+      ...log,
+      syllabus: syllabus && { id: syllabus.id, status: syllabus.status, title: syllabus.courses.title },
+    }));
     res.json({ logs, pagination: { page, pageSize, total, totalPages: Math.ceil(total/pageSize) } });
   } catch (err) { next(err); }
 });
