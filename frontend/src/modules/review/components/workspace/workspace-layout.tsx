@@ -47,6 +47,8 @@ interface WorkspaceLayoutProps {
   mobilePanel?: ReactNode;
   /** Switches the instructor workspace from view to edit mode. */
   onEdit?: () => void;
+  /** Editor route for the dean-staff workspace "Edit syllabus" header action. */
+  editHref?: string;
 }
 
 const STEP_TARGETS: Record<string, string> = {
@@ -75,6 +77,7 @@ export function WorkspaceLayout({
   leftPanel,
   mobilePanel,
   onEdit,
+  editHref,
 }: WorkspaceLayoutProps) {
   const fetched = usePdfPreview(
     previewUrl,
@@ -197,6 +200,7 @@ export function WorkspaceLayout({
           pdfState={pdfState}
           mobilePanel={mobilePanel}
           onEdit={onEdit}
+          editHref={editHref}
         />
       </div>
 

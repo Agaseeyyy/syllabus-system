@@ -177,7 +177,7 @@ async function updateDraft(req, res, next) {
     const syllabus = await syllabusService.updateDraft(id, {
       ...req.body,
       userId: req.user.id,
-    });
+    }, { user: req.user });
 
     syllabusLockService.broadcastToSyllabus(id, "SYLLABUS_SAVED", {
       contents: syllabus.contents,

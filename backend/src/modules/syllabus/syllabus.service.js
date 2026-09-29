@@ -313,15 +313,27 @@ async function updateDraft(id, data, options = {}) {
 
   if (!existing) throw new AppError("Syllabus not found.", 404);
 
-  const isAssigned =
-    existing.creatorId === userId ||
-    existing.instructors.some((i) => i.id === userId) ||
-    (await isAssignedToSyllabus(existing, userId));
-  if (!isAssigned) {
-    throw new AppError("Not authorized to edit this syllabus.", 403);
+  // STAFF finalize their print queue in place: they are never the assigned
+  // instructor, and queue records are APPROVED. Program scope is still the
+  // same one that gates viewing (canViewSyllabus).
+  const isStaffEditor = options.user?.role === "STAFF";
+
+  if (isStaffEditor) {
+    if (!(await canViewSyllabus(existing, options.user))) {
+      throw new AppError("Not authorized to edit this syllabus.", 403);
+    }
+  } else {
+    const isAssigned =
+      existing.creatorId === userId ||
+      existing.instructors.some((i) => i.id === userId) ||
+      (await isAssignedToSyllabus(existing, userId));
+    if (!isAssigned) {
+      throw new AppError("Not authorized to edit this syllabus.", 403);
+    }
   }
 
-  if (existing.status !== SyllabusStatus.DRAFT &&
+  if (!isStaffEditor &&
+      existing.status !== SyllabusStatus.DRAFT &&
       existing.status !== SyllabusStatus.REVISION) {
     throw new AppError("Only drafts or revisions can be edited.", 400);
   }

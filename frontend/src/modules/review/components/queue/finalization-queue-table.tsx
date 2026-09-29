@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Eye, Printer } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, Pencil, Printer } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import { DataTable } from "@/shared/components/data-display/data-table";
@@ -22,7 +22,6 @@ import { QueueStatusBadge } from "@/modules/review/components/queue/queue-status
 import { buildPrintQueueHref } from "@/modules/review/utils/print-queue-href";
 import { queuePaginationProps } from "@/modules/review/utils/queue-pagination";
 import { useDebouncedSearch } from "@/modules/review/hooks/use-debounced-search";
-import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
 
 const QUEUE_BASE_PATH = "/dean-staff/print-queue";
 
@@ -60,7 +59,6 @@ export function FinalizationQueueTable({
   facultyFilter = null,
 }: FinalizationQueueTableProps) {
   const router = useRouter();
-  const detailHref = useSyllabusDetailHref();
 
   // All filters live in the URL; the server component refetches per page.
   const buildHref = (overrides: Record<string, string | undefined>) =>
@@ -148,7 +146,7 @@ export function FinalizationQueueTable({
                     `/dean-staff/print-queue/${row.original.id}?step=preview`,
                   )
                 }
-                detailHref={detailHref(row.original.id)}
+                editHref={`${QUEUE_BASE_PATH}/${row.original.id}?mode=edit`}
               />
             )}
           />
@@ -192,11 +190,18 @@ export function FinalizationQueueTable({
                 </div>
                 <div className="mt-3 flex justify-end gap-1">
                   {item.queueActions.includes("preview") ? (
-                    <QueueActionButton
-                      label={`Review ${item.courseCode}`}
-                      href={`/dean-staff/print-queue/${item.id}?step=preview`}
-                      icon={<Eye />}
-                    />
+                    <>
+                      <QueueActionButton
+                        label={`Review ${item.courseCode}`}
+                        href={`/dean-staff/print-queue/${item.id}?step=preview`}
+                        icon={<Eye />}
+                      />
+                      <QueueActionButton
+                        label={`Edit ${item.courseCode}`}
+                        href={`${QUEUE_BASE_PATH}/${item.id}?mode=edit`}
+                        icon={<Pencil />}
+                      />
+                    </>
                   ) : null}
                 </div>
               </div>

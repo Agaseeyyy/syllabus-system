@@ -14,6 +14,7 @@ import {
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
 import { PencilIcon, PrinterIcon } from "lucide-react";
+import Link from "next/link";
 
 import type { PanelContentProps, WorkspaceRole } from "@/modules/review/types/workspace";
 import type { PdfViewerHandle } from "@/shared/components/pdf-viewer";
@@ -41,6 +42,9 @@ interface WorkspaceHeaderProps extends PanelContentProps {
   mobilePanel?: React.ReactNode;
   /** Switches the instructor workspace from view to edit mode. */
   onEdit?: () => void;
+  /** When set (dean-staff workspace), renders an "Edit syllabus" link to this
+   * editor route. Instructor uses `onEdit` to toggle edit mode in place. */
+  editHref?: string;
 }
 
 /**
@@ -72,6 +76,7 @@ export function WorkspaceHeader({
   pdfState = { page: 0, total: 0, scale: 1 },
   mobilePanel,
   onEdit,
+  editHref,
 }: WorkspaceHeaderProps) {
   const courseStatus = getCourseCodeStatus(status);
 
@@ -235,6 +240,15 @@ export function WorkspaceHeader({
                 />
               ) : null}
             </>
+          ) : null}
+
+          {role === "dean-staff" && editHref ? (
+            <Button asChild variant="outline" aria-label="Edit syllabus">
+              <Link href={editHref}>
+                <PencilIcon className="size-4" />
+                <span className="hidden sm:inline">Edit syllabus</span>
+              </Link>
+            </Button>
           ) : null}
 
           <ButtonGroup>

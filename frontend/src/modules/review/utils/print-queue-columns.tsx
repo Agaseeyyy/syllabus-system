@@ -1,5 +1,5 @@
 import { type ColumnDef } from "@tanstack/react-table";
-import { Eye } from "lucide-react";
+import { Eye, Pencil } from "lucide-react";
 
 import { PersonAvatar } from "@/shared/components/branding/person-avatar";
 import { QueueStatusBadge } from "@/modules/review/components/queue/queue-status-badge";
@@ -80,6 +80,11 @@ export function createQueueColumns(): ColumnDef<DeanStaffQueueItem>[] {
               label={`Review ${row.original.courseCode}`}
               href={`/dean-staff/print-queue/${row.original.id}?step=preview`}
               icon={<Eye />}
+            />
+            <QueueActionButton
+              label={`Edit ${row.original.courseCode}`}
+              href={`/dean-staff/print-queue/${row.original.id}?mode=edit`}
+              icon={<Pencil />}
             />
           </div>
         ) : null,

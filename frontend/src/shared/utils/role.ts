@@ -31,7 +31,7 @@ export function routeTree(pathname: string | null): string {
 const SYLLABUS_DETAIL_BASE: Record<string, string> = {
   instructors: "/instructors/syllabi-list",
   "program-chair": "/program-chair/syllabi-list",
-  "dean-staff": "/dean-staff/syllabus-view",
+  "dean-staff": "/dean-staff/print-queue",
   admin: "/admin/syllabi-list",
 };
 

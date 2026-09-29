@@ -1,7 +1,7 @@
 import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 
 // Streaming skeleton for the syllabus detail workspace, shared by the
-// admin/dean-staff syllabus-view/[id] and instructors/program-chair syllabi-list/[id] routes.
+// instructors/program-chair/admin syllabi-list/[id] routes.
 export function SyllabusDetailLoading() {
   return (
     <PhantomSkeleton>

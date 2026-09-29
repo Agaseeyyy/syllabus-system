@@ -23,10 +23,10 @@ export async function SyllabusDetailPage({
     getComments(id),
   ]);
 
-  const isEditorOpen =
-    canEdit &&
-    (syllabi.status === "DRAFT" || syllabi.status === "REVISION") &&
-    mode === "edit";
+  const isEditableStatus =
+    syllabi.status === "DRAFT" || syllabi.status === "REVISION";
+
+  const isEditorOpen = canEdit && isEditableStatus && mode === "edit";
 
   return (
     <>

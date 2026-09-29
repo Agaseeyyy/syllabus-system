@@ -18,7 +18,10 @@ import { useSyllabusDetailBase } from "@/shared/hooks/use-syllabus-detail-href";
 import { DraftSyllabusLayoutContent } from "./draft-syllabus-layout-content";
 import { TemplateFontProvider } from "@/modules/templates";
 import { DraftSyllabusMobileAssistantTrigger } from "./draft-syllabus-layout-sidebar";
-import { buildDraftCopilotProps, DraftSyllabusAssistantPanels } from "./draft-syllabus-layout-assistant";
+import {
+  buildDraftCopilotProps,
+  DraftSyllabusAssistantPanels,
+} from "./draft-syllabus-layout-assistant";
 import { DraftSyllabusSectionsPanels } from "./draft-syllabus-sections-panels";
 import { DraftSyllabusConfirmDialogs } from "./draft-syllabus-layout-dialogs";
 import { WorkspaceHeader, type WorkspaceSectionItem } from "@/shared/components/workspace";
@@ -34,15 +37,20 @@ export function DraftSyllabusLayout({
   readOnly = false,
   initialComments = [],
   initialSectionId,
+  breadcrumbHref,
+  breadcrumbLabel,
+  aiEnabled = true,
 }: {
   syllabi: SyllabusDraft;
   readOnly?: boolean;
   initialComments?: ActivityLog[];
   initialSectionId?: string;
+  breadcrumbHref?: string;
+  breadcrumbLabel?: string;
+  aiEnabled?: boolean;
 }) {
   const syllabiListHref = useSyllabusDetailBase();
-  const { form, watchedContents, normalizeContentsForTemplate } =
-    useDraftSyllabusForm(syllabi);
+  const { form, watchedContents, normalizeContentsForTemplate } = useDraftSyllabusForm(syllabi);
 
   const {
     isSidebarOpen,
@@ -80,12 +88,7 @@ export function DraftSyllabusLayout({
     normalizeContentsForTemplate,
     setActiveIndex,
   });
-  const {
-    isFieldLockedByOther,
-    getFieldLockedByName,
-    lockField,
-    unlockField,
-  } = useSyllabusLock({
+  const { isFieldLockedByOther, getFieldLockedByName, lockField, unlockField } = useSyllabusLock({
     syllabusId: syllabi.id,
     readOnly,
     onRemoteUpdate: (updatedContents) => {
@@ -160,9 +163,7 @@ export function DraftSyllabusLayout({
   const poCount = syllabi.selectedProgramOutcomes.length;
   const currentContents = form.getValues("contents");
 
-  const mobileAssistantTrigger = (
-    <DraftSyllabusMobileAssistantTrigger {...copilotProps} />
-  );
+  const mobileAssistantTrigger = <DraftSyllabusMobileAssistantTrigger {...copilotProps} />;
 
   const {
     docSections,
@@ -188,7 +189,14 @@ export function DraftSyllabusLayout({
         pendingAiByKey: ai.pendingAiByKey,
         progressBySection,
       }),
-    [docSections, isFieldLockedByOther, getFieldLockedByName, openRevisionLogs, ai.pendingAiByKey, progressBySection],
+    [
+      docSections,
+      isFieldLockedByOther,
+      getFieldLockedByName,
+      openRevisionLogs,
+      ai.pendingAiByKey,
+      progressBySection,
+    ],
   );
 
   return (
@@ -207,13 +215,12 @@ export function DraftSyllabusLayout({
             onToggleSidebar={() => setIsSidebarOpen((v) => !v)}
             entityType="SYLLABUS"
             entityCode={syllabi.course?.courseCode}
-            breadcrumbHref={syllabiListHref}
-            breadcrumbLabel="Syllabi List"
+            breadcrumbHref={breadcrumbHref ?? syllabiListHref}
+            breadcrumbLabel={breadcrumbLabel ?? "Syllabi List"}
             title={syllabi.course?.title || "Draft Syllabus"}
             metadata={
               <span className="hidden lg:inline-flex text-xs text-muted-foreground font-medium">
-                {syllabi.academicYear} · {syllabi.semester} ·{" "}
-                {syllabi.yearLevel}
+                {syllabi.academicYear} · {syllabi.semester} · {syllabi.yearLevel}
                 {getOrdinalSuffix(syllabi.yearLevel)} Year
               </span>
             }
@@ -226,10 +233,14 @@ export function DraftSyllabusLayout({
               }
             }}
             isAiOpen={isAiPanelOpen}
-            onToggleAi={() => {
-              setIsAiPanelOpen((v) => !v);
-              setIsSplitPreviewOpen(false);
-            }}
+            onToggleAi={
+              aiEnabled
+                ? () => {
+                    setIsAiPanelOpen((v) => !v);
+                    setIsSplitPreviewOpen(false);
+                  }
+                : undefined
+            }
             isAiGenerating={ai.isGenerating}
             pendingAiCount={ai.pendingSectionCount}
             downloadMenu={
@@ -244,19 +255,22 @@ export function DraftSyllabusLayout({
               hasChanges: form.formState.isDirty,
               onSave: form.handleSubmit(handleSave),
             }}
-            submitAction={{
-              isSubmitting,
-              onSubmit: handleSubmit,
-              label: "Submit for Review",
-              disabled: readOnly,
-            }}
+            submitAction={
+              // STAFF finalize APPROVED records in place; they have no review
+              // to resubmit into, so the header hides the submit action.
+              syllabi.status === "APPROVED"
+                ? undefined
+                : {
+                    isSubmitting,
+                    onSubmit: handleSubmit,
+                    label: "Submit for Review",
+                    disabled: readOnly,
+                  }
+            }
             readOnly={readOnly}
           />
 
-          <ImportUnmappedNotice
-            items={unmappedItems}
-            filename={importMeta?.filename}
-          />
+          <ImportUnmappedNotice items={unmappedItems} filename={importMeta?.filename} />
 
           <div className="flex min-h-0 flex-1 overflow-hidden bg-background">
             <DraftSyllabusSectionsPanels
@@ -271,7 +285,12 @@ export function DraftSyllabusLayout({
               panelsMounted={panelsMounted}
             />
 
-            <div className={cn("flex min-h-0 flex-1 flex-col overflow-hidden", isSplitPreviewOpen && isPreviewDocked && "lg:w-1/2")}>
+            <div
+              className={cn(
+                "flex min-h-0 flex-1 flex-col overflow-hidden",
+                isSplitPreviewOpen && isPreviewDocked && "lg:w-1/2",
+              )}
+            >
               <DraftSyllabusLayoutContent
                 documentSection={activeDocSection}
                 allSections={sections}
@@ -281,7 +300,7 @@ export function DraftSyllabusLayout({
                 poCount={poCount}
                 onAcceptPendingKey={ai.acceptPendingKey}
                 onRejectPendingKey={ai.rejectPendingKey}
-                assistantTrigger={mobileAssistantTrigger}
+                assistantTrigger={aiEnabled ? mobileAssistantTrigger : undefined}
                 canGoPrevious={canGoPrevious}
                 canGoNext={canGoNext}
                 onPrevious={handlePreviousDocSection}
@@ -314,13 +333,15 @@ export function DraftSyllabusLayout({
               onRefresh={handlePreview}
             />
 
-            <DraftSyllabusAssistantPanels
-              copilotProps={copilotProps}
-              isAiPanelOpen={isAiPanelOpen}
-              setIsAiPanelOpen={setIsAiPanelOpen}
-              isWideLayout={isWideLayout}
-              panelsMounted={panelsMounted}
-            />
+            {aiEnabled ? (
+              <DraftSyllabusAssistantPanels
+                copilotProps={copilotProps}
+                isAiPanelOpen={isAiPanelOpen}
+                setIsAiPanelOpen={setIsAiPanelOpen}
+                isWideLayout={isWideLayout}
+                panelsMounted={panelsMounted}
+              />
+            ) : null}
           </div>
         </div>
       </TemplateFontProvider>
