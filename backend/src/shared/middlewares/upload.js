@@ -1,5 +1,7 @@
+const fs = require('node:fs');
 const multer = require('multer');
 const templateUpload = require('../lib/upload');
+const { assertValidDocxBuffer } = require('../utils/docx-validate');
 
 module.exports = function uploadSingleTemplate(req, res, next) {
   templateUpload.single('file')(req, res, (err) => {
@@ -15,6 +17,15 @@ module.exports = function uploadSingleTemplate(req, res, next) {
       return res.status(400).json({
         message: 'A file is required.',
       });
+    }
+
+    if (req.file) {
+      try {
+        assertValidDocxBuffer(fs.readFileSync(req.file.path));
+      } catch (validateErr) {
+        fs.unlink(req.file.path, () => {});
+        return res.status(400).json({ message: validateErr.message });
+      }
     }
 
     next();
