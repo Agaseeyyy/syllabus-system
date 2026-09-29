@@ -54,7 +54,7 @@ export function DocPreviewModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="flex h-(--height-doc-modal) w-(--width-doc-modal) max-w-(--max-width-doc-modal) flex-col overflow-hidden"
+        className="flex h-(--height-doc-modal) w-(--width-doc-modal) max-w-(--max-width-doc-modal) sm:max-w-(--max-width-doc-modal) flex-col overflow-hidden"
       >
         {/* no-restyle forbids p-0/gap-0 on DialogContent, so the flush shell is a
             plain wrapper that cancels the dialog's own padding. */}
