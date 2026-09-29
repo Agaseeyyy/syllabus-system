@@ -32,7 +32,7 @@ export default function RepositoryDetailLayout({ children }: Props) {
       <Suspense fallback={<DeanStaffSidebar variant="inset" />}>
         <DeanStaffSidebarWithQueue />
       </Suspense>
-      <SidebarInset>{children}</SidebarInset>
+      <SidebarInset className="overflow-hidden">{children}</SidebarInset>
     </SidebarProvider>
   );
 }
