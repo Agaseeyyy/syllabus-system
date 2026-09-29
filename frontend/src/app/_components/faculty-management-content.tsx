@@ -10,7 +10,6 @@ import {
 
 import { FacultyManagementView } from "@/modules/dashboard/components/faculty-management-view";
 import { getFaculty } from "@/modules/dashboard/data/get-faculty";
-import { getPrograms } from "@/modules/courses/data/get-programs";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { ROLES } from "@/shared/constants/roles";
 
@@ -25,11 +24,7 @@ export async function FacultyManagementContent({
 }: {
   queuePath: string;
 }) {
-  const [result, programsResult, session] = await Promise.all([
-    getFaculty(),
-    getPrograms(),
-    requireUser(),
-  ]);
+  const [result, session] = await Promise.all([getFaculty(), requireUser()]);
 
   if (!result.ok) {
     return (
@@ -55,7 +50,6 @@ export async function FacultyManagementContent({
         faculty={result.data}
         queuePath={queuePath}
         canManage={session.user.role === ROLES.STAFF}
-        programs={programsResult.ok ? programsResult.data : []}
       />
     </AppPageShell>
   );

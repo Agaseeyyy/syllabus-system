@@ -34,7 +34,6 @@ export function FacultyLoading({
           faculty={placeholderFaculty}
           queuePath={queuePath}
           canManage={canManage}
-          programs={[]}
         />
       </PhantomSkeleton>
     </AppPageShell>

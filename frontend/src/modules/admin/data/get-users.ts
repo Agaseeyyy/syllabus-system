@@ -31,7 +31,6 @@ type UsersQuery = {
   page?: number;
   pageSize?: number;
   query?: string;
-  programId?: string | null;
   needsAssignment?: boolean;
   sort?: string;
 };
@@ -42,7 +41,6 @@ const usersQueryToParams = (query: UsersQuery): URLSearchParams => {
   if (query.page) params.set("page", String(query.page));
   if (query.pageSize) params.set("pageSize", String(query.pageSize));
   if (query.query?.trim()) params.set("q", query.query.trim());
-  if (query.programId) params.set("programId", query.programId);
   if (query.needsAssignment) params.set("needs", "true");
   if (query.sort) params.set("sort", query.sort);
   return params;

@@ -7,7 +7,7 @@ import { Badge } from "@/shared/components/ui/badge";
 import { RelativeTime } from "@/shared/components/relative-time";
 import type { AdminBook } from "@/modules/admin/data/get-books";
 import { SOURCE_LABELS } from "./book-sync-model";
-import { SortHeader } from "./sort-header";
+import { SortHeader } from "@/shared/components/data-display/sort-header";
 
 // Sort columns the server accepts; the names must match the backend's
 // BOOK_SORTS whitelist in admin.routes.js.

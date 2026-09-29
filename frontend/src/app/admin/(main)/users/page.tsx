@@ -18,7 +18,6 @@ const SORT_DIRECTIONS = ["asc", "desc"] as const;
 
 type AdminUsersSearchParams = {
   q?: string;
-  program?: string;
   needs?: string;
   sort?: string;
   page?: string;
@@ -44,7 +43,6 @@ export default async function AdminUsersPage({
       page,
       pageSize: PAGE_SIZE,
       query: sp.q ?? "",
-      programId: sp.program || null,
       needsAssignment: sp.needs === "true",
       sort,
     }),
@@ -62,7 +60,6 @@ export default async function AdminUsersPage({
           error={usersResult.ok ? undefined : usersResult.error}
           programs={programsResult.ok ? programsResult.data : []}
           query={sp.q ?? ""}
-          programFilter={sp.program ?? null}
           needsAssignment={sp.needs === "true"}
           sort={sort}
         />

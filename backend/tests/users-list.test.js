@@ -343,7 +343,7 @@ test("default sort puts users with no program on top", async () => {
   });
 });
 
-test("needsAssignment lists only PC/STAFF with no program", async () => {
+test("needsAssignment lists only PC with no program", async () => {
   const stub = seededStub();
 
   await withStub(stub, async () => {
@@ -355,13 +355,10 @@ test("needsAssignment lists only PC/STAFF with no program", async () => {
       needsAssignment: true,
     });
 
-    // Instructors are never program-scoped, so they are excluded here even
-    // though they also have no program.
-    assert.equal(result.total, 2);
-    assert.deepEqual(
-      result.users.map((u) => u.id).sort(),
-      [UNASSIGNED_PC.id, UNASSIGNED_STAFF.id].sort(),
-    );
+    // Dean staff are roleless and instructors are never program-scoped, so
+    // neither is listed even though they also have no program.
+    assert.equal(result.total, 1);
+    assert.deepEqual(result.users.map((u) => u.id), [UNASSIGNED_PC.id]);
   });
 });
 
@@ -635,50 +632,62 @@ test("requests without page/pageSize keep the legacy unpaginated shape", async (
 // Regression: a program used to carry a single `chairId`, so assigning a
 // second reviewer to the same program overwrote the first one's row. The FK
 // now lives on each user, so both assignments survive.
-test("assigning a second reviewer to a program keeps the first assignment", async () => {
+test("assigning a second chair to a program keeps the first assignment", async () => {
   const stub = seededStub();
   const SHARED = BSIT.id;
-  const STAFF = { ...UNASSIGNED_STAFF, id: "staff-2" };
+  const PC2 = { ...UNASSIGNED_PC, id: "pc-3" };
 
   await withStub(stub, async () => {
     const { listUsers, updateUserProgram } = freshService();
-    stub.users.push(STAFF);
+    stub.users.push(PC2);
     const before = await listUsers(undefined, {
       includeAdmins: true,
       page: 1,
       pageSize: 100,
     });
-    const beforeStaff = before.users.find((u) => u.id === STAFF.id);
-    assert.equal(beforeStaff.chairProgram, null, "staff starts unassigned");
+    const beforePc2 = before.users.find((u) => u.id === PC2.id);
+    assert.equal(beforePc2.chairProgram, null, "second chair starts unassigned");
 
-    // Assign the staff member to the program the PC already reviews.
-    await updateUserProgram(STAFF.id, SHARED, { actorId: "admin-1" });
+    // Assign the second chair to the program the first PC already reviews.
+    await updateUserProgram(PC2.id, SHARED, { actorId: "admin-1" });
     const after = await listUsers(undefined, {
       includeAdmins: true,
       page: 1,
       pageSize: 100,
     });
 
-    const afterStaff = after.users.find((u) => u.id === STAFF.id);
+    const afterPc2 = after.users.find((u) => u.id === PC2.id);
     const afterPc = after.users.find((u) => u.id === ASSIGNED_PC.id);
-    assert.equal(afterStaff.chairProgram?.id, SHARED, "staff is assigned");
-    assert.equal(afterPc.chairProgram?.id, SHARED, "PC program survived");
+    assert.equal(afterPc2.chairProgram?.id, SHARED, "second chair is assigned");
+    assert.equal(afterPc.chairProgram?.id, SHARED, "first chair's program survived");
   });
 });
 
-test("switching a reviewer to another program replaces the old one", async () => {
+test("switching a chair to another program replaces the old one", async () => {
   const stub = seededStub();
-  const STAFF = { ...UNASSIGNED_STAFF, id: "staff-2" };
+  const PC2 = { ...UNASSIGNED_PC, id: "pc-3" };
 
   await withStub(stub, async () => {
     const { listUsers, updateUserProgram } = freshService();
-    stub.users.push(STAFF);
-    await updateUserProgram(STAFF.id, BSIT.id, { actorId: "admin-1" });
-    await updateUserProgram(STAFF.id, BSCS.id, { actorId: "admin-1" });
+    stub.users.push(PC2);
+    await updateUserProgram(PC2.id, BSIT.id, { actorId: "admin-1" });
+    await updateUserProgram(PC2.id, BSCS.id, { actorId: "admin-1" });
 
     const result = await listUsers(undefined, { includeAdmins: true, page: 1, pageSize: 100 });
-    const staff = result.users.find((u) => u.id === STAFF.id);
-    assert.equal(staff.chairProgram?.id, BSCS.id);
+    const chair = result.users.find((u) => u.id === PC2.id);
+    assert.equal(chair.chairProgram?.id, BSCS.id);
+  });
+});
+
+test("assigning a program to a dean staff member is rejected", async () => {
+  const stub = seededStub();
+
+  await withStub(stub, async () => {
+    const { updateUserProgram } = freshService();
+    await assert.rejects(
+      updateUserProgram(UNASSIGNED_STAFF.id, BSIT.id, { actorId: "admin-1" }),
+      (err) => err.status === 400 && /Program Chair/.test(err.message),
+    );
   });
 });
 

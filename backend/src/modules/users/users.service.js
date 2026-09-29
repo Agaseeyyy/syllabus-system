@@ -250,7 +250,7 @@ async function updateUserRole(id, role, { actorId, actorRole } = {}) {
   });
 }
 
-async function updateUserProgram(id, programId, { actorId, actorRole } = {}) {
+async function updateUserProgram(id, programId, { actorId } = {}) {
   if (!actorId) {
     const error = new Error("Forbidden: missing actor id");
     error.status = 403;
@@ -274,11 +274,11 @@ async function updateUserProgram(id, programId, { actorId, actorRole } = {}) {
     throw error;
   }
 
-  // Admin accounts are out of bounds for everyone except other admins, so a
-  // dean staff assigning programs can never reach one.
-  if (actorRole !== ROLES.ADMIN && target.role === ROLES.ADMIN) {
-    const error = new Error("Forbidden: admin accounts can only be managed by admins");
-    error.status = 403;
+  // Only Program Chairs have a program scope; dean staff are roleless, and no
+  // other role reads a user's programId.
+  if (target.role !== ROLES.PC) {
+    const error = new Error("Only Program Chairs can be assigned a program");
+    error.status = 400;
     throw error;
   }
 

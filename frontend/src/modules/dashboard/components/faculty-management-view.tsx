@@ -40,19 +40,17 @@ export function FacultyManagementView({
   faculty,
   queuePath,
   canManage,
-  programs,
 }: {
   faculty: FacultyMember[];
   /** Role-appropriate syllabi landing page the row actions point to. */
   queuePath: string;
-  /** Dean staff may edit roles and programs inline; program chairs may not. */
+  /** Dean staff may edit roles inline; program chairs may not. */
   canManage: boolean;
-  programs: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const columns = useMemo(
-    () => createFacultyColumns(queuePath, { canManage, programs }),
-    [queuePath, canManage, programs],
+    () => createFacultyColumns(queuePath, { canManage }),
+    [queuePath, canManage],
   );
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);

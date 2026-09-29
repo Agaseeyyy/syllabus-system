@@ -6,10 +6,6 @@ const { ROLES } = require("../../shared/constants/roles");
 // roster beside its teachers.
 const TEACHING_ROLES = [ROLES.INSTRUCTOR, ROLES.PC, ROLES.ADMIN];
 
-// Only these roles get an admin-assigned program, so one with none is
-// "needs assignment".
-const REVIEWER_ROLES = [ROLES.PC, ROLES.STAFF];
-
 // `program` sorts on `User.programId`, the code the admin table shows. The
 // relation form cannot express null placement, but the scalar FK can, so
 // reviewers with no program sort above every assigned one.
@@ -51,15 +47,15 @@ function buildOrderBy(parsed) {
   return isProgramSort ? [primary, { name: "asc" }] : [primary, programSort, { name: "asc" }];
 }
 
-/** Prisma where for the admin "needs assignment" view: reviewers with no
- *  program. Prisma rejects this OR in orderBy, so it is a filter, not a sort. */
+/** Prisma where for the admin "needs assignment" view: Program Chairs with no
+ *  program. Only PCs get an admin-assigned program; dean staff are roleless.
+ *  Prisma rejects this OR in orderBy, so it is a filter, not a sort. */
 function buildNeedsAssignmentWhere() {
-  return { OR: [{ role: { in: REVIEWER_ROLES }, programId: null }] };
+  return { OR: [{ role: ROLES.PC, programId: null }] };
 }
 
 module.exports = {
   TEACHING_ROLES,
-  REVIEWER_ROLES,
   USER_SELECT,
   parseSort,
   buildOrderBy,

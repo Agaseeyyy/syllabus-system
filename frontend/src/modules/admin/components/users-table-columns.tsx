@@ -19,7 +19,7 @@ import type { AdminProgram } from "./users-table";
 import { ROLE_LABELS, ROLES, type Role } from "@/shared/constants/roles";
 import { PersonAvatar } from "@/shared/components/branding/person-avatar";
 import { getInitials } from "@/shared/utils/initials";
-import { SortHeader } from "./sort-header";
+import { SortHeader } from "@/shared/components/data-display/sort-header";
 import type { ColumnDef } from "@tanstack/react-table";
 
 // Radix Select forbids an empty-string item value (it is reserved for clearing
@@ -162,7 +162,7 @@ export function makeColumns({
                 </span>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={6}>
-                Admin-assigned program scope for Program Chair and Dean Staff.
+                Admin-assigned program scope for Program Chairs.
               </TooltipContent>
             </Tooltip>
           }
@@ -170,7 +170,8 @@ export function makeColumns({
       ),
       cell: ({ row }) => {
         const user = row.original;
-        if (user.role === "PC" || user.role === "STAFF") {
+        // Only Program Chairs have a program scope; dean staff are roleless.
+        if (user.role === ROLES.PC) {
           return <ProgramCell user={user} programs={programs} />;
         }
         return <span className="text-sm text-muted-foreground">—</span>;

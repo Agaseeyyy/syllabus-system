@@ -31,7 +31,6 @@ export default function AdminUsersLoading() {
             pageSize={PAGE_SIZE}
             programs={placeholderPrograms}
             query=""
-            programFilter={null}
             needsAssignment={false}
           />
         </PhantomSkeleton>

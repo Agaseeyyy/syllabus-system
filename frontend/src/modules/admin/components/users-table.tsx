@@ -8,13 +8,6 @@ import { DataTableCard } from "@/shared/components/data-display/data-table-card"
 import { CardTitle } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { Badge } from "@/shared/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { Copy, Info, Mail, Shield } from "lucide-react";
 import {
@@ -35,11 +28,6 @@ export type AdminProgram = {
   name: string;
 };
 
-// Radix Select forbids an empty-string item value (it is reserved for clearing
-// the selection), so the program filter uses a sentinel that the backend never
-// sees as a real id.
-const ALL_PROGRAMS = "__all__";
-
 const USERS_BASE_PATH = "/admin/users";
 
 export function UsersTable({
@@ -50,7 +38,6 @@ export function UsersTable({
   error,
   programs,
   query,
-  programFilter,
   needsAssignment,
   sort,
 }: {
@@ -61,7 +48,6 @@ export function UsersTable({
   error?: string;
   programs: AdminProgram[];
   query: string;
-  programFilter: string | null;
   needsAssignment: boolean;
   sort?: string;
 }) {
@@ -74,7 +60,6 @@ export function UsersTable({
     const params = new URLSearchParams();
     const merged: Record<string, string | null | undefined> = {
       q: query || undefined,
-      program: programFilter || undefined,
       needs: needsAssignment ? "true" : undefined,
       sort: sort || undefined,
       // Page resets whenever a filter changes.
@@ -134,8 +119,8 @@ export function UsersTable({
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="top" sideOffset={8}>
-                  Unassigned Program Chairs and Dean Staff have no program scope and see nothing
-                  until assigned. They sort to the top by default.
+                Unassigned Program Chairs have no program scope and see nothing until assigned.
+                They sort to the top by default.
                 </TooltipContent>
               </Tooltip>
             </div>
@@ -149,27 +134,6 @@ export function UsersTable({
               aria-label="Search users"
               className="max-w-xs"
             />
-            <Select
-              value={programFilter ?? ALL_PROGRAMS}
-              onValueChange={(value) =>
-                pushHref({
-                  program: value === ALL_PROGRAMS ? undefined : value,
-                  page: undefined,
-                })
-              }
-            >
-              <SelectTrigger aria-label="Filter by program" size="sm" className="w-36">
-                <SelectValue placeholder="All Programs" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_PROGRAMS}>All Programs</SelectItem>
-                {programs.map((program) => (
-                  <SelectItem key={program.id} value={program.id}>
-                    {program.id}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
             <button
               type="button"
               onClick={() =>
