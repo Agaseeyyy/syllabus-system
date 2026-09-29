@@ -15,6 +15,7 @@ const helperPath = path.resolve(
 );
 const { prefillSelectedProgramOutcomesInContents } = require(helperPath);
 
+// The bound column is the anchor; without a binding the loop cannot be filled.
 const structure = {
   variables: [],
   loops: [
@@ -22,23 +23,24 @@ const structure = {
       name: "constructive_alignment_matrix",
       rendering: { rowMode: "repeat" },
       fields: [
-        { name: "program_outcome", locked: true },
+        { name: "program_outcome", locked: true, binding: "program_outcomes" },
         { name: "program_indicator", locked: true },
       ],
     },
   ],
 };
 
-// Template numbering is sparse relative to the selection: PO2 is row 6 in the
-// source table, so its indicator arrives labelled PI 6.
+// The source table numbers its indicators by position, not by PO id: PO6 sits
+// in row 1 labelled PI 1, and PO1 sits in row 2 labelled PI 2. Selecting PO1
+// then PO2 swaps the two rows, so both paired labels have to move with them.
 const templateRows = [
   {
-    program_outcome: "PO1: Understand best practices and standards.",
-    program_indicator: "<p style=\"text-align:justify\">PI 1: Demonstrates adherence to standards.</p>",
+    program_outcome: "PO6: Apply knowledge through the use of modern IT.",
+    program_indicator: "<p style=\"text-align:justify\">PI 1: Utilizes contemporary IT frameworks.</p>",
   },
   {
-    program_outcome: "PO6: Apply knowledge through the use of modern IT.",
-    program_indicator: "<p style=\"text-align:justify\">PI 6: Utilizes contemporary IT frameworks.</p>",
+    program_outcome: "PO1: Understand best practices and standards.",
+    program_indicator: "<p style=\"text-align:justify\">PI 2: Demonstrates adherence to standards.</p>",
   },
 ];
 
@@ -55,10 +57,15 @@ function matrixFor(rows, outcomes) {
   ).constructive_alignment_matrix;
 }
 
-test("renumbers a rich-text indicator label without touching its markup", () => {
+test("renumbers the paired rich-text labels as rows move, keeping their markup", () => {
   const rows = matrixFor(templateRows, selected);
 
   assert.equal(rows.length, 2);
+  assert.equal(rows[0].program_outcome, "PO1: Understand best practices and standards.");
+  assert.equal(
+    rows[0].program_indicator,
+    "<p style=\"text-align:justify\">PI 1: Demonstrates adherence to standards.</p>",
+  );
   assert.equal(rows[1].program_outcome, "PO2: Apply knowledge through the use of modern IT.");
   assert.equal(
     rows[1].program_indicator,
@@ -66,18 +73,44 @@ test("renumbers a rich-text indicator label without touching its markup", () => 
   );
 });
 
-test("renumbers a plain indicator label", () => {
-  const plain = templateRows.map((row) => ({ ...row, program_indicator: row.program_indicator.replace(/<\/?[^>]+>/g, "") }));
+test("renumbers plain indicator labels", () => {
+  const plain = templateRows.map((row) => ({
+    ...row,
+    program_indicator: row.program_indicator.replace(/<\/?[^>]+>/g, ""),
+  }));
   const rows = matrixFor(plain, selected);
 
+  assert.equal(rows[0].program_indicator, "PI 1: Demonstrates adherence to standards.");
   assert.equal(rows[1].program_indicator, "PI 2: Utilizes contemporary IT frameworks.");
+});
+
+test("leaves a label whose number is not the row's old position alone", () => {
+  const sparse = templateRows.map((row) =>
+    row.program_outcome.startsWith("PO1")
+      ? { ...row, program_indicator: "<p style=\"text-align:justify\">PI 6: Demonstrates adherence to standards.</p>" }
+      : row,
+  );
+  const rows = matrixFor(sparse, selected);
+
+  // Label-sync guard: PO1 still renumbers from its own selection slot, but the
+  // PI 6 on it is not that row's positional label, so it is not rewritten.
+  assert.equal(rows[0].program_outcome, "PO1: Understand best practices and standards.");
+  assert.equal(
+    rows[0].program_indicator,
+    "<p style=\"text-align:justify\">PI 6: Demonstrates adherence to standards.</p>",
+  );
 });
 
 test("leaves a value that is not an indicator label alone", () => {
   const rows = matrixFor(
-    templateRows.map((row, i) => ({ ...row, program_indicator: i === 1 ? "No label here." : row.program_indicator })),
+    templateRows.map((row) => ({
+      ...row,
+      program_indicator: row.program_outcome.startsWith("PO1")
+        ? "No label here."
+        : row.program_indicator,
+    })),
     selected,
   );
 
-  assert.equal(rows[1].program_indicator, "No label here.");
+  assert.equal(rows[0].program_indicator, "No label here.");
 });
