@@ -118,8 +118,11 @@ export function PdfViewer({
           setInternalScale(fit);
           onScaleChange?.(fit);
         } else {
-          const snapped = snapScale(fit);
-          const clamped = Math.min(MAX_SCALE, Math.max(MIN_SCALE, snapped));
+          // Floor to the step grid: rounding to nearest can snap the page
+          // past fit-to-width (e.g. 1.675 → 1.75), which overflows the
+          // viewport into horizontal scroll on fresh open.
+          const floored = Math.floor(fit / SCALE_STEP) * SCALE_STEP;
+          const clamped = Math.min(MAX_SCALE, Math.max(MIN_SCALE, floored));
           changeScale(clamped);
         }
       }
