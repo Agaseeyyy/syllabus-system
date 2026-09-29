@@ -20,8 +20,8 @@ import { createQueueColumns } from "@/modules/review/utils/print-queue-columns";
 import { QueueActionButton } from "@/modules/review/components/queue/queue-action-button";
 import { QueueStatusBadge } from "@/modules/review/components/queue/queue-status-badge";
 import { buildPrintQueueHref } from "@/modules/review/utils/print-queue-href";
-import { queuePaginationProps } from "@/modules/review/utils/queue-pagination";
-import { useDebouncedSearch } from "@/modules/review/hooks/use-debounced-search";
+import { queuePaginationProps } from "@/shared/lib/queue-pagination";
+import { useDebouncedSearch } from "@/shared/hooks/use-debounced-search";
 
 const QUEUE_BASE_PATH = "/dean-staff/print-queue";
 
@@ -32,10 +32,7 @@ type FinalizationQueueTableProps = {
   pageSize: number;
   /** Global awaiting-check count for the toolbar badge. */
   pendingCheck: number;
-  /** Program filter options across all approved syllabi. */
-  programs: string[];
   query: string;
-  selectedProgram: string;
   statusFilter: CheckStatusFilter;
   /** Server-rendered card header (title, awaiting-check badge, status tabs).
    * Links carry the active filters, so it needs no client state. */
@@ -51,9 +48,7 @@ export function FinalizationQueueTable({
   page,
   pageSize,
   pendingCheck,
-  programs,
   query,
-  selectedProgram,
   statusFilter,
   header,
   facultyFilter = null,
@@ -62,10 +57,7 @@ export function FinalizationQueueTable({
 
   // All filters live in the URL; the server component refetches per page.
   const buildHref = (overrides: Record<string, string | undefined>) =>
-    buildPrintQueueHref(
-      { query, selectedProgram, facultyFilter, statusFilter },
-      overrides,
-    );
+    buildPrintQueueHref({ query, facultyFilter, statusFilter }, overrides);
 
   const pushHref = (overrides: Record<string, string | undefined>) =>
     router.push(buildHref(overrides));
@@ -95,13 +87,6 @@ export function FinalizationQueueTable({
             <QueueToolbar
               searchQuery={queryDraft}
               onSearchQueryChange={setQueryDraft}
-              selectedProgram={selectedProgram}
-              onProgramChange={(program) =>
-                pushHref({
-                  program: program !== "all" ? program : undefined,
-                })
-              }
-              programs={programs}
               pendingCount={pendingCheck}
             />
             {facultyFilter ? (

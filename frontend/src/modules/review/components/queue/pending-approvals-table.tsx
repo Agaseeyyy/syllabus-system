@@ -38,8 +38,8 @@ import {
   REVIEW_QUEUE_BASE_PATH,
   buildReviewQueueHref,
 } from "@/modules/review/utils/review-queue-href";
-import { queuePaginationProps } from "@/modules/review/utils/queue-pagination";
-import { useDebouncedSearch } from "@/modules/review/hooks/use-debounced-search";
+import { queuePaginationProps } from "@/shared/lib/queue-pagination";
+import { useDebouncedSearch } from "@/shared/hooks/use-debounced-search";
 
 /** Sentinel select value for "no program filter". */
 const ALL_PROGRAMS = "__all__";

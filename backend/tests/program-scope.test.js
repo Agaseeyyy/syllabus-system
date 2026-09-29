@@ -127,32 +127,33 @@ test("PC with no program gets a strict empty scope, not everything", async () =>
   });
 });
 
-// --- STAFF mirrors PC ---------------------------------------------------------
+// --- STAFF is roleless: never program-scoped -----------------------------------
 
-test("STAFF assigned a program is scoped like a PC", async () => {
+test("STAFF ignores any programId on its row and stays unscoped", async () => {
   const stub = makeStub();
   seedChair(stub, { userId: "staff", programId: BSCS });
 
   await withStub(stub, async () => {
-    const { getUserProgramScope } = freshScope();
+    const { getUserProgramScope, syllabusProgramScopeFilter } = freshScope();
     const scope = await getUserProgramScope({ id: "staff", role: "STAFF" });
 
-    assert.equal(scope.type, "programs");
-    assert.deepEqual([...scope.programIds], [BSCS]);
+    assert.equal(scope.type, "all");
+    assert.equal(scope.unscoped, false);
+    assert.equal(scope.programIds.size, 0);
+    assert.equal(syllabusProgramScopeFilter(scope), null);
   });
 });
 
-test("STAFF with no program gets a strict empty scope", async () => {
+test("STAFF with no program still sees everything", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
     const { getUserProgramScope, syllabusProgramScopeFilter } = freshScope();
     const scope = await getUserProgramScope({ id: "staff", role: "STAFF" });
 
-    assert.equal(scope.type, "programs");
-    assert.equal(scope.unscoped, true);
-    assert.equal(scope.programIds.size, 0);
-    assert.deepEqual(syllabusProgramScopeFilter(scope), { id: "0" });
+    assert.equal(scope.type, "all");
+    assert.equal(scope.unscoped, false);
+    assert.equal(syllabusProgramScopeFilter(scope), null);
   });
 });
 

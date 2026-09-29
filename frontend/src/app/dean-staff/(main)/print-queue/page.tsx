@@ -23,7 +23,6 @@ const STATUS_FILTERS = CHECK_STATUS_TABS.map((tab) => tab.value);
 type PrintQueueSearchParams = {
   faculty?: string;
   q?: string;
-  program?: string;
   status?: string;
   page?: string;
 };
@@ -33,12 +32,11 @@ export default async function DeanStaffPrintQueuePage({
 }: {
   searchParams: Promise<PrintQueueSearchParams>;
 }) {
-  const { faculty, q, program, status, page } = await searchParams;
+  const { faculty, q, status, page } = await searchParams;
   const statusFilter = ((STATUS_FILTERS as readonly string[]).includes(status ?? "")
     ? status
     : "pending") as CheckStatusFilter;
   const trimmedQuery = q?.trim() ?? "";
-  const selectedProgramValue = program?.trim() || "all";
   const facultyValue = faculty?.trim() || null;
   const pageIndex = Math.max(1, Number.parseInt(page ?? "1", 10) || 1);
 
@@ -48,7 +46,6 @@ export default async function DeanStaffPrintQueuePage({
     pageSize: PRINT_QUEUE_PAGE_SIZE,
     q: q?.trim() || undefined,
     faculty: faculty?.trim() || undefined,
-    program: program?.trim() || undefined,
     status: statusFilter,
   });
 
@@ -67,11 +64,10 @@ export default async function DeanStaffPrintQueuePage({
     );
   }
 
-  const { items, total, pageSize, pendingCheck, checked, programs } = result.data;
+  const { items, total, pageSize, pendingCheck, checked } = result.data;
 
   const hrefContext = {
     query: trimmedQuery,
-    selectedProgram: selectedProgramValue,
     facultyFilter: facultyValue,
     statusFilter,
   };
@@ -85,9 +81,7 @@ export default async function DeanStaffPrintQueuePage({
           page={pageIndex}
           pageSize={pageSize}
           pendingCheck={pendingCheck}
-          programs={programs}
           query={trimmedQuery}
-          selectedProgram={selectedProgramValue}
           facultyFilter={facultyValue}
           statusFilter={statusFilter}
           header={

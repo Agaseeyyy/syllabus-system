@@ -240,19 +240,14 @@ test("an instructor sees only their own rows", async () => {
   assert.deepEqual(ids, ["co-assigned", "placement-only", "program-only"]);
 });
 
-test("an admin still sees every syllabus on the list", async () => {
+test("the list stays viewer-owned for an admin: My Syllabi is role-agnostic", async () => {
   const stub = seededStub();
 
   const { listSyllabus } = loadServiceWithStub(stub);
   const rows = await listSyllabus({ userId: "admin-1", role: "ADMIN" });
 
-  // Admins see everything except archived rows, which the list hides for
-  // everyone (the archived flag is a soft delete, not an access tier).
-  assert.deepEqual(
-    rows.map((row) => row.id).sort(),
-    [...stub.syllabi.values()]
-      .filter((row) => !row.archived)
-      .map((row) => row.id)
-      .sort(),
-  );
+  // "My Syllabi" always shows only rows the viewer created, co-teaches, or
+  // holds a placement on — program-wide oversight lives in the review queue,
+  // so even an admin with no own rows gets an empty list.
+  assert.deepEqual(rows.map((row) => row.id), []);
 });

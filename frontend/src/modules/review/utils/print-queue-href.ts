@@ -1,5 +1,5 @@
 import { type CheckStatusFilter } from "@/shared/types/dean-staff";
-import { buildQueueHref } from "./queue-href";
+import { buildQueueHref } from "@/shared/lib/queue-href";
 
 const PRINT_QUEUE_BASE_PATH = "/dean-staff/print-queue";
 
@@ -12,7 +12,6 @@ const PRINT_QUEUE_BASE_PATH = "/dean-staff/print-queue";
 export function buildPrintQueueHref(
   current: {
     query: string;
-    selectedProgram: string;
     facultyFilter?: string | null;
     statusFilter?: CheckStatusFilter;
   },
@@ -20,10 +19,6 @@ export function buildPrintQueueHref(
 ): string {
   const merged: Record<string, string | undefined> = {
     q: current.query || undefined,
-    program:
-      current.selectedProgram && current.selectedProgram !== "all"
-        ? current.selectedProgram
-        : undefined,
     faculty: current.facultyFilter ?? undefined,
     status:
       current.statusFilter && current.statusFilter !== "pending"

@@ -265,7 +265,7 @@ test("createDraft lets a Program Chair draft a colleague's course in their own p
   assert.equal(stub.calls.create.length, 1);
 });
 
-test("createDraft lets a dean staff draft a course they do not teach in their own program", async () => {
+test("createDraft lets a dean staff draft a course they do not teach, in any program", async () => {
   const { stub, error } = await runCreateDraft(ACTIVE_TERM, DEAN_STAFF);
 
   assert.equal(error, null, error?.message);
@@ -282,10 +282,10 @@ test("createDraft rejects a Program Chair drafting a course outside their progra
   assert.equal(stub.calls.create.length, 0, "no row may be written for another program");
 });
 
-test("createDraft rejects a reviewer whose account has no program", async () => {
+test("createDraft rejects a Program Chair whose account has no program", async () => {
   const { error } = await runCreateDraft(
     { ...ACTIVE_TERM, reviewerProgramId: null },
-    DEAN_STAFF,
+    CHAIR,
   );
 
   assertBlockedWith(

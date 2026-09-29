@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 
 /**
- * Client hook for URL-driven queue search: owns the input draft and pushes the
- * q param once typing settles. Callers reset to page 1 by dropping the page
- * param in their pushHref.
+ * Client hook for URL-driven search: owns the input draft and pushes the q param
+ * once typing settles. Callers reset to page 1 by dropping the page param in
+ * their pushHref.
  */
 export function useDebouncedSearch(
   query: string,

@@ -233,16 +233,16 @@ test("queue: in-scope ?program= filters within the scope", async () => {
   });
 });
 
-test("queue: unassigned reviewer (no User.programId) sees NOTHING", async () => {
+test("queue: unassigned PC (no User.programId) sees NOTHING", async () => {
   const stub = makeStub(); // no chair assignments at all
   stub.addSyllabus({ id: "s1", status: "PENDING", programId: "BSIT" });
   stub.addSyllabus({ id: "s2", status: "PENDING", programId: "BSCS" });
 
   await withStub(stub, async () => {
     const { getReviewQueue } = freshQueue();
-    const result = await getReviewQueue({ status: "all", actor: { id: "staff", role: "STAFF" } });
+    const result = await getReviewQueue({ status: "all", actor: { id: "pc", role: "PC" } });
 
-    // Strict: an unassigned reviewer gets an empty programs scope, so no rows.
+    // Strict: an unassigned chair gets an empty programs scope, so no rows.
     assert.equal(result.items.length, 0);
     assert.equal(result.total, 0);
     assert.equal(result.scope.type, "programs");
@@ -251,12 +251,12 @@ test("queue: unassigned reviewer (no User.programId) sees NOTHING", async () => 
   });
 });
 
-test("queue scope: unassigned reviewer derives a strict empty scope", async () => {
+test("queue scope: unassigned PC derives a strict empty scope", async () => {
   const stub = makeStub(); // no chair assignments at all
 
   await withStub(stub, async () => {
     const { getUserProgramScope, syllabusProgramScopeFilter } = freshScope();
-    const scope = await getUserProgramScope({ id: "staff", role: "STAFF" });
+    const scope = await getUserProgramScope({ id: "pc", role: "PC" });
 
     assert.equal(scope.type, "programs");
     assert.equal(scope.unscoped, true);

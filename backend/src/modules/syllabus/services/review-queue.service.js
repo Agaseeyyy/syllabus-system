@@ -68,8 +68,8 @@ async function getReviewQueue({
   const statusSet = REVIEW_STATUS_SETS[status] ?? REVIEW_STATUS_SETS.pending;
 
   const scope = await programScopeService.getUserProgramScope(actor);
-  // null only when the scope is unbounded (admin or instructor); a PC/dean
-  // staff with no assigned program gets a strict filter that matches nothing.
+  // null only when the scope is unbounded (admin, instructor or dean staff);
+  // a PC with no assigned program gets a strict filter that matches nothing.
   const scopeFilter = programScopeService.syllabusProgramScopeFilter(scope);
 
   // Program names the viewer is entitled to. The toolbar select only offers

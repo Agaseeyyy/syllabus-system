@@ -9,10 +9,10 @@ type QueuePaginationProps = {
 };
 
 /**
- * The controlled-pagination prop block shared by the print- and review-queue
- * tables: server-driven paging where the page index lives in the URL query
- * string. Spread onto the DataTable; `rowCount` and `paginationLabel` stay
- * per-table since each queue words its summary differently.
+ * The controlled-pagination prop block for a server-paged table whose page
+ * index lives in the URL query string: the queues and the catalog pages all
+ * read it the same way. Spread onto the DataTable; `rowCount` and
+ * `paginationLabel` stay per-table since each words its summary differently.
  */
 export function queuePaginationProps(
   page: number,

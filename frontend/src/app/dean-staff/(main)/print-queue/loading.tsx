@@ -29,9 +29,7 @@ export default function PrintQueueLoading() {
             page={1}
             pageSize={5}
             pendingCheck={3}
-            programs={["BSIT"]}
             query=""
-            selectedProgram="all"
             statusFilter="pending"
             header={
               <div className="flex flex-col gap-4">

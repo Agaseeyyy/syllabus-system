@@ -1,6 +1,6 @@
 /**
- * Serializes non-empty queue filter values onto a base path. Shared by the
- * print- and review-queue href builders so both queues link with identical
+ * Serializes non-empty filter values onto a base path. Shared by every table
+ * that keeps its filters in the URL, so they all link with identical
  * query-string semantics.
  */
 export function buildQueueHref(

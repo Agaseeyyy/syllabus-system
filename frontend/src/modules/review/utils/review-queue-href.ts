@@ -1,5 +1,5 @@
 import { type ReviewStatusFilter } from "@/modules/review/types/queue";
-import { buildQueueHref } from "./queue-href";
+import { buildQueueHref } from "@/shared/lib/queue-href";
 
 export const REVIEW_QUEUE_BASE_PATH = "/program-chair/review-queue";
 
