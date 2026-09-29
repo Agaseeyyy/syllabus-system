@@ -1,5 +1,1 @@
-export type {
-  InstructorCourse,
-  InstructorCourseCurriculum,
-  ProgramOption,
-} from "./course";
+export type { ProgramOption } from "./course";

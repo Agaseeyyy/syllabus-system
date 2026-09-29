@@ -5,8 +5,20 @@ const { prisma } = require("../../shared/lib/db");
 
 async function getCourses(req, res, next) {
   try {
-    const courses = await courseService.findCourses({ actor: req.user });
-    res.json(courses);
+    const result = await courseService.findCourses({
+      actor: req.user,
+      query: req.query,
+    });
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getCourseOptions(req, res, next) {
+  try {
+    const courses = await courseService.findCourseOptions({ actor: req.user });
+    res.json({ courses });
   } catch (err) {
     next(err);
   }
@@ -131,6 +143,7 @@ async function assignInstructors(req, res, next) {
 
 module.exports = {
   getCourses,
+  getCourseOptions,
   getCoursesByInstructor,
   createNewCourse,
   updateCourse,

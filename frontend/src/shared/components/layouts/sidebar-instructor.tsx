@@ -19,7 +19,15 @@ const navItems: NavItem[] = [
     ],
   },
   { title: "Templates", url: "/instructors/template-library", icon: <LayoutTemplateIcon /> },
-  { title: "Courses", url: "/instructors/courses", icon: <IconBook /> },
+  {
+    title: "Academics",
+    url: "/instructors/courses",
+    icon: <IconBook />,
+    subItems: [
+      { title: "Courses", url: "/instructors/courses" },
+      { title: "Curricula", url: "/instructors/curricula" },
+    ],
+  },
   { title: "Repository", url: "/instructors/repository", icon: <FolderKanban /> },
 ];
 

@@ -1,97 +1,32 @@
 import type { Metadata } from "next";
 
-import { InstructorCourseFiltersBar } from "@/modules/courses/components/instructor-course-filters";
-import { InstructorCoursesView } from "@/modules/courses/components/instructor-courses-view";
-import { getInstructorCourses } from "@/modules/courses/data/get-instructor-courses";
-import { getCurricula } from "@/modules/courses/data/get-curricula";
-import { getInstructors } from "@/modules/courses/data/get-instructors";
-import {
-  ALL_FILTER_VALUE,
-  collectCurriculumOptions,
-  collectSemesterOptions,
-  collectYearLevelOptions,
-  filterInstructorCourses,
-  getDefaultSemesterFilter,
-  hasActiveFilters,
-  parseInstructorCourseFilters,
-  type InstructorCourseFilters,
-  type InstructorCourseSearchParams,
-} from "@/modules/courses/utils/instructor-course-filters";
-import { getSettings } from "@/modules/settings/data/get-settings";
-import { getSyllabusList } from "@/modules/syllabus/data/get-syllabus-list";
-import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
-import { getDynamicAcademicYear } from "@/shared/utils/utils";
-import { AlertCircleIcon } from "lucide-react";
+import AdminCoursesPage, {
+  type CoursesSearchParams,
+} from "@/modules/courses/components/admin-courses-page";
+import { requireUser } from "@/shared/lib/auth/require-user";
+import { ROLES } from "@/shared/constants/roles";
 
 export const metadata: Metadata = {
-  title: "Courses",
-  description: "View and manage your assigned courses",
+  title: "Courses | Instructor",
+  description: "Manage courses and curricula",
 };
 
 export default async function InstructorCoursesPage({
   searchParams,
 }: {
-  searchParams: Promise<InstructorCourseSearchParams>;
+  searchParams: Promise<CoursesSearchParams>;
 }) {
-  const params = await searchParams;
-
-  const [coursesResult, syllabiResult, curriculaResult, instructorsResult, settingsResult] =
-    await Promise.all([
-      getInstructorCourses(),
-      getSyllabusList(true),
-      getCurricula(),
-      getInstructors(),
-      getSettings(),
-    ]);
-
-  const courses = coursesResult.ok ? coursesResult.data.courses : [];
-  const syllabi = syllabiResult.ok ? syllabiResult.data : [];
-  const curricula = curriculaResult.ok ? curriculaResult.data : [];
-  const instructors = instructorsResult.ok ? instructorsResult.users : [];
-  const loadError = coursesResult.ok ? null : coursesResult.error;
-
-  const settings = settingsResult.ok ? settingsResult.data : null;
-  // The settings row owns the active term. Fall back to the calendar only when no
-  // academic year was ever configured, so a fresh install still lists its courses.
-  const calendarYear = getDynamicAcademicYear().find((year) => year.current)?.full ?? "";
-  const currentAcademicYear = settings?.academicYear || calendarYear;
-  const currentSemester = settings?.academicYear ? settings.semester : null;
-
-  const defaults: InstructorCourseFilters = {
-    semester: getDefaultSemesterFilter(courses, currentSemester),
-    curriculumId: ALL_FILTER_VALUE,
-    yearLevel: ALL_FILTER_VALUE,
-  };
-  const filters = parseInstructorCourseFilters(params, defaults);
+  // The shared page accepts any signed-in role and the proxy fails open on a
+  // cold cookie cache, so this is the only gate that keeps dean staff out here.
+  await requireUser([ROLES.INSTRUCTOR]);
 
   return (
-    <AppPageShell>
-      <div className="flex flex-col gap-4">
-        {loadError ? (
-          <Alert variant="destructive">
-            <AlertCircleIcon />
-            <AlertTitle>Unable to load courses</AlertTitle>
-            <AlertDescription>{loadError}</AlertDescription>
-          </Alert>
-        ) : null}
-        <InstructorCourseFiltersBar
-          filters={filters}
-          defaults={defaults}
-          semesterOptions={collectSemesterOptions(courses)}
-          curriculumOptions={collectCurriculumOptions(courses)}
-          yearLevelOptions={collectYearLevelOptions(courses)}
-        />
-        <InstructorCoursesView
-          courses={filterInstructorCourses(courses, filters)}
-          syllabi={syllabi}
-          curricula={curricula}
-          instructors={instructors}
-          currentAcademicYear={currentAcademicYear}
-          currentSemester={currentSemester}
-          filtersActive={hasActiveFilters(filters, defaults)}
-        />
-      </div>
-    </AppPageShell>
+    <AdminCoursesPage
+      searchParams={searchParams}
+      basePath="/instructors/courses"
+      // A teacher opens the catalog on the courses they teach, not the whole
+      // repository; the toolbar toggle is how they reach the rest.
+      defaultMine
+    />
   );
 }

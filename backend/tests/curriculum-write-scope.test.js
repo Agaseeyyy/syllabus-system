@@ -3,9 +3,10 @@
 // Program scope on the curriculum and course endpoints.
 // Run: node --test tests/curriculum-write-scope.test.js
 //
-// Three rules are covered here. A Program Chair or dean staff may create, edit
-// and delete curricula only inside the program the admin assigned to them —
-// hiding another program's rows from the list is the UI, this is the boundary.
+// Three rules are covered here. A Program Chair may create, edit and delete
+// curricula only inside the program the admin assigned to them — hiding
+// another program's rows from the list is the UI, this is the boundary. Dean
+// staff are roleless and cross-program, so they pass these checks unscoped.
 // And rewriting a course's placements is authoritative only for the rows the
 // caller owns: another program's placement of the same course survives, and so
 // do the instructor links of a placement whose payload says nothing about
@@ -28,7 +29,6 @@ const BSIT = "program-bsit";
 const BSCS = "program-bscs";
 
 const CHAIR = { id: "pc-bsit", role: ROLES.PC };
-const DEAN_STAFF = { id: "staff-bsit", role: ROLES.STAFF };
 const ADMIN = { id: "admin-1", role: ROLES.ADMIN };
 const TEACHER = { id: "teacher-1", role: ROLES.INSTRUCTOR };
 const OUTSIDER = { id: "teacher-9", role: ROLES.INSTRUCTOR };
@@ -44,20 +44,24 @@ function sharedCoursePlacements() {
     {
       id: "placement-bsit",
       curriculumId: "curr-bsit",
+      semester: "1st Semester",
+      course: { courseCode: "CS101", title: "Intro" },
       instructors: [{ id: TEACHER.id }],
-      curriculum: { programId: BSIT },
+      curriculum: { programId: BSIT, name: "BSIT 2024" },
     },
     {
       id: "placement-bscs",
       curriculumId: "curr-bscs",
+      semester: "1st Semester",
+      course: { courseCode: "CS101", title: "Intro" },
       instructors: [{ id: OUTSIDER.id }],
-      curriculum: { programId: BSCS },
+      curriculum: { programId: BSCS, name: "BSCS 2024" },
     },
   ];
 }
 
 function makeStub({
-  userPrograms = new Map([[CHAIR.id, BSIT], [DEAN_STAFF.id, BSIT]]),
+  userPrograms = new Map([[CHAIR.id, BSIT]]),
   curricula = new Map([
     ["curr-bsit", { id: "curr-bsit", name: "BSIT 2024", programId: BSIT }],
     ["curr-bscs", { id: "curr-bscs", name: "BSCS 2024", programId: BSCS }],
@@ -155,6 +159,8 @@ function makeStub({
         return (
           placement && {
             id: placement.id,
+            semester: placement.semester,
+            course: placement.course,
             instructors: placement.instructors.map((instructor) => ({ id: instructor.id })),
             curriculum: placement.curriculum,
           }
@@ -184,6 +190,7 @@ function makeStub({
         calls.courseListQueries.push(args ?? {});
         return [];
       },
+      count: async () => 0,
       create: async ({ data }) => ({ id: "course-new", ...data }),
       update: async (args) => ({ id: args.where.id }),
       delete: async (args) => {
@@ -265,13 +272,13 @@ test("a chair may not create a curriculum for another program", async () => {
   });
 });
 
-test("a dean staff with no assigned program is told to get one", async () => {
+test("an unassigned chair is told to get a program", async () => {
   const stub = makeStub({ userPrograms: new Map() });
 
   await withStub(stub, async () => {
     const service = fresh(CURRICULUM_SERVICE);
     await rejectedWith(
-      service.createCurriculum({ name: "Anything", programId: BSIT, courses: [] }, DEAN_STAFF),
+      service.createCurriculum({ name: "Anything", programId: BSIT, courses: [] }, CHAIR),
       "Your account is not assigned to a program. An administrator must set it first.",
       403,
     );
@@ -357,12 +364,12 @@ test("the curriculum list is filtered to the caller's program", async () => {
   });
 });
 
-test("an unassigned reviewer's list matches nothing instead of everything", async () => {
+test("an unassigned chair's list matches nothing instead of everything", async () => {
   const stub = makeStub({ userPrograms: new Map() });
 
   await withStub(stub, async () => {
     const service = fresh(CURRICULUM_SERVICE);
-    await service.listCurricula(DEAN_STAFF);
+    await service.listCurricula(CHAIR);
     assert.deepEqual(stub.calls.curriculumFindMany[0].where, { programId: "0" });
   });
 });
@@ -407,13 +414,13 @@ test("another program's curriculum reads as missing, not as forbidden", async ()
   });
 });
 
-test("an unassigned reviewer's detail read matches nothing", async () => {
+test("an unassigned chair's detail read matches nothing", async () => {
   const stub = makeStub({ userPrograms: new Map() });
 
   await withStub(stub, async () => {
     const service = fresh(CURRICULUM_SERVICE);
     await rejectedWith(
-      service.getCurriculumById("curr-bsit", DEAN_STAFF),
+      service.getCurriculumById("curr-bsit", CHAIR),
       "Curriculum not found: curr-bsit.",
       404,
     );
@@ -610,12 +617,12 @@ test("the program owner still sets the schedule of their placement", async () =>
   });
 });
 
-test("an unassigned reviewer rewrites nothing", async () => {
+test("an unassigned chair rewrites nothing", async () => {
   const stub = makeStub({ userPrograms: new Map() });
 
   await withStub(stub, async () => {
     await saveEntries(stub, {
-      actor: DEAN_STAFF,
+      actor: CHAIR,
       curriculumEntries: [entry("curr-bsit"), entry("curr-bscs")],
     });
 

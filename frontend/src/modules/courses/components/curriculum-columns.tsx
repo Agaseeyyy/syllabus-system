@@ -3,23 +3,36 @@ import { Pencil } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
-import { SortableHeader } from "@/shared/components/data-display/sortable-header";
+import { SortHeader } from "@/shared/components/data-display/sort-header";
 import type { CurriculumOption } from "@/modules/courses/types/curriculum";
 
-export function getCurriculumColumns(
-  onEdit: (curriculum: CurriculumOption) => void,
-): ColumnDef<CurriculumOption>[] {
+/** Columns the curricula endpoint accepts in `sort`. */
+export type CurriculumSortField = "name" | "program" | "coursesMapped";
+
+export function getCurriculumColumns({
+  onEdit,
+  sort,
+  onSort,
+}: {
+  onEdit: (curriculum: CurriculumOption) => void;
+  sort: string;
+  onSort: (field: CurriculumSortField) => void;
+}): ColumnDef<CurriculumOption>[] {
   return [
     {
       accessorKey: "name",
-      header: ({ column }) => <SortableHeader column={column}>Curriculum Name</SortableHeader>,
+      header: () => (
+        <SortHeader label="Curriculum Name" field="name" sort={sort} onSort={onSort} />
+      ),
       cell: ({ row }) => (
         <span className="font-semibold text-foreground transition-colors">{row.original.name}</span>
       ),
     },
     {
       id: "program",
-      header: ({ column }) => <SortableHeader column={column}>Program</SortableHeader>,
+      header: () => (
+        <SortHeader label="Program" field="program" sort={sort} onSort={onSort} />
+      ),
       cell: ({ row }) => (
         <span className="text-muted-foreground text-xs font-medium">
           {row.original.program?.name ?? "N/A"}
@@ -28,7 +41,9 @@ export function getCurriculumColumns(
     },
     {
       id: "coursesMapped",
-      header: ({ column }) => <SortableHeader column={column}>Courses Mapped</SortableHeader>,
+      header: () => (
+        <SortHeader label="Courses Mapped" field="coursesMapped" sort={sort} onSort={onSort} />
+      ),
       cell: ({ row }) => {
         const courseCount = row.original._count?.courses ?? 0;
         return <span className="font-mono text-foreground font-bold">{courseCount}</span>;

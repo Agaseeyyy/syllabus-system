@@ -6,6 +6,25 @@ const {
   programScopeFilter,
   assertCanWriteProgram,
 } = require("../../shared/lib/program-scope");
+const {
+  parseSort,
+  clampPage,
+  buildCurriculumFilters,
+} = require("./curriculum.query");
+
+// A mapped course as the edit dialog needs it. The paginated catalog carries
+// these so opening a row does not join against the whole course table.
+const CURRICULUM_COURSE_SELECT = {
+  select: {
+    id: true,
+    courseId: true,
+    yearLevel: true,
+    semester: true,
+    courseDescription: true,
+    prerequisites: true,
+    corequisites: true,
+  },
+};
 
 function normalizeCurriculumCourses(courses) {
   if (!Array.isArray(courses)) return [];
@@ -76,29 +95,71 @@ async function createCurriculum({ name, programId, courses }, actor) {
   });
 }
 
-async function listCurricula(actor) {
+/**
+ * The curriculum catalog.
+ *
+ * Pagination is opt-in: with no `page`/`pageSize` the answer is the bare array
+ * it has always been and the bare select it has always had. Three consumers
+ * read that shape — the syllabus create page, the syllabi list and the filter
+ * Select — and only the catalog page pays for a page and its rows' placements.
+ */
+async function listCurricula(actor, query = {}) {
   // A curriculum belongs to exactly one program, so an unscoped list shows a
   // Program Chair or dean staff every program's structure. Their review,
   // faculty and syllabus screens are all program-scoped; this is the one list
   // that was not, and the courses UI builds its placement picker from it.
   // An unassigned reviewer sees nothing, matching every other scoped list.
-  const where = curriculumScopeFilter(await getUserProgramScope(actor)) || {};
+  const scope = curriculumScopeFilter(await getUserProgramScope(actor)) || {};
+  const filters = buildCurriculumFilters({ q: query.q, programId: query.programId });
+  const where = filters.length ? { AND: [scope, ...filters] } : scope;
 
-  return prisma.curriculum.findMany({
-    where,
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      name: true,
-      programId: true,
-      program: { select: { id: true, name: true } },
-      createdAt: true,
-      updatedAt: true,
-      _count: {
-        select: { courses: true },
+  if (query.page === undefined && query.pageSize === undefined) {
+    return prisma.curriculum.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        name: true,
+        programId: true,
+        program: { select: { id: true, name: true } },
+        createdAt: true,
+        updatedAt: true,
+        _count: {
+          select: { courses: true },
+        },
       },
-    },
-  });
+    });
+  }
+
+  const { skip, limit } = clampPage(query);
+  const select = {
+    id: true,
+    name: true,
+    programId: true,
+    program: { select: { id: true, name: true } },
+    createdAt: true,
+    updatedAt: true,
+    _count: { select: { courses: true } },
+    courses: CURRICULUM_COURSE_SELECT,
+  };
+
+  const [curricula, total] = await Promise.all([
+    prisma.curriculum.findMany({
+      where,
+      orderBy: parseSort(query.sort),
+      select,
+      skip,
+      take: limit,
+    }),
+    prisma.curriculum.count({ where }),
+  ]);
+
+  return {
+    curricula,
+    total,
+    page: Math.floor(skip / limit) + 1,
+    pageSize: limit,
+  };
 }
 
 async function getCurriculumById(id, actor) {
@@ -117,17 +178,7 @@ async function getCurriculumById(id, actor) {
       name: true,
       programId: true,
       program: { select: { id: true, name: true } },
-      courses: {
-        select: {
-          id: true,
-          courseId: true,
-          yearLevel: true,
-          semester: true,
-          courseDescription: true,
-          prerequisites: true,
-          corequisites: true,
-        },
-      },
+      courses: CURRICULUM_COURSE_SELECT,
     },
   });
 

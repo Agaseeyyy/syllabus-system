@@ -5,6 +5,12 @@ const {
   placementScopeFilter,
 } = require("../../shared/lib/program-scope");
 const { ROLES, ASSIGNABLE_ROLES } = require("../../shared/constants/roles");
+const {
+  DEFAULT_ORDER_BY,
+  parseSort,
+  clampPage,
+  buildCourseFilters,
+} = require("./courses.query");
 
 const PLACEMENT_SELECT = {
   select: {
@@ -46,20 +52,78 @@ function scopedCourseRead(scope) {
   };
 }
 
-async function findCourses({ actor }) {
+const COURSE_SELECT = (placement) => ({
+  id: true,
+  courseCode: true,
+  title: true,
+  units: true,
+  classes: CLASSES_SELECT,
+  curriculum: placement,
+  createdAt: true,
+});
+
+/**
+ * The course catalog. Search, filtering, sorting and pagination run in the
+ * database.
+ *
+ * Pagination is opt-in: with no `page`/`pageSize` the answer is the bare array
+ * it has always been, which is what every non-catalog consumer reads. Only the
+ * catalog pays for a page and its counts.
+ *
+ * @param {{actor: Object, query?: Object}} input `query` is the request query
+ *   string: `q`, `curriculumId`, `mine`, `sort`, `page`, `pageSize`.
+ */
+async function findCourses({ actor, query = {} }) {
   const { where, placement } = scopedCourseRead(await getUserProgramScope(actor));
+
+  const filters = buildCourseFilters({
+    q: query.q,
+    curriculumId: query.curriculumId,
+    // `mine` is a flag the caller resolves from its own session: only "1" asks
+    // for the placements naming the actor, so no role rules live here.
+    instructorId: query.mine === "1" ? actor.id : undefined,
+  });
+  const scope = filters.length ? { AND: [where, ...filters] } : where;
+  const parsed = parseSort(query.sort);
+  const orderBy = parsed ? { [parsed.column]: parsed.direction } : DEFAULT_ORDER_BY;
+  const select = COURSE_SELECT(placement);
+
+  if (query.page === undefined && query.pageSize === undefined) {
+    return prisma.courses.findMany({ where: scope, select, orderBy });
+  }
+
+  const { skip, limit } = clampPage(query);
+  // The unassigned tile counts within the same scope, so a teacher's page shows
+  // their own placement-free courses rather than the whole catalog's.
+  const placementless = { AND: [scope, { curriculum: { none: {} } }] };
+
+  const [courses, total, unassigned] = await Promise.all([
+    prisma.courses.findMany({ where: scope, select, orderBy, skip, take: limit }),
+    prisma.courses.count({ where: scope }),
+    prisma.courses.count({ where: placementless }),
+  ]);
+
+  return {
+    courses,
+    total,
+    page: Math.floor(skip / limit) + 1,
+    pageSize: limit,
+    stats: { unassigned },
+  };
+}
+
+/**
+ * The full catalog as scalars only, for the drawer's course and prerequisite
+ * pickers. Those must list every option even when the table shows one page, so
+ * they read this instead of the page in hand.
+ */
+async function findCourseOptions({ actor }) {
+  const { where } = scopedCourseRead(await getUserProgramScope(actor));
 
   return prisma.courses.findMany({
     where,
-    select: {
-      id: true,
-      courseCode: true,
-      title: true,
-      units: true,
-      classes: CLASSES_SELECT,
-      curriculum: placement,
-      createdAt: true,
-    },
+    select: { id: true, courseCode: true, title: true },
+    orderBy: { courseCode: "asc" },
   });
 }
 
@@ -152,6 +216,7 @@ function mayRewritePlacement(placement, actor, scope) {
   if (actor?.role === ROLES.INSTRUCTOR) {
     return placement.instructors.some((instructor) => instructor.id === actor.id);
   }
+  if (scope.type === "all") return true; // dean staff are roleless and cross-program
   return scope.programIds.has(placement.curriculum?.programId);
 }
 
@@ -200,6 +265,7 @@ async function assertMayPlaceInNewCurricula({ actor, curriculumIds }) {
   if (actor?.role === ROLES.ADMIN || actor?.role === ROLES.INSTRUCTOR) return;
 
   const scope = await getUserProgramScope(actor);
+  if (scope.type === "all") return; // dean staff place courses across programs
   if (scope.unscoped) {
     throw new AppError(
       "Your account is not assigned to a program. An administrator must set it first.",
@@ -500,14 +566,19 @@ async function deleteCourse({ courseId, actor }) {
   }
 
   const scope = await getUserProgramScope(actor);
-  const foreign = placements.filter(
-    (placement) => !scope.programIds.has(placement.curriculum?.programId),
-  );
-  if (foreign.length > 0) {
-    throw new AppError(
-      "This course is also placed in a curriculum outside your program. Only an administrator can remove it.",
-      403,
+  // A cross-program reviewer (dean staff) owns no single program, so every
+  // placement counts as theirs and only the instructor/no-placement gates above
+  // can stop the delete.
+  if (scope.type !== "all") {
+    const foreign = placements.filter(
+      (placement) => !scope.programIds.has(placement.curriculum?.programId),
     );
+    if (foreign.length > 0) {
+      throw new AppError(
+        "This course is also placed in a curriculum outside your program. Only an administrator can remove it.",
+        403,
+      );
+    }
   }
 
   return prisma.courses.delete({ where: { id: courseId } });
@@ -629,6 +700,7 @@ async function assignInstructors({ courseId, curriculumId, instructorIds, actor 
 
 module.exports = {
   findCourses,
+  findCourseOptions,
   findCoursesAsLookup,
   createCourse,
   updateCourse,

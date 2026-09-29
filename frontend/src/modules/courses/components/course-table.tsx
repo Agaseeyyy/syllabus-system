@@ -1,12 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Pencil, UserPlus, GraduationCap } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import type { AdminCourse } from "@/modules/courses/types/curriculum";
 import { normalizeSemesterValue } from "@/modules/courses/lib/schemas";
-import { paginateRows } from "@/modules/courses/utils/paginate-rows";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { CourseCard } from "./course-card";
 import { PaginatedCardGrid } from "./paginated-card-grid";
@@ -15,31 +14,47 @@ import { Button } from "@/shared/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
-import { SortableHeader } from "@/shared/components/data-display/sortable-header";
+import { SortHeader } from "@/shared/components/data-display/sort-header";
+import { queuePaginationProps } from "@/shared/lib/queue-pagination";
 import { CourseContextMenuContent } from "./course-context-menu-content";
 
+/** Columns the courses endpoint accepts in `sort`. */
+export type CourseSortField = "courseCode" | "title" | "units";
+
 type Props = {
+  /** One page of courses, already filtered and ordered by the server. */
   courses: AdminCourse[];
+  total: number;
+  page: number;
+  pageSize: number;
+  sort?: string;
+  onSort: (field: CourseSortField) => void;
+  pushHref: (overrides: Record<string, string | undefined>) => void;
   onEdit: (course: AdminCourse) => void;
   onAssign?: (course: AdminCourse) => void;
   readOnly?: boolean;
   viewMode?: "grid" | "list";
 };
 
-const PAGE_SIZE = 9;
-
-export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "list" }: Props) {
-  const [pagination, setPagination] = useState({
-    pageIndex: 0,
-    pageSize: PAGE_SIZE,
-  });
-
+export function CourseTable({
+  courses,
+  total,
+  page,
+  pageSize,
+  sort,
+  onSort,
+  pushHref,
+  onEdit,
+  onAssign,
+  readOnly,
+  viewMode = "list",
+}: Props) {
   // Column definitions with interactive sorting headers
   const columns = useMemo<ColumnDef<AdminCourse>[]>(() => {
     const cols: ColumnDef<AdminCourse>[] = [
       {
         accessorKey: "courseCode",
-        header: ({ column }) => <SortableHeader column={column}>Code</SortableHeader>,
+        header: () => <SortHeader label="Code" field="courseCode" sort={sort} onSort={onSort} />,
         cell: ({ row }) => (
           <span className="bg-primary/5 text-primary border border-primary/10 rounded px-2 py-0.5 text-xs font-mono font-semibold select-all">
             {row.original.courseCode}
@@ -48,14 +63,14 @@ export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "l
       },
       {
         accessorKey: "title",
-        header: ({ column }) => <SortableHeader column={column}>Title</SortableHeader>,
+        header: () => <SortHeader label="Title" field="title" sort={sort} onSort={onSort} />,
         cell: ({ row }) => (
           <span className="font-medium text-foreground">{row.original.title}</span>
         ),
       },
       {
         accessorKey: "units",
-        header: ({ column }) => <SortableHeader column={column}>Units</SortableHeader>,
+        header: () => <SortHeader label="Units" field="units" sort={sort} onSort={onSort} />,
         cell: ({ row }) => (
           <span className="font-mono text-muted-foreground">{row.original.units}</span>
         ),
@@ -142,7 +157,7 @@ export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "l
     }
 
     return cols;
-  }, [onEdit, onAssign, readOnly]);
+  }, [onEdit, onAssign, readOnly, sort, onSort]);
 
   if (courses.length === 0) {
     return (
@@ -156,13 +171,11 @@ export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "l
     );
   }
 
-  const { totalRows, pageCount, startRow, endRow, pageRows } = paginateRows(
-    courses,
-    pagination.pageIndex,
-    pagination.pageSize,
-  );
-  const paginationLabel = (start: number, end: number, total: number) =>
-    `Showing ${start}–${end} of ${total} courses`;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const startRow = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const endRow = Math.min(page * pageSize, total);
+  const paginationLabel = (start: number, end: number, rowCount: number) =>
+    `Showing ${start}–${end} of ${rowCount} courses`;
 
   return (
     <DataTableCard title="Academic Course Catalog">
@@ -171,10 +184,9 @@ export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "l
           columns={columns}
           data={courses}
           emptyLabel="No courses found."
-          pageSize={PAGE_SIZE}
-          pagination={pagination}
-          onPaginationChange={setPagination}
+          rowCount={total}
           paginationLabel={paginationLabel}
+          {...queuePaginationProps(page, pageSize, pushHref)}
           onRowClick={(row) => {
             if (!readOnly) onEdit(row.original);
           }}
@@ -189,13 +201,15 @@ export function CourseTable({ courses, onEdit, onAssign, readOnly, viewMode = "l
         <PaginatedCardGrid
           startRow={startRow}
           endRow={endRow}
-          totalRows={totalRows}
+          totalRows={total}
           itemLabel="courses"
-          pageIndex={pagination.pageIndex}
+          pageIndex={page - 1}
           pageCount={pageCount}
-          onPageChange={(delta) => setPagination((p) => ({ ...p, pageIndex: p.pageIndex + delta }))}
+          onPageChange={(delta) =>
+            pushHref({ page: String(Math.min(pageCount, Math.max(1, page + delta))) })
+          }
         >
-          {pageRows.map((course) => (
+          {courses.map((course) => (
             <CourseCard
               key={course.id}
               course={course}

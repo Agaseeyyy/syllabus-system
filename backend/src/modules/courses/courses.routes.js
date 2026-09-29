@@ -1,6 +1,7 @@
 const { Router } = require("express");
 const {
   getCourses,
+  getCourseOptions,
   getCoursesByInstructor,
   createNewCourse,
   updateCourse,
@@ -13,6 +14,12 @@ const { ROLES } = require("../../shared/constants/roles");
 const router = Router();
 
 router.get("/instructor", getCoursesByInstructor);
+
+// A literal path, so it is registered above the /:id block below; declared
+// after it, "options" would be captured as an id.
+router
+  .route("/options")
+  .get(requireRole(ROLES.PC, ROLES.INSTRUCTOR), getCourseOptions);
 
 // Dean's office (STAFF) holds document control, not the academic roster, so it
 // is absent from these grants. ADMIN bypasses requireRole.

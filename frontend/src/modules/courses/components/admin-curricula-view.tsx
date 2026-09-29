@@ -13,14 +13,15 @@ import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-
 import { ViewModeToggle } from "@/modules/courses/components/view-mode-toggle";
 import { CurriculumCard } from "./curriculum-card";
 import { PaginatedCardGrid } from "./paginated-card-grid";
-import { getCurriculumColumns } from "./curriculum-columns";
-import { useCurriculumFilters } from "@/modules/courses/hooks/use-curriculum-filters";
-import { paginateRows } from "@/modules/courses/utils/paginate-rows";
+import {
+  getCurriculumColumns,
+  type CurriculumSortField,
+} from "./curriculum-columns";
 import type {
-  AdminCourse,
   CurriculumEditTarget,
   CurriculumOption,
 } from "@/modules/courses/types/curriculum";
+import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
 import type { ProgramOption } from "@/modules/courses/types";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -42,58 +43,88 @@ import {
   ContextMenuContent,
   ContextMenuItem,
 } from "@/shared/components/ui/context-menu";
+import { buildQueueHref } from "@/shared/lib/queue-href";
+import { queuePaginationProps } from "@/shared/lib/queue-pagination";
+import { useDebouncedSearch } from "@/shared/hooks/use-debounced-search";
 
-interface AdminCurriculaViewProps {
-  courses: AdminCourse[];
+type Props = {
+  /** One page of curricula, already filtered and ordered by the server. */
   curricula: CurriculumEditTarget[];
+  courseOptions: CourseOption[];
   programs: ProgramOption[];
-}
-
-const PAGE_SIZE = 9;
+  total: number;
+  page: number;
+  pageSize: number;
+  query: string;
+  programFilter: string;
+  sort: string;
+  basePath: string;
+};
 
 export function AdminCurriculaView({
-  courses,
   curricula,
+  courseOptions,
   programs,
-}: AdminCurriculaViewProps) {
+  total,
+  page,
+  pageSize,
+  query,
+  programFilter,
+  sort,
+  basePath,
+}: Props) {
   const router = useRouter();
   const [createOpen, setCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<CurriculumEditTarget | null>(
     null,
   );
-  const [pagination, setPagination] = useState({
-    pageIndex: 0,
-    pageSize: PAGE_SIZE,
-  });
+  // A display preference, not a query, so it stays out of the URL.
+  const [viewMode, setViewMode] = useState<"grid" | "list">("list");
 
-  const {
-    searchQuery,
-    setSearchQuery,
-    selectedProgram,
-    setSelectedProgram,
-    viewMode,
-    setViewMode,
-    filteredCurricula,
-  } = useCurriculumFilters(curricula);
+  // Search, filters and paging live in the URL; the server refetches per page.
+  const pushHref = useCallback(
+    (overrides: Record<string, string | undefined>) => {
+      router.push(
+        buildQueueHref(basePath, {
+          q: query || undefined,
+          programId: programFilter || undefined,
+          sort: sort || undefined,
+          ...overrides,
+        }),
+      );
+    },
+    [router, basePath, query, programFilter, sort],
+  );
+
+  const [queryDraft, setQueryDraft] = useDebouncedSearch(query, pushHref);
+
+  const handleSort = useCallback(
+    (field: CurriculumSortField) => {
+      const current = sort.startsWith(`${field}:`) ? sort.split(":")[1] : undefined;
+      pushHref({ sort: `${field}:${current === "asc" ? "desc" : "asc"}`, page: undefined });
+    },
+    [sort, pushHref],
+  );
 
   const openEdit = useCallback((curriculum: CurriculumOption) => {
     setEditTarget(curriculum as CurriculumEditTarget);
     setCreateOpen(true);
   }, []);
 
-  const columns = useMemo(() => getCurriculumColumns(openEdit), [openEdit]);
+  const columns = useMemo(
+    () => getCurriculumColumns({ onEdit: openEdit, sort, onSort: handleSort }),
+    [openEdit, sort, handleSort],
+  );
 
   const sortedPrograms = useMemo(() => {
     return [...programs].sort((a, b) => a.name.localeCompare(b.name));
   }, [programs]);
 
-  const { totalRows, pageCount, startRow, endRow, pageRows } = paginateRows(
-    filteredCurricula,
-    pagination.pageIndex,
-    pagination.pageSize,
-  );
-  const paginationLabel = (start: number, end: number, total: number) =>
-    `Showing ${start}–${end} of ${total} curricula`;
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const startRow = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const endRow = Math.min(page * pageSize, total);
+  const paginationLabel = (start: number, end: number, rowCount: number) =>
+    `Showing ${start}–${end} of ${rowCount} curricula`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -107,15 +138,20 @@ export function AdminCurriculaView({
           </InputGroupAddon>
           <InputGroupInput
             placeholder="Search curricula..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            value={queryDraft}
+            onChange={(e) => setQueryDraft(e.target.value)}
           />
         </InputGroup>
         <div className="flex items-center gap-2 shrink-0">
           <div className="w-full sm:w-64">
             <Select
-              value={selectedProgram}
-              onValueChange={setSelectedProgram}
+              value={programFilter || "all"}
+              onValueChange={(value) =>
+                pushHref({
+                  programId: value === "all" ? undefined : value,
+                  page: undefined,
+                })
+              }
             >
               <SelectTrigger className="w-full sm:w-64">
                 <SelectValue placeholder="All Programs" />
@@ -143,7 +179,7 @@ export function AdminCurriculaView({
         </div>
       </div>
 
-      {filteredCurricula.length === 0 ? (
+      {curricula.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed p-16 text-center bg-card/10">
           <div className="rounded-2xl bg-muted/40 p-4 border">
             <GraduationCap className="size-8 text-muted-foreground" />
@@ -171,12 +207,11 @@ export function AdminCurriculaView({
           {viewMode === "list" ? (
             <DataTable
               columns={columns}
-              data={filteredCurricula}
+              data={curricula}
               emptyLabel="No curricula found."
-              pageSize={PAGE_SIZE}
-              pagination={pagination}
-              onPaginationChange={setPagination}
+              rowCount={total}
               paginationLabel={paginationLabel}
+              {...queuePaginationProps(page, pageSize, pushHref)}
               onRowClick={(row) => openEdit(row.original)}
               renderRowContextMenu={(row) => (
                 <ContextMenuContent className="w-44">
@@ -191,15 +226,17 @@ export function AdminCurriculaView({
             <PaginatedCardGrid
               startRow={startRow}
               endRow={endRow}
-              totalRows={totalRows}
+              totalRows={total}
               itemLabel="curricula"
-              pageIndex={pagination.pageIndex}
+              pageIndex={page - 1}
               pageCount={pageCount}
               onPageChange={(delta) =>
-                setPagination((p) => ({ ...p, pageIndex: p.pageIndex + delta }))
+                pushHref({
+                  page: String(Math.min(pageCount, Math.max(1, page + delta))),
+                })
               }
             >
-              {pageRows.map((curriculum) => (
+              {curricula.map((curriculum) => (
                 <CurriculumCard
                   key={curriculum.id}
                   curriculum={curriculum}
@@ -217,7 +254,7 @@ export function AdminCurriculaView({
           setCreateOpen(open);
           if (!open) setEditTarget(null);
         }}
-        courses={courses}
+        courses={courseOptions}
         programs={programs}
         curriculumToEdit={editTarget}
         onSuccess={() => {

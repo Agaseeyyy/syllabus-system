@@ -20,7 +20,7 @@ async function listPrograms(req, res, next) {
 
 async function listCurricula(req, res, next) {
   try {
-    const curricula = await curriculumService.listCurricula(req.user);
+    const curricula = await curriculumService.listCurricula(req.user, req.query);
     res.json(curricula);
   } catch (err) {
     next(err);
