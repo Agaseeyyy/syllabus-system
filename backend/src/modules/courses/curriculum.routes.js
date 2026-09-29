@@ -16,7 +16,7 @@ const router = Router();
 router
   .route("/")
   .get(requireRole(ROLES.PC, ROLES.INSTRUCTOR), listCurricula)
-  .post(requireRole(ROLES.PC), createCurriculum);
+  .post(requireRole(ROLES.PC, ROLES.INSTRUCTOR), createCurriculum);
 
 // Still open to STAFF — the dean's Faculty page reads the program list to scope its roster.
 router
@@ -26,7 +26,8 @@ router
 router
   .route("/:id")
   .get(requireRole(ROLES.PC, ROLES.INSTRUCTOR), getCurriculumById)
-  .put(requireRole(ROLES.PC), updateCurriculum)
+  .put(requireRole(ROLES.PC, ROLES.INSTRUCTOR), updateCurriculum)
+  // Delete stays PC/admin, matching course delete.
   .delete(requireRole(ROLES.PC), deleteCurriculum);
 
 module.exports = router;
