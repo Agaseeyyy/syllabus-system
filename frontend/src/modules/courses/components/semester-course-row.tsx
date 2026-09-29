@@ -13,6 +13,7 @@ export function SemesterCourseRow({
   index,
   isEditing,
   control,
+  courseOptions,
   onToggleEdit,
   onRemove,
 }: {
@@ -20,6 +21,7 @@ export function SemesterCourseRow({
   index: number;
   isEditing: boolean;
   control: Control<CurriculumFormValues>;
+  courseOptions?: CourseOption[];
   onToggleEdit: () => void;
   onRemove: () => void;
 }) {
@@ -66,6 +68,8 @@ export function SemesterCourseRow({
         namePrefix={`courses.${index}`}
         expanded={isEditing}
         variant="board"
+        courseOptions={courseOptions}
+        excludeCourseId={courseOpt?.id}
       />
     </div>
   );

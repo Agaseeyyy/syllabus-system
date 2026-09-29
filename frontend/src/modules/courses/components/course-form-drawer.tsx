@@ -10,6 +10,7 @@ import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 
 import type { AdminCourse, CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
+import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
 import { PlacementEntryCard } from "@/modules/courses/components/placement-entry-card";
 import { CurriculumPlacementPicker } from "@/modules/courses/components/curriculum-placement-picker";
 import {
@@ -17,6 +18,7 @@ import {
   normalizeSemesterValue,
   type CourseFormValues,
 } from "@/modules/courses/lib/schemas";
+import { parseCodeList } from "@/modules/courses/utils/code-list";
 import { saveCourse } from "@/modules/courses/actions/save-course.action";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -44,6 +46,7 @@ type Props = {
   course?: AdminCourse;
   curricula: CurriculumOption[];
   instructors?: InstructorOption[];
+  courses?: CourseOption[];
 };
 
 export function CourseFormDrawer({
@@ -53,6 +56,7 @@ export function CourseFormDrawer({
   course,
   curricula,
   instructors,
+  courses,
 }: Props) {
   const router = useRouter();
   const form = useForm<CourseFormValues>({
@@ -88,7 +92,8 @@ export function CourseFormDrawer({
           yearLevel: entry.yearLevel,
           semester: normalizeSemesterValue(entry.semester),
           courseDescription: entry.courseDescription ?? "",
-          prerequisites: entry.prerequisites ?? "",
+          prerequisites: parseCodeList(entry.prerequisites),
+          corequisites: parseCodeList(entry.corequisites),
         })),
       });
     } else {
@@ -224,7 +229,8 @@ export function CourseFormDrawer({
                           yearLevel: [1],
                           semester: "1st Semester",
                           courseDescription: "",
-                          prerequisites: "",
+                          prerequisites: [],
+                          corequisites: [],
                         });
                       }
                     }}
@@ -249,6 +255,8 @@ export function CourseFormDrawer({
                           control={control}
                           namePrefix={`curriculumEntries.${index}`}
                           instructors={instructors}
+                          courseOptions={courses}
+                          excludeCourseId={course?.id}
                           onRemove={() => remove(index)}
                         />
                       );

@@ -38,6 +38,8 @@ export function InstructorCoursesView({
     defaultCurriculumId?: string;
   } | null>(null);
 
+  const courseOptions = courses.map(({ id, courseCode, title }) => ({ id, courseCode, title }));
+
   if (courses.length === 0) {
     return (
       <>
@@ -71,6 +73,7 @@ export function InstructorCoursesView({
           mode="create"
           curricula={curricula}
           instructors={instructors}
+          courses={courseOptions}
         />
       </>
     );
@@ -163,6 +166,7 @@ export function InstructorCoursesView({
         mode="create"
         curricula={curricula}
         instructors={instructors}
+        courses={courseOptions}
       />
 
       {assignTarget && (

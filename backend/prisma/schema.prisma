@@ -180,6 +180,7 @@ model CurriculumCourse {
   semester          String
   courseDescription String? @db.Text
   prerequisites     String?
+  corequisites      String?
 
   curriculum  Curriculum @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
   course      Courses    @relation(fields: [courseId], references: [id], onDelete: Cascade)

@@ -23,6 +23,7 @@ import {
   normalizeSemesterValue,
   type CurriculumFormValues,
 } from "@/modules/courses/lib/schemas";
+import { parseCodeList } from "@/modules/courses/utils/code-list";
 import type { CurriculumEditTarget } from "@/modules/courses/types/curriculum";
 import type { ProgramOption } from "@/modules/courses/types";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
@@ -82,7 +83,8 @@ export function CurriculumCreateDialog({
             : [c.yearLevel],
           semester: normalizeSemesterValue(c.semester),
           courseDescription: c.courseDescription ?? null,
-          prerequisites: c.prerequisites ?? null,
+          prerequisites: parseCodeList(c.prerequisites),
+          corequisites: parseCodeList(c.corequisites),
         })),
       });
     } else {
@@ -103,7 +105,8 @@ export function CurriculumCreateDialog({
       yearLevel: [year],
       semester,
       courseDescription: "",
-      prerequisites: "",
+      prerequisites: [],
+      corequisites: [],
     });
   };
 
@@ -243,6 +246,7 @@ export function CurriculumCreateDialog({
                                       index={index}
                                       isEditing={editingIndex === index}
                                       control={control}
+                                      courseOptions={courses}
                                       onToggleEdit={() =>
                                         setEditingIndex(editingIndex === index ? null : index)
                                       }

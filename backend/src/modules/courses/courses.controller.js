@@ -47,6 +47,7 @@ async function createNewCourse(req, res, next) {
               semester: "1st Semester",
               courseDescription: req.body.courseDescription || null,
               prerequisites: req.body.prerequisites || null,
+              corequisites: req.body.corequisites || null,
               instructorIds: [req.user.id],
             },
           ];

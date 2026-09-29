@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { parseCodeList, serializeCodeList } from "@/modules/courses/utils/code-list";
+
 /**
  * Canonicalize a semester value from anywhere (forms, API, legacy data).
  * Legacy stored values "1st"/"2nd" map to their full labels; everything
@@ -11,6 +13,13 @@ export function normalizeSemesterValue(s: string): string {
   return s;
 }
 
+/**
+ * Prerequisite/co-requisite course-code lists: forms edit arrays, the API
+ * stores comma-separated strings, so parsing is lenient and serialization
+ * happens once at the submit boundary via the serializers below.
+ */
+const codeListField = z.custom<unknown>().transform((v) => parseCodeList(v));
+
 const curriculumEntrySchema = z.object({
   curriculumId: z.string().min(1, "Select a curriculum"),
   yearLevel: z
@@ -18,7 +27,8 @@ const curriculumEntrySchema = z.object({
     .min(1, "At least one year"),
   semester: z.string().min(1, "Semester is required"),
   courseDescription: z.string().optional().nullable(),
-  prerequisites: z.string().optional().nullable(),
+  prerequisites: codeListField,
+  corequisites: codeListField,
   instructorIds: z.array(z.string()).optional(),
 });
 
@@ -38,7 +48,8 @@ const courseEntrySchema = z.object({
     .min(1, "At least one year"),
   semester: z.string().min(1, "Semester is required"),
   courseDescription: z.string().optional().nullable(),
-  prerequisites: z.string().optional().nullable(),
+  prerequisites: codeListField,
+  corequisites: codeListField,
 });
 
 export const curriculumSchema = z.object({
@@ -55,3 +66,30 @@ export type CoursePayload = z.infer<typeof courseSchema>;
 
 /** Payload accepted by create/update-curriculum.action.ts, validated at runtime. */
 export type CurriculumPayload = z.infer<typeof curriculumSchema>;
+
+/** Convert a form entry's code arrays to the CSV strings the API stores. */
+function serializeEntryCodes<T extends { prerequisites: string[]; corequisites: string[] }>(
+  entry: T,
+) {
+  return {
+    ...entry,
+    prerequisites: serializeCodeList(entry.prerequisites),
+    corequisites: serializeCodeList(entry.corequisites),
+  };
+}
+
+/** Course form values -> wire payload for save-course.action.ts. */
+export function serializeCoursePayload(values: CoursePayload) {
+  return {
+    ...values,
+    curriculumEntries: values.curriculumEntries.map(serializeEntryCodes),
+  };
+}
+
+/** Curriculum form values -> wire payload for create/update-curriculum actions. */
+export function serializeCurriculumPayload(values: CurriculumPayload) {
+  return {
+    ...values,
+    courses: values.courses.map(serializeEntryCodes),
+  };
+}

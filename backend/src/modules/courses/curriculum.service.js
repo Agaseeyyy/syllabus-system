@@ -37,6 +37,7 @@ function normalizeCurriculumCourses(courses) {
       semester: String(entry.semester),
       courseDescription: entry.courseDescription || null,
       prerequisites: entry.prerequisites || null,
+      corequisites: entry.corequisites || null,
     };
   });
 }
@@ -66,6 +67,7 @@ async function createCurriculum({ name, programId, courses }, actor) {
           semester: entry.semester,
           courseDescription: entry.courseDescription,
           prerequisites: entry.prerequisites,
+          corequisites: entry.corequisites,
         })),
       });
     }
@@ -123,6 +125,7 @@ async function getCurriculumById(id, actor) {
           semester: true,
           courseDescription: true,
           prerequisites: true,
+          corequisites: true,
         },
       },
     },
@@ -169,6 +172,7 @@ async function updateCurriculum(id, { name, programId, courses }, actor) {
           semester: entry.semester,
           courseDescription: entry.courseDescription,
           prerequisites: entry.prerequisites,
+          corequisites: entry.corequisites,
         })),
       });
     }

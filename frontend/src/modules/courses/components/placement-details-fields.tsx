@@ -4,6 +4,8 @@ import { PlusIcon, X } from "lucide-react";
 import type { Control, FieldValues, Path } from "react-hook-form";
 
 import type { InstructorOption } from "@/modules/courses/types/curriculum";
+import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
+import MultiSelect from "@/shared/components/ui/multi-select";
 import { Button } from "@/shared/components/ui/button";
 import {
   FormControl,
@@ -49,6 +51,10 @@ type PlacementDetailsFieldsProps<TFieldValues extends FieldValues> = {
    */
   variant?: "drawer" | "board";
   instructors?: InstructorOption[];
+  /** Existing courses offered in the prerequisite/co-requisite pickers. */
+  courseOptions?: CourseOption[];
+  /** Course id of the placement's own course, excluded from the picker. */
+  excludeCourseId?: string;
 };
 
 export function PlacementDetailsFields<TFieldValues extends FieldValues>({
@@ -57,6 +63,8 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
   expanded,
   variant = "drawer",
   instructors,
+  courseOptions,
+  excludeCourseId,
 }: PlacementDetailsFieldsProps<TFieldValues>) {
   const isDrawer = variant === "drawer";
 
@@ -65,7 +73,39 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
   const yearLevelName = `${namePrefix}.yearLevel` as Path<TFieldValues>;
   const semesterName = `${namePrefix}.semester` as Path<TFieldValues>;
   const prerequisitesName = `${namePrefix}.prerequisites` as Path<TFieldValues>;
+  const corequisitesName = `${namePrefix}.corequisites` as Path<TFieldValues>;
   const courseDescriptionName = `${namePrefix}.courseDescription` as Path<TFieldValues>;
+
+  const codeListOptions = (courseOptions ?? [])
+    .filter((c) => c.id !== excludeCourseId)
+    .map((c) => ({ id: c.id, value: c.courseCode, label: `${c.courseCode} - ${c.title}` }));
+
+  const renderCodeListField = (
+    name: Path<TFieldValues>,
+    label: string,
+    placeholder: string,
+  ) => (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field, fieldState }) => (
+        <FormItem>
+          <FormLabel>{label}</FormLabel>
+          <FormControl>
+            <MultiSelect
+              options={codeListOptions}
+              value={Array.isArray(field.value) ? (field.value as string[]) : []}
+              onChange={field.onChange}
+              placeholder={placeholder}
+              className={cn(isDrawer ? "min-h-9" : "text-xs [&_svg]:size-3")}
+              aria-invalid={!!fieldState.error}
+            />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
 
   const grid = (
     <div className="grid grid-cols-2 gap-4">
@@ -122,27 +162,16 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
     </div>
   );
 
-  const prerequisitesField = (
-    <FormField
-      control={control}
-      name={prerequisitesName}
-      render={({ field: inputField }) => (
-        <FormItem>
-          <FormLabel>
-            {isDrawer ? "Prerequisites (this curriculum)" : "Prerequisites"}
-          </FormLabel>
-          <FormControl>
-            <Input
-              placeholder="e.g. CS 100"
-              {...inputField}
-              value={(inputField.value as string | null | undefined) ?? ""}
-              className={cn(isDrawer ? "h-9" : "h-7")}
-            />
-          </FormControl>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
+  const prerequisitesField = renderCodeListField(
+    prerequisitesName,
+    isDrawer ? "Prerequisites (this curriculum)" : "Prerequisites",
+    "Select prerequisite courses",
+  );
+
+  const corequisitesField = renderCodeListField(
+    corequisitesName,
+    isDrawer ? "Co-requisites (this curriculum)" : "Co-requisites",
+    "Select co-requisite courses",
   );
 
   const courseDescriptionField = (
@@ -172,6 +201,7 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
     return expanded ? (
       <div className="mt-2 pt-2 border-t border-border/50 flex flex-col gap-2.5 animate-in fade-in duration-200">
         {prerequisitesField}
+        {corequisitesField}
         {courseDescriptionField}
       </div>
     ) : null;
@@ -261,6 +291,7 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
       {instructorsField && <div className="mt-2">{instructorsField}</div>}
       <div className="flex flex-col gap-3 mt-1">
         {prerequisitesField}
+        {corequisitesField}
         {courseDescriptionField}
       </div>
     </>

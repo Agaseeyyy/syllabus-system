@@ -13,6 +13,7 @@ export type CurriculumEditEntry = {
   semester: string;
   courseDescription?: string | null;
   prerequisites?: string | null;
+  corequisites?: string | null;
 };
 
 /** Curriculum row enriched with its course entries for the edit dialog. */
@@ -26,6 +27,7 @@ export type CurriculumEntry = {
   semester: string;
   courseDescription?: string | null;
   prerequisites?: string | null;
+  corequisites?: string | null;
 };
 
 export type InstructorOption = {
@@ -48,6 +50,7 @@ export type AdminCourse = {
     semester: string;
     courseDescription?: string | null;
     prerequisites?: string | null;
+    corequisites?: string | null;
     curriculum?: {
       id: string;
       name: string;

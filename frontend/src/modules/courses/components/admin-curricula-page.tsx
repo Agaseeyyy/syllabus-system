@@ -26,6 +26,7 @@ export default async function AdminCurriculaPage() {
               semester: entry.semester,
               courseDescription: entry.courseDescription ?? null,
               prerequisites: entry.prerequisites ?? null,
+              corequisites: entry.corequisites ?? null,
             })),
         ),
       }))

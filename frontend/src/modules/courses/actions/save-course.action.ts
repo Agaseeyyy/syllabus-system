@@ -1,7 +1,10 @@
 "use server";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
-import { courseSchema } from "@/modules/courses/lib/schemas";
+import {
+  courseSchema,
+  serializeCoursePayload,
+} from "@/modules/courses/lib/schemas";
 import { submitCourse } from "@/modules/courses/lib/submit-course";
 
 export async function saveCourse(args: {
@@ -25,7 +28,7 @@ export async function saveCourse(args: {
   return submitCourse(
     args.mode === "edit" ? "PATCH" : "POST",
     isEdit ? `/v1/courses/${args.courseId}` : "/v1/courses",
-    parsed.data,
+    serializeCoursePayload(parsed.data),
     "Failed to save course",
   );
 }

@@ -6,6 +6,7 @@ export type InstructorCourseCurriculum = {
   semester: string;
   courseDescription: string | null;
   prerequisites?: string | null;
+  corequisites?: string | null;
   curriculum: {
     id: string;
     name: string;

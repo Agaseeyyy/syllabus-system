@@ -15,6 +15,7 @@ const PLACEMENT_SELECT = {
     semester: true,
     courseDescription: true,
     prerequisites: true,
+    corequisites: true,
     curriculum: { select: { id: true, name: true } },
     instructors: { select: { id: true, name: true, email: true } },
   },
@@ -122,6 +123,7 @@ function normalizeCurriculumEntries(entries) {
       semester: String(entry.semester),
       courseDescription: entry.courseDescription || null,
       prerequisites: entry.prerequisites || null,
+      corequisites: entry.corequisites || null,
       // Three states, because the rewrite of a placement decides with them:
       // an array replaces the instructor links (empty means clear them), and
       // null means the caller never addressed assignments, so the existing
@@ -288,6 +290,7 @@ async function createCourse(payload, actor) {
         semester: entry.semester,
         courseDescription: entry.courseDescription,
         prerequisites: entry.prerequisites,
+        corequisites: entry.corequisites,
         ...(instructorIds.length > 0
           ? {
               instructors: {
@@ -373,6 +376,7 @@ async function rewritePlacements({ courseId, rawEntries, actor }) {
           semester: entry.semester,
           courseDescription: entry.courseDescription,
           prerequisites: entry.prerequisites,
+          corequisites: entry.corequisites,
           ...(instructorIds.length > 0
             ? {
                 instructors: {
@@ -393,6 +397,7 @@ async function rewritePlacements({ courseId, rawEntries, actor }) {
               yearLevel: entry.yearLevel,
               semester: entry.semester,
               prerequisites: entry.prerequisites,
+              corequisites: entry.corequisites,
             }
           : {}),
         courseDescription: entry.courseDescription,

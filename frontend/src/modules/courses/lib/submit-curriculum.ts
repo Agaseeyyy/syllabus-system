@@ -2,7 +2,10 @@ import { API_BASE_URL } from "@/shared/lib/api";
 import { authHeaders } from "@/shared/lib/auth-headers";
 import { ROLES } from "@/shared/constants/roles";
 import { requireUser } from "@/shared/lib/auth/require-user";
-import { curriculumSchema } from "@/modules/courses/lib/schemas";
+import {
+  curriculumSchema,
+  serializeCurriculumPayload,
+} from "@/modules/courses/lib/schemas";
 import { revalidateCurricula } from "@/modules/courses/lib/revalidate-curricula";
 
 /**
@@ -26,7 +29,7 @@ export async function submitCurriculum(
         .join("; "),
     };
   }
-  const body = JSON.stringify(parsed.data);
+  const body = JSON.stringify(serializeCurriculumPayload(parsed.data));
 
   try {
     const res = await fetch(`${API_BASE_URL}${path}`, {

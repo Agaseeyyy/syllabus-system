@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import type { Control } from "react-hook-form";
 
 import type { InstructorOption } from "@/modules/courses/types/curriculum";
+import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
 import { PlacementDetailsFields } from "@/modules/courses/components/placement-details-fields";
 import type { CourseFormValues } from "@/modules/courses/lib/schemas";
 import { Button } from "@/shared/components/ui/button";
@@ -13,6 +14,9 @@ type PlacementEntryCardProps = {
   control: Control<CourseFormValues>;
   namePrefix: string;
   instructors?: InstructorOption[];
+  courseOptions?: CourseOption[];
+  /** The course being edited, so it is not offered as its own prerequisite. */
+  excludeCourseId?: string;
   onRemove: () => void;
 };
 
@@ -21,6 +25,8 @@ export function PlacementEntryCard({
   control,
   namePrefix,
   instructors,
+  courseOptions,
+  excludeCourseId,
   onRemove,
 }: PlacementEntryCardProps) {
   return (
@@ -40,7 +46,13 @@ export function PlacementEntryCard({
         </Button>
       </div>
 
-      <PlacementDetailsFields control={control} namePrefix={namePrefix} instructors={instructors} />
+      <PlacementDetailsFields
+        control={control}
+        namePrefix={namePrefix}
+        instructors={instructors}
+        courseOptions={courseOptions}
+        excludeCourseId={excludeCourseId}
+      />
     </div>
   );
 }

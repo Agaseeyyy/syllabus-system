@@ -51,6 +51,11 @@ export function AdminCoursesView({ courses, curricula, instructors }: Props) {
     [curricula],
   );
 
+  const courseOptions = useMemo(
+    () => courses.map(({ id, courseCode, title }) => ({ id, courseCode, title })),
+    [courses],
+  );
+
   // Stats Counters
   const stats = useMemo(() => {
     const unassigned = courses.filter((c) => c.curriculum.length === 0).length;
@@ -153,6 +158,7 @@ export function AdminCoursesView({ courses, curricula, instructors }: Props) {
         open={createOpen}
         onOpenChange={setCreateOpen}
         curricula={sortedCurricula}
+        courses={courseOptions}
       />
       <CourseFormDrawer
         mode="edit"
@@ -162,6 +168,7 @@ export function AdminCoursesView({ courses, curricula, instructors }: Props) {
         }}
         course={editTarget ?? undefined}
         curricula={sortedCurricula}
+        courses={courseOptions}
       />
 
       {assignTarget ? (
