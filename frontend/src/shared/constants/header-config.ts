@@ -70,15 +70,6 @@ export const headerConfig: Record<
     description: "Final document control and syllabus workflow management.",
     showSystemStatus: false,
   },
-  "/dean-staff/courses": {
-    title: "Courses & Curricula",
-    description:
-      "Manage academic course records, curriculum mappings, and instructor assignments.",
-  },
-  "/dean-staff/curricula": {
-    title: "Curricula",
-    description: "Manage academic programs and curriculum course mappings.",
-  },
   "/dean-staff/print-queue": {
     title: "Print Queue",
     description:

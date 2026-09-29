@@ -8,7 +8,6 @@ export function revalidateCourses() {
   updateTag("courses");
   updateTag("syllabus");
   revalidatePath("/instructors/courses");
-  revalidatePath("/dean-staff/courses");
   revalidatePath("/program-chair/courses");
   revalidatePath("/admin/courses");
 }

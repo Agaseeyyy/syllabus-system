@@ -1,5 +1,4 @@
 import {
-  BookOpen,
   ClipboardCheck,
   FolderKanban,
   LayoutDashboard,
@@ -12,15 +11,6 @@ import type { NavItem } from "@/shared/components/layouts/app-sidebar";
 
 const navItems: NavItem[] = [
   { title: "Dashboard", url: "/dean-staff/dashboard", icon: <LayoutDashboard /> },
-  {
-    title: "Academics",
-    url: "/dean-staff/courses",
-    icon: <BookOpen />,
-    subItems: [
-      { title: "Courses", url: "/dean-staff/courses" },
-      { title: "Curricula", url: "/dean-staff/curricula" },
-    ],
-  },
   { title: "Print Queue", url: "/dean-staff/print-queue", icon: <ClipboardCheck /> },
   { title: "Templates", url: "/dean-staff/template-library", icon: <LayoutTemplate /> },
   { title: "Faculty", url: "/dean-staff/faculty", icon: <Users /> },

@@ -14,20 +14,22 @@ const router = Router();
 
 router.get("/instructor", getCoursesByInstructor);
 
+// Dean's office (STAFF) holds document control, not the academic roster, so it
+// is absent from these grants. ADMIN bypasses requireRole.
 router
   .route("/")
-  .get(requireRole(ROLES.STAFF, ROLES.PC, ROLES.INSTRUCTOR), getCourses)
-  .post(requireRole(ROLES.STAFF, ROLES.PC, ROLES.INSTRUCTOR), createNewCourse);
+  .get(requireRole(ROLES.PC, ROLES.INSTRUCTOR), getCourses)
+  .post(requireRole(ROLES.PC, ROLES.INSTRUCTOR), createNewCourse);
 
 router
   .route("/:id")
-  .patch(requireRole(ROLES.STAFF, ROLES.PC, ROLES.INSTRUCTOR), updateCourse)
-  .delete(requireRole(ROLES.STAFF, ROLES.PC, ROLES.INSTRUCTOR), deleteCourse);
+  .patch(requireRole(ROLES.PC, ROLES.INSTRUCTOR), updateCourse)
+  .delete(requireRole(ROLES.PC, ROLES.INSTRUCTOR), deleteCourse);
 
 router
   .post(
     "/:id/assign-instructors",
-    requireRole(ROLES.STAFF, ROLES.PC, ROLES.INSTRUCTOR),
+    requireRole(ROLES.PC, ROLES.INSTRUCTOR),
     assignInstructors,
   );
 
