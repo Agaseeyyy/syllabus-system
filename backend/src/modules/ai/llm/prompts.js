@@ -691,13 +691,8 @@ function extractKnownGradingComponents(contextSections, currentContents) {
   return components;
 }
 
-function buildGradingAlignmentBlock({ contextSections, currentContents, editKeys = null }) {
-  const editing = editKeys instanceof Set ? editKeys : new Set(editKeys ?? []);
-  const dropEdited = (src) =>
-    src && typeof src === "object" && editing.size > 0
-      ? Object.fromEntries(Object.entries(src).filter(([key]) => !editing.has(key)))
-      : src;
-  const components = extractKnownGradingComponents(dropEdited(contextSections), dropEdited(currentContents));
+function buildGradingAlignmentBlock({ contextSections, currentContents }) {
+  const components = extractKnownGradingComponents(contextSections, currentContents);
   if (components.length === 0) return "";
   return (
     `\nASSESSMENT-TO-GRADING ALIGNMENT (STRICT):\n` +
@@ -872,7 +867,6 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
   const gradingAlignmentBlock = buildGradingAlignmentBlock({
     contextSections,
     currentContents,
-    editKeys: alignmentEditKeys,
   });
   const isPlainObjectContents =
     currentContents && typeof currentContents === "object" && !Array.isArray(currentContents);
@@ -884,7 +878,7 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
     ? `\n\nEXISTING SYLLABUS (AUTHORITATIVE when present — your output MUST stay consistent with its already-final sections: follow its course-outcome structure, weekly outline topics, assessment labels, TLA format, and tone. When generating the learning plan, derive each row's topic from the existing weekly outline instead of inventing a new one):\n${JSON.stringify(preservedContents)}`
     : "";
   const editContext = isEditRun
-    ? `\n\nREWRITE TASK — the sections named in Focus are the target of this edit, NOT locked content. Rewrite them in place. Preserve every fact they carry: outcome numbering, PO/CO mapping, row counts, weeks, credit units, and assessment weights. Change the wording, register and tone as the instructor instruction asks. Do not return a row unchanged unless it already satisfies the instruction.`
+    ? `\n\nREWRITE TASK — the sections named in Focus are the target of this edit, NOT locked content. Rewrite them in place. Preserve the structure exactly: keep the same number of rows, in the same order, and keep every numeric value unchanged (assessment weights/percentages, weeks, credit units, counts) — do NOT merge, split, reorder, add, or drop rows, and do NOT recompute or "consolidate" any number, even if the instruction seems to invite it. Preserve outcome numbering and PO/CO mapping. Only the wording may change: rewrite the text fields to follow the instructor instruction. Do not return a row unchanged unless it already satisfies the instruction.`
     : "";
   const sectionContext = buildSectionFocusContext(targetSection, includeKeys);
   const instructionContext = instruction?.trim()
