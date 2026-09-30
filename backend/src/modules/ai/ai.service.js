@@ -19,6 +19,7 @@ const aiQueue = require("./queue");
 const { generateOnce } = require("./llm/llm-call");
 const { generateFullChunked } = require("./generation/generate-chunked");
 const { buildGenerationPlan } = require("./generation/generation-plan");
+const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
 const { postProcessSectionReferences } = require("./generation/section-reference-postprocess");
 const { runGenerationGuards } = require("./guard/generation-guards");
 // context loading moved to generation/generation-context-gate.js
@@ -428,6 +429,13 @@ async function runSyllabusSuggestion({
     .join(" ")
     .toLowerCase();
   scrubInstructionBleed(result, instruction, courseTextLower, "ai.service (section path)");
+
+  // Refine is an in-place edit: the model may consolidate rows or recompute
+  // weights despite the prompt guard. Restore the source row count and pin
+  // numeric fields (same edit-run condition as the REWRITE TASK).
+  if (instruction?.trim() && Array.isArray(includeKeys) && includeKeys.length > 0) {
+    enforceEditRunStructure(result, currentContents, includeKeys);
+  }
 
   try {
     onProgress?.({ steps: ["section"], done: ["section"], current: null, total: 1 });
