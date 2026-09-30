@@ -79,7 +79,7 @@ export function AdminCoursesView({
   const [editTarget, setEditTarget] = useState<AdminCourse | null>(null);
   const [assignTarget, setAssignTarget] = useState<AdminCourse | null>(null);
   // A display preference, not a query, so it stays out of the URL.
-  const [viewMode, setViewMode] = useState<"grid" | "list">("list");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   // Search, filters and paging live in the URL; the server refetches per page.
   const pushHref = useCallback(
