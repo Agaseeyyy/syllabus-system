@@ -219,7 +219,13 @@ export function WorkspaceHeader({
               ) : (
                 <Save className="size-4 text-muted-foreground" />
               )}
-              <span className="hidden sm:inline">{saveState.isSaving ? "Saving…" : "Save"}</span>
+              <span className="hidden sm:inline">
+                {saveState.isSaving
+                  ? "Saving…"
+                  : saveState.hasChanges
+                    ? "Save Changes"
+                    : "Save Draft"}
+              </span>
             </Button>
           )}
 

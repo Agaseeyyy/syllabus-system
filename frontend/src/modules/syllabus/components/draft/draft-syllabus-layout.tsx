@@ -316,7 +316,6 @@ export function DraftSyllabusLayout({
                 initialComments={initialComments}
                 onSubmit={handleSubmit}
                 isSubmitting={isSubmitting}
-                overallProgress={overallProgress}
                 incompleteSections={incompleteSections}
                 status={syllabi.status}
               />

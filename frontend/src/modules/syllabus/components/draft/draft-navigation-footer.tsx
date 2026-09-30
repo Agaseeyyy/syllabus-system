@@ -18,7 +18,6 @@ type DraftNavigationFooterProps = {
   readOnly?: boolean;
   onSubmit?: () => void;
   isSubmitting?: boolean;
-  overallProgress?: number;
   incompleteSections?: string[];
   status?: string;
 };
@@ -35,7 +34,6 @@ export function DraftNavigationFooter({
   readOnly = false,
   onSubmit,
   isSubmitting = false,
-  overallProgress = 0,
   incompleteSections = [],
   status,
 }: DraftNavigationFooterProps) {
@@ -77,12 +75,11 @@ export function DraftNavigationFooter({
           {!readOnly && onSubmit && status !== "PENDING" && status !== "APPROVED" ? (
             <Tooltip>
               <TooltipTrigger asChild>
-                <span tabIndex={overallProgress !== 100 ? 0 : undefined} className="inline-flex">
+                <span className="inline-flex">
                   <Button
                     type="button"
-                    variant={overallProgress === 100 ? "default" : "outline"}
                     onClick={onSubmit}
-                    disabled={overallProgress !== 100 || isSubmitting || isSaving}
+                    disabled={isSubmitting || isSaving}
                   >
                     {isSubmitting ? (
                       <Spinner data-icon="inline-start" />
@@ -94,20 +91,22 @@ export function DraftNavigationFooter({
                 </span>
               </TooltipTrigger>
               <TooltipContent sideOffset={8} className="max-w-64">
-                {overallProgress === 100 ? (
-                  "Submit syllabus to the program chair for review."
-                ) : incompleteSections.length > 0 ? (
+                {incompleteSections.length > 0 ? (
                   <span>
-                    <span className="font-medium">Finish these sections before submitting:</span>
+                    <span className="font-medium">These sections have empty fields:</span>
                     <span className="mt-1 block">
                       {incompleteSections.slice(0, 6).join(", ")}
                       {incompleteSections.length > 6
                         ? ` and ${incompleteSections.length - 6} more`
                         : ""}
                     </span>
+                    <span className="mt-1 block">
+                      You can still submit. The reviewer can send the syllabus back if a required
+                      part is missing.
+                    </span>
                   </span>
                 ) : (
-                  `Complete all sections before submission (${overallProgress}% completed).`
+                  "Submit syllabus to the program chair for review."
                 )}
               </TooltipContent>
             </Tooltip>

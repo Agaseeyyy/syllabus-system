@@ -55,7 +55,6 @@ export function DraftSyllabusLayoutContent({
   initialComments,
   onSubmit,
   isSubmitting,
-  overallProgress,
   incompleteSections,
   status,
 }: {
@@ -83,7 +82,6 @@ export function DraftSyllabusLayoutContent({
   initialComments?: ActivityLog[];
   onSubmit?: () => void;
   isSubmitting?: boolean;
-  overallProgress?: number;
   incompleteSections?: string[];
   status?: string;
 }) {
@@ -372,7 +370,6 @@ export function DraftSyllabusLayoutContent({
         readOnly={readOnly}
         onSubmit={onSubmit}
         isSubmitting={isSubmitting}
-        overallProgress={overallProgress}
         incompleteSections={incompleteSections}
         status={status}
       />
