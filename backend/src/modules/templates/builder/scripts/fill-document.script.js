@@ -194,11 +194,53 @@ function fillBlockScalar(scalar, sdts) {
   dropLeadingBlankParagraphs(content);
 }
 
+// Word and x2t ignore a page break inside a table cell. Add one after the host
+// element in the body instead. Match hosts by GetPosInParent, not handle identity.
+var bodyBreakPositions = {};
+
+function isTable(el) {
+  try { return !!(el && el.GetClassType && el.GetClassType() === "table"); } catch (_e) { return false; }
+}
+
+function resolveBodyBreakPos(ctl) {
+  var para = null;
+  try { para = ctl.GetParentParagraph ? ctl.GetParentParagraph() : null; } catch (_ePar) {}
+  if (!para || !para.GetPosInParent) return null;
+  var tbl = null;
+  try { tbl = para.GetParentTable ? para.GetParentTable() : null; } catch (_eTbl) {}
+  if (isTable(tbl)) {
+    // Go up to the outermost table so the break lands below the whole layout
+    // table, not below an inner one.
+    var top = tbl;
+    for (var guard = 0; guard < 32; guard++) {
+      var parent = null;
+      try { parent = top.GetParentTable ? top.GetParentTable() : null; } catch (_eUp) {}
+      if (isTable(parent)) top = parent; else break;
+    }
+    var tp = null;
+    try { tp = top.GetPosInParent(); } catch (_eTp) {}
+    return (typeof tp === "number") ? tp : null;
+  }
+  var pp = null;
+  try { pp = para.GetPosInParent(); } catch (_ePp) {}
+  return (typeof pp === "number") ? pp : null;
+}
+
 function fillInlineScalar(scalar, sdts) {
   for (var si = 0; si < sdts.length; si++) {
     var ctl = sdts[si];
     var existingRun = ctl.GetElement(0);
     var textPr = existingRun ? existingRun.GetTextPr() : null;
+    // Use the content control's parent paragraph. The seeded run's own
+    // GetParentParagraph() returns a handle with no paragraph API.
+    var hostPara = null;
+    try { hostPara = ctl.GetParentParagraph ? ctl.GetParentParagraph() : null; } catch (_eHost) {}
+    // Save the break position before the content swap. The content control stays
+    // attached, so resolving it after the swap would also work.
+    if (scalar.pageBreakAfter) {
+      var pos = resolveBodyBreakPos(ctl);
+      if (pos !== null) bodyBreakPositions[pos] = true;
+    }
     ctl.RemoveAllElements();
     var runs = scalar.runs || [];
     // Push, not AddElement: on an inline SDT the engine's AddElement inserts
@@ -208,11 +250,8 @@ function fillInlineScalar(scalar, sdts) {
     for (var ri = 0; ri < runs.length; ri++) {
       ctl.Push(makeInlineRun(runs[ri], textPr));
     }
-    // The host paragraph keeps its own pPr (justification, caps live in the
-    // run style) — normalize it through the first filled run.
-    var firstRun = runs.length ? ctl.GetElement(0) : null;
-    var hostPara = firstRun && firstRun.GetParentParagraph
-      ? firstRun.GetParentParagraph() : null;
+    // The host paragraph keeps its own pPr for justification. Caps live in
+    // the run style. Normalize it through the content control's parent.
     if (hostPara) normalizeJustification(hostPara, scalar.align);
   }
 }
@@ -224,6 +263,19 @@ for (var sci = 0; sci < scalars.length; sci++) {
   if (!sdts || sdts.length === 0) throw new Error("MISSING_SLOT:" + scalar.tag);
   if (scalar.kind === "block") fillBlockScalar(scalar, sdts);
   else fillInlineScalar(scalar, sdts);
+}
+
+// Insert from the highest saved position down. A break at index k shifts only
+// the elements above k, so the lower positions stay valid for their own insert.
+var breakPositions = Object.keys(bodyBreakPositions).map(Number).sort(function (a, b) { return b - a; });
+for (var bpi = 0; bpi < breakPositions.length; bpi++) {
+  var breakPos = breakPositions[bpi];
+  if (breakPos < 0 || breakPos + 1 > doc.GetElementsCount()) continue;
+  var breakPara = Api.CreateParagraph();
+  var breakRun = Api.CreateRun();
+  breakRun.AddPageBreak();
+  breakPara.AddElement(breakRun);
+  doc.AddElement(breakPos + 1, breakPara);
 }
 
 function fillLoopTable(loop) {

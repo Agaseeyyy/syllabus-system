@@ -81,7 +81,12 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
       // editor parse into runs even when the slot is not marked rich-text.
       const rawText = String(rawVal ?? "");
       const isHtml = scalar.richText || /<[a-z][^>]*>/i.test(rawText.trim());
-      const runs = isHtml ? parseHtmlToRuns(rawText) : [{ text: rawText }];
+      const parsedRuns = isHtml ? parseHtmlToRuns(rawText) : [{ text: rawText }];
+      // The marker pseudo-run cannot become an inline run (a break inside a
+      // cell is not rendered by Word or x2t): strip it and ask the fill script
+      // for a body-level page break below the element hosting this slot.
+      const pageBreakAfter = parsedRuns.some((r) => r.pageBreak === true);
+      const runs = pageBreakAfter ? parsedRuns.filter((r) => r.pageBreak !== true) : parsedRuns;
       // An explicit text-align in the editor HTML is the content's own
       // alignment choice; without one the fill script decides whether the
       // template paragraph's justification survives.
@@ -89,7 +94,13 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
       const align = alignMatch
         ? ({ justify: "both", start: "left", end: "right" }[alignMatch[1].toLowerCase()] ?? alignMatch[1].toLowerCase())
         : undefined;
-      scalars.push({ kind: "inline", tag, runs, ...(align ? { align } : {}) });
+      scalars.push({
+        kind: "inline",
+        tag,
+        runs,
+        ...(align ? { align } : {}),
+        ...(pageBreakAfter ? { pageBreakAfter: true } : {}),
+      });
     }
   }
 

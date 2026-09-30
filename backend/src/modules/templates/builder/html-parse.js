@@ -21,6 +21,8 @@ function decodeEntities(text) {
 /**
  * Parses inline HTML tags into formatting runs.
  * Supports <strong>, <b>, <em>, <i>, <u>, <s>, <strike>, <br>, and standard HTML entities.
+ * The editor's page-break marker emits a { pageBreak: true } pseudo-run;
+ * consumers strip it and request a body-level break (it cannot live in a run).
  */
 function parseHtmlToRuns(html) {
   if (!html || typeof html !== "string") {
@@ -69,10 +71,18 @@ function parseHtmlToRuns(html) {
         // markup.
         if (closing) {
           const frame = blockStack.pop();
-          if (frame && !frame.hadContent && runs.length) runs.push({ text: "\n" });
+          if (frame && frame.pageBreak) {
+            // The marker frame carries no text of its own: the pseudo-run was
+            // emitted at open, so skip the empty-block boundary break.
+          } else if (frame && !frame.hadContent && runs.length) runs.push({ text: "\n" });
           // A closed block is content for its wrapper, so the wrapper's own
           // close must not emit another boundary break.
           if (blockStack.length) blockStack[blockStack.length - 1].hadContent = true;
+        } else if (tag === "div" && /data-page-break/i.test(match[0])) {
+          blockStack.push({ hadContent: true, pageBreak: true });
+          if (!runs.length || runs[runs.length - 1].pageBreak !== true) {
+            runs.push({ pageBreak: true });
+          }
         } else {
           blockStack.push({ hadContent: false });
           if (runs.length && runs[runs.length - 1].text !== "\n") runs.push({ text: "\n" });
