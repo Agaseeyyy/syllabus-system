@@ -691,8 +691,13 @@ function extractKnownGradingComponents(contextSections, currentContents) {
   return components;
 }
 
-function buildGradingAlignmentBlock({ contextSections, currentContents }) {
-  const components = extractKnownGradingComponents(contextSections, currentContents);
+function buildGradingAlignmentBlock({ contextSections, currentContents, editKeys = null }) {
+  const editing = editKeys instanceof Set ? editKeys : new Set(editKeys ?? []);
+  const dropEdited = (src) =>
+    src && typeof src === "object" && editing.size > 0
+      ? Object.fromEntries(Object.entries(src).filter(([key]) => !editing.has(key)))
+      : src;
+  const components = extractKnownGradingComponents(dropEdited(contextSections), dropEdited(currentContents));
   if (components.length === 0) return "";
   return (
     `\nASSESSMENT-TO-GRADING ALIGNMENT (STRICT):\n` +
@@ -759,22 +764,36 @@ function extractKnownCourseOutcomes(contextSections, currentContents) {
   return Array.from(new Set(outcomes));
 }
 
+// A refine request edits one section in place. Drop the edit-target keys from
+// the canonical CO source before extraction, so the section being rewritten is
+// not echoed back to the model as immutable content, and swap the verbatim-copy
+// demand for a code-alignment demand so the wording can follow the instruction.
 function buildCourseOutcomeAlignmentBlock({
   contextSections,
   currentContents,
+  editKeys = null,
 }) {
-  const knownCOs = extractKnownCourseOutcomes(contextSections, currentContents);
+  const editing = editKeys instanceof Set ? editKeys : new Set(editKeys ?? []);
+  const dropEdited = (src) =>
+    src && typeof src === "object" && editing.size > 0
+      ? Object.fromEntries(Object.entries(src).filter(([key]) => !editing.has(key)))
+      : src;
+  const knownCOs = extractKnownCourseOutcomes(dropEdited(contextSections), dropEdited(currentContents));
   if (knownCOs.length === 0) return "";
 
   const coLines = knownCOs.map((co) => `  * ${co}`).join("\n");
   const maxCoNum = knownCOs.length;
+
+  const verbatimRule = editing.size > 0
+    ? `- ALIGN BY CODE: Reference Course Outcomes by their code (CO1, CO2, …). The wording of the section being rewritten is NOT locked — follow the instructor instruction for it. For rows you are not rewriting, keep the statement currently established for that code. Do NOT invent new outcomes.\n`
+    : `- VERBATIM STATEMENTS FOR FORMATIVE TASKS: For task-specific rows (such as Quizzes, Lab Exercises, Problem Sets, and Individual Assignments), the objective/outcome cell MUST copy the EXACT, VERBATIM statement of the corresponding Course Outcome listed above (e.g., "${knownCOs[0]}"). Do NOT invent new objective statements, do NOT rephrase or shorten them, and do NOT alter the words.\n`;
 
   return (
     `\nCOURSE OUTCOME ALIGNMENT & ASSESSMENT RULES (STRICT):\n` +
     `The canonical Course Outcomes established for this syllabus are:\n` +
     `${coLines}\n\n` +
     `When generating alignment tables (such as "assessment_tasks", "alignment_course_outcomes_assessment", or any table containing fields like "course_objective", "course_outcome", or "desired_learning_outcomes"):\n` +
-    `- VERBATIM STATEMENTS FOR FORMATIVE TASKS: For task-specific rows (such as Quizzes, Lab Exercises, Problem Sets, and Individual Assignments), the objective/outcome cell MUST copy the EXACT, VERBATIM statement of the corresponding Course Outcome listed above (e.g., "${knownCOs[0]}"). Do NOT invent new objective statements, do NOT rephrase or shorten them, and do NOT alter the words.\n` +
+    verbatimRule +
     `- GROUPED CO CODES FOR MILESTONE TASKS: For comprehensive exams or major milestone projects that assess multiple outcomes collectively (e.g., Midterm Examination, Midterm Project, Final Examination, Final Project), list ONLY the aligned outcome codes (e.g., "CO1, CO2, CO3" or "CO4, CO5, CO6, CO7").\n` +
     `- NO PHANTOM OUTCOMES: Only reference outcomes that exist in the canonical list above (CO1 through CO${maxCoNum}). NEVER invent non-existent outcome codes (such as CO${maxCoNum + 1}).\n` +
     `- FULL COVERAGE: Ensure every defined Course Outcome (CO1 through CO${maxCoNum}) is aligned with at least one assessment task.\n`
@@ -838,19 +857,23 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
   const offsitePct = curriculumContext.offsitePct ?? 30;
   const instructionConflictBlock = buildInstructionConflictBlock(guardConflict);
   const passingThresholdSentence = buildPassingThresholdSentence({ lockedFields, structure });
+  // A refine request (scoped keys + an instruction) is an EDIT of existing
+  // text, not a fresh generation. Those target sections must not be labelled
+  // authoritative, and must not be echoed back as canonical CO/grading content —
+  // either lock made the model return the section unchanged.
+  const editKeys = new Set(includeKeys ?? []);
+  const isEditRun = Boolean(instruction?.trim()) && editKeys.size > 0;
+  const alignmentEditKeys = isEditRun ? editKeys : null;
   const coAlignmentBlock = buildCourseOutcomeAlignmentBlock({
     contextSections,
     currentContents,
+    editKeys: alignmentEditKeys,
   });
   const gradingAlignmentBlock = buildGradingAlignmentBlock({
     contextSections,
     currentContents,
+    editKeys: alignmentEditKeys,
   });
-  // A refine request (scoped keys + an instruction) is an EDIT of existing
-  // text, not a fresh generation. Those target sections must not be labelled
-  // authoritative — that combination made the model echo them back unchanged.
-  const editKeys = new Set(includeKeys ?? []);
-  const isEditRun = Boolean(instruction?.trim()) && editKeys.size > 0;
   const isPlainObjectContents =
     currentContents && typeof currentContents === "object" && !Array.isArray(currentContents);
   const preservedContents = isEditRun && isPlainObjectContents
