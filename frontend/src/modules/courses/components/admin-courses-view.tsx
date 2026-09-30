@@ -45,18 +45,9 @@ type Props = {
   curriculumFilter: string;
   sort: string;
   mine: boolean;
-  defaultMine: boolean;
+  showMineFilter: boolean;
   basePath: string;
 };
-
-/**
- * The URL only records a difference from the role default, so an instructor who
- * accepts the default leaves the param out and keeps the link short.
- */
-function mineParam(value: boolean, roleDefault: boolean): string | undefined {
-  if (value === roleDefault) return undefined;
-  return value ? "1" : "0";
-}
 
 export function AdminCoursesView({
   courses,
@@ -71,7 +62,7 @@ export function AdminCoursesView({
   curriculumFilter,
   sort,
   mine,
-  defaultMine,
+  showMineFilter,
   basePath,
 }: Props) {
   const router = useRouter();
@@ -89,12 +80,12 @@ export function AdminCoursesView({
           q: query || undefined,
           curriculumId: curriculumFilter || undefined,
           sort: sort || undefined,
-          mine: mineParam(mine, defaultMine),
+          mine: mine ? "1" : undefined,
           ...overrides,
         }),
       );
     },
-    [router, basePath, query, curriculumFilter, sort, mine, defaultMine],
+    [router, basePath, query, curriculumFilter, sort, mine],
   );
 
   const [queryDraft, setQueryDraft] = useDebouncedSearch(query, pushHref);
@@ -186,11 +177,13 @@ export function AdminCoursesView({
             </Select>
           </div>
 
-          {defaultMine ? (
+          {showMineFilter ? (
             <Button
               type="button"
               variant={mine ? "accent-ghost" : "outline"}
-              onClick={() => pushHref({ mine: mineParam(!mine, defaultMine), page: undefined })}
+              onClick={() =>
+                pushHref({ mine: mine ? undefined : "1", page: undefined })
+              }
               className="h-9"
               title="Show only courses you are assigned to"
             >

@@ -36,7 +36,7 @@ export function CoursesLoading() {
           curriculumFilter=""
           sort=""
           mine={false}
-          defaultMine={false}
+          showMineFilter={false}
           basePath=""
         />
       </PhantomSkeleton>

@@ -24,9 +24,9 @@ export default async function InstructorCoursesPage({
     <AdminCoursesPage
       searchParams={searchParams}
       basePath="/instructors/courses"
-      // A teacher opens the catalog on the courses they teach, not the whole
-      // repository; the toolbar toggle is how they reach the rest.
-      defaultMine
+      // Teachers can narrow the catalog to the courses they hold, but they open
+      // on the whole repository like every other role.
+      showMineFilter
     />
   );
 }

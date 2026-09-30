@@ -22,14 +22,14 @@ type Props = {
   searchParams: Promise<CoursesSearchParams>;
   /** Where the toolbar writes its filters, e.g. "/admin/courses". */
   basePath: string;
-  /** True for instructors, who open the catalog on their own courses. */
-  defaultMine?: boolean;
+  /** True for roles that hold placements, so the My courses filter is useful. */
+  showMineFilter?: boolean;
 };
 
 export default function AdminCoursesPage({
   searchParams,
   basePath,
-  defaultMine = false,
+  showMineFilter = false,
 }: Props) {
   return (
     <AppPageShell>
@@ -37,7 +37,7 @@ export default function AdminCoursesPage({
         <CoursesCatalog
           searchParams={searchParams}
           basePath={basePath}
-          defaultMine={defaultMine}
+          showMineFilter={showMineFilter}
         />
       </Suspense>
     </AppPageShell>
@@ -47,19 +47,18 @@ export default function AdminCoursesPage({
 async function CoursesCatalog({
   searchParams,
   basePath,
-  defaultMine,
+  showMineFilter,
 }: {
   searchParams: Promise<CoursesSearchParams>;
   basePath: string;
-  defaultMine: boolean;
+  showMineFilter: boolean;
 }) {
   const { q, curriculumId, mine, sort, page } = await searchParams;
   const query = q?.trim() ?? "";
   const curriculumFilter = curriculumId?.trim() ?? "";
   const sortValue = sort?.trim() ?? "";
   const pageIndex = Math.max(1, Number.parseInt(page ?? "1", 10) || 1);
-  // The URL carries `mine` only when it differs from the role default.
-  const mineOn = mine === undefined ? defaultMine : mine === "1";
+  const mineOn = mine === "1";
 
   const [result, curriculaResult, optionsResult, instructorsResult] =
     await Promise.all([
@@ -117,7 +116,7 @@ async function CoursesCatalog({
         curriculumFilter={curriculumFilter}
         sort={sortValue}
         mine={mineOn}
-        defaultMine={defaultMine}
+        showMineFilter={showMineFilter}
         basePath={basePath}
       />
     </div>
