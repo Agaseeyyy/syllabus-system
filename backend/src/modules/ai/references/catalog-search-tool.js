@@ -10,6 +10,7 @@ const { embedOne, findBooksByVectorSimilarity } = require("../../book-lookup");
 const { formatCatalogBooks } = require("./catalog-format");
 const { cosineSimilarity } = require("../utils/cosine-similarity");
 const { buildSubjectAuthorityLines } = require("./subject-anchor");
+const { REF_RECENCY_WINDOW_YEARS, REF_RECENCY_SIMILARITY_BONUS } = require("./constants");
 
 // Hard cap on lookupBook calls, enforced twice: an app-level counter in the
 // tool returns a stop signal, and prepareStep revokes the tool in the LLM call.
@@ -267,7 +268,21 @@ function createLookupBookTool(lookupBudget, subject = null) {
           include: { authors: true },
         });
         const orderById = new Map(resultIds.map((id, index) => [id, index]));
-        fullBooks.sort((a, b) => (orderById.get(a.id) ?? 0) - (orderById.get(b.id) ?? 0));
+        const simById = new Map(vectorResults.map((r) => [r.id, Number(r.similarity) || 0]));
+        // Recency bonus, not a hard year-sort: a book inside the window gets a
+        // small similarity lift so recent titles rise among near-tied matches,
+        // but a strongly-relevant older/undated book still outranks a weakly-
+        // relevant recent one. The >=5 recent rule is enforced by
+        // reference-verification, so ordering must not bury the best matches.
+        const recencyCutoff = new Date().getFullYear() - REF_RECENCY_WINDOW_YEARS;
+        const scoreOf = (book) =>
+          (simById.get(book.id) ?? 0) +
+          (book.publishYear && book.publishYear >= recencyCutoff ? REF_RECENCY_SIMILARITY_BONUS : 0);
+        fullBooks.sort((a, b) => {
+          const diff = scoreOf(b) - scoreOf(a);
+          if (diff !== 0) return diff;
+          return (orderById.get(a.id) ?? 0) - (orderById.get(b.id) ?? 0);
+        });
         const formatted = formatCatalogBooks(fullBooks);
         return lookupBudget.count >= MAX_BOOK_SEARCHES
           ? `${formatted}\ncan_search_again: false — you have enough results. Do NOT call lookupBook again. Produce the final JSON now.`

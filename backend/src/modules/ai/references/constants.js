@@ -9,6 +9,18 @@ const KOHA_MIN_CITES = 10;
 const SUPP_MAX_CITES = 5;
 const REFERENCE_TOTAL_ENTRIES = 15;
 
+// Institutional recency rule: a panel must be able to count this many cited
+// books published inside the window. Undated entries can never satisfy it.
+const REF_MIN_RECENT_ENTRIES = 5;
+const REF_RECENCY_WINDOW_YEARS = 5;
+
+// Retrieval ordering uses a recency bonus, not a hard year-sort: a book inside
+// the window gets this similarity lift so recent titles rise among near-tied
+// matches, but never enough for a weakly-relevant recent book to outrank a
+// strongly-relevant older one. The >=5 recent rule is enforced separately by
+// reference-verification, so ordering must not bury the best topical matches.
+const REF_RECENCY_SIMILARITY_BONUS = 0.05;
+
 // Top-matching KOHA books to suggest per uncovered topic in retry feedback.
 const TOPIC_MATCH_LIMIT = 5;
 const TOPIC_MATCH_MIN_SIMILARITY = 0.3;
@@ -18,6 +30,9 @@ module.exports = {
   KOHA_MIN_CITES,
   SUPP_MAX_CITES,
   REFERENCE_TOTAL_ENTRIES,
+  REF_MIN_RECENT_ENTRIES,
+  REF_RECENCY_WINDOW_YEARS,
+  REF_RECENCY_SIMILARITY_BONUS,
   TOPIC_MATCH_LIMIT,
   TOPIC_MATCH_MIN_SIMILARITY,
 };

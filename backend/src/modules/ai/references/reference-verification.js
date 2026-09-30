@@ -11,6 +11,8 @@ const {
   KOHA_TAG,
   KOHA_MIN_CITES,
   SUPP_MAX_CITES,
+  REF_MIN_RECENT_ENTRIES,
+  REF_RECENCY_WINDOW_YEARS,
   TOPIC_MATCH_LIMIT,
   TOPIC_MATCH_MIN_SIMILARITY,
 } = require("./constants");
@@ -72,6 +74,22 @@ function isBookCitationLine(line) {
   // Tool entries are typically "Name. https://…" or single words.
   const afterYear = line.split(YEAR_RE).slice(1).join(" ");
   return afterYear.replace(/[^\w\s]/g, " ").trim().split(/\s+/).filter(Boolean).length >= 3;
+}
+
+// Count the book citations a panel can verify as current: a real publication
+// year inside the window. YEAR_RE stays untouched (it also splits lines above);
+// this uses its own capture. Undated and "(unknown year)" entries never count.
+function countRecentBookCitations(lines, windowYears) {
+  const cutoff = new Date().getFullYear() - windowYears;
+  let recent = 0;
+  let undated = 0;
+  for (const line of lines) {
+    if (!isBookCitationLine(line)) continue;
+    const match = line.match(/\b(1[89]\d{2}|20\d{2})\b/);
+    if (!match) undated += 1;
+    else if (Number(match[1]) >= cutoff) recent += 1;
+  }
+  return { recent, undated };
 }
 
 // Classify citation lines by catalog matches and source balance.
@@ -218,6 +236,18 @@ async function verifyReferencesCoverage(chunk, result, { seedTopics, toolTexts =
       problems.push(
         `CITATION SOURCE BALANCE REJECTED — provide ~15 entries total: at least ${KOHA_MIN_CITES} from ${KOHA_TAG} (campus library) results and at most ${SUPP_MAX_CITES} from supplementary sources. Current: ${kohaCitations} campus-library / ${supplementaryCitations} supplementary out of ${citationLines.length} entries. The lookupBook results are sorted campus-library-first — cite more of the CSPC_LIBRARY entries and drop non-returned books. Do NOT pad the list beyond 15 entries.`,
       );
+    }
+    // Recency: an undated citation cannot be verified as current, so a list
+    // that leans on them fails the institutional rule regardless of its size.
+    const { recent, undated } = countRecentBookCitations(citationLines, REF_RECENCY_WINDOW_YEARS);
+    if (recent < REF_MIN_RECENT_ENTRIES) {
+      if (!final) {
+        problems.push(
+          `RECENCY REJECTED — at least ${REF_MIN_RECENT_ENTRIES} of your entries must be books published within the last ${REF_RECENCY_WINDOW_YEARS} years. Current: ${recent} recent, ${undated} without a year. Recent titles are lifted in each lookupBook result — pick the entries that carry a publication year within the window until at least ${REF_MIN_RECENT_ENTRIES} qualify, replacing (unknown year) entries wherever a dated match exists.`,
+        );
+      } else {
+        problems.push(`recency: ${recent} within ${REF_RECENCY_WINDOW_YEARS} years, ${undated} undated`);
+      }
     }
     if (final) {
       problems.push(`koha share: ${kohaCitations} campus / ${supplementaryCitations} supplementary`);

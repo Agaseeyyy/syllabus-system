@@ -846,12 +846,26 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
     contextSections,
     currentContents,
   });
-  const draftContext = currentContents
-    ? `\n\nEXISTING SYLLABUS (AUTHORITATIVE when present — your output MUST stay consistent with its already-final sections: follow its course-outcome structure, weekly outline topics, assessment labels, TLA format, and tone. When generating the learning plan, derive each row's topic from the existing weekly outline instead of inventing a new one):\n${JSON.stringify(currentContents)}`
+  // A refine request (scoped keys + an instruction) is an EDIT of existing
+  // text, not a fresh generation. Those target sections must not be labelled
+  // authoritative — that combination made the model echo them back unchanged.
+  const editKeys = new Set(includeKeys ?? []);
+  const isEditRun = Boolean(instruction?.trim()) && editKeys.size > 0;
+  const isPlainObjectContents =
+    currentContents && typeof currentContents === "object" && !Array.isArray(currentContents);
+  const preservedContents = isEditRun && isPlainObjectContents
+    ? Object.fromEntries(Object.entries(currentContents).filter(([key]) => !editKeys.has(key)))
+    : currentContents;
+  const draftContext = preservedContents
+    && (!isPlainObjectContents || Object.keys(preservedContents).length > 0)
+    ? `\n\nEXISTING SYLLABUS (AUTHORITATIVE when present — your output MUST stay consistent with its already-final sections: follow its course-outcome structure, weekly outline topics, assessment labels, TLA format, and tone. When generating the learning plan, derive each row's topic from the existing weekly outline instead of inventing a new one):\n${JSON.stringify(preservedContents)}`
+    : "";
+  const editContext = isEditRun
+    ? `\n\nREWRITE TASK — the sections named in Focus are the target of this edit, NOT locked content. Rewrite them in place. Preserve every fact they carry: outcome numbering, PO/CO mapping, row counts, weeks, credit units, and assessment weights. Change the wording, register and tone as the instructor instruction asks. Do not return a row unchanged unless it already satisfies the instruction.`
     : "";
   const sectionContext = buildSectionFocusContext(targetSection, includeKeys);
   const instructionContext = instruction?.trim()
-    ? `\nInstructor instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.\nNO INSTRUCTION IMAGERY: do not use vocabulary or imagery from the instruction in topic titles, weekly titles, or bullets. Do not use metaphors, analogies, or decorative terms even on valid topics. Use only words from the course description for topic text.${instructionConflictBlock ?? ""}`
+    ? `\nInstructor instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.\nNO INSTRUCTION IMAGERY: do not use vocabulary or imagery from the instruction in topic titles, weekly titles, or bullets. Do not use metaphors, analogies, or decorative terms even on valid topics. Use only words from the course description for topic text.${isEditRun ? " This ban covers subject vocabulary only — it never restricts tone, register, or word choice when the instruction asks for a style change." : ""}${instructionConflictBlock ?? ""}`
     : "";
   const contextSectionsText = buildContextSectionsText(contextSections);
 
@@ -860,7 +874,7 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
   // learning-plan topics so citations cover what the course teaches.
   const mandatoryQueriesBlock =
     Array.isArray(mandatoryBookQueries) && mandatoryBookQueries.length > 0
-      ? `\n\nMANDATORY CATALOG SEARCHES (STRICT): Before writing any reference entries you MUST call lookupBook with EACH of these exact queries (they come from this syllabus's own weekly topics):\n${mandatoryBookQueries.map((q, i) => `${i + 1}. "${q}"`).join("\n")}\nThe tool results include a ready-made "Citation:" line per book. Your reference list is a SELECTION task, not a writing task: pick ~15 Citation lines (AT LEAST 10 CSPC_LIBRARY-tagged, at most 5 supplementary), output them verbatim one per line, and change NOTHING — no rephrasing, no dropped URLs. Every line you output must be a copy of a Citation line from the results.`
+      ? `\n\nMANDATORY CATALOG SEARCHES (STRICT): Before writing any reference entries you MUST call lookupBook with EACH of these exact queries (they come from this syllabus's own weekly topics):\n${mandatoryBookQueries.map((q, i) => `${i + 1}. "${q}"`).join("\n")}\nThe tool results include a ready-made "Citation:" line per book. Your reference list is a SELECTION task, not a writing task: pick ~15 Citation lines (AT LEAST 10 CSPC_LIBRARY-tagged, at most 5 supplementary, AT LEAST 5 published within the last 5 years), output them verbatim one per line, and change NOTHING — no rephrasing, no dropped URLs. Each result set is ranked by how well the book matches the query, with recently-published titles lifted a little: cite the most topically relevant books, and make sure at least 5 of them carry a publication year within the last 5 years. A "(unknown year)" book is a valid citation when it is the best match, but it cannot count toward the 5-recent requirement. Every line you output must be a copy of a Citation line from the results.`
       : "";
   const syllabusCourseGuard = `\nIMPORTANT: Course is "${courseTitle}" (${effectiveCourseCode || "no code"}). Use only deliverable, milestone, and artifact terminology grounded in the Course Title/Description and the template's locked content and outline rows — follow the types the template shows, do not invent new ones.`;
   return `Design an OBE syllabus for:
@@ -871,7 +885,7 @@ Term: ${curriculumContext.weeks} weeks\nSemester / Academic Year: ${semesterCont
 Flexible Learning Split: ${onsitePct}% Onsite / ${offsitePct}% Offsite
 Course Title: ${courseTitle}
 Course Description: ${courseDescription}${syllabusCourseGuard}${mandatoryQueriesBlock}
-IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${instructionContext}${draftContext}${contextSectionsText}${coAlignmentBlock}${gradingAlignmentBlock}
+IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${instructionContext}${editContext}${draftContext}${contextSectionsText}${coAlignmentBlock}${gradingAlignmentBlock}
 
 This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning split. When filling TLA (Teaching-Learning Activities) fields:
 - Onsite activities = face-to-face classroom sessions
