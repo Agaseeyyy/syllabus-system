@@ -400,7 +400,9 @@ async function canViewSyllabus(syllabus, user) {
 
   if (user.role === "PC" || user.role === "STAFF") {
     const scope = await programScopeService.getUserProgramScope(user);
-    // An unassigned reviewer sees nothing. Scope is admin-set, so an empty
+    if (scope.type === "all") return true; // dean staff review every program
+
+    // An unassigned chair sees nothing. Scope is admin-set, so an empty
     // program assignment is a configuration gap, not a teaching fallback.
     if (!scope.programIds.size) return false;
 

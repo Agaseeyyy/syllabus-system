@@ -1,6 +1,7 @@
 "use strict";
 
-// Regression tests for the "My Syllabi" list scope.
+// Regression tests for the syllabus scope: the "My Syllabi" list and the
+// single-row view gate.
 // Run: node --test tests/
 //
 // The syllabus list backs the My Syllabi page, whose purpose is the viewer's
@@ -27,7 +28,7 @@ const servicePath = path.resolve(
 
 const BSIT = "BSIT";
 
-function makeStub() {
+function makeStub(chairProgramId = null) {
   const syllabi = new Map();
   // userId -> [{ courseId, curriculumId }] placements that user holds.
   const placements = new Map();
@@ -35,6 +36,10 @@ function makeStub() {
   const prisma = {
     curriculumCourse: {
       findMany: async (args) => placements.get(args.where?.instructors?.some?.id) ?? [],
+    },
+    // The one row getUserProgramScope reads for a Program Chair.
+    user: {
+      findUnique: async () => ({ programId: chairProgramId }),
     },
     syllabus: {
       findMany: async (args) => {
@@ -114,8 +119,8 @@ function curriculum(id, programId) {
   return { id, name: `Curriculum ${id}`, program: { id: programId, name: programId } };
 }
 
-function seededStub() {
-  const stub = makeStub();
+function seededStub(chairProgramId = null) {
+  const stub = makeStub(chairProgramId);
 
   // A syllabus the PC created: theirs, so it stays on their page.
   stub.syllabi.set("own-created", {
@@ -250,4 +255,39 @@ test("the list stays viewer-owned for an admin: My Syllabi is role-agnostic", as
   // holds a placement on — program-wide oversight lives in the review queue,
   // so even an admin with no own rows gets an empty list.
   assert.deepEqual(rows.map((row) => row.id), []);
+});
+
+// --- row view scope ----------------------------------------------------------
+
+// canViewSyllabus gates the single-syllabus read behind the print queue, the
+// draft write and approval. Dean staff review every program, so the empty
+// program assignment that makes an unassigned chair useless must not lock a
+// staff account out of the same row.
+function viewableSyllabus(programId) {
+  return {
+    creatorId: OTHER_INSTRUCTOR,
+    instructors: [],
+    curriculum: { id: "curr-1", programId },
+  };
+}
+
+test("a dean staff member views a syllabus in any program", async () => {
+  const { canViewSyllabus } = loadServiceWithStub(seededStub());
+
+  const staff = { id: "staff-1", role: "STAFF" };
+  assert.equal(await canViewSyllabus(viewableSyllabus(BSIT), staff), true);
+});
+
+test("an unassigned chair views nothing at all", async () => {
+  const { canViewSyllabus } = loadServiceWithStub(seededStub(null));
+
+  const chair = { id: PC, role: "PC" };
+  assert.equal(await canViewSyllabus(viewableSyllabus(BSIT), chair), false);
+});
+
+test("a chair views nothing outside their own program", async () => {
+  const { canViewSyllabus } = loadServiceWithStub(seededStub("BLIS"));
+
+  const chair = { id: PC, role: "PC" };
+  assert.equal(await canViewSyllabus(viewableSyllabus(BSIT), chair), false);
 });
