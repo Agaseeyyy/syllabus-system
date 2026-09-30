@@ -1,6 +1,7 @@
 "use client";
 
 import { PlusIcon, X } from "lucide-react";
+import type { ReactNode } from "react";
 import type { Control, FieldValues, Path } from "react-hook-form";
 
 import type { InstructorOption } from "@/modules/courses/types/curriculum";
@@ -23,6 +24,11 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 import { Textarea } from "@/shared/components/ui/textarea";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/shared/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
 import {
   Command,
@@ -55,7 +61,39 @@ type PlacementDetailsFieldsProps<TFieldValues extends FieldValues> = {
   courseOptions?: CourseOption[];
   /** Course id of the placement's own course, excluded from the picker. */
   excludeCourseId?: string;
+  /** The viewer may not change this row at all. */
+  readOnly?: boolean;
+  /** Why the row is locked, shown when hovering a locked field's label. */
+  lockedReason?: string;
 };
+
+/**
+ * A field label that explains itself when its control is locked. The tooltip
+ * rides on the label rather than the control because a disabled input swallows
+ * hover events, so it could never open one itself.
+ */
+function FieldLabel({
+  locked,
+  lockedReason,
+  children,
+}: {
+  locked: boolean;
+  lockedReason: string;
+  children: ReactNode;
+}) {
+  const label = (
+    <FormLabel className={locked ? "cursor-help underline decoration-dotted underline-offset-4" : undefined}>
+      {children}
+    </FormLabel>
+  );
+  if (!locked) return label;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{label}</TooltipTrigger>
+      <TooltipContent side="top">{lockedReason}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 export function PlacementDetailsFields<TFieldValues extends FieldValues>({
   control,
@@ -65,6 +103,8 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
   instructors,
   courseOptions,
   excludeCourseId,
+  readOnly = false,
+  lockedReason = "You are not assigned to this placement.",
 }: PlacementDetailsFieldsProps<TFieldValues>) {
   const isDrawer = variant === "drawer";
 
@@ -90,13 +130,16 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
       name={name}
       render={({ field, fieldState }) => (
         <FormItem>
-          <FormLabel>{label}</FormLabel>
+          <FieldLabel locked={readOnly} lockedReason={lockedReason}>
+            {label}
+          </FieldLabel>
           <FormControl>
             <MultiSelect
               options={codeListOptions}
               value={Array.isArray(field.value) ? (field.value as string[]) : []}
               onChange={field.onChange}
               placeholder={placeholder}
+              disabled={readOnly}
               className={cn(isDrawer ? "min-h-9" : "text-xs [&_svg]:size-3")}
               aria-invalid={!!fieldState.error}
             />
@@ -114,11 +157,14 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
         name={yearLevelName}
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Year Levels</FormLabel>
+            <FieldLabel locked={readOnly} lockedReason={lockedReason}>
+              Year Levels
+            </FieldLabel>
             <FormControl>
               <Input
                 placeholder="e.g. 1"
                 value={(field.value as number[] | undefined)?.join(",") ?? ""}
+                disabled={readOnly}
                 onChange={(e) =>
                   field.onChange(
                     e.target.value
@@ -140,8 +186,14 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
         name={semesterName}
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Semester</FormLabel>
-            <Select onValueChange={field.onChange} value={field.value as string}>
+            <FieldLabel locked={readOnly} lockedReason={lockedReason}>
+              Semester
+            </FieldLabel>
+            <Select
+              onValueChange={field.onChange}
+              value={field.value as string}
+              disabled={readOnly}
+            >
               <FormControl>
                 <SelectTrigger className="w-full h-9">
                   <SelectValue placeholder="Select semester" />
@@ -180,13 +232,14 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
       name={courseDescriptionName}
       render={({ field: inputField }) => (
         <FormItem>
-          <FormLabel>
+          <FieldLabel locked={readOnly} lockedReason={lockedReason}>
             {isDrawer ? "Course Description (this curriculum)" : "Course Description (Override)"}
-          </FormLabel>
+          </FieldLabel>
           <FormControl>
             <Textarea
               rows={2}
               {...inputField}
+              disabled={readOnly}
               value={(inputField.value as string | null | undefined) ?? ""}
               className={cn(isDrawer ? "[field-sizing:fixed]! min-h-15" : "min-h-11")}
             />
@@ -219,9 +272,9 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
           return (
             <FormItem>
               <div className="flex flex-col gap-1.5">
-                <FormLabel>
+                <FieldLabel locked={readOnly} lockedReason={lockedReason}>
                   Co-Instructors
-                </FormLabel>
+                </FieldLabel>
                 <div className="flex flex-wrap items-center gap-1.5 min-h-9 p-2 border rounded-md bg-background">
                   {currentIds.map((id) => {
                     const inst = instructors.find((i) => i.id === id);
@@ -235,6 +288,7 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
                         <button
                           type="button"
                           onClick={() => field.onChange(currentIds.filter((x) => x !== id))}
+                          disabled={readOnly}
                           className="hover:text-destructive text-muted-foreground"
                         >
                           <X className="size-3" />
@@ -244,7 +298,7 @@ export function PlacementDetailsFields<TFieldValues extends FieldValues>({
                   })}
                   <Popover>
                     <PopoverTrigger asChild>
-                      <Button type="button" variant="outline" size="sm">
+                      <Button type="button" variant="outline" size="sm" disabled={readOnly}>
                         <PlusIcon className="size-3" />
                         Add Co-Instructor
                       </Button>

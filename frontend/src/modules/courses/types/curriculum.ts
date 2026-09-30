@@ -56,5 +56,7 @@ export type AdminCourse = {
       name: string;
       program?: { id: string; name: string };
     };
+    /** The roster the backend serialises for every placement it returns. */
+    instructors?: { id: string; name: string; email?: string }[];
   }[];
 };

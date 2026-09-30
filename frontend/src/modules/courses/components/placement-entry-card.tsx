@@ -8,6 +8,14 @@ import type { CourseOption } from "@/modules/courses/components/curriculum-cours
 import { PlacementDetailsFields } from "@/modules/courses/components/placement-details-fields";
 import type { CourseFormValues } from "@/modules/courses/lib/schemas";
 import { Button } from "@/shared/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/shared/components/ui/tooltip";
+import { cn } from "@/shared/utils/utils";
+
+const LOCKED_REASON = "You are not assigned to this placement.";
 
 type PlacementEntryCardProps = {
   curriculumName?: string;
@@ -17,6 +25,8 @@ type PlacementEntryCardProps = {
   courseOptions?: CourseOption[];
   /** The course being edited, so it is not offered as its own prerequisite. */
   excludeCourseId?: string;
+  /** Whether the viewer may change this row at all. */
+  canWrite?: boolean;
   onRemove: () => void;
 };
 
@@ -27,23 +37,39 @@ export function PlacementEntryCard({
   instructors,
   courseOptions,
   excludeCourseId,
+  canWrite = true,
   onRemove,
 }: PlacementEntryCardProps) {
   return (
     <div className="flex flex-col gap-3 rounded-xl border p-4 bg-muted/10">
-      <div className="flex items-center justify-between border-b border-border/50 pb-2">
-        <span className="text-xs font-bold text-foreground truncate max-w-70">
-          {curriculumName ?? "Curriculum"}
-        </span>
-        <Button
-          size="bare"
-          type="button"
-          variant="quiet-destructive"
-          onClick={onRemove}
-          className="size-7"
-        >
-          <Trash2 className="size-4" />
-        </Button>
+      <div className="flex items-center justify-between gap-3 border-b border-border/50 pb-2">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="text-xs font-bold text-foreground truncate max-w-70">
+            {curriculumName ?? "Curriculum"}
+          </span>
+          {!canWrite && (
+            <span className="text-xs text-muted-foreground">{LOCKED_REASON}</span>
+          )}
+        </div>
+        {/* A disabled button swallows hover, so the trigger wraps it and the
+            button stops taking pointer events while locked. */}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="inline-flex">
+              <Button
+                size="bare"
+                type="button"
+                variant="quiet-destructive"
+                onClick={onRemove}
+                disabled={!canWrite}
+                className={cn("size-7", !canWrite && "pointer-events-none")}
+              >
+                <Trash2 className="size-4" />
+              </Button>
+            </span>
+          </TooltipTrigger>
+          {!canWrite && <TooltipContent side="top">{LOCKED_REASON}</TooltipContent>}
+        </Tooltip>
       </div>
 
       <PlacementDetailsFields
@@ -52,6 +78,8 @@ export function PlacementEntryCard({
         instructors={instructors}
         courseOptions={courseOptions}
         excludeCourseId={excludeCourseId}
+        readOnly={!canWrite}
+        lockedReason={LOCKED_REASON}
       />
     </div>
   );

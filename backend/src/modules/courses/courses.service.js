@@ -5,6 +5,7 @@ const {
   placementScopeFilter,
 } = require("../../shared/lib/program-scope");
 const { ROLES, ASSIGNABLE_ROLES } = require("../../shared/constants/roles");
+const { normalizeSemester } = require("../../shared/utils/academic-term");
 const {
   DEFAULT_ORDER_BY,
   parseSort,
@@ -221,15 +222,72 @@ function mayRewritePlacement(placement, actor, scope) {
 }
 
 /**
- * Whether this actor decides where the course sits in the curriculum: its year
- * level, semester and prerequisites. That is a program decision, so it belongs
- * to the program owning the curriculum and to admins. An instructor who is
- * linked in the row may still rewrite it — a course can be taught for a program
- * that is not theirs — but their reach stops at the description they author.
+ * Why a save on this row will be refused, or null when the caller may write it.
+ * Reads the same predicates as mayRewritePlacement, so authority stays
+ * single-sourced and this only explains the answer the server already gives.
  */
-function maySetPlacementSchedule(placement, actor, scope) {
-  if (actor?.role === ROLES.INSTRUCTOR) return false;
-  return mayRewritePlacement(placement, actor, scope);
+function placementWriteBlocker(placement, actor, scope) {
+  if (mayRewritePlacement(placement, actor, scope)) return null;
+  if (actor?.role === ROLES.INSTRUCTOR) {
+    return "You are not assigned to this placement.";
+  }
+  return "This placement belongs to another program.";
+}
+
+/**
+ * Whether this row appears in the caller's own course read. Mirrors
+ * scopedCourseRead: a Program Chair only ever sees placements inside their
+ * program, so a row outside that scope was never in their form to remove.
+ */
+function maySeePlacement(placement, scope) {
+  if (scope.type === "all") return true;
+  return scope.programIds.has(placement.curriculum?.programId);
+}
+
+function placementLabel(placement) {
+  return placement.curriculum?.name ?? "This placement";
+}
+
+/**
+ * Whether the submitted entry tries to change where the course sits: its year
+ * level, semester and requisites. The form prefills every placement it can see
+ * and submits them all, so a blocked write is only an omission worth reporting
+ * when the values actually differ. Comparisons are tolerant: a formatting
+ * difference is not a decision the caller lost.
+ */
+function placementScheduleDiffers(placement, entry) {
+  return (
+    !sameNumberList(placement.yearLevel, entry.yearLevel) ||
+    normalizeSemester(placement.semester) !== normalizeSemester(entry.semester) ||
+    !sameCodeList(placement.prerequisites, entry.prerequisites) ||
+    !sameCodeList(placement.corequisites, entry.corequisites)
+  );
+}
+
+function placementDiffers(placement, entry) {
+  return (
+    placementScheduleDiffers(placement, entry) ||
+    String(placement.courseDescription ?? "").trim() !==
+      String(entry.courseDescription ?? "").trim()
+  );
+}
+
+function sameNumberList(left, right) {
+  const sorted = (value) =>
+    (Array.isArray(value) ? value : []).map(Number).sort((a, b) => a - b);
+  const a = sorted(left);
+  const b = sorted(right);
+  return a.length === b.length && a.every((value, index) => value === b[index]);
+}
+
+function sameCodeList(left, right) {
+  const codes = (value) =>
+    String(value ?? "")
+      .split(",")
+      .map((code) => code.trim())
+      .filter(Boolean)
+      .sort();
+  return codes(left).join(",") === codes(right).join(",");
 }
 
 /**
@@ -257,8 +315,8 @@ function getPlacementInstructors(entry, actor) {
  * An instructor is exempt, which is the cross-listing rule rather than an
  * oversight: they teach courses a program never seated for them. What contains
  * them is getPlacementInstructors, which forces their own link into any row they
- * add, and maySetPlacementSchedule, which stops them re-deciding a seat that
- * already exists.
+ * add, and mayRewritePlacement, which stops them touching a row that does not
+ * name them.
  */
 async function assertMayPlaceInNewCurricula({ actor, curriculumIds }) {
   if (curriculumIds.length === 0) return;
@@ -389,6 +447,9 @@ async function createCourse(payload, actor) {
  *
  * Assignments live on the join row, so an entry that says nothing about them
  * keeps the links it is replacing; only a supplied array changes them.
+ *
+ * Leaving a row alone is silent work the caller asked for, so every write this
+ * function drops is reported back as a notice for the save response.
  */
 async function rewritePlacements({ courseId, rawEntries, actor }) {
   const entries = normalizeCurriculumEntries(rawEntries);
@@ -399,8 +460,13 @@ async function rewritePlacements({ courseId, rawEntries, actor }) {
     select: {
       id: true,
       curriculumId: true,
+      yearLevel: true,
+      semester: true,
+      courseDescription: true,
+      prerequisites: true,
+      corequisites: true,
       instructors: { select: { id: true } },
-      curriculum: { select: { programId: true } },
+      curriculum: { select: { programId: true, name: true } },
     },
   });
   const existingByCurriculum = new Map(
@@ -414,14 +480,27 @@ async function rewritePlacements({ courseId, rawEntries, actor }) {
       .filter((curriculumId) => !existingByCurriculum.has(curriculumId)),
   });
 
+  const notices = [];
   const submittedCurriculumIds = new Set(
     entries.map((entry) => entry.curriculumId),
   );
-  const removable = existingPlacements.filter(
-    (placement) =>
-      !submittedCurriculumIds.has(placement.curriculumId) &&
-      mayRewritePlacement(placement, actor, scope),
-  );
+  const removable = [];
+
+  for (const placement of existingPlacements) {
+    if (submittedCurriculumIds.has(placement.curriculumId)) continue;
+
+    if (mayRewritePlacement(placement, actor, scope)) {
+      removable.push(placement);
+      continue;
+    }
+    // A row outside the caller's read scope was never in their form, so keeping
+    // it is not a removal they asked for and did not get.
+    if (!maySeePlacement(placement, scope)) continue;
+    notices.push(
+      `${placementLabel(placement)} — kept. ${placementWriteBlocker(placement, actor, scope)}`,
+    );
+  }
+
   if (removable.length > 0) {
     await prisma.curriculumCourse.deleteMany({
       where: { id: { in: removable.map((placement) => placement.id) } },
@@ -430,7 +509,6 @@ async function rewritePlacements({ courseId, rawEntries, actor }) {
 
   for (const entry of entries) {
     const placement = existingByCurriculum.get(entry.curriculumId);
-    if (placement && !mayRewritePlacement(placement, actor, scope)) continue;
 
     if (!placement) {
       const instructorIds = getPlacementInstructors(entry, actor);
@@ -455,17 +533,22 @@ async function rewritePlacements({ courseId, rawEntries, actor }) {
       continue;
     }
 
+    const blocker = placementWriteBlocker(placement, actor, scope);
+    if (blocker) {
+      if (placementDiffers(placement, entry)) {
+        notices.push(`${placementLabel(placement)} — not saved. ${blocker}`);
+      }
+      continue;
+    }
+
+    // Past the blocker above the whole row is the caller's, schedule included.
     await prisma.curriculumCourse.update({
       where: { id: placement.id },
       data: {
-        ...(maySetPlacementSchedule(placement, actor, scope)
-          ? {
-              yearLevel: entry.yearLevel,
-              semester: entry.semester,
-              prerequisites: entry.prerequisites,
-              corequisites: entry.corequisites,
-            }
-          : {}),
+        yearLevel: entry.yearLevel,
+        semester: entry.semester,
+        prerequisites: entry.prerequisites,
+        corequisites: entry.corequisites,
         courseDescription: entry.courseDescription,
         ...(entry.instructorIds
           ? { instructors: { set: entry.instructorIds.map((id) => ({ id })) } }
@@ -473,6 +556,8 @@ async function rewritePlacements({ courseId, rawEntries, actor }) {
       },
     });
   }
+
+  return notices;
 }
 
 async function updateCourse({ courseId, data, actor }) {
@@ -524,17 +609,20 @@ async function updateCourse({ courseId, data, actor }) {
     };
   }
 
+  let notices = [];
   if (rawEntries !== undefined) {
-    await rewritePlacements({ courseId, rawEntries, actor });
+    notices = await rewritePlacements({ courseId, rawEntries, actor });
   }
 
   const courseRead = scopedCourseRead(await getUserProgramScope(actor));
 
-  return prisma.courses.update({
+  const course = await prisma.courses.update({
     where: { id: courseId },
     data: updatedPayload,
     include: courseRead.include,
   });
+
+  return { course, notices };
 }
 
 /**
@@ -612,14 +700,14 @@ async function assignInstructors({ courseId, curriculumId, instructorIds, actor 
     );
   }
 
-  // The roster is the program's decision, so the same rule that governs a
-  // placement rewrite governs this narrower write: an admin anywhere, a teacher
-  // only on a row naming them, a reviewer only inside their own program.
+  // Teachers are unbounded course authors here, so a roster is theirs to set on
+  // any placement — including one they are not on yet, which is how they join.
+  // Only a Program Chair is held to a program.
   const scope = await getUserProgramScope(actor);
-  if (!mayRewritePlacement(placement, actor, scope)) {
-    if (actor?.role === ROLES.INSTRUCTOR) {
-      throw new AppError("You are not assigned to this course placement.", 403);
-    }
+  if (
+    actor?.role !== ROLES.INSTRUCTOR &&
+    !mayRewritePlacement(placement, actor, scope)
+  ) {
     if (scope.unscoped) {
       throw new AppError(
         "Your account is not assigned to a program. An administrator must set it first.",

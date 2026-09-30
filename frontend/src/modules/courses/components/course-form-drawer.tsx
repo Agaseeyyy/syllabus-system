@@ -6,13 +6,16 @@ import { useFieldArray, useForm } from "react-hook-form";
 import type { Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle } from "lucide-react";
+import { toast } from "sonner";
 
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
+import { authClient } from "@/shared/lib/auth/auth-client";
 
 import type { AdminCourse, CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
 import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
 import { PlacementEntryCard } from "@/modules/courses/components/placement-entry-card";
 import { CurriculumPlacementPicker } from "@/modules/courses/components/curriculum-placement-picker";
+import { canWritePlacement } from "@/modules/courses/lib/placement-authority";
 import {
   courseSchema,
   normalizeSemesterValue,
@@ -59,6 +62,7 @@ export function CourseFormDrawer({
   courses,
 }: Props) {
   const router = useRouter();
+  const { data: session } = authClient.useSession();
   const form = useForm<CourseFormValues>({
     resolver: zodResolver(courseSchema) as Resolver<CourseFormValues>,
     defaultValues: {
@@ -116,6 +120,15 @@ export function CourseFormDrawer({
           payload: values,
         });
         if (result.success) {
+          const notices = "notices" in result ? (result.notices ?? []) : [];
+          toast.success(
+            mode === "create" ? "Created course." : "Updated course.",
+            notices.length > 0
+              ? {
+                  description: `${notices.length} placements were not changed. ${notices.join(" ")}`,
+                }
+              : {},
+          );
           onOpenChange(false);
           router.refresh();
         } else {
@@ -247,6 +260,14 @@ export function CourseFormDrawer({
                   <div className="flex flex-col gap-3">
                     {fields.map((row, index) => {
                       const currInfo = curricula.find((c) => c.id === row.curriculumId);
+                      const storedPlacement = course?.curriculum.find(
+                        (entry) => entry.curriculumId === row.curriculumId,
+                      );
+                      const canWrite = canWritePlacement(
+                        session?.user?.role,
+                        session?.user?.id,
+                        storedPlacement,
+                      );
 
                       return (
                         <PlacementEntryCard
@@ -257,6 +278,7 @@ export function CourseFormDrawer({
                           instructors={instructors}
                           courseOptions={courses}
                           excludeCourseId={course?.id}
+                          canWrite={canWrite}
                           onRemove={() => remove(index)}
                         />
                       );

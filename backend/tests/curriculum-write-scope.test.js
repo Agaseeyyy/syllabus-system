@@ -456,7 +456,7 @@ function entry(curriculumId, instructorIds) {
 
 async function saveEntries(stub, { actor, curriculumEntries }) {
   const service = fresh(COURSES_SERVICE);
-  await service.updateCourse({
+  return service.updateCourse({
     courseId: "course-1",
     data: { curriculumEntries },
     actor,
@@ -576,17 +576,20 @@ test("a new placement added by an admin stays unstaffed when nothing is named", 
   });
 });
 
-test("an instructor may not move their own placement in the curriculum", async () => {
+test("an instructor moves their own placement in the curriculum", async () => {
   const stub = makeStub();
 
   await withStub(stub, async () => {
-    await saveEntries(stub, { actor: TEACHER, curriculumEntries: [entry("curr-bsit")] });
+    await saveEntries(stub, {
+      actor: TEACHER,
+      curriculumEntries: [{ ...entry("curr-bsit"), yearLevel: [3], semester: "Summer" }],
+    });
 
     const [call] = stub.calls.placementUpdates;
     assert.equal(call.where.id, "placement-bsit");
-    assert.equal(call.data.semester, undefined);
-    assert.equal(call.data.yearLevel, undefined);
-    assert.equal(call.data.prerequisites, undefined);
+    assert.deepEqual(call.data.yearLevel, [3]);
+    assert.equal(call.data.semester, "Summer");
+    assert.equal(call.data.prerequisites, null);
   });
 });
 
@@ -614,6 +617,93 @@ test("the program owner still sets the schedule of their placement", async () =>
     const [call] = stub.calls.placementUpdates;
     assert.deepEqual(call.data.yearLevel, [2]);
     assert.equal(call.data.semester, "1st Semester");
+  });
+});
+
+// The shared fixture stores no schedule fields, so a submitted entry would
+// always differ from it. These rows carry what `entry()` sends, which lets a
+// notice test isolate the one omission it is about.
+function placedRows() {
+  return sharedCoursePlacements().map((placement) => ({
+    ...placement,
+    yearLevel: [2],
+    courseDescription: null,
+    prerequisites: null,
+    corequisites: null,
+  }));
+}
+
+test("a save that changes nothing a caller cannot write reports nothing", async () => {
+  const stub = makeStub({ placements: placedRows() });
+
+  await withStub(stub, async () => {
+    const { notices } = await saveEntries(stub, {
+      actor: TEACHER,
+      curriculumEntries: [entry("curr-bsit"), entry("curr-bscs")],
+    });
+
+    assert.deepEqual(notices, []);
+  });
+});
+
+test("a chair is told nothing about a placement their own program cannot see", async () => {
+  const stub = makeStub({ placements: placedRows() });
+
+  await withStub(stub, async () => {
+    const { notices } = await saveEntries(stub, {
+      actor: CHAIR,
+      curriculumEntries: [entry("curr-bsit")],
+    });
+
+    assert.deepEqual(notices, []);
+    assert.equal(stub.calls.placementDeletes.length, 0);
+  });
+});
+
+test("an instructor is told which placement their save left alone", async () => {
+  const stub = makeStub({ placements: placedRows() });
+
+  await withStub(stub, async () => {
+    const { notices } = await saveEntries(stub, {
+      actor: TEACHER,
+      curriculumEntries: [
+        entry("curr-bsit"),
+        { ...entry("curr-bscs"), courseDescription: "Another program's outline" },
+      ],
+    });
+
+    assert.deepEqual(notices, [
+      "BSCS 2024 — not saved. You are not assigned to this placement.",
+    ]);
+  });
+});
+
+test("an instructor is told when removing a foreign placement did not happen", async () => {
+  const stub = makeStub({ placements: placedRows() });
+
+  await withStub(stub, async () => {
+    const { notices } = await saveEntries(stub, {
+      actor: TEACHER,
+      curriculumEntries: [entry("curr-bsit")],
+    });
+
+    assert.deepEqual(notices, [
+      "BSCS 2024 — kept. You are not assigned to this placement.",
+    ]);
+    assert.equal(stub.calls.placementDeletes.length, 0);
+  });
+});
+
+test("an admin is told nothing, because every write of theirs lands", async () => {
+  const stub = makeStub({ placements: placedRows() });
+
+  await withStub(stub, async () => {
+    const { notices } = await saveEntries(stub, {
+      actor: ADMIN,
+      curriculumEntries: [entry("curr-bsit"), entry("curr-bscs")],
+    });
+
+    assert.deepEqual(notices, []);
   });
 });
 
@@ -779,7 +869,7 @@ test("a teacher's lookup carries only the placements naming them", async () => {
   assert.ok(query.select.curriculum.select.instructors);
 });
 
-// --- the assignment endpoint reaches only rosters the actor owns -------------
+// --- who may write a placement roster ---------------------------------------
 
 async function rosterCall(stub, { actor, curriculumId, instructorIds }) {
   const service = fresh(COURSES_SERVICE);
@@ -846,7 +936,7 @@ test("a reviewer with no assigned program is told to get one", async () => {
   });
 });
 
-test("a teacher may re-roster the placement naming them, and no other", async () => {
+test("a teacher may roster any placement, including one they are not on yet", async () => {
   const own = makeStub();
   await withStub(own, async () => {
     await rosterCall(own, {
@@ -858,20 +948,22 @@ test("a teacher may re-roster the placement naming them, and no other", async ()
     assert.deepEqual(own.calls.placementUpdates[0].data.instructors, { set: [] });
   });
 
+  // Self-assignment: the placement names only the co-teacher, and writing the
+  // roster is how the actor joins it. This was the 403.
   const foreign = makeStub();
+  let joined;
   await withStub(foreign, async () => {
-    await rejectedWith(
-      rosterCall(foreign, {
-        actor: TEACHER,
-        curriculumId: "curr-bscs",
-        instructorIds: [],
-      }),
-      "You are not assigned to this course placement.",
-      403,
-    );
-
-    assert.equal(foreign.calls.placementUpdates.length, 0);
+    joined = await rosterCall(foreign, {
+      actor: TEACHER,
+      curriculumId: "curr-bscs",
+      instructorIds: [OUTSIDER.id, TEACHER.id],
+    });
   });
+
+  assert.deepEqual(foreign.calls.placementUpdates[0].data.instructors, {
+    set: [{ id: OUTSIDER.id }, { id: TEACHER.id }],
+  });
+  assert.deepEqual(joined.addedInstructorIds, [TEACHER.id]);
 });
 
 test("an assignment cannot name an account that may not teach", async () => {

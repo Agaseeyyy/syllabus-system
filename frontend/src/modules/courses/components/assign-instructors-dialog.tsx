@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Users } from "lucide-react";
+import { toast } from "sonner";
 
 import {
   assignInstructors,
@@ -143,6 +144,7 @@ export function AssignInstructorsDialog({
     if (!assignState) return;
 
     if (assignState.success) {
+      toast.success("Assigned instructors.");
       onOpenChange(false);
       onSuccess?.();
       router.refresh();

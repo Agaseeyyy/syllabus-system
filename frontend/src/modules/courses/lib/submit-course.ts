@@ -29,7 +29,13 @@ export async function submitCourse(
     }
 
     revalidateCourses();
-    return { success: true };
+    // A partial write reports which placements it left alone, so the caller can
+    // say so instead of closing the form on a silent omission.
+    const data = await res.json().catch(() => null);
+    return {
+      success: true,
+      notices: Array.isArray(data?.notices) ? (data.notices as string[]) : [],
+    };
   } catch (err) {
     return {
       success: false,
