@@ -32,10 +32,19 @@ const curriculumEntrySchema = z.object({
   instructorIds: z.array(z.string()).optional(),
 });
 
+// Contact hours are optional per component: a blank number input yields "",
+// which must read as "not provided" (0 would create a bogus class row).
+const hoursField = z.preprocess(
+  (v) => (v === "" || v == null ? undefined : v),
+  z.coerce.number().int().min(0).max(2000).optional(),
+);
+
 export const courseSchema = z.object({
   courseCode: z.string().min(1, "Course code is required"),
   title: z.string().min(1, "Title is required"),
   units: z.coerce.number().int().min(1, "Units must be at least 1"),
+  lectureHours: hoursField,
+  labHours: hoursField,
   curriculumEntries: z
     .array(curriculumEntrySchema)
     .min(1, "At least one curriculum entry is required"),
@@ -80,9 +89,16 @@ function serializeEntryCodes<T extends { prerequisites: string[]; corequisites: 
 
 /** Course form values -> wire payload for save-course.action.ts. */
 export function serializeCoursePayload(values: CoursePayload) {
+  const { lectureHours, labHours, ...rest } = values;
+  const classes: { type: string; hours: number }[] = [];
+  if (lectureHours != null) classes.push({ type: "LECTURE", hours: lectureHours });
+  if (labHours != null) classes.push({ type: "LAB", hours: labHours });
   return {
-    ...values,
-    curriculumEntries: values.curriculumEntries.map(serializeEntryCodes),
+    ...rest,
+    // Omit when empty: the update endpoint rejects an explicit empty array,
+    // and a create with no hours should leave class components unset.
+    ...(classes.length > 0 ? { classes } : {}),
+    curriculumEntries: rest.curriculumEntries.map(serializeEntryCodes),
   };
 }
 

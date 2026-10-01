@@ -7,6 +7,7 @@ const TEMPLATE_BINDINGS = new Set([
   // Scalar academic identity (macro + form pass)
   "course_title",
   "course_code",
+  "degree_program",
   "credit_units",
   "course_description",
   "prerequisites",
@@ -55,6 +56,7 @@ function logBindingFallback({ slot, fallbackUsed }) {
 const COURSE_INFO_BINDINGS = new Set([
   "course_title",
   "course_code",
+  "degree_program",
   "credit_units",
   "course_description",
   "prerequisites",

@@ -42,6 +42,7 @@ Rules:
   - same "protectedColIndices" for every group loop of that table
 - SEMANTIC BINDINGS: When a variable, loop, or loop field clearly maps to a standard syllabus semantic role, emit its canonical "binding" key. Bindings drive row counts, anchoring, and metadata autofill, so prefer a binding whenever the role is recognisable even under unusual label wording. Use ONLY keys listed below, verbatim — any other key fails validation; when no listed key fits a loop or loop field, leave its binding empty:
   - "course_title": for the course title or course name line
+  - "degree_program": for the degree program, program name, or program/strand the course belongs to (e.g. "Bachelor of Science in Computer Science"). Never reuse course_title for this row.
   - "semester": for the term/semester line, including when combined with the academic year
   - "academic_year": for a standalone academic year line
   - "references": for book lists, reading materials, suggested references, bibliographies, course resources
@@ -70,7 +71,7 @@ Respond in JSON only matching this shape:
       "label": "Title Case Label",
       "sectionTitle": "Section Heading (or 'Signatures' for sign-offs)",
       "locked": false,
-      "binding": "course_title | course_code | credit_units | course_description | prerequisites | sdg_focus | contact_hours_lec | contact_hours_lab | consultation_hours | instructor_email | sign_off | user_input",
+      "binding": "course_title | course_code | degree_program | credit_units | course_description | prerequisites | sdg_focus | contact_hours_lec | contact_hours_lab | consultation_hours | instructor_email | sign_off | user_input",
       "confidence": 0.99,
       "source": { "blockId": "<tableBlockId_or_pId>", "rowIndex": <exact_0_indexed_rowIndex>, "cellIndex": <exact_0_indexed_cellIndex> },
       "reason": "why this is a form field"

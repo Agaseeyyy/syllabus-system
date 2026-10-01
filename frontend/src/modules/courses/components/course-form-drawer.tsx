@@ -69,6 +69,8 @@ export function CourseFormDrawer({
       courseCode: "",
       title: "",
       units: 3,
+      lectureHours: undefined,
+      labHours: undefined,
       curriculumEntries: [],
     },
   });
@@ -91,6 +93,8 @@ export function CourseFormDrawer({
         courseCode: course.courseCode,
         title: course.title,
         units: course.units,
+        lectureHours: course.classes.find((c) => c.type === "LECTURE")?.hours,
+        labHours: course.classes.find((c) => c.type === "LAB")?.hours,
         curriculumEntries: course.curriculum.map((entry) => ({
           curriculumId: entry.curriculumId,
           yearLevel: entry.yearLevel,
@@ -105,6 +109,8 @@ export function CourseFormDrawer({
         courseCode: "",
         title: "",
         units: 3,
+        lectureHours: undefined,
+        labHours: undefined,
         curriculumEntries: [],
       });
     }
@@ -194,6 +200,44 @@ export function CourseFormDrawer({
                         <FormLabel>Units</FormLabel>
                         <FormControl>
                           <Input type="number" min={1} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={control}
+                    name="lectureHours"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Lecture Hours (LEC)</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min={0}
+                            placeholder="e.g. 54"
+                            {...field}
+                            value={field.value ?? ""}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={control}
+                    name="labHours"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Laboratory Hours (LAB)</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min={0}
+                            placeholder="e.g. 18"
+                            {...field}
+                            value={field.value ?? ""}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

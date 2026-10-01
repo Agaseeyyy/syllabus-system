@@ -130,6 +130,7 @@ function getCurriculumCourse(curriculumId, courseId) {
       yearLevel: true,
       courseDescription: true,
       prerequisites: true,
+      corequisites: true,
       instructors: { select: { id: true, name: true, email: true, title: true } },
       curriculum: {
         select: {
@@ -204,6 +205,7 @@ async function createDraft(data, options = {}) {
       courseCode: true,
       title: true,
       units: true,
+      classes: { select: { type: true, hours: true } },
     },
   });
   if (!course) throw new AppError("Course not found.", 404);
@@ -270,11 +272,13 @@ async function createDraft(data, options = {}) {
             courseCode: course.courseCode,
             title: course.title,
             units: course.units + ' units',
+            classes: course.classes,
           },
           curriculum: curriculumCourse
             ? {
                 courseDescription: curriculumCourse.courseDescription,
                 prerequisites: curriculumCourse.prerequisites,
+                corequisites: curriculumCourse.corequisites,
                 instructors: curriculumCourse.instructors,
                 program: curriculumCourse.curriculum?.program,
               }
@@ -650,7 +654,12 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
 
   const course = await prisma.courses.findUnique({
     where: { id: courseId },
-    select: { courseCode: true, title: true, units: true },
+    select: {
+      courseCode: true,
+      title: true,
+      units: true,
+      classes: { select: { type: true, hours: true } },
+    },
   });
   if (!course) throw new AppError("Course not found", 404);
 
@@ -701,11 +710,13 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
         courseCode: course.courseCode,
         title: course.title,
         units: course.units + " units",
+        classes: course.classes,
       },
       curriculum: curriculumCourse
         ? {
             courseDescription: curriculumCourse.courseDescription,
             prerequisites: curriculumCourse.prerequisites,
+            corequisites: curriculumCourse.corequisites,
             program: curriculumCourse.curriculum.program,
             instructors: curriculumCourse.instructors,
           }

@@ -138,6 +138,68 @@ test("course metadata autofill resolves variables by binding, not by name", () =
   assert.equal(contents.course_title, "");
 });
 
+test("prerequisites binding renders combined Pre/Co with a slash, or None", () => {
+  const structure = {
+    variables: [{ name: "pre_co_cell", binding: "prerequisites" }],
+    loops: [],
+  };
+  const cell = (prerequisites, corequisites) => {
+    const meta = {
+      ...META,
+      curriculum: { ...META.curriculum, prerequisites, corequisites },
+    };
+    return applyCourseMetadataToContents({}, structure, meta).pre_co_cell;
+  };
+  // Both sides: prerequisites first, a single slash, then co-requisites.
+  assert.equal(cell("TEST-101,TEST-102", "SAMPLE-Co"), "TEST-101,TEST-102/SAMPLE-Co");
+  // One-sided values drop the slash; stray spaces inside the CSV are trimmed.
+  assert.equal(cell("TEST-101, TEST-102", ""), "TEST-101,TEST-102");
+  assert.equal(cell("", "SAMPLE-Co"), "SAMPLE-Co");
+  // Neither side has codes: the field reads "None".
+  assert.equal(cell("", ""), "None");
+  assert.equal(cell(null, undefined), "None");
+});
+
+test("semester binding renders superscript ordinal plus S/Y academic year", () => {
+  const structure = {
+    variables: [{ name: "term_cell", binding: "semester" }],
+    loops: [],
+  };
+  const cell = (semester, academicYear) =>
+    applyCourseMetadataToContents(
+      {},
+      structure,
+      { ...META, semester, academicYear },
+    ).term_cell;
+  // The ordinal suffix is wrapped in <sup>; the field renders it as rich text.
+  assert.equal(cell("1st Semester", "2026-2027"), "1<sup>st</sup> Semester, S/Y 2026-2027");
+  assert.equal(cell("2nd Semester", "2026-2027"), "2<sup>nd</sup> Semester, S/Y 2026-2027");
+  // A term with no ordinal stays literal, no <sup> injected.
+  assert.equal(cell("Summer", "2026-2027"), "Summer, S/Y 2026-2027");
+  // No academic year: drop the dangling ", S/Y" suffix.
+  assert.equal(cell("1st Semester", ""), "1<sup>st</sup> Semester");
+});
+
+test("degree_program binds to the curriculum program name, not the course title", () => {
+  assert.equal(normalizeBinding("degree_program", "v_dp"), "degree_program");
+  const structure = {
+    variables: [
+      { name: "program_line", binding: "degree_program" },
+      { name: "title_line", binding: "course_title" },
+    ],
+    loops: [],
+  };
+  const contents = applyCourseMetadataToContents({}, structure, META);
+  assert.equal(contents.program_line, "BSIT");
+  assert.equal(contents.title_line, META.course.title);
+  // No program on the record: an empty value, never a course-title fallback.
+  const noProgram = applyCourseMetadataToContents({}, structure, {
+    ...META,
+    curriculum: { ...META.curriculum, program: undefined },
+  });
+  assert.equal(noProgram.program_line, "");
+});
+
 test("PO prefill anchors a fully locked matrix via field binding", () => {
   const structure = {
     variables: [{ name: "pos_block", binding: "program_outcomes" }],

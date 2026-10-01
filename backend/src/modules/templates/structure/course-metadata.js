@@ -6,6 +6,43 @@ function fieldBindingKey(binding) {
     .replace(/[\s_-]/g, ".");
 }
 
+// The template "Pre/Co Requisite" cell combines both lists into one string:
+// prerequisites comma-joined, a slash, then co-requisites comma-joined
+// ("TEST-101,TEST-102/SAMPLE-Co"). Codes are stored as CSV, so re-splitting
+// normalizes stray spaces. A side with no codes drops the slash; both empty
+// reads "None".
+function formatPreCorequisites(prerequisites, corequisites) {
+  const toGroup = (value) =>
+    String(value ?? "")
+      .split(",")
+      .map((code) => code.trim())
+      .filter(Boolean)
+      .join(",");
+
+  const groups = [toGroup(prerequisites), toGroup(corequisites)].filter(Boolean);
+  return groups.length > 0 ? groups.join("/") : "None";
+}
+
+// The template "Semester, Academic Year" cell combines the term and the year
+// into one rich-text string: "1<sup>st</sup> Semester, S/Y 2027-2028". The
+// ordinal suffix is wrapped in <sup> because the field renders as rich text.
+// A term with no ordinal ("Summer") and a missing year degrade instead of
+// emitting a dangling comma or a stray "S/Y".
+function formatSemesterAcademicYear(semester, academicYear) {
+  const term = String(semester ?? "")
+    .trim()
+    .replace(
+      /^(\d+)(st|nd|rd|th)\b/i,
+      (_match, n, suffix) => `${n}<sup>${suffix.toLowerCase()}</sup>`,
+    );
+  const year = String(academicYear ?? "").trim();
+
+  const parts = [];
+  if (term) parts.push(term);
+  if (year) parts.push(`S/Y ${year}`);
+  return parts.join(", ");
+}
+
 // Canonical scalar bindings emitted by classification. The binding IS the role
 // decision: metadata resolves only through this table. The name-pattern
 // dictionaries that guessed roles from variable names were deleted in
@@ -14,11 +51,14 @@ function fieldBindingKey(binding) {
 const META_BY_BINDING = {
   course_title: ({ course }) => course?.title ?? "",
   course_code: ({ course }) => course?.courseCode ?? "",
+  degree_program: ({ curriculum }) => curriculum?.program?.name ?? "",
   credit_units: ({ course }) =>
     course?.units == null ? "" : String(course.units),
   course_description: ({ curriculum }) => curriculum?.courseDescription ?? "",
-  prerequisites: ({ curriculum }) => curriculum?.prerequisites ?? "",
-  semester: ({ semester }) => semester ?? "",
+  prerequisites: ({ curriculum }) =>
+    formatPreCorequisites(curriculum?.prerequisites, curriculum?.corequisites),
+  semester: ({ semester, academicYear }) =>
+    formatSemesterAcademicYear(semester, academicYear),
   academic_year: ({ academicYear }) => academicYear ?? "",
   instructor_email: ({ curriculum }) =>
     (curriculum?.instructors ?? [])
