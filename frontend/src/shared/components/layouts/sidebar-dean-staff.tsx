@@ -1,10 +1,4 @@
-import {
-  ClipboardCheck,
-  FolderKanban,
-  LayoutDashboard,
-  LayoutTemplate,
-  Users,
-} from "lucide-react";
+import { ClipboardCheck, FolderKanban, LayoutDashboard, LayoutTemplate, Users } from "lucide-react";
 import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
 import { DeanStaffSidebarFooter } from "@/shared/components/layouts/dean-staff-sidebar-footer";
 import type { NavItem } from "@/shared/components/layouts/app-sidebar";
@@ -32,8 +26,12 @@ export function DeanStaffSidebar({
   return (
     <AppSidebar
       navItems={items}
-      brand={{ type: "image", src: "/img/logo.png", alt: "logo" }}
-      brandName={<>CSPC<span className="text-primary">SAM</span></>}
+      brand={{ type: "image", src: "/img/logo.svg", alt: "logo" }}
+      brandName={
+        <>
+          CSPC<span className="text-primary">SAM</span>
+        </>
+      }
       subtitle="SYLLABUS ASSISTANT MANAGER"
       footer={<DeanStaffSidebarFooter />}
       {...props}

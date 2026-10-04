@@ -15,9 +15,7 @@ import type { NavGroup } from "@/shared/components/layouts/app-sidebar";
 const navGroups: NavGroup[] = [
   {
     label: "Overview",
-    items: [
-      { title: "Dashboard", url: "/admin/dashboard", icon: <IconDashboard /> },
-    ],
+    items: [{ title: "Dashboard", url: "/admin/dashboard", icon: <IconDashboard /> }],
   },
   {
     label: "Academic Management",
@@ -71,8 +69,12 @@ export function AdminSidebar({
     <AppSidebar
       {...props}
       navGroups={navGroups}
-      brand={{ type: "image", src: "/img/logo.png", alt: "logo" }}
-      brandName={<>CSPC<span className="text-primary">SAM</span></>}
+      brand={{ type: "image", src: "/img/logo.svg", alt: "logo" }}
+      brandName={
+        <>
+          CSPC<span className="text-primary">SAM</span>
+        </>
+      }
       subtitle="ADMIN CONSOLE"
     />
   );

@@ -39,14 +39,18 @@ export function ProgramChairSidebar({
   pendingCount?: number;
 }) {
   const items = navItems.map((item) =>
-    item.title === "Review Queue" ? { ...item, badge: pendingCount } : item
+    item.title === "Review Queue" ? { ...item, badge: pendingCount } : item,
   );
 
   return (
     <AppSidebar
       navItems={items}
-      brand={{ type: "image", src: "/img/logo.png", alt: "logo" }}
-      brandName={<>CSPC<span className="text-primary">SAM</span></>}
+      brand={{ type: "image", src: "/img/logo.svg", alt: "logo" }}
+      brandName={
+        <>
+          CSPC<span className="text-primary">SAM</span>
+        </>
+      }
       {...props}
     />
   );

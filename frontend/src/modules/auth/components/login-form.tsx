@@ -67,14 +67,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
       {...props}
     >
       <div className="absolute inset-0 z-0">
-        <Image
-          src="/img/cspc.jpg"
-          alt=""
-          fill
-          sizes="100vw"
-          priority
-          className="object-cover"
-        />
+        <Image src="/img/cspc.jpg" alt="" fill sizes="100vw" priority className="object-cover" />
         <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
       </div>
 
@@ -82,7 +75,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="flex size-14 items-center justify-center rounded-2xl bg-white/10 backdrop-blur-sm ring-1 ring-white/20">
             <Image
-              src="/img/logo.png"
+              src="/img/logo.svg"
               alt="CSPC"
               width={32}
               height={32}
