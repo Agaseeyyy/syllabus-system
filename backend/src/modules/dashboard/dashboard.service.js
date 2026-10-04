@@ -176,6 +176,12 @@ async function deanStaffDashboard(actor = null) {
   const scope = await programScopeService.getUserProgramScope(actor);
   const scopeFilter = programScopeService.syllabusProgramScopeFilter(scope);
   const scoped = scopeFilter ? { AND: [scopeFilter] } : {};
+  // Rejections are counted from the activity-log table, so the viewer's
+  // program scope and the archived rule must be applied through the log's
+  // syllabus relation — otherwise this tile leaks every program's returns.
+  const rejectedLogScope = scopeFilter
+    ? { syllabus: { AND: [notArchived, scopeFilter] } }
+    : { syllabus: notArchived };
 
   const scopePrograms = scopeFilter
     ? await prisma.program.findMany({
@@ -207,6 +213,7 @@ async function deanStaffDashboard(actor = null) {
         where: {
           action: "REJECTED",
           createdAt: { gte: weekAgo },
+          ...rejectedLogScope,
         },
       }),
       // Include already-checked items so completed syllabi stay visible in the
