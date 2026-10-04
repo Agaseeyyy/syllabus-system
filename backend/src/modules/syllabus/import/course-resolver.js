@@ -115,15 +115,113 @@ async function resolveLatestCourseMetadata({ courseId, curriculumId, user }) {
 // --- auto-detect course/curriculum from the extracted text when not provided ---
 const COURSE_CODE_PATTERN = /\b([A-Z]{2,4})\s*(\d{3,4}[A-Z]?)\b/g;
 
+// Institutional header stamps that pattern-match as course codes in the CSPC
+// template (ISO 9001:2015 logo stamp, "SY 2025 - 2026" academic-year line) but
+// are never the document's course.
+const NON_COURSE_CODE_PREFIXES = new Set(["ISO", "SY", "AY"]);
+
+const LABELED_COURSE_CODE_PATTERN =
+  /(?:COURSE\s*CODE|COURSE\s*NO\.?|SUBJECT\s*CODE)\s*[:\-]\s*([A-Z]{2,4})\s*(\d{3,4}[A-Z]?)/g;
+
+function codeCandidateForms(match) {
+  const raw = `${match[1]} ${match[2]}`.replace(/\s+/g, " ").trim();
+  const compact = `${match[1]}${match[2]}`.replace(/\s+/g, "");
+  return [raw, compact];
+}
+
 function extractCourseCodeCandidates(extractedText) {
-  // Only the first code-like occurrence may bind. Later codes come from
-  // prerequisite lines and would bind the wrong course.
   const upperText = extractedText.toUpperCase();
-  const m = new RegExp(COURSE_CODE_PATTERN.source).exec(upperText);
-  if (!m) return [];
-  const raw = `${m[1]} ${m[2]}`.replace(/\s+/g, " ").trim();
-  const compact = `${m[1]}${m[2]}`.replace(/\s+/g, "");
-  return [...new Set([raw, compact])];
+
+  // Label-anchored first: a "COURSE CODE : X" line names the document's own
+  // course regardless of where it lands in the extraction order. When present,
+  // its candidates are the only ones tried — the unlabeled scan would pull
+  // prerequisite codes and bind the wrong course.
+  const labeled = [];
+  for (const m of upperText.matchAll(LABELED_COURSE_CODE_PATTERN)) {
+    labeled.push(...codeCandidateForms(m));
+  }
+  const uniqueLabeled = [...new Set(labeled)];
+  if (uniqueLabeled.length > 0) return uniqueLabeled;
+
+  // Fallback: first code-like occurrence that is not a header stamp. Later
+  // codes come from prerequisite lines and would bind the wrong course.
+  for (const m of upperText.matchAll(COURSE_CODE_PATTERN)) {
+    if (NON_COURSE_CODE_PREFIXES.has(m[1])) continue;
+    return [...new Set(codeCandidateForms(m))];
+  }
+  return [];
+}
+
+// Two-column layouts (CSPC template) share one physical line between the left
+// VMGO column and the course-info block, so the label must be searched
+// mid-line rather than anchored at line start.
+const DEGREE_PROGRAM_LINE_PATTERN = /DEGREE\s*PROGRAM\s*[:\-]\s*(.+)$/i;
+
+function extractDegreeProgram(extractedText) {
+  for (const line of String(extractedText || "").split(/\r?\n/)) {
+    const m = line.match(DEGREE_PROGRAM_LINE_PATTERN);
+    if (m && m[1]) {
+      return m[1].trim().replace(/[.\s]+$/, "").slice(0, 150);
+    }
+  }
+  return "";
+}
+
+const PROGRAM_STOPWORDS = new Set(["OF", "IN", "THE", "AND", "A", "AN", "FOR"]);
+
+// Score how well a DB program name matches the degree-program line extracted
+// from the document (e.g. "Bachelor of Science in Information Technology" vs
+// the stored "BSIT" or full name). 0 = no evidence, 1 = confident match.
+function programMatchScore(programName, degreeText) {
+  if (!programName || !degreeText) return 0;
+  const pn = String(programName).toUpperCase();
+  const dt = String(degreeText).toUpperCase();
+  if (pn.includes(dt) || dt.includes(pn)) return 1;
+  const tokens = pn.split(/[^A-Z0-9]+/).filter((t) => t && !PROGRAM_STOPWORDS.has(t));
+  if (tokens.length === 0) return 0;
+  let score = tokens.filter((t) => dt.includes(t)).length / tokens.length;
+  const acronym = tokens.map((t) => t[0]).join("");
+  if (acronym.length >= 2 && dt.includes(acronym)) score = 1;
+  return score;
+}
+
+async function pickCurriculumForCourse(courseId, degreeProgram) {
+  const placements = await prisma.curriculumCourse.findMany({
+    where: { courseId },
+    select: { curriculumId: true, curriculum: { select: { program: { select: { name: true } } } } },
+  });
+  if (placements.length === 0) return null;
+  if (placements.length === 1) return placements[0].curriculumId;
+  if (degreeProgram) {
+    let bestId = null;
+    let bestScore = 0;
+    for (const p of placements) {
+      const score = programMatchScore(p.curriculum?.program?.name, degreeProgram);
+      if (score > bestScore) {
+        bestScore = score;
+        bestId = p.curriculumId;
+      }
+    }
+    if (bestId) return bestId;
+  }
+  return placements.map((p) => p.curriculumId).sort()[0];
+}
+
+async function suggestCurriculumForProgram(degreeProgram) {
+  if (!degreeProgram) return null;
+  const curricula = await prisma.curriculum.findMany({
+    select: { id: true, program: { select: { name: true } } },
+  });
+  let bestId = null;
+  let bestScore = 0;
+  for (const c of curricula) {
+    const score = programMatchScore(c.program?.name, degreeProgram);
+    if (score > bestScore) {
+      bestScore = score;
+      bestId = c.id;
+    }
+  }
+  return bestId;
 }
 
 function extractCandidateCourseDetails(extractedText) {
@@ -158,6 +256,7 @@ async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId
 
   let detectedCourseId = courseId;
   let detectedCurriculumId = curriculumId;
+  const degreeProgram = extractDegreeProgram(extractedText);
 
   if (!detectedCourseId) {
     // Candidates are both spacing forms of the document's own course code.
@@ -179,24 +278,22 @@ async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId
   // report it so the user can be prompted to create/assign the course.
   if (!detectedCourseId) {
     const candidate = extractCandidateCourseDetails(extractedText);
+    let suggestedCurriculumId = null;
+    try {
+      suggestedCurriculumId = await suggestCurriculumForProgram(degreeProgram);
+    } catch (_) {}
     return {
       courseId: null,
       curriculumId: null,
       courseNotFound: true,
-      detectedCourse: candidate,
+      suggestedCurriculumId,
+      detectedCourse: { ...candidate, degreeProgram },
     };
   }
 
   if (detectedCourseId && !detectedCurriculumId) {
     try {
-      const cc = await prisma.curriculumCourse.findFirst({
-        where: { courseId: detectedCourseId },
-        select: { curriculumId: true },
-        orderBy: { curriculumId: "asc" },
-      });
-      if (cc) {
-        detectedCurriculumId = cc.curriculumId;
-      }
+      detectedCurriculumId = await pickCurriculumForCourse(detectedCourseId, degreeProgram);
     } catch (_) {}
   }
 
@@ -207,14 +304,20 @@ async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId
       where: { id: detectedCourseId },
       select: { courseCode: true, title: true, units: true },
     });
+    let suggestedCurriculumId = null;
+    try {
+      suggestedCurriculumId = await suggestCurriculumForProgram(degreeProgram);
+    } catch (_) {}
     return {
       courseId: detectedCourseId,
       curriculumId: null,
       courseNotFound: true,
+      suggestedCurriculumId,
       detectedCourse: {
         courseCode: existingCourse?.courseCode || "",
         title: existingCourse?.title || "",
         units: existingCourse?.units || 3,
+        degreeProgram,
       },
     };
   }

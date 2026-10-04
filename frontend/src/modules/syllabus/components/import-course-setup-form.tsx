@@ -22,6 +22,7 @@ type CourseSetupData = {
   templateId: string;
   contents: Record<string, unknown>;
   detectedCourse?: DetectedCourse;
+  suggestedCurriculumId?: string;
 };
 
 // The "course not found" branch of the import dialog: the uploaded syllabus
@@ -49,13 +50,18 @@ export function ImportCourseSetupForm({
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState("");
 
-  // Prefill from the detected course on mount.
+  // Prefill from the detected course on mount. The curriculum suggestion comes
+  // from matching the document's degree program against the program catalog.
   useEffect(() => {
     const det = courseSetupData.detectedCourse || {};
     setNewCourseCode(det.courseCode || "");
     setNewCourseTitle(det.title || "");
     setNewCourseUnits(det.units || 3);
-  }, [courseSetupData]);
+    const suggested = courseSetupData.suggestedCurriculumId;
+    if (suggested && curricula.some((c) => c.id === suggested)) {
+      setNewCurriculumId(suggested);
+    }
+  }, [courseSetupData, curricula]);
 
   const handleCommit = () => {
     if (!newCourseCode.trim() || !newCourseTitle.trim() || !newCurriculumId) {

@@ -13,9 +13,10 @@ const resolverPath = path.resolve(__dirname, "..", "src", "modules", "syllabus",
 // --- in-memory prisma stub -------------------------------------------------
 
 function makeStub() {
-  const calls = { courseFindFirst: [], curriculumCourseFindFirst: [] };
+  const calls = { courseFindFirst: [], curriculumCourseFindMany: [], curriculumFindMany: 0 };
   const courses = new Map(); // lowercase courseCode -> row
-  const placements = new Map(); // courseId -> curriculumId
+  const placements = new Map(); // courseId -> [{ curriculumId, programName }]
+  const curricula = new Map(); // curriculumId -> programName
 
   const prisma = {
     courses: {
@@ -33,14 +34,25 @@ function makeStub() {
       },
     },
     curriculumCourse: {
-      findFirst: async (args) => {
-        calls.curriculumCourseFindFirst.push(args);
-        const curriculumId = placements.get(args.where.courseId);
-        return curriculumId ? { curriculumId } : null;
+      findMany: async (args) => {
+        calls.curriculumCourseFindMany.push(args);
+        return (placements.get(args.where.courseId) || []).map((p) => ({
+          curriculumId: p.curriculumId,
+          curriculum: { program: { name: curricula.get(p.curriculumId) || p.programName || "" } },
+        }));
+      },
+    },
+    curriculum: {
+      findMany: async () => {
+        calls.curriculumFindMany += 1;
+        return [...curricula.entries()].map(([id, programName]) => ({
+          id,
+          program: { name: programName },
+        }));
       },
     },
   };
-  return { prisma, calls, courses, placements };
+  return { prisma, calls, courses, placements, curricula };
 }
 
 function withStub(stub, fn) {
@@ -56,9 +68,19 @@ function freshResolver() {
   return require(resolverPath);
 }
 
-function seedCourse(stub, { id, courseCode, title = "", units = 3, curriculumId = null }) {
+function seedCourse(stub, { id, courseCode, title = "", units = 3, curriculumId = null, programName = "" }) {
   stub.courses.set(courseCode.toLowerCase(), { id, courseCode, title, units });
-  if (curriculumId) stub.placements.set(id, curriculumId);
+  if (curriculumId) {
+    stub.placements.set(id, [{ curriculumId, programName }]);
+    stub.curricula.set(curriculumId, programName);
+  }
+}
+
+function seedPlacement(stub, { courseId, curriculumId, programName = "" }) {
+  const list = stub.placements.get(courseId) || [];
+  list.push({ curriculumId, programName });
+  stub.placements.set(courseId, list);
+  stub.curricula.set(curriculumId, programName);
 }
 
 // The document's own code (ITEC 321, deleted) appears before a
@@ -163,7 +185,7 @@ test("explicit courseId and curriculumId bypass detection entirely", async () =>
   });
 
   assert.equal(stub.calls.courseFindFirst.length, 0);
-  assert.equal(stub.calls.curriculumCourseFindFirst.length, 0);
+  assert.equal(stub.calls.curriculumCourseFindMany.length, 0);
 });
 
 test("document with no code-like text prompts with empty prefill", async () => {
@@ -179,5 +201,106 @@ test("document with no code-like text prompts with empty prefill", async () => {
     assert.equal(result.courseId, null);
     assert.equal(result.detectedCourse.courseCode, "");
     assert.equal(result.detectedCourse.title, "Independent Study");
+  });
+});
+
+// --- CSPC template header stamps must never bind -----------------------------
+
+// The CSPC template's page-1 header (ISO 9001:2015 stamp, "SY 2025 - 2026"
+// line) precedes the course-info block in the extraction order and
+// pattern-matches as a course code.
+const CSPC_TEXT = [
+  "Republic of the Philippines",
+  "CAMARINES SUR POLYTECHNIC COLLEGES",
+  "ISO 9001:2015",
+  "CSPC-F-COL-13",
+  "SYLLABUS IN WEB SYSTEMS AND TECHNOLOGIES 3",
+  "1st Semester, SY 2025 - 2026",
+  "I. COURSE INFORMATION",
+  "A. DEGREE PROGRAM : Bachelor of Science in Information Technology",
+  "B. COURSE CODE : ITEC 321",
+  "C. COURSE NAME : Web Systems and Technologies 3",
+  "D. CREDIT UNITS : 3.0",
+  "F. PRE/CO-REQUISITE : ITEC 311",
+].join("\n");
+
+test("ISO/SY header stamps never bind; labeled course code wins", async () => {
+  const stub = makeStub();
+  seedCourse(stub, { id: "itec321", courseCode: "ITEC 321", title: "Web Systems and Technologies 3", curriculumId: "curr-bsit", programName: "Bachelor of Science in Information Technology" });
+
+  await withStub(stub, async () => {
+    const { detectCourseAndCurriculum } = freshResolver();
+    const result = await detectCourseAndCurriculum({ extractedText: CSPC_TEXT });
+
+    assert.equal(result.courseNotFound, false);
+    assert.equal(result.courseId, "itec321");
+    assert.equal(result.curriculumId, "curr-bsit");
+  });
+
+  const queried = stub.calls.courseFindFirst.map((c) => c.where.courseCode.equals);
+  assert.ok(
+    queried.every((c) => !/^(ISO|SY|AY)\b/.test(c)),
+    `header stamps must not be queried, got: ${queried.join(", ")}`,
+  );
+});
+
+test("header stamps are skipped even without a course-code label", async () => {
+  const stub = makeStub();
+
+  await withStub(stub, async () => {
+    const { detectCourseAndCurriculum } = freshResolver();
+    const result = await detectCourseAndCurriculum({
+      extractedText: "ISO 9001:2015\n1st Semester, SY 2025 - 2026\nCourse Title: Independent Study",
+    });
+
+    assert.equal(result.courseNotFound, true);
+    assert.equal(result.detectedCourse.courseCode, "");
+  });
+});
+
+// --- curriculum placement picked by the document's degree program ------------
+
+test("course placed in multiple curricula picks the one matching the degree program", async () => {
+  const stub = makeStub();
+  seedCourse(stub, { id: "itec321", courseCode: "ITEC 321", curriculumId: "curr-blis", programName: "Bachelor of Science in Library and Information Science" });
+  seedPlacement(stub, { courseId: "itec321", curriculumId: "curr-bsit", programName: "Bachelor of Science in Information Technology" });
+
+  await withStub(stub, async () => {
+    const { detectCourseAndCurriculum } = freshResolver();
+    const result = await detectCourseAndCurriculum({ extractedText: CSPC_TEXT });
+
+    assert.equal(result.courseNotFound, false);
+    assert.equal(result.curriculumId, "curr-bsit");
+  });
+});
+
+test("program acronym in the document still matches the stored program", async () => {
+  const stub = makeStub();
+  seedCourse(stub, { id: "itec321", courseCode: "ITEC 321", curriculumId: "curr-blis", programName: "Bachelor of Science in Library and Information Science" });
+  seedPlacement(stub, { courseId: "itec321", curriculumId: "curr-bsit", programName: "Bachelor of Science in Information Technology" });
+
+  await withStub(stub, async () => {
+    const { detectCourseAndCurriculum } = freshResolver();
+    const result = await detectCourseAndCurriculum({
+      extractedText: "Course Code: ITEC 321\nDegree Program : BSIT",
+    });
+
+    assert.equal(result.curriculumId, "curr-bsit");
+  });
+});
+
+test("course not found prefills the degree program and suggested curriculum", async () => {
+  const stub = makeStub();
+  stub.curricula.set("curr-bsit", "Bachelor of Science in Information Technology");
+  stub.curricula.set("curr-blis", "Bachelor of Science in Library and Information Science");
+
+  await withStub(stub, async () => {
+    const { detectCourseAndCurriculum } = freshResolver();
+    const result = await detectCourseAndCurriculum({ extractedText: CSPC_TEXT });
+
+    assert.equal(result.courseNotFound, true);
+    assert.equal(result.detectedCourse.courseCode, "ITEC 321");
+    assert.equal(result.detectedCourse.degreeProgram, "Bachelor of Science in Information Technology");
+    assert.equal(result.suggestedCurriculumId, "curr-bsit");
   });
 });

@@ -90,6 +90,7 @@ export function ImportSyllabusDialog({
       title?: string;
       units?: number;
     };
+    suggestedCurriculumId?: string;
   } | null>(null);
 
   const handleFile = (f: File | null) => {
@@ -151,6 +152,7 @@ export function ImportSyllabusDialog({
             templateId: (analysis.templateId as string) || templateId,
             contents: (analysis.contents as Record<string, unknown>) || {},
             detectedCourse: det,
+            suggestedCurriculumId: (analysis.suggestedCurriculumId as string) || undefined,
           });
 
           toast.info("Course not found in database", {

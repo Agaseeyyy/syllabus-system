@@ -132,6 +132,7 @@ async function analyzeImportedFile({ file, body, user }) {
       curriculumId: curriculumId || null,
       courseNotFound: Boolean(detected.courseNotFound),
       detectedCourse: detected.detectedCourse || null,
+      suggestedCurriculumId: detected.suggestedCurriculumId || null,
       contents: base,
       unmapped,
       stats,
