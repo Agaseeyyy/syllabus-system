@@ -132,11 +132,7 @@ export default function MultiSelect({
           )}
           align="start"
         >
-          <Command
-            className="flex h-full min-h-0 flex-col rounded-lg border-0 shadow-none"
-            onWheel={(e) => e.stopPropagation()}
-            onTouchMove={(e) => e.stopPropagation()}
-          >
+          <Command className="flex h-full min-h-0 flex-col rounded-lg border-0 shadow-none">
             <CommandInput autoFocus={false} placeholder="Search items..." />
             <CommandList className="min-h-0 flex-1">
               <CommandEmpty className="p-0">

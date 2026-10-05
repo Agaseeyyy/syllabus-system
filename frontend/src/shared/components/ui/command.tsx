@@ -24,6 +24,8 @@ function Command({
   return (
     <CommandPrimitive
       data-slot="command"
+      onWheel={(e) => e.stopPropagation()}
+      onTouchMove={(e) => e.stopPropagation()}
       className={cn(
         "flex size-full flex-col overflow-hidden rounded-xl! bg-popover p-1 text-popover-foreground",
         className
