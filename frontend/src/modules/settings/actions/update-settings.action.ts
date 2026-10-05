@@ -14,6 +14,7 @@ export async function updateSettings(
   academicYear: string,
   semester: string,
   termWeeks: number,
+  syllabusDeadlineAt: string | null,
   archiveOldTerm: boolean = true,
 ): Promise<UpdateSettingsResult> {
   await requireUser([ROLES.ADMIN, ROLES.STAFF]);
@@ -21,7 +22,13 @@ export async function updateSettings(
     const res = await fetch(`${API_BASE_URL}/v1/settings`, {
       method: "PATCH",
       headers: await authHeaders(),
-      body: JSON.stringify({ academicYear, semester, termWeeks, archiveOldTerm }),
+      body: JSON.stringify({
+        academicYear,
+        semester,
+        termWeeks,
+        syllabusDeadlineAt,
+        archiveOldTerm,
+      }),
     });
 
     if (!res.ok) {

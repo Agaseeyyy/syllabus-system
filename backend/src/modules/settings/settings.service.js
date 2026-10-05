@@ -1,4 +1,5 @@
 const { prisma } = require("../../shared/lib/db");
+const { AppError } = require("../../shared/utils/AppError");
 
 async function get() {
   let settings = await prisma.systemSettings.findUnique({
@@ -12,12 +13,23 @@ async function get() {
   return settings;
 }
 
-function buildData({ academicYear, semester, termWeeks }) {
+function buildData({ academicYear, semester, termWeeks, syllabusDeadlineAt }) {
   const data = {};
   if (typeof academicYear === "string") data.academicYear = academicYear;
   if (typeof semester === "string" && semester.trim()) data.semester = semester.trim();
   const weeks = Number(termWeeks);
   if (Number.isInteger(weeks) && weeks >= 1 && weeks <= 52) data.termWeeks = weeks;
+  if (syllabusDeadlineAt !== undefined) {
+    if (syllabusDeadlineAt === null) {
+      data.syllabusDeadlineAt = null;
+    } else {
+      const parsed = new Date(syllabusDeadlineAt);
+      if (Number.isNaN(parsed.getTime())) {
+        throw new AppError("syllabusDeadlineAt must be a valid date or null.", 400);
+      }
+      data.syllabusDeadlineAt = parsed;
+    }
+  }
   return data;
 }
 
@@ -29,18 +41,35 @@ async function applyUpdate(data, client = prisma) {
   });
 }
 
-async function update({ academicYear, semester, termWeeks }) {
-  return applyUpdate(buildData({ academicYear, semester, termWeeks }));
+async function update({ academicYear, semester, termWeeks, syllabusDeadlineAt }) {
+  return applyUpdate(buildData({ academicYear, semester, termWeeks, syllabusDeadlineAt }));
+}
+
+// Syllabus creation and submission stop once the configured deadline passes.
+// ADMIN bypasses the window, so callers pass their own role check as allowAdmin.
+async function assertSyllabusWindowOpen({ allowAdmin } = {}) {
+  if (allowAdmin) return;
+  const settings = await get();
+  const deadline = settings.syllabusDeadlineAt;
+  if (!deadline) return;
+  if (new Date(deadline).getTime() > Date.now()) return;
+  throw new AppError(
+    `The syllabus window for ${settings.academicYear} ${settings.semester} closed on ${new Date(
+      deadline,
+    ).toISOString().slice(0, 10)}.`,
+    403,
+  );
 }
 
 async function updateWithTermArchive({
   academicYear,
   semester,
   termWeeks,
+  syllabusDeadlineAt,
   archiveOldTerm = true,
 }) {
   const previous = await get();
-  const data = buildData({ academicYear, semester, termWeeks });
+  const data = buildData({ academicYear, semester, termWeeks, syllabusDeadlineAt });
   const nextYear = data.academicYear ?? previous.academicYear;
   const nextSemester = data.semester ?? previous.semester;
   const yearChanged = nextYear !== previous.academicYear;
@@ -71,4 +100,4 @@ async function updateWithTermArchive({
   return { settings, archivedCount, termChanged };
 }
 
-module.exports = { get, update, updateWithTermArchive };
+module.exports = { get, update, updateWithTermArchive, assertSyllabusWindowOpen };

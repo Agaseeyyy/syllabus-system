@@ -1,9 +1,20 @@
+import { CalendarX2 } from "lucide-react";
+
 import { CreateSyllabusWizard } from "@/modules/syllabus/components/create-syllabus/create-syllabus-wizard";
 import type { Course } from "@/modules/syllabus/types/wizard";
 import { getAssignedCoursesForCreation } from "@/modules/courses/data/get-assigned-courses-for-creation";
 import { getCurricula } from "@/modules/courses/data/get-curricula";
 import { getTemplates } from "@/modules/templates/data/get-templates";
 import { getSettings } from "@/modules/settings/data/get-settings";
+import { isSyllabusWindowOpen } from "@/modules/settings/utils/is-syllabus-window-open";
+import { requireUser } from "@/shared/lib/auth/require-user";
+import { ROLES } from "@/shared/constants/roles";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/shared/components/ui/card";
 
 /**
  * Body of both the instructor and program-chair create-syllabus routes. The two
@@ -24,7 +35,39 @@ export async function CreateSyllabusContent({
   const templatesPromise = getTemplates();
   const curriculaPromise = getCurricula();
 
-  const settingsResult = await getSettings();
+  const [settingsResult, session] = await Promise.all([
+    getSettings(),
+    requireUser(),
+  ]);
+
+  // Admins are exempt from the deadline, mirroring the backend bypass.
+  if (
+    settingsResult.ok &&
+    session.user.role !== ROLES.ADMIN &&
+    !isSyllabusWindowOpen(settingsResult.data)
+  ) {
+    const closedAt = new Intl.DateTimeFormat("en-US", {
+      dateStyle: "long",
+      timeStyle: "short",
+    }).format(new Date(settingsResult.data.syllabusDeadlineAt as string));
+    return (
+      <Card className="mx-auto w-full max-w-xl">
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <CalendarX2 className="size-5 shrink-0 text-muted-foreground" />
+            <CardTitle>The syllabus window is closed</CardTitle>
+          </div>
+          <CardDescription>
+            Syllabus creation for {settingsResult.data.academicYear}{" "}
+            {settingsResult.data.semester} closed on {closedAt}. Your existing
+            drafts and submitted syllabi remain available; only new creation is
+            blocked.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
+
   // An unset academic year means the term was never configured, so nothing is filtered.
   const activeSemester =
     settingsResult.ok && settingsResult.data.academicYear

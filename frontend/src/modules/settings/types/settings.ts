@@ -3,5 +3,6 @@ export type Settings = {
   academicYear: string;
   semester: string;
   termWeeks: number;
+  syllabusDeadlineAt: string | null;
   updatedAt: string;
 };

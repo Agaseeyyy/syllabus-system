@@ -41,6 +41,7 @@ export function DraftSyllabusLayout({
   breadcrumbHref,
   breadcrumbLabel,
   aiEnabled = true,
+  submitClosed = false,
 }: {
   syllabi: SyllabusDraft;
   readOnly?: boolean;
@@ -49,6 +50,7 @@ export function DraftSyllabusLayout({
   breadcrumbHref?: string;
   breadcrumbLabel?: string;
   aiEnabled?: boolean;
+  submitClosed?: boolean;
 }) {
   const syllabiListHref = useSyllabusDetailBase();
   const { form, watchedContents, normalizeContentsForTemplate } = useDraftSyllabusForm(syllabi);
@@ -283,8 +285,9 @@ export function DraftSyllabusLayout({
             }}
             submitAction={
               // STAFF finalize APPROVED records in place; they have no review
-              // to resubmit into, so the header hides the submit action.
-              syllabi.status === "APPROVED"
+              // to resubmit into, so the header hides the submit action. The
+              // closed deadline window hides it the same way.
+              syllabi.status === "APPROVED" || submitClosed
                 ? undefined
                 : {
                     isSubmitting,
@@ -340,7 +343,7 @@ export function DraftSyllabusLayout({
                 onSectionFocus={lockField}
                 onSectionBlur={handleSectionBlur}
                 initialComments={initialComments}
-                onSubmit={handleSubmit}
+                onSubmit={submitClosed ? undefined : handleSubmit}
                 isSubmitting={isSubmitting}
                 incompleteSections={incompleteSections}
                 status={syllabi.status}

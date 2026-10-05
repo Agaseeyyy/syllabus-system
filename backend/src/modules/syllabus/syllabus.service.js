@@ -1,5 +1,6 @@
 const { AppError } = require("../../shared/utils/AppError");
 const { prisma } = require("../../shared/lib/db");
+const { ROLES } = require("../../shared/constants/roles");
 const settingsService = require("../settings");
 const {
   initializeSyllabusContent,
@@ -157,6 +158,10 @@ function assertPlacementTermIsActive(curriculumCourse, settings) {
 }
 
 async function createDraft(data, options = {}) {
+  await settingsService.assertSyllabusWindowOpen({
+    allowAdmin: options.actor?.role === ROLES.ADMIN,
+  });
+
   const parsedData = Syllabus.safeParse(data);
   if (!parsedData.success) {
     throw parsedData.error;
@@ -205,10 +210,19 @@ async function createDraft(data, options = {}) {
       courseCode: true,
       title: true,
       units: true,
+      status: true,
       classes: { select: { type: true, hours: true } },
     },
   });
   if (!course) throw new AppError("Course not found.", 404);
+  // A course still awaiting PC approval has no place in the syllabus pipeline
+  // yet; the lookup pages already hide it, this guards direct API calls.
+  if (course.status !== "APPROVED") {
+    throw new AppError(
+      "This course is pending PC approval and cannot have a syllabus yet.",
+      400,
+    );
+  }
 
   const curriculumCourse = await getCurriculumCourse(curriculumId, courseId);
   await programScopeService.assertCanCreateForPlacement({
@@ -600,6 +614,10 @@ async function deleteSyllabus({ ids }) {
 
 
 async function createDraftFromRepository({ sourceRepositoryId, ...data }, options = {}) {
+  await settingsService.assertSyllabusWindowOpen({
+    allowAdmin: options.actor?.role === ROLES.ADMIN,
+  });
+
   if (!sourceRepositoryId) {
     throw new AppError("sourceRepositoryId is required.", 400);
   }

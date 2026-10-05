@@ -1,8 +1,20 @@
 const { prisma } = require("../../../shared/lib/db");
 const { AppError } = require("../../../shared/utils/AppError");
+const { ROLES } = require("../../../shared/constants/roles");
+const settingsService = require("../../settings");
 const { canViewSyllabus } = require("../syllabus.service");
 
 async function submitForReview({ syllabusId, actorId } = {}) {
+  // The submit route hands this function only an actor id, so the ADMIN
+  // window bypass needs a role lookup here.
+  const actor = await prisma.user.findUnique({
+    where: { id: actorId },
+    select: { role: true },
+  });
+  await settingsService.assertSyllabusWindowOpen({
+    allowAdmin: actor?.role === ROLES.ADMIN,
+  });
+
   const [syllabus] = await prisma.$transaction([
     prisma.syllabus.update({
       where: { id: syllabusId },

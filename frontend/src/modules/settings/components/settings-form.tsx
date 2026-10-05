@@ -2,10 +2,11 @@
 
 import { useTransition, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Calendar, KeyRound, RotateCcw, Save, ShieldCheck } from "lucide-react";
+import { Calendar, CalendarX2, KeyRound, RotateCcw, Save, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 import {
   Card,
   CardContent,
@@ -59,7 +60,24 @@ interface SavePayload {
   academicYear: string;
   semester: string;
   termWeeks: number;
+  syllabusDeadlineAt: string | null;
   isReset: boolean;
+}
+
+// datetime-local expects "YYYY-MM-DDTHH:mm" in the viewer's local time.
+function toLocalInputValue(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
+}
+
+function toDeadlineIso(localValue: string): string | null {
+  if (!localValue) return null;
+  const date = new Date(localValue);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 const TAB_VALUES = ["academic", "ai", "governance"] as const;
@@ -76,6 +94,9 @@ export function SettingsForm({
   const [academicYear, setAcademicYear] = useState(settings.academicYear);
   const [semester, setSemester] = useState(settings.semester);
   const [termWeeks, setTermWeeks] = useState(settings.termWeeks);
+  const [deadlineDraft, setDeadlineDraft] = useState(
+    settings.syllabusDeadlineAt ? toLocalInputValue(settings.syllabusDeadlineAt) : "",
+  );
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
@@ -85,15 +106,23 @@ export function SettingsForm({
 
   const years = getDynamicAcademicYear().map((year) => year.full);
   const defaultResetYear = years[1] ?? "2026-2027";
+  const deadlineValue = toDeadlineIso(deadlineDraft);
+  const savedDeadlineValue = settings.syllabusDeadlineAt
+    ? new Date(settings.syllabusDeadlineAt).toISOString()
+    : null;
   const hasChanges =
     academicYear !== settings.academicYear ||
     semester !== settings.semester ||
-    termWeeks !== settings.termWeeks;
+    termWeeks !== settings.termWeeks ||
+    deadlineValue !== savedDeadlineValue;
 
   function handleDiscard() {
     setAcademicYear(settings.academicYear);
     setSemester(settings.semester);
     setTermWeeks(settings.termWeeks);
+    setDeadlineDraft(
+      settings.syllabusDeadlineAt ? toLocalInputValue(settings.syllabusDeadlineAt) : "",
+    );
     toast.info("Unsaved modifications reverted");
   }
 
@@ -103,6 +132,7 @@ export function SettingsForm({
         payload.academicYear,
         payload.semester,
         payload.termWeeks,
+        payload.syllabusDeadlineAt,
         archiveOldTerm,
       );
       if (!result.ok) {
@@ -113,6 +143,9 @@ export function SettingsForm({
         setAcademicYear(payload.academicYear);
         setSemester(payload.semester);
         setTermWeeks(payload.termWeeks);
+        setDeadlineDraft(
+          payload.syllabusDeadlineAt ? toLocalInputValue(payload.syllabusDeadlineAt) : "",
+        );
       }
       const base = payload.isReset
         ? "Settings reset to standard CHED defaults"
@@ -146,7 +179,13 @@ export function SettingsForm({
   }
 
   function handleSave() {
-    requestSave({ academicYear, semester, termWeeks, isReset: false });
+    requestSave({
+      academicYear,
+      semester,
+      termWeeks,
+      syllabusDeadlineAt: deadlineValue,
+      isReset: false,
+    });
   }
 
   function handleResetToDefaults() {
@@ -154,6 +193,7 @@ export function SettingsForm({
       academicYear: defaultResetYear,
       semester: "1st Semester",
       termWeeks: 18,
+      syllabusDeadlineAt: savedDeadlineValue,
       isReset: true,
     });
   }
@@ -280,6 +320,43 @@ export function SettingsForm({
                     </div>
 
                     <TermDurationControl weeks={termWeeks} onChange={setTermWeeks} />
+
+                    {/* Syllabus Deadline */}
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="syllabus-deadline">
+                          Syllabus Deadline
+                        </Label>
+                        <span className="text-xs text-muted-foreground">
+                          Closes syllabus submission
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          id="syllabus-deadline"
+                          type="datetime-local"
+                          value={deadlineDraft}
+                          onChange={(event) => setDeadlineDraft(event.target.value)}
+                          className="h-9"
+                        />
+                        {deadlineDraft ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setDeadlineDraft("")}
+                          >
+                            <CalendarX2 className="size-3.5" />
+                            <span>No deadline</span>
+                          </Button>
+                        ) : null}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Once this moment passes, creating drafts and submitting for review are
+                        blocked for everyone except admins. Leave empty to keep the window open
+                        for the whole term.
+                      </p>
+                    </div>
                   </div>
                 </CardContent>
 

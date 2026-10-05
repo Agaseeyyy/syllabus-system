@@ -9,4 +9,5 @@ const settingsService = require("./settings.service");
 module.exports = {
   getSettings: settingsService.get,
   updateSettings: settingsService.update,
+  assertSyllabusWindowOpen: settingsService.assertSyllabusWindowOpen,
 };
