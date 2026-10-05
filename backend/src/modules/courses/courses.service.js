@@ -58,6 +58,8 @@ const COURSE_SELECT = (placement) => ({
   courseCode: true,
   title: true,
   units: true,
+  status: true,
+  createdById: true,
   classes: CLASSES_SELECT,
   curriculum: placement,
   createdAt: true,
@@ -72,7 +74,7 @@ const COURSE_SELECT = (placement) => ({
  * catalog pays for a page and its counts.
  *
  * @param {{actor: Object, query?: Object}} input `query` is the request query
- *   string: `q`, `curriculumId`, `mine`, `sort`, `page`, `pageSize`.
+ *   string: `q`, `curriculumId`, `mine`, `status`, `sort`, `page`, `pageSize`.
  */
 async function findCourses({ actor, query = {} }) {
   const { where, placement } = scopedCourseRead(await getUserProgramScope(actor));
@@ -83,7 +85,14 @@ async function findCourses({ actor, query = {} }) {
     // `mine` is a flag the caller resolves from its own session: only "1" asks
     // for the placements naming the actor, so no role rules live here.
     instructorId: query.mine === "1" ? actor.id : undefined,
+    status: query.status,
   });
+  // A teacher's own pending course must stay visible to them (they can still
+  // edit or withdraw it) but invisible to every other teacher, so the
+  // approval-scoping rule is an author filter, not a placement one.
+  if (actor?.role === ROLES.INSTRUCTOR) {
+    filters.push({ OR: [{ status: "APPROVED" }, { createdById: actor.id }] });
+  }
   const scope = filters.length ? { AND: [where, ...filters] } : where;
   const parsed = parseSort(query.sort);
   const orderBy = parsed ? { [parsed.column]: parsed.direction } : DEFAULT_ORDER_BY;
@@ -134,6 +143,10 @@ async function findCourseOptions({ actor }) {
  * in more than one program, so the condition that picks the rows is applied a
  * second time to the placements nested in them — selecting rows alone would hand
  * a teacher the sibling programs' placements, including the other rosters' names.
+ *
+ * Only approved courses appear: a pending course has no syllabus to author yet,
+ * so offering it in the instructor-creation lookup would invite exactly the
+ * createDraft rejection the course approval feature is meant to enforce.
  */
 async function findCoursesAsLookup({ instructorId }) {
   const namedByCaller = { instructors: { some: { id: instructorId } } };
@@ -147,7 +160,7 @@ async function findCoursesAsLookup({ instructorId }) {
       classes: CLASSES_SELECT,
       curriculum: { ...PLACEMENT_SELECT, where: namedByCaller },
     },
-    where: { curriculum: { some: namedByCaller } },
+    where: { status: "APPROVED", curriculum: { some: namedByCaller } },
   });
 
   return { courses };
@@ -392,6 +405,10 @@ async function createCourse(payload, actor) {
       courseCode: trimmedCode,
       title: trimmedTitle,
       units: Number(units),
+      // PC/STAFF/ADMIN creations are approved on sight — they are the
+      // approvers. Only an instructor's course waits for a chair's review.
+      status: actor?.role === ROLES.INSTRUCTOR ? "PENDING" : "APPROVED",
+      createdById: actor?.id ?? null,
       ...(Array.isArray(classes) && classes.length > 0
         ? {
             classes: {
@@ -644,6 +661,17 @@ async function deleteCourse({ courseId, actor }) {
     return prisma.courses.delete({ where: { id: courseId } });
   }
 
+  // A pending course an instructor authored is still their own submission: they
+  // may withdraw it while it awaits review, even though its placements are
+  // shared rows they cannot otherwise delete.
+  if (
+    actor?.role === ROLES.INSTRUCTOR &&
+    existing.status === "PENDING" &&
+    existing.createdById === actor.id
+  ) {
+    return prisma.courses.delete({ where: { id: courseId } });
+  }
+
   const placements = await prisma.curriculumCourse.findMany({
     where: { courseId },
     select: { id: true, curriculum: { select: { programId: true } } },
@@ -670,6 +698,26 @@ async function deleteCourse({ courseId, actor }) {
   }
 
   return prisma.courses.delete({ where: { id: courseId } });
+}
+
+/**
+ * Approve a pending course. The guarded update is the idempotence check: two
+ * chairs clicking at once produce one transition, and only the one that flipped
+ * the row gets `approved` back, so the creator is notified exactly once.
+ */
+async function approveCourse({ courseId }) {
+  const existing = await prisma.courses.findUnique({ where: { id: courseId } });
+  if (!existing) {
+    throw new AppError("Course not found.", 404);
+  }
+
+  const updated = await prisma.courses.updateMany({
+    where: { id: courseId, status: "PENDING" },
+    data: { status: "APPROVED" },
+  });
+  const course = await prisma.courses.findUnique({ where: { id: courseId } });
+
+  return { course, approved: updated.count === 1 };
 }
 
 async function assignInstructors({ courseId, curriculumId, instructorIds, actor }) {
@@ -793,5 +841,6 @@ module.exports = {
   createCourse,
   updateCourse,
   deleteCourse,
+  approveCourse,
   assignInstructors,
 };

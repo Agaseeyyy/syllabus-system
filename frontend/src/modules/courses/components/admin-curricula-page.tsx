@@ -18,6 +18,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/aler
 export type CurriculaSearchParams = {
   q?: string;
   programId?: string;
+  status?: string;
   sort?: string;
   page?: string;
 };
@@ -42,9 +43,10 @@ async function CurriculaCatalog({ searchParams, basePath }: {
   searchParams: Promise<CurriculaSearchParams>;
   basePath: string;
 }) {
-  const { q, programId, sort, page } = await searchParams;
+  const { q, programId, status, sort, page } = await searchParams;
   const query = q?.trim() ?? "";
   const programFilter = programId?.trim() ?? "";
+  const statusFilter = status?.trim() ?? "";
   const sortValue = sort?.trim() ?? "";
   const pageIndex = Math.max(1, Number.parseInt(page ?? "1", 10) || 1);
 
@@ -55,6 +57,7 @@ async function CurriculaCatalog({ searchParams, basePath }: {
       sort: sortValue || undefined,
       page: pageIndex,
       pageSize: CURRICULA_PAGE_SIZE,
+      status: statusFilter || undefined,
     }),
     getPrograms(),
     getCourseOptions(),
@@ -86,6 +89,7 @@ async function CurriculaCatalog({ searchParams, basePath }: {
         pageSize={pageData?.pageSize ?? CURRICULA_PAGE_SIZE}
         query={query}
         programFilter={programFilter}
+        statusFilter={statusFilter}
         sort={sortValue}
         basePath={basePath}
       />

@@ -1,5 +1,9 @@
 const courseService = require("./courses.service");
-const { notifyCourseAssigned } = require("../notifications");
+const {
+  notifyCourseAssigned,
+  notifyApprovalPending,
+  notifyApprovalDecided,
+} = require("../notifications");
 const { ROLES } = require("../../shared/constants/roles");
 const { prisma } = require("../../shared/lib/db");
 
@@ -69,6 +73,17 @@ async function createNewCourse(req, res, next) {
 
     const course = await courseService.createCourse(payload, req.user);
 
+    // Fire-and-forget: an instructor's course awaits a chair's review, so the
+    // program's PCs learn about it. The dispatcher never throws here.
+    if (course.status === "PENDING") {
+      notifyApprovalPending({
+        kind: "course",
+        actorUserId: req.user.id,
+        entityLabel: `${course.courseCode} (${course.title})`,
+        curriculumId: payload.curriculumEntries?.[0]?.curriculumId,
+      });
+    }
+
     res.status(201).json({
       message: "Course created successfully",
       resource: course,
@@ -104,6 +119,32 @@ async function deleteCourse(req, res, next) {
     res.json({
       message: "Course deleted successfully",
       resources: deleted,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function approveCourse(req, res, next) {
+  try {
+    const result = await courseService.approveCourse({
+      courseId: req.params.id,
+    });
+
+    // Only the request that actually flipped the row notifies the creator, so
+    // two chairs approving at once cannot deliver the news twice.
+    if (result.approved) {
+      notifyApprovalDecided({
+        kind: "course",
+        actorUserId: req.user.id,
+        creatorUserId: result.course.createdById,
+        entityLabel: `${result.course.courseCode} (${result.course.title})`,
+      });
+    }
+
+    res.json({
+      message: "Course approved successfully",
+      resource: result.course,
     });
   } catch (err) {
     next(err);
@@ -149,5 +190,6 @@ module.exports = {
   createNewCourse,
   updateCourse,
   deleteCourse,
+  approveCourse,
   assignInstructors,
 };

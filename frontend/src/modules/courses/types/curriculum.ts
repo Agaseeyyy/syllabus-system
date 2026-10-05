@@ -1,9 +1,15 @@
+/** PC approval state; mirrors the backend ReviewStatus enum. */
+export type ApprovalStatus = "PENDING" | "APPROVED";
+
 export type CurriculumOption = {
   id: string;
   name: string;
   programId: string;
   program?: { id: string; name: string };
   _count?: { courses: number };
+  status: ApprovalStatus;
+  /** The creator of a pending row; null for pre-approval and staff-created rows. */
+  createdById: string | null;
 };
 
 /** Course entry as the curriculum edit dialog expects it. */
@@ -42,6 +48,9 @@ export type AdminCourse = {
   courseCode: string;
   title: string;
   units: number;
+  status: ApprovalStatus;
+  /** The creator of a pending row; null for pre-approval and staff-created rows. */
+  createdById: string | null;
   classes: { type: string; hours: number }[];
   curriculum: {
     id: string;

@@ -208,7 +208,12 @@ test("mine=1 adds the roster filter and mine=0 does not", async () => {
     assert.deepEqual(stub.calls.courseQueries[0].where.AND[1], mine);
 
     await service.findCourses({ actor: TEACHER, query: { mine: "0", page: "1" } });
-    assert.deepEqual(stub.calls.courseQueries[1].where, {}, "off means no extra condition");
+    // Off removes the roster filter, not the approval-scoping filter.
+    assert.deepEqual(
+      stub.calls.courseQueries[1].where,
+      { AND: [{}, { OR: [{ status: "APPROVED" }, { createdById: TEACHER.id }] }] },
+      "off means no roster condition",
+    );
   });
 });
 

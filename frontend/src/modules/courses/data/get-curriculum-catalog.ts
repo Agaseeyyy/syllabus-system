@@ -21,6 +21,8 @@ export type CurriculaQuery = {
   sort?: string;
   page?: number;
   pageSize?: number;
+  /** Review-status filter; the backend ignores anything outside PENDING/APPROVED. */
+  status?: string;
 };
 
 export type CurriculaPage = {
@@ -47,6 +49,7 @@ function toQueryString({
   sort,
   page,
   pageSize,
+  status,
 }: CurriculaQuery): string {
   const params = new URLSearchParams();
   if (q) params.set("q", q);
@@ -54,6 +57,7 @@ function toQueryString({
   if (sort) params.set("sort", sort);
   if (page) params.set("page", String(page));
   if (pageSize) params.set("pageSize", String(pageSize));
+  if (status) params.set("status", status);
   return params.toString();
 }
 

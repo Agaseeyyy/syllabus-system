@@ -7,22 +7,25 @@ import { Button } from "@/shared/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/shared/components/ui/card";
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
-import { CourseCodeBadge } from "@/shared/components/data-display/status-badge";
+import { CourseCodeBadge, StatusBadge } from "@/shared/components/data-display/status-badge";
 import { cardItem } from "@/shared/utils/animations";
 import {
   ContextMenu,
   ContextMenuTrigger,
 } from "@/shared/components/ui/context-menu";
 import { CourseContextMenuContent } from "./course-context-menu-content";
+import { ApproveButton } from "./approve-button";
 
 type CourseCardProps = {
   course: AdminCourse;
   onEdit: (course: AdminCourse) => void;
   onAssign?: (course: AdminCourse) => void;
   readOnly?: boolean;
+  /** PC/ADMIN viewers get an Approve action while the course is pending. */
+  canApprove?: boolean;
 };
 
-export function CourseCard({ course, onEdit, onAssign, readOnly }: CourseCardProps) {
+export function CourseCard({ course, onEdit, onAssign, readOnly, canApprove }: CourseCardProps) {
   const cardNode = (
     <InteractiveCard
       variants={cardItem}
@@ -38,8 +41,11 @@ export function CourseCard({ course, onEdit, onAssign, readOnly }: CourseCardPro
     >
       <Card className="h-fit">
         <CardHeader>
-          <CardDescription>
+          <CardDescription className="flex items-center gap-1.5">
             <CourseCodeBadge code={course.courseCode} color="secondary" />
+            {course.status === "PENDING" ? (
+              <StatusBadge status="Pending Review" />
+            ) : null}
           </CardDescription>
 
           <CardTitle className="cursor-help" title={course.title}>
@@ -77,6 +83,9 @@ export function CourseCard({ course, onEdit, onAssign, readOnly }: CourseCardPro
         {/* Actions Card Footer */}
         {!readOnly && (
           <CardFooter className="gap-2">
+            {canApprove && course.status === "PENDING" ? (
+              <ApproveButton kind="course" id={course.id} label={course.courseCode} />
+            ) : null}
             <Button
               variant="muted"
               size="sm"

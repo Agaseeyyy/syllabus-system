@@ -8,6 +8,7 @@ const placeholderSettings = {
   academicYear: "2025-2026",
   semester: "1st Semester",
   termWeeks: 18,
+  syllabusDeadlineAt: null,
   updatedAt: "2025-01-01T00:00:00.000Z",
 };
 

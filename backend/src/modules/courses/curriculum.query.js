@@ -32,7 +32,7 @@ function clampPage({ page, pageSize }) {
  * scope object: both write `programId`, and the scope entry is what keeps a
  * reviewer inside their own program.
  */
-function buildCurriculumFilters({ q, programId }) {
+function buildCurriculumFilters({ q, programId, status }) {
   const filters = [];
   const search = String(q ?? "").trim();
 
@@ -41,6 +41,11 @@ function buildCurriculumFilters({ q, programId }) {
   }
   if (programId) {
     filters.push({ programId });
+  }
+  // The catalog's "Pending" chip. An invented value is dropped rather than
+  // passed to Prisma, same rule as the sort keys above.
+  if (status === "PENDING" || status === "APPROVED") {
+    filters.push({ status });
   }
 
   return filters;

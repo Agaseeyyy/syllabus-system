@@ -8,7 +8,15 @@ export type NotificationType =
   | "SYLLABUS_REVISION_REQUESTED"
   | "SYLLABUS_RETURNED"
   // Course roster change: the recipient can start creating the syllabus.
-  | "COURSE_ASSIGNED";
+  | "COURSE_ASSIGNED"
+  // PC approval workflow: pending notifies the chairs, approved the creator.
+  | "COURSE_PENDING_APPROVAL"
+  | "CURRICULUM_PENDING_APPROVAL"
+  | "COURSE_APPROVED"
+  | "CURRICULUM_APPROVED"
+  // Assignment approval workflow (Feature C); no backend producer yet.
+  | "ASSIGNMENT_APPROVAL_REQUESTED"
+  | "ASSIGNMENT_REQUEST_RESOLVED";
 
 export type AppNotification = {
   id: string;

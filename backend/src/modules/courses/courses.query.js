@@ -31,7 +31,7 @@ function clampPage({ page, pageSize }) {
  * so a course seated in several programs is still de-scoped by the sibling
  * placement filter rather than leaking its other rosters.
  */
-function buildCourseFilters({ q, curriculumId, instructorId }) {
+function buildCourseFilters({ q, curriculumId, instructorId, status }) {
   const filters = [];
   const search = String(q ?? "").trim();
 
@@ -50,6 +50,11 @@ function buildCourseFilters({ q, curriculumId, instructorId }) {
     filters.push({
       curriculum: { some: { instructors: { some: { id: instructorId } } } },
     });
+  }
+  // The catalog's "Pending" chip. An invented value is dropped rather than
+  // passed to Prisma, same rule as the sort keys above.
+  if (status === "PENDING" || status === "APPROVED") {
+    filters.push({ status });
   }
 
   return filters;

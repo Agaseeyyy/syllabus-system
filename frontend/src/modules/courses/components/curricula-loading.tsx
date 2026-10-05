@@ -11,6 +11,8 @@ const placeholderCurricula: CurriculumEditTarget[] = [
     name: "BSIT Curriculum",
     programId: "p-1",
     program: { id: "p-1", name: "BSIT" },
+    status: "APPROVED",
+    createdById: null,
     entries: [],
   },
 ];
@@ -33,6 +35,7 @@ export function CurriculaLoading() {
           pageSize={9}
           query=""
           programFilter=""
+          statusFilter=""
           sort=""
           basePath=""
         />

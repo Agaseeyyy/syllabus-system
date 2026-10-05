@@ -6,6 +6,7 @@ const {
   createNewCourse,
   updateCourse,
   deleteCourse,
+  approveCourse,
   assignInstructors,
 } = require("./courses.controller");
 const requireRole = require("../../shared/middlewares/requireRole");
@@ -32,6 +33,9 @@ router
   .route("/:id")
   .patch(requireRole(ROLES.PC, ROLES.INSTRUCTOR), updateCourse)
   .delete(requireRole(ROLES.PC, ROLES.INSTRUCTOR), deleteCourse);
+
+// Approval is the chair's decision alone; ADMIN bypasses requireRole.
+router.post("/:id/approve", requireRole(ROLES.PC), approveCourse);
 
 router
   .post(

@@ -16,6 +16,10 @@ async function programRoleUsers(role, programId) {
   return prisma.user.findMany({ where: { role, programId }, ...RECIPIENT_SELECT });
 }
 
+async function adminUsers() {
+  return prisma.user.findMany({ where: { role: ROLES.ADMIN }, ...RECIPIENT_SELECT });
+}
+
 /**
  * Recipient sets per event type (see plan matrix): submissions reach the
  * program's PCs (admins when the syllabus has no curriculum), review outcomes
@@ -26,7 +30,7 @@ async function resolveRecipients(type, syllabus) {
 
   if (type === "SYLLABUS_SUBMITTED") {
     if (programId) return programRoleUsers(ROLES.PC, programId);
-    return prisma.user.findMany({ where: { role: ROLES.ADMIN }, ...RECIPIENT_SELECT });
+    return adminUsers();
   }
 
   const authorIds = new Set(
@@ -41,4 +45,4 @@ async function resolveRecipients(type, syllabus) {
   return [...byId.values()];
 }
 
-module.exports = { resolveRecipients };
+module.exports = { resolveRecipients, programRoleUsers, adminUsers };

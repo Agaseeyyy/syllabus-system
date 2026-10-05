@@ -5,6 +5,8 @@ export const placeholderCourses: AdminCourse[] = Array.from({ length: 6 }, (_, i
   courseCode: "IT 101",
   title: "Introduction to Computing",
   units: 3,
+  status: "APPROVED",
+  createdById: null,
   classes: [{ type: "Lecture", hours: 3 }],
   curriculum: [],
 }));

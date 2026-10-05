@@ -8,6 +8,7 @@ import {
   SendHorizonal,
   Undo2,
   BookUser,
+  Hourglass,
   Bell,
   type LucideIcon,
 } from "lucide-react";
@@ -53,6 +54,51 @@ const typeConfig: Record<
     iconClass: "text-chart-1",
     bgClass: "bg-chart-1/10",
   },
+  // Pending/requested share the hourglass + chart-3 tint, decided ones the
+  // check + the family tint of their workflow (approvals chart-2, assignments
+  // chart-1, next to COURSE_ASSIGNED).
+  COURSE_PENDING_APPROVAL: {
+    icon: Hourglass,
+    iconClass: "text-chart-3",
+    bgClass: "bg-chart-3/10",
+  },
+  CURRICULUM_PENDING_APPROVAL: {
+    icon: Hourglass,
+    iconClass: "text-chart-3",
+    bgClass: "bg-chart-3/10",
+  },
+  COURSE_APPROVED: {
+    icon: CheckCircle2,
+    iconClass: "text-chart-2",
+    bgClass: "bg-chart-2/10",
+  },
+  CURRICULUM_APPROVED: {
+    icon: CheckCircle2,
+    iconClass: "text-chart-2",
+    bgClass: "bg-chart-2/10",
+  },
+  ASSIGNMENT_APPROVAL_REQUESTED: {
+    icon: Hourglass,
+    iconClass: "text-chart-3",
+    bgClass: "bg-chart-3/10",
+  },
+  ASSIGNMENT_REQUEST_RESOLVED: {
+    icon: CheckCircle2,
+    iconClass: "text-chart-1",
+    bgClass: "bg-chart-1/10",
+  },
+};
+
+/**
+ * Which catalog page a PC-approval notification opens. A pending row is
+ * reviewed by the chair on its catalog; an approved row is confirmed to its
+ * creator, who sees it on the same catalog.
+ */
+const APPROVAL_CATALOG_ROUTE: Partial<Record<NotificationType, string>> = {
+  COURSE_PENDING_APPROVAL: "courses",
+  COURSE_APPROVED: "courses",
+  CURRICULUM_PENDING_APPROVAL: "curricula",
+  CURRICULUM_APPROVED: "curricula",
 };
 
 function NotificationRow({
@@ -119,10 +165,19 @@ export function NotificationBell() {
     markRead(notification.id);
     if (notification.syllabusId) {
       router.push(detailHref(notification.syllabusId));
-    } else if (notification.type === "COURSE_ASSIGNED" && routeTree(detailBase) !== "dean-staff") {
+      return;
+    }
+    if (notification.type === "COURSE_ASSIGNED" && routeTree(detailBase) !== "dean-staff") {
       // No syllabus exists yet — send them to the wizard that starts one.
       // The dean-staff tree is review-only and has no create route.
       router.push(`${detailBase}/create-syllabus`);
+      return;
+    }
+    const catalog = APPROVAL_CATALOG_ROUTE[notification.type];
+    // The dean-staff tree has no courses/curricula routes; staff never receive
+    // these types (they go to the program's PCs or the creator).
+    if (catalog && routeTree(detailBase) !== "dean-staff") {
+      router.push(`/${routeTree(detailBase)}/${catalog}`);
     }
   };
 

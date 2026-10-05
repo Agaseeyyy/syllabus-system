@@ -66,6 +66,24 @@ function buildCourseAssignedContent({ actorName, courseLabel, curriculumName, se
   };
 }
 
+/**
+ * Copy for the courses-module approval events. `kind` is the English noun
+ * ("course" / "curriculum"), so one pair of builders serves both entities.
+ */
+function buildApprovalPendingContent({ actorName, kind, entityLabel }) {
+  return {
+    title: `${actorName} submitted a new ${kind} for approval`,
+    body: `${actorName} created ${entityLabel}, which is awaiting PC approval. Open the app to review it.`,
+  };
+}
+
+function buildApprovalDecidedContent({ actorName, kind, entityLabel }) {
+  return {
+    title: `Your ${kind} was approved`,
+    body: `${actorName} approved ${entityLabel}. It is now available to the program.`,
+  };
+}
+
 function buildEmailText({ title, body, frontendUrl }) {
   return [
     `${title}`,
@@ -78,4 +96,10 @@ function buildEmailText({ title, body, frontendUrl }) {
   ].join("\n");
 }
 
-module.exports = { buildNotificationContent, buildCourseAssignedContent, buildEmailText };
+module.exports = {
+  buildNotificationContent,
+  buildCourseAssignedContent,
+  buildApprovalPendingContent,
+  buildApprovalDecidedContent,
+  buildEmailText,
+};

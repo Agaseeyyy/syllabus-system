@@ -7,6 +7,7 @@ import {
   PlusIcon,
   Search,
   Pencil,
+  Hourglass,
 } from "lucide-react";
 
 import { CurriculumCreateDialog } from "@/modules/courses/components/curriculum-create-dialog";
@@ -23,6 +24,8 @@ import type {
 } from "@/modules/courses/types/curriculum";
 import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
 import type { ProgramOption } from "@/modules/courses/types";
+import { authClient } from "@/shared/lib/auth/auth-client";
+import { ROLES } from "@/shared/constants/roles";
 import { Button } from "@/shared/components/ui/button";
 import {
   InputGroup,
@@ -57,6 +60,7 @@ type Props = {
   pageSize: number;
   query: string;
   programFilter: string;
+  statusFilter: string;
   sort: string;
   basePath: string;
 };
@@ -70,6 +74,7 @@ export function AdminCurriculaView({
   pageSize,
   query,
   programFilter,
+  statusFilter,
   sort,
   basePath,
 }: Props) {
@@ -81,6 +86,13 @@ export function AdminCurriculaView({
   // A display preference, not a query, so it stays out of the URL.
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
+  // Approval is the chair's job; ADMIN reaches the approve route too. The
+  // session is read client-side so no role prop has to be threaded from the
+  // shared page wrappers that render this view.
+  const { data: session } = authClient.useSession();
+  const canApprove =
+    session?.user?.role === ROLES.PC || session?.user?.role === ROLES.ADMIN;
+
   // Search, filters and paging live in the URL; the server refetches per page.
   const pushHref = useCallback(
     (overrides: Record<string, string | undefined>) => {
@@ -88,12 +100,13 @@ export function AdminCurriculaView({
         buildQueueHref(basePath, {
           q: query || undefined,
           programId: programFilter || undefined,
+          status: statusFilter || undefined,
           sort: sort || undefined,
           ...overrides,
         }),
       );
     },
-    [router, basePath, query, programFilter, sort],
+    [router, basePath, query, programFilter, statusFilter, sort],
   );
 
   const [queryDraft, setQueryDraft] = useDebouncedSearch(query, pushHref);
@@ -112,8 +125,14 @@ export function AdminCurriculaView({
   }, []);
 
   const columns = useMemo(
-    () => getCurriculumColumns({ onEdit: openEdit, sort, onSort: handleSort }),
-    [openEdit, sort, handleSort],
+    () =>
+      getCurriculumColumns({
+        onEdit: openEdit,
+        sort,
+        onSort: handleSort,
+        canApprove,
+      }),
+    [openEdit, sort, handleSort, canApprove],
   );
 
   const sortedPrograms = useMemo(() => {
@@ -166,6 +185,25 @@ export function AdminCurriculaView({
               </SelectContent>
             </Select>
           </div>
+
+          {canApprove ? (
+            <Button
+              type="button"
+              variant={
+                statusFilter === "PENDING" ? "accent-ghost" : "outline"
+              }
+              onClick={() =>
+                pushHref({
+                  status: statusFilter === "PENDING" ? undefined : "PENDING",
+                  page: undefined,
+                })
+              }
+              className="h-9"
+              title="Show only curricula pending PC approval"
+            >
+              <Hourglass className="mr-2 size-4" /> Pending
+            </Button>
+          ) : null}
 
           <ViewModeToggle
             viewMode={viewMode}
@@ -241,6 +279,7 @@ export function AdminCurriculaView({
                   key={curriculum.id}
                   curriculum={curriculum}
                   onView={openEdit}
+                  canApprove={canApprove}
                 />
               ))}
             </PaginatedCardGrid>

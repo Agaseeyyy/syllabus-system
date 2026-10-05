@@ -6,6 +6,7 @@ const {
   createCurriculum,
   updateCurriculum,
   deleteCurriculum,
+  approveCurriculum,
 } = require("./curriculum.controller");
 const requireRole = require("../../shared/middlewares/requireRole");
 const { ROLES } = require("../../shared/constants/roles");
@@ -27,7 +28,11 @@ router
   .route("/:id")
   .get(requireRole(ROLES.PC, ROLES.INSTRUCTOR), getCurriculumById)
   .put(requireRole(ROLES.PC, ROLES.INSTRUCTOR), updateCurriculum)
-  // Delete stays PC/admin, matching course delete.
-  .delete(requireRole(ROLES.PC), deleteCurriculum);
+  // Delete stays PC/admin, matching course delete. An instructor reaches it
+  // only to withdraw their own pending curriculum; the service gates the rest.
+  .delete(requireRole(ROLES.PC, ROLES.INSTRUCTOR), deleteCurriculum);
+
+// Approval is the chair's decision alone; ADMIN bypasses requireRole.
+router.post("/:id/approve", requireRole(ROLES.PC), approveCurriculum);
 
 module.exports = router;

@@ -9,12 +9,14 @@ import { normalizeSemesterValue } from "@/modules/courses/lib/schemas";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { CourseCard } from "./course-card";
 import { PaginatedCardGrid } from "./paginated-card-grid";
+import { ApproveButton } from "./approve-button";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { SortHeader } from "@/shared/components/data-display/sort-header";
+import { StatusBadge } from "@/shared/components/data-display/status-badge";
 import { queuePaginationProps } from "@/shared/lib/queue-pagination";
 import { CourseContextMenuContent } from "./course-context-menu-content";
 
@@ -34,6 +36,8 @@ type Props = {
   onAssign?: (course: AdminCourse) => void;
   readOnly?: boolean;
   viewMode?: "grid" | "list";
+  /** PC/ADMIN viewers get an Approve action on rows still pending review. */
+  canApprove?: boolean;
 };
 
 export function CourseTable({
@@ -48,6 +52,7 @@ export function CourseTable({
   onAssign,
   readOnly,
   viewMode = "list",
+  canApprove,
 }: Props) {
   // Column definitions with interactive sorting headers
   const columns = useMemo<ColumnDef<AdminCourse>[]>(() => {
@@ -65,7 +70,12 @@ export function CourseTable({
         accessorKey: "title",
         header: () => <SortHeader label="Title" field="title" sort={sort} onSort={onSort} />,
         cell: ({ row }) => (
-          <span className="font-medium text-foreground">{row.original.title}</span>
+          <span className="flex items-center gap-2">
+            <span className="font-medium text-foreground">{row.original.title}</span>
+            {row.original.status === "PENDING" ? (
+              <StatusBadge status="Pending Review" />
+            ) : null}
+          </span>
         ),
       },
       {
@@ -107,6 +117,14 @@ export function CourseTable({
           const course = row.original;
           return (
             <div className="flex items-center justify-end gap-1.5">
+              {canApprove && course.status === "PENDING" ? (
+                <ApproveButton
+                  kind="course"
+                  id={course.id}
+                  label={course.courseCode}
+                  display="icon"
+                />
+              ) : null}
               <Button
                 type="button"
                 size="bare"
@@ -157,7 +175,7 @@ export function CourseTable({
     }
 
     return cols;
-  }, [onEdit, onAssign, readOnly, sort, onSort]);
+  }, [onEdit, onAssign, readOnly, sort, onSort, canApprove]);
 
   if (courses.length === 0) {
     return (
@@ -216,6 +234,7 @@ export function CourseTable({
               onEdit={onEdit}
               onAssign={onAssign}
               readOnly={readOnly}
+              canApprove={canApprove}
             />
           ))}
         </PaginatedCardGrid>
