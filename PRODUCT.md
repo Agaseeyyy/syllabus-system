@@ -48,7 +48,7 @@ A template-driven, approval-tracked syllabus workflow for CSPC: the template str
 ## Brand Commitments
 
 - Institution: **Camarines Sur Polytechnic Colleges** (CSPC).
-- Official logo asset at `frontend/public/img/cspc.jpg` (used on the login form and document previews); generic `frontend/public/img/logo.svg` also present.
+- Official logo asset at `frontend/public/img/cspc.jpg` (used on the login form and document previews); generic `frontend/public/img/logo.png` also present.
 - CSPC account sign-in and CSPC email domain (`@cspc.edu.ph`).
 - Final documents must be watermarked **"CSPC CONTROLLED COPY"** before release (binding document-control rule).
 - Primary brand color is a royal blue (current token `oklch(0.5461 0.2152 262.8809)`); light and dark themes exist. Official institutional colors may include CSPC's full palette; exact institutional color set is a candidate for confirmation, not yet expanded.

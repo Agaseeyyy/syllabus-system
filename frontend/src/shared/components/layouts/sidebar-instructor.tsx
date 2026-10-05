@@ -33,7 +33,7 @@ export function InstructorSidebar(
   return (
     <AppSidebar
       navItems={navItems}
-      brand={{ type: "image", src: "/img/logo.svg", alt: "logo" }}
+      brand={{ type: "image", src: "/img/logo.png", alt: "logo" }}
       brandName={
         <>
           CSPC<span className="text-primary">SAM</span>

@@ -45,26 +45,15 @@ export function AppSidebar({
   ...props
 }: AppSidebarProps) {
   return (
-    <Sidebar
-      collapsible={props.collapsible || "icon"}
-      {...props}
-      variant="sidebar"
-    >
+    <Sidebar collapsible={props.collapsible || "icon"} {...props} variant="sidebar">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild size="lg">
               <Link href="/" aria-label="CSPC Syllabus System home">
                 {brand.type === "image" ? (
-                  <div className="flex size-8 items-center justify-center rounded-lg">
-                    <Image
-                      src={brand.src}
-                      alt={brand.alt}
-                      width={32}
-                      height={32}
-                      className="size-8"
-                      loading="lazy"
-                    />
+                  <div className="flex items-center justify-center rounded-lg">
+                    <Image src={brand.src} alt={brand.alt} width={40} height={40} loading="lazy" />
                   </div>
                 ) : (
                   <div className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
