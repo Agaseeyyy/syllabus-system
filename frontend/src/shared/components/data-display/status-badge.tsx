@@ -64,7 +64,8 @@ const variantConfig: Record<StatusVariant, BadgeConfig> = {
   "Pending Review": {
     icon: <IconClockHour4 className="size-3 shrink-0" />,
     tint: "chart-3",
-    label: "Pending Review",
+    // Short label: "Pending Review" crowds tight card headers (course/curriculum cards).
+    label: "Pending",
   },
   "Re-submission": {
     icon: <IconRefresh className="size-3 shrink-0" />,
