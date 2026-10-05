@@ -100,7 +100,12 @@ function makeStub({
       }),
     },
     courses: {
-      findUnique: async () => ({ courseCode: "CS101", title: "Intro", units: 3 }),
+      findUnique: async () => ({
+        courseCode: "CS101",
+        title: "Intro",
+        units: 3,
+        status: "APPROVED",
+      }),
     },
     curriculumCourse: {
       findUnique: async () => placement,

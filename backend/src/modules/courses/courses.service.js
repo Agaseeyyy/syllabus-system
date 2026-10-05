@@ -831,10 +831,10 @@ async function assignInstructors({ courseId, curriculumId, instructorIds, actor 
     const additions = [...requestedSet].filter((id) => !currentSet.has(id));
     const foreignAdditions = additions.filter((id) => id !== actor.id);
 
-    // A teacher who is not yet on the roster may name only themselves here: that
-    // is the empty-roster self-join. Adding a colleague they are not seated with
-    // is a request the chair approves, not a direct write.
-    if (!currentSet.has(actor.id) && foreignAdditions.length > 0) {
+    // A teacher who is not yet on the roster may seat themselves only on an
+    // unclaimed (empty-roster) placement. Everything else — joining a claimed
+    // seat, adding a colleague — is a request the roster or chair approves.
+    if (!currentSet.has(actor.id) && (currentSet.size > 0 || foreignAdditions.length > 0)) {
       throw new AppError(
         "Send a request instead. You can only add yourself to this placement; use the assignment-request flow to add another instructor.",
         403,

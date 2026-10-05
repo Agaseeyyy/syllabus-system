@@ -904,20 +904,46 @@ test("a teacher may only add themselves to a placement, never rewrite or clear i
     assert.equal(own.calls.placementUpdates.length, 0, "a teacher cannot clear a roster");
   });
 
-  // Self-join onto a placement naming only a co-teacher: the actor links
-  // themselves through a connect, leaving the co-teacher in place. This was the
-  // old `set` rewrite; it is now a single add of the caller.
-  const foreign = makeStub();
+  // A claimed seat is never a direct self-add: joining an occupied placement is
+  // a request the roster approves (Feature C), so the write is refused.
+  const claimed = makeStub();
+  await withStub(claimed, async () => {
+    await rejectedWith(
+      rosterCall(claimed, {
+        actor: TEACHER,
+        curriculumId: "curr-bscs",
+        instructorIds: [OUTSIDER.id, TEACHER.id],
+      }),
+      "Send a request instead. You can only add yourself to this placement; use the assignment-request flow to add another instructor.",
+      403,
+    );
+    assert.equal(claimed.calls.placementUpdates.length, 0);
+  });
+
+  // An unclaimed seat is the one free self-join: the caller links themselves
+  // through a connect. The request flow covers every other way in.
+  const unclaimed = makeStub({
+    placements: [
+      {
+        id: "placement-empty",
+        curriculumId: "curr-bscs",
+        semester: "1st Semester",
+        course: { courseCode: "CS101", title: "Intro" },
+        instructors: [],
+        curriculum: { programId: BSCS, name: "BSCS 2024" },
+      },
+    ],
+  });
   let joined;
-  await withStub(foreign, async () => {
-    joined = await rosterCall(foreign, {
+  await withStub(unclaimed, async () => {
+    joined = await rosterCall(unclaimed, {
       actor: TEACHER,
       curriculumId: "curr-bscs",
-      instructorIds: [OUTSIDER.id, TEACHER.id],
+      instructorIds: [TEACHER.id],
     });
   });
 
-  assert.deepEqual(foreign.calls.placementUpdates[0].data.instructors, {
+  assert.deepEqual(unclaimed.calls.placementUpdates[0].data.instructors, {
     connect: [{ id: TEACHER.id }],
   });
   assert.deepEqual(joined.addedInstructorIds, [TEACHER.id]);
