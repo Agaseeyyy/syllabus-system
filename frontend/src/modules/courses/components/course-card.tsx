@@ -8,7 +8,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/shared/components/ui/card";
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
 import { CourseCodeBadge } from "@/shared/components/data-display/status-badge";
-import { Separator } from "@/shared/components/ui/separator";
 import { cardItem } from "@/shared/utils/animations";
 import {
   ContextMenu,
@@ -75,11 +74,9 @@ export function CourseCard({ course, onEdit, onAssign, readOnly }: CourseCardPro
           </div>
         </CardContent>
 
-        <Separator />
-
         {/* Actions Card Footer */}
         {!readOnly && (
-          <CardFooter>
+          <CardFooter className="gap-2">
             <Button
               variant="muted"
               size="sm"

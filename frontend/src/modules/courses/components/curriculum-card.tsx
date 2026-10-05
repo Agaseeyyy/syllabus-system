@@ -6,7 +6,6 @@ import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/shared/components/ui/card";
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
-import { Separator } from "@/shared/components/ui/separator";
 import { cardItem } from "@/shared/utils/animations";
 import {
   ContextMenu,
@@ -70,8 +69,6 @@ export function CurriculumCard({ curriculum, onView }: CurriculumCardProps) {
             </span>
           </div>
         </CardContent>
-
-        <Separator />
 
         <CardFooter>
           <Button

@@ -2,7 +2,6 @@ import { WandSparklesIcon, ArrowRightIcon, ClockIcon } from "lucide-react";
 import {
   Card,
   CardHeader,
-  CardDescription,
   CardTitle,
   CardFooter,
   CardAction,
@@ -33,7 +32,6 @@ export function QuickActions({ cards }: QuickActionsProps) {
           <InteractiveCard hoverY={-3} hoverScale={1.02}>
             <Card className="@container/card h-full min-h-44 cursor-pointer flex flex-col">
               <CardHeader>
-                <CardDescription />
                 <CardTitle>
                   <div className="bg-primary/10 w-fit p-3 rounded-lg">
                     <WandSparklesIcon className="text-primary" />
@@ -45,7 +43,7 @@ export function QuickActions({ cards }: QuickActionsProps) {
                   </div>
                 </CardAction>
               </CardHeader>
-              <CardFooter className="flex-col items-start">
+              <CardFooter className="flex-1 flex-col items-start">
                 <p className="font-bold fluid-lg text-foreground">
                   New Syllabus
                 </p>
@@ -67,7 +65,7 @@ export function QuickActions({ cards }: QuickActionsProps) {
           >
             <InteractiveCard hoverY={-3} hoverScale={1.02}>
               <Card className="@container/card h-full min-h-44 cursor-pointer flex flex-col">
-                <CardHeader className="flex-1">
+                <CardHeader>
                   <CardTitle>
                     <div className="bg-accent w-fit p-3 rounded-lg">
                       <ArrowRightIcon className="text-foreground" />
@@ -79,7 +77,7 @@ export function QuickActions({ cards }: QuickActionsProps) {
                     </div>
                   </CardAction>
                 </CardHeader>
-                <CardFooter className="flex-col items-start">
+                <CardFooter className="flex-1 flex-col items-start">
                   <div>
                     <p className="font-bold fluid-lg text-foreground">
                       Continue Last Draft
