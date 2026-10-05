@@ -13,6 +13,10 @@ const {
   notifyApprovalPending,
   notifyApprovalDecided,
 } = require("./approval.dispatcher");
+const {
+  notifyAssignmentRequested,
+  notifyAssignmentResolved,
+} = require("./assignment-request.dispatcher");
 const { startNotificationOutboxJob } = require("./email/outbox-job");
 
 module.exports = {
@@ -20,5 +24,7 @@ module.exports = {
   notifyCourseAssigned,
   notifyApprovalPending,
   notifyApprovalDecided,
+  notifyAssignmentRequested,
+  notifyAssignmentResolved,
   startNotificationOutboxJob,
 };

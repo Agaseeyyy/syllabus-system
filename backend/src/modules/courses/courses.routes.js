@@ -9,10 +9,15 @@ const {
   approveCourse,
   assignInstructors,
 } = require("./courses.controller");
+const assignmentRequestsRoutes = require("./assignment-requests.routes");
 const requireRole = require("../../shared/middlewares/requireRole");
 const { ROLES } = require("../../shared/constants/roles");
 
 const router = Router();
+
+// Mounted before the /:id block: its literal /assignment-requests and
+// /:courseId/assignment-requests paths cannot be mistaken for a course id.
+router.use(assignmentRequestsRoutes);
 
 router.get("/instructor", getCoursesByInstructor);
 

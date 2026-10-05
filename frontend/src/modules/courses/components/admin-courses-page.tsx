@@ -4,6 +4,7 @@ import { AlertCircleIcon } from "lucide-react";
 import { AdminCoursesView } from "@/modules/courses/components/admin-courses-view";
 import { CoursesLoading } from "@/modules/courses/components/courses-loading";
 import { COURSES_PAGE_SIZE, getCourses } from "@/modules/courses/data/get-courses";
+import { getAssignmentRequests } from "@/modules/courses/data/get-assignment-requests";
 import { getCourseOptions } from "@/modules/courses/data/get-course-options";
 import { getCurricula } from "@/modules/courses/data/get-curricula";
 import { getInstructors } from "@/modules/courses/data/get-instructors";
@@ -62,21 +63,31 @@ async function CoursesCatalog({
   const pageIndex = Math.max(1, Number.parseInt(page ?? "1", 10) || 1);
   const mineOn = mine === "1";
 
-  const [result, curriculaResult, optionsResult, instructorsResult] =
-    await Promise.all([
-      getCourses({
-        q: query || undefined,
-        curriculumId: curriculumFilter || undefined,
-        sort: sortValue || undefined,
-        page: pageIndex,
-        pageSize: COURSES_PAGE_SIZE,
-        mine: mineOn ? "1" : "0",
-        status: statusFilter || undefined,
-      }),
-      getCurricula(),
-      getCourseOptions(),
-      getInstructors(),
-    ]);
+  const [
+    result,
+    curriculaResult,
+    optionsResult,
+    instructorsResult,
+    pendingRequestsResult,
+    myRequestsResult,
+  ] = await Promise.all([
+    getCourses({
+      q: query || undefined,
+      curriculumId: curriculumFilter || undefined,
+      sort: sortValue || undefined,
+      page: pageIndex,
+      pageSize: COURSES_PAGE_SIZE,
+      mine: mineOn ? "1" : "0",
+      status: statusFilter || undefined,
+    }),
+    getCurricula(),
+    getCourseOptions(),
+    getInstructors(),
+    // Both scopes fail open for a role the request endpoint does not serve
+    // (e.g. dean staff on /admin/courses), so an error degrades to an empty queue.
+    getAssignmentRequests("pending"),
+    getAssignmentRequests("mine"),
+  ]);
 
   const loadError = result.ok ? null : result.error;
   const instructorsLoadError = instructorsResult.ok
@@ -87,6 +98,10 @@ async function CoursesCatalog({
   const courseOptions = optionsResult.ok ? optionsResult.data : [];
   const instructors = instructorsResult.ok ? instructorsResult.users : [];
   const pageData = result.ok ? result.data : null;
+  const pendingRequests = pendingRequestsResult.ok
+    ? pendingRequestsResult.data.requests
+    : [];
+  const myRequests = myRequestsResult.ok ? myRequestsResult.data.requests : [];
 
   return (
     <div className="flex flex-col gap-4">
@@ -122,6 +137,8 @@ async function CoursesCatalog({
         mine={mineOn}
         showMineFilter={showMineFilter}
         basePath={basePath}
+        pendingRequests={pendingRequests}
+        myRequests={myRequests}
       />
     </div>
   );

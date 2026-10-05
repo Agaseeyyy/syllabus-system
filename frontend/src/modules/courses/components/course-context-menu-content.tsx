@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, UserPlus } from "lucide-react";
+import { Pencil, UserPlus, LogIn } from "lucide-react";
 import type { AdminCourse } from "@/modules/courses/types/curriculum";
 import {
   ContextMenuContent,
@@ -11,36 +11,58 @@ type CourseContextMenuContentProps = {
   course: AdminCourse;
   onEdit: (course: AdminCourse) => void;
   onAssign?: (course: AdminCourse) => void;
+  /** Not-yet-assigned teacher's Join action; opens the self-join confirm. */
+  onJoin?: (course: AdminCourse) => void;
+  /** The viewer may rewrite the roster freely (PC / ADMIN); otherwise add-only. */
+  canManageRoster?: boolean;
+  /** The viewer's user id, used to tell whether they already teach this course. */
+  me?: string;
 };
 
 /**
  * Row/card context menu shared by the course grid cards and the table rows
- * in course-table.
+ * in course-table. The roster action mirrors the card button: a chair or admin
+ * manages directly, a teacher who is not seated joins, and one already seated
+ * adds colleagues.
  */
 export function CourseContextMenuContent({
   course,
   onEdit,
   onAssign,
+  onJoin,
+  canManageRoster = true,
+  me,
 }: CourseContextMenuContentProps) {
+  const isAssigned =
+    !!me && course.curriculum.some((p) => p.instructors?.some((i) => i.id === me));
+  const isSelfJoinAction = !canManageRoster && !isAssigned;
+
   return (
     <ContextMenuContent className="w-48">
       <ContextMenuItem onClick={() => onEdit(course)}>
         <Pencil className="size-3.5" />
         <span>Edit Course</span>
       </ContextMenuItem>
-      {onAssign && (
-        course.curriculum.length > 0 ? (
+      {course.curriculum.length === 0 ? (
+        <ContextMenuItem
+          disabled
+          title="Add course to a curriculum first to assign instructors"
+        >
+          <UserPlus className="size-3.5" />
+          <span>Assign Instructors</span>
+        </ContextMenuItem>
+      ) : isSelfJoinAction ? (
+        onJoin && (
+          <ContextMenuItem onClick={() => onJoin(course)}>
+            <LogIn className="size-3.5" />
+            <span>Join</span>
+          </ContextMenuItem>
+        )
+      ) : (
+        onAssign && (
           <ContextMenuItem onClick={() => onAssign(course)}>
             <UserPlus className="size-3.5" />
-            <span>Assign Instructors</span>
-          </ContextMenuItem>
-        ) : (
-          <ContextMenuItem
-            disabled
-            title="Add course to a curriculum first to assign instructors"
-          >
-            <UserPlus className="size-3.5" />
-            <span>Assign Instructors</span>
+            <span>{canManageRoster ? "Assign Instructors" : "Add Instructor"}</span>
           </ContextMenuItem>
         )
       )}

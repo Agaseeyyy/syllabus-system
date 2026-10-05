@@ -99,6 +99,11 @@ const APPROVAL_CATALOG_ROUTE: Partial<Record<NotificationType, string>> = {
   COURSE_APPROVED: "courses",
   CURRICULUM_PENDING_APPROVAL: "curricula",
   CURRICULUM_APPROVED: "curricula",
+  // Assignment requests (Feature C) are decided on the courses page's pending
+  // panel: an approver lands where the queue lives, the requester sees the
+  // outcome next to their own open requests. COURSE_ASSIGNED stays as-is.
+  ASSIGNMENT_APPROVAL_REQUESTED: "courses",
+  ASSIGNMENT_REQUEST_RESOLVED: "courses",
 };
 
 function NotificationRow({

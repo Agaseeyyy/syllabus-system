@@ -720,6 +720,38 @@ async function approveCourse({ courseId }) {
   return { course, approved: updated.count === 1 };
 }
 
+/**
+ * Copy a placement's instructor roster onto every unarchived syllabus of that
+ * placement, so the snapshot the UI shows matches the current teachers. Shared
+ * with the assignment-request approval path, which changes the roster one
+ * connect at a time but must keep the same syllabi in step.
+ *
+ * Relation writes do not work in `updateMany`, so each row is updated by id.
+ * `instructorIds` is always the placement's full roster after the change.
+ */
+async function syncPlacementInstructorsToSyllabi({ courseId, curriculumId, instructorIds }) {
+  const syncedSyllabi = await prisma.syllabus.findMany({
+    where: {
+      courseId,
+      curriculumId,
+      OR: [{ archived: null }, { archived: false }],
+    },
+    select: { id: true },
+  });
+  await Promise.all(
+    syncedSyllabi.map((syllabus) =>
+      prisma.syllabus.update({
+        where: { id: syllabus.id },
+        data: {
+          instructors: {
+            set: instructorIds.map((id) => ({ id })),
+          },
+        },
+      }),
+    ),
+  );
+}
+
 async function assignInstructors({ courseId, curriculumId, instructorIds, actor }) {
   if (!curriculumId) {
     throw new AppError("curriculumId is required.", 400);
@@ -748,9 +780,9 @@ async function assignInstructors({ courseId, curriculumId, instructorIds, actor 
     );
   }
 
-  // Teachers are unbounded course authors here, so a roster is theirs to set on
-  // any placement — including one they are not on yet, which is how they join.
-  // Only a Program Chair is held to a program.
+  // Only a Program Chair (or admin, via mayRewritePlacement) is held to the
+  // roster-rewrite authority here. An instructor's write is add-only and gated
+  // separately below, so it is exempt from this program check.
   const scope = await getUserProgramScope(actor);
   if (
     actor?.role !== ROLES.INSTRUCTOR &&
@@ -785,6 +817,59 @@ async function assignInstructors({ courseId, curriculumId, instructorIds, actor 
     }
   }
 
+  const currentInstructorIds = placement.instructors.map((instructor) => instructor.id);
+  const currentSet = new Set(currentInstructorIds);
+  const rosterInclude = {
+    instructors: { select: { id: true, name: true, email: true } },
+    curriculum: { select: { id: true, name: true } },
+  };
+
+  // An instructor never rewrites a roster — they only ever join or invite, and
+  // both of those move through add-only links. Removal is the chair's decision.
+  if (actor?.role === ROLES.INSTRUCTOR) {
+    const requestedSet = new Set(instructorIds);
+    const additions = [...requestedSet].filter((id) => !currentSet.has(id));
+    const foreignAdditions = additions.filter((id) => id !== actor.id);
+
+    // A teacher who is not yet on the roster may name only themselves here: that
+    // is the empty-roster self-join. Adding a colleague they are not seated with
+    // is a request the chair approves, not a direct write.
+    if (!currentSet.has(actor.id) && foreignAdditions.length > 0) {
+      throw new AppError(
+        "Send a request instead. You can only add yourself to this placement; use the assignment-request flow to add another instructor.",
+        403,
+      );
+    }
+
+    if (additions.length > 0) {
+      await prisma.curriculumCourse.update({
+        where: { id: placement.id },
+        data: { instructors: { connect: additions.map((id) => ({ id })) } },
+      });
+    }
+
+    await syncPlacementInstructorsToSyllabi({
+      courseId,
+      curriculumId,
+      instructorIds: [...currentSet, ...additions],
+    });
+
+    const updatedPlacement = await prisma.curriculumCourse.findUnique({
+      where: { id: placement.id },
+      include: rosterInclude,
+    });
+
+    return {
+      placement: updatedPlacement,
+      addedInstructorIds: additions,
+      courseCode: placement.course.courseCode,
+      courseTitle: placement.course.title,
+      curriculumName: placement.curriculum.name,
+      semester: placement.semester,
+    };
+  }
+
+  // PC/admin keep the unrestricted replace semantics they always had.
   const updatedPlacement = await prisma.curriculumCourse.update({
     where: { id: placement.id },
     data: {
@@ -792,37 +877,12 @@ async function assignInstructors({ courseId, curriculumId, instructorIds, actor 
         set: instructorIds.map((id) => ({ id })),
       },
     },
-    include: {
-      instructors: { select: { id: true, name: true, email: true } },
-      curriculum: { select: { id: true, name: true } },
-    },
+    include: rosterInclude,
   });
 
-  // Copy the new instructor set to every unarchived syllabus of this placement. The UI shows the snapshot.
-  // Relation writes do not work in updateMany. Update each row.
-  const syncedSyllabi = await prisma.syllabus.findMany({
-    where: {
-      courseId,
-      curriculumId,
-      OR: [{ archived: null }, { archived: false }],
-    },
-    select: { id: true },
-  });
-  await Promise.all(
-    syncedSyllabi.map((syllabus) =>
-      prisma.syllabus.update({
-        where: { id: syllabus.id },
-        data: {
-          instructors: {
-            set: instructorIds.map((id) => ({ id })),
-          },
-        },
-      }),
-    ),
-  );
+  await syncPlacementInstructorsToSyllabi({ courseId, curriculumId, instructorIds });
 
-  const previousInstructorIds = new Set(placement.instructors.map((i) => i.id));
-  const addedInstructorIds = instructorIds.filter((id) => !previousInstructorIds.has(id));
+  const addedInstructorIds = instructorIds.filter((id) => !currentSet.has(id));
 
   return {
     placement: updatedPlacement,
@@ -843,4 +903,5 @@ module.exports = {
   deleteCourse,
   approveCourse,
   assignInstructors,
+  syncPlacementInstructorsToSyllabi,
 };

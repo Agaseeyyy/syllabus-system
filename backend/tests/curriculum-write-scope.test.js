@@ -890,6 +890,56 @@ async function rosterCall(stub, { actor, curriculumId, instructorIds }) {
   });
 }
 
+test("a teacher may only add themselves to a placement, never rewrite or clear it", async () => {
+  // An empty submission must not be a roster wipe: Feature C makes every
+  // instructor write add-only, so removal belongs to the chair alone.
+  const own = makeStub();
+  await withStub(own, async () => {
+    await rosterCall(own, {
+      actor: TEACHER,
+      curriculumId: "curr-bsit",
+      instructorIds: [],
+    });
+
+    assert.equal(own.calls.placementUpdates.length, 0, "a teacher cannot clear a roster");
+  });
+
+  // Self-join onto a placement naming only a co-teacher: the actor links
+  // themselves through a connect, leaving the co-teacher in place. This was the
+  // old `set` rewrite; it is now a single add of the caller.
+  const foreign = makeStub();
+  let joined;
+  await withStub(foreign, async () => {
+    joined = await rosterCall(foreign, {
+      actor: TEACHER,
+      curriculumId: "curr-bscs",
+      instructorIds: [OUTSIDER.id, TEACHER.id],
+    });
+  });
+
+  assert.deepEqual(foreign.calls.placementUpdates[0].data.instructors, {
+    connect: [{ id: TEACHER.id }],
+  });
+  assert.deepEqual(joined.addedInstructorIds, [TEACHER.id]);
+
+  // The flip side: naming a colleague they are not yet seated with is a request,
+  // not a direct write, and is refused before any roster change.
+  const invite = makeStub();
+  await withStub(invite, async () => {
+    await rejectedWith(
+      rosterCall(invite, {
+        actor: TEACHER,
+        curriculumId: "curr-bscs",
+        // teacher-2 is assignable but neither on this roster nor the caller.
+        instructorIds: ["teacher-2"],
+      }),
+      "Send a request instead. You can only add yourself to this placement; use the assignment-request flow to add another instructor.",
+      403,
+    );
+    assert.equal(invite.calls.placementUpdates.length, 0);
+  });
+});
+
 test("a chair may roster a placement inside their own program", async () => {
   const stub = makeStub();
 
@@ -943,36 +993,6 @@ test("a reviewer with no assigned program is told to get one", async () => {
       403,
     );
   });
-});
-
-test("a teacher may roster any placement, including one they are not on yet", async () => {
-  const own = makeStub();
-  await withStub(own, async () => {
-    await rosterCall(own, {
-      actor: TEACHER,
-      curriculumId: "curr-bsit",
-      instructorIds: [],
-    });
-
-    assert.deepEqual(own.calls.placementUpdates[0].data.instructors, { set: [] });
-  });
-
-  // Self-assignment: the placement names only the co-teacher, and writing the
-  // roster is how the actor joins it. This was the 403.
-  const foreign = makeStub();
-  let joined;
-  await withStub(foreign, async () => {
-    joined = await rosterCall(foreign, {
-      actor: TEACHER,
-      curriculumId: "curr-bscs",
-      instructorIds: [OUTSIDER.id, TEACHER.id],
-    });
-  });
-
-  assert.deepEqual(foreign.calls.placementUpdates[0].data.instructors, {
-    set: [{ id: OUTSIDER.id }, { id: TEACHER.id }],
-  });
-  assert.deepEqual(joined.addedInstructorIds, [TEACHER.id]);
 });
 
 test("an assignment cannot name an account that may not teach", async () => {

@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import { authClient } from "@/shared/lib/auth/auth-client";
 
 import type { AdminCourse, CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
+import type { AssignmentRequest } from "@/modules/courses/types/assignment-request";
 import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
 import { PlacementEntryCard } from "@/modules/courses/components/placement-entry-card";
 import { CurriculumPlacementPicker } from "@/modules/courses/components/curriculum-placement-picker";
@@ -50,6 +51,8 @@ type Props = {
   curricula: CurriculumOption[];
   instructors?: InstructorOption[];
   courses?: CourseOption[];
+  /** The viewer's own open requests, so a placement row can flag a pending ask. */
+  myPendingRequests?: AssignmentRequest[];
 };
 
 export function CourseFormDrawer({
@@ -60,6 +63,7 @@ export function CourseFormDrawer({
   curricula,
   instructors,
   courses,
+  myPendingRequests = [],
 }: Props) {
   const router = useRouter();
   const { data: session } = authClient.useSession();
@@ -329,6 +333,13 @@ export function CourseFormDrawer({
                           courseOptions={courses}
                           excludeCourseId={course?.id}
                           canWrite={canWrite}
+                          requestPending={
+                            !!storedPlacement &&
+                            myPendingRequests.some(
+                              (request) =>
+                                request.curriculumCourseId === storedPlacement.id,
+                            )
+                          }
                           onRemove={() => remove(index)}
                         />
                       );

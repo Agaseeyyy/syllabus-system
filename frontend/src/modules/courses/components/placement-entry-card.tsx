@@ -7,6 +7,7 @@ import type { InstructorOption } from "@/modules/courses/types/curriculum";
 import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
 import { PlacementDetailsFields } from "@/modules/courses/components/placement-details-fields";
 import type { CourseFormValues } from "@/modules/courses/lib/schemas";
+import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
   Tooltip,
@@ -27,6 +28,8 @@ type PlacementEntryCardProps = {
   excludeCourseId?: string;
   /** Whether the viewer may change this row at all. */
   canWrite?: boolean;
+  /** The viewer has an open join/invite request awaiting approval on this row. */
+  requestPending?: boolean;
   onRemove: () => void;
 };
 
@@ -38,14 +41,22 @@ export function PlacementEntryCard({
   courseOptions,
   excludeCourseId,
   canWrite = true,
+  requestPending = false,
   onRemove,
 }: PlacementEntryCardProps) {
   return (
     <div className="flex flex-col gap-3 rounded-xl border p-4 bg-muted/10">
       <div className="flex items-center justify-between gap-3 border-b border-border/50 pb-2">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-xs font-bold text-foreground truncate max-w-70">
-            {curriculumName ?? "Curriculum"}
+          <span className="flex items-center gap-2">
+            <span className="text-xs font-bold text-foreground truncate max-w-70">
+              {curriculumName ?? "Curriculum"}
+            </span>
+            {requestPending && (
+              <Badge variant="warning" size="xs" className="shrink-0">
+                Request pending
+              </Badge>
+            )}
           </span>
           {!canWrite && (
             <span className="text-xs text-muted-foreground">{LOCKED_REASON}</span>

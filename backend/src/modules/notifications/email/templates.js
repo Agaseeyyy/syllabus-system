@@ -84,6 +84,39 @@ function buildApprovalDecidedContent({ actorName, kind, entityLabel }) {
   };
 }
 
+/**
+ * Copy for the assignment-request events. A request is addressed to a
+ * placement, not to a whole course, so the builders name the placement and the
+ * person asking. `kind` is the AssignmentRequestKind value: "SELF_JOIN" |
+ * "ADD_INSTRUCTOR".
+ */
+function buildAssignmentRequestedContent({ actorName, kind, courseLabel, placementName }) {
+  const place = placementName ? ` (${placementName})` : "";
+  if (kind === "ADD_INSTRUCTOR") {
+    return {
+      title: `${actorName} requested an instructor be added to ${courseLabel}`,
+      body: `${actorName} asked to add an instructor to ${courseLabel}${place}. Open the app to approve or reject it.`,
+    };
+  }
+  return {
+    title: `${actorName} asked to join ${courseLabel}`,
+    body: `${actorName} asked to join the teaching roster for ${courseLabel}${place}. Open the app to approve or reject it.`,
+  };
+}
+
+function buildAssignmentResolvedContent({ actorName, approved, kind, courseLabel, placementName }) {
+  const place = placementName ? ` (${placementName})` : "";
+  const outcome = approved ? "approved" : "rejected";
+  const asked =
+    kind === "ADD_INSTRUCTOR"
+      ? `Your request to add an instructor to ${courseLabel}`
+      : `Your request to join ${courseLabel}`;
+  return {
+    title: `${asked} was ${outcome}`,
+    body: `${actorName} ${outcome} your assignment request for ${courseLabel}${place}.`,
+  };
+}
+
 function buildEmailText({ title, body, frontendUrl }) {
   return [
     `${title}`,
@@ -101,5 +134,7 @@ module.exports = {
   buildCourseAssignedContent,
   buildApprovalPendingContent,
   buildApprovalDecidedContent,
+  buildAssignmentRequestedContent,
+  buildAssignmentResolvedContent,
   buildEmailText,
 };

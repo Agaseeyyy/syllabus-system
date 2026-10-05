@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, UserPlus } from "lucide-react";
+import { Pencil, UserPlus, LogIn } from "lucide-react";
 import type { AdminCourse } from "@/modules/courses/types/curriculum";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -20,12 +20,32 @@ type CourseCardProps = {
   course: AdminCourse;
   onEdit: (course: AdminCourse) => void;
   onAssign?: (course: AdminCourse) => void;
+  /** Not-yet-assigned teacher's Join action; opens the self-join confirm. */
+  onJoin?: (course: AdminCourse) => void;
   readOnly?: boolean;
   /** PC/ADMIN viewers get an Approve action while the course is pending. */
   canApprove?: boolean;
+  /** The viewer may rewrite the roster freely (PC / ADMIN); otherwise add-only. */
+  canManageRoster?: boolean;
+  /** The viewer's user id, used to tell whether they already teach this course. */
+  me?: string;
 };
 
-export function CourseCard({ course, onEdit, onAssign, readOnly, canApprove }: CourseCardProps) {
+export function CourseCard({
+  course,
+  onEdit,
+  onAssign,
+  onJoin,
+  readOnly,
+  canApprove,
+  canManageRoster = true,
+  me,
+}: CourseCardProps) {
+  const isAssigned =
+    !!me && course.curriculum.some((p) => p.instructors?.some((i) => i.id === me));
+  // A teacher off the roster joins; one already seated adds colleagues. A chair or
+  // admin manages the roster directly.
+  const isSelfJoinAction = !canManageRoster && !isAssigned;
   const cardNode = (
     <InteractiveCard
       variants={cardItem}
@@ -114,6 +134,16 @@ export function CourseCard({ course, onEdit, onAssign, readOnly, canApprove }: C
                   Add course to a curriculum first to assign instructors
                 </TooltipContent>
               </Tooltip>
+            ) : isSelfJoinAction ? (
+              <Button
+                variant="muted"
+                size="sm"
+                className="flex-1 h-8"
+                onClick={() => onJoin?.(course)}
+              >
+                <LogIn className="size-3.5" />
+                <span className="text-xs font-semibold">Join</span>
+              </Button>
             ) : (
               <Button
                 variant="muted"
@@ -122,7 +152,9 @@ export function CourseCard({ course, onEdit, onAssign, readOnly, canApprove }: C
                 onClick={() => onAssign?.(course)}
               >
                 <UserPlus className="size-3.5" />
-                <span className="text-xs font-semibold">Assign</span>
+                <span className="text-xs font-semibold">
+                  {canManageRoster ? "Assign" : "Add Instructor"}
+                </span>
               </Button>
             )}
           </CardFooter>

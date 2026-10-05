@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Pencil, UserPlus, GraduationCap } from "lucide-react";
+import { Pencil, UserPlus, GraduationCap, LogIn } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import type { AdminCourse } from "@/modules/courses/types/curriculum";
@@ -34,10 +34,16 @@ type Props = {
   pushHref: (overrides: Record<string, string | undefined>) => void;
   onEdit: (course: AdminCourse) => void;
   onAssign?: (course: AdminCourse) => void;
+  /** Not-yet-assigned teacher's Join action; opens the self-join confirm. */
+  onJoin?: (course: AdminCourse) => void;
   readOnly?: boolean;
   viewMode?: "grid" | "list";
   /** PC/ADMIN viewers get an Approve action on rows still pending review. */
   canApprove?: boolean;
+  /** The viewer may rewrite the roster freely (PC / ADMIN); otherwise add-only. */
+  canManageRoster?: boolean;
+  /** The viewer's user id, used to tell whether they already teach a course. */
+  me?: string;
 };
 
 export function CourseTable({
@@ -50,9 +56,12 @@ export function CourseTable({
   pushHref,
   onEdit,
   onAssign,
+  onJoin,
   readOnly,
   viewMode = "list",
   canApprove,
+  canManageRoster = true,
+  me,
 }: Props) {
   // Column definitions with interactive sorting headers
   const columns = useMemo<ColumnDef<AdminCourse>[]>(() => {
@@ -115,6 +124,9 @@ export function CourseTable({
         header: () => <div className="text-right">Actions</div>,
         cell: ({ row }) => {
           const course = row.original;
+          const isAssigned =
+            !!me && course.curriculum.some((p) => p.instructors?.some((i) => i.id === me));
+          const isSelfJoinAction = !canManageRoster && !isAssigned;
           return (
             <div className="flex items-center justify-end gap-1.5">
               {canApprove && course.status === "PENDING" ? (
@@ -155,13 +167,25 @@ export function CourseTable({
                     Add course to a curriculum first to assign instructors
                   </TooltipContent>
                 </Tooltip>
+              ) : isSelfJoinAction ? (
+                <Button
+                  type="button"
+                  size="bare"
+                  variant="ghost"
+                  title="Join"
+                  aria-label="Join"
+                  onClick={() => onJoin?.(course)}
+                  className="size-7"
+                >
+                  <LogIn className="size-3.5 text-muted-foreground hover:text-foreground" />
+                </Button>
               ) : (
                 <Button
                   type="button"
                   size="bare"
                   variant="ghost"
-                  title="Assign Instructors"
-                  aria-label="Assign Instructors"
+                  title={canManageRoster ? "Assign Instructors" : "Add Instructor"}
+                  aria-label={canManageRoster ? "Assign Instructors" : "Add Instructor"}
                   onClick={() => onAssign?.(course)}
                   className="size-7"
                 >
@@ -175,7 +199,7 @@ export function CourseTable({
     }
 
     return cols;
-  }, [onEdit, onAssign, readOnly, sort, onSort, canApprove]);
+  }, [onEdit, onAssign, onJoin, readOnly, sort, onSort, canApprove, canManageRoster, me]);
 
   if (courses.length === 0) {
     return (
@@ -211,7 +235,14 @@ export function CourseTable({
           renderRowContextMenu={(row) => {
             if (readOnly) return null;
             return (
-              <CourseContextMenuContent course={row.original} onEdit={onEdit} onAssign={onAssign} />
+              <CourseContextMenuContent
+                course={row.original}
+                onEdit={onEdit}
+                onAssign={onAssign}
+                onJoin={onJoin}
+                canManageRoster={canManageRoster}
+                me={me}
+              />
             );
           }}
         />
@@ -233,8 +264,11 @@ export function CourseTable({
               course={course}
               onEdit={onEdit}
               onAssign={onAssign}
+              onJoin={onJoin}
               readOnly={readOnly}
               canApprove={canApprove}
+              canManageRoster={canManageRoster}
+              me={me}
             />
           ))}
         </PaginatedCardGrid>
