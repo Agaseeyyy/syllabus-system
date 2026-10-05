@@ -30,11 +30,12 @@ const APPROVED_TYPE = {
 
 // Shared delivery mechanics, identical to course-assigned.dispatcher.js:
 // one in-app row per recipient pushed over SSE, then one email batch through
-// the actor's Gmail.
-async function deliver({ actorUserId, recipients, type, title, body }) {
+// the actor's Gmail. `links` carries the entity ids the frontend needs to
+// route a click to the exact catalog entry the notification is about.
+async function deliver({ actorUserId, recipients, type, title, body, links }) {
   for (const recipient of recipients) {
     const row = await prisma.notification.create({
-      data: { userId: recipient.id, type, title, body },
+      data: { userId: recipient.id, type, title, body, ...links },
     });
     sseHub.pushToUser(recipient.id, { type: "notification", payload: row });
   }
@@ -56,7 +57,7 @@ async function deliver({ actorUserId, recipients, type, title, body }) {
  * itself; without a resolvable program, admins review instead. Fire-and-forget
  * by contract — never throws into the caller; failures are logged only.
  */
-async function notifyApprovalPending({ kind, actorUserId, entityLabel, curriculumId }) {
+async function notifyApprovalPending({ kind, actorUserId, entityLabel, curriculumId, entityId }) {
   try {
     const type = PENDING_TYPE[kind];
     if (!type || !actorUserId || !entityLabel) return;
@@ -87,7 +88,14 @@ async function notifyApprovalPending({ kind, actorUserId, entityLabel, curriculu
       entityLabel,
     });
 
-    await deliver({ actorUserId, recipients, type, title, body });
+    await deliver({
+      actorUserId,
+      recipients,
+      type,
+      title,
+      body,
+      links: entityLinks(kind, entityId),
+    });
   } catch (err) {
     console.error("[notifications] approval-pending dispatch failed:", err?.message);
   }
@@ -99,7 +107,7 @@ async function notifyApprovalPending({ kind, actorUserId, entityLabel, curriculu
  * admin's own submission) notifies nobody. Fire-and-forget by contract —
  * never throws into the caller; failures are logged only.
  */
-async function notifyApprovalDecided({ kind, actorUserId, creatorUserId, entityLabel }) {
+async function notifyApprovalDecided({ kind, actorUserId, creatorUserId, entityLabel, entityId }) {
   try {
     const type = APPROVED_TYPE[kind];
     if (!type || !actorUserId || !creatorUserId) return;
@@ -120,10 +128,24 @@ async function notifyApprovalDecided({ kind, actorUserId, creatorUserId, entityL
       entityLabel,
     });
 
-    await deliver({ actorUserId, recipients: [creator], type, title, body });
+    await deliver({
+      actorUserId,
+      recipients: [creator],
+      type,
+      title,
+      body,
+      links: entityLinks(kind, entityId),
+    });
   } catch (err) {
     console.error("[notifications] approval-decided dispatch failed:", err?.message);
   }
+}
+
+// The notification's click target: the entity the approval is about, keyed by
+// kind so the frontend lands on the matching catalog.
+function entityLinks(kind, entityId) {
+  if (!entityId) return {};
+  return kind === "course" ? { courseId: entityId } : { curriculumId: entityId };
 }
 
 module.exports = { notifyApprovalPending, notifyApprovalDecided };

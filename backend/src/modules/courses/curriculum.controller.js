@@ -44,6 +44,7 @@ async function createCurriculum(req, res, next) {
         actorUserId: req.user.id,
         entityLabel: curriculum.name,
         curriculumId: curriculum.id,
+        entityId: curriculum.id,
       });
     }
 
@@ -70,6 +71,7 @@ async function approveCurriculum(req, res, next) {
         actorUserId: req.user.id,
         creatorUserId: result.curriculum.createdById,
         entityLabel: result.curriculum.name,
+        entityId: result.curriculum.id,
       });
     }
 

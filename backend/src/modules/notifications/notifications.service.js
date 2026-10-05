@@ -21,6 +21,8 @@ async function listNotifications({ userId, limit, offset }) {
         title: true,
         body: true,
         syllabusId: true,
+        courseId: true,
+        curriculumId: true,
         actorId: true,
         readAt: true,
         createdAt: true,

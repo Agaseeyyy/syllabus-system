@@ -182,7 +182,15 @@ export function NotificationBell() {
     // The dean-staff tree has no courses/curricula routes; staff never receive
     // these types (they go to the program's PCs or the creator).
     if (catalog && routeTree(detailBase) !== "dean-staff") {
-      router.push(`/${routeTree(detailBase)}/${catalog}`);
+      // Pending submissions land with the Pending filter active, so the exact
+      // item under review is on screen; decided events land on the plain
+      // catalog, where the entity is now visible among its peers.
+      const needsReviewFilter =
+        notification.type === "COURSE_PENDING_APPROVAL" ||
+        notification.type === "CURRICULUM_PENDING_APPROVAL";
+      router.push(
+        `/${routeTree(detailBase)}/${catalog}${needsReviewFilter ? "?status=PENDING" : ""}`,
+      );
     }
   };
 

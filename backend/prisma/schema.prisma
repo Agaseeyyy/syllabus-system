@@ -330,19 +330,25 @@ model ActivityLogs {
 // syllabusId/actorId are soft refs on purpose: a notification must outlive a
 // deleted syllabus or actor so the recipient's history stays intact.
 model Notification {
-  id         String           @id @default(cuid())
-  userId     String
-  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type       NotificationType
-  title      String
-  body       String?
-  syllabusId String?
-  actorId    String?
-  readAt     DateTime?
-  createdAt  DateTime         @default(now())
+  id           String           @id @default(cuid())
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type         NotificationType
+  title        String
+  body         String?
+  syllabusId   String?
+  // Entity links so a click can land on the exact catalog/queue the event is
+  // about, not just the right page. Null for syllabus- and assignment-linked rows.
+  courseId     String?
+  curriculumId String?
+  actorId      String?
+  readAt       DateTime?
+  createdAt    DateTime         @default(now())
 
   @@index([userId, readAt])
   @@index([userId, createdAt])
+  @@index([courseId])
+  @@index([curriculumId])
   @@map("notification")
 }
 

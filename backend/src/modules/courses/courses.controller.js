@@ -81,6 +81,7 @@ async function createNewCourse(req, res, next) {
         actorUserId: req.user.id,
         entityLabel: `${course.courseCode} (${course.title})`,
         curriculumId: payload.curriculumEntries?.[0]?.curriculumId,
+        entityId: course.id,
       });
     }
 
@@ -139,6 +140,7 @@ async function approveCourse(req, res, next) {
         actorUserId: req.user.id,
         creatorUserId: result.course.createdById,
         entityLabel: `${result.course.courseCode} (${result.course.title})`,
+        entityId: result.course.id,
       });
     }
 
