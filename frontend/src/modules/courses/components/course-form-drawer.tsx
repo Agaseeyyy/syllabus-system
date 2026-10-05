@@ -172,7 +172,13 @@ export function CourseFormDrawer({
               </div>
             )}
 
-            <div className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-6 min-h-0">
+            {/* Right/left drawers drag on any horizontal pointer move (vaul
+                shouldDrag returns true for side drawers unless blocked), so
+                select text here would move the sheet. Mark the body no-drag. */}
+            <div
+              data-vaul-no-drag
+              className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-6 min-h-0"
+            >
               <section className="flex flex-col gap-4">
                 <h3 className="text-sm font-semibold text-foreground">
                   Course Information

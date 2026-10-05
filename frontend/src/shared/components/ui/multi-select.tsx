@@ -128,13 +128,17 @@ export default function MultiSelect({
         </PopoverTrigger>
         <PopoverContent
           className={cn(
-            "w-[var(--radix-popover-trigger-width)] min-w-[min(100vw-2rem,var(--radix-popover-trigger-width))] gap-0 p-0",
+            "w-[var(--radix-popover-trigger-width)] min-w-[min(100vw-2rem,var(--radix-popover-trigger-width))] max-h-[var(--radix-popover-content-available-height)] gap-0 overflow-hidden p-0",
           )}
           align="start"
         >
-          <Command className="rounded-lg border-0 shadow-none">
+          <Command
+            className="flex h-full min-h-0 flex-col rounded-lg border-0 shadow-none"
+            onWheel={(e) => e.stopPropagation()}
+            onTouchMove={(e) => e.stopPropagation()}
+          >
             <CommandInput autoFocus={false} placeholder="Search items..." />
-            <CommandList>
+            <CommandList className="min-h-0 flex-1">
               <CommandEmpty className="p-0">
                 {isLoading ? (
                   <div className="p-2">
