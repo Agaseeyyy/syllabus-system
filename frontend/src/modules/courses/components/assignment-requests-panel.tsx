@@ -99,14 +99,28 @@ type Props = {
 };
 
 /**
- * The assignment-request queue shown above the course grid. It renders nothing
- * when there is neither a request to decide nor one to cancel, so roles and
- * viewers untouched by the flow see the catalog unchanged. Refetch happens on
- * window focus and after each action (both handled by the parent's refresh);
- * this component holds no data of its own and never polls.
+ * The assignment-request queue shown above the course grid. Always rendered so
+ * the approval mechanism stays discoverable; with nothing to decide or cancel
+ * it degrades to a one-line empty state. Refetch happens on window focus and
+ * after each action (both handled by the parent's refresh); this component
+ * holds no data of its own and never polls.
  */
 export function AssignmentRequestsPanel({ pending, mine }: Props) {
-  if (pending.length === 0 && mine.length === 0) return null;
+  if (pending.length === 0 && mine.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Assignment requests</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-xs text-muted-foreground">
+            No pending requests. Join requests on placements you teach, and
+            invites awaiting a chair&rsquo;s decision, appear here.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
