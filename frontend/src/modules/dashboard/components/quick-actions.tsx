@@ -1,11 +1,5 @@
-import { WandSparklesIcon, ArrowRightIcon, ClockIcon } from "lucide-react";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardFooter,
-  CardAction,
-} from "@/shared/components/ui/card";
+import { ArrowRightIcon, ClockIcon, FilePlus2Icon } from "lucide-react";
+import { Card, CardHeader, CardTitle, CardFooter, CardAction } from "@/shared/components/ui/card";
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
 import { ProgressSummary } from "@/modules/dashboard/components/progress-summary";
@@ -21,20 +15,15 @@ export function QuickActions({ cards }: QuickActionsProps) {
   const lastDraft = cards.find((c) => c.status === "Draft");
 
   return (
-    <div
-      className={`grid grid-cols-1 gap-4 ${lastDraft ? "@xl/main:grid-cols-2" : ""}`}
-    >
+    <div className={`grid grid-cols-1 gap-4 ${lastDraft ? "@xl/main:grid-cols-2" : ""}`}>
       <div>
-        <Link
-          href="/instructors/syllabi-list/create-syllabus"
-          className="group block h-full"
-        >
+        <Link href="/instructors/syllabi-list/create-syllabus" className="group block h-full">
           <InteractiveCard hoverY={-3} hoverScale={1.02}>
             <Card className="@container/card h-full min-h-44 cursor-pointer flex flex-col">
               <CardHeader>
                 <CardTitle>
                   <div className="bg-primary/10 w-fit p-3 rounded-lg">
-                    <WandSparklesIcon className="text-primary" />
+                    <FilePlus2Icon className="text-primary" />
                   </div>
                 </CardTitle>
                 <CardAction>
@@ -44,12 +33,9 @@ export function QuickActions({ cards }: QuickActionsProps) {
                 </CardAction>
               </CardHeader>
               <CardFooter className="flex-1 flex-col items-start">
-                <p className="font-bold fluid-lg text-foreground">
-                  New Syllabus
-                </p>
+                <p className="font-bold fluid-lg text-foreground">New Syllabus</p>
                 <p className="text-muted-foreground fluid-sm">
-                  Use AI to generate learning outcomes and course outlines in
-                  seconds.
+                  Use AI to generate learning outcomes and course outlines in seconds.
                 </p>
               </CardFooter>
             </Card>
@@ -79,9 +65,7 @@ export function QuickActions({ cards }: QuickActionsProps) {
                 </CardHeader>
                 <CardFooter className="flex-1 flex-col items-start">
                   <div>
-                    <p className="font-bold fluid-lg text-foreground">
-                      Continue Last Draft
-                    </p>
+                    <p className="font-bold fluid-lg text-foreground">Continue Last Draft</p>
                     <p className="text-muted-foreground fluid-sm mt-1 line-clamp-1">
                       {lastDraft.title}
                     </p>

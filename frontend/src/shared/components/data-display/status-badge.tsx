@@ -5,10 +5,10 @@ import {
   IconClockHour4,
   IconArchive,
   IconPencil,
-  IconWand,
   IconCircleFilled,
 } from "@tabler/icons-react";
 import { Badge } from "@/shared/components/ui/badge";
+import { BotIcon } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -112,7 +112,7 @@ const variantConfig: Record<StatusVariant, BadgeConfig> = {
     label: "System Offline",
   },
   "AI Assisted": {
-    icon: <IconWand className="size-3 shrink-0" />,
+    icon: <BotIcon className="size-3 shrink-0" />,
     tint: "primary",
     semibold: true,
     label: "AI Assisted",
@@ -133,11 +133,7 @@ export interface StatusBadgeProps {
   className?: string;
 }
 
-export function StatusBadge({
-  status,
-  shape = "default",
-  className,
-}: StatusBadgeProps) {
+export function StatusBadge({ status, shape = "default", className }: StatusBadgeProps) {
   const config = variantConfig[status as StatusVariant];
 
   const size = shape === "pill" ? "pill" : undefined;
@@ -173,22 +169,11 @@ export function StatusBadge({
 export interface CourseCodeBadgeProps {
   code: string;
   /** Color accent. Defaults to "primary". */
-  color?:
-    | "primary"
-    | "chart-1"
-    | "chart-2"
-    | "chart-3"
-    | "chart-4"
-    | "secondary"
-    | "destructive";
+  color?: "primary" | "chart-1" | "chart-2" | "chart-3" | "chart-4" | "secondary" | "destructive";
   className?: string;
 }
 
-export function CourseCodeBadge({
-  code,
-  color = "secondary",
-  className,
-}: CourseCodeBadgeProps) {
+export function CourseCodeBadge({ code, color = "secondary", className }: CourseCodeBadgeProps) {
   if (color === "secondary") {
     return (
       <Badge variant="secondary" mono bold size="pill" className={className}>
