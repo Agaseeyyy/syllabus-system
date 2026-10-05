@@ -19,6 +19,11 @@ export type StartSyllabusGenerationParams = {
   currentContents: SyllabusContents;
   instruction?: string;
   withBookLookup?: boolean;
+  // Revision grounding: switches the AI to the revise system prompt and lets
+  // it load the approved source contents for diffing (backend fetches the
+  // source by id when oldSyllabusContents is omitted).
+  isRevision?: boolean;
+  revisionSourceId?: string;
 };
 
 export async function startSyllabusGeneration({
@@ -30,6 +35,8 @@ export async function startSyllabusGeneration({
   currentContents,
   instruction,
   withBookLookup,
+  isRevision,
+  revisionSourceId,
 }: StartSyllabusGenerationParams): Promise<{ ok: true; jobId: string } | { ok: false; error: string }> {
   await requireUser();
   try {
@@ -45,6 +52,8 @@ export async function startSyllabusGeneration({
         currentContents,
         instruction,
         withBookLookup,
+        isRevision,
+        revisionSourceId,
       }),
     });
 

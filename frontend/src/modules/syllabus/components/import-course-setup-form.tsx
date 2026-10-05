@@ -39,7 +39,7 @@ export function ImportCourseSetupForm({
   courseSetupData: CourseSetupData;
   curricula: CurriculumOption[];
   onCancel: () => void;
-  onCreated: (id: string) => void;
+  onCreated: (result: { id: string; selectedProgramOutcomes?: { id: string; text: string }[] }) => void;
 }) {
   const [newCourseCode, setNewCourseCode] = useState("");
   const [newCourseTitle, setNewCourseTitle] = useState("");
@@ -85,7 +85,7 @@ export function ImportCourseSetupForm({
         });
         if (result.success) {
           toast.success("Created course and imported syllabus draft.");
-          onCreated(result.data.id);
+          onCreated(result.data);
         } else {
           setError(result.error);
           toast.error(result.error);

@@ -70,3 +70,37 @@ export async function updateSyllabusField(
     };
   }
 }
+
+// Post-import PO review: persists the instructor's program-outcome selection
+// together with the draft contents so the backend re-prefills the contents PO
+// section from the incoming selection (see updateDraft).
+export async function updateSyllabusProgramOutcomes(
+  id: string,
+  contents: Record<string, unknown>,
+  selectedProgramOutcomes: { id: string; text: string }[],
+): Promise<{ ok: boolean; error?: string }> {
+  await requireUser();
+  try {
+    const res = await patchSyllabus(id, { contents, selectedProgramOutcomes });
+
+    if (!res.ok) {
+      const txt = await res.text().catch(() => res.statusText);
+      let msg = txt;
+      try {
+        const json = JSON.parse(txt);
+        msg = json.error || json.message || txt;
+      } catch {}
+      return { ok: false, error: msg };
+    }
+
+    updateTag("syllabus");
+    revalidatePath(`/instructors/syllabi-list/${id}`);
+    return { ok: true };
+  } catch (error) {
+    console.error(error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : "Could not save program outcomes. Try again.",
+    };
+  }
+}

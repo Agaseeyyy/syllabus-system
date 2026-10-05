@@ -15,7 +15,7 @@ const { getPlacementTermBlockMessage } = require("../../shared/utils/academic-te
 const { SyllabusStatus } = require("../../shared/lib/db/generated/prisma");
 const { Syllabus } = require("@syllabus-system/shared");
 const { applyStoredDefaultsToContents } = require("./import/mapper");
-const { resolveSelectedProgramOutcomes } = require("./utils/program-outcomes");
+const { resolveSelectedProgramOutcomes, matchSourcePosToCatalog } = require("./utils/program-outcomes");
 const programScopeService = require("../../shared/lib/program-scope");
 
 async function listSyllabus({
@@ -343,11 +343,15 @@ async function updateDraft(id, data, options = {}) {
   }
 
   if (parsedData.data.contents) {
-    if (existing.selectedProgramOutcomes) {
+    // A patch that also changes the PO selection must re-prefill the contents
+    // PO section from the incoming selection, not the stored one.
+    const effectivePos =
+      parsedData.data.selectedProgramOutcomes ?? existing.selectedProgramOutcomes;
+    if (effectivePos) {
       parsedData.data.contents = prefillSelectedProgramOutcomesInContents(
         parsedData.data.contents,
         existing.template.structure,
-        existing.selectedProgramOutcomes,
+        effectivePos,
         existing.template.lockedFields,
       );
     }
@@ -689,11 +693,18 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
 
   const { findProgramOutcomesInLockedFields } = require("../templates");
   const availablePOs = findProgramOutcomesInLockedFields(template.lockedFields);
-  const resolvedPOs = resolveSelectedProgramOutcomes(
-    data.selectedProgramOutcomes,
-    source.selectedProgramOutcomes,
-    availablePOs,
-  );
+  // The revision may target a different template than the source used, so
+  // source POs are matched onto the selected template's catalog by id first,
+  // then by outcome text. Unmatched POs stay unselected — the PO review panel
+  // lets the instructor adjust before the AI pass runs.
+  const resolvedPOs =
+    resolveSelectedProgramOutcomes(
+      data.selectedProgramOutcomes,
+      undefined,
+      availablePOs,
+    ).length > 0
+      ? resolveSelectedProgramOutcomes(data.selectedProgramOutcomes, undefined, availablePOs)
+      : matchSourcePosToCatalog(source.selectedProgramOutcomes, availablePOs);
 
   const contentsWithPo = prefillSelectedProgramOutcomesInContents(
     prefilledContents,
@@ -728,34 +739,19 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
   );
 
   let revisedContents = finalContents;
-  if (data.instruction || data.autoGenerateRevision) {
-    try {
-      const aiService = require("../ai");
-      const revisionResult = await aiService.generateSyllabusSuggestion({
-        syllabusId: null,
-        courseId,
-        courseDescription: curriculumCourse?.courseDescription || course.title,
-        yearLevel,
-        selectedPO: resolvedPOs,
-        currentContents: finalContents,
-        instruction: data.instruction || "Revise this syllabus for the new academic year, updating dates and improving clarity while preserving structure.",
-        isRevision: true,
-        oldSyllabusContents: source.contents,
-        revisionSourceId: source.id,
-        mode: "full",
-      });
-      const aiContents = revisionResult?.suggestion ?? revisionResult?.contents ?? revisionResult;
-      if (aiContents && typeof aiContents === "object" && !Array.isArray(aiContents)) {
-        const hasContentKeys = Object.keys(aiContents).some((k) => k in finalContents || k.includes("course"));
-        if (hasContentKeys) {
-          revisedContents = aiContents;
-        } else if (aiContents.contents && typeof aiContents.contents === "object") {
-          revisedContents = aiContents.contents;
-        }
-      }
-    } catch (aiErr) {
-      console.warn("[Revise] AI revision generation failed, returning pre-filled draft:", aiErr?.message || aiErr);
-    }
+  if (data.instruction) {
+    // The AI pass no longer runs here. The instruction travels on the draft
+    // as pending-revision meta; the edit workspace consumes it (seeds the
+    // copilot and runs the generation) after the instructor confirms the
+    // program outcomes in the review panel.
+    revisedContents = {
+      ...finalContents,
+      _revisionMeta: {
+        instruction: data.instruction,
+        sourceRepositoryId: source.id,
+        requestedAt: new Date().toISOString(),
+      },
+    };
   }
 
   const syllabus = await prisma.syllabus.create({
@@ -805,62 +801,11 @@ function parsedDataSafe(data, overrides) {
   return { ...result, ...overrides };
 }
 
-async function reviseSyllabus({ id, sourceRepositoryId, instruction, creatorId, actor }) {
-  if (id && sourceRepositoryId) {
-    const existing = await prisma.syllabus.findUnique({
-      where: { id },
-      include: { template: true },
-    });
-    if (!existing) throw new AppError("Syllabus to revise not found", 404);
-    const source = await prisma.syllabus.findUnique({
-      where: { id: sourceRepositoryId },
-    });
-    if (!source) throw new AppError("Source repository syllabus not found", 404);
-    if (source.archived !== true && source.status !== SyllabusStatus.APPROVED) {
-      throw new AppError("Source is not an approved repository entry", 400);
-    }
-
-    try {
-      const aiService = require("../ai");
-      const result = await aiService.generateSyllabusSuggestion({
-        syllabusId: id,
-        currentContents: existing.contents,
-        instruction: instruction || "Revise this syllabus based on the approved repository version.",
-        isRevision: true,
-        oldSyllabusContents: source.contents,
-        revisionSourceId: source.id,
-        mode: "full",
-      });
-      const aiRevContents = result?.suggestion ?? result?.contents ?? result;
-      if (aiRevContents && typeof aiRevContents === "object") {
-        const updated = await prisma.syllabus.update({
-          where: { id },
-          data: { contents: aiRevContents },
-          include: {
-            instructors: { select: { id: true, name: true } },
-            curriculum: { select: { id: true, name: true } },
-            courses: { select: { courseCode: true, title: true } },
-          },
-        });
-        return { ...updated, isRevision: true, revisionBaseIncluded: true };
-      }
-      return existing;
-    } catch (e) {
-      throw new AppError(e.message || "Revision failed", 500);
-    }
-  }
-
-  return createDraftFromRepository(
-    { sourceRepositoryId: sourceRepositoryId || id, instruction },
-    { creatorId, actor }
-  );
-}
 
 module.exports = {
   listSyllabus,
   createDraft,
   createDraftFromRepository,
-  reviseSyllabus,
   updateDraft,
   findSyllabusById,
   generateSyllabusPdfPreview,

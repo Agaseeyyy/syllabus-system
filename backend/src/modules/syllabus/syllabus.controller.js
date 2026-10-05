@@ -104,25 +104,6 @@ async function createRevisionDraft(req, res, next) {
   }
 }
 
-async function reviseSyllabus(req, res, next) {
-  try {
-    const { id } = req.params;
-    const { sourceRepositoryId, instruction } = req.body;
-    const result = await syllabusService.reviseSyllabus({
-      id,
-      sourceRepositoryId: sourceRepositoryId || id,
-      instruction,
-      creatorId: req.user.id,
-      actor: req.user,
-    });
-    res.json({
-      message: "Syllabus revised successfully",
-      resources: result,
-    });
-  } catch (err) {
-    next(err);
-  }
-}
 
 async function updateDraft(req, res, next) {
   try {
@@ -547,7 +528,6 @@ module.exports = {
   getReviewQueue,
   createDraft,
   createRevisionDraft,
-  reviseSyllabus,
   updateDraft,
   findSyllabusById,
   previewPdf,

@@ -101,6 +101,16 @@ export function normalizeDraftContents({
     normalized[loop.name] = nextRows;
   }
 
+  // Underscore-prefixed keys are provenance metadata (`_importMeta`,
+  // `_revisionMeta`), not template fields. Pass them through so the editor
+  // can consume pending-revision instructions; populateCourseMetadata below
+  // only touches course fields.
+  for (const [key, value] of Object.entries(contents ?? {})) {
+    if (key.startsWith("_")) {
+      normalized[key] = value as SyllabusContents[string];
+    }
+  }
+
   return populateCourseMetadata({
     contents: normalized,
     structure,

@@ -10,7 +10,48 @@ const assert = require("node:assert/strict");
 const path = require("path");
 
 const helperPath = path.resolve(__dirname, "..", "src", "modules", "syllabus", "utils", "program-outcomes.js");
-const { resolveSelectedProgramOutcomes } = require(helperPath);
+const { resolveSelectedProgramOutcomes, matchSourcePosToCatalog } = require(helperPath);
+
+// Cross-template matching: the revision can target a template whose PO ids
+// differ from the source's, so catalog mapping falls back to outcome text.
+const CATALOG = [
+  { id: "tpl-po1", text: "Understand best practices and standards and their applications." },
+  { id: "tpl-po2", text: "Apply knowledge through the use of current techniques, skills, tools and practices." },
+  { id: "tpl-po3", text: "Function effectively as a member or leader of a development team." },
+];
+
+test("matches source POs by id when the catalog shares the template", () => {
+  const result = matchSourcePosToCatalog(
+    [{ id: "tpl-po2", text: "Apply knowledge through the use of current techniques." }],
+    CATALOG,
+  );
+  assert.deepEqual(result, [CATALOG[1]]);
+});
+
+test("matches source POs by outcome text across templates", () => {
+  const result = matchSourcePosToCatalog(
+    [{ id: "old-po1", text: "Understand best practices and standards and their applications." }],
+    CATALOG,
+  );
+  assert.deepEqual(result, [CATALOG[0]]);
+});
+
+test("matches by token overlap and deduplicates", () => {
+  const result = matchSourcePosToCatalog(
+    [
+      { id: "old-po7", text: "Function effectively as a member or leader of a development team." },
+      { id: "old-po1", text: "Understand best practices and standards and their applications." },
+      { id: "old-po6", text: "Understand best practices and standards and their applications." },
+    ],
+    CATALOG,
+  );
+  assert.deepEqual(result, [CATALOG[2], CATALOG[0]]);
+});
+
+test("returns empty for unmatched POs or an empty catalog", () => {
+  assert.deepEqual(matchSourcePosToCatalog([{ id: "x", text: "Totally unrelated outcome about poetry." }], CATALOG), []);
+  assert.deepEqual(matchSourcePosToCatalog([{ id: "tpl-po1", text: "anything" }], []), []);
+});
 
 const AVAILABLE = [
   { id: "po1", code: "PO1", statement: "Communicate effectively" },
@@ -67,7 +108,14 @@ test("explicit empty data selection wins over source selections", () => {
   assert.deepEqual(result, []);
 });
 
-test("returns [] when selections reference an empty available set", () => {
-  assert.deepEqual(resolveSelectedProgramOutcomes(["po1"], undefined, []), []);
-  assert.deepEqual(resolveSelectedProgramOutcomes(["po1"], undefined, undefined), []);
+test("keeps selections as-is when the available catalog is empty", () => {
+  // A template without a PO catalog cannot validate selections; filtering
+  // against an empty map silently dropped every source PO, which then failed
+  // the AI gate ("Select at least one Program Outcome first.").
+  assert.deepEqual(resolveSelectedProgramOutcomes(["po1"], undefined, []), ["po1"]);
+  assert.deepEqual(resolveSelectedProgramOutcomes(["po1"], undefined, undefined), ["po1"]);
+  assert.deepEqual(
+    resolveSelectedProgramOutcomes(undefined, [{ id: "po1", text: "x" }], []),
+    [{ id: "po1", text: "x" }],
+  );
 });

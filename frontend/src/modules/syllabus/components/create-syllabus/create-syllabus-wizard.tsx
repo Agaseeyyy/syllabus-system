@@ -193,6 +193,7 @@ export function CreateSyllabusWizard({
               variant="outline"
               courseId={selectedCourseId ?? undefined}
               curriculumId={(curriculumId ?? selectedCourse?.curriculumId) ?? undefined}
+              templates={templates}
             />
             <StatusBadge status="Draft" shape="pill" />
           </div>

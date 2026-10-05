@@ -52,7 +52,13 @@ async function findTemplateById(id) {
   if (!template) {
     throw new AppError(`Template not found: ${id}`, 404);
   }
-  return template;
+  // A source syllabus can be built on an inactive template revision, so
+  // consumers resolving its POs (revision flow) cannot rely on the
+  // active-only listTemplates output.
+  return {
+    ...template,
+    programOutcomes: findProgramOutcomesInLockedFields(template.lockedFields),
+  };
 }
 
 /**

@@ -23,6 +23,14 @@ import {
 } from "@/shared/components/ui/input-group";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { Label } from "@/shared/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/components/ui/select";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { Badge } from "@/shared/components/ui/badge";
 import { Spinner } from "@/shared/components/ui/spinner";
@@ -35,6 +43,8 @@ import {
   type RepositoryItem,
 } from "@/modules/syllabus/components/repository-syllabus-list-item";
 import { createRevisionDraft } from "@/modules/syllabus/actions/create-revision-draft.action";
+import { ProgramOutcomesReviewPanel } from "./program-outcomes-review-panel";
+import type { ProgramOutcome, Template } from "@/shared/types/template";
 
 export function ReviseFromRepositoryDialog({
   triggerLabel = "Revise from Repository",
@@ -43,6 +53,7 @@ export function ReviseFromRepositoryDialog({
   className,
   courseId,
   curriculumId,
+  templates,
   onSuccess,
 }: {
   triggerLabel?: string;
@@ -51,6 +62,7 @@ export function ReviseFromRepositoryDialog({
   className?: string;
   courseId?: string;
   curriculumId?: string;
+  templates?: Template[];
   onSuccess?: (syllabusId: string) => void;
 }) {
   const router = useRouter();
@@ -60,6 +72,35 @@ export function ReviseFromRepositoryDialog({
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [instruction, setInstruction] = useState("");
   const [isPending, startTransition] = useTransition();
+
+  // Target template for the revision (like the import flow): defaults to the
+  // active template; the PO catalog and document structure come from it.
+  const templates_ = templates ?? [];
+  const defaultTemplateId =
+    templates_.find((t) => t.status?.toLowerCase() === "active")?.id ??
+    templates_[0]?.id ??
+    "";
+  const [pickedTemplateId, setPickedTemplateId] = useState("");
+  const templateId = pickedTemplateId || defaultTemplateId;
+
+  // Post-creation PO review, same pattern as the import flow: the revision
+  // draft inherits the source's POs; the instructor adjusts before navigating.
+  const [poReview, setPoReview] = useState<{
+    syllabusId: string;
+    contents: Record<string, unknown>;
+    availableOutcomes: ProgramOutcome[];
+    preselectedIds: string[];
+  } | null>(null);
+
+  const finishNavigation = (syllabusId: string) => {
+    setOpen(false);
+    setPoReview(null);
+    setPickedId(null);
+    setInstruction("");
+    if (onSuccess) onSuccess(syllabusId);
+    else if (syllabusId) router.push(detailHref(syllabusId, { edit: true }));
+    else router.refresh();
+  };
 
   const {
     items,
@@ -119,6 +160,7 @@ export function ReviseFromRepositoryDialog({
           sourceRepositoryId: selectedId,
           ...(courseId ? { courseId } : {}),
           ...(curriculumId ? { curriculumId } : {}),
+          ...(templateId ? { templateId } : {}),
           ...(instruction.trim() ? { instruction: instruction.trim() } : {}),
         });
 
@@ -127,15 +169,31 @@ export function ReviseFromRepositoryDialog({
         }
 
         const newId = result.syllabusId;
+        if (!newId) {
+          router.refresh();
+          return;
+        }
 
         toast.success("Created revision draft.", {
-          description: "Loaded approved syllabus structure and content as the base.",
+          description: "Review the program outcomes before continuing.",
         });
 
-        setOpen(false);
-        if (onSuccess && newId) onSuccess(newId);
-        else if (newId) router.push(detailHref(newId));
-        else router.refresh();
+        // The checkbox list is always the selected template's PO catalog; the
+        // repo source's POs only determine which ones come pre-checked
+        // (matched by text server-side, since ids differ across templates).
+        const available = result.programOutcomes ?? [];
+        const storedIds = new Set((result.selectedProgramOutcomes ?? []).map((p) => p.id));
+        if (available.length > 0) {
+          setPoReview({
+            syllabusId: newId,
+            contents: result.contents ?? {},
+            availableOutcomes: available,
+            preselectedIds: available.filter((o) => storedIds.has(o.id)).map((o) => o.id),
+          });
+          return;
+        }
+
+        finishNavigation(newId);
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : String(e);
         toast.error(msg || "Revision failed. Try again.");
@@ -151,6 +209,8 @@ export function ReviseFromRepositoryDialog({
         if (!next) {
           setPickedId(null);
           setInstruction("");
+          setPoReview(null);
+          setPickedTemplateId("");
         }
       }}
     >
@@ -179,8 +239,22 @@ export function ReviseFromRepositoryDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {/* Body (Split View) — fixed-height grid; each column owns its scroller */}
-        <div className="flex min-h-0 flex-1 flex-col divide-y overflow-hidden bg-background sm:grid sm:grid-cols-12 sm:grid-rows-1 sm:divide-x sm:divide-y-0">
+        {poReview ? (
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 pb-1">
+            <ProgramOutcomesReviewPanel
+              syllabusId={poReview.syllabusId}
+              contents={poReview.contents}
+              availableOutcomes={poReview.availableOutcomes}
+              preselectedIds={poReview.preselectedIds}
+              keepLabel="Keep source POs"
+              hint="The revision inherited the source syllabus's program outcomes. Adjust the selection, then continue to the syllabus workspace."
+              onFinish={finishNavigation}
+            />
+          </div>
+        ) : (
+          <>
+            {/* Body (Split View) — fixed-height grid; each column owns its scroller */}
+            <div className="flex min-h-0 flex-1 flex-col divide-y overflow-hidden bg-background sm:grid sm:grid-cols-12 sm:grid-rows-1 sm:divide-x sm:divide-y-0">
           {/* Left Column: Repository Syllabi List */}
           <div ref={listRef} className="flex h-2/5 shrink-0 flex-col overflow-hidden bg-muted/15 sm:col-span-4 sm:h-auto sm:min-h-0 sm:shrink">
             <div className="p-3 border-b bg-background">
@@ -306,6 +380,26 @@ export function ReviseFromRepositoryDialog({
 
         {/* Footer */}
         <DialogFooter className="shrink-0">
+          <div className="mr-auto flex min-w-0 items-center gap-2">
+            <Label htmlFor="revision-template" className="shrink-0 text-xs text-muted-foreground">
+              Template
+            </Label>
+            <Select value={templateId} onValueChange={setPickedTemplateId}>
+              <SelectTrigger id="revision-template" className="h-8 w-56">
+                <SelectValue placeholder="Select template" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {templates_.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.name}
+                      {t.status?.toLowerCase() === "active" ? "" : ` (${t.status})`}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
           <Button variant="outline" size="sm" onClick={() => setOpen(false)} disabled={isPending}>
             Cancel
           </Button>
@@ -322,6 +416,8 @@ export function ReviseFromRepositoryDialog({
             {isPending ? "Generating revision…" : "Generate Revision"}
           </Button>
         </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

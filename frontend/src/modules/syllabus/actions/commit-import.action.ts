@@ -21,7 +21,10 @@ export async function commitImportCourseSetupAction(input: {
     yearLevel: [number];
     semester: string;
   };
-}): Promise<{ success: true; data: { id: string } } | { success: false; error: string }> {
+}): Promise<
+  | { success: true; data: { id: string; selectedProgramOutcomes?: { id: string; text: string }[] } }
+  | { success: false; error: string }
+> {
   // Redirects when the caller is signed out or lacks a role the backend gate
   // (INSTRUCTOR, PC, STAFF) allows; ADMIN passes via requireUser's bypass.
   await requireUser([ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF]);
@@ -66,11 +69,14 @@ export async function commitImportCourseSetupAction(input: {
     const data = await response.json().catch(() => ({}));
     const row = (data?.resources ?? data) as Record<string, unknown>;
     const id = (row?.id as string) || "";
+    const selectedProgramOutcomes = (row?.selectedProgramOutcomes ?? null) as
+      | { id: string; text: string }[]
+      | null;
     updateTag("syllabus");
     updateTag("courses");
     return {
       success: true,
-      data: { id },
+      data: { id, selectedProgramOutcomes: selectedProgramOutcomes ?? undefined },
     };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);

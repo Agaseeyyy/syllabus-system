@@ -140,6 +140,7 @@ export function SyllabiDataTableToolbar({
                 triggerLabel="Revise from Repository"
                 variant="outline"
                 className="w-full sm:w-auto"
+                templates={templates}
               />
             </div>
           </div>

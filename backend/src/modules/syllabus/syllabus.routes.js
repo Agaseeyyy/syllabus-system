@@ -24,14 +24,6 @@ router
   .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.createDraft);
 
 router
-  .route("/revise")
-  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.createRevisionDraft);
-
-router
-  .route("/:id/revise")
-  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.reviseSyllabus);
-
-router
   .route("/import")
   .post(
     requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN),

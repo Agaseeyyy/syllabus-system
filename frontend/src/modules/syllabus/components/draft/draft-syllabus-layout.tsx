@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 
 import { buildSidebarSections } from "./draft-sidebar-sections";
 import { useAutoSave } from "@/modules/syllabus/hooks/use-auto-save";
@@ -12,6 +12,7 @@ import { useDraftDocSectionNavigation } from "@/modules/syllabus/hooks/use-draft
 import { useDraftSyllabusNavigation } from "@/modules/syllabus/hooks/use-draft-syllabus-navigation";
 import { useDraftPanelLayout } from "@/modules/syllabus/hooks/use-draft-panel-layout";
 import { useSubmitSyllabus } from "@/modules/syllabus/hooks/use-submit-syllabus";
+import { updateSyllabus } from "@/modules/syllabus/actions/update-syllabus.action";
 import type { SubmitConfirm } from "@/modules/syllabus/hooks/use-submit-syllabus";
 import { ImportUnmappedNotice } from "./import-unmapped-notice";
 import { useSyllabusDetailBase } from "@/shared/hooks/use-syllabus-detail-href";
@@ -88,6 +89,31 @@ export function DraftSyllabusLayout({
     normalizeContentsForTemplate,
     setActiveIndex,
   });
+
+  // A revise-from-repository draft carries a pending AI revision. Seed the
+  // copilot instruction, open the AI panel, strip the flag server-side (so a
+  // refresh never re-runs the job), and start the generation once. Read from
+  // the raw row contents — normalizeDraftContents strips underscore keys from
+  // the form values before this component sees them.
+  const revisionMeta = (syllabi.contents as Record<string, unknown>)?._revisionMeta as
+    | { instruction?: string; sourceRepositoryId?: string; requestedAt?: string }
+    | undefined;
+  const revisionStartedRef = useRef(false);
+  useEffect(() => {
+    if (readOnly || !revisionMeta?.instruction || revisionStartedRef.current) return;
+    revisionStartedRef.current = true;
+    ai.setFullDraftInstruction(revisionMeta.instruction);
+    setIsAiPanelOpen(true);
+    const { _revisionMeta: _stripped, ...rest } = (form.getValues("contents") ??
+      {}) as Record<string, unknown>;
+    form.setValue("contents", rest as SyllabusContents, { shouldDirty: false });
+    void updateSyllabus(syllabi.id, rest as SyllabusContents);
+    void ai.runGenerate(revisionMeta.instruction, {
+      isRevision: true,
+      revisionSourceId: revisionMeta.sourceRepositoryId,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revisionMeta?.instruction, readOnly]);
   const { isFieldLockedByOther, getFieldLockedByName, lockField, unlockField } = useSyllabusLock({
     syllabusId: syllabi.id,
     readOnly,

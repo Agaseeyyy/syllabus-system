@@ -103,7 +103,13 @@ export function useDraftSyllabusAi({
     }
   }, [pendingAiByKey, sections, setActiveIndex]);
 
-  const runGenerate = useCallback(async (): Promise<boolean> => {
+  // instructionOverride lets a caller start the run in the same tick it seeds
+  // fullDraftInstruction (e.g. the pending-revision auto-run), avoiding the
+  // stale-closure window before the state update re-renders.
+  const runGenerate = useCallback(async (
+    instructionOverride?: string,
+    runOptions?: { isRevision?: boolean; revisionSourceId?: string },
+  ): Promise<boolean> => {
     if (syllabi.selectedProgramOutcomes.length === 0) {
       toast.error("Select at least one program outcome first.");
       return false;
@@ -124,8 +130,10 @@ export function useDraftSyllabusAi({
       includeKeys: mode === "segment" ? scoped : undefined,
       contextSections,
       currentContents: normalizeContentsForTemplate(form.getValues("contents")),
-      instruction: fullDraftInstruction.trim() || undefined,
+      instruction: (instructionOverride ?? fullDraftInstruction).trim() || undefined,
       withBookLookup: true,
+      isRevision: runOptions?.isRevision,
+      revisionSourceId: runOptions?.revisionSourceId,
     });
     if (!started.ok) {
       setIsGenerating(false);
