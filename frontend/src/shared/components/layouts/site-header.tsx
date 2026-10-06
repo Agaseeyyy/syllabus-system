@@ -65,9 +65,9 @@ export function SiteHeader() {
 
         {/* Right side actions */}
         <div className="ml-auto flex items-center gap-2">
-          {showSystemStatus ? (
-            <DeadlineBadge
-              fallback={
+          <DeadlineBadge
+            fallback={
+              showSystemStatus ? (
                 systemOnline === null ? (
                   <Status variant="default">
                     <StatusIndicator />
@@ -84,9 +84,9 @@ export function SiteHeader() {
                     <StatusLabel>System Offline</StatusLabel>
                   </Status>
                 )
-              }
-            />
-          ) : null}
+              ) : null
+            }
+          />
 
           <ThemeToggle />
 
