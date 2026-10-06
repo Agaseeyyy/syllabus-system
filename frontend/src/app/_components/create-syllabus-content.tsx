@@ -59,9 +59,9 @@ export async function CreateSyllabusContent({
           </div>
           <CardDescription>
             Syllabus creation for {settingsResult.data.academicYear}{" "}
-            {settingsResult.data.semester} closed on {closedAt}. Your existing
-            drafts and submitted syllabi remain available; only new creation is
-            blocked.
+            {settingsResult.data.semester} closed on {closedAt}. You can still
+            open and edit your existing drafts, but neither new creation nor
+            submission for review is possible until the deadline is moved.
           </CardDescription>
         </CardHeader>
       </Card>
