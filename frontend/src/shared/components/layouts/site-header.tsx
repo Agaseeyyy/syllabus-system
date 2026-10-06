@@ -6,6 +6,7 @@ import { Separator } from "@/shared/components/ui/separator";
 import { SidebarTrigger } from "@/shared/components/ui/sidebar";
 import { ThemeToggle } from "@/shared/components/theme/theme-toggle";
 import { NotificationBell } from "@/shared/components/notifications/notification-bell";
+import { DeadlineBadge } from "@/shared/components/deadline-badge";
 import { headerConfig } from "@/shared/constants/header-config";
 import { usePathname } from "next/navigation";
 import { Status, StatusIndicator, StatusLabel } from "../ui/status";
@@ -65,22 +66,26 @@ export function SiteHeader() {
         {/* Right side actions */}
         <div className="ml-auto flex items-center gap-2">
           {showSystemStatus ? (
-            systemOnline === null ? (
-              <Status variant="default">
-                <StatusIndicator />
-                <StatusLabel>Checking…</StatusLabel>
-              </Status>
-            ) : systemOnline ? (
-              <Status variant="success">
-                <StatusIndicator />
-                <StatusLabel>System Online</StatusLabel>
-              </Status>
-            ) : (
-              <Status variant="error">
-                <StatusIndicator />
-                <StatusLabel>System Offline</StatusLabel>
-              </Status>
-            )
+            <DeadlineBadge
+              fallback={
+                systemOnline === null ? (
+                  <Status variant="default">
+                    <StatusIndicator />
+                    <StatusLabel>Checking…</StatusLabel>
+                  </Status>
+                ) : systemOnline ? (
+                  <Status variant="success">
+                    <StatusIndicator />
+                    <StatusLabel>System Online</StatusLabel>
+                  </Status>
+                ) : (
+                  <Status variant="error">
+                    <StatusIndicator />
+                    <StatusLabel>System Offline</StatusLabel>
+                  </Status>
+                )
+              }
+            />
           ) : null}
 
           <ThemeToggle />
