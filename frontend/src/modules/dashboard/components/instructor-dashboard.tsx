@@ -1,5 +1,6 @@
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 
+import { SubmissionDeadlineNotice } from "@/modules/settings/components/submission-deadline-notice";
 import { getInstructorDashboard } from "@/modules/dashboard/data/get-instructor-dashboard";
 import { InstructorDashboardAnimatedLayout } from "@/modules/dashboard/components/instructor-dashboard-animated-layout";
 import { QuickActions } from "@/modules/dashboard/components/quick-actions";
@@ -24,6 +25,7 @@ export default async function InstructorDashboard() {
 
   return (
     <AppPageShell>
+      <SubmissionDeadlineNotice />
       {!result.ok ? (
         <Alert variant="destructive">
           <AlertCircleIcon />

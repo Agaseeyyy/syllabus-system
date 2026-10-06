@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
+import { SubmissionDeadlineNotice } from "@/modules/settings/components/submission-deadline-notice";
 import { PhantomSkeleton } from "@/shared/components/phantom-skeleton";
 
 import { CourseRepositoryCard } from "@/modules/dashboard/components/course-repository-card";
@@ -144,6 +145,7 @@ export default function ProgramChairDashboard({
 }: ProgramChairDashboardProps) {
   return (
     <AppPageShell>
+      <SubmissionDeadlineNotice />
       <ProgramChairDashboardAnimatedLayout
         repositoryCard={<CourseRepositoryCard />}
         complianceCard={
