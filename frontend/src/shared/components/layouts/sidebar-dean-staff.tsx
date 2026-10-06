@@ -29,7 +29,7 @@ export function DeanStaffSidebar({
       brand={{ type: "image", src: "/img/logo.png", alt: "logo" }}
       brandName={
         <>
-          CSPC<span className="text-primary">SAM</span>
+          Welcome to <span className="text-primary">SAM</span>
         </>
       }
       subtitle="SYLLABUS ASSISTANT MANAGER"
