@@ -4,6 +4,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { AppError } = require("../../../shared/utils/AppError");
 const { prisma } = require("../../../shared/lib/db");
+const { ROLES } = require("../../../shared/constants/roles");
 const { templateService } = require("../../templates");
 const {
   normalizeCurriculumPoCoContents,
@@ -159,6 +160,13 @@ async function analyzeImportedFile({ file, body, user }) {
  */
 async function createImportedDraftFromContents(payload) {
   let { templateId, courseId, curriculumId, contents, user, newCourse } = payload;
+
+  // Import writes its draft directly (not through syllabus.createDraft), so the
+  // semester window must be asserted here or imports would bypass the deadline.
+  const settingsService = require("../../settings");
+  await settingsService.assertSyllabusWindowOpen({
+    allowAdmin: user?.role === ROLES.ADMIN,
+  });
 
   if (newCourse) {
     const courseService = require("../../courses");
