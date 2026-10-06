@@ -7,10 +7,15 @@ const { splitTopLevel, distinctFragments } = require("./xml-fragment");
  *
  * - <w:cantSplit/> on every table row. x2t ignores this tag for tall rows,
  *   which preserves natural row splits.
- * - <w:tblHeader/> on first rows. Multi-page tables repeat the header row.
- * - <w:keepNext/> only on paragraphs with anchored drawings and first-row cells.
- *   Anchored blocks stay with their section. Header rows do not appear alone at page bottoms.
- *   Do not add this tag to arbitrary headings. Chained headings in x2t cause layout shifts.
+ * - <w:keepNext/> only on paragraphs with anchored drawings and on rows whose
+ *   template already carries <w:tblHeader/>. Anchored blocks stay with their
+ *   section. Header rows do not appear alone at page bottoms.
+ *   Do not add this tag to arbitrary headings. Chained headings in x2t cause
+ *   layout shifts.
+ *
+ * Repeating headers are the template author's decision. This pass preserves
+ * <w:tblHeader/> when Word authored it and never injects the tag itself, so a
+ * data-first-row table (loop prototype at row 0) stops repeating a data row.
  *
  * The renderer moves only the smallest unit that does not fit on the page.
  * The system detects anchored sections by structure instead of name.
@@ -100,8 +105,7 @@ function addTrPrChild(trXml, element, { afterOpen, beforeClose }) {
 function patchRow(rowXml, { isFirstRow = false, isLastRow: _isLastRow = false } = {}) {
   let out = rowXml;
   out = addTrPrChild(out, "<w:cantSplit/>", { afterOpen: true });
-  if (isFirstRow) {
-    out = addTrPrChild(out, "<w:tblHeader/>", { beforeClose: true });
+  if (isFirstRow && out.includes("<w:tblHeader/>")) {
     // Bind the header row to the first data row so it never appears alone at the bottom of a page
     const cellParas = distinctFragments(splitTopLevel(out, "w:p")).sort((a, b) => a.start - b.start);
     for (const cp of cellParas.reverse()) {
