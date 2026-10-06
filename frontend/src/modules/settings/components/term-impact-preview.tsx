@@ -49,31 +49,14 @@ export function TermImpactPreview({ termWeeks }: TermImpactPreviewProps) {
 
       <CardContent>
         <div className="flex flex-col gap-4">
-          {/* Key Metrics */}
-          <div className="grid grid-cols-3 gap-2 p-3 rounded-lg bg-muted/40 border border-border text-center">
-            <div>
-              <div className="text-xl font-bold text-foreground tabular-nums">
-                {termWeeks}
-              </div>
-              <div className="text-xs text-muted-foreground uppercase font-medium">
-                Total Weeks
-              </div>
+          {/* Key Metrics — term weeks only; per-course lecture/lab hour loads
+              live on each course's class components, not this term setting. */}
+          <div className="p-3 rounded-lg bg-muted/40 border border-border text-center">
+            <div className="text-xl font-bold text-foreground tabular-nums">
+              {termWeeks}
             </div>
-            <div>
-              <div className="text-xl font-bold text-foreground tabular-nums">
-                {termWeeks * 3}h
-              </div>
-              <div className="text-xs text-muted-foreground uppercase font-medium">
-                Lecture Hours
-              </div>
-            </div>
-            <div>
-              <div className="text-xl font-bold text-foreground tabular-nums">
-                {termWeeks * 3}h
-              </div>
-              <div className="text-xs text-muted-foreground uppercase font-medium">
-                Lab Hours
-              </div>
+            <div className="text-xs text-muted-foreground uppercase font-medium">
+              Total Weeks
             </div>
           </div>
 
