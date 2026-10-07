@@ -14,28 +14,32 @@ async function fetchWithRetry(url, opts, retries=6) {
     await new Promise(r => setTimeout(r, 60 + Math.random()*90));
     const dispatcher = getDispatcher();
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 100000);
+    const timeout = setTimeout(() => controller.abort(), 120000);
     try {
       const res = await fetch(url, { ...opts, signal: controller.signal, ...(dispatcher ? { dispatcher } : {}) });
-      clearTimeout(timeout);
       if ([429,500,502,503].includes(res.status) && attempt < retries) {
+        clearTimeout(timeout);
         const delay = attempt * 1200;
         console.warn(`[koha] retry ${attempt}/${retries} for ${url.slice(0,60)} -> ${res.status}, backoff ${delay}ms`);
         await new Promise(r => setTimeout(r, delay));
         continue;
       }
-      return res;
+      if (!res.ok) return { response: res, data: null };
+      const data = await res.json();
+      return { response: res, data };
     } catch (err) {
-      clearTimeout(timeout);
       const msg = err?.message || "";
       const isRetryable = /ECONNRESET|fetch failed|aborted|timeout/i.test(msg);
       if (isRetryable && attempt < retries) {
+        clearTimeout(timeout);
         const delay = attempt * 1200;
         console.warn(`[koha] retry ${attempt}/${retries} for ${url.slice(0,60)} -> ${msg.slice(0,40)}, backoff ${delay}ms`);
         await new Promise(r => setTimeout(r, delay));
         continue;
       }
       throw err;
+    } finally {
+      clearTimeout(timeout);
     }
   }
 }
@@ -77,6 +81,35 @@ function parseAuthors(raw) {
     .filter(Boolean);
 }
 
+function parseKohaYear(value) {
+  if (Number.isInteger(value)) return value >= 1000 && value <= 9999 ? value : null;
+  if (typeof value !== "string") return null;
+  if (/(?:^|\D)\d{4}\s*[-/]\s*\d{2,4}(?!\d)/.test(value)) return null;
+
+  const years = [...value.matchAll(/(?:^|\D)(\d{4})(?!\d)/g)].map((match) => Number(match[1]));
+  const uniqueYears = [...new Set(years)];
+  return uniqueYears.length === 1 ? uniqueYears[0] : null;
+}
+
+function parseMarc008Date(value) {
+  if (typeof value !== "string" || value.length < 15) return null;
+  const dateType = value[6];
+  const date1 = parseKohaYear(value.slice(7, 11));
+  const date2 = parseKohaYear(value.slice(11, 15));
+
+  if (["s", "r", "p"].includes(dateType) && date1) {
+    return { year: date1, source: "publication" };
+  }
+  if (dateType === "t") {
+    if (date1) return { year: date1, source: "publication" };
+    if (date2) return { year: date2, source: "copyright" };
+  }
+  if (dateType === "q" && date1 && date1 === date2) {
+    return { year: date1, source: "publication" };
+  }
+  return null;
+}
+
 function createKohaSource({ baseUrl, userAgent } = {}) {
   const base = (baseUrl || "https://library.cspc.edu.ph").replace(/\/$/, "");
   const getUa = () => userAgent || getNextUserAgent();
@@ -87,7 +120,7 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
     const opacDetailUrl = `${base}${KOHA_DETAIL_PATH}?biblionumber=${encodeURIComponent(biblioId)}`;
 
     try {
-            const response = await fetchWithRetry(url, {
+      const { response, data: marc } = await fetchWithRetry(url, {
         headers: {
           "User-Agent": getUa(),
           Accept: "application/marc-in-json",
@@ -98,7 +131,6 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
         return null;
       }
 
-      const marc = await response.json();
       let title = null;
       let subtitle = null;
       const authors = [];
@@ -108,7 +140,10 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
       const notes = [];
       let isbn10 = null;
       let isbn13 = null;
-      let publishYear = null;
+      let publicationYear = null;
+      let imprintYear = null;
+      let copyrightYear = null;
+      let fixedFieldDate = null;
       let publisher = null;
 
       let edition = null;
@@ -116,6 +151,10 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
 
       for (const field of marc.fields || []) {
         for (const [tag, val] of Object.entries(field)) {
+          if (tag === "008") {
+            fixedFieldDate ||= parseMarc008Date(val);
+            continue;
+          }
           if (!val || typeof val !== "object" || !Array.isArray(val.subfields)) continue;
           const sub = {};
           for (const s of val.subfields) {
@@ -155,13 +194,24 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
           } else if (tag === "260" || tag === "264") {
             if (sub.a && !publicationPlace) publicationPlace = sub.a.replace(/[.,;:]+$/, "").trim();
             if (sub.b && !publisher) publisher = sub.b.replace(/[.,;:]+$/, "").trim();
-            if (sub.c && !publishYear) {
-              const yrMatch = sub.c.match(/\b(19\d\d|20\d\d)\b/);
-              if (yrMatch) publishYear = parseInt(yrMatch[1], 10);
+            if (sub.c && tag === "260" && !imprintYear) {
+              imprintYear = parseKohaYear(sub.c);
+            } else if (sub.c && tag === "264") {
+              const year = parseKohaYear(sub.c);
+              if (String(val.ind2) === "1" && !publicationYear) publicationYear = year;
+              else if (String(val.ind2) === "4" && !copyrightYear) copyrightYear = year;
             }
           }
         }
       }
+
+      const publishYearCandidate = publicationYear
+        ? { year: publicationYear, source: "publication" }
+        : imprintYear
+          ? { year: imprintYear, source: "publication" }
+          : fixedFieldDate || (copyrightYear ? { year: copyrightYear, source: "copyright" } : null);
+      const publishYear = publishYearCandidate?.year ?? null;
+      const publishYearSource = publishYearCandidate?.source ?? null;
 
       const descriptionBlocks = [];
       if (summaries.length > 0) descriptionBlocks.push(summaries.join("\n\n"));
@@ -179,6 +229,7 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
         isbn10,
         isbn13,
         publishYear,
+        publishYearSource,
         publisher,
         language: null,
         coverUrl: null,
@@ -189,6 +240,7 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
           biblioId,
           edition,
           publicationPlace,
+          kohaPublishYearSource: publishYearSource,
           subjects,
           tableOfContents: toc,
         },
@@ -209,7 +261,7 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
       params.set("q", JSON.stringify({ item_type_id: itemTypeId }));
     }
     const url = `${base}${KOHA_PUBLIC_ITEMS_PATH}?${params.toString()}`;
-          const response = await fetchWithRetry(url, {
+    const { response, data: items } = await fetchWithRetry(url, {
       headers: {
         "User-Agent": getUa(),
         "x-koha-embed": "biblio,+strings",
@@ -221,14 +273,14 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
     }
 
     const totalCount = parseInt(response.headers.get("X-Total-Count") || "0", 10);
-    const items = await response.json();
-
     const books = items.map((item) => {
       const b = item.biblio || {};
       const { isbn10, isbn13 } = parseIsbn(b.isbn);
       const authors = parseAuthors(b.author);
       const title = (b.title || "").replace(/\s*\/$/, "").trim();
-      const publishYear = b.copyright_date || (b.publication_year ? parseInt(b.publication_year, 10) : null);
+      const publicationYear = parseKohaYear(b.publication_year);
+      const copyrightYear = parseKohaYear(b.copyright_date);
+      const publishYear = publicationYear ?? copyrightYear;
       const opacUrl = `${base}${KOHA_DETAIL_PATH}?biblionumber=${item.biblio_id}`;
 
       return {
@@ -239,6 +291,7 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
         isbn10,
         isbn13,
         publishYear: Number.isInteger(publishYear) ? publishYear : null,
+        publishYearSource: publicationYear != null ? "publication" : copyrightYear != null ? "copyright" : null,
         publisher: b.publisher ? b.publisher.replace(/[.,;:]+$/, "").trim() : null,
         language: null,
         coverUrl: null,
@@ -256,6 +309,7 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
           publicationPlace: b.publication_place ? b.publication_place.replace(/[.,;:]+$/, "").trim() : null,
           location: item._strings?.location?.str || item.location,
           library: item._strings?.holding_library_id?.str || item.holding_library_id,
+          kohaPublishYearSource: publicationYear != null ? "publication" : copyrightYear != null ? "copyright" : null,
         },
       };
     });

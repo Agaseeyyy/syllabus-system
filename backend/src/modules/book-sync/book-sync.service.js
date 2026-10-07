@@ -195,19 +195,46 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, sk
  * livelock the sweep on the same pages every night. The cursor + deadline
  * replace early-stop as the termination strategy; once a pass reaches the
  * catalog end the cursor rewinds and subsequent passes re-walk the whole
- * catalog warm (known books skip MARC fetches).
+ * catalog warm (books with a year and full description skip MARC fetches).
  */
 async function sweepKohaCatalog({ timeBudgetMs = KOHA_SWEEP_TIME_BUDGET_MS } = {}) {
   const { getSyncConfig, setKohaSweepPage } = require("./sync-config.service");
   const cfg = await getSyncConfig();
+  const recentKohaJobs = await prisma.bookSyncJob.findMany({
+    where: { sourceType: SOURCE_TYPES.CSPC_LIBRARY },
+    orderBy: { startedAt: "desc" },
+    take: 100,
+    select: { metadata: true },
+  });
+  const priorSweepIndex = recentKohaJobs.findIndex(({ metadata }) =>
+    Array.isArray(metadata?.kohaSweep?.pendingFailedPages),
+  );
+  const retryPages = new Set(
+    priorSweepIndex >= 0
+      ? recentKohaJobs[priorSweepIndex].metadata.kohaSweep.pendingFailedPages
+      : [],
+  );
+  const newerJobs = priorSweepIndex >= 0 ? recentKohaJobs.slice(0, priorSweepIndex) : recentKohaJobs;
+  for (const { metadata } of newerJobs) {
+    if (!Array.isArray(metadata?.skippedPages)) continue;
+    for (const page of metadata.skippedPages) retryPages.add(page);
+  }
+  const retryPageList = [...retryPages];
+  const validRetryPages = retryPageList.filter(
+    (page) => Number.isInteger(page) && page >= 1 && page <= KOHA_CATALOG_MAX_PAGES,
+  );
 
-  const startPage = cfg.kohaSweepPage ?? 1;
-  console.log(`[bookSync] Koha sweep starting at page ${startPage}, budget ${Math.round(timeBudgetMs / 60000)}min`);
+  const configuredStartPage = cfg.kohaSweepPage ?? 1;
+  const startPage = configuredStartPage > KOHA_CATALOG_MAX_PAGES ? 1 : configuredStartPage;
+  if (startPage !== configuredStartPage) await setKohaSweepPage(startPage);
+  console.log(`[bookSync] Koha sweep starting at page ${startPage}, retrying ${validRetryPages.length} skipped page(s), budget ${Math.round(timeBudgetMs / 60000)}min`);
   const result = await syncBooksFromKoha({
     maxPages: KOHA_CATALOG_MAX_PAGES,
     startPage,
     deadlineMs: timeBudgetMs,
     earlyStopOnExisting: false,
+    retryPages: validRetryPages,
+    persistRetryState: true,
     onPageDone: (nextPage) => setKohaSweepPage(nextPage),
   });
 

@@ -37,6 +37,23 @@ async function upsertBook(rawBook) {
         (u) => typeof u === "string" && u.length > 0 && !BROKEN_OAPEN_URL_RE.test(u),
       )
     : incomingUrls;
+  const keepExistingYear =
+    existing?.publishYear != null &&
+    (rawBook.publishYear == null ||
+      (rawBook.publishYearSource != null && rawBook.publishYearSource !== "publication"));
+  const rawData =
+    rawBook.rawData && typeof rawBook.rawData === "object" && !Array.isArray(rawBook.rawData)
+      ? { ...rawBook.rawData }
+      : rawBook.rawData || null;
+  if (rawData && Object.hasOwn(rawBook, "publishYearSource")) {
+    if (keepExistingYear) {
+      const existingYearSource = existing?.rawData?.kohaPublishYearSource;
+      if (existingYearSource) rawData.kohaPublishYearSource = existingYearSource;
+      else delete rawData.kohaPublishYearSource;
+    } else if (rawBook.publishYearSource) {
+      rawData.kohaPublishYearSource = rawBook.publishYearSource;
+    }
+  }
 
   const data = {
     title: rawBook.title,
@@ -44,14 +61,14 @@ async function upsertBook(rawBook) {
     description: rawBook.description || null,
     isbn10,
     isbn13,
-    publishYear: rawBook.publishYear ?? null,
+    publishYear: keepExistingYear ? existing.publishYear : rawBook.publishYear ?? existing?.publishYear ?? null,
     publisher: rawBook.publisher || null,
     language: rawBook.language || null,
     coverUrl: rawBook.coverUrl || null,
     openLibraryKey,
     sourceTags: mergedTags,
     sourceUrls: mergedUrls,
-    rawData: rawBook.rawData || null,
+    rawData,
     lastSyncedAt: new Date(),
   };
 

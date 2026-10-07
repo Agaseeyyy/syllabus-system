@@ -27,10 +27,17 @@ async function finishSyncJob(jobId, { status, recordsFetched, recordsCreated, re
 }
 
 // In-run progress tick so monitors can watch counters move while status is RUNNING.
-async function updateSyncJobProgress(jobId, { recordsFetched, recordsCreated, recordsUpdated, recordsFailed }) {
+async function updateSyncJobProgress(jobId, { recordsFetched, recordsCreated, recordsUpdated, recordsFailed, metadata }) {
+  const data = {
+    ...(recordsFetched !== undefined ? { recordsFetched } : {}),
+    ...(recordsCreated !== undefined ? { recordsCreated } : {}),
+    ...(recordsUpdated !== undefined ? { recordsUpdated } : {}),
+    ...(recordsFailed !== undefined ? { recordsFailed } : {}),
+    ...(metadata !== undefined ? { metadata } : {}),
+  };
   return prisma.bookSyncJob.update({
     where: { id: jobId },
-    data: { recordsFetched, recordsCreated, recordsUpdated, recordsFailed },
+    data,
   });
 }
 
