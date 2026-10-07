@@ -20,6 +20,10 @@ import { SuggestedBooksPanel } from "./suggested-books-panel";
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
 import type { AICopilotPanelProps } from "@/modules/syllabus/types/ai";
 
+// Reference-tab book search is not wired to the reference section on this branch yet.
+// Flip to true once the book-sync worktree merges.
+const SHOW_SUGGESTED_BOOKS: boolean = false;
+
 // Backend chunk names → human labels. Unknown names fall back to prettified raw.
 const CHUNK_LABELS: Record<string, string> = {
   metadata: "Course metadata",
@@ -254,7 +258,7 @@ export function AICopilotPanel({
                   )}
                 </div>
 
-                {canUseAi ? (
+                {SHOW_SUGGESTED_BOOKS && canUseAi ? (
                   <SuggestedBooksPanel
                     books={suggestedBooks}
                     isLoading={isSuggestingBooks}
