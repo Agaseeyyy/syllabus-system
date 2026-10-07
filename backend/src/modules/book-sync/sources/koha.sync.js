@@ -2,6 +2,7 @@ const { SOURCE_TYPES, KOHA_MIN_YEAR } = require("../utils/constants");
 const { deduplicateBooks } = require("../utils/book-sync.utils");
 const { createAdaptiveConcurrencyGate } = require("../utils/koha-concurrency");
 const { resolveOfficialLibrarySource } = require("../clients/koha.adapter");
+const { refreshMissingKohaYears } = require("./koha-year-refresh");
 const { upsertBook, findExistingBook } = require("../book.repository");
 const { createSyncJob, updateSyncJobProgress, finishSyncJob, isCancelRequested } = require("../sync-job.repository");
 
@@ -33,8 +34,20 @@ function mergeMarcDetail(raw, detail) {
  * startPage resumes from the persisted cursor, deadlineMs stops the scan
  * cleanly when the time budget runs out, and onPageDone(page) is awaited
  * after each processed or recorded-skipped page so the caller can persist progress.
+ * refreshMissingYearsFirst resolves stored null-year Koha books by biblio ID
+ * before a manual full catalog walk.
  */
-async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExisting = true, startPage = 1, deadlineMs = null, onPageDone = null, retryPages = [], persistRetryState = false } = {}) {
+async function syncBooksFromKoha({
+  maxPages = 500,
+  perPage = 100,
+  earlyStopOnExisting = true,
+  startPage = 1,
+  deadlineMs = null,
+  onPageDone = null,
+  retryPages = [],
+  persistRetryState = false,
+  refreshMissingYearsFirst = false,
+} = {}) {
   const pendingFailedPages = new Set(
     [...new Set(retryPages.filter((page) => Number.isInteger(page) && page >= 1 && page <= maxPages))],
   );
@@ -79,6 +92,26 @@ async function syncBooksFromKoha({ maxPages = 500, perPage = 100, earlyStopOnExi
   const books = [];
 
   try {
+    if (refreshMissingYearsFirst) {
+      // Resolve existing records by biblio ID before the slower item-page walk.
+      console.log("[bookSync] Refreshing stored Koha books with missing publication years before catalog pagination.");
+      const yearRefresh = await refreshMissingKohaYears(source, async (stats) => {
+        dateEnrichment.missingYearRecordsSeen = stats.recordsSeen;
+        dateEnrichment.marcFetchAttempts = stats.marcFetchAttempts;
+        dateEnrichment.marcYearResolved = stats.marcYearResolved;
+        dateEnrichment.marcYearUnresolved = stats.marcYearUnresolved;
+        await updateSyncJobProgress(job.id, {
+          recordsFetched: stats.marcFetchAttempts,
+          recordsUpdated: stats.marcYearResolved,
+          recordsFailed: stats.marcYearUnresolved,
+          metadata: jobMetadata(),
+        });
+      }, () => isCancelRequested(job.id));
+      fetched += yearRefresh.marcFetchAttempts;
+      updated += yearRefresh.marcYearResolved;
+      failed += yearRefresh.marcYearUnresolved;
+    }
+
     const deadline = deadlineMs ? Date.now() + deadlineMs : null;
     // Retry previously skipped pages first, then continue the main cursor.
     // A bounded retry list leaves time for forward progress during a prolonged outage.

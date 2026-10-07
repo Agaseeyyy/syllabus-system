@@ -121,9 +121,9 @@ async function listJobs({ page = 1, pageSize = 20, status, sourceType } = {}) {
  * Fire-and-forget sync trigger. Returns immediately; monitor via job rows.
  * Pass `phases` (subset of BACKFILL_PHASES) for a backfill-only run with no
  * external fetching — enrichment runs against stored books scoped to the
- * selected source tags. `fullSync` disables Koha's incremental early-stop so
- * the run walks the entire catalog. `kohaStartPage` (1–500) picks which
- * catalog page a manual Koha run begins on.
+ * selected source tags. `fullSync` refreshes stored Koha books with missing
+ * years, then disables incremental early-stop to walk the full catalog.
+ * `kohaStartPage` (1–500) picks which catalog page a manual Koha run begins on.
  * @param {{sourceTypes?: string[], skipEnrichment?: boolean, phases?: string[], fullSync?: boolean, kohaStartPage?: number}} opts
  */
 async function triggerSync({ sourceTypes, skipEnrichment = false, phases, fullSync = false, kohaStartPage }, actor) {
@@ -202,7 +202,11 @@ async function triggerSync({ sourceTypes, skipEnrichment = false, phases, fullSy
     sourceTypes: selected,
     skipEnrichment,
     fullSync,
-    kohaOptions: { earlyStopOnExisting: !fullSync, startPage },
+    kohaOptions: {
+      earlyStopOnExisting: !fullSync,
+      startPage,
+      refreshMissingYearsFirst: fullSync,
+    },
     onPhase,
   })
     .then(done.ok)
