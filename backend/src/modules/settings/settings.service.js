@@ -15,7 +15,21 @@ async function get() {
 
 function buildData({ academicYear, semester, termWeeks, syllabusDeadlineAt }) {
   const data = {};
-  if (typeof academicYear === "string") data.academicYear = academicYear;
+  if (typeof academicYear === "string") {
+    // Allow "" (first-time unset state); reject any other malformed value.
+    if (academicYear !== "") {
+      const match = academicYear.match(/^(\d{4})-(\d{4})$/);
+      if (!match) {
+        throw new AppError("academicYear must be formatted as YYYY-YYYY.", 400);
+      }
+      const start = parseInt(match[1], 10);
+      const end = parseInt(match[2], 10);
+      if (end !== start + 1) {
+        throw new AppError("academicYear end must be one greater than its start.", 400);
+      }
+    }
+    data.academicYear = academicYear;
+  }
   if (typeof semester === "string" && semester.trim()) data.semester = semester.trim();
   const weeks = Number(termWeeks);
   if (Number.isInteger(weeks) && weeks >= 1 && weeks <= 52) data.termWeeks = weeks;

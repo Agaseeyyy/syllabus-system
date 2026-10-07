@@ -42,28 +42,38 @@ export function getOrdinalSuffix(num: number): string {
   return "th";
 }
 
-export function getDynamicAcademicYear() {
+// Returns academic-year options from (base-2) up to (base+5+extraYears).
+// Base = the cycle that started most recently on or before today (August cutover).
+export function getDynamicAcademicYear({
+  extraYears = 0,
+}: { extraYears?: number } = {}) {
   const now = new Date();
   const currentFullYear = now.getFullYear();
   // If we are before August (month 7), we are still in the cycle that started last year
   const baseYear = now.getMonth() < 7 ? currentFullYear - 1 : currentFullYear;
 
-  const generateYear = (start: number) => {
-    const end = start + 1;
-    const id = `${start % 100}-${end % 100}`; // Returns "25-26"
-    const full = `${start}-${end}`; // Returns "2025-2026"
-    return { id, full, start, end };
-  };
+  const from = baseYear - 2;
+  const to = baseYear + 5 + Math.max(0, Math.floor(extraYears));
 
-  return [
-    {
-      ...generateYear(baseYear - 1),
-      label: "Previous (Archive)",
-      current: false,
-    },
-    { ...generateYear(baseYear), label: "Current Year", current: true },
-    { ...generateYear(baseYear + 1), label: "Upcoming Year", current: false },
-  ];
+  return Array.from({ length: to - from + 1 }, (_, i) => {
+    const start = from + i;
+    const end = start + 1;
+    let label = "";
+    let current = false;
+    if (start === baseYear - 1) label = "Previous (Archive)";
+    else if (start === baseYear) {
+      label = "Current Year";
+      current = true;
+    } else if (start === baseYear + 1) label = "Upcoming Year";
+    return {
+      id: `${start % 100}-${end % 100}`, // "25-26"
+      full: `${start}-${end}`, // "2025-2026"
+      start,
+      end,
+      label,
+      current,
+    };
+  });
 }
 
 export function toSafeHeaderCase(str: string): string {

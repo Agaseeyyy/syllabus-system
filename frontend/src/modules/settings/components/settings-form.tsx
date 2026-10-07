@@ -103,9 +103,14 @@ export function SettingsForm({
   const [includeArchive, setIncludeArchive] = useState(true);
   const [pendingArchiveCount, setPendingArchiveCount] = useState<number | null>(null);
   const [pendingSave, setPendingSave] = useState<SavePayload | null>(null);
+  const [extraYears, setExtraYears] = useState(0);
 
-  const years = getDynamicAcademicYear().map((year) => year.full);
-  const defaultResetYear = years[1] ?? "2026-2027";
+  const dynamicYears = getDynamicAcademicYear({ extraYears });
+  const yearValues = dynamicYears.map((year) => year.full);
+  const defaultResetYear =
+    dynamicYears.find((year) => year.current)?.full ?? "2026-2027";
+  const storedYearOutsideWindow =
+    settings.academicYear !== "" && !yearValues.includes(settings.academicYear);
   const deadlineValue = toDeadlineIso(deadlineDraft);
   const savedDeadlineValue = settings.syllabusDeadlineAt
     ? new Date(settings.syllabusDeadlineAt).toISOString()
@@ -275,12 +280,29 @@ export function SettingsForm({
                         </Label>
                         <span className="text-xs text-muted-foreground">Annual cycle period</span>
                       </div>
-                      <Select value={academicYear} onValueChange={setAcademicYear}>
+                      <Select
+                        value={academicYear}
+                        onValueChange={(value) => {
+                          if (value === yearValues[yearValues.length - 1]) {
+                            setExtraYears((n) => n + 1);
+                          }
+                          setAcademicYear(value);
+                        }}
+                      >
                         <SelectTrigger id="academic-year" className="h-9">
                           <SelectValue placeholder="Select academic year" />
                         </SelectTrigger>
                         <SelectContent>
-                          {years.map((year) => (
+                          {storedYearOutsideWindow && (
+                            <SelectItem value={settings.academicYear}>
+                              {settings.academicYear}
+                              <span className="text-muted-foreground">
+                                {" "}
+                                · currently stored
+                              </span>
+                            </SelectItem>
+                          )}
+                          {yearValues.map((year) => (
                             <SelectItem key={year} value={year}>
                               {year}
                             </SelectItem>

@@ -18,6 +18,13 @@ export async function updateSettings(
   archiveOldTerm: boolean = true,
 ): Promise<UpdateSettingsResult> {
   await requireUser([ROLES.ADMIN, ROLES.STAFF]);
+  const yearMatch = academicYear.match(/^(\d{4})-(\d{4})$/);
+  if (!yearMatch || parseInt(yearMatch[2], 10) !== parseInt(yearMatch[1], 10) + 1) {
+    return {
+      ok: false,
+      error: "Academic year must be formatted as YYYY-YYYY with consecutive years.",
+    };
+  }
   try {
     const res = await fetch(`${API_BASE_URL}/v1/settings`, {
       method: "PATCH",
