@@ -62,6 +62,39 @@ test("refresh tries saved Koha URL ids when the stored biblio id has no year", a
   }
 });
 
+test("refresh resolves a stored Koha callnumber year without a MARC request", async () => {
+  const originalFindMany = prisma.book.findMany;
+  const originalUpdateMany = prisma.book.updateMany;
+  let marcRequests = 0;
+
+  prisma.book.findMany = async () => [{
+    id: "book-2",
+    rawData: { callnumber: "UTH BSIT A321a 2024" },
+    sourceUrls: [],
+  }];
+  prisma.book.updateMany = async ({ data }) => {
+    assert.equal(data.publishYear, 2024);
+    assert.equal(data.rawData.kohaPublishYearSource, "item_callnumber");
+    return { count: 1 };
+  };
+
+  try {
+    const stats = await refreshMissingKohaYears({
+      getBiblioMarc: async () => {
+        marcRequests += 1;
+        return null;
+      },
+    });
+
+    assert.equal(marcRequests, 0);
+    assert.equal(stats.marcYearResolved, 1);
+    assert.equal(stats.marcYearUnresolved, 0);
+  } finally {
+    prisma.book.findMany = originalFindMany;
+    prisma.book.updateMany = originalUpdateMany;
+  }
+});
+
 test("builds a year-only update that preserves existing Koha metadata", () => {
   const update = getYearRefreshUpdate(
     { rawData: { biblioId: "123", edition: "2nd ed." } },

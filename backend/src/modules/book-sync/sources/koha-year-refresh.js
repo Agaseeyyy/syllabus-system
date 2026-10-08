@@ -3,6 +3,7 @@
 const { prisma } = require("../../../shared/lib/db");
 const { SOURCE_TYPES } = require("../utils/constants");
 const { createAdaptiveConcurrencyGate } = require("../utils/koha-concurrency");
+const { parseKohaCallnumberYear } = require("../clients/koha.client");
 
 const YEAR_REFRESH_BATCH_SIZE = 100;
 
@@ -23,16 +24,19 @@ function getBiblioIds(book) {
 }
 
 function getYearRefreshUpdate(book, detail) {
-  if (!Number.isInteger(detail?.publishYear) || detail.publishYear < 1) return null;
+  const hasMarcYear = Number.isInteger(detail?.publishYear) && detail.publishYear >= 1;
+  const publishYear = hasMarcYear ? detail.publishYear : parseKohaCallnumberYear(book.rawData?.callnumber);
+  if (!Number.isInteger(publishYear) || publishYear < 1) return null;
 
   const rawData =
     book.rawData && typeof book.rawData === "object" && !Array.isArray(book.rawData)
       ? { ...book.rawData }
       : {};
-  if (detail.publishYearSource) rawData.kohaPublishYearSource = detail.publishYearSource;
+  const publishYearSource = hasMarcYear ? detail.publishYearSource : "item_callnumber";
+  if (publishYearSource) rawData.kohaPublishYearSource = publishYearSource;
 
   return {
-    publishYear: detail.publishYear,
+    publishYear,
     rawData,
     lastSyncedAt: new Date(),
   };
@@ -62,32 +66,34 @@ async function refreshMissingKohaYears(source, onProgress, shouldStop) {
     const batch = books.slice(offset, offset + YEAR_REFRESH_BATCH_SIZE);
     await Promise.all(batch.map(async (book) => {
       const biblioIds = getBiblioIds(book);
-      if (biblioIds.length === 0) {
+      let data = getYearRefreshUpdate(book, null);
+
+      if (!data && biblioIds.length > 0) {
+        await gate.acquire();
+        let outcome = "fail";
+        try {
+          for (const biblioId of biblioIds) {
+            stats.marcFetchAttempts += 1;
+            try {
+              const detail = await source.getBiblioMarc(biblioId);
+              if (detail) outcome = "ok";
+              data = getYearRefreshUpdate(book, detail);
+            } catch (error) {
+              console.warn(`[bookSync] Koha year refresh failed for book ${book.id}, biblio ${biblioId}: ${error?.message}`);
+            }
+            if (data) break;
+          }
+        } finally {
+          gate.release(outcome);
+        }
+      }
+
+      if (!data) {
         stats.marcYearUnresolved += 1;
         return;
       }
 
-      await gate.acquire();
-      let outcome = "fail";
       try {
-        let data = null;
-        for (const biblioId of biblioIds) {
-          stats.marcFetchAttempts += 1;
-          try {
-            const detail = await source.getBiblioMarc(biblioId);
-            if (detail) outcome = "ok";
-            data = getYearRefreshUpdate(book, detail);
-          } catch (error) {
-            console.warn(`[bookSync] Koha year refresh failed for book ${book.id}, biblio ${biblioId}: ${error?.message}`);
-          }
-          if (data) break;
-        }
-
-        if (!data) {
-          stats.marcYearUnresolved += 1;
-          return;
-        }
-
         const result = await prisma.book.updateMany({
           where: { id: book.id, publishYear: null },
           data,
@@ -97,8 +103,6 @@ async function refreshMissingKohaYears(source, onProgress, shouldStop) {
       } catch (error) {
         stats.marcYearUnresolved += 1;
         console.warn(`[bookSync] Koha year refresh failed for book ${book.id}: ${error?.message}`);
-      } finally {
-        gate.release(outcome);
       }
     }));
 

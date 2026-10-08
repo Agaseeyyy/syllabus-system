@@ -91,14 +91,25 @@ function parseKohaYear(value) {
   return uniqueYears.length === 1 ? uniqueYears[0] : null;
 }
 
+function parseKohaCallnumberYear(value) {
+  if (typeof value !== "string") return null;
+  const match = value.match(/(?:^|\s)((?:19|20)\d{2})\s*$/);
+  return match ? Number(match[1]) : null;
+}
+
 function parseMarc008Date(value) {
   if (typeof value !== "string" || value.length < 15) return null;
   const dateType = value[6];
   const date1 = parseKohaYear(value.slice(7, 11));
   const date2 = parseKohaYear(value.slice(11, 15));
 
-  if (["s", "r", "p"].includes(dateType) && date1) {
+  if (["c", "e", "p", "r", "s"].includes(dateType) && date1) {
     return { year: date1, source: "publication" };
+  }
+  if (dateType === "d") {
+    // A ceased serial's Date 2 is its final publication year; 9999 is an open-ended sentinel.
+    if (date2 && date2 !== 9999) return { year: date2, source: "publication" };
+    if (date1) return { year: date1, source: "publication" };
   }
   if (dateType === "t") {
     if (date1) return { year: date1, source: "publication" };
@@ -280,7 +291,8 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
       const title = (b.title || "").replace(/\s*\/$/, "").trim();
       const publicationYear = parseKohaYear(b.publication_year);
       const copyrightYear = parseKohaYear(b.copyright_date);
-      const publishYear = publicationYear ?? copyrightYear;
+      const callnumberYear = parseKohaCallnumberYear(item.callnumber);
+      const publishYear = publicationYear ?? copyrightYear ?? callnumberYear;
       const opacUrl = `${base}${KOHA_DETAIL_PATH}?biblionumber=${item.biblio_id}`;
 
       return {
@@ -291,7 +303,13 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
         isbn10,
         isbn13,
         publishYear: Number.isInteger(publishYear) ? publishYear : null,
-        publishYearSource: publicationYear != null ? "publication" : copyrightYear != null ? "copyright" : null,
+        publishYearSource: publicationYear != null
+          ? "publication"
+          : copyrightYear != null
+            ? "copyright"
+            : callnumberYear != null
+              ? "item_callnumber"
+              : null,
         publisher: b.publisher ? b.publisher.replace(/[.,;:]+$/, "").trim() : null,
         language: null,
         coverUrl: null,
@@ -309,7 +327,13 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
           publicationPlace: b.publication_place ? b.publication_place.replace(/[.,;:]+$/, "").trim() : null,
           location: item._strings?.location?.str || item.location,
           library: item._strings?.holding_library_id?.str || item.holding_library_id,
-          kohaPublishYearSource: publicationYear != null ? "publication" : copyrightYear != null ? "copyright" : null,
+          kohaPublishYearSource: publicationYear != null
+            ? "publication"
+            : copyrightYear != null
+              ? "copyright"
+              : callnumberYear != null
+                ? "item_callnumber"
+                : null,
         },
       };
     });
@@ -324,4 +348,4 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
   };
 }
 
-module.exports = { createKohaSource };
+module.exports = { createKohaSource, parseKohaCallnumberYear };

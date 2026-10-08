@@ -8,8 +8,7 @@ const { createSyncJob, updateSyncJobProgress, finishSyncJob, isCancelRequested }
 
 const MAX_FAILED_PAGES_TO_RETRY_PER_RUN = 20;
 
-// MARC is the bibliographic source for publication details. Its parsed date
-// can replace the less specific date exposed on the item record.
+// Prefer MARC publication/copyright dates over the item-callnumber year fallback.
 function mergeMarcDetail(raw, detail) {
   if (!detail) return;
   if (detail.description && !raw.description) raw.description = detail.description;
@@ -34,8 +33,8 @@ function mergeMarcDetail(raw, detail) {
  * startPage resumes from the persisted cursor, deadlineMs stops the scan
  * cleanly when the time budget runs out, and onPageDone(page) is awaited
  * after each processed or recorded-skipped page so the caller can persist progress.
- * refreshMissingYearsFirst resolves stored null-year Koha books by biblio ID
- * before a manual full catalog walk.
+ * refreshMissingYearsFirst resolves stored null-year Koha books from saved item
+ * metadata and MARC IDs before a manual full catalog walk.
  */
 async function syncBooksFromKoha({
   maxPages = 500,
