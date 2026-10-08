@@ -6,16 +6,20 @@ const { createAdaptiveConcurrencyGate } = require("../utils/koha-concurrency");
 
 const YEAR_REFRESH_BATCH_SIZE = 100;
 
-function getBiblioId(book) {
+function getBiblioIds(book) {
+  const biblioIds = [];
   const metadataId = book.rawData?.biblioId;
-  if (metadataId != null && String(metadataId).trim()) return String(metadataId).trim();
+  if (metadataId != null && String(metadataId).trim()) {
+    biblioIds.push(String(metadataId).trim());
+  }
 
   for (const url of Array.isArray(book.sourceUrls) ? book.sourceUrls : []) {
     if (typeof url !== "string") continue;
     const id = url.match(/[?&]biblionumber=(\d+)/)?.[1];
-    if (id) return id;
+    if (id && !biblioIds.includes(id)) biblioIds.push(id);
   }
-  return null;
+
+  return biblioIds;
 }
 
 function getYearRefreshUpdate(book, detail) {
@@ -57,19 +61,28 @@ async function refreshMissingKohaYears(source, onProgress, shouldStop) {
     if (shouldStop && await shouldStop()) break;
     const batch = books.slice(offset, offset + YEAR_REFRESH_BATCH_SIZE);
     await Promise.all(batch.map(async (book) => {
-      const biblioId = getBiblioId(book);
-      if (!biblioId) {
+      const biblioIds = getBiblioIds(book);
+      if (biblioIds.length === 0) {
         stats.marcYearUnresolved += 1;
         return;
       }
 
-      stats.marcFetchAttempts += 1;
       await gate.acquire();
       let outcome = "fail";
       try {
-        const detail = await source.getBiblioMarc(biblioId);
-        if (detail) outcome = "ok";
-        const data = getYearRefreshUpdate(book, detail);
+        let data = null;
+        for (const biblioId of biblioIds) {
+          stats.marcFetchAttempts += 1;
+          try {
+            const detail = await source.getBiblioMarc(biblioId);
+            if (detail) outcome = "ok";
+            data = getYearRefreshUpdate(book, detail);
+          } catch (error) {
+            console.warn(`[bookSync] Koha year refresh failed for book ${book.id}, biblio ${biblioId}: ${error?.message}`);
+          }
+          if (data) break;
+        }
+
         if (!data) {
           stats.marcYearUnresolved += 1;
           return;
@@ -99,4 +112,4 @@ async function refreshMissingKohaYears(source, onProgress, shouldStop) {
   return stats;
 }
 
-module.exports = { getBiblioId, getYearRefreshUpdate, refreshMissingKohaYears };
+module.exports = { getBiblioIds, getYearRefreshUpdate, refreshMissingKohaYears };

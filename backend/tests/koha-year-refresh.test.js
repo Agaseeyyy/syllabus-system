@@ -2,19 +2,64 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { prisma } = require("../src/shared/lib/db");
 
 const {
-  getBiblioId,
+  getBiblioIds,
   getYearRefreshUpdate,
+  refreshMissingKohaYears,
 } = require("../src/modules/book-sync/sources/koha-year-refresh");
 
-test("uses the stored Koha biblio id and falls back to the Koha source URL", () => {
-  assert.equal(getBiblioId({ rawData: { biblioId: 123 }, sourceUrls: [] }), "123");
-  assert.equal(
-    getBiblioId({ rawData: {}, sourceUrls: ["https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=456"] }),
-    "456",
+test("returns distinct stored and source URL Koha biblio ids in priority order", () => {
+  assert.deepEqual(
+    getBiblioIds({
+      rawData: { biblioId: 123 },
+      sourceUrls: [
+        "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=456",
+        "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=456",
+        "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=789&item=1",
+      ],
+    }),
+    ["123", "456", "789"],
   );
-  assert.equal(getBiblioId({ rawData: {}, sourceUrls: ["https://example.com/book"] }), null);
+  assert.deepEqual(
+    getBiblioIds({ rawData: {}, sourceUrls: ["https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=456"] }),
+    ["456"],
+  );
+  assert.deepEqual(getBiblioIds({ rawData: {}, sourceUrls: ["https://example.com/book"] }), []);
+});
+
+test("refresh tries saved Koha URL ids when the stored biblio id has no year", async () => {
+  const originalFindMany = prisma.book.findMany;
+  const originalUpdateMany = prisma.book.updateMany;
+  const attemptedIds = [];
+
+  prisma.book.findMany = async () => [{
+    id: "book-1",
+    rawData: { biblioId: "123" },
+    sourceUrls: ["https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=456"],
+  }];
+  prisma.book.updateMany = async ({ where, data }) => {
+    assert.equal(where.id, "book-1");
+    assert.equal(data.publishYear, 2020);
+    return { count: 1 };
+  };
+
+  try {
+    const stats = await refreshMissingKohaYears({
+      getBiblioMarc: async (id) => {
+        attemptedIds.push(id);
+        return id === "123" ? { publishYear: null } : { publishYear: 2020 };
+      },
+    });
+
+    assert.deepEqual(attemptedIds, ["123", "456"]);
+    assert.equal(stats.marcYearResolved, 1);
+    assert.equal(stats.marcYearUnresolved, 0);
+  } finally {
+    prisma.book.findMany = originalFindMany;
+    prisma.book.updateMany = originalUpdateMany;
+  }
 });
 
 test("builds a year-only update that preserves existing Koha metadata", () => {
