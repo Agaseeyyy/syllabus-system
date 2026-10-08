@@ -16,7 +16,9 @@ export interface FocusCardStepperProps {
   canAddRow?: boolean;
   canRemoveRow?: boolean;
   entryLabel?: string;
+  showEntryLabel?: boolean;
   statsBadge?: React.ReactNode;
+  inlineContent?: React.ReactNode;
   extraControls?: React.ReactNode;
   readOnly?: boolean;
   className?: string;
@@ -33,7 +35,9 @@ export function FocusCardStepper({
   canAddRow = true,
   canRemoveRow = true,
   entryLabel,
+  showEntryLabel = true,
   statsBadge,
+  inlineContent,
   extraControls,
   readOnly = false,
   className,
@@ -50,10 +54,16 @@ export function FocusCardStepper({
         className,
       )}
     >
-      {/* Left: Row Indicator & Stats */}
-      <div className="flex items-center gap-2 min-w-0">
-        <span className="font-semibold text-foreground text-xs truncate">{displayLabel}</span>
+      {/* Left: Row Indicator, Stats, and optional inline content (e.g. the AI prompt).
+          When inline content is present give it a min width so the wrapping
+          container drops it onto its own full-width line instead of
+          collapsing it to near-zero beside the controls. */}
+      <div className={cn("flex flex-1 items-center gap-2", inlineContent ? "min-w-72 flex-wrap" : "min-w-0")}>
+        {showEntryLabel && (
+          <span className="font-semibold text-foreground text-xs truncate">{displayLabel}</span>
+        )}
         {statsBadge}
+        {inlineContent}
       </div>
 
       {/* Right: Stepper Controls, View Switcher & Actions */}

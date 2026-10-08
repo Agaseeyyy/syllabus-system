@@ -16,7 +16,6 @@ import type { TemplateDocumentSection } from "@/modules/templates/utils/template
 import { CanvasTableOptionsMenu } from "./template-canvas-primitives";
 import { TemplateCanvasVariableCard } from "./template-canvas-variable-card";
 import { TemplateCanvasLoopSection } from "./template-canvas-loop-section";
-import { TemplateCanvasLoopViewSwitcher } from "./template-canvas-loop-view-switcher";
 
 interface TemplateStructureCanvasProps {
   section: TemplateDocumentSection | null;
@@ -27,6 +26,7 @@ interface TemplateStructureCanvasProps {
   onToggleVariableAiEnabled?: (variableName: string, enabled: boolean) => void;
   onVariableAiPromptHintChange?: (variableName: string, promptHint: string) => void;
   onToggleLoopFieldLock: (loopName: string, fieldName: string, locked: boolean) => void;
+  onSetAllLoopFieldsLock: (loopName: string, locked: boolean) => void;
   onToggleLoopAiEnabled?: (loopName: string, enabled: boolean) => void;
   onLoopAiPromptHintChange?: (loopName: string, promptHint: string) => void;
   onLoopItemValueChange: (
@@ -58,6 +58,7 @@ export function TemplateStructureCanvas({
   onToggleVariableAiEnabled,
   onVariableAiPromptHintChange,
   onToggleLoopFieldLock,
+  onSetAllLoopFieldsLock,
   onToggleLoopAiEnabled,
   onLoopAiPromptHintChange,
   onLoopItemValueChange,
@@ -100,11 +101,7 @@ export function TemplateStructureCanvas({
       onToggleVariableLock(v.name, lock);
     }
     for (const l of section.loops) {
-      for (const f of l.fields ?? []) {
-        if (!f.name.startsWith("show_")) {
-          onToggleLoopFieldLock(l.name, f.name, lock);
-        }
-      }
+      onSetAllLoopFieldsLock(l.name, lock);
     }
   };
 
@@ -128,9 +125,6 @@ export function TemplateStructureCanvas({
 
   const isSingleTableSection = checkIsSingleTableSection(section);
   const singleLoop = isSingleTableSection ? section.loops[0] : null;
-  const singleLoopViewMode = singleLoop
-    ? (loopViewModes[singleLoop.name] ?? "stepper")
-    : "stepper";
 
   return (
     <div className={cn("@container flex flex-1 flex-col min-h-0 bg-background overflow-hidden", className)}>
@@ -141,7 +135,7 @@ export function TemplateStructureCanvas({
       <ScrollArea className="flex-1 min-h-0 overflow-hidden">
         <div className="w-full max-w-7xl 2xl:max-w-400 mx-auto p-4 @lg:p-6 @3xl:p-8 flex flex-col gap-6">
           {/* Section Heading with Integrated Batch Actions & View Switcher */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3.5">
+          <div className="flex flex-col @4xl:flex-row @4xl:items-center @4xl:justify-between gap-3 border-b pb-3.5">
             <div className="flex flex-col gap-0.5 min-w-0">
               <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
                 {section.title}
@@ -152,19 +146,6 @@ export function TemplateStructureCanvas({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {/* Single Table View Switcher (Focus Card vs Grid) */}
-              {isSingleTableSection && singleLoop && (
-                <TemplateCanvasLoopViewSwitcher
-                  mode={singleLoopViewMode}
-                  onChange={(nextMode) =>
-                    setLoopViewModes((prev) => ({
-                      ...prev,
-                      [singleLoop.name]: nextMode,
-                    }))
-                  }
-                />
-              )}
-
               <Badge variant="secondary" size="pill" className="cursor-default">
                 {section.lockedCount} fixed · {section.totalCount - section.lockedCount} editable
               </Badge>
@@ -223,9 +204,11 @@ export function TemplateStructureCanvas({
             </div>
           </div>
 
-          {/* 1. Form Variables in this Section - Auto-Adjusting 3-Column Grid */}
+          {/* 1. Form Variables in this Section - Auto-Adjusting Grid.
+              Folds 3→2→1 late (896px/672px) so cards stay roomy when the
+              preview pane squeezes the canvas. */}
           {section.variables.length > 0 && (
-            <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-3.5 @xl:gap-4">
+            <div className="grid grid-cols-1 @2xl:grid-cols-2 @4xl:grid-cols-3 gap-3.5 @xl:gap-4">
               {section.variables.map((variable) => (
                 <TemplateCanvasVariableCard
                   key={variable.name}

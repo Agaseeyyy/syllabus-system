@@ -1,14 +1,10 @@
 "use client";
 
 import type { Dispatch, SetStateAction } from "react";
-import {
-  Bot,
-  Layers,
-  LayoutGrid,
-  Table as TableIcon,
-} from "lucide-react";
+import { Bot, Table as TableIcon } from "lucide-react";
 import { cn, isTableLabelRedundant } from "@/shared/utils/utils";
 import { toHeaderCase } from "js-convert-case";
+import { FocusCardStepper } from "@/shared/components/workspace/focus-card-stepper";
 import type { TemplateDocumentSection } from "@/modules/templates/utils/template-document-sections";
 import { CanvasTableOptionsMenu, type CanvasLoopCellProps, type CanvasLoopViewProps } from "./template-canvas-primitives";
 import { LoopGridView } from "./loop-grid-view";
@@ -93,6 +89,21 @@ export function TemplateCanvasLoopSection({
     onRemoveItem,
   } satisfies CanvasLoopViewProps;
 
+  const promptField =
+    isAiEnabled && onLoopAiPromptHintChange ? (
+      <div className="flex min-w-0 flex-1 items-center gap-2 rounded-md border border-dashed border-primary/30 bg-primary/5 px-3 py-1.5 text-xs">
+        <Bot className="size-3.5 text-primary shrink-0" />
+        <span className="text-xs font-medium text-primary shrink-0">Table AI Prompt:</span>
+        <input
+          type="text"
+          value={loop.aiConfig?.promptHint ?? ""}
+          onChange={(e) => onLoopAiPromptHintChange(loop.name, e.target.value)}
+          placeholder="Instructions for AI table generation (e.g. Generate 18-week topic schedule with contact hours)..."
+          className="min-w-0 flex-1 rounded border border-border/80 bg-background px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+        />
+      </div>
+    ) : null;
+
   return (
     <div
       className={cn(
@@ -112,48 +123,6 @@ export function TemplateCanvasLoopSection({
           </div>
 
           <div className="flex items-center gap-2">
-            {/* View Switcher: Focus Stepper vs Grid */}
-            <div className="inline-flex items-center rounded-md border border-input bg-muted/40 p-0.5 text-xs select-none">
-              <button
-                type="button"
-                onClick={() =>
-                  setLoopViewModes((prev) => ({
-                    ...prev,
-                    [loop.name]: "stepper",
-                  }))
-                }
-                className={cn(
-                  "flex items-center gap-1.5 px-2 py-1 rounded text-xs font-medium transition-all cursor-pointer",
-                  viewMode === "stepper"
-                    ? "bg-background text-foreground shadow-2xs font-semibold"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-                title="Focus Stepper Card View"
-              >
-                <Layers className="size-3" />
-                <span>Focus Card</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setLoopViewModes((prev) => ({
-                    ...prev,
-                    [loop.name]: "grid",
-                  }))
-                }
-                className={cn(
-                  "flex items-center gap-1.5 px-2 py-1 rounded text-xs font-medium transition-all cursor-pointer",
-                  viewMode === "grid"
-                    ? "bg-background text-foreground shadow-2xs font-semibold"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-                title="Table Grid View"
-              >
-                <LayoutGrid className="size-3" />
-                <span>Grid</span>
-              </button>
-            </div>
-
             <CanvasTableOptionsMenu
               loopName={loop.name}
               disabled={Boolean(spotClassifyingBlockId)}
@@ -166,19 +135,34 @@ export function TemplateCanvasLoopSection({
         </div>
       )}
 
-      {/* Table AI Prompt Hint Bar (when enabled) */}
-      {isAiEnabled && onLoopAiPromptHintChange && (
-        <div className="flex items-center gap-2 rounded-md border border-dashed border-primary/30 bg-primary/5 px-3 py-1.5 text-xs">
-          <Bot className="size-3.5 text-primary shrink-0" />
-          <span className="text-xs font-medium text-primary shrink-0">Table AI Prompt:</span>
-          <input
-            type="text"
-            value={loop.aiConfig?.promptHint ?? ""}
-            onChange={(e) => onLoopAiPromptHintChange(loop.name, e.target.value)}
-            placeholder="Instructions for AI table generation (e.g. Generate 18-week topic schedule with contact hours)..."
-            className="flex-1 rounded border border-border/80 bg-background px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
-          />
-        </div>
+      {/* Unified Loop Toolbar: the AI prompt sits inline on the left and the
+          view toggle, row navigation and add/remove sit on the right. At 0 rows
+          the toolbar is hidden, so the prompt renders as its own row. */}
+      {items.length > 0 ? (
+        <FocusCardStepper
+          viewMode={viewMode}
+          onViewModeChange={(mode) =>
+            setLoopViewModes((prev) => ({ ...prev, [loop.name]: mode }))
+          }
+          activeIndex={activeRowIndex}
+          totalCount={items.length}
+          onNavigate={(idx) =>
+            setLoopActiveIndex((prev) => ({ ...prev, [loop.name]: idx }))
+          }
+          onAddRow={() => {
+            onAddItem(loop.name);
+            setLoopActiveIndex((prev) => ({
+              ...prev,
+              [loop.name]: items.length,
+            }));
+          }}
+          onRemoveRow={(idx) => onRemoveItem(loop.name, [idx])}
+          canAddRow={lockedColumns.length > 0}
+          showEntryLabel={false}
+          inlineContent={promptField}
+        />
+      ) : (
+        promptField && <div className="flex">{promptField}</div>
       )}
 
       {viewMode === "stepper" ? (

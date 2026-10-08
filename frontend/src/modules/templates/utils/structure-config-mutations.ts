@@ -264,6 +264,34 @@ export function toggleLoopFieldLock(
   return { structure: nextStructure, lockedFields: next };
 }
 
+export function setAllLoopFieldLocks(
+  structure: TemplateStructure,
+  lockedFields: LockedFieldsState,
+  defaultFields: LockedFieldsState,
+  loopName: string,
+  locked: boolean,
+): StructureMutationResult {
+  const loop = structure.loops.find((item) => item.name === loopName);
+  if (!loop) return { structure, lockedFields };
+
+  // Fold each field against the accumulated result so every field composes in
+  // one pass (a synchronous per-field loop over toggleLoopFieldLock would
+  // otherwise read stale base state and leave only the last field changed).
+  let acc: StructureMutationResult = { structure, lockedFields };
+  for (const field of loop.fields ?? []) {
+    if (field.name.startsWith("show_") || field.locked === locked) continue;
+    acc = toggleLoopFieldLock(
+      acc.structure,
+      acc.lockedFields,
+      defaultFields,
+      loopName,
+      field.name,
+      locked,
+    );
+  }
+  return acc;
+}
+
 export function setVariableAiEnabled(
   structure: TemplateStructure,
   variableName: string,

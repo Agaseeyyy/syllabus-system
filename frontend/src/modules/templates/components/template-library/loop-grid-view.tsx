@@ -145,13 +145,15 @@ export function LoopGridView({
         </table>
       </div>
 
-      <div className="flex items-center justify-between">
-        <AddFixedRowAction
-          isDisabled={lockedColumns.length === 0}
-          disabledHint="Set at least one column to Fixed above to add institutional rows."
-          onAdd={() => onAddItem(loop.name)}
-        />
-      </div>
+      {items.length === 0 && (
+        <div className="flex items-center justify-between">
+          <AddFixedRowAction
+            isDisabled={lockedColumns.length === 0}
+            disabledHint="Set at least one column to Fixed above to add institutional rows."
+            onAdd={() => onAddItem(loop.name)}
+          />
+        </div>
+      )}
     </div>
   );
 }

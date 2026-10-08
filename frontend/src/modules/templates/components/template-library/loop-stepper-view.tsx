@@ -5,12 +5,10 @@ import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/utils/utils";
 import { toHeaderCase } from "js-convert-case";
 import {
-  AddFixedRowAction,
   CanvasEditableCell,
   ColumnLockSegment,
   type CanvasLoopViewProps,
 } from "./template-canvas-primitives";
-import { LoopStepperNavigationBar } from "./loop-stepper-navigation-bar";
 
 /** VIEW MODE 1: FOCUS STEPPER CARD (Apple HIG / Typeform Style) */
 export function LoopStepperView({
@@ -18,7 +16,6 @@ export function LoopStepperView({
   items,
   nonSpecialCols,
   lockedColumns,
-  editableColumns,
   activeRowIndex,
   activeCellKey,
   fontFamily,
@@ -28,26 +25,15 @@ export function LoopStepperView({
   onToggleLoopFieldLock,
   onLoopItemValueChange,
   onAddItem,
-  onRemoveItem,
 }: CanvasLoopViewProps) {
   return (
     <div className="flex flex-col gap-3.5 pt-1">
       {/* Stepper Content */}
       {items.length > 0 ? (
         <>
-          {/* Stepper Navigation Bar */}
-          <LoopStepperNavigationBar
-            loopName={loop.name}
-            itemCount={items.length}
-            activeRowIndex={activeRowIndex}
-            lockedCount={lockedColumns.length}
-            editableCount={editableColumns.length}
-            setLoopActiveIndex={setLoopActiveIndex}
-            onRemoveItem={onRemoveItem}
-          />
-
           {/* Active Row Fields - Responsive 2/3-Column Bento Grid */}
-          <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-3.5">
+          <div className="@container w-full">
+            <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-3.5">
             {nonSpecialCols.map((col) => {
               const isColLocked = Boolean(col.locked);
               const currentRow = items[activeRowIndex] || {};
@@ -106,18 +92,7 @@ export function LoopStepperView({
                 </div>
               );
             })}
-          </div>
-
-          {/* Stepper Footer Action */}
-          <div className="flex items-center justify-between pt-1">
-            <AddFixedRowAction
-              isDisabled={lockedColumns.length === 0}
-              disabledHint="Set at least one column to Fixed before adding institutional entries."
-              onAdd={() => {
-                onAddItem(loop.name);
-                setLoopActiveIndex((prev) => ({ ...prev, [loop.name]: items.length }));
-              }}
-            />
+            </div>
           </div>
         </>
       ) : lockedColumns.length > 0 ? (

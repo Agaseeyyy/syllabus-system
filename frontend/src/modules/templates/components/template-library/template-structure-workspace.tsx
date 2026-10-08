@@ -176,6 +176,7 @@ export function TemplateStructureWorkspace({
     handleFieldValueChange,
     toggleVariableLock,
     toggleLoopFieldLock,
+    setAllLoopFieldsLock,
     handleLoopItemValueChange,
     addLoopItem,
     removeLoopItem,
@@ -358,6 +359,7 @@ export function TemplateStructureWorkspace({
                       onToggleVariableAiEnabled={toggleVariableAiEnabled}
                       onVariableAiPromptHintChange={updateVariableAiPromptHint}
                       onToggleLoopFieldLock={toggleLoopFieldLock}
+                      onSetAllLoopFieldsLock={setAllLoopFieldsLock}
                       onToggleLoopAiEnabled={toggleLoopAiEnabled}
                       onLoopAiPromptHintChange={updateLoopAiPromptHint}
                       onLoopItemValueChange={handleLoopItemValueChange}

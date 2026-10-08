@@ -225,9 +225,11 @@ export function DraftSyllabusLayoutContent({
                 </div>
               )}
 
-              {/* 1. Form Variables in this Section - Auto-Adjusting 3-Column Grid */}
+              {/* 1. Form Variables in this Section - Auto-Adjusting Grid.
+                  Folds 3→2→1 late (896px/672px) so cards stay roomy when the
+                  side panel squeezes the editor. */}
               {variables.length > 0 && (
-                <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-3.5 @xl:gap-4 items-start">
+                <div className="grid grid-cols-1 @2xl:grid-cols-2 @4xl:grid-cols-3 gap-3.5 @xl:gap-4 items-start">
                   {(showFixed ? variables : variables.filter((v) => !v.locked)).map((v) => {
                     const varSec = (sectionsMap.get(v.name) as EditableVariableSection) ?? {
                       id: v.name,

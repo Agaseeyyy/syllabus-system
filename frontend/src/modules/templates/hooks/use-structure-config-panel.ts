@@ -21,6 +21,7 @@ import {
   reclassifyVariableToStatic as reclassifyVariableToStaticMutation,
   reclassifyLoopToStatic as reclassifyLoopToStaticMutation,
   toggleLoopFieldLock as toggleLoopFieldLockMutation,
+  setAllLoopFieldLocks as setAllLoopFieldLocksMutation,
   setVariableAiEnabled,
   setVariableAiPromptHint,
   setVariableAiDependsOn,
@@ -44,6 +45,7 @@ export type StructureConfigPanelHandlers = {
     fieldName: string,
     locked: boolean,
   ) => void;
+  setAllLoopFieldsLock: (loopName: string, locked: boolean) => void;
   handleLoopItemValueChange: (
     loopName: string,
     itemPath: number[],
@@ -194,6 +196,18 @@ export function useStructureConfigPanel({
     setLockedFields(next.lockedFields);
   }
 
+  function setAllLoopFieldsLock(loopName: string, locked: boolean) {
+    const next = setAllLoopFieldLocksMutation(
+      structure,
+      lockedFields,
+      defaultFields,
+      loopName,
+      locked,
+    );
+    setStructure(next.structure);
+    setLockedFields(next.lockedFields);
+  }
+
   function handleLoopItemValueChange(
     loopName: string,
     itemPath: number[],
@@ -336,6 +350,7 @@ export function useStructureConfigPanel({
     toggleVariableLock,
     handleFieldValueChange,
     toggleLoopFieldLock,
+    setAllLoopFieldsLock,
     handleLoopItemValueChange,
     addLoopItem,
     addLoopChild,
