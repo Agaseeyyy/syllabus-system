@@ -53,6 +53,7 @@ export function LoopSectionEditor({
   const maxLength = section.maxLength;
   const isSingleFieldLoop = section.fields.length === 1;
   const isPaginatedLoop = !isSingleFieldLoop && (isFixed || rows.length > 0);
+  const isGradingSection = /grading/i.test(`${section.id} ${section.label}`);
   const [viewMode, setViewMode] = useState<"stepper" | "grid">("stepper");
   const [showLockedFields, setShowLockedFields] = useState(false);
   const hasLockedFields = section.fields.some((field) => field.locked);
@@ -141,12 +142,14 @@ export function LoopSectionEditor({
               name: field.name,
               label: field.label || toSafeHeaderCase(field.name),
             }))}
-          anchorColumns={section.fields
-            .filter((field) => field.locked)
-            .map((field) => ({
-              name: field.name,
-              label: field.label || toSafeHeaderCase(field.name),
-            }))}
+          anchorColumns={isGradingSection
+            ? []
+            : section.fields
+                .filter((field) => field.locked)
+                .map((field) => ({
+                  name: field.name,
+                  label: field.label || toSafeHeaderCase(field.name),
+                }))}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
           onAccept={sectionAi.onAcceptSectionPending}

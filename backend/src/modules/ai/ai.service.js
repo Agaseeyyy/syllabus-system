@@ -285,6 +285,7 @@ async function runSyllabusSuggestion({
     selectedPO: effectiveSelectedPO,
     structure,
     lockedFields: resolvedLockedFields,
+    includeKeys,
     jsonShapeGuide:
       mode === "section"
         ? `${jsonShapeGuide}\n\nSECTION MODE: emit only the properties for the focused section (schema is restricted).`

@@ -185,6 +185,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       structure,
       useToolLookup: needsTools,
       lockedFields,
+      includeKeys: chunk.keys,
     });
     const chunkTools = needsTools
       ? (subjectTopicLines && lookupSubject && tools.lookupBook

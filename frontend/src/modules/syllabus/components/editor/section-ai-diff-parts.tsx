@@ -29,7 +29,7 @@ export function anchorCellText(
   return parts.length > 0 ? parts.join(" · ") : undefined;
 }
 
-function FieldText({ value }: { value: string }) {
+export function FieldText({ value }: { value: string }) {
   if (isHtml(value)) {
     return (
       <div

@@ -13,6 +13,7 @@ import {
   AnchorContextBlock,
   deriveIndicatorCode,
   DiffRowBlock,
+  FieldText,
 } from "@/modules/syllabus/components/editor/section-ai-diff-parts";
 import { SectionAiDiffGrid } from "@/modules/syllabus/components/editor/section-ai-diff-grid";
 import {
@@ -124,9 +125,9 @@ export function SectionAiDiff({
                 <div className="flex items-center justify-between border-b border-border/40 pb-2">
                   <span className="text-xs font-semibold text-foreground">Row {index + 1}</span>
                   {anchorText ? (
-                    <span className="text-xs text-muted-foreground truncate max-w-xs">
-                      {anchorText}
-                    </span>
+                    <div className="min-w-0 max-w-xs overflow-hidden text-right text-xs text-muted-foreground [&_p]:m-0 [&_p]:truncate">
+                      <FieldText value={anchorText} />
+                    </div>
                   ) : null}
                 </div>
                 <div className="flex flex-col gap-2 pt-0.5">

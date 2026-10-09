@@ -7,6 +7,7 @@ import {
   anchorCellText,
   deriveIndicatorCode,
   DiffRowBlock,
+  FieldText,
 } from "@/modules/syllabus/components/editor/section-ai-diff-parts";
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
 import type { LoopPreviewColumn } from "@/modules/syllabus/utils/ai-suggestion-preview";
@@ -78,7 +79,7 @@ export function SectionAiDiffGrid({
                   </td>
                   {anchorColumns && anchorColumns.length > 0 && (
                     <td className="px-3 py-2 align-top text-xs text-muted-foreground min-w-45">
-                      {anchor || "—"}
+                      {anchor ? <FieldText value={anchor} /> : "—"}
                     </td>
                   )}
                   {(loopPreviewColumns ?? []).map((col) => {

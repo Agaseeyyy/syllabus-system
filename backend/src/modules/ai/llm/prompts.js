@@ -116,7 +116,7 @@ function buildOutcomeVocabularyGuide(selectedPO) {
 }
 
 // WHY: lockedFields are authoritative institutional values (weights/POs) — model sees them but must not emit; truncation keeps prompt bounded.
-function buildLockedContextGuide(lockedFields, structure) {
+function buildLockedContextGuide(lockedFields, structure, includeKeys) {
   const entries = Object.entries(lockedFields ?? {});
   if (entries.length === 0) return "";
   const MAX_VALUE_CHARS = 1500;
@@ -135,6 +135,9 @@ function buildLockedContextGuide(lockedFields, structure) {
     const loop = Array.isArray(value)
       ? (structure?.loops ?? []).find((l) => l?.name === key)
       : null;
+    if (Array.isArray(includeKeys) && includeKeys.length > 0 && !includeKeys.includes(key)) {
+      return `- "${key}" (CONTEXT ONLY — do not emit this key): ${serialized}`;
+    }
     if (loop && !isLoopFullyLocked(loop, new Set([key]))) {
       const rowCount = value.length;
       // Field-level locked columns define the anchor identity. (The previous
@@ -159,7 +162,10 @@ function buildLockedContextGuide(lockedFields, structure) {
               : anchorText;
           return `  - Row ${index + 1} anchor: ${display || "(no locked cell value)"}`;
         });
-      return `- "${key}" (PARTIALLY LOCKED): your generated "${key}" array MUST contain exactly ${rowCount} rows aligned 1:1 BY ROW ORDER with these fixed anchors (your row i pairs with anchor row i):\n${anchorLines.join("\n")}\n  In each row provide ONLY these keys: ${openFields}. Do NOT copy an outcome code itself into a generated cell — row identity comes from position alone; you MAY label indicator cells with their derived indicator code ('PI 1:' for a row anchored at PO1, 'CI 2:' for CO2, ...). Never copy or paraphrase an anchor into another cell; each generated cell must be a fresh, specific statement grounded in its own row's anchor — locked cells will be restored from the authoritative snapshot.`;
+      const outcomeIndicatorRule = isOutcomeIndicatorLoop(loop)
+        ? " Do NOT copy an outcome code itself into a generated cell — row identity comes from position alone; prefix indicator cells with the code derived from the row's outcome anchor (PO1 -> PI 1:, CO2 -> CI 2:, ...). Never copy or paraphrase an outcome anchor into its indicator cell."
+        : ` Use the corresponding unlocked cells in TEMPLATE EXAMPLE ROWS as row-aligned examples when available; preserve the template's category labels and row order. Do not treat the locked values as text to copy into the unlocked fields.${/grading/i.test(`${key} ${loop.label ?? ""} ${loop.binding ?? ""}`) ? " Preserve grading criteria/component labels verbatim; do not rewrite them as outcome or indicator statements." : ""}`;
+      return `- "${key}" (PARTIALLY LOCKED): your generated "${key}" array MUST contain exactly ${rowCount} rows aligned 1:1 BY ROW ORDER with these fixed anchors (your row i pairs with anchor row i):\n${anchorLines.join("\n")}\n  In each row provide ONLY these keys: ${openFields}.${outcomeIndicatorRule} Locked cells will be restored from the authoritative snapshot.`;
     }
     return `- "${key}" (LOCKED — do NOT emit this key): ${serialized}`;
   });
@@ -203,11 +209,26 @@ function collectPromptHintText(structure, lockedFields) {
   return texts.join(" | ");
 }
 
-function isStructuralAnchorLoop(loop) {
+function isPartiallyLockedLoop(loop) {
   const fields = loop?.fields ?? [];
-  const lockedCount = fields.filter((f) => f && f.locked).length;
-  const unlockedCount = fields.filter((f) => f && !f.locked).length;
-  return lockedCount > 0 && unlockedCount > 0;
+  return fields.some((field) => field?.locked) && fields.some((field) => field && !field.locked);
+}
+
+// A percentage or other fixed column can anchor a row without making it an
+// outcome-indicator pair; reserve indicator rules for those actual fields.
+function isOutcomeIndicatorLoop(loop) {
+  const fields = loop?.fields ?? [];
+  const anchorFields = fields.filter((field) => field?.locked);
+  const indicatorFields = fields.filter((field) => field && !field.locked);
+  const hasOutcomeAnchor = anchorFields.some((field) =>
+    /(?:program|course|learning)(?:\s+learning)?\s+outcomes?|\b(?:po|co|lo|plo|clo)\b|objective/i.test(
+      `${field.name ?? ""} ${field.label ?? ""} ${field.binding ?? ""}`.replace(/[_-]/g, " "),
+    ),
+  );
+  const hasIndicatorField = indicatorFields.some((field) =>
+    /indicator|evidence/i.test(`${field.name ?? ""} ${field.label ?? ""} ${field.binding ?? ""}`),
+  );
+  return hasOutcomeAnchor && hasIndicatorField;
 }
 
 // Up to three artifact-like strings from locked anchor-loop rows.
@@ -230,9 +251,11 @@ function collectLockedArtifactExamples(artifactLoops, lockedFields) {
   return artifactExamples;
 }
 
-function buildArtifactAnchorBlock(structure, lockedFields) {
-  const loops = (structure?.loops ?? []);
-  const artifactLoops = loops.filter((loop) => isStructuralAnchorLoop(loop));
+function buildArtifactAnchorBlock(structure, lockedFields, includeKeys) {
+  const loops = (structure?.loops ?? []).filter(
+    (loop) => !Array.isArray(includeKeys) || includeKeys.length === 0 || includeKeys.includes(loop.name),
+  );
+  const artifactLoops = loops.filter(isOutcomeIndicatorLoop);
   if (artifactLoops.length === 0) return "";
   const hintText = collectPromptHintText(structure, lockedFields);
   const artifactExamples = collectLockedArtifactExamples(artifactLoops, lockedFields);
@@ -263,14 +286,14 @@ function buildArtifactAnchorBlock(structure, lockedFields) {
 function isLearningPlanLoop(loop) {
   const fields = loop?.fields ?? [];
   if (fields.length === 0) return false;
-  if (isStructuralAnchorLoop(loop)) return false;
+  if (isPartiallyLockedLoop(loop)) return false;
   return fields.length === 7;
 }
 
 // WHY: unlocked loops reach the model as bare field names. The template's own
 // rows are the only faithful description of the expected per-row format, tone,
-// and detail level. Locked loops are skipped: their rows travel in the LOCKED
-// TEMPLATE CONTENT block as authoritative anchors.
+// and detail level. For partially locked loops, show only editable example
+// cells; the locked snapshot remains authoritative in its own prompt block.
 const EXAMPLE_ROW_CELL_CHARS = 280;
 const EXAMPLE_ROW_MAX_ROWS = 12;
 
@@ -284,10 +307,13 @@ function buildTemplateExampleRowsBlock(structure, extra = {}) {
   const loops = (structure?.loops ?? []).filter((loop) => {
     if (!isAiEnabledLoop(loop)) return false;
     if (!Array.isArray(loop.exampleRows) || loop.exampleRows.length === 0) return false;
-    // Loops whose rows are snapshotted in lockedFields already appear in the
-    // LOCKED TEMPLATE CONTENT block; duplicating them wastes prompt space.
+    // Fully locked loops need no examples; partially locked loops still need
+    // unlocked cells as row-aligned examples.
     const locked = extra.lockedFields ?? null;
-    if (locked && Array.isArray(locked[loop.name])) return false;
+    if (locked && Array.isArray(locked[loop.name])) {
+      const hasUnlockedFields = (loop.fields ?? []).some((field) => field && !field.locked);
+      if (!hasUnlockedFields) return false;
+    }
     // Keep only loops this call will emit (section/segment scoping).
     if (Array.isArray(extra.includeKeys) && extra.includeKeys.length > 0) {
       return extra.includeKeys.includes(loop.name);
@@ -297,7 +323,13 @@ function buildTemplateExampleRowsBlock(structure, extra = {}) {
   if (loops.length === 0) return "";
   const blocks = loops.map((loop) => {
     const rows = loop.exampleRows.slice(0, EXAMPLE_ROW_MAX_ROWS).map((row, index) => {
+      const locked = extra.lockedFields ?? null;
+      const hasLockedSnapshot = Array.isArray(locked?.[loop.name]);
+      const lockedFieldNames = hasLockedSnapshot
+        ? new Set((loop.fields ?? []).filter((field) => field?.locked).map((field) => field.name))
+        : null;
       const cells = (loop.fields ?? [])
+        .filter((field) => !lockedFieldNames?.has(field?.name))
         .map((f) => {
           const val = clipExampleCell(row?.[f?.name]);
           return val ? `  ${f?.name ?? "field"}: ${val.replace(/\n/g, " ⏎ ")}` : null;
@@ -310,7 +342,7 @@ function buildTemplateExampleRowsBlock(structure, extra = {}) {
       : "";
     return `- "${loop.name}" (${loop.label ?? loop.name}):\n${rows.join("\n")}${note}`;
   });
-  return `\nTEMPLATE EXAMPLE ROWS (from the uploaded template). Match this FORMAT, TONE, and LEVEL OF DETAIL. Do not copy the course-specific content. Your rows must follow the same per-row style.\n${blocks.join("\n")}`;
+  return `\nTEMPLATE EXAMPLE ROWS (from the uploaded template). Match this FORMAT, TONE, and LEVEL OF DETAIL. For partially locked loops, align examples by row and preserve template-defined category/component labels verbatim; adapt course-specific descriptions to this course. Your rows must follow the same per-row style.\n${blocks.join("\n")}`;
 }
 
 // WHY: rich-text variables (categorized reference sections, rubric regions)
@@ -391,6 +423,7 @@ function getSystemPrompt({
   structure,
   useToolLookup = false,
   lockedFields,
+  includeKeys,
 }) {
   const programNames = getProgramNames(curriculumContext);
   const selectedPOText = formatSelectedPO(selectedPO);
@@ -499,7 +532,7 @@ ${buildOutcomeVocabularyGuide(selectedPO)}
 
 Selected Program Outcomes (${selectedPOCount}):
 ${selectedPOText}
-${buildLockedContextGuide(lockedFields, structure)}
+${buildLockedContextGuide(lockedFields, structure, includeKeys)}
 OUTPUT JSON SHAPE (must match response schema):
 ${jsonShapeGuide}
 `;
@@ -597,18 +630,22 @@ function buildGradingAndCqiBlocks(structure, loops) {
 
 function getAcademicQualityBlock(structure, extra = {}) {
   const loops = (structure && Array.isArray(structure.loops)) ? structure.loops : [];
+  const scopedKeys = extra.includeKeys ?? (extra.targetSection ? [extra.targetSection] : null);
+  const scopedLoops = Array.isArray(scopedKeys) && scopedKeys.length > 0
+    ? loops.filter((loop) => scopedKeys.includes(loop.name))
+    : loops;
   const lockedFields = extra.lockedFields ?? null;
   const curriculumContext = extra.curriculumContext ?? extra.mock_curriculum ?? null;
   const rowBlock = buildRowExpectationsBlock(loops);
 
   // WHY: indicator must be independently verifiable evidence — prevents tautology where indicator parrots outcome.
-  const distinctnessRules = loops
+  const distinctnessRules = scopedLoops
     .map((l) => {
       const allFields = l.fields || [];
       const anchorField = allFields.find((f) => f && f.locked);
       const indicatorField = allFields.find((f) => f && !f.locked);
       if (!anchorField || !indicatorField) return null;
-      if (!isStructuralAnchorLoop(l)) return null;
+      if (!isOutcomeIndicatorLoop(l)) return null;
       return (
         "- " + (l.label || l.name) + ": the \"" + (indicatorField.label || indicatorField.name) +
         "\" field MUST be a DISTINCT sentence describing observable evidence of the \"" +
@@ -626,10 +663,9 @@ function getAcademicQualityBlock(structure, extra = {}) {
 
   const { gradeFormulaBlock, numberedMeasuresBlock } = buildGradingAndCqiBlocks(structure, loops);
 
-  const artifactBlock = buildArtifactAnchorBlock(structure, lockedFields);
+  const artifactBlock = buildArtifactAnchorBlock(structure, lockedFields, scopedKeys);
   const lpBlock = buildLearningPlanGuardBlock(structure);
   const outlineBlock = buildOutlineBlock(structure, curriculumContext, extra);
-  const scopedKeys = extra.includeKeys ?? (extra.targetSection ? [extra.targetSection] : null);
   const exampleRowsBlock = buildTemplateExampleRowsBlock(structure, {
     lockedFields,
     includeKeys: scopedKeys,
