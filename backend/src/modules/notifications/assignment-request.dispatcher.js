@@ -1,7 +1,7 @@
 "use strict";
 
-// Dispatches the courses-module assignment-request events. Kept beside
-// approval.dispatcher.js: recipients are derived from the placement (the roster
+// Dispatches the courses-module assignment-request events, beside the
+// course-assigned dispatcher: recipients are derived from the placement (the roster
 // instructors for a self-join, the program's chairs for an invite), and the
 // resolution reaches both the person who asked and the instructor who was added.
 // Delivery mechanics are identical to course-assigned.dispatcher.js — one

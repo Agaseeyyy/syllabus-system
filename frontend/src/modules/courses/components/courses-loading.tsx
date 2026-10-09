@@ -9,7 +9,7 @@ import type {
 } from "../types/curriculum";
 
 const placeholderCurricula: CurriculumOption[] = [
-  { id: "cur-1", name: "BSIT Curriculum", programId: "p-1", program: { id: "p-1", name: "BSIT" }, status: "APPROVED", createdById: null },
+  { id: "cur-1", name: "BSIT Curriculum", programId: "p-1", program: { id: "p-1", name: "BSIT" } },
 ];
 
 const placeholderInstructors: InstructorOption[] = [
@@ -34,7 +34,6 @@ export function CoursesLoading() {
           instructors={placeholderInstructors}
           query=""
           curriculumFilter=""
-          statusFilter=""
           sort=""
           mine={false}
           showMineFilter={false}

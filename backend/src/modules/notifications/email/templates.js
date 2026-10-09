@@ -67,24 +67,6 @@ function buildCourseAssignedContent({ actorName, courseLabel, curriculumName, se
 }
 
 /**
- * Copy for the courses-module approval events. `kind` is the English noun
- * ("course" / "curriculum"), so one pair of builders serves both entities.
- */
-function buildApprovalPendingContent({ actorName, kind, entityLabel }) {
-  return {
-    title: `${actorName} submitted a new ${kind} for approval`,
-    body: `${actorName} created ${entityLabel}, which is awaiting PC approval. Open the app to review it.`,
-  };
-}
-
-function buildApprovalDecidedContent({ actorName, kind, entityLabel }) {
-  return {
-    title: `Your ${kind} was approved`,
-    body: `${actorName} approved ${entityLabel}. It is now available to the program.`,
-  };
-}
-
-/**
  * Copy for the assignment-request events. A request is addressed to a
  * placement, not to a whole course, so the builders name the placement and the
  * person asking. `kind` is the AssignmentRequestKind value: "SELF_JOIN" |
@@ -132,8 +114,6 @@ function buildEmailText({ title, body, frontendUrl }) {
 module.exports = {
   buildNotificationContent,
   buildCourseAssignedContent,
-  buildApprovalPendingContent,
-  buildApprovalDecidedContent,
   buildAssignmentRequestedContent,
   buildAssignmentResolvedContent,
   buildEmailText,

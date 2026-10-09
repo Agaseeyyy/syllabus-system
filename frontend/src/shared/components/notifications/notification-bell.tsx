@@ -54,29 +54,8 @@ const typeConfig: Record<
     iconClass: "text-chart-1",
     bgClass: "bg-chart-1/10",
   },
-  // Pending/requested share the hourglass + chart-3 tint, decided ones the
-  // check + the family tint of their workflow (approvals chart-2, assignments
-  // chart-1, next to COURSE_ASSIGNED).
-  COURSE_PENDING_APPROVAL: {
-    icon: Hourglass,
-    iconClass: "text-chart-3",
-    bgClass: "bg-chart-3/10",
-  },
-  CURRICULUM_PENDING_APPROVAL: {
-    icon: Hourglass,
-    iconClass: "text-chart-3",
-    bgClass: "bg-chart-3/10",
-  },
-  COURSE_APPROVED: {
-    icon: CheckCircle2,
-    iconClass: "text-chart-2",
-    bgClass: "bg-chart-2/10",
-  },
-  CURRICULUM_APPROVED: {
-    icon: CheckCircle2,
-    iconClass: "text-chart-2",
-    bgClass: "bg-chart-2/10",
-  },
+  // A pending request uses the hourglass, its resolution the check next to
+  // COURSE_ASSIGNED in the assignment family's chart-1 tint.
   ASSIGNMENT_APPROVAL_REQUESTED: {
     icon: Hourglass,
     iconClass: "text-chart-3",
@@ -90,18 +69,11 @@ const typeConfig: Record<
 };
 
 /**
- * Which catalog page a PC-approval notification opens. A pending row is
- * reviewed by the chair on its catalog; an approved row is confirmed to its
- * creator, who sees it on the same catalog.
+ * Which catalog page an assignment-request notification opens. A request lands
+ * where the chair reviews the queue, its resolution next to the requester's own
+ * open requests. COURSE_ASSIGNED has no entry — it opens the syllabus wizard.
  */
 const APPROVAL_CATALOG_ROUTE: Partial<Record<NotificationType, string>> = {
-  COURSE_PENDING_APPROVAL: "courses",
-  COURSE_APPROVED: "courses",
-  CURRICULUM_PENDING_APPROVAL: "curricula",
-  CURRICULUM_APPROVED: "curricula",
-  // Assignment requests (Feature C) are decided on the courses page's pending
-  // panel: an approver lands where the queue lives, the requester sees the
-  // outcome next to their own open requests. COURSE_ASSIGNED stays as-is.
   ASSIGNMENT_APPROVAL_REQUESTED: "courses",
   ASSIGNMENT_REQUEST_RESOLVED: "courses",
 };
@@ -180,17 +152,11 @@ export function NotificationBell() {
     }
     const catalog = APPROVAL_CATALOG_ROUTE[notification.type];
     // The dean-staff tree has no courses/curricula routes; staff never receive
-    // these types (they go to the program's PCs or the creator).
+    // these types (they go to the program's PCs or the creator). The
+    // assignment-requests panel is always on the courses page, so a plain
+    // catalog landing shows the queue.
     if (catalog && routeTree(detailBase) !== "dean-staff") {
-      // Pending submissions land with the Pending filter active, so the exact
-      // item under review is on screen; decided events land on the plain
-      // catalog, where the entity is now visible among its peers.
-      const needsReviewFilter =
-        notification.type === "COURSE_PENDING_APPROVAL" ||
-        notification.type === "CURRICULUM_PENDING_APPROVAL";
-      router.push(
-        `/${routeTree(detailBase)}/${catalog}${needsReviewFilter ? "?status=PENDING" : ""}`,
-      );
+      router.push(`/${routeTree(detailBase)}/${catalog}`);
     }
   };
 

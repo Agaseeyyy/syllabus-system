@@ -7,14 +7,13 @@ import { Button } from "@/shared/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/shared/components/ui/card";
 import { InteractiveCard } from "@/shared/components/feedback/interactive-card";
-import { CourseCodeBadge, StatusBadge } from "@/shared/components/data-display/status-badge";
+import { CourseCodeBadge } from "@/shared/components/data-display/status-badge";
 import { cardItem } from "@/shared/utils/animations";
 import {
   ContextMenu,
   ContextMenuTrigger,
 } from "@/shared/components/ui/context-menu";
 import { CourseContextMenuContent } from "./course-context-menu-content";
-import { ApproveButton } from "./approve-button";
 
 type CourseCardProps = {
   course: AdminCourse;
@@ -23,8 +22,8 @@ type CourseCardProps = {
   /** Not-yet-assigned teacher's Join action; opens the self-join confirm. */
   onJoin?: (course: AdminCourse) => void;
   readOnly?: boolean;
-  /** PC/ADMIN viewers get an Approve action while the course is pending. */
-  canApprove?: boolean;
+  /** The viewer may create/edit course records (PC / ADMIN); otherwise read-only. */
+  canEdit?: boolean;
   /** The viewer may rewrite the roster freely (PC / ADMIN); otherwise add-only. */
   canManageRoster?: boolean;
   /** The viewer's user id, used to tell whether they already teach this course. */
@@ -37,7 +36,7 @@ export function CourseCard({
   onAssign,
   onJoin,
   readOnly,
-  canApprove,
+  canEdit = true,
   canManageRoster = true,
   me,
 }: CourseCardProps) {
@@ -46,26 +45,26 @@ export function CourseCard({
   // A teacher off the roster joins; one already seated adds colleagues. A chair or
   // admin manages the roster directly.
   const isSelfJoinAction = !canManageRoster && !isAssigned;
+  // Clicking the card body opens the edit drawer, so it is a pointer only for
+  // viewers who can edit; roster buttons still fire from the footer for everyone.
+  const canEditCourse = !readOnly && canEdit;
   const cardNode = (
     <InteractiveCard
       variants={cardItem}
       hoverY={-3}
       hoverScale={1.02}
       hoverBoxShadow="0 8px 24px rgba(0,0,0,0.08)"
-      className={!readOnly ? "cursor-pointer select-none" : undefined}
+      className={canEditCourse ? "cursor-pointer select-none" : undefined}
       onClick={(e) => {
         const target = e.target as HTMLElement;
         if (target.closest("button, a")) return;
-        if (!readOnly) onEdit(course);
+        if (canEditCourse) onEdit(course);
       }}
     >
       <Card className="h-fit">
         <CardHeader>
           <CardDescription className="flex items-center gap-1.5">
             <CourseCodeBadge code={course.courseCode} color="secondary" />
-            {course.status === "PENDING" ? (
-              <StatusBadge status="Pending Review" />
-            ) : null}
           </CardDescription>
 
           <CardTitle className="cursor-help" title={course.title}>
@@ -103,18 +102,17 @@ export function CourseCard({
         {/* Actions Card Footer */}
         {!readOnly && (
           <CardFooter className="gap-2">
-            {canApprove && course.status === "PENDING" ? (
-              <ApproveButton kind="course" id={course.id} label={course.courseCode} />
+            {canEdit ? (
+              <Button
+                variant="muted"
+                size="sm"
+                className="flex-1 h-8"
+                onClick={() => onEdit(course)}
+              >
+                <Pencil className="size-3.5" />
+                <span className="text-xs font-semibold">Edit</span>
+              </Button>
             ) : null}
-            <Button
-              variant="muted"
-              size="sm"
-              className="flex-1 h-8"
-              onClick={() => onEdit(course)}
-            >
-              <Pencil className="size-3.5" />
-              <span className="text-xs font-semibold">Edit</span>
-            </Button>
             {course.curriculum.length === 0 ? (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -172,7 +170,15 @@ export function CourseCard({
       <ContextMenuTrigger asChild>
         {cardNode}
       </ContextMenuTrigger>
-      <CourseContextMenuContent course={course} onEdit={onEdit} onAssign={onAssign} />
+      <CourseContextMenuContent
+        course={course}
+        onEdit={onEdit}
+        onAssign={onAssign}
+        onJoin={onJoin}
+        canEdit={canEdit}
+        canManageRoster={canManageRoster}
+        me={me}
+      />
     </ContextMenu>
   );
 }

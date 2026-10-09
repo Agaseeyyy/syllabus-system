@@ -9,14 +9,12 @@ import { normalizeSemesterValue } from "@/modules/courses/lib/schemas";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { CourseCard } from "./course-card";
 import { PaginatedCardGrid } from "./paginated-card-grid";
-import { ApproveButton } from "./approve-button";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { SortHeader } from "@/shared/components/data-display/sort-header";
-import { StatusBadge } from "@/shared/components/data-display/status-badge";
 import { queuePaginationProps } from "@/shared/lib/queue-pagination";
 import { CourseContextMenuContent } from "./course-context-menu-content";
 
@@ -38,8 +36,8 @@ type Props = {
   onJoin?: (course: AdminCourse) => void;
   readOnly?: boolean;
   viewMode?: "grid" | "list";
-  /** PC/ADMIN viewers get an Approve action on rows still pending review. */
-  canApprove?: boolean;
+  /** The viewer may create/edit course records (PC / ADMIN); otherwise read-only. */
+  canEdit?: boolean;
   /** The viewer may rewrite the roster freely (PC / ADMIN); otherwise add-only. */
   canManageRoster?: boolean;
   /** The viewer's user id, used to tell whether they already teach a course. */
@@ -59,7 +57,7 @@ export function CourseTable({
   onJoin,
   readOnly,
   viewMode = "list",
-  canApprove,
+  canEdit = true,
   canManageRoster = true,
   me,
 }: Props) {
@@ -79,12 +77,7 @@ export function CourseTable({
         accessorKey: "title",
         header: () => <SortHeader label="Title" field="title" sort={sort} onSort={onSort} />,
         cell: ({ row }) => (
-          <span className="flex items-center gap-2">
-            <span className="font-medium text-foreground">{row.original.title}</span>
-            {row.original.status === "PENDING" ? (
-              <StatusBadge status="Pending Review" />
-            ) : null}
-          </span>
+          <span className="font-medium text-foreground">{row.original.title}</span>
         ),
       },
       {
@@ -129,25 +122,19 @@ export function CourseTable({
           const isSelfJoinAction = !canManageRoster && !isAssigned;
           return (
             <div className="flex items-center justify-end gap-1.5">
-              {canApprove && course.status === "PENDING" ? (
-                <ApproveButton
-                  kind="course"
-                  id={course.id}
-                  label={course.courseCode}
-                  display="icon"
-                />
+              {canEdit ? (
+                <Button
+                  type="button"
+                  size="bare"
+                  variant="ghost"
+                  onClick={() => onEdit(course)}
+                  className="size-7"
+                  title="Edit Course"
+                  aria-label="Edit Course"
+                >
+                  <Pencil className="size-3.5 text-muted-foreground hover:text-foreground" />
+                </Button>
               ) : null}
-              <Button
-                type="button"
-                size="bare"
-                variant="ghost"
-                onClick={() => onEdit(course)}
-                className="size-7"
-                title="Edit Course"
-                aria-label="Edit Course"
-              >
-                <Pencil className="size-3.5 text-muted-foreground hover:text-foreground" />
-              </Button>
               {course.curriculum.length === 0 ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -199,7 +186,7 @@ export function CourseTable({
     }
 
     return cols;
-  }, [onEdit, onAssign, onJoin, readOnly, sort, onSort, canApprove, canManageRoster, me]);
+  }, [onEdit, onAssign, onJoin, readOnly, canEdit, sort, onSort, canManageRoster, me]);
 
   if (courses.length === 0) {
     return (
@@ -230,7 +217,7 @@ export function CourseTable({
           paginationLabel={paginationLabel}
           {...queuePaginationProps(page, pageSize, pushHref)}
           onRowClick={(row) => {
-            if (!readOnly) onEdit(row.original);
+            if (!readOnly && canEdit) onEdit(row.original);
           }}
           renderRowContextMenu={(row) => {
             if (readOnly) return null;
@@ -240,6 +227,7 @@ export function CourseTable({
                 onEdit={onEdit}
                 onAssign={onAssign}
                 onJoin={onJoin}
+                canEdit={canEdit}
                 canManageRoster={canManageRoster}
                 me={me}
               />
@@ -266,7 +254,7 @@ export function CourseTable({
               onAssign={onAssign}
               onJoin={onJoin}
               readOnly={readOnly}
-              canApprove={canApprove}
+              canEdit={canEdit}
               canManageRoster={canManageRoster}
               me={me}
             />

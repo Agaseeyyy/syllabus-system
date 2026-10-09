@@ -1,6 +1,7 @@
 "use server";
 
 import { requireUser } from "@/shared/lib/auth/require-user";
+import { ROLES } from "@/shared/constants/roles";
 import {
   courseSchema,
   serializeCoursePayload,
@@ -12,7 +13,9 @@ export async function saveCourse(args: {
   courseId?: string;
   payload: unknown;
 }) {
-  await requireUser();
+  // Course create/edit is Program Chair (and admin); the backend route enforces
+  // the same. Instructors reach the catalog read-only.
+  await requireUser([ROLES.PC]);
 
   const parsed = courseSchema.safeParse(args.payload);
   if (!parsed.success) {

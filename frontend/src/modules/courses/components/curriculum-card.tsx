@@ -13,16 +13,13 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/shared/components/ui/context-menu";
-import { ApproveButton } from "./approve-button";
 
 type CurriculumCardProps = {
   curriculum: CurriculumOption;
   onView?: (curriculum: CurriculumOption) => void;
-  /** PC/ADMIN viewers get an Approve action while the curriculum is pending. */
-  canApprove?: boolean;
 };
 
-export function CurriculumCard({ curriculum, onView, canApprove }: CurriculumCardProps) {
+export function CurriculumCard({ curriculum, onView }: CurriculumCardProps) {
   const courseCount = curriculum._count?.courses ?? 0;
 
   const cardNode = (
@@ -41,11 +38,7 @@ export function CurriculumCard({ curriculum, onView, canApprove }: CurriculumCar
       <Card className="h-fit">
         <CardHeader>
           <CardDescription className="flex items-center justify-between">
-            {curriculum.status === "PENDING" ? (
-              <StatusBadge status="Pending Review" />
-            ) : (
-              <StatusBadge status="Active" />
-            )}
+            <StatusBadge status="Active" />
             <span className="text-xs font-mono text-muted-foreground">
               Program Curriculum
             </span>
@@ -77,14 +70,7 @@ export function CurriculumCard({ curriculum, onView, canApprove }: CurriculumCar
           </div>
         </CardContent>
 
-        <CardFooter className="gap-2">
-          {canApprove && curriculum.status === "PENDING" ? (
-            <ApproveButton
-              kind="curriculum"
-              id={curriculum.id}
-              label={curriculum.name}
-            />
-          ) : null}
+        <CardFooter>
           <Button
             variant="muted"
             size="sm"

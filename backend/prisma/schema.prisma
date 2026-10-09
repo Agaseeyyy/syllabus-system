@@ -54,17 +54,8 @@ enum NotificationType {
   SYLLABUS_RETURNED
   // Fired from the courses module when an instructor joins a placement.
   COURSE_ASSIGNED
-  COURSE_PENDING_APPROVAL
-  CURRICULUM_PENDING_APPROVAL
-  COURSE_APPROVED
-  CURRICULUM_APPROVED
   ASSIGNMENT_APPROVAL_REQUESTED
   ASSIGNMENT_REQUEST_RESOLVED
-}
-
-enum ReviewStatus {
-  PENDING
-  APPROVED
 }
 
 enum AssignmentRequestKind {
@@ -106,8 +97,6 @@ model User {
   activityLogs                ActivityLogs[]            @relation("ActorActivityLogs")
   auditLogs                   AuditLog[]                @relation("ActorAuditLogs")
   notifications               Notification[]
-  createdCourses              Courses[]                 @relation("CourseCreator")
-  createdCurricula            Curriculum[]              @relation("CurriculumCreator")
   assignmentRequestsCreated   CourseAssignmentRequest[] @relation("AssignmentRequester")
   assignmentRequestsTargeted  CourseAssignmentRequest[] @relation("AssignmentTarget")
   assignmentRequestsResolved  CourseAssignmentRequest[] @relation("AssignmentResolver")
@@ -178,13 +167,9 @@ model Curriculum {
   program     Program            @relation(fields: [programId], references: [id])
   courses     CurriculumCourse[]
   syllabi     Syllabus[]
-  status      ReviewStatus       @default(APPROVED)
-  createdById String?
-  creator     User?              @relation("CurriculumCreator", fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 
-  @@index([status])
   @@index([programId])
   @@map("curriculum")
 }
@@ -198,13 +183,9 @@ model Courses {
   classes     ClassComponent[]
   curriculum  CurriculumCourse[]
   syllabi     Syllabus[]
-  status      ReviewStatus       @default(APPROVED)
-  createdById String?
-  creator     User?              @relation("CourseCreator", fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 
-  @@index([status])
   @@map("courses")
 }
 

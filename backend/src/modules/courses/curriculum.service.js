@@ -11,7 +11,6 @@ const {
   clampPage,
   buildCurriculumFilters,
 } = require("./curriculum.query");
-const { ROLES } = require("../../shared/constants/roles");
 
 // A mapped course as the edit dialog needs it. The paginated catalog carries
 // these so opening a row does not join against the whole course table.
@@ -75,14 +74,7 @@ async function createCurriculum({ name, programId, courses }, actor) {
 
   return prisma.$transaction(async (tx) => {
     const curriculum = await tx.curriculum.create({
-      data: {
-        name: name.trim(),
-        programId,
-        // PC/STAFF/ADMIN creations are approved on sight; only an instructor's
-        // curriculum waits for a chair's review.
-        status: actor?.role === ROLES.INSTRUCTOR ? "PENDING" : "APPROVED",
-        createdById: actor?.id ?? null,
-      },
+      data: { name: name.trim(), programId },
     });
 
     if (normalizedCourses.length > 0) {
@@ -121,14 +113,7 @@ async function listCurricula(actor, query = {}) {
   const filters = buildCurriculumFilters({
     q: query.q,
     programId: query.programId,
-    status: query.status,
   });
-  // A teacher's own pending curriculum must stay visible to them (they can
-  // still edit or withdraw it) but invisible to every other teacher, so the
-  // approval-scoping rule is an author filter, not a program one.
-  if (actor?.role === ROLES.INSTRUCTOR) {
-    filters.push({ OR: [{ status: "APPROVED" }, { createdById: actor.id }] });
-  }
   const where = filters.length ? { AND: [scope, ...filters] } : scope;
 
   if (query.page === undefined && query.pageSize === undefined) {
@@ -140,8 +125,6 @@ async function listCurricula(actor, query = {}) {
         name: true,
         programId: true,
         program: { select: { id: true, name: true } },
-        status: true,
-        createdById: true,
         createdAt: true,
         updatedAt: true,
         _count: {
@@ -157,8 +140,6 @@ async function listCurricula(actor, query = {}) {
     name: true,
     programId: true,
     program: { select: { id: true, name: true } },
-    status: true,
-    createdById: true,
     createdAt: true,
     updatedAt: true,
     _count: { select: { courses: true } },
@@ -257,53 +238,12 @@ async function updateCurriculum(id, { name, programId, courses }, actor) {
   });
 }
 
-/**
- * Approve a pending curriculum. The guarded update is the idempotence check:
- * two chairs clicking at once produce one transition, and only the one that
- * flipped the row gets `approved` back, so the creator is notified exactly once.
- */
-async function approveCurriculum({ curriculumId }) {
-  const existing = await prisma.curriculum.findUnique({
-    where: { id: curriculumId },
-  });
-  if (!existing) {
-    throw new AppError(`Curriculum not found: ${curriculumId}.`, 404);
-  }
-
-  const updated = await prisma.curriculum.updateMany({
-    where: { id: curriculumId, status: "PENDING" },
-    data: { status: "APPROVED" },
-  });
-  const curriculum = await prisma.curriculum.findUnique({
-    where: { id: curriculumId },
-  });
-
-  return { curriculum, approved: updated.count === 1 };
-}
-
 async function deleteCurriculum(id, actor) {
   const existing = await prisma.curriculum.findUnique({ where: { id } });
   if (!existing) {
     throw new AppError(`Curriculum not found: ${id}.`, 404);
   }
 
-  // A pending curriculum an instructor authored is still their own submission:
-  // they may withdraw it while it awaits review, even though they cannot write
-  // its program. Placements cascade at the database level.
-  if (
-    actor?.role === ROLES.INSTRUCTOR &&
-    existing.status === "PENDING" &&
-    existing.createdById === actor.id
-  ) {
-    return prisma.curriculum.delete({ where: { id } });
-  }
-
-  // The route opened to INSTRUCTOR for the withdrawal above must not become a
-  // general delete path: teachers are unscoped in the program check below, so
-  // without this gate any empty curriculum would be deletable by them.
-  if (actor?.role === ROLES.INSTRUCTOR) {
-    throw new AppError("Only an administrator can remove this curriculum.", 403);
-  }
 
   await assertCanWriteProgram({ actor, programId: existing.programId });
 
@@ -339,6 +279,5 @@ module.exports = {
   listCurricula,
   getCurriculumById,
   updateCurriculum,
-  approveCurriculum,
   deleteCurriculum,
 };

@@ -838,19 +838,12 @@ test("an unassigned reviewer's course list matches no placement", async () => {
 });
 
 test("an admin's or a teacher's course list carries no program filter", async () => {
-  const adminQuery = await firstCourseListQuery(ADMIN);
-  assert.deepEqual(adminQuery.where, {}, "admin sees every placement");
-  assert.equal(adminQuery.select.curriculum.where, undefined);
+  for (const actor of [ADMIN, TEACHER]) {
+    const query = await firstCourseListQuery(actor);
 
-  // Teachers keep the whole catalog too; their only extra condition is that
-  // PENDING courses must be their own.
-  const teacherQuery = await firstCourseListQuery(TEACHER);
-  assert.deepEqual(
-    teacherQuery.where,
-    { AND: [{}, { OR: [{ status: "APPROVED" }, { createdById: TEACHER.id }] }] },
-    "teacher sees every placement",
-  );
-  assert.equal(teacherQuery.select.curriculum.where, undefined);
+    assert.deepEqual(query.where, {}, `${actor.role} sees every placement`);
+    assert.equal(query.select.curriculum.where, undefined);
+  }
 });
 
 // --- the teacher lookup narrows the placements it returns, not only the rows --
@@ -869,9 +862,7 @@ test("a teacher's lookup carries only the placements naming them", async () => {
   const query = await firstLookupQuery(TEACHER.id);
   const namingTeacher = { instructors: { some: { id: TEACHER.id } } };
 
-  // The lookup feeds the assignment dialog, so another teacher's pending
-  // course must not appear as assignable.
-  assert.deepEqual(query.where, { status: "APPROVED", curriculum: { some: namingTeacher } });
+  assert.deepEqual(query.where, { curriculum: { some: namingTeacher } });
   assert.deepEqual(query.select.curriculum.where, namingTeacher);
   // The assignment dialog seeds its checkboxes from this roster, so narrowing the
   // rows of another program must not take the co-teachers off the teacher's own.

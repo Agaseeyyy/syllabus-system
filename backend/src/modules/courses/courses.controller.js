@@ -1,11 +1,5 @@
 const courseService = require("./courses.service");
-const {
-  notifyCourseAssigned,
-  notifyApprovalPending,
-  notifyApprovalDecided,
-} = require("../notifications");
-const { ROLES } = require("../../shared/constants/roles");
-const { prisma } = require("../../shared/lib/db");
+const { notifyCourseAssigned } = require("../notifications");
 
 async function getCourses(req, res, next) {
   try {
@@ -40,50 +34,7 @@ async function getCoursesByInstructor(req, res, next) {
 
 async function createNewCourse(req, res, next) {
   try {
-    let payload = { ...req.body };
-
-    // When an INSTRUCTOR creates a course, ensure self-assignment + preserve co-instructors
-    if (req.user && req.user.role === ROLES.INSTRUCTOR) {
-      if (Array.isArray(payload.curriculumEntries) && payload.curriculumEntries.length > 0) {
-        payload.curriculumEntries = payload.curriculumEntries.map((entry) => {
-          const ids = new Set(Array.isArray(entry.instructorIds) ? entry.instructorIds : []);
-          ids.add(req.user.id);
-          return {
-            ...entry,
-            instructorIds: Array.from(ids),
-          };
-        });
-      } else {
-        const defaultCurriculum = await prisma.curriculum.findFirst();
-        if (defaultCurriculum) {
-          payload.curriculumEntries = [
-            {
-              curriculumId: defaultCurriculum.id,
-              yearLevel: [1],
-              semester: "1st Semester",
-              courseDescription: req.body.courseDescription || null,
-              prerequisites: req.body.prerequisites || null,
-              corequisites: req.body.corequisites || null,
-              instructorIds: [req.user.id],
-            },
-          ];
-        }
-      }
-    }
-
-    const course = await courseService.createCourse(payload, req.user);
-
-    // Fire-and-forget: an instructor's course awaits a chair's review, so the
-    // program's PCs learn about it. The dispatcher never throws here.
-    if (course.status === "PENDING") {
-      notifyApprovalPending({
-        kind: "course",
-        actorUserId: req.user.id,
-        entityLabel: `${course.courseCode} (${course.title})`,
-        curriculumId: payload.curriculumEntries?.[0]?.curriculumId,
-        entityId: course.id,
-      });
-    }
+    const course = await courseService.createCourse({ ...req.body }, req.user);
 
     res.status(201).json({
       message: "Course created successfully",
@@ -120,33 +71,6 @@ async function deleteCourse(req, res, next) {
     res.json({
       message: "Course deleted successfully",
       resources: deleted,
-    });
-  } catch (err) {
-    next(err);
-  }
-}
-
-async function approveCourse(req, res, next) {
-  try {
-    const result = await courseService.approveCourse({
-      courseId: req.params.id,
-    });
-
-    // Only the request that actually flipped the row notifies the creator, so
-    // two chairs approving at once cannot deliver the news twice.
-    if (result.approved) {
-      notifyApprovalDecided({
-        kind: "course",
-        actorUserId: req.user.id,
-        creatorUserId: result.course.createdById,
-        entityLabel: `${result.course.courseCode} (${result.course.title})`,
-        entityId: result.course.id,
-      });
-    }
-
-    res.json({
-      message: "Course approved successfully",
-      resource: result.course,
     });
   } catch (err) {
     next(err);
@@ -192,6 +116,5 @@ module.exports = {
   createNewCourse,
   updateCourse,
   deleteCourse,
-  approveCourse,
   assignInstructors,
 };

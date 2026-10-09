@@ -15,7 +15,6 @@ export type CoursesSearchParams = {
   q?: string;
   curriculumId?: string;
   mine?: string;
-  status?: string;
   sort?: string;
   page?: string;
 };
@@ -55,10 +54,9 @@ async function CoursesCatalog({
   basePath: string;
   showMineFilter: boolean;
 }) {
-  const { q, curriculumId, mine, status, sort, page } = await searchParams;
+  const { q, curriculumId, mine, sort, page } = await searchParams;
   const query = q?.trim() ?? "";
   const curriculumFilter = curriculumId?.trim() ?? "";
-  const statusFilter = status?.trim() ?? "";
   const sortValue = sort?.trim() ?? "";
   const pageIndex = Math.max(1, Number.parseInt(page ?? "1", 10) || 1);
   const mineOn = mine === "1";
@@ -78,7 +76,6 @@ async function CoursesCatalog({
       page: pageIndex,
       pageSize: COURSES_PAGE_SIZE,
       mine: mineOn ? "1" : "0",
-      status: statusFilter || undefined,
     }),
     getCurricula(),
     getCourseOptions(),
@@ -132,7 +129,6 @@ async function CoursesCatalog({
         instructors={instructors}
         query={query}
         curriculumFilter={curriculumFilter}
-        statusFilter={statusFilter}
         sort={sortValue}
         mine={mineOn}
         showMineFilter={showMineFilter}

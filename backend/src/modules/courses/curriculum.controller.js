@@ -1,8 +1,4 @@
 const curriculumService = require("./curriculum.service");
-const {
-  notifyApprovalPending,
-  notifyApprovalDecided,
-} = require("../notifications");
 
 async function getCurriculumById(req, res, next) {
   try {
@@ -35,49 +31,9 @@ async function createCurriculum(req, res, next) {
   try {
     const curriculum = await curriculumService.createCurriculum(req.body, req.user);
 
-    // Fire-and-forget: an instructor's curriculum awaits a chair's review. The
-    // dispatcher resolves the program from the curriculum itself and never
-    // throws into this request.
-    if (curriculum.status === "PENDING") {
-      notifyApprovalPending({
-        kind: "curriculum",
-        actorUserId: req.user.id,
-        entityLabel: curriculum.name,
-        curriculumId: curriculum.id,
-        entityId: curriculum.id,
-      });
-    }
-
     res.status(201).json({
       message: "Curriculum created successfully",
       resource: curriculum,
-    });
-  } catch (err) {
-    next(err);
-  }
-}
-
-async function approveCurriculum(req, res, next) {
-  try {
-    const result = await curriculumService.approveCurriculum({
-      curriculumId: req.params.id,
-    });
-
-    // Only the request that actually flipped the row notifies the creator, so
-    // two chairs approving at once cannot deliver the news twice.
-    if (result.approved) {
-      notifyApprovalDecided({
-        kind: "curriculum",
-        actorUserId: req.user.id,
-        creatorUserId: result.curriculum.createdById,
-        entityLabel: result.curriculum.name,
-        entityId: result.curriculum.id,
-      });
-    }
-
-    res.json({
-      message: "Curriculum approved successfully",
-      resource: result.curriculum,
     });
   } catch (err) {
     next(err);
@@ -121,6 +77,5 @@ module.exports = {
   getCurriculumById,
   createCurriculum,
   updateCurriculum,
-  approveCurriculum,
   deleteCurriculum,
 };

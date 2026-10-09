@@ -5,7 +5,6 @@ import { Button } from "@/shared/components/ui/button";
 import { StatusBadge } from "@/shared/components/data-display/status-badge";
 import { SortHeader } from "@/shared/components/data-display/sort-header";
 import type { CurriculumOption } from "@/modules/courses/types/curriculum";
-import { ApproveButton } from "./approve-button";
 
 /** Columns the curricula endpoint accepts in `sort`. */
 export type CurriculumSortField = "name" | "program" | "coursesMapped";
@@ -14,13 +13,10 @@ export function getCurriculumColumns({
   onEdit,
   sort,
   onSort,
-  canApprove,
 }: {
   onEdit: (curriculum: CurriculumOption) => void;
   sort: string;
   onSort: (field: CurriculumSortField) => void;
-  /** PC/ADMIN viewers get an Approve action on rows still pending review. */
-  canApprove?: boolean;
 }): ColumnDef<CurriculumOption>[] {
   return [
     {
@@ -56,13 +52,9 @@ export function getCurriculumColumns({
     {
       id: "status",
       header: () => <div className="text-right">Status</div>,
-      cell: ({ row }) => (
+      cell: () => (
         <div className="text-right">
-          {row.original.status === "PENDING" ? (
-            <StatusBadge status="Pending Review" />
-          ) : (
-            <StatusBadge status="Active" />
-          )}
+          <StatusBadge status="Active" />
         </div>
       ),
     },
@@ -70,15 +62,7 @@ export function getCurriculumColumns({
       id: "actions",
       header: () => <div className="text-right">Actions</div>,
       cell: ({ row }) => (
-        <div className="flex items-center justify-end gap-1.5">
-          {canApprove && row.original.status === "PENDING" ? (
-            <ApproveButton
-              kind="curriculum"
-              id={row.original.id}
-              label={row.original.name}
-              display="icon"
-            />
-          ) : null}
+        <div className="text-right">
           <Button
             type="button"
             variant="quiet"

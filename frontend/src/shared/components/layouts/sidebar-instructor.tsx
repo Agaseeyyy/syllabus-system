@@ -21,7 +21,6 @@ const navItems: NavItem[] = [
     icon: <IconBook />,
     subItems: [
       { title: "Courses", url: "/instructors/courses" },
-      { title: "Curricula", url: "/instructors/curricula" },
     ],
   },
   { title: "Repository", url: "/instructors/repository", icon: <FolderKanban /> },

@@ -20,8 +20,6 @@ export type CoursesQuery = {
   pageSize?: number;
   /** The server treats only `"1"` as on, so an off state is sent explicitly. */
   mine?: "1" | "0";
-  /** Review-status filter; the backend ignores anything outside PENDING/APPROVED. */
-  status?: string;
 };
 
 export type CoursesPage = {
@@ -45,7 +43,6 @@ function toQueryString({
   page,
   pageSize,
   mine,
-  status,
 }: CoursesQuery): string {
   const params = new URLSearchParams();
   if (q) params.set("q", q);
@@ -54,7 +51,6 @@ function toQueryString({
   if (page) params.set("page", String(page));
   if (pageSize) params.set("pageSize", String(pageSize));
   if (mine) params.set("mine", mine);
-  if (status) params.set("status", status);
   return params.toString();
 }
 

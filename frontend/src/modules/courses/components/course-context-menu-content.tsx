@@ -13,6 +13,8 @@ type CourseContextMenuContentProps = {
   onAssign?: (course: AdminCourse) => void;
   /** Not-yet-assigned teacher's Join action; opens the self-join confirm. */
   onJoin?: (course: AdminCourse) => void;
+  /** The viewer may create/edit course records (PC / ADMIN); otherwise read-only. */
+  canEdit?: boolean;
   /** The viewer may rewrite the roster freely (PC / ADMIN); otherwise add-only. */
   canManageRoster?: boolean;
   /** The viewer's user id, used to tell whether they already teach this course. */
@@ -30,6 +32,7 @@ export function CourseContextMenuContent({
   onEdit,
   onAssign,
   onJoin,
+  canEdit = true,
   canManageRoster = true,
   me,
 }: CourseContextMenuContentProps) {
@@ -39,10 +42,12 @@ export function CourseContextMenuContent({
 
   return (
     <ContextMenuContent className="w-48">
-      <ContextMenuItem onClick={() => onEdit(course)}>
-        <Pencil className="size-3.5" />
-        <span>Edit Course</span>
-      </ContextMenuItem>
+      {canEdit ? (
+        <ContextMenuItem onClick={() => onEdit(course)}>
+          <Pencil className="size-3.5" />
+          <span>Edit Course</span>
+        </ContextMenuItem>
+      ) : null}
       {course.curriculum.length === 0 ? (
         <ContextMenuItem
           disabled
