@@ -1,5 +1,5 @@
 const { isTemplateControlField } = require("./field-helpers");
-const { isStackedOutcomeText, startsWithOutcomeLabel } = require("../utils/parse-program-outcomes");
+const { isStackedOutcomeText, startsWithOutcomeLabel, DOC_LOOP_ROWS_PREFIX } = require("../utils/parse-program-outcomes");
 
 // PO slots are located by binding only. A missing binding needs re-analysis.
 function findProgramOutcomesVariable(variables) {
@@ -195,7 +195,10 @@ function prefillSelectedProgramOutcomesInContents(
 }
 
 // Matches imported PO text against the template's locked POs, then prefills the matched set renumbered.
-function reconcileImportedProgramOutcomes({ contents, templateLockedFields, templateStructure }) {
+// `docPOs` is the document's own PO loop rows (carried past sanitizeMapped). When
+// present they are the only candidates, so the preselection mirrors the file and
+// not the template's full seeded matrix.
+function reconcileImportedProgramOutcomes({ contents, templateLockedFields, templateStructure, docPOs }) {
   const { findProgramOutcomesInLockedFields, parseProgramOutcomes } = require("../utils/parse-program-outcomes");
   const availablePOs = findProgramOutcomesInLockedFields(templateLockedFields);
   if (!availablePOs || availablePOs.length === 0) {
@@ -205,12 +208,28 @@ function reconcileImportedProgramOutcomes({ contents, templateLockedFields, temp
     };
   }
 
+  const hasDocPOs = Array.isArray(docPOs) && docPOs.length > 0;
+
   const poVar = findProgramOutcomesVariable(templateStructure?.variables);
   const poKey = poVar?.name || "program_outcomes";
   const rawPoContent = contents?.[poKey] || contents?.program_outcomes || "";
-  const importedPoCandidates = parseProgramOutcomes(rawPoContent);
 
-  if (templateStructure?.loops) {
+  let importedPoCandidates;
+  if (hasDocPOs) {
+    importedPoCandidates = [];
+    for (const row of docPOs) {
+      if (!row || typeof row !== "object") continue;
+      for (const val of Object.values(row)) {
+        if (typeof val === "string" && /PO\s*\d+/i.test(val)) {
+          importedPoCandidates.push(...parseProgramOutcomes(val));
+        }
+      }
+    }
+  } else {
+    importedPoCandidates = parseProgramOutcomes(rawPoContent);
+  }
+
+  if (!hasDocPOs && templateStructure?.loops) {
     for (const loop of templateStructure.loops) {
       const rows = contents?.[loop.name];
       if (!Array.isArray(rows)) continue;
@@ -282,7 +301,9 @@ function reconcileImportedProgramOutcomes({ contents, templateLockedFields, temp
       }
     }
 
-    if (!isMatch && typeof rawPoContent === "string" && rawPoContent.length > 0) {
+    // Prefix fallback only when no sidecar drove the match: rawPoContent is the
+    // seeded matrix then, and its text contains every catalog PO's prefix.
+    if (!isMatch && !hasDocPOs && typeof rawPoContent === "string" && rawPoContent.length > 0) {
       const rawNorm = normalize(rawPoContent);
       if (tNorm.length > 10 && rawNorm.includes(tNorm.slice(0, Math.min(tNorm.length, 30)))) {
         isMatch = true;
@@ -295,11 +316,20 @@ function reconcileImportedProgramOutcomes({ contents, templateLockedFields, temp
     }
   }
 
-  // An import that names none of the template's POs gets the full set.
-  const resolvedPOs = matchedPOs.length > 0 ? matchedPOs : availablePOs;
+  // Document evidence present → trust the intersection, even when empty (the file
+  // named no catalog POs). With no evidence, an import that names none gets the full set.
+  const resolvedPOs =
+    matchedPOs.length > 0 ? matchedPOs : hasDocPOs ? [] : availablePOs;
+
+  // Prefill reads the seeded matrix as row content, and the sidecar key is not a
+  // structure field — drop it here so no save path can persist it as syllabus data.
+  const contentsForPrefill = { ...(contents || {}) };
+  for (const key of Object.keys(contentsForPrefill)) {
+    if (key.startsWith(DOC_LOOP_ROWS_PREFIX)) delete contentsForPrefill[key];
+  }
 
   const contentsWithPo = prefillSelectedProgramOutcomesInContents(
-    contents || {},
+    contentsForPrefill,
     templateStructure,
     resolvedPOs,
     templateLockedFields

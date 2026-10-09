@@ -24,6 +24,8 @@ const {
   computeImportStats,
   applyStoredDefaultsToContents,
   sanitizeMapped,
+  collectDocLoopRows,
+  stripDocLoopRows,
 } = require("../import/mapper");
 const {
   fillEmptyWithPlaceholders,
@@ -101,19 +103,25 @@ async function analyzeImportedFile({ file, body, user }) {
     curriculumId = detected.curriculumId;
 
     const { contents: sanitized, unmapped } = await mapImportedTextToContents({ rawText: extracted, structure });
+    // The file's PO matrix rows survive only in this sidecar; sanitizeMapped drops
+    // them from contents because the loop is fully locked.
+    const docPOs = collectDocLoopRows(sanitized);
 
     // no DB writes yet — metadata sync happens against latest records
     let base = initializeSyllabusContent(structure);
     for (const [k, v] of Object.entries(sanitized)) base[k] = v;
     delete base._unmapped;
+    base = stripDocLoopRows(base);
     base = applyStoredDefaultsToContents(base, structure, template.lockedFields || {});
 
-    // Reconcile and sequentially renumber imported POs against template choices
+    // Reconcile and sequentially renumber imported POs against template choices.
+    // docPOs keeps the selection tied to the document, not the seeded template set.
     try {
       const reconciled = reconcileImportedProgramOutcomes({
         contents: base,
         templateLockedFields: template.lockedFields,
         templateStructure: structure,
+        docPOs,
       });
       base = reconciled.contents;
     } catch (_) {}
@@ -121,11 +129,20 @@ async function analyzeImportedFile({ file, body, user }) {
     if (courseId) {
       const latestMeta = await resolveLatestCourseMetadata({ courseId, curriculumId, user });
       if (latestMeta) {
-        base = applyCourseMetadataToContents(base, structure, latestMeta, { overwriteMetadata: true });
+        base = applyCourseMetadataToContents(base, structure, latestMeta, {
+          overwriteMetadata: true,
+          preserveDocumentContent: true,
+        });
       }
     }
 
     const stats = computeImportStats(structure, base);
+
+    // Carry the document's PO rows into the returned contents so the two-phase
+    // client round-trips them back on commit; phase 2 reads them from _importMeta.
+    const returnContents = docPOs
+      ? { ...base, _importMeta: { ...(base._importMeta || {}), documentProgramOutcomes: docPOs } }
+      : base;
 
     return {
       templateId,
@@ -134,9 +151,10 @@ async function analyzeImportedFile({ file, body, user }) {
       courseNotFound: Boolean(detected.courseNotFound),
       detectedCourse: detected.detectedCourse || null,
       suggestedCurriculumId: detected.suggestedCurriculumId || null,
-      contents: base,
+      contents: returnContents,
       unmapped,
       stats,
+      docPOs,
     };
   } finally {
     await cleanupUploadTempFiles(tmpPath, file);
@@ -145,9 +163,10 @@ async function analyzeImportedFile({ file, body, user }) {
 
 /**
  * Phase 2 of import: commit the user-reviewed contents into a new DRAFT
- * syllabus row. Overwrites metadata fields against current DB authoritative
- * records (course, curriculum, latest syllabus) rather than copying whatever
- * stale data came from the imported document.
+ * syllabus row. Canonical identity fields (code, title, units, hours) are
+ * re-applied from the current DB records rather than trusting stale text from
+ * the document; document-content fields (description, prerequisites, instructor
+ * email) keep the imported text and only take the DB value when empty.
  *
  * @param {Object} payload
  * @param {string} payload.templateId
@@ -280,6 +299,11 @@ async function createImportedDraftFromContents(payload) {
   const incoming = { ...contents };
   delete incoming._unmapped;
 
+  // The document's PO rows ride in via the sidecar keys (one-shot) or
+  // _importMeta.documentProgramOutcomes (two-phase client round-trip). Grab them
+  // before sanitizeMapped clamps contents back to structure keys and drops both.
+  const docPOs = collectDocLoopRows(incoming) || incoming._importMeta?.documentProgramOutcomes || null;
+
   const sanitized = sanitizeMapped(incoming, structure);
 
   let base = initializeSyllabusContent(structure);
@@ -317,6 +341,7 @@ async function createImportedDraftFromContents(payload) {
       contents: base,
       templateLockedFields: template.lockedFields,
       templateStructure: structure,
+      docPOs,
     });
     resolvedPOs = reconciled.resolvedPOs;
     contentsWithPo = reconciled.contents;
@@ -330,7 +355,7 @@ async function createImportedDraftFromContents(payload) {
       contentsWithPo,
       structure,
       latestMeta,
-      { overwriteMetadata: true }
+      { overwriteMetadata: true, preserveDocumentContent: true }
     );
   } catch (_) {
     finalContents = contentsWithPo;
@@ -391,6 +416,7 @@ async function importAndCreateDraft({ file, body, user }) {
         stats: analysis.stats || null,
         filename: file?.originalname || "imported-syllabus",
         importedAt: new Date().toISOString(),
+        documentProgramOutcomes: analysis.docPOs || null,
       },
     },
     user,

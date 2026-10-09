@@ -3,6 +3,10 @@
 // structure, so new templates work without code changes here.
 const { AppError } = require("../../../shared/utils/AppError");
 const { getVercelModel } = require("../../../shared/lib/llm-client");
+const {
+  startsWithOutcomeLabel,
+  DOC_LOOP_ROWS_PREFIX,
+} = require("../../templates/utils/parse-program-outcomes");
 
 function parseJsonRobust(text) {
   if (!text || typeof text !== "string") return null;
@@ -58,7 +62,12 @@ function sanitizeMapped(parsed, structure) {
         const row = {};
         for (const fn of fieldNames) {
           const val = r[fn];
-          row[fn] = typeof val === "string" ? val.slice(0, 2000) : val != null ? String(val).slice(0, 2000) : "";
+          row[fn] =
+            typeof val === "string"
+              ? val.slice(0, 2000)
+              : val != null
+                ? String(val).slice(0, 2000)
+                : "";
         }
         return row;
       })
@@ -67,6 +76,11 @@ function sanitizeMapped(parsed, structure) {
     const editableCount = (loop.fields || []).filter((f) => !f.locked).length;
     if (editableCount === 0) {
       out[ln] = [];
+      // Locked loops hold no editable cells, so the document rows above are about
+      // to be discarded. Keep them as a sidecar only when a cell looks like a PO
+      // line — the Program Outcomes matrix reconciler is the sole consumer.
+      const holdsOutcomeLabel = rows.some((r) => Object.values(r).some(startsWithOutcomeLabel));
+      if (holdsOutcomeLabel) out[`${DOC_LOOP_ROWS_PREFIX}${ln}`] = rows;
       continue;
     }
     out[ln] = rows.length ? rows : [];
@@ -83,8 +97,14 @@ function normalizeUnmapped(rawUnmapped) {
   return rawUnmapped
     .slice(0, 15)
     .map((item) => ({
-      heading: item && typeof item === "object" && item.heading != null ? String(item.heading).slice(0, 500) : "",
-      excerpt: item && typeof item === "object" && item.excerpt != null ? String(item.excerpt).slice(0, 2000) : "",
+      heading:
+        item && typeof item === "object" && item.heading != null
+          ? String(item.heading).slice(0, 500)
+          : "",
+      excerpt:
+        item && typeof item === "object" && item.excerpt != null
+          ? String(item.excerpt).slice(0, 2000)
+          : "",
     }))
     .filter((item) => item.heading.trim() !== "" || item.excerpt.trim() !== "");
 }
@@ -111,7 +131,10 @@ async function mapImportedTextToContents({ rawText, structure }) {
     return { contents: emptyContents, unmapped: [] };
   }
 
-  const variables = (structure.variables || []).map((v) => ({ name: v.name, label: v.label || v.name }));
+  const variables = (structure.variables || []).map((v) => ({
+    name: v.name,
+    label: v.label || v.name,
+  }));
   const loops = (structure.loops || []).map((l) => ({
     name: l.name,
     label: l.label || l.name,
@@ -121,10 +144,10 @@ async function mapImportedTextToContents({ rawText, structure }) {
   const systemPrompt =
     "You are a syllabus import assistant. Map the extracted syllabus text onto the template structure.\n" +
     'Return ONLY valid JSON object: { "<variableName>": "string value", "<loopName>": [ { "<fieldName>": "string" }, ... ], "_unmapped": [ { "heading": "section heading or title", "excerpt": "short excerpt of the content" }, ... ] }.\n' +
-    "Keep only names from the structure. For variables, extract relevant section text or leave \"\" if not found.\n" +
+    'Keep only names from the structure. For variables, extract relevant section text or leave "" if not found.\n' +
     "For loops, extract rows found in text, map fields; if no rows found leave empty array.\n" +
     'For "_unmapped", list up to 15 document blocks/headings (e.g. replaced tables, extra sections) whose content did NOT fit any variable or loop field above. If everything mapped onto the structure, use an empty array []. Each item needs a short "heading" and a brief "excerpt" of the skipped content.\n' +
-    "Do not add extra keys other than those described. Do not include \"_unmapped\" keys inside loop rows.\n" +
+    'Do not add extra keys other than those described. Do not include "_unmapped" keys inside loop rows.\n' +
     "Keep values concise but complete (preserve paragraphs). Truncate each string to ~2000 chars.";
 
   const userPrompt = `Structure:\n${JSON.stringify({ variables, loops }, null, 2)}\n\nExtracted text (truncated to 30000 chars):\n${truncated}\n\nReturn JSON only.`;
@@ -140,14 +163,25 @@ async function mapImportedTextToContents({ rawText, structure }) {
     const result = await generateText({
       model,
       temperature: 0.1,
-      maxOutputTokens: 6000,
+      // A full institutional template maps to ~7k+ output tokens; the old 6000
+      // cap truncated the JSON mid-response into an unparseable body.
+      maxOutputTokens: 20000,
       system: systemPrompt,
       prompt: userPrompt,
       abortSignal: AbortSignal.timeout(60000),
     });
+    if (result.finishReason === "length") {
+      throw new AppError(
+        "This template is too large to map in one pass. Trim its fields or split the import.",
+        502,
+      );
+    }
     const parsed = parseJsonRobust(result.text || "{}");
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      throw new AppError("AI mapping returned an unreadable response. Please retry the import.", 502);
+      throw new AppError(
+        "AI mapping returned an unreadable response. Please retry the import.",
+        502,
+      );
     }
     const unmapped = normalizeUnmapped(parsed._unmapped);
     const cleanParsed = { ...parsed };
@@ -184,20 +218,14 @@ function computeImportStats(structure, contents) {
 function lockedFieldNamesForLoop(structure, loopName) {
   const loop = (structure?.loops ?? []).find((l) => l?.name === loopName);
   if (!loop) return null;
-  const names = (loop.fields ?? [])
-    .filter((f) => f?.name && f.locked)
-    .map((f) => f.name);
+  const names = (loop.fields ?? []).filter((f) => f?.name && f.locked).map((f) => f.name);
   return names.length > 0 ? new Set(names) : null;
 }
 
 function applyStoredDefaultsToContents(contents, structure, lockedFields) {
   const next = { ...contents };
-  const variableNames = new Set(
-    (structure?.variables ?? []).map((variable) => variable?.name),
-  );
-  const loopNames = new Set(
-    (structure?.loops ?? []).map((loop) => loop?.name),
-  );
+  const variableNames = new Set((structure?.variables ?? []).map((variable) => variable?.name));
+  const loopNames = new Set((structure?.loops ?? []).map((loop) => loop?.name));
 
   for (const [key, value] of Object.entries(lockedFields ?? {})) {
     if (variableNames.has(key) && next[key] === "") {
@@ -229,9 +257,33 @@ function applyStoredDefaultsToContents(contents, structure, lockedFields) {
   return next;
 }
 
+/**
+ * Extract the document Program-Outcome rows that sanitizeMapped parked under
+ * `__docLoopRows:*` keys. Returns the concatenated rows or null when absent.
+ */
+function collectDocLoopRows(contents) {
+  const rows = [];
+  for (const [k, v] of Object.entries(contents || {})) {
+    if (k.startsWith(DOC_LOOP_ROWS_PREFIX) && Array.isArray(v)) rows.push(...v);
+  }
+  return rows.length > 0 ? rows : null;
+}
+
+/** Return contents without any `__docLoopRows:*` keys. */
+function stripDocLoopRows(contents) {
+  const clean = {};
+  for (const [k, v] of Object.entries(contents || {})) {
+    if (k.startsWith(DOC_LOOP_ROWS_PREFIX)) continue;
+    clean[k] = v;
+  }
+  return clean;
+}
+
 module.exports = {
   mapImportedTextToContents,
   computeImportStats,
   applyStoredDefaultsToContents,
   sanitizeMapped,
+  collectDocLoopRows,
+  stripDocLoopRows,
 };

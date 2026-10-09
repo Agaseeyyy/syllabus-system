@@ -1,5 +1,9 @@
 const OUTCOME_LABEL_LEAD_PATTERN = /^PO\s*\d+\s*[:.)\]]/i;
 
+// Contents sidecar key holding a locked loop's document rows past sanitizeMapped.
+// Written in the import mapper, consumed in reconcileImportedProgramOutcomes.
+const DOC_LOOP_ROWS_PREFIX = "__docLoopRows:";
+
 function visibleText(value) {
   return String(value ?? "").replace(/<[^>]*>/g, " ").trim();
 }
@@ -137,4 +141,5 @@ module.exports = {
   findProgramOutcomesInLockedFields,
   isStackedOutcomeText,
   startsWithOutcomeLabel,
+  DOC_LOOP_ROWS_PREFIX,
 };

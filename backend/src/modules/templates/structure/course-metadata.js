@@ -79,6 +79,17 @@ const META_BY_BINDING = {
   },
 };
 
+// Bindings whose text the syllabus document itself carries: a description, a
+// prerequisite list, the author's contact email. On import these defer to the
+// uploaded document instead of the DB course record, which only fills them when
+// the document left them empty. Canonical identity fields (code, title, units,
+// hours) stay authoritative and are intentionally absent here.
+const DOC_CONTENT_BINDINGS = new Set([
+  "course_description",
+  "prerequisites",
+  "instructor_email",
+]);
+
 function valueForMetaBinding(binding, meta) {
   const resolver = binding ? META_BY_BINDING[String(binding).toLowerCase()] : undefined;
   return resolver ? resolver(meta || {}) : undefined;
@@ -122,6 +133,7 @@ function resolveCourseMetadataForVariable(variable, meta) {
 function applyCourseMetadataToContents(contents, structure, meta, options = {}) {
   const next = { ...contents };
   const overwrite = Boolean(options?.overwriteMetadata ?? options?.overwrite);
+  const preserveDocContent = Boolean(options?.preserveDocumentContent);
 
   for (const v of structure?.variables ?? []) {
     if (!(v.name in next)) {
@@ -138,7 +150,16 @@ function applyCourseMetadataToContents(contents, structure, meta, options = {}) 
 
     const bound = resolveCourseMetadataForVariable(v, meta);
     if (bound !== undefined) {
-      if (isEmpty || overwrite) {
+      // A blank bound means the DB record holds no value for this field, so it
+      // is not authoritative and must not erase text the import already captured.
+      const isBlankBound = typeof bound === "string" && bound.trim() === "";
+      // On import, a document-content field the upload already filled keeps its
+      // own text instead of taking the DB record's value.
+      const deferToDoc =
+        preserveDocContent &&
+        !isEmpty &&
+        DOC_CONTENT_BINDINGS.has(String(v.binding ?? "").toLowerCase());
+      if (isEmpty || (overwrite && !isBlankBound && !deferToDoc)) {
         next[v.name] = bound;
       }
       continue;
