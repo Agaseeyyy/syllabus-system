@@ -8,6 +8,10 @@ const { createSyncJob, updateSyncJobProgress, finishSyncJob, isCancelRequested }
 
 const MAX_FAILED_PAGES_TO_RETRY_PER_RUN = 20;
 
+function isKohaYearInRange(publishYear) {
+  return !publishYear || publishYear >= KOHA_MIN_YEAR;
+}
+
 // Prefer MARC publication/copyright dates over the item-callnumber year fallback.
 function mergeMarcDetail(raw, detail) {
   if (!detail) return;
@@ -183,10 +187,7 @@ async function syncBooksFromKoha({
       if (!retry) consecutiveFetchFailures = 0;
       fetched += batch.books.length;
       const deduped = deduplicateBooks(batch.books);
-      const filtered = deduped.filter((book) => {
-        if (!book.publishYear) return true;
-        return book.publishYear >= KOHA_MIN_YEAR;
-      });
+      const filtered = deduped.filter((book) => isKohaYearInRange(book.publishYear));
 
       let pageNewBooksCount = 0;
       const pageMarcFailures = [];
@@ -227,6 +228,8 @@ async function syncBooksFromKoha({
           if (existing?.description && existing.description.length > (raw.description?.length ?? 0)) {
             raw.description = existing.description;
           }
+          if (!isKohaYearInRange(raw.publishYear)) return;
+
           const { created: isNew } = await upsertBook(raw);
           if (isNew) {
             created += 1;
@@ -352,4 +355,4 @@ async function syncBooksFromKoha({
   return { jobId: job.id, fetched, created, updated, failed, books, endReached: reachedCatalogEnd, cancelled };
 }
 
-module.exports = { syncBooksFromKoha };
+module.exports = { isKohaYearInRange, syncBooksFromKoha };
