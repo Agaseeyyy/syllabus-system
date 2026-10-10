@@ -14,6 +14,8 @@ var cfg = Argument;
 
 builderJS.OpenFile(cfg.templatePath);
 var doc = Api.GetDocument();
+var unnumberedLevel = doc.CreateNumbering("numbered").GetLevel(0);
+unnumberedLevel.SetCustomType("none", "", "left");
 
 function addRunText(r, text) {
   var textLines = String(text || "").split("\n");
@@ -84,7 +86,7 @@ function makeInlineRun(rData, textPr) {
   return r;
 }
 
-function fillParagraph(p, pData, fontFamily) {
+function fillParagraph(p, pData, fontFamily, clearInheritedNumbering) {
   normalizeJustification(p, pData.jc);
   var leftIndent = pData.indentLeft !== undefined ? pData.indentLeft : 0;
   var firstLineIndent = pData.hangIndent !== undefined ? -pData.hangIndent : 0;
@@ -108,6 +110,13 @@ function fillParagraph(p, pData, fontFamily) {
     p.SetNumbering(listLevel);
     // Numbering styles carry their own indentation; use the cell-adjusted
     // paragraph indentation after assigning the semantic numbering.
+    p.SetIndLeft(leftIndent);
+    p.SetIndFirstLine(firstLineIndent);
+  } else if (clearInheritedNumbering) {
+    // Loop paragraphs are cloned from a template row. Clear any numbering on
+    // that host paragraph when the imported value is plain text, or the
+    // template's counter leaks into values such as N/A for CARE WEEK rows.
+    p.SetNumbering(unnumberedLevel);
     p.SetIndLeft(leftIndent);
     p.SetIndFirstLine(firstLineIndent);
   }
@@ -456,7 +465,7 @@ function fillLoopTable(loop) {
         var pData = cellInfo.paragraphs[pi];
         if (!pData || pData.type === "pageBreak") continue;
         var p = templateParas[pi] || Api.CreateParagraph();
-        fillParagraph(p, pData, cfg.defaultFontFamily);
+        fillParagraph(p, pData, cfg.defaultFontFamily, true);
         cellContent.Push(p);
       }
       dropLeadingBlankParagraphs(cellContent);

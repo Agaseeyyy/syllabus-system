@@ -130,16 +130,21 @@ function parseHtmlToRuns(html) {
 }
 
 /**
- * Table columns are narrow, so list markers should start at the cell edge and
- * each nested level should advance by only 360 twips. Keep non-list paragraph
- * indents from the imported content intact.
+ * Table columns are narrow, so semantic lists and typed numeric lists need a
+ * compact, left-aligned hanging indent. Keep ordinary paragraph indents intact.
  */
 function scaleIndentsForTableCells(blocks) {
   for (const blk of blocks) {
-    if (!blk?.list) continue;
-    const level = Math.min(8, Math.max(0, Number(blk.list.level) || 0));
-    blk.indentLeft = (level + 1) * 360;
-    blk.hangIndent = 360;
+    if (!blk) continue;
+    const syntheticList = !blk.list && Number(blk.hangIndent) > 0;
+    if (!blk.list && !syntheticList) continue;
+    const sourceLevel = blk.list
+      ? Number(blk.list.level) || 0
+      : Math.round((Number(blk.indentLeft || 0) - 1440) / 720);
+    const level = Math.min(8, Math.max(0, sourceLevel));
+    blk.jc = "left";
+    blk.indentLeft = (level + 1) * 180;
+    blk.hangIndent = 180;
   }
   return blocks;
 }
@@ -500,7 +505,12 @@ function parseHtmlToParagraphs(html) {
         cells[column] = cellRuns.length ? cellRuns : [{ text: "" }];
         const alignMatch = `${tdM[1]} ${tdM[2]}`.match(/text-align:\s*(left|right|center|justify)/i);
         const align = alignMatch?.[1]?.toLowerCase();
-        rowSpans[column] = { colspan, rowspan, paragraphs: parseHtmlToParagraphs(tdM[2]), ...(align ? { align: align === "justify" ? "both" : align } : {}) };
+        rowSpans[column] = {
+          colspan,
+          rowspan,
+          paragraphs: scaleIndentsForTableCells(parseHtmlToParagraphs(tdM[2])),
+          ...(align ? { align: align === "justify" ? "both" : align } : {}),
+        };
         for (let offset = 0; offset < colspan; offset += 1) {
           if (rowspan > 1) occupiedRows[column + offset] = Math.max(occupiedRows[column + offset] ?? 0, rowspan);
         }
