@@ -301,6 +301,7 @@ async function createDraft(data, options = {}) {
           semester,
           yearLevel,
         },
+        { boldCourseTitle: true },
       ),
       instructors: {
         connect: instructorIds.map((id) => ({ id })),
@@ -753,7 +754,8 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
       academicYear,
       semester,
       yearLevel,
-    }
+    },
+    { boldCourseTitle: true }
   );
 
   let revisedContents = finalContents;

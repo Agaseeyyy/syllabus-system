@@ -1,6 +1,6 @@
 // Static Document Builder fill program for compiled Semantic Slots.
-// Node ships data only: the CLI passes the fill plan as --argument JSON and it
-// arrives as the global `Argument` (see templates/docx/docbuilder-runtime.js).
+// Node ships data only: the runtime passes the fill plan through the global
+// `Argument` object (see templates/docx/docbuilder-runtime.js).
 //
 // Expected shape:
 //   { templatePath, outputPath, defaultFontFamily,
@@ -26,6 +26,14 @@ function addRunText(r, text) {
 function applyVertAlign(r, rData) {
   if (rData.superscript) { try { r.SetVertAlign("superscript"); } catch (_eSup) {} }
   if (rData.subscript) { try { r.SetVertAlign("subscript"); } catch (_eSub) {} }
+}
+
+function applyImportedTextStyle(r, rData) {
+  if (rData.fontSize) r.SetFontSize(rData.fontSize * 2);
+  if (rData.fontFamily) r.SetFontFamily(rData.fontFamily);
+  if (/^#[a-f0-9]{6}$/i.test(rData.color || "")) {
+    r.SetColor(Api.RGB(parseInt(rData.color.slice(1, 3), 16), parseInt(rData.color.slice(3, 5), 16), parseInt(rData.color.slice(5, 7), 16)));
+  }
 }
 
 // Template paragraphs often carry w:jc "both": justified body text in the
@@ -56,6 +64,7 @@ function makeTextRun(rData, fontFamily) {
   if (rData.underline) r.SetUnderline(true);
   if (rData.strikeout) r.SetStrikeout(true);
   applyVertAlign(r, rData);
+  applyImportedTextStyle(r, rData);
   addRunText(r, rData.text);
   return r;
 }
@@ -70,21 +79,46 @@ function makeInlineRun(rData, textPr) {
   if (rData.underline !== undefined) r.SetUnderline(rData.underline);
   if (rData.strikeout) r.SetStrikeout(true);
   applyVertAlign(r, rData);
+  applyImportedTextStyle(r, rData);
   addRunText(r, rData.text);
   return r;
 }
 
 function fillParagraph(p, pData, fontFamily) {
   normalizeJustification(p, pData.jc);
-  if (pData.indentLeft) p.SetIndLeft(pData.indentLeft);
-  if (pData.hangIndent) p.SetIndFirstLine(-pData.hangIndent);
+  var leftIndent = pData.indentLeft !== undefined ? pData.indentLeft : 0;
+  var firstLineIndent = pData.hangIndent !== undefined ? -pData.hangIndent : 0;
+  p.SetIndLeft(leftIndent);
+  p.SetIndFirstLine(firstLineIndent);
+  var spacing = pData.spacing || {};
+  if (spacing.before !== undefined) p.SetSpacingBefore(spacing.before);
+  if (spacing.after !== undefined) p.SetSpacingAfter(spacing.after);
+  if (spacing.line !== undefined) p.SetSpacingLine(spacing.line, spacing.lineRule || "auto");
   var runs = pData.runs || [];
+  var nativeList = !!pData.list;
+  if (nativeList) {
+    var numbering = doc.CreateNumbering(pData.list.kind === "bullet" ? "bullet" : "numbered");
+    var listLevel = numbering.GetLevel(Math.min(8, pData.list.level || 0));
+    var numberTypes = { "alpha-lower": "lowerLetter", "alpha-upper": "upperLetter", "roman-lower": "lowerRoman", "roman-upper": "upperRoman" };
+    var bulletSymbols = { disc: "•", circle: "◦", square: "▪", dash: "–", check: "✓" };
+    var levelToken = "%" + (Math.min(8, pData.list.level || 0) + 1) + ".";
+    if (pData.list.kind === "bullet") listLevel.SetCustomType("bullet", bulletSymbols[pData.list.style] || "•", "left");
+    else if (pData.list.style !== "outline") listLevel.SetCustomType(numberTypes[pData.list.style] || "decimal", levelToken, "left");
+    listLevel.SetStart(pData.list.start || 1);
+    p.SetNumbering(listLevel);
+    // Numbering styles carry their own indentation; use the cell-adjusted
+    // paragraph indentation after assigning the semantic numbering.
+    p.SetIndLeft(leftIndent);
+    p.SetIndFirstLine(firstLineIndent);
+  }
   for (var ri = 0; ri < runs.length; ri++) {
-    p.AddElement(makeTextRun(runs[ri] || {}, fontFamily));
+    var runData = runs[ri] || {};
+    if (nativeList && ri === 0) runData = Object.assign({}, runData, { text: String(runData.text || "").slice(pData.list.markerLength || 0) });
+    p.AddElement(makeTextRun(runData, fontFamily));
   }
 }
 
-function createRichTable(rows, colPercentages) {
+function createRichTable(rows, colPercentages, spans) {
   if (!rows || !rows.length) return null;
   var fontFamily = cfg.defaultFontFamily;
   var nRows = rows.length;
@@ -112,6 +146,8 @@ function createRichTable(rows, colPercentages) {
   }
   var totalTableTwips = 9360;
   var colWidthsTwips = [];
+  var tableCells = [];
+  for (var tr = 0; tr < nRows; tr++) tableCells.push([]);
   for (var wi = 0; wi < colPcts.length; wi++) {
     colWidthsTwips.push(Math.max(720, Math.round(totalTableTwips * (colPcts[wi] / 100))));
   }
@@ -124,10 +160,28 @@ function createRichTable(rows, colPercentages) {
       var cellVal = rowData[c] || [{ text: "" }];
       var cellEl = rowEl.GetCell(c);
       if (!cellEl) continue;
+      tableCells[r][c] = cellEl;
       try { cellEl.SetWidth("twips", colWidthsTwips[c]); } catch (_eW2) {}
       var content = cellEl.GetContent ? cellEl.GetContent() : null;
       if (!content) continue;
       var p0 = content.GetElement(0);
+      var cellSpan = spans && spans[r] && spans[r][c];
+      if (cellSpan && cellSpan.paragraphs) {
+        for (var cp = 0; cp < cellSpan.paragraphs.length; cp++) {
+          var paragraphData = cellSpan.paragraphs[cp];
+          if (paragraphData.type) continue;
+          var cellParagraph = cp === 0 ? p0 : Api.CreateParagraph();
+          cellParagraph.RemoveAllElements();
+          cellParagraph.SetSpacingBefore(0);
+          cellParagraph.SetSpacingAfter(0);
+          cellParagraph.SetSpacingLine(240, "auto");
+          fillParagraph(cellParagraph, paragraphData, fontFamily);
+          if (cellSpan.align && !paragraphData.jc) normalizeJustification(cellParagraph, cellSpan.align);
+          if (cp > 0) content.Push(cellParagraph);
+        }
+        continue;
+      }
+      if (p0 && cellSpan && cellSpan.align) normalizeJustification(p0, cellSpan.align);
       if (p0 && p0.RemoveAllElements) p0.RemoveAllElements();
       var cellRuns = Object.prototype.toString.call(cellVal) === "[object Array]"
         ? cellVal
@@ -143,8 +197,45 @@ function createRichTable(rows, colPercentages) {
         if (cv.underline) run.SetUnderline(true);
         if (cv.strikeout) run.SetStrikeout(true);
         applyVertAlign(run, cv);
+        applyImportedTextStyle(run, cv);
         addRunText(run, cv.text);
         if (p0 && p0.AddElement) p0.AddElement(run);
+      }
+    }
+  }
+
+  // Merge after populating every cell. This preserves each anchor cell's text
+  // and gives empty covered cells to ONLYOFFICE as the merge targets.
+  var mergeAnchors = [];
+  for (var sr = 0; sr < nRows; sr++) {
+    for (var sc = 0; sc < nCols; sc++) {
+      var span = spans && spans[sr] && spans[sr][sc];
+      if (span && ((span.colspan || 1) > 1 || (span.rowspan || 1) > 1)) {
+        mergeAnchors.push({ row: sr, column: sc, rowspan: span.rowspan || 1, colspan: span.colspan || 1 });
+      }
+    }
+  }
+  mergeAnchors.sort(function(a, b) { return b.row - a.row || b.column - a.column; });
+  for (var mi = 0; mi < mergeAnchors.length; mi++) {
+    var anchor = mergeAnchors[mi];
+    var cellsToMerge = [];
+    for (var mr = anchor.row; mr < Math.min(nRows, anchor.row + anchor.rowspan); mr++) {
+      for (var mc = anchor.column; mc < Math.min(nCols, anchor.column + anchor.colspan); mc++) {
+        var mergeCell = tableCells[mr][mc];
+        if (mergeCell) cellsToMerge.push(mergeCell);
+      }
+    }
+    if (cellsToMerge.length > 1) {
+      var mergedCell = tbl.MergeCells(cellsToMerge);
+      if (!mergedCell) throw new Error("Could not merge imported table cells.");
+      var mergedContent = mergedCell.GetContent();
+      // Merging combines every covered cell's paragraph, including its empty
+      // host. Those trailing hosts inflate headers by one line per column.
+      while (mergedContent.GetElementsCount() > 1) {
+        var lastIndex = mergedContent.GetElementsCount() - 1;
+        var lastParagraph = mergedContent.GetElement(lastIndex);
+        if (lastParagraph.GetClassType() !== "paragraph" || String(lastParagraph.GetText()).trim()) break;
+        mergedContent.RemoveElement(lastIndex);
       }
     }
   }
@@ -183,7 +274,7 @@ function fillBlockScalar(scalar, sdts) {
       continue;
     }
     if (pData.type === "table") {
-      var richTbl = createRichTable(pData.rows, pData.colPercentages);
+      var richTbl = createRichTable(pData.rows, pData.colPercentages, pData.spans);
       if (richTbl) content.Push(richTbl);
       continue;
     }

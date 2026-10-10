@@ -16,7 +16,7 @@
 // Every non-blank top-level paragraph is also reported as a bodyParagraphs row, so
 // the upload planner (docx/label-grid.js) can group tab-aligned rows into grids and
 // materialize label-header ones into real tables. bodyIndex here is the 0-based
-// top-level element index — the same convention as extract-blocks.script.js and the
+// top-level element index — the same convention as the native document adapter and the
 // delete/insert positions in apply-layout.script.js.
 //
 // The single JSON line on stdout is the Node-side contract (readLayoutFacts).
@@ -95,9 +95,8 @@ var walk = function (content) {
 };
 walk(doc);
 
-// Tab-splitting mirrors readTabCells/walkRunsWithFmt in ./extract-blocks.script.js
-// (sandbox scripts cannot share modules — keep both in step). The planner groups
-// these rows through the same docx/tabular.js the analysis lane uses, so a split
+// Tab-splitting mirrors the native document adapter's paragraph conversion.
+// The planner groups these rows through the same docx/tabular.js the analysis lane uses, so a split
 // that disagreed would give the two lanes different views of one grid.
 var TAB_CHAR = String.fromCharCode(9);
 var TEXT_MAX = 400;
@@ -154,8 +153,8 @@ function readTabCells(para) {
       var segStart = start;
       var segEnd = k;
       var cellRuns = [];
-      // Clipped to the segment, unlike extract-blocks' whole-run cellFormats:
-      // the applier rebuilds cell paragraphs from these runs, so a run that
+      // Clip to the segment because the applier rebuilds cell paragraphs from
+      // these runs; a run that
       // spans the tab must not carry its neighbour's text across.
       for (var r = 0; r < walked.length && cellRuns.length < RUN_MAX; r++) {
         var runStart = offsets[r];

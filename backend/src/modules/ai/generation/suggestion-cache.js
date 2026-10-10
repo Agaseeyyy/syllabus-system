@@ -7,6 +7,7 @@
 
 const FINAL_SUGGESTION_TTL_MS = Number(process.env.AI_SUGGESTION_CACHE_TTL_MS) || 6 * 60 * 60 * 1000;
 const FINAL_SUGGESTION_MAX_ENTRIES = Number(process.env.AI_SUGGESTION_CACHE_MAX_ENTRIES) || 200;
+const FINAL_SUGGESTION_PROMPT_VERSION = "rich-tables-v1";
 
 const finalSuggestionCache = new Map();
 
@@ -42,6 +43,7 @@ function finalSuggestionKey({
 
   const subset = {
     syllabusId: syllabusId ?? null,
+    promptVersion: FINAL_SUGGESTION_PROMPT_VERSION,
     courseId: courseId ?? null,
     // Include courseTitle in the key because generated output names the course.
     // A renamed course with the same ID and description must not serve

@@ -12,6 +12,7 @@ const {
   isAuthenticated,
 } = require("./src/shared/middlewares/auth");
 const errorHandler = require("./src/shared/middlewares/error");
+const { API_PREFIX } = require("./src/shared/constants/routes");
 require("./src/shared/lib/log-buffer");
 const { startBookSyncJob } = require("./src/modules/book-sync");
 const { startNotificationOutboxJob } = require("./src/modules/notifications");
@@ -58,7 +59,14 @@ const authLimiter = rateLimit({
   message: { success: false, message: "Too many requests, please try again later." },
 });
 app.all("/api/auth/*splat", authLimiter, betterAuthMiddleware);
-app.use(express.json({ limit: "200kb" })); // file uploads use multer
+const smallJsonParser = express.json({ limit: "200kb" });
+const syllabusJsonParser = express.json({ limit: "5mb" });
+app.use((req, res, next) => {
+  const isSyllabusApi =
+    req.path === `${API_PREFIX}/syllabus` ||
+    req.path.startsWith(`${API_PREFIX}/syllabus/`);
+  return (isSyllabusApi ? syllabusJsonParser : smallJsonParser)(req, res, next);
+}); // file uploads use multer
 app.use(logger(process.env.NODE_ENV === "production" ? "combined" : "dev"));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, "public"), { dotfiles: "deny", index: false, maxAge: 0 }));

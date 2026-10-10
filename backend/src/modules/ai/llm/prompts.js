@@ -449,7 +449,7 @@ CRITICAL OUTPUT RULES:
   * Emphasis & Bold: <strong>...</strong>, <em>...</em>, <u>...</u>
   * Super/Subscripts: <sup>...</sup>, <sub>...</sub> (for academic units, math formulas, chemical symbols, footnotes)
   * Lists & Nested Lists: <ul><li>...</li></ul>, <ol><li>...</li></ol> with nested lists for hierarchical outlines or subtopics
-  * Tables: <table><tr><th>...</th></tr><tr><td>...</td></tr></table> with clear headers and criteria for rubrics, policies, or matrices
+  * Tables: use valid <table><thead>...</thead><tbody>...</tbody></table> structure with clear <th> headers. Use rowspan and colspan only for intentional grouped headers; keep every body row aligned to the same logical column count.
   * Always emit valid, well-formed HTML tags. Never use markdown asterisks inside HTML string fields.
 
 COURSE OUTCOMES:
@@ -590,6 +590,7 @@ function buildOutcomeAndRubricBlocks(structure, loops) {
     ? ("\nASSESSMENT MEASURES / RUBRICS:\n" +
         "- Produce rubrics ONLY for the major projects: one named rubric titled 'Midterm Project Rubric' and one titled 'Final Project Rubric' as their own sub-tables/sections. Do NOT produce rubrics for quizzes, assignments, exams, class standing, or minor tasks, unless the instructor instruction explicitly asks for more.\n" +
         "- Follow the rubric style of the template's own assessment measures when TEMPLATE EXAMPLE ROWS or the template's locked content shows rubrics: the same number of performance levels, the same band shape (point values like 20 / 15 / 10 / 5 or ranges like 18-20 / 14-17 / 10-13 / 0-9), and the same descriptor style. Without template rubrics, use 4-5 criterion rows and descending point bands, highest band first.\n" +
+        "- For a rubric with grouped rating headers, use a two-row <thead>: the Criteria <th> spans both header rows with rowspan=\"2\", and the Rating <th> spans exactly the number of performance levels with colspan. The second header row has one <th> per level; each body row has one criterion cell and one descriptor cell per level. Match the template's header shape when it differs.\n" +
         "- In addition to numbers, EVERY band cell MUST contain an observable behavior sentence describing what the learner does at that level. Match the descriptor length shown in the template's own rubrics. Without examples, write 15-30 words per descriptor. Never leave rubric cells empty or numeric-only.\n" +
         "- Per-criterion band totals must sum to the task's own point value so each rubric total stays consistent with that task's weight share stated elsewhere in the syllabus.\n" +
         "- Criteria must be observable and measurable; never leave rubric cells empty or numeric-only.\n" +

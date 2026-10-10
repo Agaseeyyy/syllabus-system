@@ -46,7 +46,11 @@ const {
   applyCourseMetadataToContents,
   validateTemplateData,
 } = require("./structure");
-const { findProgramOutcomesInLockedFields } = require("./utils/parse-program-outcomes");
+const {
+  findProgramOutcomesInLockedFields,
+  startsWithOutcomeLabel,
+  DOC_LOOP_ROWS_PREFIX,
+} = require("./utils/parse-program-outcomes");
 const { extractSemanticStructure } = require("./docx/semantic-extractor");
 
 module.exports = {
@@ -81,7 +85,9 @@ module.exports = {
   applyCourseMetadataToContents,
   validateTemplateData,
   findProgramOutcomesInLockedFields,
-  // DOCX semantic structure extraction (used by syllabus import)
+  startsWithOutcomeLabel,
+  DOC_LOOP_ROWS_PREFIX,
+  // ONLYOFFICE native document extraction, adapted for template analysis/import
   extractSemanticStructure,
 };
 

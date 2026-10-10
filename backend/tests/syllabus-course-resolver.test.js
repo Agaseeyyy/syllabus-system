@@ -93,6 +93,27 @@ const DOC_TEXT = [
   "Prerequisite: IT 3211 - Capstone Project 1",
 ].join("\n");
 
+test("table labels detect the syllabus course instead of its prerequisite", async () => {
+  const stub = makeStub();
+  seedCourse(stub, { id: "research", courseCode: "ITA 315", curriculumId: "bsit", programName: "BSIT" });
+  seedCourse(stub, { id: "prerequisite", courseCode: "IT 3110" });
+  const text = [
+    "A.\tDEGREE PROGRAM\t:\tBachelor of Science in Information Technology",
+    "B.\tCourse code\t:\tITA 315",
+    "C.\tCOURSE\tname\t:\tMethods of Research in Computing",
+    "D.\tCredit units\t:\t3",
+    "G. PRE/CO-REQUISITE/S\t:\tNONE/IT 3110",
+  ].join("\n");
+  await withStub(stub, async () => {
+    const { detectCourseAndCurriculum } = freshResolver();
+    const result = await detectCourseAndCurriculum({ extractedText: text });
+    assert.equal(result.courseId, "research");
+    assert.equal(result.curriculumId, "bsit");
+    assert.equal(result.courseNotFound, false);
+  });
+  assert.deepEqual(stub.calls.courseFindFirst.map((call) => call.where.courseCode.equals), ["ITA 315"]);
+});
+
 // --- deleted own course: prompt, never bind to a later code ----------------
 
 test("deleted course prompts instead of binding to a later code in the document", async () => {

@@ -142,12 +142,8 @@ function createInjectFetch(extraBody, jsonMode) {
   };
 }
 
-function getVercelModel(modelOptions) {
-  const apiKey = process.env.LLM_API_KEY;
-  const baseURL = process.env.CUSTOM_BASE_URL;
-  const model = process.env.LLM_MODEL || "deepseek-chat";
+function createConfiguredModel({ apiKey, baseURL, model }, modelOptions) {
   const url = baseURL || "https://api.deepseek.com/v1";
-
   // json_object is provider-specific. Only DeepSeek-compatible hosts support it reliably.
   const jsonMode =
     process.env.AI_JSON_MODE === "on" ||
@@ -168,4 +164,33 @@ function getVercelModel(modelOptions) {
   return client.chat(model);
 }
 
-module.exports = { getVercelModel, setTtfbTimeoutOverride };
+function getVercelModel(modelOptions) {
+  return createConfiguredModel({
+    apiKey: process.env.LLM_API_KEY || "",
+    baseURL: process.env.CUSTOM_BASE_URL,
+    model: process.env.LLM_MODEL || "deepseek-chat",
+  }, modelOptions);
+}
+
+async function getDatabaseConfiguredModel(modelOptions) {
+  const { prisma } = require("./db");
+  let config;
+  try {
+    config = await prisma.aiConfig.findUnique({
+      where: { id: "default" },
+      select: { model: true, baseUrl: true, apiKey: true },
+    });
+  } catch (_) {
+    throw new Error("Could not read the AI model configuration from the database.");
+  }
+  if (!config?.model?.trim()) {
+    throw new Error("No AI model is configured in the database.");
+  }
+  return createConfiguredModel({
+    apiKey: config.apiKey || "",
+    baseURL: config.baseUrl || undefined,
+    model: config.model.trim(),
+  }, modelOptions);
+}
+
+module.exports = { getVercelModel, getDatabaseConfiguredModel, setTtfbTimeoutOverride };

@@ -141,10 +141,10 @@ function getVisibleFields(
     section.supportsCareWeek &&
     row[ROW_TYPE_FIELD] === CARE_WEEK_ROW_TYPE
   ) {
-    return section.fields.filter((field) => field.name === "duration");
+    return section.fields.filter((field) => field.name === "duration" && !field.locked);
   }
 
-  return section.fields;
+  return section.fields.filter((field) => !field.locked && !isTemplateControlField(field.name));
 }
 
 function isFilled(value: unknown) {

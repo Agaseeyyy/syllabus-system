@@ -18,6 +18,7 @@ const {
 const {
   extractImportedSections,
   serializeSectionsForLlm,
+  buildImportSourceBlocks,
 } = require("../import/extractor");
 const {
   mapImportedTextToContents,
@@ -97,12 +98,37 @@ async function analyzeImportedFile({ file, body, user }) {
     const sections = await extractImportedSections(tmpPath);
     const extracted = serializeSectionsForLlm(sections);
     if (!extracted) throw new AppError("Failed to extract text from file.", 400);
+    const mappingText = serializeSectionsForLlm(sections, { includeBlockIds: true });
+    const sourceBlocks = buildImportSourceBlocks(sections);
+    const ocrPages = sections
+      .filter((section) => section.source === "ocr")
+      .map((section) => section.pageNumber)
+      .filter(Number.isInteger);
+    const warnings = [];
+    if (ocrPages.length > 0) {
+      warnings.push(`OCR recovered scanned PDF page${ocrPages.length === 1 ? "" : "s"} ${ocrPages.join(", ")}. Review the mapped content; OCR may not preserve table layout or formatting.`);
+    }
+    if (sections.some((section) => section.source === "ocr-unavailable")) {
+      warnings.push("OCR was unavailable for one or more scanned PDF pages. Some source text may be missing.");
+    }
+    if (sections.some((section) => section.source === "pdf-fallback-failed")) {
+      warnings.push("Page-aware PDF text recovery failed. Review the mapped content against the source file.");
+    }
 
-    const detected = await detectCourseAndCurriculum({ extractedText: extracted, courseId, curriculumId, user });
+    // Detection needs contiguous labels and values; rich HTML can split a
+    // course code across styled runs and leave only prerequisites readable.
+    const detectionText = sections.map((section) => section.type === "table"
+      ? (section.fullRows || []).map((row) => row.join("\t")).join("\n")
+      : section.fullText || "").join("\n");
+    const detected = await detectCourseAndCurriculum({ extractedText: detectionText, courseId, curriculumId, user });
     courseId = detected.courseId;
     curriculumId = detected.curriculumId;
 
-    const { contents: sanitized, unmapped } = await mapImportedTextToContents({ rawText: extracted, structure });
+    const { contents: sanitized, unmapped } = await mapImportedTextToContents({
+      rawText: mappingText,
+      structure,
+      sourceBlocks,
+    });
     // The file's PO matrix rows survive only in this sidecar; sanitizeMapped drops
     // them from contents because the loop is fully locked.
     const docPOs = collectDocLoopRows(sanitized);
@@ -113,6 +139,19 @@ async function analyzeImportedFile({ file, body, user }) {
     delete base._unmapped;
     base = stripDocLoopRows(base);
     base = applyStoredDefaultsToContents(base, structure, template.lockedFields || {});
+    const { parseFragment } = await import("parse5");
+    const textContent = (node) => node.nodeName === "#text" ? node.value
+      : (node.childNodes || []).map(textContent).join("");
+    for (const loop of structure.loops || []) {
+      for (const field of (loop.fields || []).filter((entry) => entry.locked)) {
+        const changedRows = (sanitized[loop.name] || []).flatMap((row, index) => {
+          const imported = textContent(parseFragment(String(row[field.name] || ""))).replace(/\s+/g, " ").trim();
+          const retained = textContent(parseFragment(String(base[loop.name]?.[index]?.[field.name] || ""))).replace(/\s+/g, " ").trim();
+          return imported && imported !== retained ? [index + 1] : [];
+        });
+        if (changedRows.length) warnings.push(`${loop.label || loop.name}: imported ${field.label || field.name} differs in row${changedRows.length === 1 ? "" : "s"} ${changedRows.join(", ")}. The template's locked values were retained.`);
+      }
+    }
 
     // Reconcile and sequentially renumber imported POs against template choices.
     // docPOs keeps the selection tied to the document, not the seeded template set.
@@ -154,6 +193,7 @@ async function analyzeImportedFile({ file, body, user }) {
       contents: returnContents,
       unmapped,
       stats,
+      warnings,
       docPOs,
     };
   } finally {
@@ -304,7 +344,7 @@ async function createImportedDraftFromContents(payload) {
   // before sanitizeMapped clamps contents back to structure keys and drops both.
   const docPOs = collectDocLoopRows(incoming) || incoming._importMeta?.documentProgramOutcomes || null;
 
-  const sanitized = sanitizeMapped(incoming, structure);
+  const sanitized = await sanitizeMapped(incoming, structure);
 
   let base = initializeSyllabusContent(structure);
   for (const [k, v] of Object.entries(sanitized)) base[k] = v;
@@ -355,7 +395,7 @@ async function createImportedDraftFromContents(payload) {
       contentsWithPo,
       structure,
       latestMeta,
-      { overwriteMetadata: true, preserveDocumentContent: true }
+      { overwriteMetadata: true, preserveDocumentContent: true, boldCourseTitle: true }
     );
   } catch (_) {
     finalContents = contentsWithPo;
@@ -414,6 +454,7 @@ async function importAndCreateDraft({ file, body, user }) {
       _importMeta: {
         unmapped: analysis.unmapped || [],
         stats: analysis.stats || null,
+        warnings: analysis.warnings || [],
         filename: file?.originalname || "imported-syllabus",
         importedAt: new Date().toISOString(),
         documentProgramOutcomes: analysis.docPOs || null,

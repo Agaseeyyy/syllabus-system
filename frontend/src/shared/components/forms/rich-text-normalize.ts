@@ -10,6 +10,42 @@ function toPercentages(widths: number[], total: number): number[] {
   return percentages;
 }
 
+function readTableSpan(attrs: string, name: "colspan" | "rowspan"): number {
+  const value = Number(attrs.match(new RegExp(`\\b${name}=["']?(\\d+)`, "i"))?.[1] ?? 1);
+  return Number.isInteger(value) ? Math.min(50, Math.max(1, value)) : 1;
+}
+
+function getLogicalColumnCount(tableInner: string): number {
+  const rowRegex = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
+  const cellRegex = /<t[dh]\b([^>]*)>/gi;
+  const occupiedRows: number[] = [];
+  let maxColumns = 0;
+  let rowMatch: RegExpExecArray | null;
+
+  while ((rowMatch = rowRegex.exec(tableInner)) !== null) {
+    const rowColumns = new Set<number>();
+    let column = 0;
+    cellRegex.lastIndex = 0;
+    let cellMatch: RegExpExecArray | null;
+    while ((cellMatch = cellRegex.exec(rowMatch[1])) !== null) {
+      while ((occupiedRows[column] ?? 0) > 0) column += 1;
+      const colspan = readTableSpan(cellMatch[1], "colspan");
+      const rowspan = readTableSpan(cellMatch[1], "rowspan");
+      for (let offset = 0; offset < colspan; offset += 1) {
+        rowColumns.add(column + offset);
+        if (rowspan > 1) occupiedRows[column + offset] = Math.max(occupiedRows[column + offset] ?? 0, rowspan);
+      }
+      column += colspan;
+    }
+    maxColumns = Math.max(maxColumns, column, ...[...rowColumns].map((value) => value + 1));
+    for (let index = 0; index < occupiedRows.length; index += 1) {
+      if (occupiedRows[index] > 0) occupiedRows[index] -= 1;
+    }
+  }
+
+  return maxColumns;
+}
+
 export function normalizeEditorHtml(html: string): string {
   if (!html || html === EMPTY_HTML) return "";
   if (!html.includes("<table")) return html;
@@ -17,12 +53,9 @@ export function normalizeEditorHtml(html: string): string {
   // Normalize table column widths to proportional percentages so they remain
   // responsive, consistent, and don't warp when toggling the preview pane.
   return html.replace(/<table\b([^>]*)>([\s\S]*?)<\/table>/gi, (match, tblAttrs, tblInner) => {
-    const firstTrMatch = tblInner.match(/<tr[^>]*>([\s\S]*?)<\/tr>/i);
-    if (!firstTrMatch) return match;
-
-    const tdMatches = firstTrMatch[1].match(/<t[dh]\b[^>]*>/gi) || [];
-    const nCols = tdMatches.length;
+    const nCols = getLogicalColumnCount(tblInner);
     if (nCols <= 0) return match;
+    const firstTrMatch = tblInner.match(/<tr\b[^>]*>([\s\S]*?)<\/tr>/i);
 
     const colgroupMatch = tblInner.match(/<colgroup[^>]*>([\s\S]*?)<\/colgroup>/i);
     const explicitWidths: (number | null)[] = new Array(nCols).fill(null);
@@ -65,14 +98,23 @@ export function normalizeEditorHtml(html: string): string {
         const attrs = tdM[1];
         const colwidthM = attrs.match(/colwidth=["']([0-9,]+)["']/i);
         if (colwidthM) {
-          const w = parseFloat(colwidthM[1].split(",")[0]);
-          if (!isNaN(w) && w > 0) {
-            explicitWidths[cIdx] = w;
-            explicitCount++;
-            totalExplicit += w;
+          const colspan = readTableSpan(attrs, "colspan");
+          const widths = colwidthM[1].split(",").map(Number);
+          const widthPerColumn = widths.length === colspan
+            ? widths
+            : Array.from({ length: colspan }, () => widths[0] / colspan);
+          for (let offset = 0; offset < colspan && cIdx + offset < nCols; offset++) {
+            const w = widthPerColumn[offset];
+            if (!isNaN(w) && w > 0) {
+              explicitWidths[cIdx + offset] = w;
+              explicitCount++;
+              totalExplicit += w;
+            }
           }
+          cIdx += colspan;
+        } else {
+          cIdx += readTableSpan(attrs, "colspan");
         }
-        cIdx++;
       }
     }
 

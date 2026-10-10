@@ -9,6 +9,8 @@ type RunEditorCommand = (callback: (ed: Editor) => void) => void;
 type WordRibbonTableControlsProps = {
   isDisabled: boolean;
   hasTable: boolean;
+  canMergeCells: boolean;
+  canSplitCell: boolean;
   runEditorCommand: RunEditorCommand;
 };
 
@@ -16,6 +18,8 @@ type WordRibbonTableControlsProps = {
 export function WordRibbonTableControls({
   isDisabled,
   hasTable,
+  canMergeCells,
+  canSplitCell,
   runEditorCommand,
 }: WordRibbonTableControlsProps) {
   return (
@@ -41,6 +45,34 @@ export function WordRibbonTableControls({
 
       {hasTable && (
         <div className="flex items-center gap-0.5 border-l border-border/60 pl-1 animate-in fade-in duration-150">
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            className="cursor-pointer"
+            title="Merge selected cells"
+            disabled={isDisabled || !canMergeCells}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              runEditorCommand((ed) => ed.chain().focus().mergeCells().run());
+            }}
+          >
+            Merge
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            className="cursor-pointer"
+            title="Split selected cell"
+            disabled={isDisabled || !canSplitCell}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              runEditorCommand((ed) => ed.chain().focus().splitCell().run());
+            }}
+          >
+            Split
+          </Button>
           <Button
             type="button"
             variant="ghost"

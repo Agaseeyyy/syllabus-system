@@ -130,10 +130,25 @@ function resolveCourseMetadataForVariable(variable, meta) {
   return valueForMetaBinding(variable.binding, meta);
 }
 
+function formatCourseTitleAsBold(value) {
+  const text = String(value ?? "");
+  if (!text.trim()) return text;
+
+  const escaped = text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/\r\n?|\n/g, "<br>");
+  return `<p><strong>${escaped}</strong></p>`;
+}
+
 function applyCourseMetadataToContents(contents, structure, meta, options = {}) {
   const next = { ...contents };
   const overwrite = Boolean(options?.overwriteMetadata ?? options?.overwrite);
   const preserveDocContent = Boolean(options?.preserveDocumentContent);
+  const boldCourseTitle = Boolean(options?.boldCourseTitle);
 
   for (const v of structure?.variables ?? []) {
     if (!(v.name in next)) {
@@ -153,13 +168,16 @@ function applyCourseMetadataToContents(contents, structure, meta, options = {}) 
       // A blank bound means the DB record holds no value for this field, so it
       // is not authoritative and must not erase text the import already captured.
       const isBlankBound = typeof bound === "string" && bound.trim() === "";
+      const isCourseTitle = String(v.binding ?? "").toLowerCase() === "course_title";
       // On import, a document-content field the upload already filled keeps its
       // own text instead of taking the DB record's value.
       const deferToDoc =
         preserveDocContent &&
         !isEmpty &&
         DOC_CONTENT_BINDINGS.has(String(v.binding ?? "").toLowerCase());
-      if (isEmpty || (overwrite && !isBlankBound && !deferToDoc)) {
+      if (boldCourseTitle && isCourseTitle && !isBlankBound) {
+        next[v.name] = formatCourseTitleAsBold(bound);
+      } else if (isEmpty || (overwrite && !isBlankBound && !deferToDoc)) {
         next[v.name] = bound;
       }
       continue;

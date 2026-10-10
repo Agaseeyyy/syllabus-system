@@ -244,14 +244,14 @@ function applyReplaceableRegions(result) {
       richText: true,
       aiConfig: {
         enabled: true,
-        promptHint: "Draft this section's content as HTML. Include any rubric/assessment tables as <table> elements aligned with the course's assessment tasks and grading system.",
+        promptHint: "Draft this section's content as semantic HTML. Preserve the section's paragraph, list, and table structure.",
       },
       source: {
         blockId: region.anchorBlockId,
         endBlockId: paragraphIds.at(-1) ?? region.anchorBlockId,
         regionTables: tableIds,
         replacedParagraphs: paragraphIds.filter((id) => id !== region.anchorBlockId),
-        sectionTitle: "Assessment & Rubrics",
+        sectionTitle: String(region.sectionTitle || region.variableLabel || finalName),
       },
     };
     (result.variables = result.variables ?? []).push(variable);

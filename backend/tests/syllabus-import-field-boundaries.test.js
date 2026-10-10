@@ -1,0 +1,103 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const {
+  buildImportSourceBlocks,
+  serializeSectionsForLlm,
+} = require("../src/modules/syllabus/import/extractor");
+
+const modelPath = require.resolve("../src/shared/lib/llm-client");
+const modelClient = require(modelPath);
+require.cache[modelPath].exports = { ...modelClient, getVercelModel: () => ({}) };
+const { mapImportedTextToContents } = require("../src/modules/syllabus/import/mapper");
+require.cache[modelPath].exports = modelClient;
+
+const signatureSections = [{
+  id: "tbl_12",
+  type: "table",
+  fullRows: [["Author\nProfessor", "Reviewer", "Approver"]],
+  cellFormats: [[{ runs: [{ text: "Author", bold: true }], extraParagraphs: [{ runs: [{ text: "Professor" }] }] }]],
+}];
+const signatureVariable = {
+  name: "prepared_by",
+  label: "Prepared By",
+  source: { blockId: "tbl_12", rowIndex: 0, cellIndex: 0, sectionTitle: "Signatures" },
+};
+
+async function mapResponse(response, variables, sections = signatureSections) {
+  const aiPath = require.resolve("ai");
+  const originalAi = require(aiPath);
+  require.cache[aiPath].exports = {
+    ...originalAi,
+    generateText: async () => ({ text: JSON.stringify(response), finishReason: "stop" }),
+  };
+  try {
+    return await mapImportedTextToContents({
+      rawText: serializeSectionsForLlm(sections, { includeBlockIds: true }),
+      structure: { variables, loops: [] },
+      sourceBlocks: buildImportSourceBlocks(sections),
+    });
+  } finally {
+    require.cache[aiPath].exports = originalAi;
+  }
+}
+
+test("individual source cells expose rich content without the enclosing table", () => {
+  const sources = buildImportSourceBlocks(signatureSections);
+  const cell = sources.find(source => source.id === "tbl_12:r0:c0");
+  assert.equal(cell.kind, "cell");
+  assert.match(cell.html, /<strong>Author<\/strong>/);
+  assert.match(cell.html, /<p>Professor<\/p>/);
+  assert.doesNotMatch(cell.html, /table|Reviewer|Approver/);
+  assert.match(serializeSectionsForLlm(signatureSections, { includeBlockIds: true }), /data-import-cell-id="tbl_12:r0:c0"/);
+});
+
+test("signature references preserve only the selected cell and its original formatting", async () => {
+  const result = await mapResponse({
+    prepared_by: "Author\nProfessor",
+    _sourceBlocks: { prepared_by: ["tbl_12:r0:c0"] },
+  }, [signatureVariable]);
+  assert.match(result.contents.prepared_by, /<strong>Author<\/strong>/);
+  assert.doesNotMatch(result.contents.prepared_by, /table|Reviewer|Approver/);
+});
+
+test("an enclosing table reference cannot replace a cell variable's extracted fallback", async () => {
+  const result = await mapResponse({
+    prepared_by: "Author\nProfessor",
+    _sourceBlocks: { prepared_by: ["tbl_12"] },
+  }, [signatureVariable]);
+  assert.equal(result.contents.prepared_by, "Author\nProfessor");
+});
+
+test("whole-table fallback values fail instead of corrupting an individual template field", async () => {
+  await assert.rejects(mapResponse({
+    prepared_by: "<table><tr><td>Author</td><td>Reviewer</td></tr></table>",
+    _sourceBlocks: { prepared_by: ["tbl_12"] },
+  }, [signatureVariable]), /template expects an individual value/);
+});
+
+test("rubric regions retain titles and merged tables but exclude outer section headings", async () => {
+  const sections = [
+    { id: "p_33", type: "paragraph", fullText: "IX. COURSE ASSESSMENT MEASURES" },
+    { id: "p_34", type: "paragraph", fullText: "GRADING RUBRIC FOR THE MIDTERM PROJECT" },
+    { id: "tbl_8", type: "table", fullRows: [["Criteria", "Rating"], ["", "5", "4"]], cellTopology: { columns: 3, rows: [[{ column: 0, rowspan: 2, colspan: 1 }, { column: 1, rowspan: 1, colspan: 2 }], [{ column: 0, continuation: true, colspan: 1 }, { column: 1, colspan: 1 }, { column: 2, colspan: 1 }]] } },
+  ];
+  const variable = { name: "rubrics", label: "IX. COURSE ASSESSMENT MEASURES", richText: true };
+  const result = await mapResponse({ _sourceBlocks: { rubrics: ["p_33", "p_34", "tbl_8"] } }, [variable], sections);
+  assert.doesNotMatch(result.contents.rubrics, /IX\. COURSE ASSESSMENT MEASURES/);
+  assert.match(result.contents.rubrics, /GRADING RUBRIC FOR THE MIDTERM PROJECT/);
+  assert.match(result.contents.rubrics, /rowspan="2"/);
+  assert.match(result.contents.rubrics, /colspan="2"/);
+  assert.equal((result.contents.rubrics.match(/<table\b/g) ?? []).length, 1);
+});
+
+test("section headings are removed from generated HTML fallbacks without removing CQI items", async () => {
+  const variable = { name: "cqi", label: "Continuous Quality Improvement Measures", source: { endBlockId: "p_48", sectionTitle: "X. CONTINUOUS QUALITY IMPROVEMENT MEASURES" } };
+  const result = await mapResponse({
+    cqi: "<p><strong>X. CONTINUOUS QUALITY IMPROVEMENT MEASURES</strong></p><p>1. Students shall revise their work.</p><p>2. Review assessment outcomes.</p>",
+  }, [variable]);
+  assert.doesNotMatch(result.contents.cqi, /CONTINUOUS QUALITY/);
+  assert.match(result.contents.cqi, /1\. Students shall revise their work/);
+  assert.match(result.contents.cqi, /2\. Review assessment outcomes/);
+});

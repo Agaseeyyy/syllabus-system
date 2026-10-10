@@ -12,12 +12,14 @@ const { ROLES } = require("../../shared/constants/roles");
 
 const router = Router();
 
-// Curricula are the chair's program documents: instructors do not read or write
-// them. Dean's office (STAFF) does not maintain curriculum records; ADMIN
-// bypasses requireRole.
+// Curricula are the chair's program documents: instructors never write them.
+// The one instructor read is the syllabus-import picker, so GET is open to
+// INSTRUCTOR but listCurricula narrows their result to their own placements.
+// Dean's office (STAFF) does not maintain curriculum records; ADMIN bypasses
+// requireRole.
 router
   .route("/")
-  .get(requireRole(ROLES.PC), listCurricula)
+  .get(requireRole(ROLES.PC, ROLES.INSTRUCTOR), listCurricula)
   .post(requireRole(ROLES.PC), createCurriculum);
 
 // Still open to STAFF — the dean's Faculty page reads the program list to scope its roster.

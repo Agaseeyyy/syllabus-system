@@ -49,6 +49,8 @@ export function WordRibbonToolbar({
   const isEditorActive = Boolean(editor && !editor.isDestroyed && editor.isEditable);
   const isDisabled = !isEditorActive;
   const hasTable = Boolean(isEditorActive && editor?.isActive("table"));
+  const canMergeCells = Boolean(isEditorActive && editor?.can().mergeCells());
+  const canSplitCell = Boolean(isEditorActive && editor?.can().splitCell());
 
   // Force re-render on editor selection or transaction updates
   const [, setTick] = useState(0);
@@ -244,6 +246,8 @@ export function WordRibbonToolbar({
         <WordRibbonTableControls
           isDisabled={isDisabled}
           hasTable={hasTable}
+          canMergeCells={canMergeCells}
+          canSplitCell={canSplitCell}
           runEditorCommand={runEditorCommand}
         />
 

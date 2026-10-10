@@ -73,9 +73,10 @@ export function DraftSyllabusLayout({
   );
 
   const importMeta = (watchedContents as Record<string, unknown>)?._importMeta as
-    | { unmapped?: { heading: string; excerpt: string }[]; stats?: unknown; filename?: string }
+    | { unmapped?: { heading: string; excerpt: string }[]; warnings?: string[]; stats?: unknown; filename?: string }
     | undefined;
   const unmappedItems = Array.isArray(importMeta?.unmapped) ? importMeta.unmapped : [];
+  const importWarnings = Array.isArray(importMeta?.warnings) ? importMeta.warnings : [];
   const {
     sections,
     setActiveIndex,
@@ -299,7 +300,7 @@ export function DraftSyllabusLayout({
             readOnly={readOnly}
           />
 
-          <ImportUnmappedNotice items={unmappedItems} filename={importMeta?.filename} />
+          <ImportUnmappedNotice items={unmappedItems} warnings={importWarnings} filename={importMeta?.filename} />
 
           <div className="flex min-h-0 flex-1 overflow-hidden bg-background">
             <DraftSyllabusSectionsPanels

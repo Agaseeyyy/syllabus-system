@@ -1,5 +1,6 @@
 const { AppError } = require("../../shared/utils/AppError");
 const { prisma } = require("../../shared/lib/db");
+const { ROLES } = require("../../shared/constants/roles");
 const {
   getUserProgramScope,
   curriculumScopeFilter,
@@ -114,7 +115,25 @@ async function listCurricula(actor, query = {}) {
     q: query.q,
     programId: query.programId,
   });
-  const where = filters.length ? { AND: [scope, ...filters] } : scope;
+
+  // Instructors are program-unscoped, so the PC/dean `scope` above is empty for
+  // them and would expose every program's structure. The syllabus-import picker
+  // is the one instructor-facing read, so narrow it to the curricula they are
+  // actually placed in. PC/STAFF/ADMIN keep their program scope unchanged.
+  const placementFilter =
+    actor?.role === ROLES.INSTRUCTOR
+      ? { courses: { some: { instructors: { some: { id: actor.id } } } } }
+      : null;
+
+  const conditions = [scope, placementFilter, ...filters].filter(
+    (c) => c && Object.keys(c).length > 0,
+  );
+  const where =
+    conditions.length === 0
+      ? {}
+      : conditions.length === 1
+        ? conditions[0]
+        : { AND: conditions };
 
   if (query.page === undefined && query.pageSize === undefined) {
     return prisma.curriculum.findMany({

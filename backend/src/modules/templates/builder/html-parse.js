@@ -18,6 +18,34 @@ function decodeEntities(text) {
   return text.replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (m) => ENTITIES[m]);
 }
 
+function readTextStyle(attrs) {
+  const style = {};
+  const size = String(attrs ?? "").match(/font-size:\s*([\d.]+)(pt|px)/i);
+  if (size) style.fontSize = Number(size[1]) * (size[2].toLowerCase() === "px" ? 0.75 : 1);
+  const family = decodeEntities(String(attrs ?? "")).match(/font-family:\s*(?:"([^"]+)"|'([^']+)'|([^;"'>]+))/i);
+  if (family) style.fontFamily = (family[1] ?? family[2] ?? family[3]).trim();
+  const color = String(attrs ?? "").match(/(?:^|[;\s"'])color:\s*(#[a-f0-9]{6}|rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\))/i);
+  if (color) {
+    const rgb = color[1].match(/\d+/g);
+    style.color = color[1].startsWith("#") ? color[1] : `#${rgb.map((value) => Math.min(255, Number(value)).toString(16).padStart(2, "0")).join("")}`;
+  }
+  return style;
+}
+
+function readParagraphSpacing(attrs) {
+  const spacing = {};
+  for (const [css, key] of [["margin-top", "before"], ["margin-bottom", "after"]]) {
+    const match = String(attrs ?? "").match(new RegExp(`${css}:\\s*([\\d.]+)(pt|px)`, "i"));
+    if (match) spacing[key] = Number(match[1]) * (match[2].toLowerCase() === "px" ? 0.75 : 1) * 20;
+  }
+  const line = String(attrs ?? "").match(/line-height:\s*([\d.]+)(pt|px)?/i);
+  if (line) {
+    spacing.lineRule = line[2] ? "exact" : "auto";
+    spacing.line = Number(line[1]) * (line[2] ? (line[2].toLowerCase() === "px" ? 15 : 20) : 240);
+  }
+  return spacing;
+}
+
 /**
  * Parses inline HTML tags into formatting runs.
  * Supports <strong>, <b>, <em>, <i>, <u>, <s>, <strike>, <br>, and standard HTML entities.
@@ -38,6 +66,8 @@ function parseHtmlToRuns(html) {
   let strikeout = false;
   let superscript = false;
   let subscript = false;
+  let textStyle = {};
+  const styleStack = [];
   // Open <p>/<div> frames. A paragraph that closes with no content is a
   // blank line (the editor serializes an empty line as <p></p>), so it must
   // still emit its own boundary break at close.
@@ -50,13 +80,18 @@ function parseHtmlToRuns(html) {
     const [, isClose, tagName, text] = match;
     if (text) {
       const decodedText = decodeEntities(text);
+      if (/^[\s]*$/.test(decodedText) && /[\r\n]/.test(decodedText) && blockStack.length === 0) continue;
       if (decodedText) {
-        runs.push({ text: decodedText, bold, italic, underline, strikeout, superscript, subscript });
+        runs.push({ text: decodedText, bold, italic, underline, strikeout, superscript, subscript, ...textStyle });
         markBlockContent();
       }
     } else if (tagName) {
       const tag = tagName.toLowerCase();
       const closing = Boolean(isClose);
+      if (tag === "span") {
+        if (closing) textStyle = styleStack.pop() ?? {};
+        else { styleStack.push(textStyle); textStyle = { ...textStyle, ...readTextStyle(match[0]) }; }
+      }
       if (tag === "b" || tag === "strong") bold = !closing;
       else if (tag === "i" || tag === "em") italic = !closing;
       else if (tag === "u") underline = !closing;
@@ -95,20 +130,23 @@ function parseHtmlToRuns(html) {
 }
 
 /**
- * Table columns are narrow, so body-list indents (left = level*720 + 1440)
- * render as heavy over-indentation inside cells. The template's own in-cell
- * lists use a compact model (numId 45: left = level*720, hanging 360) —
- * number sits at (level-1)*720 + 360 twips. Rewrite paragraph indents to
- * that model, in place.
+ * Table columns are narrow, so list markers should start at the cell edge and
+ * each nested level should advance by only 360 twips. Keep non-list paragraph
+ * indents from the imported content intact.
  */
 function scaleIndentsForTableCells(blocks) {
   for (const blk of blocks) {
-    if (!blk || typeof blk !== "object" || !blk.indentLeft) continue;
-    const level = Math.max(1, Math.round((blk.indentLeft - 1440) / 720) + 1);
-    blk.indentLeft = level * 720;
+    if (!blk?.list) continue;
+    const level = Math.min(8, Math.max(0, Number(blk.list.level) || 0));
+    blk.indentLeft = (level + 1) * 360;
     blk.hangIndent = 360;
   }
   return blocks;
+}
+
+function readTableSpan(attrs, name) {
+  const value = Number(attrs.match(new RegExp(`\\b${name}=["']?(\\d+)`, "i"))?.[1] ?? 1);
+  return Number.isInteger(value) ? Math.min(50, Math.max(1, value)) : 1;
 }
 
 
@@ -123,7 +161,7 @@ function scaleIndentsForTableCells(blocks) {
  * block it breaks before that row (first row ⇒ whole table pushed down); as
  * a LATER block it breaks after that row (last row ⇒ break after the table).
  */
-function tableBlocksWithBreaks(rows, colPercentages, breakBefore, breakAfter) {
+function tableBlocksWithBreaks(rows, spans, colPercentages, breakBefore, breakAfter) {
   const bounds = new Set();
   for (const k of breakBefore || []) {
     if (k >= 0 && k < rows.length) bounds.add(k);
@@ -131,8 +169,30 @@ function tableBlocksWithBreaks(rows, colPercentages, breakBefore, breakAfter) {
   for (const k of breakAfter || []) {
     if (k >= 0 && k < rows.length) bounds.add(k + 1 <= rows.length ? k + 1 : k);
   }
+  for (const boundary of [...bounds]) {
+    for (let rowIndex = 0; rowIndex < boundary; rowIndex += 1) {
+      if ((spans[rowIndex] ?? []).some((cell) => cell && rowIndex + cell.rowspan > boundary)) {
+        bounds.delete(boundary);
+        const nextBoundary = (spans[rowIndex] ?? []).reduce(
+          (next, cell) => cell && rowIndex + cell.rowspan > boundary
+            ? Math.max(next, rowIndex + cell.rowspan)
+            : next,
+          boundary,
+        );
+        if (nextBoundary < rows.length) bounds.add(nextBoundary);
+      }
+    }
+  }
+  const tableBlock = (start, end) => ({
+    type: "table",
+    rows: rows.slice(start, end),
+    spans: spans.slice(start, end).map((row, offset) =>
+      row.map((cell) => cell ? { ...cell, rowspan: Math.min(cell.rowspan, end - start - offset) } : null),
+    ),
+    colPercentages,
+  });
   if (bounds.size === 0) {
-    return [{ type: "table", rows, colPercentages }];
+    return [tableBlock(0, rows.length)];
   }
   const blocks = [];
   let start = 0;
@@ -141,15 +201,15 @@ function tableBlocksWithBreaks(rows, colPercentages, breakBefore, breakAfter) {
       blocks.push({ type: "pageBreak" });
       continue;
     }
-    if (b > start) blocks.push({ type: "table", rows: rows.slice(start, b), colPercentages });
+    if (b > start) blocks.push(tableBlock(start, b));
     blocks.push({ type: "pageBreak" });
     start = b;
   }
   if (start < rows.length) {
-    blocks.push({ type: "table", rows: rows.slice(start), colPercentages });
+    blocks.push(tableBlock(start, rows.length));
   }
   if (!blocks.some((b) => b.type === "table")) {
-    blocks.push({ type: "table", rows, colPercentages });
+    blocks.push(tableBlock(0, rows.length));
   }
   return blocks;
 }
@@ -223,7 +283,7 @@ function parseHtmlToParagraphs(html) {
   // let escaped markup in the source text become real structure.
   const clean = String(html).replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
 
-  // Synthetic manual numbering ("1. ", "2.1 " typed as text) mirrors the
+  // Synthetic manual numbering ("1. Item", "2.1 Item" typed as text) mirrors the
   // template's native numbering (numId 101): level 0 = left 1440, hanging 360,
   // deeper levels step 720 twips (1440/2160/2880/...). With hang 360 the
   // number sits at left-360: level 1 → margin+54pt, wrap margin+72pt.
@@ -231,7 +291,9 @@ function parseHtmlToParagraphs(html) {
   const SYNTHETIC_BASE = 1440; // level 1 left = 1440 like numId 101 ilvl 0
   function syntheticIndentForText(t) {
     const s = String(t || "").trimStart();
-    const m = s.match(/^(\d+(?:\.\d+)*\.?)\s/);
+    // Require list punctuation or a multi-level outline marker. A bare number
+    // such as "6 Hours" or "4 - Quality Education" is ordinary syllabus text.
+    const m = s.match(/^((?:\d+(?:\.\d+)+\.?|\d+[.)]))\s+/);
     if (m) {
       const prefix = m[1];
       const levels = prefix.split(".").filter(Boolean).length;
@@ -264,9 +326,12 @@ function parseHtmlToParagraphs(html) {
   const blocks = [];
   const listStack = [];
   let currentBlock = null;
+  let textStyle = {};
+  const styleStack = [];
   let liPendingPrefix = null;
   let liPendingIndent = 0;
   let liPendingHang = 0;
+  let liPendingList = null;
   let activeHeading = false;
 
   let bold = false;
@@ -362,6 +427,8 @@ function parseHtmlToParagraphs(html) {
   function flushBlock() {
     if (currentBlock) {
       if (liPendingPrefix) {
+        currentBlock.list = { ...liPendingList, markerLength: liPendingPrefix.length };
+        liPendingList = null;
         if (currentBlock.runs.length > 0) {
           currentBlock.runs[0].text = liPendingPrefix + (currentBlock.runs[0].text || "");
         } else {
@@ -377,7 +444,16 @@ function parseHtmlToParagraphs(html) {
       if (currentBlock.runs.length > 0) {
         blocks.push(currentBlock);
       } else {
-        blocks.push({ runs: [{ text: "" }], indentLeft: currentBlock.indentLeft || 0, ...(currentBlock.jc ? { jc: currentBlock.jc } : {}) });
+        const { emptyFontSize, emptyFontFamily, ...emptyParagraph } = currentBlock;
+        blocks.push({
+          ...emptyParagraph,
+          runs: [{
+            text: "\u00a0",
+            ...(Number.isFinite(emptyFontSize) ? { fontSize: emptyFontSize } : {}),
+            ...(emptyFontFamily ? { fontFamily: emptyFontFamily } : {}),
+          }],
+          indentLeft: currentBlock.indentLeft || 0,
+        });
       }
       currentBlock = null;
     } else if (liPendingPrefix) {
@@ -393,39 +469,62 @@ function parseHtmlToParagraphs(html) {
   // Pre-extract tables into blocks
   const tablePlaceholders = [];
   const tableProcessed = clean.replace(/<table[\s\S]*?<\/table>/gi, (tblHtml) => {
-    const trRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
+    const trRegex = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
     let trM;
     const rows = [];
+    const spans = [];
     // Rows whose cell HTML carries the editor's page-break marker split the
     // table: marker as FIRST block in a cell → break before that row; as a
     // later block → break after it.
     const breakBefore = [];
     const breakAfter = [];
+    const occupiedRows = [];
+    let maxColumns = 0;
     while ((trM = trRegex.exec(tblHtml)) !== null) {
-      const tdRegex = /<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi;
+      const tdRegex = /<t[dh]\b([^>]*)>([\s\S]*?)<\/t[dh]>/gi;
       let tdM;
       const cells = [];
+      const rowSpans = [];
+      let column = 0;
       let rowBreaksBefore = false;
       let rowBreaksAfter = false;
       while ((tdM = tdRegex.exec(trM[1])) !== null) {
-        if (/data-page-break/i.test(tdM[1])) {
-          if (/^\s*<div[^>]*data-page-break/i.test(tdM[1])) rowBreaksBefore = true;
+        if (/data-page-break/i.test(tdM[2])) {
+          if (/^\s*<div[^>]*data-page-break/i.test(tdM[2])) rowBreaksBefore = true;
           else rowBreaksAfter = true;
         }
-        const cellRuns = parseHtmlToRuns(tdM[1]).filter((r) => (r.text || "") !== "");
-        cells.push(cellRuns.length ? cellRuns : [{ text: "" }]);
+        while ((occupiedRows[column] ?? 0) > 0) column += 1;
+        const colspan = readTableSpan(tdM[1], "colspan");
+        const rowspan = readTableSpan(tdM[1], "rowspan");
+        const cellRuns = parseHtmlToRuns(tdM[2]).filter((r) => (r.text || "") !== "");
+        cells[column] = cellRuns.length ? cellRuns : [{ text: "" }];
+        const alignMatch = `${tdM[1]} ${tdM[2]}`.match(/text-align:\s*(left|right|center|justify)/i);
+        const align = alignMatch?.[1]?.toLowerCase();
+        rowSpans[column] = { colspan, rowspan, paragraphs: parseHtmlToParagraphs(tdM[2]), ...(align ? { align: align === "justify" ? "both" : align } : {}) };
+        for (let offset = 0; offset < colspan; offset += 1) {
+          if (rowspan > 1) occupiedRows[column + offset] = Math.max(occupiedRows[column + offset] ?? 0, rowspan);
+        }
+        column += colspan;
       }
       if (cells.length) {
         if (rowBreaksBefore) breakBefore.push(rows.length);
         else if (rowBreaksAfter) breakAfter.push(rows.length);
+        maxColumns = Math.max(maxColumns, column);
         rows.push(cells);
+        spans.push(rowSpans);
+        for (let index = 0; index < occupiedRows.length; index += 1) {
+          if (occupiedRows[index] > 0) occupiedRows[index] -= 1;
+        }
       }
     }
 
-    let nCols = 0;
-    for (const r of rows) {
-      if (r.length > nCols) nCols = r.length;
+    for (let rowIndex = 0; rowIndex < rows.length; rowIndex += 1) {
+      for (let column = 0; column < maxColumns; column += 1) {
+        rows[rowIndex][column] ??= [{ text: "" }];
+        spans[rowIndex][column] ??= null;
+      }
     }
+    const nCols = maxColumns;
 
     const colgroupMatch = tblHtml.match(/<colgroup[^>]*>([\s\S]*?)<\/colgroup>/i);
     const explicitWidths = new Array(nCols).fill(null);
@@ -449,19 +548,32 @@ function parseHtmlToParagraphs(html) {
 
     // Also check first row td/th if no colgroup
     if (explicitCount === 0) {
-      const firstTrMatch = tblHtml.match(/<tr[^>]*>([\s\S]*?)<\/tr>/i);
+      const firstTrMatch = tblHtml.match(/<tr\b[^>]*>([\s\S]*?)<\/tr>/i);
       if (firstTrMatch) {
         const tdAttrRegex = /<t[dh]\b([^>]*)>/gi;
         let tdM;
         let cIdx = 0;
         while ((tdM = tdAttrRegex.exec(firstTrMatch[1])) !== null && cIdx < nCols) {
-          const w = readExplicitWidth(tdM[1]);
-          if (w !== null) {
-            explicitWidths[cIdx] = w;
-            explicitCount++;
-            totalExplicit += w;
+          const attrs = tdM[1];
+          const colspan = readTableSpan(attrs, "colspan");
+          const colwidthMatch = attrs.match(/colwidth=["']([0-9,]+)["']/i);
+          const colwidths = colwidthMatch ? colwidthMatch[1].split(",").map(Number) : [];
+          const totalWidth = readExplicitWidth(attrs);
+          for (let offset = 0; offset < colspan && cIdx + offset < nCols; offset++) {
+            const w = colwidths.length === colspan
+              ? colwidths[offset]
+              : colwidths.length > 0
+                ? colwidths[0] / colspan
+                : totalWidth === null
+                  ? null
+                  : totalWidth / colspan;
+            if (w !== null && !isNaN(w) && w > 0) {
+              explicitWidths[cIdx + offset] = w;
+              explicitCount++;
+              totalExplicit += w;
+            }
           }
-          cIdx++;
+          cIdx += colspan;
         }
       }
     }
@@ -499,7 +611,7 @@ function parseHtmlToParagraphs(html) {
 
     const placeholder = `__TBL_PH_${tablePlaceholders.length}__`;
     tablePlaceholders.push(
-      tableBlocksWithBreaks(rows, colPercentages, breakBefore, breakAfter)
+      tableBlocksWithBreaks(rows, spans, colPercentages, breakBefore, breakAfter)
     );
     return `<p>${placeholder}</p>`;
   });
@@ -514,9 +626,11 @@ function parseHtmlToParagraphs(html) {
       const decodedText = decodeEntities(text);
 
       if (!decodedText) continue;
+      if (!currentBlock && !decodedText.trim()) continue;
 
       const tblMatch = decodedText.match(/__TBL_PH_(\d+)__/);
       if (tblMatch) {
+        if (currentBlock?.runs.length === 0) currentBlock = null;
         flushBlock();
         const tblBlocks = tablePlaceholders[parseInt(tblMatch[1], 10)];
         if (tblBlocks) blocks.push(...tblBlocks);
@@ -531,9 +645,11 @@ function parseHtmlToParagraphs(html) {
       }
 
       if (liPendingPrefix) {
+        currentBlock.list = { ...liPendingList, markerLength: liPendingPrefix.length };
+        liPendingList = null;
         currentBlock.runs.push({
           text: liPendingPrefix + decodedText,
-          bold, italic, underline, strikeout, superscript, subscript,
+          bold, italic, underline, strikeout, superscript, subscript, ...textStyle,
         });
         currentBlock.indentLeft = liPendingIndent;
         currentBlock.hangIndent = liPendingHang;
@@ -541,7 +657,7 @@ function parseHtmlToParagraphs(html) {
       } else {
         currentBlock.runs.push({
           text: decodedText,
-          bold, italic, underline, strikeout, superscript, subscript,
+          bold, italic, underline, strikeout, superscript, subscript, ...textStyle,
         });
       }
       continue;
@@ -566,7 +682,8 @@ function parseHtmlToParagraphs(html) {
       } else {
         const isOrdered = tag === "ol";
         const style = parseListStyle(attrs) || (isOrdered ? "outline" : "disc");
-        listStack.push({ isOrdered, style, counter: 0 });
+        const startMatch = String(attrs || "").match(/\bstart=["']?(\d+)/i);
+        listStack.push({ isOrdered, style, counter: startMatch ? Number(startMatch[1]) - 1 : 0 });
       }
       continue;
     }
@@ -584,6 +701,7 @@ function parseHtmlToParagraphs(html) {
         // hang 360 — matches syntheticIndentForText.
         liPendingIndent = depth * 720 + 1440;
         liPendingHang = 360;
+        liPendingList = { kind: currentList.isOrdered ? "ordered" : "bullet", level: depth, start: currentList.counter, style: currentList.style };
       }
       continue;
     }
@@ -608,18 +726,30 @@ function parseHtmlToParagraphs(html) {
           ? pIndentLevel * 360
           : (liPendingPrefix ? liPendingIndent : (listStack.length > 0 ? listStack.length * 360 : 0));
         const pJc = parseStyleTextAlign(attrs);
-        currentBlock = { runs: [], indentLeft: pIndent, ...(pJc ? { jc: pJc } : {}) };
+        const paragraphTextStyle = readTextStyle(attrs);
+        currentBlock = {
+          runs: [],
+          indentLeft: pIndent,
+          spacing: readParagraphSpacing(attrs),
+          ...(Number.isFinite(paragraphTextStyle.fontSize) ? { emptyFontSize: paragraphTextStyle.fontSize } : {}),
+          ...(paragraphTextStyle.fontFamily ? { emptyFontFamily: paragraphTextStyle.fontFamily } : {}),
+          ...(pJc ? { jc: pJc } : {}),
+        };
       }
       continue;
     }
 
     if (tag === "br") {
-      flushBlock();
-      currentBlock = { runs: [], indentLeft: listStack.length > 0 ? listStack.length * 360 : 0 };
+      if (!currentBlock) currentBlock = { runs: [], indentLeft: listStack.length > 0 ? listStack.length * 360 : 0 };
+      currentBlock.runs.push({ text: "\n" });
       continue;
     }
 
     // Inline marks
+    if (tag === "span") {
+      if (closing) textStyle = styleStack.pop() ?? {};
+      else { styleStack.push(textStyle); textStyle = { ...textStyle, ...readTextStyle(attrs) }; }
+    }
     if (tag === "b" || tag === "strong") bold = !closing;
     else if (tag === "i" || tag === "em") italic = !closing;
     else if (tag === "u") underline = !closing;
