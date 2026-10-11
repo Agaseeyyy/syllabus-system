@@ -13,8 +13,17 @@ export type FieldLockInfo = {
 type UseSyllabusLockOptions = {
   syllabusId: string;
   readOnly?: boolean;
-  onRemoteUpdate?: (contents: Record<string, unknown>, updatedBy?: string) => void;
-  onRemoteFieldUpdate?: (fieldKey: string, value: unknown, updatedBy?: string) => void;
+  onRemoteUpdate?: (
+    contents: Record<string, unknown>,
+    updatedBy?: string,
+    updatedAt?: string,
+  ) => void;
+  onRemoteFieldUpdate?: (
+    fieldKey: string,
+    value: unknown,
+    updatedBy?: string,
+    updatedAt?: string,
+  ) => void;
 };
 
 const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes
@@ -152,11 +161,11 @@ export function useSyllabusLock({
               return next;
             });
           } else if (payload.type === "FIELD_SAVED") {
-            const { fieldKey, value, updatedBy } = payload;
+            const { fieldKey, value, updatedBy, updatedAt } = payload;
             if (updatedBy !== currentUserName) {
               const sectionName = fieldKey.replace(/_/g, " ").replace(/^show /, "");
               toast.info(`"${sectionName}" updated by ${updatedBy}.`);
-              onRemoteFieldUpdateRef.current?.(fieldKey, value, updatedBy);
+              onRemoteFieldUpdateRef.current?.(fieldKey, value, updatedBy, updatedAt);
             }
           } else if (payload.type === "LOCK_CHANGED") {
             if (payload.isLocked && payload.lockedBy) {
@@ -174,7 +183,7 @@ export function useSyllabusLock({
           } else if (payload.type === "SYLLABUS_SAVED") {
             if (payload.contents && payload.updatedBy !== currentUserName) {
               toast.info(`Syllabus updated by ${payload.updatedBy}.`);
-              onRemoteUpdateRef.current?.(payload.contents, payload.updatedBy);
+              onRemoteUpdateRef.current?.(payload.contents, payload.updatedBy, payload.updatedAt);
             }
           }
         } catch (_) {}

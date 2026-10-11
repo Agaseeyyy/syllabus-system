@@ -5,3 +5,4 @@
 
 export { requestRevision } from "./actions/request-revision.action";
 export { setSyllabusPublicShare } from "./actions/set-public-share.action";
+export { applyAiUpdateProposal } from "./actions/apply-ai-update.action";

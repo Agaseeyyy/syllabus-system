@@ -66,6 +66,8 @@ export function buildDraftCopilotProps({
     onGenerateFullDraft: ai.runGenerate,
     onReviewSuggestions: ai.reviewPendingSuggestions,
     onAcceptAllPending: ai.acceptAllPending,
+    clarificationPrompt: ai.clarificationPrompt,
+    onDismissClarification: () => ai.setClarificationPrompt(null),
 
     suggestedBooks: ai.suggestedBooks,
     isSuggestingBooks: ai.isSuggestingBooks,

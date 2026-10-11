@@ -133,7 +133,7 @@ function buildCompilerArgument(sourcePath, outputPath, manifest) {
       tag: loop.tag,
       tblIdx: tableBlockIndex(loop.source?.tableBlockId ?? 0),
       startRow: rowBounds.startRow,
-      preserveRows: loop.preserveRows,
+      preserveRows: Boolean(loop.preserveRows),
       dropFrom: Number.isInteger(rowBounds.endExclusive)
         ? rowBounds.endExclusive - 1
         : null,

@@ -1,0 +1,522 @@
+"use strict";
+
+const { AppError } = require("../../../shared/utils/AppError");
+const { prisma } = require("../../../shared/lib/db");
+const syllabusLockService = require("./syllabus-lock.service");
+const { validateTemplateData } = require("../../templates");
+const { canViewSyllabus, isAssignedToSyllabus } = require("../syllabus.service");
+const { resolveSyllabusStandards } = require("./standards.service");
+const aiModule = require("../../ai");
+const { proposalService, deltaMerger } = aiModule;
+const { hashValue, verifyPreservationInvariants } = aiModule.deltaValidator;
+
+// Serializable-conflict retries: re-read preconditions, never regenerate.
+const MAX_SERIALIZATION_RETRIES = 2;
+
+function isSerializationConflict(err) {
+  const text = `${err?.code ?? ""} ${err?.message ?? ""}`;
+  return /P2034|serialize|deadlock/i.test(text);
+}
+
+function iso(value) {
+  if (!value) return undefined;
+  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+}
+
+/**
+ * Manual-save authorization, reused rather than re-invented: STAFF edit inside
+ * the same program scope that gates viewing, and every other role — ADMIN and
+ * PC included, exactly as updateDraft requires — must be the creator or an
+ * assigned placement instructor. A new endpoint must not grant more than the
+ * ordinary save does.
+ */
+async function checkSyllabusEditorAuth(syllabus, user) {
+  if (user.role === "STAFF") {
+    if (!(await canViewSyllabus(syllabus, user))) {
+      throw new AppError("Not authorized to edit this syllabus.", 403);
+    }
+    return true;
+  }
+  const mayEdit =
+    syllabus.creatorId === user.id || (await isAssignedToSyllabus(syllabus, user.id));
+  if (!mayEdit) {
+    throw new AppError("Not authorized to edit this syllabus.", 403);
+  }
+  return true;
+}
+
+function verifyBaselines({ groups, currentContents }) {
+  const stale = [];
+  for (const group of groups) {
+    const baseline = group.baseline;
+    if (!baseline) continue;
+    if (
+      baseline.targetHash != null &&
+      hashValue(currentContents?.[group.targetSection]) !== baseline.targetHash
+    ) {
+      stale.push(group.targetSection);
+    }
+    for (const [dep, hash] of Object.entries(baseline.dependencyHashes ?? {})) {
+      if (hash != null && hashValue(currentContents?.[dep]) !== hash) {
+        stale.push(dep);
+      }
+    }
+  }
+  return [...new Set(stale)];
+}
+
+// The persisted revision only. What the draft must match right now is the live
+// resolution, which resolveSyllabusStandards checks inside this transaction.
+function revisionOf(syllabus) {
+  return syllabus?.standardsSnapshot?.revision ?? null;
+}
+
+/**
+ * The receipt that answers this exact selection: the recorded receipt for the
+ * set when it is stored in the proposal's history, otherwise the cumulative
+ * receipt. A replay therefore reports what was actually applied, not a later
+ * acceptance of different groups.
+ */
+function receiptForSelection(proposal, requestedIds) {
+  const receipt = proposal.receipt ?? null;
+  const history = Array.isArray(receipt?.receipts) ? receipt.receipts : [];
+  const wanted = [...requestedIds].sort().join("|");
+  const exact = history.find((entry) => [...(entry.appliedGroupIds ?? [])].sort().join("|") === wanted);
+  if (exact) return { ...receipt, ...exact, receipts: history };
+  return receipt;
+}
+
+/**
+ * Two groups share state when either writes a section the other's baseline
+ * fingerprints — its own target or a dependency captured at generation. The
+ * second group's delta was computed against bytes the first one replaces.
+ */
+function sharesStateWith(a, b, structure) {
+  const sectionsOf = (group) => {
+    const sections = new Set([group.targetSection]);
+    for (const dep of Object.keys(group.baseline?.dependencyHashes ?? {})) sections.add(dep);
+    for (const dep of proposalService.dependencySectionsFor(group.targetSection, structure)) {
+      sections.add(dep);
+    }
+    return sections;
+  };
+  const left = sectionsOf(a);
+  for (const section of sectionsOf(b)) {
+    if (left.has(section)) return true;
+  }
+  return false;
+}
+
+async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, user }) {
+  const syllabus = await tx.syllabus.findUnique({
+    where: { id: syllabusId },
+    include: {
+      template: true,
+      instructors: { select: { id: true, name: true } },
+      courses: { select: { courseCode: true, title: true } },
+    },
+  });
+  if (!syllabus) throw new AppError("Syllabus not found.", 404);
+
+  // Existing authorization semantics first (CC04, CC06): the same rules a
+  // manual draft save enforces, read through this transaction.
+  await checkSyllabusEditorAuth(syllabus, user);
+  if (syllabus.archived || !["DRAFT", "REVISION"].includes(syllabus.status)) {
+    throw new AppError("AI updates can only be applied to editable drafts.", 400);
+  }
+  if (syllabus.editLockUserId && syllabus.editLockUserId !== user.id) {
+    const lockExpires = syllabus.editLockExpiresAt
+      ? new Date(syllabus.editLockExpiresAt).getTime()
+      : 0;
+    if (lockExpires > Date.now()) {
+      throw new AppError(
+        `Syllabus is currently locked by ${syllabus.editLockUserName || "another user"}.`,
+        423,
+      );
+    }
+  }
+
+  // Durable, actor- and syllabus-bound proposal. The memory store is a
+  // generation work cache, never an apply fallback.
+  const record = await tx.syllabusAiUpdate.findUnique({ where: { id: proposalId } });
+  if (!record || record.syllabusId !== syllabusId) {
+    throw new AppError("Proposal not found.", 404);
+  }
+  // Exact actor binding for every role: a proposal is another person's
+  // generated content, and no delegation policy lets one instructor accept
+  // another's.
+  if (record.actorId !== user.id) {
+    throw new AppError("Not authorized: this proposal belongs to another user.", 403);
+  }
+
+  const proposal = proposalService.fromRecord(record);
+  const allGroups = proposal.groups ?? [];
+  const knownIds = allGroups.map((g) => g.id);
+  const requestedIds = Array.isArray(groupIds) && groupIds.length > 0 ? groupIds : knownIds;
+
+  // Selection is validated, never silently narrowed: an unknown or repeated id
+  // means the caller and the proposal disagree about what is being accepted.
+  const unknownIds = requestedIds.filter((id) => !knownIds.includes(id));
+  if (unknownIds.length > 0) {
+    throw new AppError(
+      `Unknown group id(s): ${unknownIds.join(", ")}. Regenerate the suggestion before accepting.`,
+      400,
+    );
+  }
+  const duplicateIds = requestedIds.filter((id, index) => requestedIds.indexOf(id) !== index);
+  if (duplicateIds.length > 0) {
+    throw new AppError(
+      `Group id(s) listed more than once: ${[...new Set(duplicateIds)].join(", ")}.`,
+      400,
+    );
+  }
+
+  // Applied groups accumulate across receipts: a second acceptance of the
+  // remaining groups continues this proposal instead of replaying the first
+  // answer, and replaying an already-applied set adds nothing.
+  const alreadyApplied = new Set(
+    Array.isArray(proposal.appliedGroupIds) && proposal.appliedGroupIds.length > 0
+      ? proposal.appliedGroupIds
+      : proposal.status === "APPLIED"
+        ? knownIds
+        : [],
+  );
+
+  // Replay BEFORE expiry handling: applied receipts survive past expiresAt
+  // and a repeated submit must add nothing (RT02).
+  if (requestedIds.every((id) => alreadyApplied.has(id))) {
+    const receipt = receiptForSelection(proposal, requestedIds);
+    return {
+      response: {
+        message: "AI update already applied.",
+        syllabusId: syllabus.id,
+        updatedAt: iso(syllabus.updatedAt),
+        standardsRevision: revisionOf(syllabus),
+        contents: syllabus.contents,
+        diffSummary: receipt?.diffSummary ?? {},
+        receipt,
+      },
+    };
+  }
+
+  if (proposal.status === "REJECTED") {
+    throw new AppError("This proposal was rejected and cannot be applied.", 422);
+  }
+  if (proposalService.isProposalExpired(proposal)) {
+    throw new AppError("Proposal has expired. Please generate a new suggestion.", 410);
+  }
+  if (proposal.requiresClarification) {
+    throw new AppError(
+      proposal.clarificationPrompt ?? "The instruction requires clarification before it can be applied.",
+      422,
+    );
+  }
+
+  const pendingIds = requestedIds.filter((id) => !alreadyApplied.has(id));
+  const pendingGroups = allGroups.filter((g) => pendingIds.includes(g.id));
+
+  // Dependent groups are atomic. Two groups that write the same section, or
+  // whose fingerprints cover each other's section, were validated against the
+  // same bytes: accepting one alone leaves the other permanently stale.
+  const leftBehind = allGroups.filter(
+    (g) => !pendingIds.includes(g.id) && !alreadyApplied.has(g.id),
+  );
+  const blocked = leftBehind.filter((g) =>
+    pendingGroups.some((pending) =>
+      sharesStateWith(pending, g, syllabus.template?.structure),
+    ),
+  );
+  if (blocked.length > 0) {
+    throw new AppError(
+      `Groups ${blocked.map((g) => `"${g.id}"`).join(", ")} target content this selection also changes; accept them together.`,
+      400,
+    );
+  }
+
+  if (
+    proposal.standardsRevision &&
+    revisionOf(syllabus) &&
+    proposal.standardsRevision !== revisionOf(syllabus)
+  ) {
+    throw new AppError(
+      "Program standards changed. Refresh the draft before applying update.",
+      409,
+    );
+  }
+  // Compared only when both sides resolve: an absent structure/course record
+  // is missing data, not a change, and must not false-409 the apply.
+  const currentTemplateHash = proposalService.computeHash(
+    proposalService.templateIdentity(syllabus.template?.structure),
+  );
+  if (
+    proposal.templateHash &&
+    currentTemplateHash &&
+    proposal.templateHash !== currentTemplateHash
+  ) {
+    throw new AppError(
+      "The syllabus template changed after this proposal was generated. Refresh the draft.",
+      409,
+    );
+  }
+  const currentCourseHash = proposalService.computeHash(
+    proposalService.courseIdentity(syllabus.courses ?? { courseId: syllabus.courseId }),
+  );
+  if (
+    proposal.courseHash &&
+    currentCourseHash &&
+    proposal.courseHash !== currentCourseHash
+  ) {
+    throw new AppError(
+      "The course record changed after this proposal was generated. Refresh the draft.",
+      409,
+    );
+  }
+
+  // Current authoritative standards, resolved inside this transaction: managed
+  // values are re-applied from the live program settings (and a revision drift
+  // throws here), so both sides of every comparison below are the bytes the
+  // instructor would actually save.
+  let standardsBaseline;
+  try {
+    standardsBaseline = await resolveSyllabusStandards(syllabus, {
+      client: tx,
+      contents: syllabus.contents ?? {},
+    });
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw new AppError(
+      "Program standards changed. Refresh the draft before applying update.",
+      409,
+    );
+  }
+  const baselineContents = standardsBaseline.contents ?? {};
+
+  // Checked target/dependency fingerprints against the CURRENT content.
+  // Unrelated edits (CC02) stay allowed; target or dependency edits (CC01,
+  // CC03) conflict and are never rebased onto indexes.
+  const staleSections = verifyBaselines({
+    groups: pendingGroups,
+    currentContents: baselineContents,
+  });
+  if (staleSections.length > 0) {
+    throw new AppError(
+      `Target section or dependent content (${staleSections.join(", ")}) was modified after this suggestion was generated. Please refresh and review.`,
+      409,
+    );
+  }
+
+  // Existing field locks per target section.
+  for (const group of pendingGroups) {
+    syllabusLockService.verifyFieldLockForSave({
+      syllabusId,
+      fieldKey: group.targetSection,
+      userId: user.id,
+    });
+  }
+
+  // Merge deltas into the LATEST contents (preserving unrelated edits).
+  const now = new Date();
+  const aggregatedDiff = { appliedGroupsCount: pendingGroups.length, sections: {} };
+  let mergedContents;
+  try {
+    mergedContents = structuredClone(baselineContents);
+    for (const group of pendingGroups) {
+      const { updatedContents, diffSummary } = deltaMerger.applyGroupToContents({
+        contents: mergedContents,
+        group,
+        structure: syllabus.template?.structure,
+      });
+      mergedContents = updatedContents;
+      aggregatedDiff.sections[group.targetSection] = diffSummary;
+    }
+  } catch (mergeErr) {
+    if (mergeErr instanceof AppError) throw mergeErr;
+    throw new AppError(
+      `AI update rejected: ${mergeErr?.message ?? "unsupported content structure"}`,
+      422,
+    );
+  }
+
+  // The merged candidate is resolved once more so managed fields carry today's
+  // settings, then the FINAL authorized diff is validated against the resolved
+  // baseline — nothing outside the accepted groups may differ.
+  let resolvedCandidate;
+  try {
+    resolvedCandidate = await resolveSyllabusStandards(syllabus, {
+      client: tx,
+      contents: mergedContents,
+      standardsRevision: proposal.standardsRevision,
+    });
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw new AppError(
+      "Program standards changed. Refresh the draft before applying update.",
+      409,
+    );
+  }
+  const candidateContents = resolvedCandidate.contents ?? mergedContents;
+
+  const integrity = proposalService.validateProposal(
+    { requiresClarification: false, groups: pendingGroups },
+    baselineContents,
+    { structure: syllabus.template?.structure },
+  );
+  if (!integrity.valid) {
+    throw new AppError(
+      `AI update rejected by integrity validation: ${integrity.errors.join(" ")}`,
+      422,
+    );
+  }
+  const authorizedUnion = new Set(pendingGroups.map((g) => g.targetSection));
+  for (const group of pendingGroups) {
+    const preservation = verifyPreservationInvariants({
+      baselineContents: syllabus.contents ?? {},
+      candidateContents,
+      operation: group.operation,
+      targetSection: group.targetSection,
+      targetSections: [...authorizedUnion],
+      group,
+    });
+    if (!preservation.preserved) {
+      throw new AppError(
+        `AI update rejected by integrity validation: ${preservation.violations.join(" ")}`,
+        422,
+      );
+    }
+  }
+  if (syllabus.template?.structure) {
+    validateTemplateData(syllabus.template.structure, candidateContents);
+  }
+
+  const cumulativeApplied = [...alreadyApplied, ...pendingIds];
+  const priorReceipts = Array.isArray(proposal.receipt?.receipts)
+    ? proposal.receipt.receipts
+    : [];
+  const receipt = {
+    proposalId: proposal.proposalId,
+    appliedGroupIds: cumulativeApplied,
+    appliedAt: now.toISOString(),
+    appliedBy: user.name || user.id,
+    diffSummary: aggregatedDiff,
+    receipts: [
+      ...priorReceipts,
+      {
+        appliedGroupIds: pendingIds,
+        appliedAt: now.toISOString(),
+        appliedBy: user.name || user.id,
+        diffSummary: aggregatedDiff,
+      },
+    ],
+  };
+  // Fully applied only when every group of the proposal has been accepted.
+  const appliedStatus =
+    knownIds.length > 0 && knownIds.every((id) => cumulativeApplied.includes(id))
+      ? "APPLIED"
+      : "PARTIALLY_APPLIED";
+
+  // Atomic conditional write: contents + receipt commit together, or neither
+  // does. Errors here are never swallowed — a rejection aborts the
+  // transaction so no write and no receipt can exist.
+  const writeData = { contents: candidateContents };
+  if (resolvedCandidate.snapshot) {
+    // Managed fields carry the resolution this apply was validated against, so
+    // the stored snapshot never lags the written contents.
+    writeData.standardsSnapshot = resolvedCandidate.snapshot;
+    writeData.selectedProgramOutcomes = resolvedCandidate.selectedProgramOutcomes;
+    writeData.choiceSelections = resolvedCandidate.snapshot.choiceSelections;
+  }
+  const writeResult = await tx.syllabus.updateMany({
+    where: {
+      id: syllabusId,
+      status: syllabus.status,
+      archived: syllabus.archived,
+      updatedAt: syllabus.updatedAt,
+    },
+    data: writeData,
+  });
+  if (writeResult.count !== 1) {
+    throw new AppError(
+      "This syllabus changed while applying the update. Refresh the draft before trying again.",
+      409,
+    );
+  }
+
+  await tx.syllabusAiUpdate.update({
+    where: { id: proposal.proposalId },
+    data: {
+      status: appliedStatus,
+      appliedGroupIds: receipt.appliedGroupIds,
+      receipt,
+    },
+  });
+
+  const updatedSyllabus = await tx.syllabus.findUnique({ where: { id: syllabusId } });
+  if (!updatedSyllabus) throw new AppError("Syllabus not found.", 404);
+
+  proposal.status = appliedStatus;
+  proposal.appliedGroupIds = receipt.appliedGroupIds;
+  proposal.receipt = receipt;
+  proposalService.saveProposal(proposal);
+
+  return {
+    response: {
+      message:
+        appliedStatus === "APPLIED"
+          ? "AI update applied successfully"
+          : `AI update partially applied: ${pendingIds.join(", ")} accepted.`,
+      syllabusId: updatedSyllabus.id,
+      updatedAt: iso(updatedSyllabus.updatedAt),
+      standardsRevision: revisionOf({
+        standardsSnapshot: resolvedCandidate.snapshot ?? syllabus.standardsSnapshot,
+      }),
+      contents: updatedSyllabus.contents,
+      diffSummary: aggregatedDiff,
+      receipt,
+    },
+    broadcast: {
+      contents: updatedSyllabus.contents,
+      updatedAt: updatedSyllabus.updatedAt,
+      receipt,
+    },
+  };
+}
+
+async function applyAiUpdate({ syllabusId, proposalId, groupIds, user }) {
+  // Authorization precedes every database touch.
+  if (!user || !user.id) throw new AppError("Authentication required.", 401);
+
+  let attempt = 0;
+  for (;;) {
+    try {
+      const outcome = await prisma.$transaction(
+        async (tx) => applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, user }),
+        { isolationLevel: "Serializable" },
+      );
+
+      // Broadcast only after the transaction committed.
+      if (outcome.broadcast) {
+        try {
+          syllabusLockService.broadcastToSyllabus(syllabusId, "SYLLABUS_SAVED", {
+            contents: outcome.broadcast.contents,
+            updatedAt: outcome.broadcast.updatedAt,
+            updatedBy: user.name || "AI Update",
+            receipt: outcome.broadcast.receipt,
+          });
+        } catch (_) {
+          // A dead SSE channel must not roll back a committed update.
+        }
+      }
+      return outcome.response;
+    } catch (err) {
+      if (isSerializationConflict(err) && attempt < MAX_SERIALIZATION_RETRIES) {
+        attempt++;
+        continue;
+      }
+      throw err;
+    }
+  }
+}
+
+module.exports = {
+  applyAiUpdate,
+};

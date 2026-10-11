@@ -6,6 +6,7 @@ import { buildSidebarSections } from "./draft-sidebar-sections";
 import { useAutoSave } from "@/modules/syllabus/hooks/use-auto-save";
 import { useSyllabusLock } from "@/modules/syllabus/hooks/use-syllabus-lock";
 import { useDraftSyllabusAi } from "@/modules/syllabus/hooks/use-draft-syllabus-ai";
+import { useDraftSyllabusRemoteSync } from "@/modules/syllabus/hooks/use-draft-syllabus-remote-sync";
 import { useDraftSyllabusDraftActions } from "@/modules/syllabus/hooks/use-draft-syllabus-draft-actions";
 import { useDraftSyllabusForm } from "@/modules/syllabus/hooks/use-draft-syllabus-form";
 import { useDraftDocSectionNavigation } from "@/modules/syllabus/hooks/use-draft-doc-section-navigation";
@@ -95,12 +96,56 @@ export function DraftSyllabusLayout({
     overallProgress,
     incompleteSections,
   } = useDraftSyllabusNavigation(syllabi, watchedContents);
+  const [currentUpdatedAt, setCurrentUpdatedAt] = useState<string>(
+    syllabi.updatedAt ?? "",
+  );
+  // No trusted concurrency baseline (e.g. the transient fallback draft after a
+  // backend outage): block content writes until canonical data can be fetched.
+  const canPersist = Boolean(currentUpdatedAt);
+  const savePausedRef = useRef(false);
+
+  const { onRemoteUpdate, onRemoteFieldUpdate } = useDraftSyllabusRemoteSync({
+    form,
+    onVersionChange: setCurrentUpdatedAt,
+  });
+
+  const { isFieldLockedByOther, getFieldLockedByName, lockField, unlockField } = useSyllabusLock({
+    syllabusId: syllabi.id,
+    readOnly,
+    onRemoteUpdate,
+    onRemoteFieldUpdate,
+  });
+
+  const isCurrentSectionLocked = activeSection?.id ? isFieldLockedByOther(activeSection.id) : false;
+
+  const { flushSave, drainInflightSaves } = useAutoSave(
+    form,
+    syllabi.id,
+    normalizeContentsForTemplate,
+    readOnly || isCurrentSectionLocked || !canPersist,
+    activeSection?.id,
+    {
+      expectedUpdatedAt: currentUpdatedAt,
+      standardsRevision: syllabi.standardsRevision ?? undefined,
+      // Applied synchronously by the AI accept flow — no effect-render lag window.
+      pausedRef: savePausedRef,
+      onSaveSuccess: ({ updatedAt }) => {
+        if (updatedAt) setCurrentUpdatedAt(updatedAt);
+      },
+    },
+  );
+
   const ai = useDraftSyllabusAi({
     syllabi,
     form,
     sections,
     normalizeContentsForTemplate,
     setActiveIndex,
+    drainInflightSaves,
+    flushSave,
+    pauseSaveRef: savePausedRef,
+    currentUpdatedAt,
+    onUpdatedAtChange: setCurrentUpdatedAt,
   });
 
   // A revise-from-repository draft carries a pending AI revision. Seed the
@@ -120,32 +165,15 @@ export function DraftSyllabusLayout({
     const { _revisionMeta: _stripped, ...rest } = (form.getValues("contents") ??
       {}) as Record<string, unknown>;
     form.setValue("contents", rest as SyllabusContents, { shouldDirty: false });
-    void updateSyllabus(syllabi.id, rest as SyllabusContents);
+    void updateSyllabus(syllabi.id, rest as SyllabusContents, {
+      expectedUpdatedAt: currentUpdatedAt || undefined,
+    });
     void ai.runGenerate(revisionMeta.instruction, {
       isRevision: true,
       revisionSourceId: revisionMeta.sourceRepositoryId,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revisionMeta?.instruction, readOnly]);
-  const { isFieldLockedByOther, getFieldLockedByName, lockField, unlockField } = useSyllabusLock({
-    syllabusId: syllabi.id,
-    readOnly,
-    onRemoteUpdate: (updatedContents) => {
-      form.reset({
-        ...form.getValues(),
-        contents: updatedContents as unknown as SyllabusContents,
-      });
-    },
-    onRemoteFieldUpdate: (fieldKey, value) => {
-      form.setValue(
-        `contents.${fieldKey}` as `contents.${string}`,
-        value as SyllabusContents[string],
-        { shouldDirty: false },
-      );
-    },
-  });
-
-  const isCurrentSectionLocked = activeSection?.id ? isFieldLockedByOther(activeSection.id) : false;
 
   useEffect(() => {
     if (activeSection?.id && !readOnly) {
@@ -169,15 +197,11 @@ export function DraftSyllabusLayout({
     watchedContents,
     normalizeContentsForTemplate,
     readOnly: effectiveReadOnly,
+    currentUpdatedAt,
+    onUpdatedAtChange: setCurrentUpdatedAt,
+    flushSave,
+    drainInflightSaves,
   });
-
-  const { flushSave } = useAutoSave(
-    form,
-    syllabi.id,
-    normalizeContentsForTemplate,
-    readOnly || isCurrentSectionLocked,
-    activeSection?.id,
-  );
   const [submitConfirm, setSubmitConfirm] = useState<SubmitConfirm | null>(null);
   const { handleSubmit, isSubmitting } = useSubmitSyllabus(
     form,

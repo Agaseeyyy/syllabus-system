@@ -39,24 +39,75 @@ export async function refreshSyllabusStandards() {
   updateTag("syllabus-standards");
 }
 
+export type UpdateSyllabusOptions = {
+  standardsRevision?: string;
+  expectedUpdatedAt?: string;
+  baseUpdatedAt?: string;
+};
+
+export type UpdateSyllabusResult = {
+  ok: boolean;
+  error?: string;
+  isConflict?: boolean;
+  contents?: SyllabusContents;
+  updatedAt?: string;
+  standardsRevision?: string;
+};
+
 export async function updateSyllabus(
   id: string,
   contents: SyllabusContents,
-  standardsRevision?: string,
-): Promise<{
-ok: boolean; error?: string }> {
+  optionsOrRevision?: UpdateSyllabusOptions | string,
+): Promise<UpdateSyllabusResult> {
   await requireUser();
+  const standardsRevision =
+    typeof optionsOrRevision === "string"
+      ? optionsOrRevision
+      : optionsOrRevision?.standardsRevision;
+  const expectedUpdatedAt =
+    typeof optionsOrRevision === "object"
+      ? (optionsOrRevision.expectedUpdatedAt ?? optionsOrRevision.baseUpdatedAt)
+      : undefined;
+
   try {
-    const res = await patchSyllabus(id, { contents, ...(standardsRevision ? { standardsRevision } : {}) });
+    const res = await patchSyllabus(id, {
+      contents,
+      ...(standardsRevision ? { standardsRevision } : {}),
+      ...(expectedUpdatedAt ? { expectedUpdatedAt, baseUpdatedAt: expectedUpdatedAt } : {}),
+    });
 
     if (!res.ok) {
+      const isConflict = res.status === 409;
       const data = await res.json().catch(() => ({}));
-      return { ok: false, error: data.message ?? data.error ?? `Could not save syllabus: ${res.statusText}` };
+      return {
+        ok: false,
+        isConflict,
+        error:
+          data.message ??
+          data.error ??
+          (isConflict
+            ? "The draft was modified by another session. Refresh before saving."
+            : `Could not save syllabus: ${res.statusText}`),
+      };
     }
 
+    const data = await res.json().catch(() => ({}));
+    // updateDraft returns the saved record wrapped as { message, resources }.
+    // Fall back to a flat body so the action keeps working if the save response
+    // is normalized to the apply endpoint's canonical shape.
+    const body = (data?.resources ?? data ?? {}) as {
+      contents?: SyllabusContents;
+      updatedAt?: string;
+      standardsRevision?: string | null;
+    };
     updateTag("syllabus");
     revalidatePath(`/instructors/syllabi-list/${id}`);
-    return { ok: true };
+    return {
+      ok: true,
+      contents: body.contents ?? contents,
+      updatedAt: body.updatedAt,
+      standardsRevision: body.standardsRevision ?? standardsRevision,
+    };
   } catch (error) {
     console.error(error);
     return {
@@ -66,27 +117,67 @@ ok: boolean; error?: string }> {
   }
 }
 
+export type UpdateSyllabusFieldResult = {
+  ok: boolean;
+  error?: string;
+  isConflict?: boolean;
+  fieldKey?: string;
+  // Canonical, server-normalized value for the saved field (from resources.value).
+  value?: unknown;
+  updatedAt?: string;
+};
+
 export async function updateSyllabusField(
   id: string,
   fieldKey: string,
   value: unknown,
-): Promise<{ ok: boolean; error?: string }> {
+  options?: UpdateSyllabusOptions,
+): Promise<UpdateSyllabusFieldResult> {
   await requireUser();
+  const expectedUpdatedAt =
+    typeof options === "object"
+      ? (options.expectedUpdatedAt ?? options.baseUpdatedAt)
+      : undefined;
+  const standardsRevision =
+    typeof options === "object" ? options.standardsRevision : undefined;
   try {
-    const res = await patchSyllabus(id, { fieldKey, value });
+    const res = await patchSyllabus(id, {
+      fieldKey,
+      value,
+      ...(standardsRevision ? { standardsRevision } : {}),
+      ...(expectedUpdatedAt ? { expectedUpdatedAt, baseUpdatedAt: expectedUpdatedAt } : {}),
+    });
 
     if (!res.ok) {
-      const txt = await res.text().catch(() => res.statusText);
-      let m = txt;
-      try {
-        const json = JSON.parse(txt);
-        m = json.error || json.message || txt;
-      } catch {}
-      return { ok: false, error: m };
+      const isConflict = res.status === 409;
+      const data = await res.json().catch(() => ({}));
+      return {
+        ok: false,
+        isConflict,
+        error:
+          data.message ??
+          data.error ??
+          (isConflict
+            ? "The draft was modified by another session. Refresh before saving."
+            : `Could not save field: ${res.statusText}`),
+      };
     }
 
+    // Field route returns the canonical saved field wrapped as
+    // { message, resources: { fieldKey, value, updatedAt } }.
+    const data = await res.json().catch(() => ({}));
+    const body = (data?.resources ?? data ?? {}) as {
+      fieldKey?: string;
+      value?: unknown;
+      updatedAt?: string;
+    };
     updateTag("syllabus");
-    return { ok: true };
+    return {
+      ok: true,
+      fieldKey: body.fieldKey ?? fieldKey,
+      value: body.value,
+      updatedAt: body.updatedAt,
+    };
   } catch (error) {
     console.error(error);
     return {

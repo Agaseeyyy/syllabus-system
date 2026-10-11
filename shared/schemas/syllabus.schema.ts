@@ -27,4 +27,6 @@ export const Syllabus = z.object({
   creatorId: z.string().optional(),
   createdAt: z.iso.datetime().optional(),
   updatedAt: z.iso.datetime().optional(),
+  expectedUpdatedAt: z.string().optional(),
+  baseUpdatedAt: z.string().optional(),
 });

@@ -104,7 +104,7 @@ test("buildCompilerArgument resolves slot geometry into a pure data payload", ()
   assert.equal(argument.sourcePath, "/tmp/in.docx");
   assert.equal(argument.outputPath, "/tmp/out.docx");
   assert.deepEqual(argument.loops, [
-    { tag: "s__loop_outline", tblIdx: 0, startRow: 0, dropFrom: null, fieldCells: [] },
+    { tag: "s__loop_outline", tblIdx: 0, startRow: 0, preserveRows: false, dropFrom: null, fieldCells: [] },
   ]);
   // Block ids are 1-based in the classifier, 0-based for the builder (tableBlockIndex/paragraphBlockIndex).
   assert.deepEqual(argument.blockScalars, [

@@ -68,7 +68,10 @@ function getLoopArrayBounds(loop, options = {}) {
   }
 
   if (isTableInstructionLoop(loop)) {
-    return { minItems: 8, maxItems: 14 };
+    if (Number.isInteger(expectedCount) && expectedCount > 0) {
+      return { minItems: Math.min(expectedCount, DEFAULT_LOOP_MIN), maxItems: Math.max(expectedCount, DEFAULT_LOOP_MAX) };
+    }
+    return { minItems: DEFAULT_LOOP_MIN, maxItems: DEFAULT_LOOP_MAX };
   }
 
   const fixed = FIXED_LOOP_LENGTHS[loopName];
@@ -168,6 +171,41 @@ function editableLoopFields(loop) {
       !isTemplateControlField(f.name) &&
       f.binding !== "care_week_flag",
   );
+}
+
+// Column roles of a weekly-matrix loop, read from the ACTUAL fields of the
+// template rather than from the names "week"/"topic". This is the same
+// detection isTableInstructionLoop applies to decide the loop IS a learning
+// plan; here it answers which columns carry the week span and the topic, so a
+// template that names them "duration"/"content_area" validates correctly.
+function loopFieldKey(name) {
+  return String(name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+// The renderer's own weekly-matrix predicate, exposed so AI consumers can
+// resolve a section's ROLE instead of re-guessing it from the section's name.
+function isLearningPlanLoop(loop) {
+  return isTableInstructionLoop(loop);
+}
+
+function learningPlanColumnRoles(loop) {
+  const fields = (loop?.fields ?? [])
+    .map((f) => (typeof f === "string" ? { name: f } : f))
+    .filter((f) => f?.name);
+  const week = fields.find((f) => {
+    const key = loopFieldKey(f.name);
+    return key === "week" || key === "weekno" || key === "weeknumber" || key.includes("duration");
+  });
+  const topic = fields.find((f) => {
+    const key = loopFieldKey(f.name);
+    return key.includes("topic") || key.includes("content");
+  });
+  const careWeek = fields.find((f) => isCareWeekFlagField(f));
+  return {
+    weekField: week?.name ?? null,
+    topicField: topic?.name ?? null,
+    careWeekField: careWeek?.name ?? null,
+  };
 }
 
 // A loop supports care-week rows when any field is bound as the care week
@@ -466,4 +504,6 @@ module.exports = {
   isLoopFullyLocked,
   isOutcomeBearingLoop,
   isAlignmentStructuralLoop,
+  isLearningPlanLoop,
+  learningPlanColumnRoles,
 };

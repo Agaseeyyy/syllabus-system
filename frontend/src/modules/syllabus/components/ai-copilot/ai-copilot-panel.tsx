@@ -80,6 +80,7 @@ export function AICopilotPanel({
   onGenerateFullDraft,
   onReviewSuggestions,
   onAcceptAllPending,
+  clarificationPrompt,
 
   suggestedBooks = [],
   isSuggestingBooks = false,
@@ -213,6 +214,7 @@ export function AICopilotPanel({
                 events={generationEvents}
                 isBusy={busy}
                 finalSectionCount={pendingSectionCount || undefined}
+                clarificationPrompt={clarificationPrompt}
               />
 
               <div className="flex items-end gap-2">

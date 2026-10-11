@@ -367,6 +367,15 @@ async function updateDraft(id, data, options = {}) {
     throw new AppError("Only drafts or revisions can be edited.", 400);
   }
 
+  const expectedVersion = data.expectedUpdatedAt || data.baseUpdatedAt || parsedData.data.expectedUpdatedAt || parsedData.data.baseUpdatedAt;
+  if (expectedVersion) {
+    const expectedTime = new Date(expectedVersion).getTime();
+    const existingTime = new Date(existing.updatedAt).getTime();
+    if (!Number.isNaN(expectedTime) && expectedTime !== existingTime) {
+      throw new AppError("This syllabus changed while saving. Refresh the draft before saving again.", 409);
+    }
+  }
+
   if (parsedData.data.contents && !hasManagedFields(existing.template.structure)) {
     // A patch that also changes the PO selection must re-prefill the contents
     // PO section from the incoming selection, not the stored one.
@@ -898,4 +907,5 @@ module.exports = {
   generateSyllabusPdfPreview,
   deleteSyllabus,
   canViewSyllabus,
+  isAssignedToSyllabus,
 };

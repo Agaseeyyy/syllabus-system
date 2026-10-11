@@ -21,13 +21,20 @@ const {
   isLoopFullyLocked,
   isOutcomeBearingLoop,
   isAlignmentStructuralLoop,
+  isLearningPlanLoop,
+  learningPlanColumnRoles,
 } = require("./utils/ai-template-schema");
 const { poAnchorText } = require("./structure/program-outcomes");
 const {
   isAnchorBasedLoop,
   findAnchorField,
 } = require("./structure/anchor-detection");
-const { TERM_WEEKS } = require("./utils/constants");
+const {
+  TERM_WEEKS,
+  ROW_TYPE_FIELD,
+  NORMAL_WEEK_ROW_TYPE,
+  CARE_WEEK_ROW_TYPE,
+} = require("./utils/constants");
 const { fillEmptyWithPlaceholders } = require("./utils/build-placeholder-contents");
 const { normalizeCurriculumPoCoContents } = require("./structure/rendering");
 const templateCrudService = require("./template.service");
@@ -74,12 +81,19 @@ module.exports = {
   isLoopFullyLocked,
   isOutcomeBearingLoop,
   isAlignmentStructuralLoop,
+  isLearningPlanLoop,
+  // Learning-plan column roles, resolved from actual template fields
+  learningPlanColumnRoles,
   // Outcome anchoring
   poAnchorText,
   isAnchorBasedLoop,
   findAnchorField,
   // Term settings
   TERM_WEEKS,
+  // Care-week row vocabulary consumed by AI update validation
+  ROW_TYPE_FIELD,
+  NORMAL_WEEK_ROW_TYPE,
+  CARE_WEEK_ROW_TYPE,
   // Content initialization, rendering, and placeholder filling
   fillEmptyWithPlaceholders,
   normalizeCurriculumPoCoContents,

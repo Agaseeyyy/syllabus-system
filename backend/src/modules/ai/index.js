@@ -6,7 +6,15 @@
 // Route mounting (ai.routes.js) is wired by src/routes, not here.
 
 const { generateSyllabusSuggestion } = require("./ai.service");
+const proposalService = require("./generation/proposal-service");
+const deltaValidator = require("./generation/delta-validator");
+const intentResolver = require("./generation/intent-resolver");
+const deltaMerger = require("./generation/delta-merger");
 
 module.exports = {
   generateSyllabusSuggestion,
+  proposalService,
+  deltaValidator,
+  intentResolver,
+  deltaMerger,
 };

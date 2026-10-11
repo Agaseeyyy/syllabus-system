@@ -1,0 +1,873 @@
+"use strict";
+
+// End-to-end coverage of the authorized update pipeline: instruction ->
+// frozen authorization -> delta-only provider call -> strict parse -> durable
+// proposal -> apply. Everything outside the ai module is synthetic: provider,
+// course/template context, academic settings, catalog and database are doubled
+// out, so no live model, catalog or production write is reachable here.
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const { parseAndValidate } = require("../src/modules/ai/llm/parse-validate");
+const { buildZodSchema } = require("../src/modules/templates");
+
+// ---------------------------------------------------------------------------
+// Provider + context doubles
+// ---------------------------------------------------------------------------
+
+const provider = { raw: [], asObject: false, calls: [], chunkedCalls: [], toolTexts: [] };
+
+function scriptOutputs(values, options = {}) {
+  provider.raw = values;
+  provider.asObject = options.asObject === true;
+  provider.calls = [];
+  provider.chunkedCalls = [];
+  provider.toolTexts = options.toolTexts ?? [];
+}
+
+// Deliberately rejected payloads log their head through console.warn; the
+// diagnostics are noise in a run that expects rejection.
+let diagnosticsSilenced = false;
+function silenceDiagnostics() {
+  if (diagnosticsSilenced) return;
+  diagnosticsSilenced = true;
+  console.warn = () => {};
+}
+
+// Fake one streamText call. Raw scripted text goes through the REAL
+// parse-and-validate path, so strictness failures are the production ones.
+function fakeGenerateOnce(args) {
+  provider.calls.push(args);
+  args.toolCollector?.push(...provider.toolTexts);
+  const index = Math.min(provider.calls.length - 1, provider.raw.length - 1);
+  const value = provider.raw[index];
+  if (provider.asObject) return Promise.resolve(structuredClone(value));
+  return Promise.resolve(parseAndValidate(value, args.zodSchema, args.structure, args.schemaOptions));
+}
+
+const FAKE_MODEL = { provider: "fake", modelId: "fake-model" };
+
+function stubModule(id, exports) {
+  const filename = require.resolve(id);
+  require.cache[filename] = {
+    id: filename,
+    filename,
+    paths: [],
+    children: [],
+    loaded: true,
+    exports,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Synthetic draft
+// ---------------------------------------------------------------------------
+
+const BASE_UPDATED_AT = new Date("2026-10-11T10:00:00.000Z");
+const SAVED_UPDATED_AT = new Date("2026-10-11T10:05:00.000Z");
+
+// Mirrors a real analyzed template: the weekly matrix loop is named by its
+// binding and carries the care-week flag field, so every new row must state
+// row_type. Section keys come from the template, never invented here.
+const STRUCTURE = {
+  loops: [
+    {
+      name: "table_instruction",
+      binding: "table_instruction",
+      fields: [
+        { name: "week", label: "Week" },
+        { name: "topic", label: "Topic / Learning Experience" },
+        { name: "row_type", label: "Care week", binding: "care_week_flag" },
+      ],
+    },
+    {
+      name: "course_outcomes",
+      binding: "course_outcomes",
+      fields: [{ name: "code", label: "Code" }, { name: "description", label: "Description" }],
+    },
+  ],
+  variables: [{ name: "notes", binding: "course_policies" }],
+};
+
+const ORIGINAL_PLAN = [
+  { week: "Week 1", topic: "Orientation and course policy", row_type: "normal" },
+  { week: "Weeks 2-8", topic: "Algorithms and problem solving", row_type: "normal" },
+  { week: "Week 9", topic: "CARE Week", row_type: "care_week" },
+  { week: "Weeks 10-17", topic: "Data management", row_type: "normal" },
+  { week: "Week 18", topic: "CARE Week", row_type: "care_week" },
+];
+
+const ORIGINAL_OUTCOMES = [
+  { code: "CO1", description: "Apply algorithms to solve computing problems" },
+  { code: "CO2", description: "Design data management solutions" },
+];
+
+const ORIGINAL_NOTES = "<p>Consultation hours are announced on the department board.</p>";
+
+function createDraft(overrides = {}) {
+  return {
+    id: "syl_test_1",
+    status: "DRAFT",
+    archived: false,
+    courseId: "course_1",
+    curriculumId: "curr_1",
+    creatorId: "user_instructor",
+    // Prisma-shaped: the row persists standardsSnapshot; there is no
+    // standardsRevision column to invent.
+    standardsSnapshot: { revision: "rev_1", selectedProgramOutcomes: [], managedValues: {} },
+    updatedAt: BASE_UPDATED_AT,
+    createdAt: BASE_UPDATED_AT,
+    contents: {
+      table_instruction: structuredClone(ORIGINAL_PLAN),
+      course_outcomes: structuredClone(ORIGINAL_OUTCOMES),
+      notes: ORIGINAL_NOTES,
+    },
+    template: { id: "template_1", structure: STRUCTURE, lockedFields: {} },
+    courses: { courseCode: "CS101", title: "Introduction to Algorithms" },
+    instructors: [{ id: "user_instructor", name: "Dr. Instructor" }],
+    ...overrides,
+  };
+}
+
+const COURSE = {
+  courseCode: "CS101",
+  title: "Introduction to Algorithms",
+  description: "Algorithms, Python programming and data management.",
+};
+
+// The context gate answers one course/template per syllabus id.
+const GATE = { default: null };
+
+function useDraft(draft) {
+  GATE.default = {
+    course: { ...COURSE, ...(draft.courses ?? {}) },
+    effectiveCourseDescription: COURSE.description,
+    effectiveSelectedPO: [],
+    structure: draft.template.structure,
+    context: {
+      template: structuredClone(draft.template),
+      contents: structuredClone(draft.contents),
+      programs: [{ name: "Computer Science" }],
+      yearLevel: 1,
+    },
+  };
+  GATE[draft.id] = GATE.default;
+}
+
+// Seeded before the ai module is required: ai.service and update-run capture
+// these bindings at require time.
+stubModule("../src/shared/lib/llm-client", {
+  ...require("../src/shared/lib/llm-client"),
+  getVercelModel: () => FAKE_MODEL,
+});
+stubModule("../src/modules/ai/references", {
+  MAX_BOOK_SEARCHES: 0,
+  createLookupBookTool: () => ({ description: "Synthetic catalog tool" }),
+  isReferenceLikeEntry: () => false,
+  anchoredTopicTexts: async (texts) => texts ?? [],
+  isFreeOfInstructionBleed: () => true,
+  parseCatalogEntries: require("../src/modules/ai/references/citation-matching").parseCatalogEntries,
+  verifyReferencesCoverage: () => ({ covered: true, missing: [] }),
+  repairReferencesFromCatalog: async () => ({}),
+});
+stubModule("../src/modules/ai/llm/llm-call", {
+  ...require("../src/modules/ai/llm/llm-call"),
+  generateOnce: fakeGenerateOnce,
+});
+stubModule("../src/modules/ai/generation/generation-context-gate", {
+  ...require("../src/modules/ai/generation/generation-context-gate"),
+  loadGenerationContext: async (params) => structuredClone(GATE[params.syllabusId] ?? GATE.default),
+});
+stubModule("../src/modules/ai/guard/generation-guards", {
+  ...require("../src/modules/ai/guard/generation-guards"),
+  runGenerationGuards: async () => ({ offCourse: false }),
+});
+stubModule("../src/modules/ai/generation/generation-plan", {
+  ...require("../src/modules/ai/generation/generation-plan"),
+  buildGenerationPlan: async ({ structure, mode, targetSection, includeKeys }) => ({
+    lockedFieldsForRun: {},
+    resolvedLockedFields: {},
+    schemaOptions: {
+      mode,
+      targetSection: mode === "section" && targetSection ? targetSection.trim() : undefined,
+      includeKeys,
+      lockedFields: {},
+    },
+    formulaHostKey: null,
+    zodSchema: buildZodSchema(structure, { mode, lockedFields: {} }),
+    jsonShapeGuide: "{}",
+    selectedSectionHint: "",
+    semesterContext: "1st Semester, AY 2026-2027",
+    // Authoritative term length for the synthetic course: 18 teaching weeks.
+    curriculumContext: {
+      weeks: 18,
+      semester: "1st Semester",
+      programs: [{ name: "Computer Science" }],
+      yearLevel: 1,
+      onsitePct: 70,
+      offsitePct: 30,
+      courseCode: "CS101",
+    },
+    includesReferences: false,
+  }),
+});
+stubModule("../src/modules/ai/generation/generate-chunked", {
+  ...require("../src/modules/ai/generation/generate-chunked"),
+  generateFullChunked: async (args) => {
+    provider.chunkedCalls.push(args);
+    throw new Error("whole-draft chunked regeneration must not run for an authorized update");
+  },
+});
+
+const ai = require("../src/modules/ai/ai.service");
+const updateRun = require("../src/modules/ai/generation/update-run");
+const { applyAiUpdate } = require("../src/modules/syllabus/services/ai-update-apply.service");
+const { prisma } = require("../src/shared/lib/db");
+
+/**
+ * Fake prisma for the durable proposal store and the version-checked draft
+ * write. `$transaction` hands back the same client; `updateMany` matches only
+ * while updatedAt still agrees, so optimistic concurrency stays real.
+ * `syllabusAiUpdate` is installed as a delegate: the checked-in client in this
+ * worktree predates the model.
+ */
+function withDb(initialSyllabus) {
+  const state = {
+    ...initialSyllabus,
+    contents: structuredClone(initialSyllabus.contents),
+    template: structuredClone(initialSyllabus.template),
+    updatedAt: initialSyllabus.updatedAt ?? BASE_UPDATED_AT,
+  };
+  const aiUpdates = new Map();
+  const patches = [];
+  const assign = (target, key, value) => {
+    patches.push([target, key, Object.prototype.hasOwnProperty.call(target, key), target[key]]);
+    target[key] = value;
+  };
+  const restore = () => {
+    for (const [target, key, existed, original] of patches.reverse()) {
+      if (existed) target[key] = original;
+      else delete target[key];
+    }
+    patches.length = 0;
+  };
+
+  assign(prisma, "$transaction", async (fn) => fn(prisma));
+  assign(prisma.syllabus, "findUnique", async () => ({
+    ...state,
+    contents: structuredClone(state.contents),
+  }));
+  assign(prisma.syllabus, "updateMany", async ({ where, data }) => {
+    const expected = where?.updatedAt;
+    if (expected && new Date(expected).getTime() !== state.updatedAt.getTime()) {
+      return { count: 0 };
+    }
+    Object.assign(state, structuredClone(data), { updatedAt: SAVED_UPDATED_AT });
+    return { count: 1 };
+  });
+  assign(prisma.syllabus, "update", async ({ data }) => {
+    Object.assign(state, structuredClone(data), { updatedAt: new Date("2026-10-11T10:10:00.000Z") });
+    return { ...state, contents: structuredClone(state.contents) };
+  });
+  assign(prisma.curriculumCourse, "findFirst", async () => null);
+  assign(prisma, "syllabusAiUpdate", {
+    create: async ({ data }) => {
+      const record = { ...data, createdAt: new Date(), updatedAt: new Date() };
+      aiUpdates.set(record.id, record);
+      return record;
+    },
+    findUnique: async ({ where }) => {
+      if (where.id) return aiUpdates.get(where.id) ?? null;
+      if (where.requestId) {
+        return [...aiUpdates.values()].find((r) => r.requestId === where.requestId) ?? null;
+      }
+      return null;
+    },
+    update: async ({ where, data }) => {
+      const record = aiUpdates.get(where.id);
+      if (!record) throw Object.assign(new Error("Record not found"), { code: "P2025" });
+      Object.assign(record, data);
+      return record;
+    },
+  });
+
+  return { state, aiUpdates, restore };
+}
+
+const INSTRUCTOR = { id: "user_instructor", name: "Dr. Instructor", role: "INSTRUCTOR" };
+
+function generationParams(draft, extra) {
+  return {
+    syllabusId: draft.id,
+    actorId: "user_instructor",
+    baseUpdatedAt: draft.updatedAt.toISOString(),
+    standardsRevision: "rev_1",
+    requestId: `req_${Math.random().toString(36).slice(2)}`,
+    mode: "full",
+    currentContents: structuredClone(draft.contents),
+    ...extra,
+  };
+}
+
+function appendInstruction(quantity, topics) {
+  const words = { 2: "two", 3: "three" };
+  return `Add ${words[quantity] ?? quantity} more rows to the learning plan covering ${topics.join(", ")}.`;
+}
+
+function sameRow(a, b) {
+  try {
+    assert.deepEqual(a, b);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+// Ordered-subsequence proof: the originals survive byte-identical, in order,
+// whatever the merger did with the additions between them.
+function assertOriginalsIntact(rows, originals) {
+  let cursor = 0;
+  for (const row of rows) {
+    if (cursor < originals.length && sameRow(row, originals[cursor])) cursor += 1;
+  }
+  assert.equal(cursor, originals.length, "every original row must survive in order");
+}
+
+// ---------------------------------------------------------------------------
+
+test("PIPE01: an APPEND instruction generates a delta-only proposal and applies three rows with originals intact", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  const newRows = [
+    { week: "Week 10", topic: "Graph traversal", row_type: "normal" },
+    { week: "Week 11", topic: "Shortest paths", row_type: "normal" },
+    { week: "Week 12", topic: "Dynamic programming", row_type: "normal" },
+  ];
+  scriptOutputs([JSON.stringify({ newRows })]);
+
+  try {
+    const result = await ai.generateSyllabusSuggestion(
+      generationParams(draft, {
+        targetSection: "table_instruction",
+        instruction: appendInstruction(3, ["graph traversal", "shortest paths", "dynamic programming"]),
+        onEvent: (type, message) => events.push({ type, message }),
+      }),
+    );
+
+    // One provider call, scoped to the authorized delta.
+    assert.equal(provider.calls.length, 1);
+    assert.equal(provider.chunkedCalls.length, 0);
+    const call = provider.calls[0];
+    assert.equal(call.schemaOptions.mode, "delta");
+    assert.equal(call.schemaOptions.noCoercion, true, "delta runs must not be coerced or padded");
+    assert.equal(call.schemaOptions.targetSection, "table_instruction");
+    assert.match(call.systemPrompt, /Return only the authorized delta/);
+    assert.match(call.syllabusPrompt, /OUTPUT JSON SHAPE/);
+    assert.match(call.syllabusPrompt, /"week": "\.\.\."/);
+    assert.match(call.syllabusPrompt, /"topic": "\.\.\."/);
+    assert.match(call.syllabusPrompt, /Never return the existing rows/);
+    assert.match(call.syllabusPrompt, /AUTHORIZED TARGET \(fixed before generation/);
+    assert.match(call.syllabusPrompt, /Course code: CS101/, "canonical course context is stated");
+    assert.ok(call.syllabusPrompt.includes(JSON.stringify(ORIGINAL_OUTCOMES)), "the saved outcomes are read-only generation context");
+    assert.match(call.syllabusPrompt, /Week 1 to Week 18/, "term length comes from the course context");
+
+    // The proposal is durable and carries the server-frozen authorization.
+    assert.ok(result.proposal?.proposalId);
+    assert.equal(db.aiUpdates.size, 1);
+    const group = result.proposal.groups[0];
+    assert.equal(group.operation, "APPEND");
+    assert.equal(group.authorization.mode, "append_rows");
+    assert.deepEqual(group.changes, newRows);
+    assert.equal(group.minimumAdditions, 3);
+    assert.equal(result.suggestion.table_instruction.length, 8);
+    assert.equal(events.filter((e) => e.type === "authorized").length, 1);
+
+    const applied = await applyAiUpdate({
+      syllabusId: draft.id,
+      proposalId: result.proposal.proposalId,
+      groupIds: [group.id],
+      user: INSTRUCTOR,
+    });
+
+    assert.equal(applied.message, "AI update applied successfully");
+    const rows = applied.contents.table_instruction;
+    assert.equal(rows.length, 8);
+    assertOriginalsIntact(rows, ORIGINAL_PLAN);
+    for (const added of newRows) {
+      assert.ok(rows.some((row) => sameRow(row, added)), `${JSON.stringify(added)} must be present`);
+    }
+    // Chronological merge, not a blind tail-append: the closing CARE week stays last.
+    assert.deepEqual(rows[rows.length - 1], ORIGINAL_PLAN[4]);
+    // Sections outside the authorized target stay byte-identical.
+    assert.deepEqual(applied.contents.course_outcomes, ORIGINAL_OUTCOMES);
+    assert.equal(applied.contents.notes, ORIGINAL_NOTES);
+    assert.equal(applied.updatedAt, SAVED_UPDATED_AT.toISOString());
+  } finally {
+    db.restore();
+  }
+});
+
+test("RB01/RB02: rubric generation and apply insert criteria or levels inside the existing table", async () => {
+  const original = '<p>Keep this introduction.</p><table><tr><th>Criterion</th><th>Excellent</th><th>Needs work</th></tr><tr><td>Accuracy</td><td>Correct</td><td>Errors</td></tr></table><p>Keep this footer.</p>';
+  for (const [instruction, output, mode] of [
+    ["Add an Efficiency criterion to the rubric while preserving existing descriptors.", { criteria: [{ criterionName: "Efficiency", descriptors: { Excellent: "Linear time", "Needs work": "Repeated scans" } }] }, "append_rubric_criterion"],
+    ["Add a Satisfactory performance level to the rubric. Preserve existing content.", { levels: [{ levelName: "Satisfactory", levelDescriptors: { Accuracy: "Mostly correct" } }] }, "append_rubric_level"],
+  ]) {
+    const draft = createDraft();
+    draft.template = structuredClone(draft.template);
+    draft.template.structure.variables.push({ name: "rubric", type: "richtext" });
+    draft.contents.rubric = original;
+    useDraft(draft);
+    const db = withDb(draft);
+    scriptOutputs([JSON.stringify(output)]);
+    try {
+      const generated = await ai.generateSyllabusSuggestion(generationParams(draft, { targetSection: "rubric", instruction }));
+      const group = generated.proposal.groups[0];
+      assert.equal(group.authorization.mode, mode);
+      const applied = await applyAiUpdate({ syllabusId: draft.id, proposalId: generated.proposal.proposalId, groupIds: [group.id], user: INSTRUCTOR });
+      assert.ok(applied.contents.rubric.startsWith("<p>Keep this introduction.</p>"));
+      assert.ok(applied.contents.rubric.endsWith("<p>Keep this footer.</p>"));
+      assert.ok(applied.contents.rubric.includes("<td>Accuracy</td><td>Correct</td><td>Errors</td>"));
+      assert.ok(applied.contents.rubric.includes(mode === "append_rubric_criterion" ? "<td>Efficiency</td>" : "<th>Satisfactory</th>"));
+      assert.deepEqual(applied.contents.table_instruction, ORIGINAL_PLAN);
+    } finally { db.restore(); }
+  }
+});
+
+test("RF01/RF02: reference generation grounds three additions and preserves adjacent lists; missing catalog evidence rejects", async () => {
+  const original = '<p>Tools</p><ul><li>Python</li></ul><p>References</p><ul><li>Existing reference</li></ul><p>Keep footer</p>';
+  const citations = ["Author. 2025. Graph Algorithms. Publisher.", "Author. 2025. Dynamic Programming. Publisher.", "Author. 2025. Data Structures. Publisher."];
+  const draft = createDraft();
+  draft.template = structuredClone(draft.template);
+  draft.template.structure.variables.push({ name: "references", binding: "references", type: "richtext" });
+  draft.contents.references = original;
+  useDraft(draft);
+  const db = withDb(draft);
+  try {
+    scriptOutputs([JSON.stringify({ citations })], { toolTexts: citations.map((citation, index) => `${index + 1}. Title: Book ${index + 1} | Citation: ${citation}`) });
+    const generated = await ai.generateSyllabusSuggestion(generationParams(draft, { targetSection: "references", instruction: "Add at least 3 more references. Do not rewrite existing content." }));
+    assert.ok(provider.calls[0].tools.lookupBook);
+    const group = generated.proposal.groups[0];
+    assert.equal(group.minimumAdditions, 3);
+    const applied = await applyAiUpdate({ syllabusId: draft.id, proposalId: generated.proposal.proposalId, groupIds: [group.id], user: INSTRUCTOR });
+    assert.equal(applied.contents.references, original.replace("<li>Existing reference</li>", `<li>Existing reference</li>${citations.map((citation) => `<li>${citation}</li>`).join("")}`));
+    useDraft(db.state);
+    scriptOutputs([JSON.stringify({ citations })]);
+    await assert.rejects(ai.generateSyllabusSuggestion(generationParams(db.state, { targetSection: "references", instruction: "Add at least 3 more references. Preserve existing content." })), /bounded repair|authorized change/);
+  } finally { db.restore(); }
+});
+
+test("PIPE02: a payload that re-emits saved rows or breaks the delta schema fails within 3 bounded attempts and stores no proposal", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  scriptOutputs([
+    // Attempt 1: echoes the saved section next to the delta — an unknown key.
+    JSON.stringify({
+      newRows: [
+        { week: "Week 10", topic: "Graph traversal", row_type: "normal" },
+        { week: "Week 11", topic: "Shortest paths", row_type: "normal" },
+        { week: "Week 12", topic: "Dynamic programming", row_type: "normal" },
+      ],
+      table_instruction: structuredClone(ORIGINAL_PLAN),
+    }),
+    // Attempt 2: below the quantity the instructor stated.
+    JSON.stringify({ newRows: [{ week: "Week 10", topic: "Graph traversal", row_type: "normal" }] }),
+    // Attempt 3: a blank authorized cell.
+    JSON.stringify({
+      newRows: [
+        { week: "Week 10", topic: "Graph traversal", row_type: "normal" },
+        { week: "Week 11", topic: "", row_type: "normal" },
+        { week: "Week 12", topic: "Dynamic programming", row_type: "normal" },
+      ],
+    }),
+  ]);
+  silenceDiagnostics();
+
+  try {
+    await assert.rejects(
+      async () => {
+        await ai.generateSyllabusSuggestion(
+          generationParams(draft, {
+            targetSection: "table_instruction",
+            instruction: appendInstruction(3, ["graph traversal", "shortest paths", "dynamic programming"]),
+            onEvent: (type, message) => events.push({ type, message }),
+          }),
+        );
+      },
+      (err) => {
+        assert.equal(err.status, 422);
+        assert.match(err.message, /could not produce the authorized change for "table_instruction"/);
+        return true;
+      },
+    );
+
+    // One initial attempt plus MAX_REPAIR_ATTEMPTS (2) — no more, no less.
+    assert.equal(updateRun.MAX_REPAIR_ATTEMPTS, 2);
+    assert.equal(provider.calls.length, updateRun.MAX_REPAIR_ATTEMPTS + 1);
+    assert.equal(provider.chunkedCalls.length, 0);
+    assert.equal(db.aiUpdates.size, 0, "a failed run must never reach durable storage");
+    assert.deepEqual(db.state.contents, draft.contents, "the draft is untouched");
+    assert.equal(events.filter((e) => e.type === "repair").length, 2);
+    assert.equal(events.some((e) => e.type === "validation_failed"), true);
+
+    // Repairs fix the payload only: the target is restated, never widened.
+    assert.match(provider.calls[1].syllabusPrompt, /PREVIOUS OUTPUT REJECTED/);
+    assert.match(provider.calls[1].syllabusPrompt, /AUTHORIZED TARGET \(cannot change\)/);
+    assert.match(provider.calls[2].syllabusPrompt, /Do NOT add, remove, rename or re-target/);
+    for (const attempt of provider.calls) {
+      assert.equal(attempt.schemaOptions.targetSection, "table_instruction");
+      assert.match(attempt.syllabusPrompt, /add new rows to "table_instruction" only/);
+    }
+  } finally {
+    db.restore();
+  }
+});
+
+test("PIPE10: an append with no explicit quantity still requires a genuinely new row", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  scriptOutputs([JSON.stringify({ newRows: [ORIGINAL_PLAN[0]] })]);
+  try {
+    await assert.rejects(ai.generateSyllabusSuggestion(generationParams(draft, {
+      targetSection: "table_instruction", instruction: "Add more rows to the learning plan. Preserve existing content.",
+    })), /qualifying additions/);
+    assert.equal(provider.calls.length, 3);
+    assert.equal(db.aiUpdates.size, 0);
+  } finally { db.restore(); }
+});
+
+test("PIPE03: non-JSON provider output is a bounded failure, and the next run still works", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  scriptOutputs([
+    "Sure! I added three rows to your learning plan, please review it in the editor.",
+    "```definitely not json```",
+    "",
+  ]);
+  silenceDiagnostics();
+
+  try {
+    await assert.rejects(
+      async () => {
+        await ai.generateSyllabusSuggestion(
+          generationParams(draft, {
+            targetSection: "table_instruction",
+            instruction: appendInstruction(3, ["graph traversal", "shortest paths", "dynamic programming"]),
+          }),
+        );
+      },
+      (err) => {
+        assert.equal(err.status, 422);
+        assert.match(err.message, /AI returned invalid JSON/);
+        return true;
+      },
+    );
+    assert.equal(provider.calls.length, 3);
+    assert.equal(db.aiUpdates.size, 0);
+
+    // Nothing is poisoned by the failure: a fresh run on the same draft applies.
+    scriptOutputs([
+      JSON.stringify({
+        newRows: [
+          { week: "Week 13", topic: "Hash tables", row_type: "normal" },
+          { week: "Week 14", topic: "Balanced trees", row_type: "normal" },
+          { week: "Week 15", topic: "Graph cuts", row_type: "normal" },
+        ],
+      }),
+    ]);
+    const result = await ai.generateSyllabusSuggestion(
+      generationParams(db.state, {
+        targetSection: "table_instruction",
+        instruction: appendInstruction(3, ["hash tables", "balanced trees", "graph cuts"]),
+      }),
+    );
+    assert.equal(db.aiUpdates.size, 1);
+    const applied = await applyAiUpdate({
+      syllabusId: draft.id,
+      proposalId: result.proposal.proposalId,
+      user: INSTRUCTOR,
+    });
+    assert.equal(applied.contents.table_instruction.length, 8);
+    assertOriginalsIntact(applied.contents.table_instruction, ORIGINAL_PLAN);
+  } finally {
+    db.restore();
+  }
+});
+
+test("PIPE04: content outside the authorized target is rejected instead of proposed", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  // Schema-valid, and even well written — but Week 9 is an institutional CARE
+  // week, so the domain check rejects it and no attempt may widen the scope.
+  const careWeekPayload = JSON.stringify({
+    newRows: [
+      { week: "Week 9", topic: "Midterm coaching drill", row_type: "normal" },
+      { week: "Week 10", topic: "Graph traversal", row_type: "normal" },
+      { week: "Week 11", topic: "Shortest paths", row_type: "normal" },
+    ],
+  });
+  scriptOutputs([careWeekPayload, careWeekPayload, careWeekPayload]);
+
+  try {
+    await assert.rejects(
+      async () => {
+        await ai.generateSyllabusSuggestion(
+          generationParams(draft, {
+            targetSection: "table_instruction",
+            instruction: appendInstruction(3, ["graph traversal", "shortest paths", "midterm coaching"]),
+            onEvent: (type, message) => events.push({ type, message }),
+          }),
+        );
+      },
+      (err) => {
+        assert.equal(err.status, 422);
+        assert.match(err.message, /CARE week/);
+        return true;
+      },
+    );
+    assert.equal(provider.calls.length, 3);
+    assert.equal(db.aiUpdates.size, 0);
+    assert.equal(events.some((e) => e.type === "validation_failed"), true);
+  } finally {
+    db.restore();
+  }
+});
+
+test("PIPE05: an ambiguous REFINE clarifies with zero provider calls and no proposal", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  scriptOutputs([JSON.stringify({ patch: { topic: "Whatever the model would have picked" } })]);
+
+  try {
+    await assert.rejects(
+      async () => {
+        await ai.generateSyllabusSuggestion(
+          generationParams(draft, {
+            targetSection: "table_instruction",
+            instruction: "Refine the wording of the learning plan.",
+            onEvent: (type, message) => events.push({ type, message }),
+          }),
+        );
+      },
+      (err) => {
+        assert.equal(err.status, 422);
+        assert.equal(err.requiresClarification, true);
+        assert.match(err.message, /Which row of "table_instruction" should this change apply to\?/);
+        return true;
+      },
+    );
+    assert.equal(provider.calls.length, 0, "an unfrozen target must never reach the model");
+    assert.equal(provider.chunkedCalls.length, 0);
+    assert.equal(db.aiUpdates.size, 0);
+    assert.equal(events.some((e) => e.type === "clarification"), true);
+  } finally {
+    db.restore();
+  }
+});
+
+test("PIPE06: apply is idempotent and a repeated requestId reuses the stored proposal", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const newRows = [
+    { week: "Week 10", topic: "Graph traversal", row_type: "normal" },
+    { week: "Week 11", topic: "Shortest paths", row_type: "normal" },
+    { week: "Week 12", topic: "Dynamic programming", row_type: "normal" },
+  ];
+  scriptOutputs([JSON.stringify({ newRows })]);
+  const params = generationParams(draft, {
+    targetSection: "table_instruction",
+    requestId: "req_pipe06_idempotent",
+    instruction: appendInstruction(3, ["graph traversal", "shortest paths", "dynamic programming"]),
+  });
+
+  try {
+    const first = await ai.generateSyllabusSuggestion(params);
+    const applied = await applyAiUpdate({
+      syllabusId: draft.id,
+      proposalId: first.proposal.proposalId,
+      user: INSTRUCTOR,
+    });
+    assert.equal(applied.contents.table_instruction.length, 8);
+
+    // Replayed apply: the receipt answers and nothing is added.
+    const replay = await applyAiUpdate({
+      syllabusId: draft.id,
+      proposalId: first.proposal.proposalId,
+      user: INSTRUCTOR,
+    });
+    assert.equal(replay.message, "AI update already applied.");
+    assert.equal(replay.contents.table_instruction.length, 8);
+    assert.deepEqual(replay.receipt.appliedGroupIds, applied.receipt.appliedGroupIds);
+    assert.equal(db.aiUpdates.size, 1);
+    assert.equal(db.aiUpdates.get(first.proposal.proposalId).status, "APPLIED");
+
+    // The same requestId never produces a second durable proposal.
+    const second = await ai.generateSyllabusSuggestion(params);
+    assert.equal(second.proposal.proposalId, first.proposal.proposalId);
+    assert.equal(db.aiUpdates.size, 1);
+  } finally {
+    db.restore();
+  }
+});
+
+test("PIPE07: a populated full-mode instruction yields a proposal, never whole-draft regeneration", async () => {
+  // A wide template: more than three AI sections is exactly the shape that
+  // takes the chunked whole-draft route when no authorization is in force.
+  const wideStructure = {
+    loops: [
+      ...STRUCTURE.loops,
+      { name: "assessment", binding: "grading_summary", fields: [{ name: "component" }, { name: "weight" }] },
+      { name: "policies", binding: "course_policies", fields: [{ name: "rule" }] },
+    ],
+    variables: [{ name: "notes", binding: "course_policies" }, { name: "abstract", binding: "course_info" }],
+  };
+  const draft = createDraft({ template: { id: "template_wide", structure: wideStructure, lockedFields: {} } });
+  useDraft(draft);
+  const db = withDb(draft);
+  scriptOutputs([
+    JSON.stringify({
+      newRows: [
+        { week: "Week 10", topic: "Graph traversal", row_type: "normal" },
+        { week: "Week 11", topic: "Shortest paths", row_type: "normal" },
+        { week: "Week 12", topic: "Dynamic programming", row_type: "normal" },
+      ],
+    }),
+  ]);
+
+  try {
+    const result = await ai.generateSyllabusSuggestion({
+      ...generationParams(draft),
+      mode: "full",
+      instruction: appendInstruction(3, ["graph traversal", "shortest paths", "dynamic programming"]),
+    });
+    assert.equal(provider.chunkedCalls.length, 0, "a whole-draft rewrite is never a fallback");
+    assert.equal(result.proposal.groups[0].authorization.mode, "append_rows");
+    assert.equal(db.aiUpdates.size, 1);
+    assert.deepEqual(db.state.contents, draft.contents, "generation writes nothing to the draft");
+  } finally {
+    db.restore();
+  }
+});
+
+test("PIPE08: a named cell is the whole scope — one patch, one row changed, everything else byte-identical", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  scriptOutputs([JSON.stringify({ patch: { topic: "Orientation, safety rules and grading policy" } })]);
+
+  try {
+    const result = await ai.generateSyllabusSuggestion(
+      generationParams(draft, {
+        targetSection: "table_instruction",
+        instruction: 'Refine the topic of the "Orientation and course policy" row in the learning plan.',
+      }),
+    );
+
+    assert.equal(provider.calls.length, 1);
+    const call = provider.calls[0];
+    assert.match(
+      call.syllabusPrompt,
+      /EDIT ONLY THE NAMED CELL\(S\) — row 1 of "table_instruction", column\(s\) "topic"/,
+    );
+    assert.match(call.syllabusPrompt, /Rewrite the wording only/);
+    assert.equal(call.schemaOptions.noCoercion, true);
+
+    const group = result.proposal.groups[0];
+    assert.equal(group.operation, "REFINE");
+    assert.equal(group.authorization.mode, "cells");
+    assert.deepEqual(group.authorization.cells, ["0:topic"]);
+    assert.equal(group.targetRowIndex, 0);
+    assert.deepEqual(group.authorizedCells, ["0:topic"]);
+
+    const applied = await applyAiUpdate({
+      syllabusId: draft.id,
+      proposalId: result.proposal.proposalId,
+      user: INSTRUCTOR,
+    });
+    const rows = applied.contents.table_instruction;
+    assert.equal(rows.length, ORIGINAL_PLAN.length);
+    assert.deepEqual(rows[0], {
+      week: "Week 1",
+      topic: "Orientation, safety rules and grading policy",
+      row_type: "normal",
+    });
+    // Only the authorized cell moved; the rest of the plan is byte-identical.
+    assert.deepEqual(rows.slice(1), ORIGINAL_PLAN.slice(1));
+    assert.deepEqual(applied.contents.course_outcomes, ORIGINAL_OUTCOMES);
+  } finally {
+    db.restore();
+  }
+});
+
+test("PIPE09: a fresh empty section keeps the whole-section fill path", async () => {
+  const draft = createDraft({
+    contents: {
+      table_instruction: [],
+      course_outcomes: structuredClone(ORIGINAL_OUTCOMES),
+      notes: ORIGINAL_NOTES,
+    },
+  });
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  scriptOutputs(
+    [
+      {
+        table_instruction: [
+          { week: "Week 1", topic: "Orientation", row_type: "normal" },
+          { week: "Weeks 2-8", topic: "Algorithms", row_type: "normal" },
+          { week: "Weeks 9-18", topic: "Data management", row_type: "normal" },
+        ],
+        course_outcomes: structuredClone(ORIGINAL_OUTCOMES),
+        notes: ORIGINAL_NOTES,
+      },
+    ],
+    { asObject: true },
+  );
+
+  try {
+    const result = await ai.generateSyllabusSuggestion(
+      generationParams(draft, {
+        mode: "section",
+        targetSection: "table_instruction",
+        instruction: "Regenerate the learning plan rows for the term.",
+        onEvent: (type, message) => events.push({ type, message }),
+      }),
+    );
+
+    // Nothing was pinned by the instruction, so the model still answers the
+    // whole focused section through the legacy schema.
+    assert.equal(provider.calls.length, 1);
+    assert.equal(provider.calls[0].schemaOptions.mode, "section");
+    assert.notEqual(provider.calls[0].schemaOptions.noCoercion, true);
+    assert.equal(result.mode, "section");
+    assert.equal(result.targetSection, "table_instruction");
+    assert.equal(result.suggestion.table_instruction.length, 3);
+    assert.equal(result.proposal.groups[0].operation, "REGENERATE");
+    assert.equal(result.proposal.groups[0].authorization, undefined);
+    assert.equal(db.state.contents.table_instruction.length, 0, "a proposal never writes the draft");
+
+    const applied = await applyAiUpdate({
+      syllabusId: draft.id,
+      proposalId: result.proposal.proposalId,
+      user: INSTRUCTOR,
+    });
+    assert.equal(applied.contents.table_instruction.length, 3);
+    assert.deepEqual(applied.contents.course_outcomes, ORIGINAL_OUTCOMES);
+    assert.equal(events.some((e) => e.type === "authorized"), false);
+  } finally {
+    db.restore();
+  }
+});

@@ -31,6 +31,18 @@ function runJob(job) {
 async function generateSyllabusSuggestion(req, res, next) {
   try {
     const params = { ...(req.body ?? {}) };
+    params.actorId = req.user?.id;
+    // The client echo of the draft version is checked, not trusted and not
+    // silently overwritten: a submitted baseline that no longer matches the row
+    // means the client is generating against content the database has already
+    // moved past, and the proposal would race the save.
+    const submittedBase = params.baseUpdatedAt;
+    if (typeof submittedBase !== "undefined" && submittedBase !== null && typeof submittedBase !== "string") {
+      return next(new AppError("baseUpdatedAt must be an ISO timestamp string.", 400));
+    }
+    if (typeof params.requestId !== "string" || !params.requestId.trim()) {
+      delete params.requestId;
+    }
     if (params.syllabusId) {
       const { prisma } = require("../../shared/lib/db");
       const syllabus = await prisma.syllabus.findUnique({ where: { id: params.syllabusId } });
@@ -43,6 +55,20 @@ async function generateSyllabusSuggestion(req, res, next) {
       }
       params.standardsRevision = context.standardsRevision;
       if (context.standardsRevision) params.currentContents = context.contents;
+      const canonicalBase = new Date(syllabus.updatedAt);
+      if (typeof submittedBase === "string" && submittedBase.trim() !== "") {
+        const clientBase = new Date(submittedBase);
+        if (Number.isNaN(clientBase.getTime())) {
+          throw new AppError("baseUpdatedAt is not a valid timestamp.", 400);
+        }
+        if (clientBase.getTime() !== canonicalBase.getTime()) {
+          throw new AppError(
+            "The draft changed since this request was prepared. Reload it before generating an update.",
+            409,
+          );
+        }
+      }
+      params.baseUpdatedAt = canonicalBase.toISOString();
     }
 
     if (!params.syllabusId && !params.courseId) {

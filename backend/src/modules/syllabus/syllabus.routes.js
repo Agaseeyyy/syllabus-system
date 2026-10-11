@@ -84,6 +84,11 @@ router
   .route("/:id/public-share")
   .patch(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.togglePublicShare);
 
+// AI updates apply endpoint
+router
+  .route("/:id/ai-updates/:proposalId/apply")
+  .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.applyAiUpdate);
+
 router
   .route("/:id")
   .patch(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.updateDraft)

@@ -111,6 +111,8 @@ function publicView(job) {
     status: job.status,
     standardsRevision: job.standardsRevision ?? job.params?.standardsRevision,
     result: job.status === "done" ? job.result : undefined,
+    proposal: job.status === "done" ? (job.result?.proposal ?? undefined) : undefined,
+    contractVersion: job.status === "done" ? (job.result?.contractVersion ?? 2) : 2,
     progress: job.progress ?? undefined,
     events: job.events ?? undefined,
     partialResult: job.status === "running" ? (job.partialResult ?? undefined) : undefined,

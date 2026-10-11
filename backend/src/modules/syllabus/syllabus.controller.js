@@ -131,7 +131,10 @@ async function updateDraft(req, res, next) {
       };
 
       const updated = await syllabusService.updateDraft(id, {
-        contents: merged, userId: req.user.id, standardsRevision: req.body.standardsRevision,
+        contents: merged,
+        userId: req.user.id,
+        standardsRevision: req.body.standardsRevision,
+        expectedUpdatedAt: req.body.expectedUpdatedAt || req.body.baseUpdatedAt,
       }, { user: req.user });
       const savedValue = updated.contents?.[fieldKey];
 
@@ -528,12 +531,34 @@ async function importPreviewPdf(req, res, next) {
 
 const importSyllabus = importSyllabusDraft;
 
+async function applyAiUpdate(req, res, next) {
+  try {
+    const { id, proposalId } = req.params;
+    // Contract: the client authorizes group ids and nothing else. Contents,
+    // actor and baselines are all resolved server-side from the durable
+    // proposal, so any other body key is stripped rather than trusted.
+    const { AiUpdateApplyRequestSchema } = require("@syllabus-system/shared");
+    const { groupIds } = AiUpdateApplyRequestSchema.parse(req.body || {});
+    const { applyAiUpdate: applyService } = require("./services/ai-update-apply.service");
+    const result = await applyService({
+      syllabusId: id,
+      proposalId,
+      groupIds,
+      user: req.user,
+    });
+    return res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   listSyllabus,
   getReviewQueue,
   createDraft,
   createRevisionDraft,
   updateDraft,
+  applyAiUpdate,
   findSyllabusById,
   previewPdf,
   deleteSyllabus,

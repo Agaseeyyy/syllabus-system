@@ -66,6 +66,7 @@ test("AI receives unsaved authored cells with authoritative managed fields and r
   const syllabus = {
     status: "DRAFT", archived: false, courseId: "course", curriculumId: "curriculum", templateId: "template",
     academicYear: "2026-2027", semester: "1st Semester", yearLevel: 1,
+    updatedAt: new Date("2026-10-10T00:00:00Z"),
     template: { id: "template", structure, lockedFields: {} },
     courses: { title: "Computing", courseCode: "CS101", units: 3, classes: [] },
     contents: { chair: "Old Chair", outcomes: [{ po: "PO1: Apply computing methods", activity: "Stored old exercise" }] },
@@ -91,9 +92,34 @@ test("AI receives unsaved authored cells with authoritative managed fields and r
   t.mock.method(jobs, "addJobEvent", () => {});
   const controller = require("../src/modules/ai/ai.controller");
   const incoming = { chair: "Forged Chair", outcomes: [{ po: "Forged PO", activity: "New unsaved exercise" }] };
-  const req = { body: { syllabusId: "syllabus", currentContents: incoming, standardsRevision: "current" }, user: { id: "teacher", role: "INSTRUCTOR" } };
+  const req = { body: { syllabusId: "syllabus", currentContents: incoming, standardsRevision: "current", baseUpdatedAt: "2000-01-01T00:00:00.000Z" }, user: { id: "teacher", role: "INSTRUCTOR" } };
   const res = { status() { return this; }, json() {} };
-  await controller.generateSyllabusSuggestion(req, res, error => { throw error; });
+  t.mock.method(console, "error", () => {});
+
+  // A submitted baseline that no longer matches the stored row is a race, not an
+  // advisory echo: the request is refused before any job is created.
+  let raced;
+  await controller.generateSyllabusSuggestion(req, res, (error) => { raced = error; });
+  assert.equal(raced.status, 409);
+  assert.match(raced.message, /changed since this request was prepared/);
+  assert.equal(generated, undefined, "a raced baseline must not start generation");
+
+  let malformed;
+  await controller.generateSyllabusSuggestion(
+    { ...req, body: { ...req.body, baseUpdatedAt: "last Tuesday" } },
+    res,
+    (error) => { malformed = error; },
+  );
+  assert.equal(malformed.status, 400);
+
+  // A matching baseline is accepted, and the canonical row version — not the
+  // client string — is what the proposal gets pinned to.
+  await controller.generateSyllabusSuggestion(
+    { ...req, body: { ...req.body, baseUpdatedAt: "2026-10-10T00:00:00Z" } },
+    res,
+    (error) => { throw error; },
+  );
+  assert.equal(generated.baseUpdatedAt, "2026-10-10T00:00:00.000Z");
   assert.equal(generated.currentContents.chair, "Current Chair");
   assert.equal(generated.currentContents.outcomes[0].po, "PO1: Apply computing methods");
   assert.equal(generated.currentContents.outcomes[0].activity, "New unsaved exercise");
@@ -107,7 +133,6 @@ test("AI receives unsaved authored cells with authoritative managed fields and r
   await assert.rejects(loadGenerationContext({ ...generated, standardsRevision: "stale" }), error => error.status === 409);
 
   generated = null;
-  t.mock.method(console, "error", () => {});
   let rejected;
   await controller.generateSyllabusSuggestion({ ...req, body: { ...req.body, standardsRevision: "stale" } }, res, error => { rejected = error; });
   assert.equal(rejected.status, 409);

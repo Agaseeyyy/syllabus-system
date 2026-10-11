@@ -65,6 +65,7 @@ export async function getSyllabus({ id }: { id: string }): Promise<SyllabusDraft
   return {
     id: json.id,
     status: json.status,
+    updatedAt: json.updatedAt ? String(json.updatedAt) : null,
     checkedAt: json.checkedAt ? String(json.checkedAt) : null,
     isPublic: Boolean(json.isPublic),
     publicShareToken: json.publicShareToken ?? null,
@@ -101,6 +102,9 @@ function createFallbackDraft(id: string): SyllabusDraft {
   return {
     id,
     status: "DRAFT",
+    // No trusted concurrency baseline: the editor blocks content writes until
+    // canonical data can be fetched (see draft layout `canPersist`).
+    updatedAt: null,
     checkedAt: null,
     isPublic: false,
     publicShareToken: null,
