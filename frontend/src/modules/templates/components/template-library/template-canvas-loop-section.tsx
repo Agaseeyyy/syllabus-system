@@ -1,5 +1,7 @@
 "use client";
 
+import type { RequirementColumnRole, RequirementRowBinding } from "@syllabus-system/shared";
+
 import type { GradingColumnRole, GradingRowBinding } from "@syllabus-system/shared";
 
 import type { Dispatch, SetStateAction } from "react";
@@ -7,17 +9,21 @@ import { Bot, Table as TableIcon } from "lucide-react";
 import { cn, isTableLabelRedundant } from "@/shared/utils/utils";
 import { toHeaderCase } from "js-convert-case";
 import { FocusCardStepper } from "@/shared/components/workspace/focus-card-stepper";
+import { Input } from "@/shared/components/ui/input";
+import { Collapsible } from "@/shared/components/ui/collapsible";
 import { Badge } from "@/shared/components/ui/badge";
 import type { TemplateDocumentSection } from "@/modules/templates/utils/template-document-sections";
 import { CanvasTableOptionsMenu, type CanvasLoopCellProps, type CanvasLoopViewProps } from "./template-canvas-primitives";
 import { LoopGridView } from "./loop-grid-view";
 import { LoopStepperView } from "./loop-stepper-view";
-import { CourseGradingTablePreview } from "./course-grading-preview";
+import { TemplateTableMappings, TemplateTableMappingsTrigger, getPolicyCellPlaceholder } from "./template-table-mappings";
 
 type CanvasLoop = TemplateDocumentSection["loops"][number];
 
 interface TemplateCanvasLoopSectionProps extends CanvasLoopCellProps {
   loop: CanvasLoop;
+  onRequirementColumnRoleChange: (loopName: string, fieldName: string, role: RequirementColumnRole) => void;
+  onRequirementRowBindingChange: (loopName: string, index: number, binding: RequirementRowBinding) => void;
   onGradingRowBindingChange: (loopName: string, index: number, binding: GradingRowBinding) => void;
   onGradingColumnRoleChange: (loopName: string, fieldName: string, role: GradingColumnRole) => void;
   sectionTitle: string;
@@ -39,6 +45,8 @@ export function TemplateCanvasLoopSection({
   selectionLists,
   onGradingColumnRoleChange,
   onGradingRowBindingChange,
+  onRequirementColumnRoleChange,
+  onRequirementRowBindingChange,
   onLoopFieldChoiceCatalogChange,
   sectionTitle,
   isSingleTableSection,
@@ -62,12 +70,9 @@ export function TemplateCanvasLoopSection({
   onRemoveLoop,
   spotClassifyingBlockId,
 }: TemplateCanvasLoopSectionProps) {
-  if (
-    loop.binding === "grading_system" &&
-    (loop.valueSource === "grading" || loop.fields?.some((field) => field.valueSource === "grading"))
-  ) {
-    return <CourseGradingTablePreview loop={loop} onColumnRoleChange={onGradingColumnRoleChange} onRowBindingChange={onGradingRowBindingChange} />;
-  }
+  const isPolicyTable = loop.binding === "grading_system" ||
+    (loop.binding === "course_requirements" && loop.valueSource === "calendar");
+  if (isPolicyTable) items = loop.templateRows ?? loop.exampleRows ?? [];
 
   const isAiEnabled = loop.aiConfig?.enabled !== false;
   const nonSpecialCols = (loop.fields ?? []).filter(
@@ -95,6 +100,7 @@ export function TemplateCanvasLoopSection({
 
   const viewProps = {
     loop,
+    cellPlaceholder: isPolicyTable ? (index, field) => getPolicyCellPlaceholder(loop, index, field) : undefined,
     selectionLists,
     onLoopFieldChoiceCatalogChange,
     items,
@@ -114,21 +120,22 @@ export function TemplateCanvasLoopSection({
   } satisfies CanvasLoopViewProps;
 
   const promptField =
-    !isProgramStandardsLoop && isAiEnabled && onLoopAiPromptHintChange ? (
+    !isPolicyTable && !isProgramStandardsLoop && isAiEnabled && onLoopAiPromptHintChange ? (
       <div className="flex min-w-0 flex-1 items-center gap-2 rounded-md border border-dashed border-primary/30 bg-primary/5 px-3 py-1.5 text-xs">
         <Bot className="size-3.5 text-primary shrink-0" />
         <span className="text-xs font-medium text-primary shrink-0">Table AI Prompt:</span>
-        <input
+        <Input
           type="text"
           value={loop.aiConfig?.promptHint ?? ""}
           onChange={(e) => onLoopAiPromptHintChange(loop.name, e.target.value)}
           placeholder="Instructions for AI table generation (e.g. Generate 18-week topic schedule with contact hours)..."
-          className="min-w-0 flex-1 rounded border border-border/80 bg-background px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+          className="min-w-0 flex-1"
         />
       </div>
     ) : null;
 
   return (
+    <Collapsible>
     <div
       className={cn(
         "flex flex-col gap-3.5",
@@ -197,15 +204,23 @@ export function TemplateCanvasLoopSection({
               [loop.name]: items.length,
             }));
           }}
-          onRemoveRow={(idx) => onRemoveItem(loop.name, [idx])}
-          canAddRow={lockedColumns.length > 0}
+          onRemoveRow={isPolicyTable ? undefined : (idx) => onRemoveItem(loop.name, [idx])}
+          canAddRow={!isPolicyTable && lockedColumns.length > 0}
           showEntryLabel={false}
           inlineContent={promptField}
+          extraControls={isPolicyTable ? <TemplateTableMappingsTrigger /> : undefined}
         />
       ) : (
         promptField && <div className="flex">{promptField}</div>
       )}
 
+      {isPolicyTable && (
+        <TemplateTableMappings loop={loop}
+          onRequirementColumnRoleChange={onRequirementColumnRoleChange}
+          onRequirementRowBindingChange={onRequirementRowBindingChange}
+          onGradingColumnRoleChange={onGradingColumnRoleChange}
+          onGradingRowBindingChange={onGradingRowBindingChange} />
+      )}
       {!isProgramStandardsLoop &&
         (viewMode === "stepper" ? (
           <LoopStepperView {...viewProps} />
@@ -213,5 +228,6 @@ export function TemplateCanvasLoopSection({
           <LoopGridView {...viewProps} />
         ))}
     </div>
+    </Collapsible>
   );
 }

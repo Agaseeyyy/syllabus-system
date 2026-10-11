@@ -3,7 +3,7 @@
 const { cleanupLockedText, EXAMPLE_ROWS_MAX } = require("./normalize");
 const { paragraphToHtml } = require("./run-format-attach");
 const { isTableLikeBlockId } = require("../../docx/tabular");
-const { createGradingComputationTemplate, getGradingRowBinding } = require("@syllabus-system/shared");
+const { createGradingComputationTemplate, getGradingRowBinding, getRequirementRowBinding, getRequirementColumnRole } = require("@syllabus-system/shared");
 
 // Cap on example content kept per variable. Rubric regions can span pages;
 // 4000 characters carries the format without bloating prompts.
@@ -408,13 +408,25 @@ function hydrateLoopDefaults(result, semanticStructure) {
     }
 
     const rows = mapLoopExampleRows(table, startIndex, span, loop.fields, { allFields: true });
-    if (loop.binding === "grading_system") {
+    if (loop.binding === "grading_system" || loop.valueSource === "calendar") {
       // Every original row is a separate target, including blank/static rows.
       loop.templateRows = table.fullRows.slice(startIndex, startIndex + span).map((row, offset) =>
         Object.fromEntries((loop.fields ?? []).map(field => [field.name,
           cellFormatHtml(table, startIndex + offset, field.cellIndex) || String(row[field.cellIndex] ?? ""),
         ])));
-      loop.gradingRowBindings ??= loop.templateRows.map(row => getGradingRowBinding(row, loop.fields) ?? null);
+      if (loop.binding === "grading_system") {
+        loop.gradingRowBindings ??= loop.templateRows.map(row => getGradingRowBinding(row, loop.fields) ?? null);
+      } else {
+        const bindings = [];
+        const periodField = loop.fields.find(field => getRequirementColumnRole(field) === "period");
+        for (const [index, row] of loop.templateRows.entries()) {
+          const continuation = table.cellTopology?.rows?.[startIndex + index]?.[periodField?.cellIndex]?.continuation;
+          // Only inherit a period when the DOCX explicitly merges this cell.
+          bindings.push(loop.requirementRowBindings?.[index] ?? getRequirementRowBinding(row, loop.fields) ??
+            (continuation ? bindings[index - 1] : null) ?? null);
+        }
+        loop.requirementRowBindings = bindings;
+      }
     }
 
     // TEMPLATE EXAMPLE ROWS: keep the template's own rows for every loop, not

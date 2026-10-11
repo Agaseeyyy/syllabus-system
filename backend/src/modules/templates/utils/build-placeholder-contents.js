@@ -34,6 +34,12 @@ function firstString(...values) {
 }
 
 function placeholderLoopRows(loop, lockedRows, defaultRows) {
+  if (loop.valueSource === "calendar") {
+    const rows = loop.templateRows ?? loop.exampleRows ?? [];
+    return rows.map(() => Object.fromEntries((loop.fields ?? []).map(field => [field.name,
+      placeholderText(field.name, field.label),
+    ])));
+  }
   if (loop.binding === "grading_system" && loop.templateRows) {
     const fields = loop.fields ?? [];
     const hasDescriptions = fields.some(field => getGradingColumnRole(field) === "description");

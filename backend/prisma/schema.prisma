@@ -380,6 +380,8 @@ model SystemSettings {
   syllabusDeadlineAt DateTime?
   defaultTemplateId  String?
   sharedSignatories  Json?
+  gradingProfiles    Json      @default("{\"LAB\":{\"classStanding\":40,\"examination\":30,\"project\":30},\"NON_LAB\":{\"classStanding\":50,\"examination\":30,\"project\":20}}")
+  requirementSchedules Json    @default("[]")
   standardsRevision  Int       @default(1)
   updatedAt          DateTime  @updatedAt
 

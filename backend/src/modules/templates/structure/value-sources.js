@@ -1,8 +1,8 @@
 const { AppError } = require("../../../shared/utils/AppError");
-const { getChoiceCatalogKey, getGradingColumnRole, getGradingRowBinding } = require("@syllabus-system/shared");
+const { getChoiceCatalogKey, getGradingColumnRole, getGradingRowBinding, getRequirementColumnRole, getRequirementRowBinding } = require("@syllabus-system/shared");
 
-const VALUE_SOURCES = new Set(["template", "program", "course", "grading", "choice", "user"]);
-const MANAGED_VALUE_SOURCES = new Set(["program", "course", "grading"]);
+const VALUE_SOURCES = new Set(["template", "program", "course", "grading", "calendar", "choice", "user"]);
+const MANAGED_VALUE_SOURCES = new Set(["program", "course", "grading", "calendar"]);
 const BINDING_SOURCES = {
   program_outcomes: "program", program_indicators: "program",
   program_chair_name: "program", program_chair_designation: "program",
@@ -42,8 +42,40 @@ function normalizeValueSources(structure, { suggestSources = false } = {}) {
   };
   return {
     ...structure,
-    variables: (structure.variables ?? []).map((field) => normalize(field, undefined, true)),
+    variables: (structure.variables ?? []).map((field) => normalize(
+      field.valueSource === "calendar" ? { ...field, valueSource: "user", locked: false } : field,
+      undefined, true,
+    )),
     loops: (structure.loops ?? []).map((loop) => {
+      // Schedule sources are valid only inside a semantically mapped requirements table.
+      // A repeated word such as "timeframe" is not evidence of that table's purpose.
+      if (loop.binding !== "course_requirements") {
+        loop = {
+          ...loop,
+          ...(loop.valueSource === "calendar" ? { valueSource: "user", locked: false } : {}),
+          fields: (loop.fields ?? []).map(field => field.valueSource === "calendar" ||
+            (loop.valueSource === "calendar" && !field.valueSource) || getRequirementColumnRole(field)
+            ? { ...field, valueSource: "user", locked: false,
+              binding: getRequirementColumnRole(field) ? "user_input" : field.binding }
+            : field),
+        };
+        delete loop.requirementRowBindings;
+      }
+      if (loop.binding === "course_requirements" && (loop.fields ?? []).some(field =>
+        ["period", "timeframe"].includes(getRequirementColumnRole(field)))) {
+        const fields = (loop.fields ?? []).map(field => {
+          const role = getRequirementColumnRole(field);
+          const managed = role === "period" || role === "timeframe";
+          return normalize({ ...field,
+            binding: role ? `requirement_${role}` : field.binding,
+            valueSource: managed ? "calendar" : role === "tasks" || field.valueSource === "calendar" ? "user" : field.valueSource ?? "user",
+          }, undefined, true);
+        });
+        const rows = loop.templateRows ?? loop.exampleRows;
+        return { ...loop, valueSource: "calendar", fields,
+          requirementRowBindings: rows?.map((row, index) => loop.requirementRowBindings?.[index] ?? getRequirementRowBinding(row, fields) ?? null),
+        };
+      }
       const normalized = normalize(loop);
       const hasDescriptions = (loop.fields ?? []).some(field => getGradingColumnRole(field) === "description");
       return { ...normalized, fields: (loop.fields ?? []).map((field) => {
@@ -61,6 +93,14 @@ function getTemplateReadiness(structure) {
   const loops = structure?.loops ?? [];
   const hasManagedFields = [...variables, ...loops, ...loops.flatMap((loop) => loop.fields ?? [])].some(isManagedField);
   const missingBindings = [];
+  for (const loop of loops.filter(loop => loop.valueSource === "calendar")) {
+    const rows = loop.templateRows ?? loop.exampleRows ?? [];
+    const fields = loop.fields ?? [];
+    if (!loop.source?.tableBlockId || !rows.length || !fields.some(field => getRequirementColumnRole(field) === "period") ||
+      rows.some((row, index) => !(loop.requirementRowBindings?.[index] ?? getRequirementRowBinding(row, fields)))) {
+      missingBindings.push("course_requirements");
+    }
+  }
   for (const loop of loops.filter(loop => loop.binding === "grading_system" && loop.valueSource === "grading")) {
     const rows = loop.templateRows ?? loop.exampleRows ?? [];
     const percentageFields = (loop.fields ?? []).filter(field => getGradingColumnRole(field) === "percentage");
@@ -80,7 +120,7 @@ function getTemplateReadiness(structure) {
 function assertTemplateReady(structure) {
   const readiness = getTemplateReadiness(structure);
   if (!readiness.ready) {
-    throw new AppError(`Review the grading rows and formula weight placeholders before activating this template. Missing: ${readiness.missingBindings.join(", ")}.`, 422);
+    throw new AppError(`Review the managed table rows and formula mappings before activating this template. Missing: ${readiness.missingBindings.join(", ")}.`, 422);
   }
 }
 

@@ -69,6 +69,9 @@ export function classificationToStructureWithDefaults(
       geometry: loop.geometry ?? null,
       aiConfig: loop.aiConfig,
       exampleRows: loop.exampleRows,
+      templateRows: loop.templateRows,
+      requirementRowBindings: loop.requirementRowBindings,
+      gradingRowBindings: loop.gradingRowBindings,
       fields: (loop.fields ?? []).map((f) => ({
         name: f.name,
         valueSource: f.valueSource,

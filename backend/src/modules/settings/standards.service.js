@@ -6,6 +6,8 @@ const {
   ChoiceCatalogInputSchema,
   SignatorySchema,
   COURSE_GRADING_RULES,
+  GradingProfilesSchema,
+  SharedSyllabusPoliciesSchema,
 } = require("@syllabus-system/shared");
 
 const SDG_LABELS = [
@@ -160,19 +162,22 @@ async function saveChoiceCatalog(id, input, actor) {
   });
 }
 
-function courseGrading(classes = []) {
+function courseGrading(classes = [], profiles = COURSE_GRADING_RULES) {
   const isLab = classes.some(component => component.type === "LAB" && Number(component.hours) > 0);
   const type = isLab ? "LAB" : "NON_LAB";
-  return { type, ...COURSE_GRADING_RULES[type] };
+  return { type, ...GradingProfilesSchema.parse(profiles)[type] };
 }
 
-async function buildSharedStandardsUpdate({ defaultTemplateId, sharedSignatories, standardsRevision }) {
-  if (defaultTemplateId === undefined && sharedSignatories === undefined) return {};
+async function buildSharedStandardsUpdate({ defaultTemplateId, sharedSignatories, gradingProfiles, requirementSchedules, standardsRevision }) {
+  if (defaultTemplateId === undefined && sharedSignatories === undefined && gradingProfiles === undefined && requirementSchedules === undefined) return {};
+  const policies = SharedSyllabusPoliciesSchema.parse({ gradingProfiles, requirementSchedules, standardsRevision });
   const existing = await prisma.systemSettings.findUnique({ where: { id: "default" } });
   if (standardsRevision !== (existing?.standardsRevision ?? 1)) {
     throw new AppError("Shared standards changed. Reload settings before saving.", 409);
   }
   const data = { standardsRevision: (existing?.standardsRevision ?? 1) + 1 };
+  if (policies.gradingProfiles !== undefined) data.gradingProfiles = policies.gradingProfiles;
+  if (policies.requirementSchedules !== undefined) data.requirementSchedules = policies.requirementSchedules;
   if (defaultTemplateId !== undefined) {
     if (defaultTemplateId !== null && typeof defaultTemplateId !== "string") {
       throw new AppError("Select a published default template.", 400);

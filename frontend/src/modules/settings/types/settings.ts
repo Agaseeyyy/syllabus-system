@@ -1,3 +1,5 @@
+import type { GradingProfiles, RequirementSchedules } from "@syllabus-system/shared";
+
 export type Settings = {
   id: string;
   academicYear: string;
@@ -8,4 +10,6 @@ export type Settings = {
   defaultTemplateId?: string | null;
   standardsRevision?: number;
   sharedSignatories?: { dean?: { name: string; designation: string } };
+  gradingProfiles?: GradingProfiles;
+  requirementSchedules?: RequirementSchedules;
 };

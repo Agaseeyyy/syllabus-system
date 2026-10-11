@@ -15,7 +15,7 @@ export type TemplateField = {
   richText?: boolean;
   source?: unknown;
   aiConfig?: AiConfig;
-  valueSource?: "template" | "program" | "course" | "grading" | "choice" | "user";
+  valueSource?: "template" | "program" | "course" | "grading" | "calendar" | "choice" | "user";
   choiceCatalogKey?: string;
   required?: boolean;
 };

@@ -50,6 +50,10 @@ function isTemplateControlField(name) {
 function getLoopArrayBounds(loop, options = {}) {
   const loopName = loop?.name;
   const expectedCount = Number(options?.expectedLoopRowCounts?.[loopName]);
+  if (loop?.valueSource === "calendar") {
+    const count = (loop.templateRows ?? loop.exampleRows ?? []).length;
+    if (count) return { minItems: count, maxItems: count };
+  }
   const isAnchored = isAnchorBasedLoop(loop);
 
   if (isAnchored) {
@@ -133,7 +137,7 @@ function getLoopArrayBounds(loop, options = {}) {
 // autofilled from course records. The model must never write them; it can
 // only invent names or numbers. Toggling AI on cannot override this.
 const NEVER_AI_BINDINGS = new Set(["sign_off", ...COURSE_INFO_BINDINGS]);
-const NEVER_AI_SOURCES = new Set(["template", "program", "course", "grading", "choice"]);
+const NEVER_AI_SOURCES = new Set(["template", "program", "course", "grading", "calendar", "choice"]);
 
 function isAiEnabledVariable(variable) {
   if (!variable) return false;
@@ -143,7 +147,7 @@ function isAiEnabledVariable(variable) {
 }
 
 function isAiEnabledLoop(loop) {
-  if (loop?.valueSource === "program") {
+  if (loop?.valueSource === "program" || loop?.valueSource === "calendar") {
     return loop.aiConfig?.enabled !== false && editableLoopFields(loop).length > 0;
   }
   if (NEVER_AI_SOURCES.has(loop?.valueSource)) return false;

@@ -208,6 +208,8 @@ export function TemplateStructureWorkspace({
     setVariableChoiceCatalog,
     setGradingColumnRole,
     setGradingRowBinding,
+    setRequirementColumnRole,
+    setRequirementRowBinding,
     setLoopFieldChoiceCatalog,
     toggleLoopFieldLock,
     setAllLoopFieldsLock,
@@ -413,6 +415,8 @@ export function TemplateStructureWorkspace({
                       onVariableChoiceCatalogChange={setVariableChoiceCatalog}
                       onGradingColumnRoleChange={setGradingColumnRole}
                       onGradingRowBindingChange={setGradingRowBinding}
+                      onRequirementColumnRoleChange={setRequirementColumnRole}
+                      onRequirementRowBindingChange={setRequirementRowBinding}
                       onLoopFieldChoiceCatalogChange={setLoopFieldChoiceCatalog}
                       onToggleVariableAiEnabled={toggleVariableAiEnabled}
                       onVariableAiPromptHintChange={updateVariableAiPromptHint}

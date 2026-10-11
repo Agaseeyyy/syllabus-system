@@ -17,7 +17,7 @@ export type AiConfig = {
 };
 
 export interface TemplateField {
-  valueSource?: "template" | "program" | "course" | "grading" | "choice" | "user";
+  valueSource?: "template" | "program" | "course" | "grading" | "calendar" | "choice" | "user";
   choiceCatalogKey?: string;
   choiceFallbackSource?: "template" | "user";
   required?: boolean;
@@ -50,6 +50,7 @@ export interface TemplateLoop {
   exampleRows?: Record<string, string>[];
   templateRows?: Record<string, string>[];
   gradingRowBindings?: ("classStanding" | "examination" | "project" | "total" | "template" | null)[];
+  requirementRowBindings?: ("midterm" | "final" | "template" | null)[];
   fields?: TemplateField[];
   aiConfig?: AiConfig;
 }

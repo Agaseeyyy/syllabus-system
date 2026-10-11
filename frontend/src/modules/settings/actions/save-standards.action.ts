@@ -8,6 +8,7 @@ import type { ChoiceCatalog, ProgramStandards, Signatory } from "../types/standa
 import {
   ChoiceCatalogInputSchema,
   ProgramSyllabusSettingsInputSchema,
+  SharedSyllabusPoliciesSchema,
 } from "@syllabus-system/shared";
 
 async function save(path: string, body: unknown, method = "PATCH") {
@@ -73,4 +74,15 @@ export async function saveSharedStandards(input: {
 }) {
   await requireUser(["ADMIN", "STAFF"]);
   return save("", input);
+}
+
+export async function saveSyllabusPolicies(input: {
+  gradingProfiles?: import("@syllabus-system/shared").GradingProfiles;
+  requirementSchedules?: import("@syllabus-system/shared").RequirementSchedules;
+  standardsRevision: number;
+}) {
+  await requireUser(["ADMIN", "STAFF"]);
+  const validated = SharedSyllabusPoliciesSchema.safeParse(input);
+  if (!validated.success) return { ok: false as const, error: validated.error.issues[0]?.message ?? "Check the syllabus policies." };
+  return save("", validated.data);
 }

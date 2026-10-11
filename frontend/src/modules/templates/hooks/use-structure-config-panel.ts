@@ -1,6 +1,7 @@
 "use client";
 
 import { getGradingRowBinding, type GradingRowBinding, type GradingColumnRole } from "@syllabus-system/shared";
+import { getRequirementRowBinding, type RequirementRowBinding, type RequirementColumnRole } from "@syllabus-system/shared";
 
 import { useState } from "react";
 
@@ -44,6 +45,8 @@ export type StructureConfigPanelHandlers = {
   setVariableChoiceCatalog: (variableName: string, catalogKey: string | null) => void;
   setGradingColumnRole: (loopName: string, fieldName: string, role: GradingColumnRole) => void;
   setGradingRowBinding: (loopName: string, index: number, binding: GradingRowBinding) => void;
+  setRequirementColumnRole: (loopName: string, fieldName: string, role: RequirementColumnRole) => void;
+  setRequirementRowBinding: (loopName: string, index: number, binding: RequirementRowBinding) => void;
   setLoopFieldChoiceCatalog: (loopName: string, fieldName: string, catalogKey: string | null) => void;
   handleFieldValueChange: (variableName: string, value: string) => void;
   toggleLoopFieldLock: (
@@ -269,6 +272,21 @@ export function useStructureConfigPanel({
     }));
   }
 
+  function setRequirementColumnRole(loopName: string, fieldName: string, role: RequirementColumnRole) {
+    setStructure(current => ({ ...current, loops: current.loops.map(loop => loop.name !== loopName ? loop : {
+      ...loop, fields: loop.fields.map(field => field.name !== fieldName ? field : {
+        ...field, binding: `requirement_${role}`, valueSource: role === "tasks" ? "user" : "calendar", locked: role !== "tasks",
+      }),
+    }) }));
+  }
+
+  function setRequirementRowBinding(loopName: string, index: number, binding: RequirementRowBinding) {
+    setStructure(current => ({ ...current, loops: current.loops.map(loop => loop.name !== loopName ? loop : {
+      ...loop, requirementRowBindings: (loop.templateRows ?? loop.exampleRows ?? []).map((row, rowIndex) =>
+        rowIndex === index ? binding : loop.requirementRowBindings?.[rowIndex] ?? getRequirementRowBinding(row, loop.fields) ?? null),
+    }) }));
+  }
+
   function handleFieldValueChange(variableName: string, value: string) {
     if (structure.variables.some(field => field.name === variableName && field.binding === "grading_computation")) {
       setStructure(current => ({ ...current, variables: current.variables.map(field => field.name === variableName ? { ...field, gradingTemplate: value } : field) }));
@@ -449,6 +467,8 @@ export function useStructureConfigPanel({
     setVariableChoiceCatalog,
     setGradingColumnRole,
     setGradingRowBinding,
+    setRequirementColumnRole,
+    setRequirementRowBinding,
     setLoopFieldChoiceCatalog,
     handleFieldValueChange,
     toggleLoopFieldLock,

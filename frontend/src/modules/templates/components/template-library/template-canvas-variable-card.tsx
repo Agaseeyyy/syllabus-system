@@ -86,7 +86,7 @@ export function TemplateCanvasVariableCard({
   const systemValue = (lockedFields[variable.name] as string) || "";
   const prevRaw = previousLockedFields?.[variable.name];
   const prevVal = typeof prevRaw === "string" ? prevRaw : "";
-  const isManagedField = ["program", "course", "grading"].includes(variable.valueSource ?? "");
+  const isManagedField = ["program", "course", "grading", "calendar"].includes(variable.valueSource ?? "");
   const showPrev = isLocked && !isManagedField && prevVal && prevVal !== systemValue;
   const hasTable = !isManagedField && systemValue.includes("<table");
   const displayedChoiceList = selectionLists.find((list) => list.key === variable.choiceCatalogKey);

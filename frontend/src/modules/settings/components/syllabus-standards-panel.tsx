@@ -9,6 +9,7 @@ import { getSettings } from "../data/get-settings";
 import { ProgramStandardsEditor } from "./program-standards-editor";
 import { ChoiceCatalogEditor } from "./choice-catalog-editor";
 import { SharedStandardsEditor } from "./shared-standards-editor";
+import { SyllabusPoliciesEditor } from "./syllabus-policies-editor";
 
 export async function SyllabusStandardsPanel() {
   const [result, session, settings] = await Promise.all([
@@ -69,6 +70,8 @@ export async function SyllabusStandardsPanel() {
               settings={settings.data}
               templates={templates}
             />
+            <Separator className="my-6" />
+            <SyllabusPoliciesEditor key={`policies-${settings.data.standardsRevision ?? 1}`} settings={settings.data} />
           </TabsContent>
         )}
 

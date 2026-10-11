@@ -2,6 +2,7 @@ const { prisma } = require("../../../shared/lib/db");
 const { AppError } = require("../../../shared/utils/AppError");
 const { getChoiceCatalogKey } = require("@syllabus-system/shared");
 const settings = require("../../settings");
+const { normalizeValueSources } = require("../../templates");
 const { hasManagedFields, applySnapshot, resolveStandardFields, creationContext } = settings;
 
 function isEditableStandards(syllabus) {
@@ -10,7 +11,10 @@ function isEditableStandards(syllabus) {
 
 async function resolveSyllabusStandards(syllabus, options = {}) {
   const client = options.client ?? prisma;
-  const template = syllabus.template ?? await client.template.findUnique({ where: { id: syllabus.templateId } });
+  const storedTemplate = syllabus.template ?? await client.template.findUnique({ where: { id: syllabus.templateId } });
+  const template = isEditableStandards(syllabus) && storedTemplate?.structure
+    ? { ...storedTemplate, structure: normalizeValueSources(storedTemplate.structure) }
+    : storedTemplate;
   const contents = options.contents ?? syllabus.contents ?? {};
   if (!hasManagedFields(template?.structure)) {
     return { contents, snapshot: syllabus.standardsSnapshot ?? null, selectedProgramOutcomes: syllabus.selectedProgramOutcomes ?? [], context: null, readiness: [] };
@@ -28,6 +32,7 @@ async function resolveSyllabusStandards(syllabus, options = {}) {
   }
   const context = await creationContext({
     courseId: syllabus.courseId, curriculumId: syllabus.curriculumId, templateId: template.id,
+    academicYear: syllabus.academicYear, semester: syllabus.semester,
   }, client);
   if (options.standardsRevision && options.standardsRevision !== context.revision) {
     throw new AppError("Program or course standards changed. Refresh the draft before accepting this result.", 409);

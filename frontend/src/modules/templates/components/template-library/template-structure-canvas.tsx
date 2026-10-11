@@ -1,5 +1,7 @@
 "use client";
 
+import type { RequirementColumnRole, RequirementRowBinding } from "@syllabus-system/shared";
+
 import type { GradingColumnRole, GradingRowBinding } from "@syllabus-system/shared";
 
 import { useState } from "react";
@@ -31,6 +33,8 @@ interface TemplateStructureCanvasProps {
   onToggleVariableLock: (variableName: string, locked: boolean) => void;
   selectionLists: TemplateChoiceList[];
   onVariableChoiceCatalogChange: (variableName: string, catalogKey: string | null) => void;
+  onRequirementColumnRoleChange: (loopName: string, fieldName: string, role: RequirementColumnRole) => void;
+  onRequirementRowBindingChange: (loopName: string, index: number, binding: RequirementRowBinding) => void;
   onGradingRowBindingChange: (loopName: string, index: number, binding: GradingRowBinding) => void;
   onGradingColumnRoleChange: (loopName: string, fieldName: string, role: GradingColumnRole) => void;
   onLoopFieldChoiceCatalogChange: (loopName: string, fieldName: string, catalogKey: string | null) => void;
@@ -70,6 +74,8 @@ export function TemplateStructureCanvas({
   onVariableChoiceCatalogChange,
   onGradingColumnRoleChange,
   onGradingRowBindingChange,
+  onRequirementColumnRoleChange,
+  onRequirementRowBindingChange,
   onLoopFieldChoiceCatalogChange,
   onToggleVariableAiEnabled,
   onVariableAiPromptHintChange,
@@ -301,6 +307,8 @@ export function TemplateStructureCanvas({
                     selectionLists={selectionLists}
                     onGradingColumnRoleChange={onGradingColumnRoleChange}
                     onGradingRowBindingChange={onGradingRowBindingChange}
+                    onRequirementColumnRoleChange={onRequirementColumnRoleChange}
+                    onRequirementRowBindingChange={onRequirementRowBindingChange}
                     onLoopFieldChoiceCatalogChange={onLoopFieldChoiceCatalogChange}
                     onLoopItemValueChange={onLoopItemValueChange}
                     onAddItem={onAddItem}

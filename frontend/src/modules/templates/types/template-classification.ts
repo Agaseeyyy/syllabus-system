@@ -15,7 +15,7 @@ export type TemplateClassification = {
     name: string;
     label?: string;
     locked: boolean;
-    valueSource?: "template" | "program" | "course" | "grading" | "choice" | "user";
+    valueSource?: "template" | "program" | "course" | "grading" | "calendar" | "choice" | "user";
     choiceCatalogKey?: string;
     choiceFallbackSource?: "template" | "user";
     required?: boolean;
@@ -33,7 +33,7 @@ export type TemplateClassification = {
     reason: string;
   }>;
   loops: Array<{
-    valueSource?: "template" | "program" | "course" | "grading" | "choice" | "user";
+    valueSource?: "template" | "program" | "course" | "grading" | "calendar" | "choice" | "user";
     choiceCatalogKey?: string;
     choiceFallbackSource?: "template" | "user";
     required?: boolean;
@@ -55,13 +55,16 @@ export type TemplateClassification = {
     } | null;
     /** Sample rows hydrated from the template's table content at analysis time. */
     exampleRows?: Record<string, string>[];
+    templateRows?: Record<string, string>[];
+    requirementRowBindings?: ("midterm" | "final" | "template" | null)[];
+    gradingRowBindings?: ("classStanding" | "examination" | "project" | "total" | "template" | null)[];
     aiConfig?: {
       enabled?: boolean;
       promptHint?: string;
       dependsOn?: string[];
     };
     fields: Array<{
-      valueSource?: "template" | "program" | "course" | "grading" | "choice" | "user";
+      valueSource?: "template" | "program" | "course" | "grading" | "calendar" | "choice" | "user";
       choiceCatalogKey?: string;
       choiceFallbackSource?: "template" | "user";
       required?: boolean;

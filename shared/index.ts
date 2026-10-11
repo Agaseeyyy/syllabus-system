@@ -1,3 +1,4 @@
 export * from './schemas/index.js';
 export * from './choice-catalog-key.js';
 export * from './course-grading-rules.js';
+export * from './course-requirement-rules.js';

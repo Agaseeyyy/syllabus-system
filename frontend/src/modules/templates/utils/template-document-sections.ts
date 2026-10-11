@@ -61,7 +61,7 @@ export function groupManagedSignatoryVariables(variables: TemplateVariable[]): T
     .map((variable) => ({ variable, designation: designationByName.get(variable.name) }));
 }
 
-const AUTO_FILLED_SOURCES = new Set(["program", "course", "grading"]);
+const AUTO_FILLED_SOURCES = new Set(["program", "course", "grading", "calendar"]);
 
 function countSectionField(section: TemplateDocumentSection, field: TemplateField) {
   section.totalCount += 1;
