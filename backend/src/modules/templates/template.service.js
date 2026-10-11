@@ -203,7 +203,7 @@ async function findStructureAndLockedFields(id) {
     lockedFields: template.lockedFields,
   });
   const structure = template.structure
-    ? { ...template.structure, variables: normalized.variables }
+    ? normalizeValueSources({ ...template.structure, variables: normalized.variables })
     : template.structure;
   const lockedFields = normalized.lockedFields ?? template.lockedFields;
 

@@ -10,6 +10,7 @@ const {
   normalizeCurriculumPoCoContents,
   templateService,
   fillEmptyWithPlaceholders,
+  normalizeValueSources,
 } = require("../templates");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const { getPlacementTermBlockMessage } = require("../../shared/utils/academic-term");
@@ -206,6 +207,7 @@ async function createDraft(data, options = {}) {
   if (!template) throw new AppError("Template not found.", 404);
   if (!template.structure)
     throw new AppError("Template has no extracted structure.", 400);
+  template.structure = normalizeValueSources(template.structure);
 
   const course = await prisma.courses.findUnique({
     where: { id: courseId },
@@ -574,7 +576,9 @@ async function findSyllabusById(id, user) {
     curriculum: syllabus.curriculum,
     template: {
       id: syllabus.template.id,
-      structure: syllabus.template.structure,
+      structure: !syllabus.archived && ["DRAFT", "REVISION"].includes(syllabus.status)
+        ? normalizeValueSources(syllabus.template.structure)
+        : syllabus.template.structure,
     },
     creator: syllabus.creator,
     instructors: syllabus.instructors,
@@ -764,7 +768,7 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
 
   let repositoryStandards;
   if (hasManagedFields(template.structure)) {
-    const context = await settingsService.creationContext({ courseId, curriculumId, templateId });
+    const context = await settingsService.creationContext({ courseId, curriculumId, templateId, academicYear, semester });
     const { prepareRepositoryStandards } = require("./utils/repository-standards");
     repositoryStandards = await prepareRepositoryStandards(source, template.structure, context);
     baseContents = repositoryStandards.contents;

@@ -75,7 +75,7 @@ interface ClassificationVariable {
 
 interface ClassificationLoop {
   binding?: string;
-  valueSource?: "template" | "program" | "course" | "grading" | "choice" | "user";
+  valueSource?: "template" | "program" | "course" | "grading" | "calendar" | "choice" | "user";
   choiceCatalogKey?: string;
   required?: boolean;
   name: string;
@@ -86,6 +86,9 @@ interface ClassificationLoop {
   maxRows?: number;
   defaultOnly?: boolean;
   rendering?: unknown;
+  templateRows?: TemplateStructure["loops"][number]["templateRows"];
+  requirementRowBindings?: TemplateStructure["loops"][number]["requirementRowBindings"];
+  gradingRowBindings?: TemplateStructure["loops"][number]["gradingRowBindings"];
   exampleRows?: Record<string, string>[];
   aiConfig?: unknown;
 }
@@ -156,6 +159,9 @@ export function mergeEditedStructureIntoClassification(
         if (!loop.source) return [];
         return [
           {
+            templateRows: loop.templateRows,
+            requirementRowBindings: loop.requirementRowBindings,
+            gradingRowBindings: loop.gradingRowBindings,
             name: loop.name,
             binding: loop.binding,
             valueSource: loop.valueSource,
@@ -194,6 +200,9 @@ export function mergeEditedStructureIntoClassification(
       return [
         {
           ...original,
+          templateRows: loop.templateRows ?? original.templateRows,
+          requirementRowBindings: loop.requirementRowBindings ?? original.requirementRowBindings,
+          gradingRowBindings: loop.gradingRowBindings ?? original.gradingRowBindings,
           name: loop.name,
           binding: loop.binding,
           valueSource: loop.valueSource,

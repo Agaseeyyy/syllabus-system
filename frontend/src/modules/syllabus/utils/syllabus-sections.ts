@@ -82,7 +82,7 @@ export function getEditableSections(
         fieldNames,
         loop.binding,
       );
-      const gradingLength = loop.binding === "grading_system"
+      const gradingLength = (loop.binding === "grading_system" || loop.valueSource === "calendar")
         ? (loop.templateRows ?? loop.exampleRows)?.length
         : undefined;
 

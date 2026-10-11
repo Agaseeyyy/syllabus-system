@@ -505,6 +505,8 @@ function applyStoredDefaultsToContents(contents, structure, lockedFields) {
     }
 
     if (loopNames.has(key) && Array.isArray(value)) {
+      // Calendar columns resolve from settings; uploaded course tasks are examples.
+      if ((structure.loops ?? []).some(loop => loop.name === key && loop.valueSource === "calendar")) continue;
       // Snapshots may carry example values for every column. Use them to fill
       // blanks and preserve lock values, but never replace imported editable
       // cells with the template's example rows.

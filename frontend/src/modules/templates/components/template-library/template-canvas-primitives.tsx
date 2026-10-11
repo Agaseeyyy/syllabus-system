@@ -55,6 +55,7 @@ export interface CanvasLoopCellProps {
 
 /** Props shared by both loop canvas views (focus stepper and table grid). */
 export interface CanvasLoopViewProps extends CanvasLoopCellProps {
+  cellPlaceholder?: (rowIndex: number, field: CanvasLoopColumn) => string;
   loop: CanvasLoop;
   items: Record<string, unknown>[];
   nonSpecialCols: CanvasLoopColumn[];

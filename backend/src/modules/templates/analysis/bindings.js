@@ -39,6 +39,9 @@ const TEMPLATE_BINDINGS = new Set([
   "grading_criteria",
   "grading_description",
   "grading_percentage",
+  "requirement_period",
+  "requirement_timeframe",
+  "requirement_tasks",
   "care_week_flag",
   // Author markers set by enrichment, never by the LLM
   "user_input",

@@ -89,12 +89,12 @@ async function updateWithTermArchive({
   termWeeks,
   syllabusDeadlineAt,
   archiveOldTerm = true,
-  defaultTemplateId, sharedSignatories, standardsRevision,
+  defaultTemplateId, sharedSignatories, gradingProfiles, requirementSchedules, standardsRevision,
 }) {
   const previous = await get();
   const data = {
     ...buildData({ academicYear, semester, termWeeks, syllabusDeadlineAt }),
-    ...await buildSharedStandardsUpdate({ defaultTemplateId, sharedSignatories, standardsRevision }),
+    ...await buildSharedStandardsUpdate({ defaultTemplateId, sharedSignatories, gradingProfiles, requirementSchedules, standardsRevision }),
   };
   const nextYear = data.academicYear ?? previous.academicYear;
   const nextSemester = data.semester ?? previous.semester;

@@ -1,10 +1,11 @@
-type ValueSource = "template" | "program" | "course" | "grading" | "choice" | "user";
+type ValueSource = "template" | "program" | "course" | "grading" | "calendar" | "choice" | "user";
 
 export function getFieldBehaviorLabel(valueSource: ValueSource) {
   switch (valueSource) {
     case "program":
     case "course":
     case "grading":
+    case "calendar":
       return "Auto-filled";
     case "choice":
       return "Choice list";

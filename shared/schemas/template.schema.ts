@@ -75,6 +75,7 @@ export const TemplateStructureSchema = z.object({
       exampleRows: z.array(z.record(z.string(), z.string())).optional(),
       templateRows: z.array(z.record(z.string(), z.string())).optional(),
       gradingRowBindings: z.array(z.enum(["classStanding", "examination", "project", "total", "template"]).nullable()).optional(),
+      requirementRowBindings: z.array(z.enum(["midterm", "final", "template"]).nullable()).optional(),
       fields: z.array(
         z.object({
           name: z.string(),

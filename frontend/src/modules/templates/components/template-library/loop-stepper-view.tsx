@@ -15,6 +15,7 @@ import { getChoiceCatalogKey } from "@syllabus-system/shared";
 /** VIEW MODE 1: FOCUS STEPPER CARD (Apple HIG / Typeform Style) */
 export function LoopStepperView({
   loop,
+  cellPlaceholder,
   selectionLists,
   onLoopFieldChoiceCatalogChange,
   items,
@@ -58,8 +59,8 @@ export function LoopStepperView({
                   )}
                 >
                   {/* Field Header inside the Card with direct Lock Toggle — stacks under the controls when the card is narrow */}
-                  <div className="flex flex-col gap-2 border-b border-border/40 pb-2 @sm/card:flex-row @sm/card:items-center @sm/card:justify-between">
-                    <label className="text-xs font-semibold text-foreground truncate min-w-0 flex-1">
+                  <div className="flex flex-col gap-2 border-b border-border/40 pb-2">
+                    <label className="text-xs font-semibold text-foreground whitespace-normal break-words min-w-0">
                       {col.label || toHeaderCase(col.name)}
                     </label>
                     <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -79,7 +80,11 @@ export function LoopStepperView({
                   </div>
 
                   {/* Field Value with Click-to-Edit */}
-                  {col.valueSource === "choice" ? (
+                  {cellPlaceholder ? (
+                    <div className="rounded-md border border-dashed border-border bg-muted/20 p-3 text-xs text-muted-foreground">
+                      {cellPlaceholder(activeRowIndex, col)}
+                    </div>
+                  ) : col.valueSource === "choice" ? (
                     <div className="rounded-md border border-primary/15 bg-primary/5 p-3 text-xs">
                       <span className="font-medium">Mapped to {choiceCatalog?.label ?? col.choiceCatalogKey ?? "a selection list"}.</span>
                       <p className="mt-1 text-muted-foreground">Instructors choose the aligned values per topic row.</p>

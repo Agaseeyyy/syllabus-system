@@ -1,8 +1,9 @@
 const { AppError } = require("../../shared/utils/AppError");
 const { getChoiceCatalogKey, getGradingColumnRole, getGradingRowBinding, createGradingComputationTemplate, fillGradingComputationTemplate } = require("@syllabus-system/shared");
-const { applyCourseMetadataToContents } = require("../templates");
+const { applyCourseMetadataToContents, normalizeValueSources } = require("../templates");
+const { getRequirementColumnRole, getRequirementRowBinding } = require("@syllabus-system/shared");
 
-const MANAGED_SOURCES = new Set(["program", "course", "grading", "choice"]);
+const MANAGED_SOURCES = new Set(["program", "course", "grading", "calendar", "choice"]);
 
 function hasManagedFields(structure) {
   return (structure?.variables ?? []).some(field => MANAGED_SOURCES.has(field.valueSource)) ||
@@ -49,20 +50,21 @@ function applySnapshot(contents, structure, snapshot, previousSnapshot = snapsho
     const rows = Array.isArray(contents?.[name]) ? contents[name] : [];
     const oldIds = previousSnapshot?.rowIdentities?.[name] ?? [];
     const newIds = (snapshot.rowIdentities?.[name] ?? []).slice(0, managedValue.length);
-    if (loop.binding !== "grading_system" && previousSnapshot === null && rows.some(row => (loop.fields ?? []).some(field =>
+    const isPolicyTable = loop.binding === "grading_system" || loop.valueSource === "calendar";
+    if (!isPolicyTable && previousSnapshot === null && rows.some(row => (loop.fields ?? []).some(field =>
       !field.locked && !Object.hasOwn(managedValue[0] ?? {}, field.name) && String(row?.[field.name] ?? "").trim()))) {
       throw new AppError(`Review PO row associations for ${name} before copying legacy authored content.`, 409);
     }
     next[name] = managedValue.map((managedRow, index) => {
       const previousIndex = loop.binding === "grading_system"
-        ? index : newIds[index] ? oldIds.indexOf(newIds[index]) : index;
+        ? index : newIds[index] && oldIds.length ? oldIds.indexOf(newIds[index]) : index;
       const previousRow = previousIndex >= 0 ? rows[previousIndex] : undefined;
       const row = Object.fromEntries((loop.fields ?? []).map(field => [field.name, previousRow?.[field.name] ?? ""]));
       return { ...row, ...managedRow };
     });
     // Preserve removed outcomes' authored cells until the user resolves the selection.
-    if (loop.binding !== "grading_system" && snapshot.readiness?.length && !oldIds.length && managedValue.length === 0) next[name] = rows;
-    if (loop.binding !== "grading_system" && snapshot.readiness?.length && oldIds.length) {
+    if (!isPolicyTable && snapshot.readiness?.length && !oldIds.length && managedValue.length === 0) next[name] = rows;
+    if (!isPolicyTable && snapshot.readiness?.length && oldIds.length) {
       for (let index = 0; index < oldIds.length; index += 1) {
         if (!newIds.includes(oldIds[index]) && rows[index]) next[name].push(rows[index]);
       }
@@ -72,6 +74,7 @@ function applySnapshot(contents, structure, snapshot, previousSnapshot = snapsho
 }
 
 function resolveStandardFields({ contents = {}, structure, context, selectedIds, choiceSelections = {}, previousSnapshot, courseMetadata }) {
+  structure = normalizeValueSources(structure);
   let seededContents = contents;
   const issues = [...context.readiness];
   const selected = selectedOutcomeValues(context.outcomes, selectedIds, issues);
@@ -136,6 +139,30 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
 
   for (const loop of structure.loops ?? []) {
     const fields = loop.fields ?? [];
+    if (loop.binding === "course_requirements" && loop.valueSource === "calendar") {
+      const templateRows = loop.templateRows ?? loop.exampleRows ?? [];
+      if (!templateRows.length) {
+        issues.push(`Reanalyze ${loop.label ?? loop.name} to extract its requirement rows.`);
+        continue;
+      }
+      managedValues[loop.name] = templateRows.map((row, index) => {
+        const binding = loop.requirementRowBindings?.[index] ?? getRequirementRowBinding(row, fields);
+        const period = context.requirementSchedule?.periods.find(entry => entry.id === binding);
+        if (!binding) issues.push(`Map requirement row ${index + 1} in ${loop.label ?? loop.name} to a grading period.`);
+        if (binding && binding !== "template" && !period) {
+          issues.push(`Configure the requirement schedule for ${context.academicYear} ${context.semester} in Settings.`);
+        }
+        return Object.fromEntries(fields.filter(field => field.valueSource === "calendar" || field.valueSource === "template")
+          .map(field => {
+            if (field.valueSource === "template" || binding === "template") return [field.name, row[field.name] ?? ""];
+            const role = getRequirementColumnRole(field);
+            const text = role === "period" ? period?.label ?? "" : role === "timeframe" ? period?.timeframe ?? "" : "";
+            return [field.name, renderLines([text], field.richText)];
+          }));
+      });
+      rowIdentities[loop.name] = templateRows.map((row, index) => `${loop.requirementRowBindings?.[index] ?? getRequirementRowBinding(row, fields) ?? "unmapped"}:${index}`);
+      continue;
+    }
     if (loop.valueSource === "grading" || loop.binding === "grading_system" && fields.some(field => field.valueSource === "grading")) {
       const roles = fields.map(field => ({ field, role: getGradingColumnRole(field) }));
       const templateRows = loop.templateRows ?? loop.exampleRows ?? [];

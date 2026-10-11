@@ -73,7 +73,7 @@ async function prepareRepositoryStandards(source, structure, context) {
         }
         if (Object.hasOwn(mapped, column.name)) throw mappingError(`${name}.${key}`);
         if (authored(oldColumn) && (column.valueSource === "template" || column.locked &&
-          !["program", "course", "grading"].includes(column.valueSource))) throw mappingError(`${name}.${key}`);
+          !["program", "course", "grading", "calendar"].includes(column.valueSource))) throw mappingError(`${name}.${key}`);
         mapped[column.name] = cell;
       }
       return mapped;

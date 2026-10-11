@@ -25,7 +25,7 @@ export function TemplateChoiceListSelect({
   selectionLists: TemplateChoiceList[];
   onChange: (catalogKey: string | null) => void;
 }) {
-  const canMap = !["program", "course", "grading"].includes(valueSource ?? "") &&
+  const canMap = !["program", "course", "grading", "calendar"].includes(valueSource ?? "") &&
     !["program_outcomes", "program_indicators", "program_chair_name", "program_chair_designation", "dean_name", "dean_designation", "grading_system", "grading_computation"].includes(binding ?? "");
   if (!canMap) return null;
 
