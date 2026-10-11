@@ -17,7 +17,7 @@ import { useTemplateFont } from "./template-font-context";
 import { useActiveEditorOptional } from "./active-editor-context";
 import { WordRibbonListControls } from "./word-ribbon-list-controls";
 import { WordRibbonMarkControls } from "./word-ribbon-mark-controls";
-import { WordRibbonTableControls } from "./word-ribbon-table-controls";
+import { RichTextTableControls } from "./rich-text-table-controls";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import {
@@ -48,9 +48,6 @@ export function WordRibbonToolbar({
 
   const isEditorActive = Boolean(editor && !editor.isDestroyed && editor.isEditable);
   const isDisabled = !isEditorActive;
-  const hasTable = Boolean(isEditorActive && editor?.isActive("table"));
-  const canMergeCells = Boolean(isEditorActive && editor?.can().mergeCells());
-  const canSplitCell = Boolean(isEditorActive && editor?.can().splitCell());
 
   // Force re-render on editor selection or transaction updates
   const [, setTick] = useState(0);
@@ -243,11 +240,9 @@ export function WordRibbonToolbar({
 
         <Separator orientation="vertical" className="h-5 mx-1" />
 
-        <WordRibbonTableControls
+        <RichTextTableControls
+          editor={editor}
           isDisabled={isDisabled}
-          hasTable={hasTable}
-          canMergeCells={canMergeCells}
-          canSplitCell={canSplitCell}
           runEditorCommand={runEditorCommand}
         />
 

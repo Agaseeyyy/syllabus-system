@@ -10,8 +10,6 @@ import {
   Strikethrough,
   Subscript as SubscriptIcon,
   Superscript as SuperscriptIcon,
-  Table2,
-  Trash2,
   UnderlineIcon,
   SeparatorHorizontal,
 } from "lucide-react";
@@ -20,6 +18,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { RichTextListControls } from "./rich-text-list-controls";
+import { RichTextTableControls } from "./rich-text-table-controls";
 
 type RichTextToolbarProps = {
   editor: Editor;
@@ -104,53 +103,11 @@ export function RichTextToolbar({ editor, disabled, activeMarks }: RichTextToolb
 
       <Separator orientation="vertical" className="h-6" />
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={() =>
-          editor
-            .chain()
-            .focus()
-            .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
-            .run()
-        }
-        disabled={disabled}
-        aria-label="Insert table"
-        title="Insert table"
-      >
-        <Table2 data-icon="inline-start" />
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={() => editor.chain().focus().addRowAfter().run()}
-        disabled={disabled || !editor.isActive("table")}
-        title="Add row"
-      >
-        <span className="text-xs font-semibold">+Row</span>
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={() => editor.chain().focus().addColumnAfter().run()}
-        disabled={disabled || !editor.isActive("table")}
-        title="Add column"
-      >
-        <span className="text-xs font-semibold">+Col</span>
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        onClick={() => editor.chain().focus().deleteTable().run()}
-        disabled={disabled || !editor.isActive("table")}
-        title="Delete table"
-      >
-        <Trash2 data-icon="inline-start" />
-      </Button>
+      <RichTextTableControls
+        editor={editor}
+        isDisabled={disabled}
+        runEditorCommand={(run) => run(editor)}
+      />
 
       <Button
         type="button"
