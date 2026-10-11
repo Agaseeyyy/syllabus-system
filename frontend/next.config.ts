@@ -26,11 +26,12 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  allowedDevOrigins: ["localhost:3000", "agatech.indevs.in"],
+  // Temporary Cloudflare tunnel for preview access.
+  allowedDevOrigins: ["localhost:3000", "agatech.indevs.in", "shopping-down-daniel-hayes.trycloudflare.com"],
   experimental: {
     serverActions: {
       bodySizeLimit: "10mb",
-      allowedOrigins: ["localhost:3000", "agatech.indevs.in"],
+      allowedOrigins: ["localhost:3000", "agatech.indevs.in", "shopping-down-daniel-hayes.trycloudflare.com"],
     },
   },
 };
