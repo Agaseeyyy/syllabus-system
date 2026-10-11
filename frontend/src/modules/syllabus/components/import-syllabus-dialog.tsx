@@ -145,8 +145,8 @@ export function ImportSyllabusDialog({
       return;
     }
     const ext = f.name.toLowerCase().split(".").pop();
-    if (!["pdf", "docx"].includes(ext || "")) {
-      const msg = "Upload only .pdf and .docx files.";
+    if (ext !== "docx" || f.type === "application/pdf") {
+      const msg = "Upload only .docx files.";
       setError(msg);
       toast.error(msg);
       return;
@@ -276,7 +276,7 @@ export function ImportSyllabusDialog({
             Import Syllabus from File
           </DialogTitle>
           <DialogDescription>
-            Upload a PDF or DOCX file to map contents to a template.
+            Upload a DOCX file to map contents to a template.
           </DialogDescription>
         </DialogHeader>
 
@@ -354,15 +354,15 @@ export function ImportSyllabusDialog({
             </div>
 
             <div className="space-y-2 min-w-0 [&_[data-slot=file-upload-metadata]_span]:whitespace-normal [&_[data-slot=file-upload-metadata]_span]:break-all">
-              <Label>File (PDF/DOCX, max 15MB)</Label>
+              <Label>File (DOCX, max 15MB)</Label>
               <FileUploadDropzone5
-                accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 maxSize={15 * 1024 * 1024}
                 maxFiles={1}
                 multiple={false}
                 label="Syllabus file"
                 heading="Drop syllabus file here"
-                subheading="PDF or DOCX (max 15 MB)"
+                subheading="DOCX (max 15 MB)"
                 browseLabel="Browse Files"
                 value={file ? [file] : []}
                 onValueChange={(files) => handleFile(files[0] || null)}
@@ -377,7 +377,7 @@ export function ImportSyllabusDialog({
               </div>
             ) : null}
             <p className="text-xs text-muted-foreground">
-              PDF or DOCX up to 15 MB. The AI maps content to the template structure.
+              DOCX up to 15 MB. The AI maps content to the template structure.
             </p>
             <ImportSubmitButton
               hasFile={Boolean(file)}

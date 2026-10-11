@@ -72,7 +72,9 @@ async function analyzeImportedFile({ file, body, user }) {
   if (!file) throw new AppError("A file upload is required.", 400);
   const originalname = file.originalname || "upload";
   const ext = path.extname(originalname).toLowerCase();
-  if (![".pdf", ".docx"].includes(ext)) throw new AppError("Only .pdf and .docx files are permitted.", 400);
+  const isPdf = file.mimetype === "application/pdf" ||
+    (Buffer.isBuffer(file.buffer) && file.buffer.subarray(0, 5).toString("ascii") === "%PDF-");
+  if (ext !== ".docx" || isPdf) throw new AppError("Only .docx files are permitted.", 400);
   let courseId = (body.courseId || "").toString().trim() || null;
   let curriculumId = (body.curriculumId || "").toString().trim() || null;
   const templateId = (body.templateId || "").toString().trim() || null;
@@ -100,20 +102,7 @@ async function analyzeImportedFile({ file, body, user }) {
     if (!extracted) throw new AppError("Failed to extract text from file.", 400);
     const mappingText = serializeSectionsForLlm(sections, { includeBlockIds: true });
     const sourceBlocks = buildImportSourceBlocks(sections);
-    const ocrPages = sections
-      .filter((section) => section.source === "ocr")
-      .map((section) => section.pageNumber)
-      .filter(Number.isInteger);
     const warnings = [];
-    if (ocrPages.length > 0) {
-      warnings.push(`OCR recovered scanned PDF page${ocrPages.length === 1 ? "" : "s"} ${ocrPages.join(", ")}. Review the mapped content; OCR may not preserve table layout or formatting.`);
-    }
-    if (sections.some((section) => section.source === "ocr-unavailable")) {
-      warnings.push("OCR was unavailable for one or more scanned PDF pages. Some source text may be missing.");
-    }
-    if (sections.some((section) => section.source === "pdf-fallback-failed")) {
-      warnings.push("Page-aware PDF text recovery failed. Review the mapped content against the source file.");
-    }
 
     // Detection needs contiguous labels and values; rich HTML can split a
     // course code across styled runs and leave only prerequisites readable.

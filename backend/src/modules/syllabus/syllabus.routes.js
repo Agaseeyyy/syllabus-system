@@ -4,15 +4,16 @@ const path = require("node:path");
 const syllabusController = require("./syllabus.controller");
 const requireRole = require("../../shared/middlewares/requireRole");
 const { ROLES } = require("../../shared/constants/roles");
+const { AppError } = require("../../shared/utils/AppError");
 
 const importUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 15 * 1024 * 1024, files: 1 },
   fileFilter: (req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
-    const ok = [".pdf", ".docx"];
-    if (ok.includes(ext)) cb(null, true);
-    else cb(new Error("Only .pdf and .docx files are allowed"), false);
+    const ok = ext === ".docx" && file.mimetype !== "application/pdf";
+    if (ok) cb(null, true);
+    else cb(new AppError("Only .docx files are allowed.", 400), false);
   },
 });
 

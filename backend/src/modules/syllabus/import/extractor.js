@@ -1,111 +1,18 @@
-// File-text extraction for syllabus import.
-//
-// PDFs cannot go straight into the docbuilder: some producers fail to open and
-// others convert text into floating textboxes the semantic walk cannot read.
-// Keep a page-aware Poppler fallback and OCR only pages with little text.
-const fsp = require("node:fs/promises");
-const os = require("node:os");
+// File-text extraction for DOCX syllabus imports.
 const path = require("node:path");
-const { execFile } = require("node:child_process");
-const { promisify } = require("node:util");
 const { AppError } = require("../../../shared/utils/AppError");
 const { extractSemanticStructure } = require("../../templates");
 const { detectListMarker, normalizeListParagraphs, stripListMarker, renderListParagraphs } = require("./list-format");
 
-const execFileAsync = promisify(execFile);
-const X2T_PATH = process.env.X2T_PATH || "/opt/onlyoffice/documentbuilder/x2t";
-const X2T_LIB_DIR = process.env.DOCBUILDER_LIB_DIR || "/opt/onlyoffice/documentbuilder";
-// Textbox-wrapped PDFs convert to DOCX whose only "body" is shape content the
-// docbuilder cannot read, yielding near-zero sections; anything below this
-// threshold is treated as such and routed to the pdftotext fallback.
-const PDF_FALLBACK_MIN_CHARS = 1000;
-const PDF_OCR_MAX_PAGES = 80;
-const PDF_OCR_PAGE_TEXT_MIN_CHARS = 80;
-
-async function convertPdfToDocx(pdfPath) {
-  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "import-pdf-"));
-  const docxPath = path.join(tmpDir, "source.docx");
-  try {
-    await execFileAsync(X2T_PATH, [pdfPath, docxPath], {
-      env: { ...process.env, LD_LIBRARY_PATH: X2T_LIB_DIR },
-      timeout: 60000,
-      maxBuffer: 10 * 1024 * 1024,
-    });
-  } catch (_) {
-    await fsp.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
-    throw new AppError("Could not extract text from file", 400);
-  }
-  return { docxPath, tmpDir };
-}
-
-function estimateSectionsCharLength(sections) {
-  let total = 0;
-  for (const s of sections) {
-    if (s.type === "paragraph") {
-      total += (s.fullText || "").length;
-    } else if (s.type === "table") {
-      for (const row of s.fullRows || []) total += row.join("").length;
-    }
-  }
-  return total;
-}
-
 /**
- * Extract importable sections from an uploaded syllabus file.
- * DOCX goes straight to the docbuilder; PDFs use x2t for structure and Poppler
- * plus local OCR for pages that do not have a usable text layer.
- * @param {string} filePath absolute path to a .docx or .pdf file
+ * Extract importable sections from an uploaded DOCX syllabus.
+ * @param {string} filePath absolute path to a .docx file
  * @returns {Promise<Array<{type: "paragraph"|"table", ...}>>} sections in document order
- * @throws {AppError} 400 when extraction fails or yields nothing usable
+ * @throws {AppError} 400 when the file is unsupported or extraction fails
  */
 async function extractImportedSections(filePath) {
-  if (path.extname(filePath).toLowerCase() === ".pdf") {
-    let fallbackSections = null;
-    let fallbackError = null;
-    try {
-      fallbackSections = await extractPdfTextWithPoppler(filePath);
-    } catch (err) {
-      fallbackError = err;
-    }
-    if (fallbackError instanceof AppError && fallbackError.status === 413) throw fallbackError;
-
-    let converted;
-    try {
-      converted = await convertPdfToDocx(filePath);
-      const result = await extractSemanticStructure(converted.docxPath, { preserveEmptyParagraphs: true });
-      const sections = Array.isArray(result) ? result : result?.sections;
-      if (Array.isArray(sections) && sections.length > 0 && estimateSectionsCharLength(sections) >= PDF_FALLBACK_MIN_CHARS) {
-        const ocrSections = fallbackSections?.filter((section) => section.source === "ocr") ?? [];
-        const completeSections = [...sections, ...ocrSections.map((section) => ({
-          ...section,
-          fullText: `Scanned content from PDF page ${section.pageNumber}:\n${section.fullText}`,
-        }))];
-        if (fallbackError instanceof AppError && fallbackError.status === 422) {
-          completeSections.push({
-            type: "paragraph",
-            fullText: "OCR was unavailable for one or more scanned PDF pages. Some source text may be missing.",
-            source: "ocr-unavailable",
-            position: completeSections.length,
-          });
-        } else if (fallbackError instanceof AppError) {
-          completeSections.push({
-            type: "paragraph",
-            fullText: "Page-aware PDF text recovery failed. Review the mapped content against the source file.",
-            source: "pdf-fallback-failed",
-            position: completeSections.length,
-          });
-        }
-        return completeSections;
-      }
-    } catch (_) {
-      // PDF producers vary; if x2t or the semantic reader cannot handle this
-      // file, use the Poppler/OCR result gathered above.
-    } finally {
-      if (converted?.tmpDir) await fsp.rm(converted.tmpDir, { recursive: true, force: true }).catch(() => {});
-    }
-    if (fallbackSections) return fallbackSections;
-    if (fallbackError instanceof AppError) throw fallbackError;
-    throw new AppError("Could not extract text from file. If it is scanned, install Poppler and Tesseract OCR.", 400);
+  if (path.extname(filePath).toLowerCase() !== ".docx") {
+    throw new AppError("Only .docx files are permitted.", 400);
   }
 
   // extractSemanticStructure resolves to { sections: [...] }, never a bare array.
@@ -115,120 +22,6 @@ async function extractImportedSections(filePath) {
     throw new AppError("Could not extract text from file", 400);
   }
   return sections;
-}
-
-/**
- * Recover PDF text page by page. Text pages keep Poppler's layout; pages with
- * little or no text use local Tesseract OCR after Poppler rasterizes them.
- * OCR recovers reading order and text, but does not promise table geometry.
- * @param {string} pdfPath
- * @returns {Promise<Array<{type: "paragraph", fullText: string, position: number}>>}
- * @throws {AppError} when Poppler or OCR cannot read this PDF
- */
-async function extractPdfTextWithPoppler(pdfPath) {
-  let pdfText;
-  try {
-    const { stdout } = await execFileAsync(
-      process.env.PDFTOTEXT_PATH || "pdftotext",
-      ["-layout", pdfPath, "-"],
-      { timeout: 60000, maxBuffer: 20 * 1024 * 1024 },
-    );
-    pdfText = stdout;
-  } catch (err) {
-    if (err.code !== "ENOENT") throw new AppError("Could not extract text from file", 400);
-  }
-
-  let pageCount = null;
-  try {
-    pageCount = await getPdfPageCount(pdfPath);
-  } catch (_) {}
-  const pageChunks = (pdfText ?? "").split("\f").map((text) => text.trim());
-  const pages = pageCount
-    ? Array.from({ length: pageCount }, (_, index) => pageChunks[index] ?? "")
-    : pageChunks;
-  if (!pageCount && pages.length > 1 && pages[pages.length - 1] === "") {
-    pages.pop();
-  }
-
-  const scannedPages = pages
-    .map((text, index) => ({ text, index }))
-    .filter(({ text }) => text.replace(/\s/g, "").length < PDF_OCR_PAGE_TEXT_MIN_CHARS);
-  if (scannedPages.length === 0) return pdfPagesToSections(pages);
-
-  const ocrPages = await runPdfOcr(pdfPath, scannedPages.map(({ index }) => index + 1), pageCount);
-
-  const ocrPageNumbers = new Set();
-  for (const { text, index } of scannedPages) {
-    const recognized = ocrPages.get(index + 1) ?? "";
-    if (recognized.replace(/\s/g, "").length > text.replace(/\s/g, "").length) {
-      pages[index] = recognized;
-      ocrPageNumbers.add(index + 1);
-    }
-  }
-  return pdfPagesToSections(pages, ocrPageNumbers);
-}
-
-function pdfPagesToSections(pages, ocrPageNumbers = new Set()) {
-  const sections = pages
-    .map((fullText, position) => ({
-      fullText: fullText.trim(),
-      position,
-      ...(ocrPageNumbers.has(position + 1) ? { source: "ocr", pageNumber: position + 1 } : {}),
-    }))
-    .filter(({ fullText }) => fullText.length > 0)
-    .map((page) => ({ type: "paragraph", ...page }));
-  if (sections.length === 0) {
-    throw new AppError("This PDF has no readable text. It may be a scanned file that OCR could not read.", 422);
-  }
-  return sections;
-}
-
-async function getPdfPageCount(pdfPath) {
-  try {
-    const { stdout } = await execFileAsync(process.env.PDFINFO_PATH || "pdfinfo", [pdfPath], {
-      timeout: 10000,
-      maxBuffer: 1024 * 1024,
-    });
-    const pageCount = Number(stdout.match(/^Pages:\s+(\d+)/m)?.[1]);
-    if (!Number.isInteger(pageCount) || pageCount < 1) throw new Error("Invalid PDF page count.");
-    return pageCount;
-  } catch (_) {
-    throw new AppError("Could not read the PDF page count. Scanned PDF OCR requires Poppler's pdfinfo tool.", 422);
-  }
-}
-
-async function runPdfOcr(pdfPath, pageNumbers, knownPageCount = null) {
-  if (pageNumbers.length === 0) return new Map();
-  const pageCount = knownPageCount ?? await getPdfPageCount(pdfPath);
-  if (pageNumbers.some((pageNumber) => pageNumber > pageCount)) {
-    throw new AppError("The PDF text extractor returned an invalid page boundary.", 422);
-  }
-  if (pageNumbers.length > PDF_OCR_MAX_PAGES) {
-    throw new AppError(`Scanned PDF OCR is limited to ${PDF_OCR_MAX_PAGES} pages per import. Split this file and import it in parts.`, 413);
-  }
-
-  const tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), "syllabus-pdf-ocr-"));
-  const results = new Map();
-  try {
-    for (const pageNumber of pageNumbers) {
-      const imagePath = path.join(tempDir, `page-${pageNumber}`);
-      try {
-        await execFileAsync(process.env.PDFTOPPM_PATH || "pdftoppm", [
-          "-f", String(pageNumber), "-l", String(pageNumber), "-singlefile", "-r", "200", "-png", pdfPath, imagePath,
-        ], { timeout: 60000, maxBuffer: 2 * 1024 * 1024 });
-        const { stdout } = await execFileAsync(process.env.TESSERACT_PATH || "tesseract", [
-          `${imagePath}.png`, "stdout", "--psm", "6", "-c", "preserve_interword_spaces=1",
-        ], { timeout: 90000, maxBuffer: 4 * 1024 * 1024 });
-        results.set(pageNumber, stdout.trim());
-      } catch (err) {
-        if (err.code === "ENOENT") throw new AppError("Scanned PDF OCR requires the Tesseract OCR tool.", 422);
-        throw new AppError(`Could not OCR PDF page ${pageNumber}.`, 422);
-      }
-    }
-    return results;
-  } finally {
-    await fsp.rm(tempDir, { recursive: true, force: true }).catch(() => {});
-  }
 }
 
 function escapeHtml(text) {
@@ -342,7 +135,7 @@ function serializeFormattedParagraph(text, format) {
 
 function sourceBlockId(section, index) {
   if (section.id != null) return String(section.id);
-  if (Number.isInteger(section.pageNumber)) return `pdf-page-${section.pageNumber}`;
+  if (Number.isInteger(section.pageNumber)) return `page-${section.pageNumber}`;
   if (Number.isInteger(section.position)) return `${section.source || "block"}-${section.position + 1}`;
   return `block-${index + 1}`;
 }

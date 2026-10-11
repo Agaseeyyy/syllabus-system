@@ -15,6 +15,12 @@ export async function importSyllabusAction(formData: FormData) {
       error: "Select a file to import.",
     };
   }
+  if (!file.name.toLowerCase().endsWith(".docx") || file.type === "application/pdf") {
+    return {
+      success: false,
+      error: "Only .docx files are allowed.",
+    };
+  }
 
   const cookieHeader = (await headers()).get("cookie") ?? "";
   try {
