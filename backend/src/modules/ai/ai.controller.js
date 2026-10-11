@@ -24,6 +24,8 @@ function runJob(job) {
       jobStore.updateJob(job.id, {
         status: "failed",
         error: error?.message || "Generation failed. Please try again.",
+        requiresClarification: Boolean(error?.requiresClarification),
+        clarificationPrompt: error?.requiresClarification ? error.message : null,
       });
     });
 }

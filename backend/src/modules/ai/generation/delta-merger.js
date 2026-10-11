@@ -8,7 +8,8 @@ const {
   appendReferences,
 } = require("./html-adapters");
 const { itemFingerprint } = require("./delta-validator");
-const { isLearningPlanLoop, learningPlanColumnRoles } = require("../../templates");
+const { learningPlanColumnRoles } = require("../../templates");
+const { sectionRoleOf } = require("./intent-resolver");
 
 /**
  * Keeps only true additions: rows whose exact content fingerprint is neither
@@ -30,7 +31,7 @@ function dedupeAdditions(existingRows, additions) {
 function parseWeekInfo(rawWeek) {
   if (!rawWeek) return { start: 1, end: 1 };
   const str = String(rawWeek).toLowerCase();
-  const nums = str.match(/\d+/g);
+  const nums = str.match(/\d+\s*[-–]\s*\d+/)?.[0].match(/\d+/g) ?? str.match(/\d+/);
   if (!nums || nums.length === 0) return { start: 1, end: 1 };
   const parsed = nums.map((n) => parseInt(n, 10));
   return {
@@ -113,8 +114,7 @@ function applyGroupToContents({ contents, group, structure }) {
   if (operation === "APPEND") {
     if (Array.isArray(targetCurrentValue)) {
       const loop = structure?.loops?.find((entry) => entry.name === targetKey);
-      const isLearningPlan = loop ? isLearningPlanLoop(loop) :
-        /learning_plan|schedule|instruction/i.test(targetKey) || targetCurrentValue[0]?.week !== undefined;
+      const isLearningPlan = sectionRoleOf(targetKey, structure) === "learning_plan";
 
       const rawAdditions = Array.isArray(changes)
         ? changes

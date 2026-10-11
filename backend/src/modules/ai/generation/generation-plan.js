@@ -17,6 +17,7 @@ const {
 const { pickFormulaHostKey, hasFormulaSignalKeys } = require("../llm/prompts");
 const { deriveCreationAnchors } = require("./creation-anchors");
 const { isReferenceLikeEntry } = require("../references");
+const { normalizeSectionTarget } = require("./intent-resolver");
 
 /**
  * Derive the generation plan for one request.
@@ -46,7 +47,7 @@ async function buildGenerationPlan(params) {
     creationAnchors?.resolvedLockedFields ?? lockedFieldsForRun;
   const schemaOptions = {
     mode,
-    targetSection: mode === "section" ? targetSection.trim() : undefined,
+    targetSection: mode === "section" ? normalizeSectionTarget(targetSection.trim(), structure) : undefined,
     includeKeys,
     lockedFields: resolvedLockedFields,
     ...(creationAnchors

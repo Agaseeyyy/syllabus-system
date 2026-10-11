@@ -20,7 +20,8 @@ const {
 
 function fieldLabel(field) {
   if (typeof field === "string") return field;
-  return field?.label || field?.name || "";
+  const label = field?.label || field?.name || "";
+  return field?.semantic?.confirmed ? `${label} (saved role: ${field.semantic.role})` : label;
 }
 
 function deltaFieldNames(loop) {
@@ -201,11 +202,11 @@ function buildRubricLevelDeltaSchema(criterionNames = [], { minimumAdditions = 1
 }
 
 /** `{ citations: [...] }` — citation entries, floored at the requested count. */
-function buildReferencesDeltaSchema({ minimumAdditions = 1 } = {}) {
+function buildReferencesDeltaSchema({ minimumAdditions = 1, refIds = false } = {}) {
   const floor = Math.max(1, Number(minimumAdditions) || 1);
   return z
     .object({
-      citations: z
+      [refIds ? "refIds" : "citations"]: z
         .array(
           z.string({ required_error: "Each reference must be a citation string." }).min(
             1,
@@ -304,12 +305,17 @@ function buildReferencesPrompt({
   constraints = {},
   authorizationSummary = null,
   topics = [],
+  catalogEntries = null,
 }) {
   const floor = Math.max(1, Number(minimumAdditions) || 1);
   return buildDeltaPrompt({
     heading: `TASK: APPEND REFERENCES ONLY — add ${floor} new citation entries to the reference list in "${targetSection}".`,
-    outputShape: '{"citations":["Authors. Year. Title. Publisher."]}',
-    hardRules: [
+    outputShape: catalogEntries ? '{"refIds":["ID returned by the server catalog"]}' : '{"citations":["Authors. Year. Title. Publisher."]}',
+    hardRules: catalogEntries ? [
+      `Select at least ${floor} distinct RefIds from the SERVER-VERIFIED CATALOG below. Return only the refIds array, never citation text.`,
+      "The server resolves citation text from those IDs. Do not invent IDs, call tools, or repeat existing references.",
+      `SERVER-VERIFIED CATALOG: ${JSON.stringify(catalogEntries)}`,
+    ] : [
       `Call the lookupBook tool for this course's topic(s)${topics.length > 0 ? ` (${topics.join(", ")})` : ""} before answering, then return at least ${floor} citations copied from what it actually returned.`,
       "Every citation must be one complete bibliographic line from those results, with the year shown by the tool and its URL or DOI kept unchanged.",
       "Never write a book, author, year or publisher from memory, and never pad the list: if the tool returned nothing, return fewer entries and the run will be rejected rather than shipped with unverifiable references.",

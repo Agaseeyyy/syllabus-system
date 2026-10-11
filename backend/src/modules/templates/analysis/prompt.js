@@ -1,3 +1,5 @@
+const { TEMPLATE_SECTION_ROLES, TEMPLATE_COLUMN_ROLES } = require("@syllabus-system/shared");
+
 const SYSTEM_PROMPT = `You are a DOCX template structure analyst.
 
 Your job is to propose editable variables, repeatable loops, replaceable system/locked values, and replaceable custom regions from the document map.
@@ -11,6 +13,8 @@ Respond in JSON only matching this shape:
 }
 
 Rules:
+- SEMANTIC MAPPINGS: Emit semanticRole separately from name, label, binding and valueSource. Section/variable/loop roles: ${TEMPLATE_SECTION_ROLES.join(", ")}. Column roles: ${TEMPLATE_COLUMN_ROLES.join(", ")}. Choose meaning from the entire document region and table purpose, not header spelling. A weekly teaching plan has role learning_plan, exactly one week_range column and one learning_content column; these headers can use ANY wording. Weekly activities, outcomes, assessment, resources and references use their respective column roles. A timeframe in a requirements table is requirement_timeframe, never week_range. Use generic when meaning is unclear; staff will review mappings. Do not invent IDs or confirmed flags. Preserve visible labels and storage names separately from roles.
+- ROW MAPPINGS: For grading tables emit gradingRowBindings in original data-row order using classStanding, examination, project, total, template, or null if uncertain. For requirements tables emit requirementRowBindings using midterm, final, template, or null. Infer meaning from document context, not exact row wording. These are saved mappings; no regex fallback exists. Staff must review uncertain rows.
 - FIELD SOURCES: Emit valueSource on variables, loops, and loop fields: "template" for permanent template values, "program" for program outcomes/indicators and institutional signatories, "course" for course record values, "grading" for grading weights and computation, "calendar" for course requirement periods and timeframes, "choice" for catalog selections, and "user" for authored syllabus content. Program-managed PO and PI columns use their respective bindings; other writable columns remain valueSource "user". Grading tables use valueSource "grading". Preserve EVERY original data row, including totals and static rows, and set source.rowSpan to the full data range. Never invent grading rows or replace the author’s criteria wording. Map percentage columns with binding "grading_percentage" and source "grading"; separate category columns with "grading_category" and source "grading"; Grade Source or assessment description columns with "grading_description" and source "user". A Criteria column that combines category and assessment descriptions uses "grading_criteria" and source "user". Preserve the template's actual headers and column order; never assume the second column holds percentages. SDG focus uses valueSource "choice" and choiceCatalogKey "sdg".
 - COURSE REQUIREMENTS: Use valueSource "calendar" ONLY inside a loop with binding "course_requirements", for assessment deliverables grouped by grading period. Preserve original rows and column order. Bind grading period columns to "requirement_period" and timeframe columns to "requirement_timeframe", both valueSource "calendar". Task/deliverable columns use "requirement_tasks" and valueSource "user". Keep each row's period text for deterministic Midterm/Final mapping; never invent dates or copy uploaded task descriptions into a new syllabus. Unrecognized periods require review. Weekly course outlines and learning plans are different tables: their week, duration, timeframe, and contact-hour columns NEVER use "calendar" or requirement bindings. Decide using the whole table's purpose and neighboring columns, never a shared word in a heading. Authored weekly schedules use "user"; explicitly fixed template content uses "template".
 - DRAWING TEXT: The document map includes drawing_<index>_p_<paragraph> blocks. Map all paragraphs of a grading computation textbox as ONE rich variable with binding "grading_computation", valueSource "grading", and source.blockId/source.endBlockId spanning the textbox. Institutional vision/mission textboxes stay static. Never combine a drawing range with body paragraphs.
@@ -119,6 +123,7 @@ function summarizePreviousMapping(structure) {
     name: field.name,
     label: field.label,
     binding: field.binding,
+    semanticRole: field.semantic?.role,
     valueSource: field.valueSource,
     choiceCatalogKey: field.choiceCatalogKey,
     source: field.source && {
@@ -132,6 +137,7 @@ function summarizePreviousMapping(structure) {
     name: loop.name,
     label: loop.label,
     binding: loop.binding,
+    semanticRole: loop.semantic?.role,
     valueSource: loop.valueSource,
     source: loop.source && {
       tableBlockId: loop.source.tableBlockId,
@@ -141,6 +147,7 @@ function summarizePreviousMapping(structure) {
       name: field.name,
       label: field.label,
       binding: field.binding,
+      semanticRole: field.semantic?.role,
       valueSource: field.valueSource,
       choiceCatalogKey: field.choiceCatalogKey,
       cellIndex: field.cellIndex,

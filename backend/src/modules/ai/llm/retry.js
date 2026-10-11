@@ -16,6 +16,9 @@ class ProviderBusyError extends Error {
 
 function looksLikeProviderBusyText(text) {
   const t = String(text ?? "").trim();
+  // Small authorized deltas are valid answers, not evidence of rate limiting.
+  // JSON validity and schema errors belong to parse-validate, including {}.
+  if (/^(?:\{|\[|```(?:json)?\s*[[{])/i.test(t)) return false;
   return t.length < 50 || PROVIDER_BUSY_TEXT_PATTERN.test(t);
 }
 

@@ -140,7 +140,6 @@ export function GenerationStatus({
         <AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
         <span className="text-foreground">
           {failedEvent.message}
-          <span className="text-muted-foreground"> Generate the draft again.</span>
         </span>
       </div>
     );

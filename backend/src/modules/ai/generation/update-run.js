@@ -12,14 +12,15 @@
 // proposal, so nothing destructive can be applied.
 
 const { AppError } = require("../../../shared/utils/AppError");
-const { editableLoops, lockedFieldNames } = require("../../templates");
+const { editableLoops, lockedFieldNames, learningPlanColumnRoles } = require("../../templates");
 const aiQueue = require("../queue");
 const { withRetry } = require("../llm/retry");
 const llmCall = require("../llm/llm-call");
-const { deriveAuthorization, describeAuthorization } = require("./intent-resolver");
+const { deriveAuthorization, describeAuthorization, sectionRoleOf } = require("./intent-resolver");
 const proposalService = require("./proposal-service");
 const deltaPrompts = require("./delta-prompts");
-const { createLookupBookTool, parseCatalogEntries } = require("../references");
+const { deepEquals } = require("./delta-validator");
+const { createLookupBookTool, parseCatalogEntries, anchoredTopicTexts, MAX_BOOK_SEARCHES } = require("../references");
 const {
   buildAppendDeltaSchema,
   buildAppendPrompt,
@@ -207,6 +208,9 @@ function buildDeltaTask({
       };
     }
     case "text_range": {
+      if (typeof authorization.replaceText === "string") {
+        return { deterministic: true, changes: { findText: authorization.findText, replaceText: authorization.replaceText } };
+      }
       return {
         zodSchema: buildTextDeltaSchema("newText"),
         prompt: buildTextRangePrompt({
@@ -350,17 +354,29 @@ async function runAuthorizedUpdate({
         ? { mode: "section_text", targetSection: key }
         : { mode: "section_rows", targetSection: key });
     const authorizationSummary = describeAuthorization(authorization);
+    const loop = loopForSection(structure, locked, key);
+    if (sectionRoleOf(key, structure) === "learning_plan" && !learningPlanColumnRoles(loop).weekField) {
+      const error = new AppError(`The Learning Plan has no identifiable week column. Map its week or duration field before generating activities.`, 422);
+      error.requiresClarification = true;
+      throw error;
+    }
     const constraints = proposalService.deriveSectionConstraints({
       targetSection: key,
       curriculumContext,
       currentContents,
       structure,
     });
+    if (operation === "APPEND" && sectionRoleOf(key, structure) === "learning_plan" && Number.isInteger(constraints.termWeeks)) {
+      const requestedText = instruction.split(/\b(?:preserve|do not change|do not modify)\b/i)[0];
+      const requestedWeeks = [...requestedText.matchAll(/\bweeks?\s*(\d+)(?:\s*[-–]\s*(\d+))?/gi)];
+      const outsideTerm = requestedWeeks.find((match) => Number(match[2] ?? match[1]) > constraints.termWeeks);
+      if (outsideTerm) throw new AppError(`Week ${outsideTerm[2] ?? outsideTerm[1]} exceeds the configured term length of ${constraints.termWeeks} weeks. No rows were added.`, 422);
+    }
     const task = buildDeltaTask({
       authorization,
       operation,
       key,
-      loop: loopForSection(structure, locked, key),
+      loop,
       baseValue,
       instruction,
       course,
@@ -383,6 +399,48 @@ async function runAuthorizedUpdate({
   for (let index = 0; index < tasks.length; index += 1) {
     const { key, authorization, authorizationSummary, constraints, task } = tasks[index];
     const id = `group_${index + 1}`;
+    if (authorization.mode === "append_references") {
+      const subject = {
+        title: course.title ?? null,
+        code: course.courseCode ?? null,
+        description: course.description ?? null,
+      };
+      const lookup = deps?.lookupBook ?? createLookupBookTool({ count: 0 }, subject).execute;
+      const topics = proposalService.dependencySectionsFor(key, structure)
+        .filter((section) => sectionRoleOf(section, structure) === "learning_plan")
+        .flatMap((section) => {
+          const topicField = learningPlanColumnRoles(loopForSection(structure, locked, section)).topicField;
+          return topicField && Array.isArray(currentContents[section])
+            ? currentContents[section].map((row) => row[topicField]) : [];
+        });
+      const queries = await anchoredTopicTexts(topics, subject);
+      if (!queries.length && subject.title) queries.push(subject.title);
+      const catalog = new Map();
+      const floor = authorization.minimumAdditions ?? 1;
+      for (const query of [...new Set(queries)].slice(0, MAX_BOOK_SEARCHES)) {
+        const result = await lookup({ query: query.slice(0, 200) });
+        for (const entry of parseCatalogEntries([result])) {
+          if (entry.refId && entry.citation && !String(currentContents[key]).includes(entry.citation)) {
+            catalog.set(entry.refId, entry.citation);
+          }
+        }
+        if (new Set(catalog.values()).size >= floor) break;
+      }
+      if (new Set(catalog.values()).size < floor) {
+        throw new AppError(`The catalog returned fewer than ${floor} new verified references for this course. No references were added.`, 422);
+      }
+      task.requiresTools = null;
+      task.zodSchema = buildReferencesDeltaSchema({ minimumAdditions: floor, refIds: true });
+      task.prompt = buildReferencesPrompt({
+        targetSection: key, minimumAdditions: floor, instruction,
+        existingText: currentContents[key], course, constraints, authorizationSummary,
+        catalogEntries: [...catalog].map(([refId, citation]) => ({ refId, citation })),
+      });
+      task.ground = (output) => {
+        const citations = [...new Set(output.refIds.map((refId) => catalog.get(refId)).filter(Boolean))];
+        return { changes: { citations }, error: citations.length < floor ? [`Select at least ${floor} unique server-verified RefIds.`] : null };
+      };
+    }
 
     if (task.deterministic) {
       groups.push({
@@ -463,6 +521,10 @@ async function runAuthorizedUpdate({
         currentContents,
         { structure },
       );
+      if (check.valid && operation === "REGENERATE" && deepEquals(check.candidateContents[key], currentContents[key])) {
+        check.valid = false;
+        check.errors.push("The generated section is unchanged. No new version was created.");
+      }
       if (check.valid && !grounded?.error) {
         groups.push(group);
         lastErrors = [];
@@ -470,7 +532,7 @@ async function runAuthorizedUpdate({
       }
 
       lastErrors = [...check.errors, ...(grounded?.error ?? [])];
-      if (attempt < MAX_REPAIR_ATTEMPTS) {
+      if (attempt < MAX_REPAIR_ATTEMPTS && !(operation === "REGENERATE" && attempt >= 1 && lastErrors.some((error) => error.includes("unchanged")))) {
         onEvent?.(
           "repair",
           `${key}: the payload broke the authorized scope on attempt ${attempt + 1}, retrying the same target (${lastErrors.join(" ")}).`,

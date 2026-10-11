@@ -54,6 +54,13 @@ async function loadGenerationContext(params) {
     throw new AppError("Syllabus template structure is required for AI generation.", 400);
   }
 
+  const entries = [...(structure.variables ?? []), ...(structure.loops ?? [])];
+  const unmapped = entries.find(entry => !entry.semantic?.confirmed ||
+    (entry.fields ?? []).some(field => !field.semantic?.confirmed));
+  if (unmapped) {
+    throw new AppError(`Analyze the template and save semantic mappings for '${unmapped.label || unmapped.name}' before generating a syllabus.`, 422);
+  }
+
   if (mode === "section" && !targetSection?.trim()) {
     throw new AppError("Section target is required for section generation.", 400);
   }

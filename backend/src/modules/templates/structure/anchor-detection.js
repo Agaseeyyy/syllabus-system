@@ -5,6 +5,7 @@ const { isTemplateControlField } = require("./field-helpers");
  * targets is anchored (creation-aware anchoring so matrix matches selected POs).
  */
 function isAnchorBasedLoop(loop) {
+  if (!["alignment", "course_outcomes", "curriculum_matrix"].includes(loop?.semantic?.role ?? loop?.semanticRole)) return false;
   const fields = loop?.fields ?? [];
   const lockedCount = fields.filter((f) => f && f.locked).length;
   const unlockedCount = fields.filter(

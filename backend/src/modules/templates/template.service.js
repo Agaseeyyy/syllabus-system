@@ -19,6 +19,7 @@ const { normalizeDocxFile } = require("./docx/docx-normalizer");
 const { attachLockedFormatToStructure, hydrateVariableExampleContent, hydrateLoopDefaults } = require("./analysis/derive/sections");
 const { writeTemplateRevision, deleteUnreferencedTemplateFiles } = require("./template-revisions");
 const { normalizeValueSources, getTemplateReadiness, assertTemplateReady } = require("./structure/value-sources");
+const { withSemanticMappings, confirmSemanticMappings } = require("./structure/semantic-mappings");
 const { collapsePreparedSignatoryFields } = require("./structure/field-helpers");
 const { structureFingerprint } = require("./structure/fingerprint");
 
@@ -112,7 +113,7 @@ async function updateTemplate(id, data) {
   }
 
   const payload = { ...result.data };
-  if (payload.structure) payload.structure = normalizeValueSources(payload.structure);
+  if (payload.structure) payload.structure = withSemanticMappings(normalizeValueSources(payload.structure));
   if (payload.status === "active") {
     const structure = payload.structure ?? existing.structure;
     if (structure?.analysisPending) {
@@ -203,7 +204,7 @@ async function findStructureAndLockedFields(id) {
     lockedFields: template.lockedFields,
   });
   const structure = template.structure
-    ? normalizeValueSources({ ...template.structure, variables: normalized.variables })
+    ? withSemanticMappings(normalizeValueSources({ ...template.structure, variables: normalized.variables }))
     : template.structure;
   const lockedFields = normalized.lockedFields ?? template.lockedFields;
 
@@ -262,7 +263,7 @@ async function configureStructure(id, { structure, lockedFields }) {
     lockedFields: lockedFields ?? {},
   });
   const { lockedFields: normalizedLockedFields, ...normalizedStructure } = normalized;
-  structure = normalizeValueSources(normalizedStructure);
+  structure = normalizeValueSources(confirmSemanticMappings(normalizedStructure));
 
   // Preserve wizard-managed locked keys (e.g. program_outcomes) that the
   // configure UI does not manage — incoming keys still win.

@@ -1,4 +1,5 @@
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
+import type { TemplateSemanticMapping } from "@syllabus-system/shared";
 
 export function structureHasSourceMetadata(structure: TemplateStructure) {
   return (
@@ -62,6 +63,7 @@ export function buildClassificationFromStructure(
 }
 
 interface ClassificationVariable {
+  semantic?: TemplateSemanticMapping;
   name: string;
   label?: string;
   source?: { blockId?: string; rowIndex?: number; cellIndex?: number; clusterIndex?: number; clusterEndIndex?: number };
@@ -74,6 +76,7 @@ interface ClassificationVariable {
 }
 
 interface ClassificationLoop {
+  semantic?: TemplateSemanticMapping;
   binding?: string;
   valueSource?: "template" | "program" | "course" | "grading" | "calendar" | "choice" | "user";
   choiceCatalogKey?: string;
@@ -94,6 +97,7 @@ interface ClassificationLoop {
 }
 
 interface ClassificationField {
+  semantic?: TemplateSemanticMapping;
   name: string;
   label?: string;
   cellIndex?: number;
@@ -131,6 +135,7 @@ export function mergeEditedStructureIntoClassification(
     return {
       ...original,
       name: variable.name,
+      semantic: variable.semantic,
       valueSource: variable.valueSource,
       choiceCatalogKey: variable.choiceCatalogKey,
       choiceFallbackSource: variable.choiceFallbackSource,
@@ -163,6 +168,7 @@ export function mergeEditedStructureIntoClassification(
             requirementRowBindings: loop.requirementRowBindings,
             gradingRowBindings: loop.gradingRowBindings,
             name: loop.name,
+            semantic: loop.semantic,
             binding: loop.binding,
             valueSource: loop.valueSource,
             choiceCatalogKey: loop.choiceCatalogKey,
@@ -177,6 +183,7 @@ export function mergeEditedStructureIntoClassification(
             rendering: (loop as unknown as { rendering?: unknown }).rendering,
             fields: (loop.fields ?? []).map((f) => ({
               name: f.name,
+              semantic: f.semantic,
               valueSource: f.valueSource,
               choiceCatalogKey: f.choiceCatalogKey,
               choiceFallbackSource: f.choiceFallbackSource,
@@ -204,6 +211,7 @@ export function mergeEditedStructureIntoClassification(
           requirementRowBindings: loop.requirementRowBindings ?? original.requirementRowBindings,
           gradingRowBindings: loop.gradingRowBindings ?? original.gradingRowBindings,
           name: loop.name,
+          semantic: loop.semantic,
           binding: loop.binding,
           valueSource: loop.valueSource,
           choiceCatalogKey: loop.choiceCatalogKey,
@@ -221,6 +229,7 @@ export function mergeEditedStructureIntoClassification(
               {
                 ...(originalField ?? {}),
                 name: field.name,
+                semantic: field.semantic,
                 valueSource: field.valueSource,
                 choiceCatalogKey: field.choiceCatalogKey,
                 choiceFallbackSource: field.choiceFallbackSource,

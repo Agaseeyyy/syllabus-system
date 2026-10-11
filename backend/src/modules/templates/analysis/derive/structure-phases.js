@@ -246,6 +246,7 @@ function applyReplaceableRegions(result) {
 
     const variable = {
       name: finalName,
+      semanticRole: "rubric",
       label: String(region.variableLabel || finalName),
       locked: false,
       binding: "user_input",

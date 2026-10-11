@@ -177,17 +177,7 @@ function editableLoopFields(loop) {
   );
 }
 
-// Column roles of a weekly-matrix loop, read from the ACTUAL fields of the
-// template rather than from the names "week"/"topic". This is the same
-// detection isTableInstructionLoop applies to decide the loop IS a learning
-// plan; here it answers which columns carry the week span and the topic, so a
-// template that names them "duration"/"content_area" validates correctly.
-function loopFieldKey(name) {
-  return String(name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
-}
-
-// The renderer's own weekly-matrix predicate, exposed so AI consumers can
-// resolve a section's ROLE instead of re-guessing it from the section's name.
+// Weekly roles come from saved semantic mappings, independently of labels.
 function isLearningPlanLoop(loop) {
   return isTableInstructionLoop(loop);
 }
@@ -196,19 +186,10 @@ function learningPlanColumnRoles(loop) {
   const fields = (loop?.fields ?? [])
     .map((f) => (typeof f === "string" ? { name: f } : f))
     .filter((f) => f?.name);
-  const week = fields.find((f) => {
-    const key = loopFieldKey(f.name);
-    return key === "week" || key === "weekno" || key === "weeknumber" || key.includes("duration");
-  });
-  const topic = fields.find((f) => {
-    const key = loopFieldKey(f.name);
-    return key.includes("topic") || key.includes("content");
-  });
-  const careWeek = fields.find((f) => isCareWeekFlagField(f));
   return {
-    weekField: week?.name ?? null,
-    topicField: topic?.name ?? null,
-    careWeekField: careWeek?.name ?? null,
+    weekField: fields.find(field => field.semantic?.confirmed && field.semantic.role === "week_range")?.name ?? null,
+    topicField: fields.find(field => field.semantic?.confirmed && field.semantic.role === "learning_content")?.name ?? null,
+    careWeekField: fields.find(field => field.semantic?.confirmed && field.semantic.role === "care_week_flag")?.name ?? null,
   };
 }
 
@@ -231,11 +212,7 @@ function isLoopFullyLocked(loop, locked) {
 // Purely structural: 7-column weekly matrix with no locked anchor.
 // Anchor-based loops (locked + unlocked) are excluded; learning plan is non-anchor.
 function isLearningPlanStructuralLoop(loop) {
-  const fields = loop?.fields ?? [];
-  if (fields.length === 0) return false;
-  if (isCurriculumPoCoMatrixLoop(loop)) return false;
-  if (isAnchorBasedLoop(loop)) return false;
-  return fields.length === 7;
+  return loop?.semantic?.confirmed === true && loop.semantic.role === "learning_plan";
 }
 
 // Structural: alignment / constructive alignment matrix fingerprint.
@@ -283,6 +260,7 @@ function editableLoops(structure, locked) {
     if (editableFields.length === 0) return [];
     return [
       {
+        ...loop,
         name: loop.name,
         fields: supportsCareWeekRows(loop)
           ? [...editableFields, { name: ROW_TYPE_FIELD, label: ROW_TYPE_FIELD }]
@@ -311,7 +289,7 @@ function buildJsonShapeGuide(structure, options) {
     const htmlHint = richText.has(name)
       ? " (string, formatted HTML — use semantic HTML: <p>, <strong>, <em>, <u>, <sup>, <sub>, <ul>/<ol>/<li>, <table><tr><th>/<td> where structured text, lists, formulas, or rubrics apply)"
       : " (string)";
-    lines.push(`- "${name}"${htmlHint}${aiHint}`);
+    lines.push(`- "${name}"${htmlHint}${aiHint}${variable?.semantic?.confirmed ? `; saved role: ${variable.semantic.role}` : ""}`);
   }
 
   for (const loop of editableLoops(structure, locked)) {
@@ -323,6 +301,12 @@ function buildJsonShapeGuide(structure, options) {
     lines.push(
       `- "${loop.name}" (array of ${minItems === maxItems ? `${minItems}` : `${minItems}–${maxItems}`} objects; each object keys: ${loop.fields.map((f) => `"${typeof f === "string" ? f : f.name}"`).join(", ")}${careWeekHint})${hint}`,
     );
+    if (loop.semantic?.confirmed) {
+      lines.push(`  Saved section role: ${loop.semantic.role}. Keys are identifiers, not descriptions. Use the saved column roles:`);
+      for (const field of loop.fields) {
+        if (field.semantic?.confirmed) lines.push(`  "${field.name}": ${field.semantic.role} (${field.label || field.name})`);
+      }
+    }
   }
 
   return lines.join("\n");
@@ -393,7 +377,8 @@ function buildZodSchema(structure, options) {
 
   for (const name of editableVariableNames(structure, locked)) {
     if (!include(name)) continue;
-    shape[name] = z.string();
+    const variable = (structure.variables ?? []).find(entry => entry.name === name);
+    shape[name] = z.string().describe(variable?.semantic?.confirmed ? variable.semantic.role : variable?.label || name);
   }
 
   for (const loop of editableLoops(structure, locked)) {
@@ -405,7 +390,7 @@ function buildZodSchema(structure, options) {
         fieldName,
         fieldName === ROW_TYPE_FIELD
           ? z.enum([NORMAL_ROW_TYPE, CARE_WEEK_ROW_TYPE])
-          : z.string(),
+          : z.string().describe(loop.fields.find(field => field.name === fieldName)?.semantic?.role || fieldName),
       ]),
     );
     let arr = z.array(z.object(rowShape));

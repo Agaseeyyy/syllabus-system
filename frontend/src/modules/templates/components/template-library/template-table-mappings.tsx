@@ -1,8 +1,9 @@
 import {
-  getGradingColumnRole, getGradingRowBinding,
-  getRequirementColumnRole, getRequirementRowBinding,
+  getGradingColumnRole,
+  getRequirementColumnRole,
   type GradingColumnRole, type GradingRowBinding,
   type RequirementColumnRole, type RequirementRowBinding,
+  TEMPLATE_SECTION_ROLES, TEMPLATE_COLUMN_ROLES, type TemplateSemanticRole,
 } from "@syllabus-system/shared";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
@@ -11,19 +12,19 @@ import { Field, FieldGroup, FieldLabel } from "@/shared/components/ui/field";
 import { Badge } from "@/shared/components/ui/badge";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import type { CanvasLoop, CanvasLoopColumn } from "./template-canvas-primitives";
+import { TemplateSemanticRoleField } from "./template-semantic-role-field";
 
 const gradingLabels = { classStanding: "Class Standing", examination: "Examination", project: "Project", total: "Total", template: "Assessment" };
 
 export function getPolicyCellPlaceholder(loop: CanvasLoop, index: number, field: CanvasLoopColumn): string {
   const fields = loop.fields ?? [];
-  const row = (loop.templateRows ?? loop.exampleRows ?? [])[index] ?? {};
   if (loop.binding === "course_requirements") {
-    const binding = loop.requirementRowBindings?.[index] ?? getRequirementRowBinding(row, fields);
+    const binding = loop.requirementRowBindings?.[index];
     const label = binding === "midterm" ? "Midterm" : binding === "final" ? "Final" : "Period";
     const role = getRequirementColumnRole(field);
     return role === "period" ? `[${label} label]` : role === "timeframe" ? `[${label} timeframe]` : `[${field.label || field.name}]`;
   }
-  const binding = loop.gradingRowBindings?.[index] ?? getGradingRowBinding(row, fields);
+  const binding = loop.gradingRowBindings?.[index];
   const label = binding ? gradingLabels[binding] : "Assessment";
   const role = getGradingColumnRole(field);
   if (role === "percentage") return `[${label} percentage]`;
@@ -37,14 +38,16 @@ export function TemplateTableMappingsTrigger() {
   return <CollapsibleTrigger asChild><Button variant="outline" size="sm" className="group">Table mappings<ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180" /></Button></CollapsibleTrigger>;
 }
 
-export function TemplateTableMappings({ loop, onRequirementColumnRoleChange, onRequirementRowBindingChange, onGradingColumnRoleChange, onGradingRowBindingChange }: {
+export function TemplateTableMappings({ loop, onSemanticRoleChange, onRequirementColumnRoleChange, onRequirementRowBindingChange, onGradingColumnRoleChange, onGradingRowBindingChange }: {
   loop: CanvasLoop;
+  onSemanticRoleChange: (id: string, role: TemplateSemanticRole) => void;
   onRequirementColumnRoleChange: (loopName: string, fieldName: string, role: RequirementColumnRole) => void;
   onRequirementRowBindingChange: (loopName: string, index: number, binding: RequirementRowBinding) => void;
   onGradingColumnRoleChange: (loopName: string, fieldName: string, role: GradingColumnRole) => void;
   onGradingRowBindingChange: (loopName: string, index: number, binding: GradingRowBinding) => void;
 }) {
   const requirements = loop.binding === "course_requirements";
+  const policyTable = requirements || loop.binding === "grading_system";
   const fields = (loop.fields ?? []).filter(field => !field.name.startsWith("show_"));
   const rows = loop.templateRows ?? loop.exampleRows ?? [];
   const roles = requirements
@@ -55,10 +58,14 @@ export function TemplateTableMappings({ loop, onRequirementColumnRoleChange, onR
     : [["classStanding", "Class standing weight"], ["examination", "Examination weight"], ["project", "Project weight"], ["total", "Total"], ["template", "Keep this template row"]];
   return (
     <CollapsibleContent>
-        <p className="my-3 text-xs text-muted-foreground">Choose each column’s source. Recognized rows are assigned automatically; assign a role only when a row is unclear. Settings supply automatic values, while instructors enter descriptions and tasks.</p>
+        <p className="my-3 text-xs text-muted-foreground">Map this table’s purpose and each column’s meaning. Labels can use any wording. Saving confirms these mappings for generation and validation.</p>
         <FieldGroup className="sm:grid sm:grid-cols-2">
+          {loop.semantic && <TemplateSemanticRoleField mapping={loop.semantic} label="Table purpose" roles={TEMPLATE_SECTION_ROLES} onChange={onSemanticRoleChange} />}
           {fields.map(field => {
             const id = `table-role-${loop.name}-${field.name}`;
+            if (field.semantic) return <TemplateSemanticRoleField key={field.semantic.id} mapping={field.semantic}
+              label={field.label || field.name} roles={TEMPLATE_COLUMN_ROLES} onChange={onSemanticRoleChange} />;
+            if (!policyTable) return null;
             return <Field key={field.name}>
               <FieldLabel htmlFor={id}>{field.label || field.name}</FieldLabel>
               <Select value={(requirements ? getRequirementColumnRole(field) : getGradingColumnRole(field)) ?? ""}
@@ -68,11 +75,10 @@ export function TemplateTableMappings({ loop, onRequirementColumnRoleChange, onR
               </Select>
             </Field>;
           })}
-          {rows.map((row, index) => {
+          {policyTable && rows.map((_, index) => {
             const id = `table-row-${loop.name}-${index}`;
             const configured = requirements ? loop.requirementRowBindings?.[index] : loop.gradingRowBindings?.[index];
-            const detected = requirements ? getRequirementRowBinding(row, fields) : getGradingRowBinding(row, fields);
-            const binding = configured ?? detected;
+            const binding = configured;
             const label = binding ? (requirements
               ? ({ midterm: "Midterm", final: "Final term", template: "Keep template value" } satisfies Record<RequirementRowBinding, string>)[binding as RequirementRowBinding]
               : gradingLabels[binding as GradingRowBinding]) : null;
@@ -80,7 +86,7 @@ export function TemplateTableMappings({ loop, onRequirementColumnRoleChange, onR
               <FieldLabel>Row {index + 1}</FieldLabel>
               <div className="flex min-h-9 items-center gap-2">
                 <Badge variant="outline">{label}</Badge>
-                <span className="text-xs text-muted-foreground">{configured ? "Mapped" : "Detected automatically"}</span>
+                <span className="text-xs text-muted-foreground">Mapped</span>
               </div>
             </Field>;
             return <Field key={id}>

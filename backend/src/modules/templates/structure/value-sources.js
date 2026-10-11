@@ -1,5 +1,5 @@
 const { AppError } = require("../../../shared/utils/AppError");
-const { getChoiceCatalogKey, getGradingColumnRole, getGradingRowBinding, getRequirementColumnRole, getRequirementRowBinding } = require("@syllabus-system/shared");
+const { getChoiceCatalogKey, getGradingColumnRole, getRequirementColumnRole } = require("@syllabus-system/shared");
 
 const VALUE_SOURCES = new Set(["template", "program", "course", "grading", "calendar", "choice", "user"]);
 const MANAGED_VALUE_SOURCES = new Set(["program", "course", "grading", "calendar"]);
@@ -73,7 +73,7 @@ function normalizeValueSources(structure, { suggestSources = false } = {}) {
         });
         const rows = loop.templateRows ?? loop.exampleRows;
         return { ...loop, valueSource: "calendar", fields,
-          requirementRowBindings: rows?.map((row, index) => loop.requirementRowBindings?.[index] ?? getRequirementRowBinding(row, fields) ?? null),
+          requirementRowBindings: rows?.map((row, index) => loop.requirementRowBindings?.[index] ?? null),
         };
       }
       const normalized = normalize(loop);
@@ -97,7 +97,7 @@ function getTemplateReadiness(structure) {
     const rows = loop.templateRows ?? loop.exampleRows ?? [];
     const fields = loop.fields ?? [];
     if (!loop.source?.tableBlockId || !rows.length || !fields.some(field => getRequirementColumnRole(field) === "period") ||
-      rows.some((row, index) => !(loop.requirementRowBindings?.[index] ?? getRequirementRowBinding(row, fields)))) {
+      rows.some((row, index) => !(loop.requirementRowBindings?.[index]))) {
       missingBindings.push("course_requirements");
     }
   }
@@ -105,8 +105,8 @@ function getTemplateReadiness(structure) {
     const rows = loop.templateRows ?? loop.exampleRows ?? [];
     const percentageFields = (loop.fields ?? []).filter(field => getGradingColumnRole(field) === "percentage");
     if (!loop.source?.tableBlockId || !rows.length || rows.some((row, index) => {
-      const binding = loop.gradingRowBindings?.[index] ?? getGradingRowBinding(row, loop.fields);
-      return percentageFields.some(field => /\d/.test(String(row[field.name] ?? ""))) && !binding;
+      const binding = loop.gradingRowBindings?.[index];
+      return percentageFields.length > 0 && !binding;
     })) missingBindings.push("grading_system");
   }
   for (const field of variables.filter(field => field.binding === "grading_computation" && field.valueSource === "grading")) {

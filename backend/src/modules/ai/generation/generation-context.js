@@ -115,7 +115,7 @@ async function getSyllabusContext(syllabusId, options = {}) {
   let standardsRevision = syllabus.standardsSnapshot?.revision ?? null;
   if (standards.hasManagedFields(syllabus.template.structure)) {
     if (!syllabus.archived && ["DRAFT", "REVISION"].includes(syllabus.status)) {
-      const context = await standards.creationContext({ courseId: syllabus.courseId, curriculumId: syllabus.curriculumId, templateId: syllabus.template.id });
+      const context = await standards.creationContext({ courseId: syllabus.courseId, curriculumId: syllabus.curriculumId, templateId: syllabus.template.id, academicYear: syllabus.academicYear, semester: syllabus.semester });
       const resolved = standards.resolveStandardFields({
         contents: effectiveContents, structure: syllabus.template.structure, context,
         selectedIds: syllabus.standardsSnapshot?.selectedProgramOutcomeIds ?? [],

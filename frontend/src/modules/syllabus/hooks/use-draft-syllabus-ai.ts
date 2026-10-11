@@ -105,6 +105,7 @@ export function useDraftSyllabusAi({
   const [currentProposal, setCurrentProposal] = useState<AiUpdateProposal | null>(null);
   const proposalRef = useRef<AiUpdateProposal | null>(null);
   const [clarificationPrompt, setClarificationPrompt] = useState<string | null>(null);
+  const [latestRequest, setLatestRequest] = useState<string | null>(null);
 
   const currentUpdatedAtRef = useRef<string>(
     externalUpdatedAt ?? syllabi.updatedAt ?? "",
@@ -202,6 +203,7 @@ export function useDraftSyllabusAi({
       acceptedGroupIds.current.clear();
       partialDeliveredKeys.current.clear();
       setClarificationPrompt(null);
+      setLatestRequest((instructionOverride ?? fullDraftInstruction).trim() || "Generate the selected syllabus sections.");
       setCurrentProposal(null);
       proposalRef.current = null;
 
@@ -269,6 +271,7 @@ export function useDraftSyllabusAi({
 
       if (!started.ok) {
         setIsGenerating(false);
+        setGenerationEvents([{ at: new Date().toISOString(), type: "failed", message: started.error }]);
         toast.error(started.error);
         return false;
       }
@@ -343,6 +346,7 @@ export function useDraftSyllabusAi({
       setIsGenerating(false);
 
       if (!data) {
+        setGenerationEvents((events) => events.some((event) => event.type === "failed") ? events : [...events, { at: new Date().toISOString(), type: "failed", message: failed ?? "Generation failed." }]);
         toast.error(failed ?? "Generation failed. Try again.");
         return false;
       }
@@ -766,6 +770,7 @@ export function useDraftSyllabusAi({
     reviewPendingSuggestions,
     currentProposal,
     clarificationPrompt,
+    latestRequest,
     setClarificationPrompt,
 
     // --- Chunk 4: Suggested books ---

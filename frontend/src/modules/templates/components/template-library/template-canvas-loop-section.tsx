@@ -2,7 +2,7 @@
 
 import type { RequirementColumnRole, RequirementRowBinding } from "@syllabus-system/shared";
 
-import type { GradingColumnRole, GradingRowBinding } from "@syllabus-system/shared";
+import type { GradingColumnRole, GradingRowBinding, TemplateSemanticRole } from "@syllabus-system/shared";
 
 import type { Dispatch, SetStateAction } from "react";
 import { Bot, Table as TableIcon } from "lucide-react";
@@ -21,6 +21,7 @@ import { TemplateTableMappings, TemplateTableMappingsTrigger, getPolicyCellPlace
 type CanvasLoop = TemplateDocumentSection["loops"][number];
 
 interface TemplateCanvasLoopSectionProps extends CanvasLoopCellProps {
+  onSemanticRoleChange: (id: string, role: TemplateSemanticRole) => void;
   loop: CanvasLoop;
   onRequirementColumnRoleChange: (loopName: string, fieldName: string, role: RequirementColumnRole) => void;
   onRequirementRowBindingChange: (loopName: string, index: number, binding: RequirementRowBinding) => void;
@@ -42,6 +43,7 @@ interface TemplateCanvasLoopSectionProps extends CanvasLoopCellProps {
 
 export function TemplateCanvasLoopSection({
   loop,
+  onSemanticRoleChange,
   selectionLists,
   onGradingColumnRoleChange,
   onGradingRowBindingChange,
@@ -173,7 +175,10 @@ export function TemplateCanvasLoopSection({
         <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-semibold text-foreground">Filled from program standards</p>
-            <Badge variant="outline" size="pill">Auto-filled</Badge>
+            <div className="flex items-center gap-2">
+              <TemplateTableMappingsTrigger />
+              <Badge variant="outline" size="pill">Auto-filled</Badge>
+            </div>
           </div>
           <p className="mt-1.5 max-w-3xl text-sm text-muted-foreground">
             Faculty select program outcomes during syllabus creation. The system adds each selected outcome and its linked performance indicators. Uploaded examples and their row count are not reused.
@@ -208,19 +213,17 @@ export function TemplateCanvasLoopSection({
           canAddRow={!isPolicyTable && lockedColumns.length > 0}
           showEntryLabel={false}
           inlineContent={promptField}
-          extraControls={isPolicyTable ? <TemplateTableMappingsTrigger /> : undefined}
+          extraControls={<TemplateTableMappingsTrigger />}
         />
       ) : (
-        promptField && <div className="flex">{promptField}</div>
+        <div className="flex flex-wrap items-center gap-2">{promptField}<TemplateTableMappingsTrigger /></div>
       )}
 
-      {isPolicyTable && (
-        <TemplateTableMappings loop={loop}
+        <TemplateTableMappings loop={loop} onSemanticRoleChange={onSemanticRoleChange}
           onRequirementColumnRoleChange={onRequirementColumnRoleChange}
           onRequirementRowBindingChange={onRequirementRowBindingChange}
           onGradingColumnRoleChange={onGradingColumnRoleChange}
           onGradingRowBindingChange={onGradingRowBindingChange} />
-      )}
       {!isProgramStandardsLoop &&
         (viewMode === "stepper" ? (
           <LoopStepperView {...viewProps} />

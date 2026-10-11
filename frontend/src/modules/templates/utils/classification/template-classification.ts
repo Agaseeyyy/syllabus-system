@@ -35,6 +35,7 @@ export function classificationToStructureWithDefaults(
     variables: [
       ...variables.map((v) => ({
         name: v.name,
+        semantic: v.semantic,
         valueSource: v.valueSource,
         choiceCatalogKey: v.choiceCatalogKey,
         choiceFallbackSource: v.choiceFallbackSource,
@@ -55,6 +56,7 @@ export function classificationToStructureWithDefaults(
     ],
     loops: loops.map((loop) => ({
       name: loop.name,
+      semantic: loop.semantic,
       valueSource: loop.valueSource,
       choiceCatalogKey: loop.choiceCatalogKey,
       required: loop.required,
@@ -74,6 +76,7 @@ export function classificationToStructureWithDefaults(
       gradingRowBindings: loop.gradingRowBindings,
       fields: (loop.fields ?? []).map((f) => ({
         name: f.name,
+        semantic: f.semantic,
         valueSource: f.valueSource,
         choiceCatalogKey: f.choiceCatalogKey,
         choiceFallbackSource: f.choiceFallbackSource,

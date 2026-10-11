@@ -1,3 +1,5 @@
+import type { TemplateSemanticMapping } from "@syllabus-system/shared";
+
 export type TemplateNeedsReviewItem = {
   kind: string;
   blockId?: string;
@@ -12,6 +14,7 @@ export type TemplateNeedsReviewItem = {
 
 export type TemplateClassification = {
   variables: Array<{
+    semantic?: TemplateSemanticMapping;
     name: string;
     label?: string;
     locked: boolean;
@@ -33,6 +36,7 @@ export type TemplateClassification = {
     reason: string;
   }>;
   loops: Array<{
+    semantic?: TemplateSemanticMapping;
     valueSource?: "template" | "program" | "course" | "grading" | "calendar" | "choice" | "user";
     choiceCatalogKey?: string;
     choiceFallbackSource?: "template" | "user";
@@ -64,6 +68,7 @@ export type TemplateClassification = {
       dependsOn?: string[];
     };
     fields: Array<{
+      semantic?: TemplateSemanticMapping;
       valueSource?: "template" | "program" | "course" | "grading" | "calendar" | "choice" | "user";
       choiceCatalogKey?: string;
       choiceFallbackSource?: "template" | "user";

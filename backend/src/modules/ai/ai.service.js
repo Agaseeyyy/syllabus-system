@@ -49,11 +49,11 @@ const {
 // A stale or edited off-course topic in a saved outline must not become
 // citation authority (measured escape: 3 nursing books restored into an IT syllabus
 // via one unanchored saved topic).
-async function collectAnchoredOutlineTopicTexts(contents, course, description) {
+async function collectAnchoredOutlineTopicTexts(contents, course, description, structure) {
   const { collectPlanTopics } = require("./generation/chunk-planner");
   const { anchoredTopicTexts } = require("./references");
   try {
-    const texts = (collectPlanTopics(contents) ?? [])
+    const texts = (collectPlanTopics(contents, structure) ?? [])
       .filter((t) => typeof t?.text === "string" && t.text.trim())
       .map((t) => t.text);
     return await anchoredTopicTexts(texts, {
@@ -355,45 +355,10 @@ async function runSyllabusSuggestion({
   // Hard gate: reject instructions that target a different subject before
   // generation (deterministic tiers + LLM relevance judge), plus the advisory
   // course-description conflict flag. Full sequence in guard/generation-guards.
-  const guardFlag = await runGenerationGuards({
-    course,
-    effectiveCourseDescription,
-    instruction,
-    gateTopicLines: await collectAnchoredOutlineTopicTexts(
-      currentContents ?? oldSyllabusContents ?? contextSections ?? null,
-      course,
-      effectiveCourseDescription,
-    ),
-    onEvent,
-  });
 
   if (mode === "segment" && (!Array.isArray(includeKeys) || includeKeys.length === 0)) {
     throw new AppError("At least one section is required for selected-section generation.", 400);
   }
-
-  const plan = await buildGenerationPlan({
-    context,
-    course,
-    structure,
-    effectiveSelectedPO,
-    mode,
-    targetSection,
-    includeKeys,
-    currentContents,
-    oldSyllabusContents,
-    withBookLookup,
-  });
-  const {
-    resolvedLockedFields,
-    schemaOptions,
-    formulaHostKey,
-    zodSchema,
-    jsonShapeGuide,
-    selectedSectionHint,
-    semesterContext,
-    curriculumContext,
-    includesReferences,
-  } = plan;
 
   // --- Instruction-resolved intent, decided BEFORE any model call -----------
   // What may change comes from the instructor's words, never from whatever the
@@ -422,6 +387,44 @@ async function runSyllabusSuggestion({
     }
   }
 
+  const plan = await buildGenerationPlan({
+    context,
+    course,
+    structure,
+    effectiveSelectedPO,
+    mode,
+    targetSection,
+    includeKeys,
+    currentContents,
+    oldSyllabusContents,
+    withBookLookup,
+  });
+  const {
+    resolvedLockedFields,
+    schemaOptions,
+    formulaHostKey,
+    zodSchema,
+    jsonShapeGuide,
+    selectedSectionHint,
+    semesterContext,
+    curriculumContext,
+    includesReferences,
+  } = plan;
+
+  const guardFlag = await runGenerationGuards({
+    course,
+    effectiveCourseDescription,
+    instruction,
+    anchoredTextEdit: intent?.authorization?.mode === "text_range" && typeof intent.authorization.replaceText === "string",
+    gateTopicLines: await collectAnchoredOutlineTopicTexts(
+      currentContents ?? oldSyllabusContents ?? contextSections ?? null,
+      course,
+      effectiveCourseDescription,
+      structure,
+    ),
+    onEvent,
+  });
+
   // A populated target with a frozen authorization is an UPDATE, in every mode:
   // it must produce a durable proposal for review, and must never fall through
   // to whole-draft regeneration (which would rewrite sections nobody asked
@@ -439,7 +442,7 @@ async function runSyllabusSuggestion({
       includeKeys,
       currentContents,
       structure,
-      course,
+      course: { ...course, description: effectiveCourseDescription },
       curriculumContext,
       resolvedLockedFields,
       llmModel,
@@ -509,6 +512,7 @@ async function runSyllabusSuggestion({
         currentContents ?? oldSyllabusContents ?? contextSections ?? null,
         course,
         effectiveCourseDescription,
+        structure,
       ),
     };
     tools.lookupBook = createLookupBookTool(lookupBudget, lookupSubject);

@@ -182,6 +182,7 @@ function dependencySectionsFor(targetSection, structure) {
 function identityEntry(entry) {
   return {
     name: String(entry?.name ?? ""),
+    semantic: entry?.semantic ?? null,
     binding: String(entry?.binding ?? ""),
     locked: Boolean(entry?.locked),
     valueSource: entry?.valueSource ?? null,
@@ -201,6 +202,7 @@ function identityEntry(entry) {
         const shape = typeof field === "string" ? { name: field } : field;
         return {
           name: String(shape?.name ?? ""),
+          semantic: shape?.semantic ?? null,
           binding: String(shape?.binding ?? ""),
           locked: Boolean(shape?.locked),
           valueSource: shape?.valueSource ?? null,
@@ -298,7 +300,7 @@ function deriveSectionConstraints({
       row[careField] === true ||
       row.row_type === "care_week" ||
       row.rowType === "care_week" ||
-      /care\s*week/i.test(String(row[topicField] ?? ""));
+      /\bcare\b/i.test(String(row[topicField] ?? ""));
     if (!isCare) continue;
     const n = weekNumberFrom(row[weekField] ?? row.weekNumber ?? row.week_no);
     if (!Number.isNaN(n)) careWeeks.add(n);

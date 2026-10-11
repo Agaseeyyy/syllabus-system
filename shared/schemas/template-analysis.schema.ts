@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { FieldValueSourceSchema } from "./syllabus-standards.schema.js";
+import { TEMPLATE_SECTION_ROLES, TEMPLATE_COLUMN_ROLES } from "../template-semantics.js";
+import { TemplateSemanticMappingSchema } from "./template.schema.js";
 
 // --- Template Analysis Schemas ---
 
@@ -22,6 +24,8 @@ export const DocxAnalysisSchema = z.object({
 
 export const SuggestedVariableSchema = z.object({
   name: z.string(),
+  semantic: TemplateSemanticMappingSchema.optional(),
+  semanticRole: z.enum(TEMPLATE_SECTION_ROLES).optional(),
   label: z.string().optional(),
   locked: z.boolean(),
   binding: z.string().optional(),
@@ -50,6 +54,8 @@ export const SuggestedVariableSchema = z.object({
 
 export const SuggestedLoopFieldSchema = z.object({
   name: z.string(),
+  semantic: TemplateSemanticMappingSchema.optional(),
+  semanticRole: z.enum(TEMPLATE_COLUMN_ROLES).optional(),
   label: z.string().optional(),
   cellIndex: z.number().optional(),
   locked: z.boolean().optional(),
@@ -62,6 +68,8 @@ export const SuggestedLoopFieldSchema = z.object({
 
 export const SuggestedLoopSchema: z.ZodType<any> = z.object({
   name: z.string(),
+  semantic: TemplateSemanticMappingSchema.optional(),
+  semanticRole: z.enum(TEMPLATE_SECTION_ROLES).optional(),
   label: z.string().optional(),
   source: z
     .object({
@@ -79,6 +87,8 @@ export const SuggestedLoopSchema: z.ZodType<any> = z.object({
   minRows: z.number().optional(),
   maxRows: z.number().optional(),
   fields: z.array(SuggestedLoopFieldSchema),
+  gradingRowBindings: z.array(z.enum(["classStanding", "examination", "project", "total", "template"]).nullable()).optional(),
+  requirementRowBindings: z.array(z.enum(["midterm", "final", "template"]).nullable()).optional(),
   reason: z.string(),
 });
 

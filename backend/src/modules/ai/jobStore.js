@@ -117,6 +117,8 @@ function publicView(job) {
     events: job.events ?? undefined,
     partialResult: job.status === "running" ? (job.partialResult ?? undefined) : undefined,
     error: job.status === "failed" ? job.error : undefined,
+    requiresClarification: job.status === "failed" ? Boolean(job.requiresClarification) : undefined,
+    clarificationPrompt: job.status === "failed" ? job.clarificationPrompt ?? null : undefined,
     retryable: job.status === "failed" ? Boolean(job.retryable) : undefined,
     resetAt: job.status === "failed" ? job.resetAt : undefined,
   };

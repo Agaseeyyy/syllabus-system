@@ -1,7 +1,8 @@
 "use client";
 
-import { getGradingRowBinding, type GradingRowBinding, type GradingColumnRole } from "@syllabus-system/shared";
-import { getRequirementRowBinding, type RequirementRowBinding, type RequirementColumnRole } from "@syllabus-system/shared";
+import { type GradingRowBinding, type GradingColumnRole } from "@syllabus-system/shared";
+import { type RequirementRowBinding, type RequirementColumnRole } from "@syllabus-system/shared";
+import type { TemplateSemanticRole } from "@syllabus-system/shared";
 
 import { useState } from "react";
 
@@ -34,6 +35,7 @@ import {
 } from "@/modules/templates/utils/structure-config-mutations";
 
 export type StructureConfigPanelHandlers = {
+  setSemanticRole: (id: string, role: TemplateSemanticRole) => void;
   structure: TemplateStructure;
   lockedFields: LockedFieldsState;
   defaultFields: LockedFieldsState;
@@ -221,6 +223,7 @@ export function useStructureConfigPanel({
         fields: loop.fields.map((field) => field.name !== fieldName ? field : {
           ...field,
           binding: `grading_${role}`,
+          ...(field.semantic ? { semantic: { ...field.semantic, role: `grading_${role}` as const, confirmed: true } } : {}),
           valueSource: role === "percentage" || role === "category" ? "grading" : "user",
           locked: role === "percentage" || role === "category",
         }),
@@ -233,8 +236,8 @@ export function useStructureConfigPanel({
       ...current,
       loops: current.loops.map(loop => {
         if (loop.name !== loopName) return loop;
-        const bindings = (loop.templateRows ?? loop.exampleRows ?? []).map((row, rowIndex) =>
-          rowIndex === index ? binding : loop.gradingRowBindings?.[rowIndex] ?? getGradingRowBinding(row, loop.fields) ?? null);
+        const bindings = (loop.templateRows ?? loop.exampleRows ?? []).map((_, rowIndex) =>
+          rowIndex === index ? binding : loop.gradingRowBindings?.[rowIndex] ?? null);
         return { ...loop, gradingRowBindings: bindings };
       }),
     }));
@@ -276,15 +279,26 @@ export function useStructureConfigPanel({
     setStructure(current => ({ ...current, loops: current.loops.map(loop => loop.name !== loopName ? loop : {
       ...loop, fields: loop.fields.map(field => field.name !== fieldName ? field : {
         ...field, binding: `requirement_${role}`, valueSource: role === "tasks" ? "user" : "calendar", locked: role !== "tasks",
+        ...(field.semantic ? { semantic: { ...field.semantic, role: `requirement_${role}` as const, confirmed: true } } : {}),
       }),
     }) }));
   }
 
   function setRequirementRowBinding(loopName: string, index: number, binding: RequirementRowBinding) {
     setStructure(current => ({ ...current, loops: current.loops.map(loop => loop.name !== loopName ? loop : {
-      ...loop, requirementRowBindings: (loop.templateRows ?? loop.exampleRows ?? []).map((row, rowIndex) =>
-        rowIndex === index ? binding : loop.requirementRowBindings?.[rowIndex] ?? getRequirementRowBinding(row, loop.fields) ?? null),
+      ...loop, requirementRowBindings: (loop.templateRows ?? loop.exampleRows ?? []).map((_, rowIndex) =>
+        rowIndex === index ? binding : loop.requirementRowBindings?.[rowIndex] ?? null),
     }) }));
+  }
+
+  function setSemanticRole(id: string, role: TemplateSemanticRole) {
+    const update = <T extends { semantic?: { id: string; role: TemplateSemanticRole; confirmed: boolean } }>(entry: T): T =>
+      entry.semantic?.id === id ? { ...entry, semantic: { ...entry.semantic, role, confirmed: true } } : entry;
+    setStructure(current => ({
+      ...current,
+      variables: current.variables.map(update),
+      loops: current.loops.map(loop => ({ ...update(loop), fields: loop.fields.map(update) })),
+    }));
   }
 
   function handleFieldValueChange(variableName: string, value: string) {
@@ -456,6 +470,7 @@ export function useStructureConfigPanel({
   }
 
   return {
+    setSemanticRole,
     structure,
     lockedFields,
     defaultFields,

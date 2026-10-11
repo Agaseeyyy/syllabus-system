@@ -92,7 +92,8 @@ function validateLearningPlanDelta({
 
     const rawWeek = row[weekField] ?? row.weekNumber ?? row.week_no;
     const weekNum = weekNumberFrom(rawWeek);
-    const weekEnd = Number(String(rawWeek ?? "").match(/\d+/g)?.at(-1));
+    const weekRange = String(rawWeek ?? "").match(/(?:weeks?\s*)?(\d+)\s*[-–]\s*(\d+)/i);
+    const weekEnd = weekRange ? Number(weekRange[2]) : weekNum;
 
     if (Number.isNaN(weekNum) || weekNum < 1) {
       errors.push(`Row ${i} has invalid week "${rawWeek}". Week must be a positive integer.`);
@@ -107,7 +108,7 @@ function validateLearningPlanDelta({
       const isCareRow =
         row[careWeekField] === "care_week" ||
         row.rowType === "care_week" ||
-        /care\s+week/i.test(String(row[topicField] ?? ""));
+        /\bcare\b/i.test(String(row[topicField] ?? ""));
       if (isCareWeek && !isCareRow) {
         errors.push(
           `Week ${weekNum} is an institutional CARE week. Regular instructional activities cannot be scheduled during CARE week.`,

@@ -1,6 +1,5 @@
 "use strict";
 
-const { isLearningPlanLoop } = require("../../templates");
 const { inspectRubric, inspectReferences } = require("./html-adapters");
 
 const WORD_NUMBERS = {
@@ -17,6 +16,7 @@ const WORD_NUMBERS = {
 };
 
 const SECTION_KEYWORD_MAP = [
+  { canonical: "cqi_measures", aliases: ["continuous quality improvement measures", "continuous quality improvement", "cqi measures"] },
   {
     canonical: "learning_plan",
     aliases: [
@@ -117,15 +117,23 @@ function parseQuantity(instruction) {
   return undefined;
 }
 
-function detectNamedSection(instruction) {
+function detectNamedSection(instruction, structure, selectedTarget) {
   if (!instruction) return null;
-  const lower = instruction.toLowerCase();
+  const lower = instruction.toLowerCase().split(/\b(?:preserve|do not change|do not modify|keep unchanged)\b/)[0];
+  const namedEntry = structureEntries(structure).find((entry) => {
+    const name = String(entry.label || entry.name || "").replace(/[_-]+/g, " ").toLowerCase();
+    return name && lower.replace(/[_-]+/g, " ").includes(name);
+  });
+  if (namedEntry) return namedEntry.name;
   for (const entry of SECTION_KEYWORD_MAP) {
     for (const alias of entry.aliases) {
       // Look for whole-word or boundary match
       const regex = new RegExp(`\\b${alias}\\b`, "i");
       if (regex.test(lower)) {
-        return entry.canonical;
+        const mapped = sectionsWithRole(structure, entry.canonical);
+        const selected = normalizeSectionTarget(selectedTarget, structure);
+        if (mapped.includes(selected)) return selected;
+        return mapped.length === 1 ? mapped[0] : entry.canonical;
       }
     }
   }
@@ -135,29 +143,13 @@ function detectNamedSection(instruction) {
 function normalizeSectionTarget(target, structure) {
   if (!target) return null;
   const normalized = String(target).toLowerCase().trim();
+  const exact = structureEntries(structure).find(entry => entry.name === target || entry.semantic?.id === target);
+  if (exact) return exact.name;
   for (const entry of SECTION_KEYWORD_MAP) {
     if (entry.canonical === normalized || entry.aliases.includes(normalized)) {
       if (structure) {
-        // Resolve through ACTUAL template names and bindings: a learning-plan
-        // loop named "table_instruction" (binding "table_instruction") must
-        // resolve to that loop's key, not to the nonexistent "learning_plan".
-        const terms = new Set([
-          entry.canonical.toLowerCase(),
-          normalized,
-          ...entry.aliases.map((a) => a.toLowerCase()),
-        ]);
-        const loop = (structure.loops ?? []).find(
-          (l) =>
-            terms.has(String(l?.name ?? "").toLowerCase()) ||
-            terms.has(String(l?.binding ?? "").toLowerCase()),
-        );
-        if (loop) return loop.name;
-        const variable = (structure.variables ?? []).find(
-          (v) =>
-            terms.has(String(v?.name ?? "").toLowerCase()) ||
-            terms.has(String(v?.binding ?? "").toLowerCase()),
-        );
-        if (variable) return variable.name;
+        const mapped = structureEntries(structure).filter(candidate => candidate.semantic?.confirmed && candidate.semantic.role === entry.canonical);
+        if (mapped.length === 1) return mapped[0].name;
         return entry.canonical;
       }
       return entry.canonical;
@@ -171,59 +163,16 @@ function normalizeSectionTarget(target, structure) {
 // Consumers that compare against role names as if they were keys silently
 // stop matching on every template that does not use the literal name, so
 // role and key are resolved through separate, explicit steps.
-const ROLE_BY_BINDING = {
-  course_outline: "learning_plan",
-  course_outcomes: "course_outcomes",
-  program_outcomes: "program_outcomes",
-  program_indicators: "program_indicators",
-  constructive_alignment: "alignment",
-  grading_system: "grading_system",
-  grading_computation: "grading_system",
-  references: "references",
-  course_requirements: "course_requirements",
-  cqi_measures: "cqi_measures",
-};
-
 function structureEntries(structure) {
   return [...(structure?.loops ?? []), ...(structure?.variables ?? [])];
 }
 
-function bindingKeyOf(entry) {
-  return String(entry?.binding ?? "")
-    .trim()
-    .toLowerCase();
-}
-
-// Loose name/label matching, used only when a section carries no controlled
-// binding: a rubric variable is a rubric because of what it is called.
-function roleFromKeywords(...texts) {
-  const needles = texts
-    .filter((t) => typeof t === "string" && t)
-    .map((t) => t.toLowerCase().replace(/[-_]+/g, " "));
-  for (const entry of SECTION_KEYWORD_MAP) {
-    const terms = [entry.canonical, ...entry.aliases].map((a) =>
-      String(a).toLowerCase().replace(/[-_]+/g, " "),
-    );
-    if (needles.some((needle) => terms.includes(needle))) return entry.canonical;
-  }
-  return null;
-}
-
 function roleOfEntry(entry) {
-  if (!entry) return null;
-  const byBinding = ROLE_BY_BINDING[bindingKeyOf(entry)];
-  if (byBinding) return byBinding;
-  // A weekly matrix bound to a dotted data path or to user_input is still the
-  // learning plan: the renderer's own predicate decides, not the name. Only
-  // loops carry columns, so variables never reach the matrix predicate.
-  if (Array.isArray(entry.fields) && isLearningPlanLoop(entry)) {
-    return "learning_plan";
-  }
-  return roleFromKeywords(entry.name, entry.label);
+  return entry?.semantic?.confirmed ? entry.semantic.role : null;
 }
 
 // The structure entry a section target refers to, by resolved key first and
-// then by raw name/binding match.
+// then by exact name or stable ID.
 function findStructureEntry(structure, target) {
   if (!structure || !target) return null;
   const lower = String(target).trim().toLowerCase();
@@ -234,7 +183,7 @@ function findStructureEntry(structure, target) {
     entries.find(
       (e) =>
         String(e?.name ?? "").toLowerCase() === lower ||
-        bindingKeyOf(e) === lower,
+        e.semantic?.id === target,
     ) ??
     null
   );
@@ -246,7 +195,7 @@ function sectionRoleOf(section, structure) {
   const target = typeof section === "string" ? section : section?.name;
   if (!target) return null;
   const entry = findStructureEntry(structure, target);
-  return roleOfEntry(entry) ?? roleFromKeywords(target, entry?.name);
+  return roleOfEntry(entry);
 }
 
 // ACTUAL template keys playing a given role — what dependency hashing needs.
@@ -260,12 +209,7 @@ function sectionsWithRole(structure, role) {
 
 function targetExistsInStructure(target, structure) {
   if (!structure) return true;
-  const lower = String(target ?? "").toLowerCase();
-  return structureEntries(structure).some(
-    (e) =>
-      String(e?.name ?? "").toLowerCase() === lower ||
-      bindingKeyOf(e) === lower,
-  );
+  return Boolean(findStructureEntry(structure, target));
 }
 
 function isSectionCompatible(secA, secB, structure = null) {
@@ -390,8 +334,16 @@ function rowFieldTexts(row) {
 // (CO2, PO4, R1), a week number, or a distinctive word that survives in exactly
 // one row. Ambiguous or missing evidence never guesses a row.
 function findRowIndices(instruction, rows) {
-  const normalizedInstruction = normalizeSpace(instruction);
+  const normalizedInstruction = normalizeSpace(instruction).split(/\b(?:preserve|do not change|do not modify)\b/)[0];
   const matches = new Set();
+
+  const addressedWeeks = [...normalizedInstruction.matchAll(/\bweeks?\s*(\d{1,2})\b/g)].map((match) => Number(match[1]));
+  if (addressedWeeks.length) {
+    return rows.flatMap((row, index) => {
+      const spans = rowFieldTexts(row).flatMap((text) => [...text.matchAll(/\bweeks?\s*(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?/gi)]);
+      return spans.some((span) => addressedWeeks.some((week) => week >= Number(span[1]) && week <= Number(span[2] ?? span[1]))) ? [index] : [];
+    });
+  }
 
   for (const phrase of quotedPhrases(instruction)) {
     const needle = normalizeSpace(phrase);
@@ -457,17 +409,35 @@ function findRowIndices(instruction, rows) {
 // instructor named (singular or plural). Never inferred from model output.
 // A name followed by a number ("Week 3") is a row address, not a column
 // request — the same word plays both roles in learning plans.
+const COLUMN_ROLE_ALIASES = {
+  week_range: ["week", "duration", "timeframe", "contact hours"],
+  learning_content: ["topic", "content", "content area"],
+  learning_outcome: ["outcome", "learning objective"],
+  course_outcome: ["outcome", "description", "statement"],
+  learning_activity: ["activity", "activities", "teaching activities"],
+  assessment: ["assessment", "assessment tasks"],
+  resources: ["resources", "materials"],
+  references: ["references"],
+  grading_description: ["description", "grade source"],
+  grading_criteria: ["criteria", "description"],
+  requirement_tasks: ["task", "deliverables"],
+};
+
 function findFieldNames(instruction, fields) {
-  const normalizedInstruction = normalizeSpace(instruction);
+  const normalizedInstruction = normalizeSpace(instruction)
+    .split(/\b(?:preserve|do not change|do not modify|keep unchanged)\b/)[0]
+    .replace(/[_-]+/g, " ");
   const named = [];
   for (const field of fields ?? []) {
     const name = typeof field === "string" ? field : field?.name;
     if (!name || name === "row_type" || name === "rowType") continue;
-    const base = normalizeSpace(name).replace(/[_-]/g, " ");
-    if (!base) continue;
-    const escaped = base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const pattern = new RegExp(`\\b${escaped}(?:s)?\\b(?!\\s*\\d)`, "i");
-    if (pattern.test(normalizedInstruction)) named.push(name);
+    const labels = [name, typeof field === "object" ? field.label : null,
+      ...(field?.semantic?.confirmed ? COLUMN_ROLE_ALIASES[field.semantic.role] ?? [] : [])];
+    if (labels.filter(Boolean).some(label => {
+      const base = normalizeSpace(label).replace(/[_-]/g, " ");
+      const escaped = base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return new RegExp(`\\b${escaped}(?:s)?\\b(?!\\s*\\d)`, "i").test(normalizedInstruction);
+    })) named.push(name);
   }
   return [...new Set(named)];
 }
@@ -532,7 +502,7 @@ function richtextAppendAuthorization({
   structure,
   minimumAdditions,
 }) {
-  const text = normalizeSpace(instruction);
+  const text = normalizeSpace(instruction).split(/\b(?:with|preserve|do not change)\b/)[0];
   const role = sectionRoleOf(targetSection, structure);
   const wantsCriterion = /\bcriteri(?:on|a)\b/i.test(text);
   const wantsLevel = /\b(level|band)\b/i.test(text);
@@ -645,6 +615,11 @@ function deriveAuthorization({
     if (changeTo) {
       return { authorization: { mode: "text_range", targetSection, findText: changeTo[1], replaceText: changeTo[2] } };
     }
+    const plainChange = /\bchange\s+only\s+([^\s]+)\s+to\s+([^\s.,;]+)/i.exec(instruction)
+      ?? /\bchange\s+([^\s]+)\s+to\s+([^\s.,;]+)/i.exec(instruction);
+    if (plainChange && base.split(plainChange[1]).length === 2) {
+      return { authorization: { mode: "text_range", targetSection, findText: plainChange[1], replaceText: plainChange[2] } };
+    }
     const insideBase = quoted.find((phrase) => base.includes(phrase));
     if (insideBase) {
       return { authorization: { mode: "text_range", targetSection, findText: insideBase } };
@@ -686,7 +661,14 @@ function deriveAuthorization({
   }
 
   // REFINE: only the named columns of the named row.
-  const namedFields = findFieldNames(instruction, fields);
+  const targetFields = (findStructureEntry(structure, targetSection)?.fields ?? []).filter(field => fields.includes(field.name));
+  const namedFields = findFieldNames(instruction, targetFields.length ? targetFields : fields);
+  if (namedFields.length === 0 && sectionRoleOf(targetSection, structure) === "course_outcomes") {
+    const outcomeFields = (findStructureEntry(structure, targetSection)?.fields ?? []).filter((field) =>
+      fields.includes(field.name) && field.semantic?.confirmed && ["course_outcome", "learning_outcome"].includes(field.semantic.role),
+    );
+    if (outcomeFields.length === 1) namedFields.push(outcomeFields[0].name);
+  }
   if (namedFields.length === 0) {
     return summary(
       `Which column of row ${rowIndex + 1} in "${targetSection}" should be refined? Available columns: ${fields.map((f) => `"${f}"`).join(", ")}.`,
@@ -742,9 +724,9 @@ function resolveIntent({
     }
   }
 
-  const explicitNamedSection = detectNamedSection(trimmed);
   const explicitSelectedSection =
     selectedTargetSection || (Array.isArray(includeKeys) && includeKeys.length === 1 ? includeKeys[0] : null);
+  const explicitNamedSection = detectNamedSection(trimmed, structure, explicitSelectedSection);
 
   // Check contradiction: Selected section in UI contradicts explicit named section in instruction (CT02)
   if (
@@ -766,6 +748,9 @@ function resolveIntent({
     (Array.isArray(includeKeys) && includeKeys.length > 0 ? includeKeys[0] : null);
 
   const normalizedTarget = normalizeSectionTarget(canonicalTarget, structure);
+  if (sectionRoleOf(normalizedTarget, structure) === "grading_system" && /\b(?:percentage|percent|weight)\b/i.test(trimmed)) {
+    return { rejected: true, requiresClarification: false, reason: "Grading weights come from the syllabus grading policies. An authorized Program Chair or administrator must update them in Settings." };
+  }
 
   // Nothing resolved to a section: a selected key, a named section or the
   // focused section are the only authorizations. Never propose a target-less
@@ -790,7 +775,7 @@ function resolveIntent({
   const isAppend = affirmativeOperations.includes("APPEND");
 
   // Contradiction: adding rows while demanding the row count stay unchanged.
-  if (isAppend && /\b(?:keep (?:the )?(?:same )?count|do not add any rows|unchanged row count)\b/i.test(lower)) {
+  if (isAppend && /\b(?:keep (?:the )?(?:same )?count|do not add any rows|unchanged row count|keep the total number of rows unchanged)\b/i.test(lower)) {
     return {
       requiresClarification: true,
       clarificationPrompt: "Instruction asks to add rows but also requests the row count remain unchanged. Please clarify if new rows should be added.",

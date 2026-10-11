@@ -3,7 +3,7 @@
 const { cleanupLockedText, EXAMPLE_ROWS_MAX } = require("./normalize");
 const { paragraphToHtml } = require("./run-format-attach");
 const { isTableLikeBlockId } = require("../../docx/tabular");
-const { createGradingComputationTemplate, getGradingRowBinding, getRequirementRowBinding, getRequirementColumnRole } = require("@syllabus-system/shared");
+const { createGradingComputationTemplate, getRequirementColumnRole } = require("@syllabus-system/shared");
 
 // Cap on example content kept per variable. Rubric regions can span pages;
 // 4000 characters carries the format without bloating prompts.
@@ -415,14 +415,14 @@ function hydrateLoopDefaults(result, semanticStructure) {
           cellFormatHtml(table, startIndex + offset, field.cellIndex) || String(row[field.cellIndex] ?? ""),
         ])));
       if (loop.binding === "grading_system") {
-        loop.gradingRowBindings ??= loop.templateRows.map(row => getGradingRowBinding(row, loop.fields) ?? null);
+        loop.gradingRowBindings ??= loop.templateRows.map(() => null);
       } else {
         const bindings = [];
         const periodField = loop.fields.find(field => getRequirementColumnRole(field) === "period");
-        for (const [index, row] of loop.templateRows.entries()) {
+        for (const index of loop.templateRows.keys()) {
           const continuation = table.cellTopology?.rows?.[startIndex + index]?.[periodField?.cellIndex]?.continuation;
           // Only inherit a period when the DOCX explicitly merges this cell.
-          bindings.push(loop.requirementRowBindings?.[index] ?? getRequirementRowBinding(row, loop.fields) ??
+          bindings.push(loop.requirementRowBindings?.[index] ??
             (continuation ? bindings[index - 1] : null) ?? null);
         }
         loop.requirementRowBindings = bindings;

@@ -2,7 +2,7 @@
 
 import type { RequirementColumnRole, RequirementRowBinding } from "@syllabus-system/shared";
 
-import type { GradingColumnRole, GradingRowBinding } from "@syllabus-system/shared";
+import type { GradingColumnRole, GradingRowBinding, TemplateSemanticRole } from "@syllabus-system/shared";
 
 import { useState } from "react";
 import { Bot, Lock, Unlock } from "lucide-react";
@@ -26,6 +26,7 @@ import { TemplateCanvasVariableCard } from "./template-canvas-variable-card";
 import { TemplateCanvasLoopSection } from "./template-canvas-loop-section";
 
 interface TemplateStructureCanvasProps {
+  onSemanticRoleChange: (id: string, role: TemplateSemanticRole) => void;
   section: TemplateDocumentSection | null;
   lockedFields: LockedFieldsState;
   previousLockedFields?: LockedFieldsState;
@@ -66,6 +67,7 @@ interface TemplateStructureCanvasProps {
 
 export function TemplateStructureCanvas({
   section,
+  onSemanticRoleChange,
   lockedFields,
   previousLockedFields,
   onVariableValueChange,
@@ -168,6 +170,7 @@ export function TemplateStructureCanvas({
     <TemplateCanvasVariableCard
       key={variable.name}
       variable={variable}
+      onSemanticRoleChange={onSemanticRoleChange}
       displayLabel={displayLabel}
       includesDesignation={includesDesignation}
       lockedFields={lockedFields}
@@ -292,6 +295,7 @@ export function TemplateStructureCanvas({
                   <TemplateCanvasLoopSection
                     key={loop.name}
                     loop={loop}
+                    onSemanticRoleChange={onSemanticRoleChange}
                     sectionTitle={section.title}
                     isSingleTableSection={isSingleTableSection}
                     items={items}

@@ -16,6 +16,7 @@ const { compileTemplateDocument } = require("./builder/template-compiler");
 const { normalizeValueSources, getTemplateReadiness } = require("./structure/value-sources");
 const { collapsePreparedSignatoryFields } = require("./structure/field-helpers");
 const { writeTemplateRevision } = require("./template-revisions");
+const { confirmSemanticMappings } = require("./structure/semantic-mappings");
 
 function isLoopApplicable(loop) {
   const source = loop.source ?? {};
@@ -31,6 +32,7 @@ function generateTaggedStructure(classification) {
       .filter((variable) => !variable.defaultOnly && variable.source?.blockId)
       .map((variable) => ({
         name: variable.name,
+        semantic: variable.semantic,
         label: variable.label,
         locked: Boolean(variable.locked),
         binding: variable.binding,
@@ -51,6 +53,7 @@ function generateTaggedStructure(classification) {
       .filter((loop) => !loop.defaultOnly && isLoopApplicable(loop))
       .map((loop) => ({
         name: loop.name,
+        semantic: loop.semantic,
         label: loop.label,
         binding: loop.binding,
         valueSource: loop.valueSource,
@@ -73,6 +76,7 @@ function generateTaggedStructure(classification) {
         rendering: loop.rendering,
         fields: (loop.fields ?? []).map((field) => ({
           name: field.name,
+          semantic: field.semantic,
           label: field.label || field.name,
           locked: Boolean(field.locked),
           cellIndex: field.cellIndex,
@@ -127,7 +131,8 @@ async function compileTemplate(id, rawClassification) {
         sections: rawClassification.sections ?? rawClassification.structure.sections,
       }
     : rawClassification;
-  classification = normalizeValueSources(collapsePreparedSignatoryFields(classification));
+  classification = collapsePreparedSignatoryFields(classification);
+  classification = normalizeValueSources({ ...classification, ...confirmSemanticMappings(classification) });
 
   assertCompileMappingHasFields(classification);
 

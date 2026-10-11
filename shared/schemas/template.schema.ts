@@ -1,5 +1,12 @@
 import { z } from "zod";
 import { FieldValueSourceSchema } from "./syllabus-standards.schema.js";
+import { TEMPLATE_SECTION_ROLES, TEMPLATE_COLUMN_ROLES } from "../template-semantics.js";
+
+export const TemplateSemanticMappingSchema = z.object({
+  id: z.string().uuid(),
+  role: z.enum([...TEMPLATE_SECTION_ROLES, ...TEMPLATE_COLUMN_ROLES]),
+  confirmed: z.boolean(),
+});
 
 export const AiConfigSchema = z.object({
   enabled: z.boolean().optional(),
@@ -29,6 +36,7 @@ export const TemplateStructureSchema = z.object({
   variables: z.array(
     z.object({
       name: z.string(),
+      semantic: TemplateSemanticMappingSchema.optional(),
       label: z.string().optional(),
       locked: z.boolean(),
       binding: z.string().optional(),
@@ -50,6 +58,7 @@ export const TemplateStructureSchema = z.object({
   loops: z.array(
     z.object({
       name: z.string(),
+      semantic: TemplateSemanticMappingSchema.optional(),
       label: z.string().optional(),
       binding: z.string().optional(),
       valueSource: FieldValueSourceSchema.optional(),
@@ -79,6 +88,7 @@ export const TemplateStructureSchema = z.object({
       fields: z.array(
         z.object({
           name: z.string(),
+          semantic: TemplateSemanticMappingSchema.optional(),
           label: z.string().optional(),
           locked: z.boolean(),
           binding: z.string().optional(),

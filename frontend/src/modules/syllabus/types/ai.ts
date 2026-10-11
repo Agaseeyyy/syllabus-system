@@ -69,6 +69,7 @@ export type AICopilotPanelProps = {
   onSelectedSectionIdsChange: (ids: string[]) => void;
   pendingSectionCount: number;
   onGenerateFullDraft: () => Promise<boolean>;
+  latestRequest?: string | null;
   onReviewSuggestions: () => void;
   onAcceptAllPending: () => void;
   clarificationPrompt?: string | null;

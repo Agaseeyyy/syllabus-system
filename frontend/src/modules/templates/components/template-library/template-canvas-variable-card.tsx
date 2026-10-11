@@ -1,6 +1,6 @@
 "use client";
 
-import { createGradingComputationTemplate } from "@syllabus-system/shared";
+import { createGradingComputationTemplate, TEMPLATE_SECTION_ROLES, type TemplateSemanticRole } from "@syllabus-system/shared";
 
 import {
   Bot,
@@ -32,10 +32,14 @@ import { getFieldBehaviorLabel } from "./field-behavior-label";
 import type { TemplateChoiceList } from "@/modules/templates/types/template-structure";
 import { CourseGradingComputationPreview } from "./course-grading-preview";
 import { TemplateChoiceListSelect } from "./template-choice-list-select";
+import { TemplateSemanticRoleField } from "./template-semantic-role-field";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
+import { FieldGroup } from "@/shared/components/ui/field";
 
 type CanvasVariable = TemplateDocumentSection["variables"][number];
 
 interface TemplateCanvasVariableCardProps {
+  onSemanticRoleChange: (id: string, role: TemplateSemanticRole) => void;
   variable: CanvasVariable;
   displayLabel?: string | null;
   includesDesignation?: boolean;
@@ -60,6 +64,7 @@ interface TemplateCanvasVariableCardProps {
 
 export function TemplateCanvasVariableCard({
   variable,
+  onSemanticRoleChange,
   displayLabel,
   includesDesignation = false,
   lockedFields,
@@ -260,6 +265,14 @@ export function TemplateCanvasVariableCard({
       </div>
 
       {/* Field Content Body */}
+      {variable.semantic && <Collapsible>
+        <CollapsibleTrigger asChild><Button variant="outline" size="sm">Field mapping</Button></CollapsibleTrigger>
+        <CollapsibleContent className="mt-3"><FieldGroup>
+          <TemplateSemanticRoleField mapping={variable.semantic} label="Field purpose"
+            roles={TEMPLATE_SECTION_ROLES.filter(role => role !== "learning_plan" && role !== "curriculum_matrix" && role !== "course_requirements")}
+            onChange={onSemanticRoleChange} />
+        </FieldGroup></CollapsibleContent>
+      </Collapsible>}
       {isGradingComputation ? (
         <CourseGradingComputationPreview content={variable.gradingTemplate ?? createGradingComputationTemplate(variable.exampleContent ?? systemValue)} onChange={value => onVariableValueChange(variable.name, value)} />
       ) : isManagedField ? (

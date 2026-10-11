@@ -98,6 +98,61 @@ function getSyntheticFixtures() {
 // Learning Plan Matrix (LP01 - LP12)
 // ============================================================================
 
+test("Real QA template: localized requests resolve actual fields without widening scope", () => {
+  const fixture = getSyntheticFixtures();
+  const structure = {
+    loops: [
+      { name: "learning_plan", semantic: { id: "a7ec48c3-dc19-5589-bc87-d92ad601e562", role: "learning_plan", confirmed: true }, binding: "course_outline", fields: [
+        { name: "desired_learning_outcomes", semantic: { id: "bca5c78e-6c22-5dd2-b3c7-76d736060da6", role: "learning_outcome", confirmed: true } }, { name: "content_area", semantic: { id: "daba6c26-0270-5f04-9dfb-a80bda1c521b", role: "learning_content", confirmed: true } },
+        { name: "resources_materials", semantic: { id: "3eab7738-61ad-5505-9bbb-e3f4839292e2", role: "resources", confirmed: true } }, { name: "teaching_and_learning_activities", semantic: { id: "fd27887f-7b46-55b3-9a20-c9488f63272e", role: "learning_activity", confirmed: true } },
+        { name: "assessment_tasks", semantic: { id: "7c0422c4-83bf-5595-95e8-c2d186c29878", role: "assessment", confirmed: true } }, { name: "references", semantic: { id: "35d2b14f-ba73-5f08-9fd5-82de5ee20e17", role: "references", confirmed: true } }, { name: "time_frame_and_contact_hours", semantic: { id: "0f9ef10a-6178-5f36-9c42-08992258d356", role: "week_range", confirmed: true } },
+      ] },
+      { name: "constructive_alignment_matrix_course_outcomes", semantic: { id: "6d8f0526-2f89-51ce-9740-e882dd90d44d", role: "course_outcomes", confirmed: true }, binding: "course_outcomes", fields: [
+        { name: "course_outcome", semantic: { id: "6e8f15ad-d304-5a34-9614-cd64831d382f", role: "course_outcome", confirmed: true }, binding: "course_outcomes" }, { name: "course_indicator", semantic: { id: "e6634960-81bc-5b81-9742-bc2a15683f26", role: "outcome_indicator", confirmed: true } },
+      ] },
+    ],
+    variables: [
+      { name: "course_assessment_measures_rubrics", semantic: { id: "04a03159-3fde-57e2-b2dd-550f3173d838", role: "rubric", confirmed: true }, type: "richtext" },
+      { name: "continuous_quality_improvement_measures", semantic: { id: "18a258e2-5f35-54c8-999c-08580c28514e", role: "cqi_measures", confirmed: true }, binding: "cqi_measures" },
+    ],
+  };
+  const contents = {
+    learning_plan: fixture.originalPlan.map((row) => ({ content_area: row.topic, desired_learning_outcomes: "CO1 CO2", time_frame_and_contact_hours: row.week })),
+    constructive_alignment_matrix_course_outcomes: fixture.originalOutcomes.map((row) => ({ course_outcome: `${row.code}: ${row.description}`, course_indicator: "Preserved indicator" })),
+    course_assessment_measures_rubrics: fixture.originalRubric,
+    continuous_quality_improvement_measures: fixture.originalNotes,
+  };
+  const resolve = (instruction, selectedTargetSection) => resolveIntent({ instruction, selectedTargetSection, structure, currentContents: contents, course: fixture.course });
+  const refine = resolve("Refine only the content_area cell in the Week 1 Learning Plan row. Preserve every other cell.", "learning_plan");
+  assert.deepEqual(refine.authorization.cells, ["0:content_area"]);
+  const replace = resolve("Replace only the Week 1 Learning Plan row with a Python activity covering CO1 and CO2. Preserve all other rows.", "learning_plan");
+  assert.equal(replace.authorization.rowIndex, 0);
+  const outcome = resolve("Refine only CO2 to clarify Python functions. Do not change CO1 or any indicators.", "constructive_alignment_matrix_course_outcomes");
+  assert.deepEqual(outcome.authorization.cells, ["1:course_outcome"]);
+  for (const [instruction, mode] of [
+    ["Add one Efficiency criterion to the Final Project rubric, with descriptors for Excellent and Developing. Preserve existing criteria.", "append_rubric_criterion"],
+    ["Add a Proficient performance level to the Final Project rubric with a descriptor for every existing criterion. Preserve existing levels.", "append_rubric_level"],
+  ]) assert.equal(resolve(instruction, "course_assessment_measures_rubrics").authorization.mode, mode);
+  const append = resolve("Append one paragraph saying Bring a laptop to Continuous Quality Improvement Measures. Preserve Attendance policy.", "continuous_quality_improvement_measures");
+  assert.equal(append.authorization.mode, "append_text");
+  const text = resolve("In Continuous Quality Improvement Measures, change only Friday to Monday in the Consultation paragraph. Preserve Attendance policy.", "continuous_quality_improvement_measures");
+  assert.equal(text.authorization.findText, "Friday");
+  assert.equal(text.authorization.replaceText, "Monday");
+  assert.equal(resolve("Add 3 rows to the Learning Plan but keep the total number of rows unchanged.", "learning_plan").requiresClarification, true);
+  assert.equal(resolve("Add 3 rows to the Learning Plan.", "constructive_alignment_matrix_course_outcomes").requiresClarification, true);
+  assert.equal(resolve("Add nursing diagnosis and bedside patient care rows to the Learning Plan.", "learning_plan").rejected, true);
+  const { learningPlanColumnRoles } = require("../src/modules/templates");
+  const roles = learningPlanColumnRoles(structure.loops[0]);
+  assert.equal(roles.weekField, "time_frame_and_contact_hours");
+  const check = validateLearningPlanDelta({
+    existingRows: [...contents.learning_plan, { time_frame_and_contact_hours: "Week 19", content_area: "Legacy row" }],
+    newRows: [10, 11, 12].map((week) => ({ time_frame_and_contact_hours: `Week ${week}`, content_area: `New Python activity ${week}` })),
+    minimumAdditions: 3, termWeeks: 18, weekField: roles.weekField, topicField: roles.topicField,
+    requiredFields: [roles.weekField, roles.topicField],
+  });
+  assert.equal(check.valid, true, check.errors.join(" "));
+});
+
 test("LP01: Normal three-row append produces exact chronological order and preserves original rows", () => {
   const { contents, originalPlan } = getSyntheticFixtures();
   const instruction = "Add at least 3 more rows to the Learning Plan. Do NOT rewrite existing content.";
@@ -331,7 +386,7 @@ test("LP12: Scoped regeneration of learning plan preserves all other sections", 
 // ============================================================================
 
 test("LP13: dynamic columns validate and merge by their template roles; ranges include end and CARE weeks", () => {
-  const structure = { loops: [{ name: "table_instruction", binding: "table_instruction", fields: [{ name: "duration" }, { name: "content_area" }, { name: "row_type", binding: "care_week_flag" }] }], variables: [] };
+  const structure = { loops: [{ name: "table_instruction", semantic: { id: "3e3f3388-fe02-5d68-aea4-f9b475ad2ae1", role: "learning_plan", confirmed: true }, binding: "table_instruction", fields: [{ name: "duration", semantic: { id: "42c5060f-9ce7-5f49-a12b-426375fcc15a", role: "week_range", confirmed: true } }, { name: "content_area", semantic: { id: "f6ccc06c-977b-58b0-8de8-1a695a005846", role: "learning_content", confirmed: true } }, { name: "row_type", semantic: { id: "d9342ae8-1880-5368-bac3-f2c6cd0f302a", role: "care_week_flag", confirmed: true }, binding: "care_week_flag" }] }], variables: [] };
   const contents = { table_instruction: [{ duration: "Week 1", content_area: "Intro", row_type: "normal" }, { duration: "Week 18", content_area: "CARE Week", row_type: "care_week" }] };
   const makeProposal = (duration) => ({ groups: [{ id: "A", operation: "APPEND", targetSection: "table_instruction", minimumAdditions: 1, constraints: { termWeeks: 18, careWeeks: [9, 18] }, changes: [{ duration, content_area: "Graphs", row_type: "normal" }] }] });
   const valid = proposalService.validateProposal(makeProposal("Weeks 10-12"), contents, { structure });
@@ -343,7 +398,7 @@ test("LP13: dynamic columns validate and merge by their template roles; ranges i
 });
 
 test("CT05: dependency fingerprints resolve actual section keys and schema-sensitive template changes", () => {
-  const structure = { loops: [{ name: "table_instruction", binding: "table_instruction", fields: [{ name: "week" }, { name: "topic" }] }, { name: "co", binding: "course_outcomes", fields: [{ name: "code" }, { name: "description" }] }], variables: [] };
+  const structure = { loops: [{ name: "table_instruction", semantic: { id: "de0a12c4-c00c-534a-9288-1ce6617eb28b", role: "learning_plan", confirmed: true }, binding: "table_instruction", fields: [{ name: "week", semantic: { id: "46e25f93-1396-52e8-aa99-0440da09b2a3", role: "week_range", confirmed: true } }, { name: "topic", semantic: { id: "cd234648-6801-5fbf-8e2c-2a6460b7c949", role: "learning_content", confirmed: true } }] }, { name: "co", semantic: { id: "44444444-1111-4111-8111-111111111111", role: "course_outcomes", confirmed: true }, binding: "course_outcomes", fields: [{ name: "code", semantic: { id: "1fbdcee4-d4c6-5897-b7c1-b8f0aefdb320", role: "generic", confirmed: true } }, { name: "description", semantic: { id: "4def75cb-ebbf-581f-afbe-4516b941b652", role: "generic", confirmed: true } }] }], variables: [] };
   assert.deepEqual(proposalService.dependencySectionsFor("table_instruction", structure), ["co"]);
   const changed = structuredClone(structure);
   changed.loops[0].fields[1].locked = true;
@@ -666,25 +721,38 @@ test("CC02: Unrelated notes changed while generating -> append retains latest no
 
 const COMPUTING_STRUCTURE = {
   loops: [
-    {
-      name: "table_instruction",
+    { name: "table_instruction", semantic: { id: "45c08de1-c91f-5698-a97d-e7dbf7e7219d", role: "learning_plan", confirmed: true },
       binding: "table_instruction",
-      fields: [{ name: "week" }, { name: "topic" }],
+      fields: [{ name: "week", semantic: { id: "00cd236d-49f1-5411-bf43-f840a720ccab", role: "week_range", confirmed: true } }, { name: "topic", semantic: { id: "c33a1db1-150b-5a5c-8f74-ed8c65102931", role: "learning_content", confirmed: true } }],
     },
-    {
-      name: "course_outcomes",
+    { name: "course_outcomes", semantic: { id: "b570889d-41cf-59f8-8c46-c9950daea706", role: "course_outcomes", confirmed: true },
       binding: "course_outcomes",
-      fields: [{ name: "code" }, { name: "description" }],
+      fields: [{ name: "code", semantic: { id: "933531b1-bfcc-59d2-b416-c3a8cc5b29f5", role: "generic", confirmed: true } }, { name: "description", semantic: { id: "31d6f09e-194c-5cc0-92c7-1ab3fc68da77", role: "generic", confirmed: true } }],
     },
   ],
-  variables: [{ name: "notes", binding: "course_policies" }],
+  variables: [{ name: "notes", semantic: { id: "4c327bda-eabc-53d8-9799-6fd5435e5973", role: "generic", confirmed: true }, binding: "course_policies" }],
 };
+
+test("A selected UUID disambiguates two sections with the same semantic role", () => {
+  const structure = structuredClone(COMPUTING_STRUCTURE);
+  const selected = structure.loops[0];
+  structure.loops.unshift({ ...structuredClone(selected), name: "other_matrix", semantic: { ...selected.semantic, id: "55444444-1111-4111-8111-111111111111" } });
+  const intent = resolveIntent({
+    instruction: "Refine the topic of the first row of the learning plan.",
+    selectedTargetSection: selected.semantic.id,
+    currentContents: { table_instruction: [{ week: "Week 1", topic: "Orientation" }] },
+    structure,
+  });
+  assert.equal(intent.targetSection, "table_instruction");
+  assert.equal(intent.requiresClarification, false);
+  assert.deepEqual(intent.authorization.cells, ["0:topic"]);
+});
 
 test("CT05: a named Learning Plan resolves to the loop actually in the template", () => {
   assert.equal(normalizeSectionTarget("Learning Plan", COMPUTING_STRUCTURE), "table_instruction");
   assert.equal(normalizeSectionTarget("learning_plan", COMPUTING_STRUCTURE), "table_instruction");
   assert.equal(targetExistsInStructure("table_instruction", COMPUTING_STRUCTURE), true);
-  assert.equal(targetExistsInStructure("learning_plan", COMPUTING_STRUCTURE), false);
+  assert.equal(targetExistsInStructure("learning_plan", COMPUTING_STRUCTURE), true);
 
   // A populated learning plan must never read as an empty fresh-fill section
   // just because the template names the loop differently — and an instruction
@@ -715,7 +783,7 @@ test("CT06: an unknown named section asks for clarification instead of fresh fil
   const outcomesOnly = resolveIntent({
     instruction: "Refine the grading rubric wording.",
     currentContents: { course_outcomes: [{ code: "CO1", description: "Apply algorithms" }] },
-    structure: { loops: [{ name: "course_outcomes", binding: "course_outcomes" }] },
+    structure: { loops: [{ name: "course_outcomes", semantic: { id: "cfcd409e-7cc4-517a-b127-01f49bd8f3e5", role: "course_outcomes", confirmed: true }, binding: "course_outcomes" }] },
   });
   assert.equal(outcomesOnly.requiresClarification, true);
   assert.match(outcomesOnly.clarificationPrompt, /Could not find a ".*" section in this template/);
@@ -847,7 +915,7 @@ test("AUTH01: a REFINE without an identified row clarifies instead of authorizin
     operation: "REFINE",
     targetSection: "learning_plan",
     currentContents: contents,
-    structure: { loops: [{ name: "learning_plan", fields: [{ name: "week" }, { name: "topic" }] }] },
+    structure: { loops: [{ name: "learning_plan", semantic: { id: "be5ffbbb-806b-5e1c-a053-8e7c778a3af6", role: "learning_plan", confirmed: true }, fields: [{ name: "week", semantic: { id: "9eb64bb7-3c93-5a41-8cd7-b0dec2f3bf88", role: "week_range", confirmed: true } }, { name: "topic", semantic: { id: "9dce46da-8486-5f51-ae95-5ee0121d3af2", role: "learning_content", confirmed: true } }] }] },
   });
   assert.equal(derived.authorization, undefined);
   assert.match(derived.clarification, /Which row of "learning_plan" should this change apply to\?/);
@@ -856,7 +924,7 @@ test("AUTH01: a REFINE without an identified row clarifies instead of authorizin
     instruction: "Refine the wording in the learning plan.",
     includeKeys: ["learning_plan"],
     currentContents: contents,
-    structure: { loops: [{ name: "learning_plan", fields: [{ name: "week" }, { name: "topic" }] }] },
+    structure: { loops: [{ name: "learning_plan", semantic: { id: "0e4ea817-1b1d-5289-9a34-cdbe6d9b99fd", role: "learning_plan", confirmed: true }, fields: [{ name: "week", semantic: { id: "2714ace3-f95d-5d69-b9d1-3ea9edb64f1a", role: "week_range", confirmed: true } }, { name: "topic", semantic: { id: "949c6a53-abde-59c9-95ec-72610894c2cc", role: "learning_content", confirmed: true } }] }] },
   });
   assert.equal(intent.requiresClarification, true);
   assert.equal(intent.authorization, null);
@@ -868,7 +936,7 @@ test("AUTH02: an identified row and column freeze the authorized cells", () => {
     { week: "Week 2", topic: "Algorithms" },
   ];
   const structure = {
-    loops: [{ name: "learning_plan", binding: "table_instruction", fields: [{ name: "week" }, { name: "topic" }] }],
+    loops: [{ name: "learning_plan", semantic: { id: "8fe2f260-250a-52ec-a15c-a252667d014d", role: "learning_plan", confirmed: true }, binding: "table_instruction", fields: [{ name: "week", semantic: { id: "eb440f46-355e-56de-a63b-b3a71dcb9f3a", role: "week_range", confirmed: true } }, { name: "topic", semantic: { id: "f60bdf84-ddf7-5b06-a781-dd3a6e65994c", role: "learning_content", confirmed: true } }] }],
   };
   const derived = deriveAuthorization({
     instruction: "Reword the topic of the second row of the learning plan.",
@@ -900,7 +968,7 @@ test("AUTH02: an identified row and column freeze the authorized cells", () => {
 test("AUTH03: an instruction naming several columns refines one at a time", () => {
   const rows = [{ week: "Week 1", topic: "Orientation", intent: "Course intro" }];
   const structure = {
-    loops: [{ name: "learning_plan", fields: [{ name: "week" }, { name: "topic" }, { name: "intent" }] }],
+    loops: [{ name: "learning_plan", semantic: { id: "fdbad0f6-57fa-5af7-a919-778fd9054159", role: "learning_plan", confirmed: true }, fields: [{ name: "week", semantic: { id: "da614b04-52f7-5527-aafa-7ec8121e6a8c", role: "week_range", confirmed: true } }, { name: "topic", semantic: { id: "f86ad342-6f53-55e4-8ebe-b609cb9dd6be", role: "learning_content", confirmed: true } }, { name: "intent" }] }],
   };
   const derived = deriveAuthorization({
     instruction: "Reword the topic and intent of the first row.",
@@ -915,7 +983,7 @@ test("AUTH03: an instruction naming several columns refines one at a time", () =
 test("AUTH04: a week reference pins one row; an ambiguous reference clarifies", () => {
   const { contents } = getSyntheticFixtures();
   const structure = {
-    loops: [{ name: "learning_plan", fields: [{ name: "week" }, { name: "topic" }, { name: "row_type" }] }],
+    loops: [{ name: "learning_plan", semantic: { id: "6e0b69f0-fdf5-5b45-83d6-1e85b6fc9794", role: "learning_plan", confirmed: true }, fields: [{ name: "week", semantic: { id: "07628993-7c7d-52be-8fbc-e35fe264d0ee", role: "week_range", confirmed: true } }, { name: "topic", semantic: { id: "539c30ee-98d9-5cb7-9754-35712b53dd5b", role: "learning_content", confirmed: true } }, { name: "row_type", semantic: { id: "18b6f879-1b25-5821-a013-db4e231b5dca", role: "care_week_flag", confirmed: true } }] }],
   };
   const single = deriveAuthorization({
     instruction: "Delete the learning plan row for Week 1.",
@@ -953,7 +1021,7 @@ test("AUTH05: an APPEND authorization is rows-only and states the invariant", ()
     operation: "APPEND",
     targetSection: "learning_plan",
     currentContents: contents,
-    structure: { loops: [{ name: "learning_plan", fields: [{ name: "week" }, { name: "topic" }] }] },
+    structure: { loops: [{ name: "learning_plan", semantic: { id: "bfc6b204-b8af-5c8e-99db-a55c81311f11", role: "learning_plan", confirmed: true }, fields: [{ name: "week", semantic: { id: "ec61bfa6-61bd-51c6-a630-f9718e52a41d", role: "week_range", confirmed: true } }, { name: "topic", semantic: { id: "cb7bee8a-2c4e-5ec6-89d4-e6231541f5f3", role: "learning_content", confirmed: true } }] }] },
   });
   assert.deepEqual(derived.authorization, { mode: "append_rows", targetSection: "learning_plan" });
   assert.match(describeAuthorization(derived.authorization), /every existing row stays byte-identical/);
@@ -962,7 +1030,7 @@ test("AUTH05: an APPEND authorization is rows-only and states the invariant", ()
     instruction: "Add at least 3 more rows to the Learning Plan.",
     includeKeys: ["learning_plan"],
     currentContents: contents,
-    structure: { loops: [{ name: "learning_plan", fields: [{ name: "week" }, { name: "topic" }] }] },
+    structure: { loops: [{ name: "learning_plan", semantic: { id: "a7d2e0c5-0b8a-5149-a10a-476a1ac113fa", role: "learning_plan", confirmed: true }, fields: [{ name: "week", semantic: { id: "5bddac94-72fd-5756-86a8-e1719f10ee5e", role: "week_range", confirmed: true } }, { name: "topic", semantic: { id: "7d91fff0-62ac-52c5-9094-9527dd3e2777", role: "learning_content", confirmed: true } }] }] },
   });
   assert.equal(intent.requiresClarification, false);
   assert.equal(intent.authorization.mode, "append_rows");

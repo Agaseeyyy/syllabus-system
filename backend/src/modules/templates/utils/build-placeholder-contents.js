@@ -5,7 +5,7 @@
 
 const CONTROL_FIELD_PREFIX = "show_";
 const { isManagedField } = require("../structure/value-sources");
-const { getGradingColumnRole, getGradingRowBinding } = require("@syllabus-system/shared");
+const { getGradingColumnRole } = require("@syllabus-system/shared");
 const GRADING_ROW_LABELS = {
   classStanding: "Class Standing",
   examination: "Examination",
@@ -44,7 +44,7 @@ function placeholderLoopRows(loop, lockedRows, defaultRows) {
     const fields = loop.fields ?? [];
     const hasDescriptions = fields.some(field => getGradingColumnRole(field) === "description");
     return loop.templateRows.map((row, index) => {
-      const binding = loop.gradingRowBindings?.[index] ?? getGradingRowBinding(row, fields);
+      const binding = loop.gradingRowBindings?.[index];
       const rowLabel = GRADING_ROW_LABELS[binding] ?? "Assessment";
       return Object.fromEntries(fields.map(field => {
         const detectedRole = getGradingColumnRole(field);

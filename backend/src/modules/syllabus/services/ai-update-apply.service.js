@@ -233,16 +233,6 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, us
     );
   }
 
-  if (
-    proposal.standardsRevision &&
-    revisionOf(syllabus) &&
-    proposal.standardsRevision !== revisionOf(syllabus)
-  ) {
-    throw new AppError(
-      "Program standards changed. Refresh the draft before applying update.",
-      409,
-    );
-  }
   // Compared only when both sides resolve: an absent structure/course record
   // is missing data, not a change, and must not false-409 the apply.
   const currentTemplateHash = proposalService.computeHash(
@@ -290,6 +280,10 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, us
     );
   }
   const baselineContents = standardsBaseline.contents ?? {};
+  const currentRevision = standardsBaseline.snapshot?.revision ?? revisionOf(syllabus);
+  if (proposal.standardsRevision && currentRevision && proposal.standardsRevision !== currentRevision) {
+    throw new AppError("Program standards changed. Refresh the draft before applying update.", 409);
+  }
 
   // Checked target/dependency fingerprints against the CURRENT content.
   // Unrelated edits (CC02) stay allowed; target or dependency edits (CC01,

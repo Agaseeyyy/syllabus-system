@@ -1,7 +1,7 @@
 const { AppError } = require("../../shared/utils/AppError");
-const { getChoiceCatalogKey, getGradingColumnRole, getGradingRowBinding, createGradingComputationTemplate, fillGradingComputationTemplate } = require("@syllabus-system/shared");
+const { getChoiceCatalogKey, getGradingColumnRole, createGradingComputationTemplate, fillGradingComputationTemplate } = require("@syllabus-system/shared");
 const { applyCourseMetadataToContents, normalizeValueSources } = require("../templates");
-const { getRequirementColumnRole, getRequirementRowBinding } = require("@syllabus-system/shared");
+const { getRequirementColumnRole } = require("@syllabus-system/shared");
 
 const MANAGED_SOURCES = new Set(["program", "course", "grading", "calendar", "choice"]);
 
@@ -146,7 +146,7 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
         continue;
       }
       managedValues[loop.name] = templateRows.map((row, index) => {
-        const binding = loop.requirementRowBindings?.[index] ?? getRequirementRowBinding(row, fields);
+        const binding = loop.requirementRowBindings?.[index];
         const period = context.requirementSchedule?.periods.find(entry => entry.id === binding);
         if (!binding) issues.push(`Map requirement row ${index + 1} in ${loop.label ?? loop.name} to a grading period.`);
         if (binding && binding !== "template" && !period) {
@@ -160,7 +160,7 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
             return [field.name, renderLines([text], field.richText)];
           }));
       });
-      rowIdentities[loop.name] = templateRows.map((row, index) => `${loop.requirementRowBindings?.[index] ?? getRequirementRowBinding(row, fields) ?? "unmapped"}:${index}`);
+      rowIdentities[loop.name] = templateRows.map((row, index) => `${loop.requirementRowBindings?.[index] ?? "unmapped"}:${index}`);
       continue;
     }
     if (loop.valueSource === "grading" || loop.binding === "grading_system" && fields.some(field => field.valueSource === "grading")) {
@@ -189,7 +189,7 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
       });
       seededContents = { ...seededContents, [loop.name]: seededRows };
       managedValues[loop.name] = templateRows.map((row, index) => {
-        const binding = loop.gradingRowBindings?.[index] ?? getGradingRowBinding(row, fields);
+        const binding = loop.gradingRowBindings?.[index];
         return Object.fromEntries(roles.flatMap(({ field, role }) => {
           if (role === "percentage") {
             if (!binding && /\d/.test(String(row[field.name] ?? ""))) {

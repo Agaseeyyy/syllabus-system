@@ -1,6 +1,7 @@
 import {
   TemplateConfigurationSchema,
   TemplateStructureSchema,
+  type TemplateSemanticMapping,
 } from "@syllabus-system/shared";
 import { z } from "zod";
 
@@ -17,6 +18,7 @@ export type AiConfig = {
 };
 
 export interface TemplateField {
+  semantic?: TemplateSemanticMapping;
   valueSource?: "template" | "program" | "course" | "grading" | "calendar" | "choice" | "user";
   choiceCatalogKey?: string;
   choiceFallbackSource?: "template" | "user";
@@ -30,6 +32,7 @@ export interface TemplateField {
 }
 
 export interface TemplateLoop {
+  semantic?: TemplateSemanticMapping;
   valueSource?: TemplateField["valueSource"];
   choiceCatalogKey?: string;
   required?: boolean;
@@ -56,6 +59,7 @@ export interface TemplateLoop {
 }
 
 export interface TemplateVariable {
+  semantic?: TemplateSemanticMapping;
   valueSource?: TemplateField["valueSource"];
   choiceCatalogKey?: string;
   choiceFallbackSource?: "template" | "user";

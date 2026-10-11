@@ -12,11 +12,20 @@ const assert = require("node:assert/strict");
 const { parseAndValidate } = require("../src/modules/ai/llm/parse-validate");
 const { buildZodSchema } = require("../src/modules/templates");
 
+test("Small JSON deltas are not classified as provider-busy responses", () => {
+  const { looksLikeProviderBusyText } = require("../src/modules/ai/llm/retry");
+  for (const text of ['{"refIds":["ref1","ref2"]}', '{"newText":"<p>Bring a laptop.</p>"}', '{}', '{"newText":"busy laboratory"}']) {
+    assert.equal(looksLikeProviderBusyText(text), false);
+  }
+  assert.equal(looksLikeProviderBusyText("Too many requests"), true);
+  assert.equal(looksLikeProviderBusyText(""), true);
+});
+
 // ---------------------------------------------------------------------------
 // Provider + context doubles
 // ---------------------------------------------------------------------------
 
-const provider = { raw: [], asObject: false, calls: [], chunkedCalls: [], toolTexts: [] };
+const provider = { raw: [], asObject: false, calls: [], chunkedCalls: [], toolTexts: [], lookupQueries: [] };
 
 function scriptOutputs(values, options = {}) {
   provider.raw = values;
@@ -24,6 +33,7 @@ function scriptOutputs(values, options = {}) {
   provider.calls = [];
   provider.chunkedCalls = [];
   provider.toolTexts = options.toolTexts ?? [];
+  provider.lookupQueries = [];
 }
 
 // Deliberately rejected payloads log their head through console.warn; the
@@ -72,22 +82,20 @@ const SAVED_UPDATED_AT = new Date("2026-10-11T10:05:00.000Z");
 // row_type. Section keys come from the template, never invented here.
 const STRUCTURE = {
   loops: [
-    {
-      name: "table_instruction",
+    { name: "table_instruction", semantic: { id: "f86b9573-fe0c-5311-a982-c31d1b977d30", role: "learning_plan", confirmed: true },
       binding: "table_instruction",
       fields: [
-        { name: "week", label: "Week" },
-        { name: "topic", label: "Topic / Learning Experience" },
-        { name: "row_type", label: "Care week", binding: "care_week_flag" },
+        { name: "week", semantic: { id: "d4bb7cff-aa1b-5dcf-9dcf-cfa1fbce8684", role: "week_range", confirmed: true }, label: "Week" },
+        { name: "topic", semantic: { id: "2b7cdc99-e67b-5d8b-8f72-11b4a1fa4598", role: "learning_content", confirmed: true }, label: "Topic / Learning Experience" },
+        { name: "row_type", semantic: { id: "6a21f51f-67f9-5bca-94e2-de51cc5e2150", role: "care_week_flag", confirmed: true }, label: "Care week", binding: "care_week_flag" },
       ],
     },
-    {
-      name: "course_outcomes",
+    { name: "course_outcomes", semantic: { id: "39effbb4-aa12-5a19-b806-040b68cf3e19", role: "course_outcomes", confirmed: true },
       binding: "course_outcomes",
-      fields: [{ name: "code", label: "Code" }, { name: "description", label: "Description" }],
+      fields: [{ name: "code", semantic: { id: "c419b834-f195-5534-8857-abc123af3485", role: "generic", confirmed: true }, label: "Code" }, { name: "description", semantic: { id: "d541192f-066b-5e0b-bafb-ad84fe873b05", role: "generic", confirmed: true }, label: "Description" }],
     },
   ],
-  variables: [{ name: "notes", binding: "course_policies" }],
+  variables: [{ name: "notes", semantic: { id: "0e9011e6-c258-5ce9-8f9f-3c01164e0720", role: "generic", confirmed: true }, binding: "course_policies" }],
 };
 
 const ORIGINAL_PLAN = [
@@ -162,8 +170,11 @@ stubModule("../src/shared/lib/llm-client", {
   getVercelModel: () => FAKE_MODEL,
 });
 stubModule("../src/modules/ai/references", {
-  MAX_BOOK_SEARCHES: 0,
-  createLookupBookTool: () => ({ description: "Synthetic catalog tool" }),
+  MAX_BOOK_SEARCHES: 5,
+  createLookupBookTool: () => ({ description: "Synthetic catalog tool", execute: async ({ query }) => {
+    provider.lookupQueries.push(query);
+    return provider.toolTexts.join("\n");
+  } }),
   isReferenceLikeEntry: () => false,
   anchoredTopicTexts: async (texts) => texts ?? [],
   isFreeOfInstructionBleed: () => true,
@@ -315,6 +326,40 @@ function appendInstruction(quantity, topics) {
   return `Add ${words[quantity] ?? quantity} more rows to the learning plan covering ${topics.join(", ")}.`;
 }
 
+test("Real Learning Plan fields append three distinct rows and reject unchanged regeneration without persistence", async () => {
+  const names = ["desired_learning_outcomes", "content_area", "resources_materials", "teaching_and_learning_activities", "assessment_tasks", "references", "time_frame_and_contact_hours"];
+  const row = (week, topic) => Object.fromEntries(names.map((name) => [name, name === "time_frame_and_contact_hours" ? `Week ${week}` : name === "content_area" ? topic : "Python practice"]));
+  const original = [row(1, "Orientation"), row(2, "Algorithms"), row(9, "CARE"), row(10, "Functions"), row(19, "Legacy material")];
+  const draft = createDraft();
+  draft.template = structuredClone(draft.template);
+  draft.template.structure.loops[0] = { name: "learning_plan", semantic: { id: "6c88509c-d6f9-5f5e-91e6-8fa44b40d790", role: "learning_plan", confirmed: true }, fields: names.map((name, index) => ({ name, semantic: { id: `33444444-1111-4111-8111-11111111111${index}`, role: ["learning_outcome", "learning_content", "resources", "learning_activity", "assessment", "references", "week_range"][index], confirmed: true } })) };
+  delete draft.contents.table_instruction;
+  draft.contents.learning_plan = original;
+  useDraft(draft);
+  const db = withDb(draft);
+  try {
+    const additions = [row(11, "Python testing"), row(12, "Python files"), row(13, "Python data")];
+    scriptOutputs([JSON.stringify({ newRows: additions })]);
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, { targetSection: "learning_plan", instruction: "Add at least 3 more rows to the Learning Plan. Do NOT rewrite existing content." }));
+    assert.equal(db.aiUpdates.size, 1);
+    assert.match(provider.calls[0].syllabusPrompt, /time_frame_and_contact_hours/);
+    const applied = await applyAiUpdate({ syllabusId: draft.id, proposalId: result.proposal.proposalId, user: INSTRUCTOR });
+    assert.equal(applied.contents.learning_plan.length, 8);
+    assertOriginalsIntact(applied.contents.learning_plan, original);
+    assert.deepEqual(applied.contents.learning_plan.map((row) => row.time_frame_and_contact_hours), ["Week 1", "Week 2", "Week 9", "Week 10", "Week 11", "Week 12", "Week 13", "Week 19"]);
+    useDraft(db.state);
+    scriptOutputs([JSON.stringify({ rows: db.state.contents.learning_plan })]);
+    await assert.rejects(ai.generateSyllabusSuggestion(generationParams(db.state, { targetSection: "learning_plan", instruction: "Regenerate only the Learning Plan. Preserve every other section." })), /unchanged.*No new version/);
+    assert.equal(provider.calls.length, 2, "one bounded retry of an unchanged regeneration");
+    assert.equal(db.aiUpdates.size, 1, "no unchanged proposal persisted");
+    assert.deepEqual(db.state.contents, applied.contents);
+    scriptOutputs([JSON.stringify({ newRows: [row(20, "Outside term")] })]);
+    await assert.rejects(ai.generateSyllabusSuggestion(generationParams(db.state, { targetSection: "learning_plan", instruction: "Add one new Python row in Week 20." })), /exceeds the configured term length/);
+    assert.equal(provider.calls.length, 0, "an out-of-term request cannot be silently rescheduled by the model");
+    assert.equal(db.aiUpdates.size, 1);
+  } finally { db.restore(); }
+});
+
 function sameRow(a, b) {
   try {
     assert.deepEqual(a, b);
@@ -442,21 +487,26 @@ test("RF01/RF02: reference generation grounds three additions and preserves adja
   const citations = ["Author. 2025. Graph Algorithms. Publisher.", "Author. 2025. Dynamic Programming. Publisher.", "Author. 2025. Data Structures. Publisher."];
   const draft = createDraft();
   draft.template = structuredClone(draft.template);
-  draft.template.structure.variables.push({ name: "references", binding: "references", type: "richtext" });
+  draft.template.structure.variables.push({ name: "references", semantic: { id: "11d12d32-45e1-5c44-a822-42607f4889ce", role: "references", confirmed: true }, binding: "references", type: "richtext" });
   draft.contents.references = original;
   useDraft(draft);
   const db = withDb(draft);
   try {
-    scriptOutputs([JSON.stringify({ citations })], { toolTexts: citations.map((citation, index) => `${index + 1}. Title: Book ${index + 1} | Citation: ${citation}`) });
+    scriptOutputs([JSON.stringify({ refIds: ["ref1", "ref2", "ref3"] })], { toolTexts: citations.map((citation, index) => `${index + 1}. Title: Book ${index + 1} | RefId: ref${index + 1} | Citation: ${citation}`) });
     const generated = await ai.generateSyllabusSuggestion(generationParams(draft, { targetSection: "references", instruction: "Add at least 3 more references. Do not rewrite existing content." }));
-    assert.ok(provider.calls[0].tools.lookupBook);
+    assert.deepEqual(provider.calls[0].tools, {});
+    assert.match(provider.calls[0].syllabusPrompt, /SERVER-VERIFIED CATALOG/);
+    assert.equal(provider.lookupQueries.length, 1, "stop searching once the requested number of unique references is available");
+    assert.ok(draft.contents.table_instruction.some((row) => row.topic === provider.lookupQueries[0]), "search one existing course topic, not a compound title and description");
     const group = generated.proposal.groups[0];
     assert.equal(group.minimumAdditions, 3);
     const applied = await applyAiUpdate({ syllabusId: draft.id, proposalId: generated.proposal.proposalId, groupIds: [group.id], user: INSTRUCTOR });
     assert.equal(applied.contents.references, original.replace("<li>Existing reference</li>", `<li>Existing reference</li>${citations.map((citation) => `<li>${citation}</li>`).join("")}`));
     useDraft(db.state);
     scriptOutputs([JSON.stringify({ citations })]);
-    await assert.rejects(ai.generateSyllabusSuggestion(generationParams(db.state, { targetSection: "references", instruction: "Add at least 3 more references. Preserve existing content." })), /bounded repair|authorized change/);
+    await assert.rejects(ai.generateSyllabusSuggestion(generationParams(db.state, { targetSection: "references", instruction: "Add at least 3 more references. Preserve existing content." })), /fewer than 3 new verified references/);
+    assert.equal(provider.calls.length, 0);
+    assert.ok(provider.lookupQueries.length <= 5, "catalog shortage searches remain bounded");
   } finally { db.restore(); }
 });
 
@@ -731,7 +781,7 @@ test("PIPE07: a populated full-mode instruction yields a proposal, never whole-d
       { name: "assessment", binding: "grading_summary", fields: [{ name: "component" }, { name: "weight" }] },
       { name: "policies", binding: "course_policies", fields: [{ name: "rule" }] },
     ],
-    variables: [{ name: "notes", binding: "course_policies" }, { name: "abstract", binding: "course_info" }],
+    variables: [{ name: "notes", semantic: { id: "a2632582-b96b-5c30-9c2b-2c8fce4f5c27", role: "generic", confirmed: true }, binding: "course_policies" }, { name: "abstract", binding: "course_info" }],
   };
   const draft = createDraft({ template: { id: "template_wide", structure: wideStructure, lockedFields: {} } });
   useDraft(draft);
@@ -770,7 +820,8 @@ test("PIPE08: a named cell is the whole scope — one patch, one row changed, ev
   try {
     const result = await ai.generateSyllabusSuggestion(
       generationParams(draft, {
-        targetSection: "table_instruction",
+        mode: "section",
+        targetSection: STRUCTURE.loops[0].semantic.id,
         instruction: 'Refine the topic of the "Orientation and course policy" row in the learning plan.',
       }),
     );
