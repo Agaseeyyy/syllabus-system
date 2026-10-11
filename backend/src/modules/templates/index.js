@@ -52,8 +52,12 @@ const {
   DOC_LOOP_ROWS_PREFIX,
 } = require("./utils/parse-program-outcomes");
 const { extractSemanticStructure } = require("./docx/semantic-extractor");
+const { isManagedField, normalizeValueSources, getTemplateReadiness } = require("./structure/value-sources");
 
 module.exports = {
+  isManagedField,
+  normalizeValueSources,
+  getTemplateReadiness,
   // Template schema knowledge consumed by the ai module
   lockedFieldNames,
   editableVariableNames,

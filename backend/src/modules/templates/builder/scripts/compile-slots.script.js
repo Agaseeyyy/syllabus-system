@@ -25,6 +25,7 @@
 var cfg = Argument;
 builderJS.OpenFile(cfg.sourcePath);
 var doc = Api.GetDocument();
+var docDrawings = doc.GetAllDrawingObjects();
 var totalElements = doc.GetElementsCount();
 var bodyElements = [];
 var allDocParagraphs = [];
@@ -38,6 +39,19 @@ for (var i = 0; i < totalElements; i++) {
     if (t.trim().length > 0) allDocParagraphs.push(el);
   } else if (ct === "table") {
     docTables.push(el);
+  }
+}
+
+// Capture the original paragraph before slot replacement shifts body indices.
+var pageBoundary = typeof cfg.breakBeforeBodyIndex === "number" ? bodyElements[cfg.breakBeforeBodyIndex] : null;
+var boundaryPadding = [];
+if (pageBoundary && pageBoundary.GetClassType() === "paragraph") {
+  pageBoundary.SetPageBreakBefore(true);
+  for (var paddingIndex = cfg.breakBeforeBodyIndex - 1; paddingIndex >= 0; paddingIndex--) {
+    var padding = bodyElements[paddingIndex];
+    if (!padding || padding.GetClassType() !== "paragraph" || String(padding.GetText() || "").trim() ||
+      padding.GetAllDrawingObjects().length > 0) break;
+    boundaryPadding.push(padding);
   }
 }
 
@@ -395,13 +409,60 @@ function tagParagraphTabular(p, cellSlots) {
 
 // 1. Table loops: trim the author's example rows, clear the prototype's field
 // cells, and plant the loop marker in cell 0.
+// Resolve drawings before body edits can remove their host paragraphs. Nested
+// controls are discoverable by GetContentControlsByTag on the pinned 9.4 build.
+for (var dsi = 0; dsi < (cfg.drawingScalars || []).length; dsi++) {
+  var drawingScalar = cfg.drawingScalars[dsi];
+  var targetDrawing = docDrawings[drawingScalar.drawingIndex];
+  if (targetDrawing && Number.isInteger(drawingScalar.gradingTableIndex)) {
+    var gradingTable = docTables[drawingScalar.gradingTableIndex];
+    var gradingBodyIndex = gradingTable ? gradingTable.GetPosInParent() : -1;
+    var gradingHeading = bodyElements[gradingBodyIndex - 1];
+    if (!gradingHeading || gradingHeading.GetClassType() !== "paragraph") {
+      throw new Error("GRADING_COMPUTATION_ANCHOR: Put a grading heading paragraph immediately before the managed grading table.");
+    }
+    // Reusing the same drawing drops its shape text on save in Builder 9.4.
+    // Copy preserves geometry and content; deleting only the old drawing keeps
+    // the former host's text and any unrelated graphics intact.
+    var positionedDrawing = targetDrawing.Copy();
+    gradingHeading.AddDrawing(positionedDrawing);
+    targetDrawing.Delete();
+    targetDrawing = positionedDrawing;
+  }
+  var targetContent = targetDrawing && targetDrawing.GetContent ? targetDrawing.GetContent() : null;
+  if (!targetContent) throw new Error("MISSING_DRAWING:" + drawingScalar.tag);
+  var firstParagraph = targetContent.GetElement(drawingScalar.startParagraphIndex);
+  if (!firstParagraph || firstParagraph.GetClassType() !== "paragraph") {
+    throw new Error("MISSING_DRAWING_PARAGRAPH:" + drawingScalar.tag);
+  }
+  var seedParagraph = firstParagraph.Copy();
+  var firstRun = firstParagraph.GetLastRunWithText ? firstParagraph.GetLastRunWithText() : firstParagraph.GetElement(0);
+  var seedTextPr = firstRun && firstRun.GetTextPr ? firstRun.GetTextPr() : null;
+  seedParagraph.RemoveAllElements();
+  var drawingSeedRun = Api.CreateRun();
+  if (seedTextPr) drawingSeedRun.SetTextPr(seedTextPr);
+  drawingSeedRun.AddText("{{" + drawingScalar.tag + "}}");
+  seedParagraph.AddElement(drawingSeedRun);
+  for (var dpi = drawingScalar.endParagraphIndex; dpi >= drawingScalar.startParagraphIndex; dpi--) {
+    targetContent.RemoveElement(dpi);
+  }
+  var drawingControl = Api.CreateBlockLvlSdt();
+  drawingControl.SetTag(drawingScalar.tag);
+  drawingControl.GetContent().RemoveAllElements();
+  drawingControl.GetContent().AddElement(0, seedParagraph);
+  // RemoveAllElements leaves an empty paragraph in a block control. Keep the
+  // authored paragraph at index 0 so fill inherits its font and spacing.
+  if (drawingControl.GetContent().GetElementsCount() > 1) drawingControl.GetContent().RemoveElement(1);
+  targetContent.AddElement(drawingScalar.startParagraphIndex, drawingControl);
+}
+
 for (var li = 0; li < cfg.loops.length; li++) {
   var loop = cfg.loops[li];
   if (loop.tblIdx >= docTables.length) continue;
   var tbl = docTables[loop.tblIdx];
   var rowsCount = tbl.GetRowsCount ? tbl.GetRowsCount() : 0;
   var lastDrop = loop.dropFrom === null ? rowsCount - 1 : Math.min(loop.dropFrom, rowsCount - 1);
-  for (var rr = lastDrop; rr > loop.startRow; rr--) {
+  for (var rr = lastDrop; !loop.preserveRows && rr > loop.startRow; rr--) {
     var dropRow = tbl.GetRow(rr);
     var dropCell = dropRow ? dropRow.GetCell(0) : null;
     if (dropCell && dropCell.RemoveRow) dropCell.RemoveRow();
@@ -409,14 +470,14 @@ for (var li = 0; li < cfg.loops.length; li++) {
 
   var protoRow = tbl.GetRow(loop.startRow);
   if (!protoRow) continue;
-  for (var fc = 0; fc < loop.fieldCells.length; fc++) {
+  for (var fc = 0; !loop.preserveRows && fc < loop.fieldCells.length; fc++) {
     var dataCell = protoRow.GetCell(loop.fieldCells[fc]);
     var host = clearCellToFirstParagraph(dataCell);
     if (host) host.RemoveAllElements();
   }
 
   var markerCell = protoRow.GetCell(0);
-  var markerHost = clearCellToFirstParagraph(markerCell);
+  var markerHost = loop.preserveRows ? markerCell.GetContent().GetElement(0) : clearCellToFirstParagraph(markerCell);
   if (!markerHost) {
     markerHost = Api.CreateParagraph();
     if (markerCell) markerCell.AddElement(markerHost);
@@ -432,10 +493,14 @@ for (var li = 0; li < cfg.loops.length; li++) {
 // block-level SDT at the anchor paragraph.
 for (var bi = 0; bi < cfg.blockScalars.length; bi++) {
   var bs = cfg.blockScalars[bi];
-  for (var pdel = bs.endIdx; pdel > bs.startIdx; pdel--) {
-    if (pdel < allDocParagraphs.length) {
-      var delP = allDocParagraphs[pdel];
-      if (delP && delP.Delete) delP.Delete();
+  var usesBodyIndex = typeof bs.bodyIndex === "number";
+  var blockParagraphs = usesBodyIndex ? bodyElements : allDocParagraphs;
+  var blockStart = usesBodyIndex ? bs.bodyIndex : bs.startIdx;
+  var blockEnd = usesBodyIndex ? (typeof bs.endBodyIndex === "number" ? bs.endBodyIndex : blockStart) : bs.endIdx;
+  for (var pdel = blockEnd; pdel > blockStart; pdel--) {
+    if (pdel < blockParagraphs.length) {
+      var delP = blockParagraphs[pdel];
+      if (delP && delP.GetClassType() === "paragraph" && delP.Delete) delP.Delete();
     }
   }
   for (var rt = 0; rt < bs.regionTables.length; rt++) {
@@ -445,8 +510,8 @@ for (var bi = 0; bi < cfg.blockScalars.length; bi++) {
       if (delTbl && delTbl.Delete) delTbl.Delete();
     }
   }
-  if (bs.startIdx < allDocParagraphs.length) {
-    var startP = allDocParagraphs[bs.startIdx];
+  if (blockStart < blockParagraphs.length) {
+    var startP = blockParagraphs[blockStart];
     if (startP) {
       var blockSdt = Api.CreateBlockLvlSdt();
       blockSdt.SetTag(bs.tag);
@@ -487,7 +552,13 @@ for (var ci = 0; ci < cfg.tableCellScalars.length; ci++) {
   }
   if (cs.cellIdx < cellsCount) {
     var targetCell = cRow.GetCell(cs.cellIdx);
-    if (targetCell) tagTableCellInline(targetCell, cs.tag);
+    if (targetCell && typeof cs.paragraphIndex === "number") {
+      var cellParagraph = targetCell.GetContent().GetElement(cs.paragraphIndex);
+      if (!cellParagraph || cellParagraph.GetClassType() !== "paragraph") {
+        throw new Error("MISSING_CELL_PARAGRAPH:" + cs.tag);
+      }
+      tagParagraphInline(cellParagraph, cs.tag);
+    } else if (targetCell) tagTableCellInline(targetCell, cs.tag);
   }
 }
 
@@ -543,5 +614,11 @@ for (var cB = 0; cB < cfg.continuationBody.length; cB++) {
   }
 }
 
+for (var paddingDelete = 0; paddingDelete < boundaryPadding.length; paddingDelete++) {
+  var paddingPosition = boundaryPadding[paddingDelete].GetPosInParent();
+  if (typeof paddingPosition === "number" && doc.GetElement(paddingPosition).GetInternalId() === boundaryPadding[paddingDelete].GetInternalId()) {
+    doc.RemoveElement(paddingPosition);
+  }
+}
 builderJS.SaveFile("docx", cfg.outputPath);
 builderJS.CloseFile();

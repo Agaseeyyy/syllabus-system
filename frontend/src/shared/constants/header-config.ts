@@ -106,7 +106,7 @@ export const headerConfig: Record<
   },
   "/program-chair/settings": {
     title: "Settings",
-    description: "Configure system-wide academic settings.",
+    description: "Manage outcomes, linked indicators, and selection lists for your assigned program.",
   },
 
   // ─── Admin routes ──────────────────────────────────────────────────────────

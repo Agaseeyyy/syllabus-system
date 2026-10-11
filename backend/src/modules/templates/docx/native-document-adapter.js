@@ -452,11 +452,16 @@ function tableModel(table, position, tableNumber, nativeDocument, state, preserv
   const rows = asArray(table?.content).filter((row) => row?.type === "tblRow");
   const fullRows = [];
   const cellFormats = [];
+  const cellParagraphs = [];
   for (const row of rows) {
     const rowTexts = [];
     const rowFormats = [];
+    const rowParagraphs = [];
     for (const cell of asArray(row.content).filter((entry) => entry?.type === "tblCell")) {
       const blocks = blockChildren(cell.content);
+      rowParagraphs.push(blocks.flatMap((block, paragraphIndex) => block?.type === "paragraph"
+        ? [{ paragraphIndex, text: paragraphText(block) }]
+        : []));
       const paragraphs = blocks.filter((block) => block?.type === "paragraph")
         .map((paragraph) => paragraphModel(paragraph, nativeDocument, state, {
           bodyIndex: position,
@@ -469,6 +474,7 @@ function tableModel(table, position, tableNumber, nativeDocument, state, preserv
     }
     fullRows.push(rowTexts);
     cellFormats.push(rowFormats);
+    cellParagraphs.push(rowParagraphs);
   }
 
   const maxCols = tableCellTopology(rows, table).columns;
@@ -490,6 +496,7 @@ function tableModel(table, position, tableNumber, nativeDocument, state, preserv
     cellPreview: fullRows.slice(0, 5).map((row) => row.map((text) => text.slice(0, 60))),
     fullRows,
     cellFormats,
+    cellParagraphs,
     cellTopology: tableCellTopology(rows, table),
     repeatable: rows.length > 2,
     position,
@@ -514,10 +521,10 @@ function shapeParagraphs(node, nativeDocument, state, bodyIndex, output, preserv
 }
 
 function toSemanticStructure(nativeDocument, { preserveEmptyParagraphs = false } = {}) {
+  if (nativeDocument?.openError) throw new Error(nativeDocument.openError);
   if (!nativeDocument || !Array.isArray(nativeDocument.content)) {
     throw new Error("Document Builder returned an invalid native document representation.");
   }
-  if (nativeDocument.openError) throw new Error(nativeDocument.openError);
   const state = {
     styles: nativeDocument.styles ?? {},
     defaultParagraphProperties: nativeDocument.paraPr ?? {},
@@ -547,6 +554,33 @@ function toSemanticStructure(nativeDocument, { preserveEmptyParagraphs = false }
       shapeParagraphs(element, nativeDocument, state, bodyIndex, sections, preserveEmptyParagraphs);
     }
   }
+
+  for (const drawing of nativeDocument.drawingContents ?? []) {
+    const children = blockChildren(drawing.content);
+    const drawingParagraphs = [];
+    const collectParagraphs = (elements, rootIndex) => {
+      elements.forEach((child, index) => {
+        const paragraphIndex = rootIndex ?? index;
+        if (child?.type === "paragraph") drawingParagraphs.push({ child, paragraphIndex });
+        else if (child?.type === "blockLvlSdt") collectParagraphs(blockChildren(child.sdtContent ?? child.content), paragraphIndex);
+      });
+    };
+    collectParagraphs(children);
+    for (const [ordinal, { child, paragraphIndex }] of drawingParagraphs.entries()) {
+      const section = paragraphModel(child, nativeDocument, state, {
+        bodyIndex: drawing.bodyIndex,
+        inShape: true,
+        preserveEmpty: preserveEmptyParagraphs,
+      });
+      if (!section) continue;
+      section.id = section.blockId = `drawing_${drawing.drawingIndex}_p_${ordinal}`;
+      section.drawingIndex = drawing.drawingIndex;
+      section.drawingParagraphIndex = paragraphIndex;
+      section.drawingParagraphCount = children.length;
+      sections.push(section);
+    }
+  }
+  sections.sort((left, right) => left.position - right.position);
 
   return {
     sections: groupTabularParagraphs(sections),

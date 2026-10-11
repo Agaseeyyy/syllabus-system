@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useMemo, useState, useDeferredValue } from "react";
+import { useCallback, useMemo, useState, useDeferredValue, startTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import { ConfirmDeleteDialog } from "@/shared/components/feedback/confirm-delete-dialog";
@@ -8,6 +8,7 @@ import { DataTableCard } from "@/shared/components/data-display/data-table-card"
 import { UploadTemplateDialog } from "./upload-template-dialog";
 import { TemplateDetailSheet } from "./template-detail-sheet";
 import { deleteTemplate } from "@/modules/templates/actions/delete-template.action";
+import { publishTemplate } from "@/modules/templates/actions/publish-template.action";
 import { useActionState } from "react";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 import { Template } from "@/modules/templates/types/template";
@@ -87,6 +88,16 @@ export function TemplateDataTable({
     deleteTemplateWithId,
     undefined,
   );
+  const [publishState, publishAction, isPublishing] = useActionState(
+    (_previousState: unknown, id: string) => publishTemplate(id, _previousState),
+    undefined,
+  );
+  useActionFeedback({
+    state: publishState,
+    successMessage: "Template published. Select it as the shared template in Settings.",
+    errorMessage: "Could not publish this template.",
+    onSuccess: () => router.refresh(),
+  });
   const selectTemplate = useCallback(
     (template: Template) => {
       setSelectedTemplate(template);
@@ -128,13 +139,16 @@ export function TemplateDataTable({
         setSelectedTemplate(template);
         setDeleteOpen(true);
       },
+      onPublish: (template: Template) => {
+        startTransition(() => publishAction(template.id));
+      },
     }),
-    [selectTemplate, router, configureHref],
+    [selectTemplate, router, configureHref, publishAction],
   );
 
   const templateColumns = useMemo(
-    () => createTemplateColumns(templateHandlers, { mode, useHref }),
-    [templateHandlers, mode, useHref],
+    () => createTemplateColumns(templateHandlers, { mode, useHref, isPublishing }),
+    [templateHandlers, mode, useHref, isPublishing],
   );
 
   const filteredData = useMemo(() => {
@@ -212,6 +226,7 @@ export function TemplateDataTable({
                 items={getTemplateActionItems(row.original, templateHandlers, {
                   mode,
                   useHref,
+                  isPublishing,
                 })}
               />
             </ContextMenuContent>

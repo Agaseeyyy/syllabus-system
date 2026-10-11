@@ -13,6 +13,7 @@ type VariableSectionEditorProps = {
   lockedByName?: string;
   onFocus?: () => void;
   onBlur?: () => void;
+  readOnly?: boolean;
 };
 
 export function VariableSectionEditor({
@@ -23,6 +24,7 @@ export function VariableSectionEditor({
   lockedByName,
   onFocus,
   onBlur,
+  readOnly = false,
 }: VariableSectionEditorProps) {
   const fieldName = `contents.${section.id}` as SyllabusPath;
   const hasPending =
@@ -73,7 +75,7 @@ export function VariableSectionEditor({
             isFixed={section.readOnly}
             isLockedByOther={isLockedByOther}
             lockedByName={lockedByName}
-            readOnly={section.readOnly || isLockedByOther}
+            readOnly={section.readOnly || readOnly || isLockedByOther}
             onFocus={onFocus}
             onBlur={onBlur}
           />

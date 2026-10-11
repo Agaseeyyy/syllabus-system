@@ -12,7 +12,7 @@ async function getSettings(req, res, next) {
 
 async function updateSettings(req, res, next) {
   try {
-    const { academicYear, semester, termWeeks, syllabusDeadlineAt, archiveOldTerm } = req.body;
+    const { academicYear, semester, termWeeks, syllabusDeadlineAt, archiveOldTerm, defaultTemplateId, sharedSignatories, standardsRevision } = req.body;
     const shouldArchive = archiveOldTerm !== false;
     const { settings, archivedCount, termChanged } =
       await settingsService.updateWithTermArchive({
@@ -21,6 +21,7 @@ async function updateSettings(req, res, next) {
         termWeeks,
         syllabusDeadlineAt,
         archiveOldTerm: shouldArchive,
+        defaultTemplateId, sharedSignatories, standardsRevision,
       });
     recordAudit({
       actorId: req.user.id,

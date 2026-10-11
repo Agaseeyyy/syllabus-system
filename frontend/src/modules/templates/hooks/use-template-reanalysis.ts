@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { analyzeTemplateById } from "@/modules/templates/actions/analyze-template-by-id.action";
 import { classificationToStructureWithDefaults } from "@/modules/templates/utils/classification/template-classification";
@@ -36,15 +36,17 @@ export function useTemplateReanalysis({ templateId }: { templateId: string }) {
     useState<LoadedTemplateConfiguration | null>(null);
   const [configVersion, setConfigVersion] = useState(() => Date.now());
   const [diffSummary, setDiffSummary] = useState<StructureDiff | null>(null);
+  const [isDiffReviewed, setIsDiffReviewed] = useState(true);
   const [previousLockedSnapshot, setPreviousLockedSnapshot] =
     useState<LockedFieldsState | null>(null);
 
-  const handleReanalyze = async (
+  const handleReanalyze = useCallback(async (
     prevStructure: TemplateStructure | null,
     prevLocked: LockedFieldsState,
   ) => {
     setIsReanalyzing(true);
     setDiffSummary(null);
+    setIsDiffReviewed(true);
     try {
       const analyzeResult = await analyzeTemplateById(templateId);
       if (analyzeResult.success && analyzeResult.classification) {
@@ -52,52 +54,13 @@ export function useTemplateReanalysis({ templateId }: { templateId: string }) {
           analyzeResult.classification as TemplateClassification,
           (analyzeResult.semanticStructure ?? null) as TemplateSemanticStructure | null,
         );
+        newConfig.structure = { ...newConfig.structure, analysisPending: false };
 
         if (prevStructure) {
           const diff = compareStructures(prevStructure, newConfig.structure);
           setDiffSummary(diff);
+          setIsDiffReviewed(false);
           setPreviousLockedSnapshot(prevLocked);
-
-          const prevVarsByName = new Map(
-            (prevStructure.variables ?? []).map((v) => [v.name, v] as const),
-          );
-          const prevLoopsByName = new Map(
-            (prevStructure.loops ?? []).map((l) => [l.name, l] as const),
-          );
-
-          const nextVars = (newConfig.structure.variables ?? []).map((v) => {
-            const match = diff.matched.find(
-              (m) => m.kind === "variable" && m.nextName === v.name,
-            );
-            if (match) {
-              const prevV = prevVarsByName.get(match.prevName);
-              if (prevV?.locked) return { ...v, locked: true };
-            }
-            return v;
-          });
-          const nextLoops = (newConfig.structure.loops ?? []).map((loop) => {
-            const match = diff.matched.find(
-              (m) => m.kind === "loop" && m.nextName === loop.name,
-            );
-            if (!match) return loop;
-            const prevL = prevLoopsByName.get(match.prevName);
-            if (!prevL) return loop;
-            const prevFieldsByName = new Map(
-              (prevL.fields ?? []).map((f) => [f.name, f] as const),
-            );
-            const nextFields = (loop.fields ?? []).map((f) => {
-              const pf = prevFieldsByName.get(f.name);
-              if (pf?.locked) return { ...f, locked: true };
-              return f;
-            });
-            return { ...loop, fields: nextFields };
-          });
-
-          newConfig.structure = {
-            ...newConfig.structure,
-            variables: nextVars,
-            loops: nextLoops,
-          };
         }
 
         setReanalyzedConfig({
@@ -121,15 +84,16 @@ export function useTemplateReanalysis({ templateId }: { templateId: string }) {
     } finally {
       setIsReanalyzing(false);
     }
-  };
+  }, [templateId]);
 
   return {
     isReanalyzing,
     reanalyzedConfig,
     configVersion,
     diffSummary,
+    isDiffReviewed,
     previousLockedSnapshot,
     handleReanalyze,
-    dismissDiff: () => setDiffSummary(null),
+    markDiffReviewed: () => setIsDiffReviewed(true),
   };
 }

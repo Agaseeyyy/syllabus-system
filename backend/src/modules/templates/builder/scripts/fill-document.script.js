@@ -86,7 +86,7 @@ function makeInlineRun(rData, textPr) {
   return r;
 }
 
-function fillParagraph(p, pData, fontFamily, clearInheritedNumbering) {
+function fillParagraph(p, pData, fontFamily, clearInheritedNumbering, templateTextPr) {
   normalizeJustification(p, pData.jc);
   var leftIndent = pData.indentLeft !== undefined ? pData.indentLeft : 0;
   var firstLineIndent = pData.hangIndent !== undefined ? -pData.hangIndent : 0;
@@ -123,7 +123,9 @@ function fillParagraph(p, pData, fontFamily, clearInheritedNumbering) {
   for (var ri = 0; ri < runs.length; ri++) {
     var runData = runs[ri] || {};
     if (nativeList && ri === 0) runData = Object.assign({}, runData, { text: String(runData.text || "").slice(pData.list.markerLength || 0) });
-    p.AddElement(makeTextRun(runData, fontFamily));
+    p.AddElement(templateTextPr
+      ? makeInlineRun(Object.assign({ bold: false, italic: false, underline: false }, runData), templateTextPr)
+      : makeTextRun(runData, fontFamily));
   }
 }
 
@@ -269,6 +271,10 @@ function dropLeadingBlankParagraphs(content) {
 
 function fillBlockScalar(scalar, sdts) {
   var content = sdts[0].GetContent();
+  var templateParagraph = scalar.drawing ? content.GetElement(0) : null;
+  var templateRun = templateParagraph && templateParagraph.GetLastRunWithText ? templateParagraph.GetLastRunWithText() : null;
+  var templateTextPr = templateRun && templateRun.GetTextPr ? templateRun.GetTextPr() : null;
+  var templateCopy = templateParagraph && templateParagraph.Copy ? templateParagraph.Copy() : null;
   content.RemoveAllElements();
   var paragraphs = scalar.paragraphs || [];
   for (var pi = 0; pi < paragraphs.length; pi++) {
@@ -287,8 +293,9 @@ function fillBlockScalar(scalar, sdts) {
       if (richTbl) content.Push(richTbl);
       continue;
     }
-    var p = Api.CreateParagraph();
-    fillParagraph(p, pData, cfg.defaultFontFamily);
+    var p = templateCopy ? templateCopy.Copy() : Api.CreateParagraph();
+    p.RemoveAllElements();
+    fillParagraph(p, pData, cfg.defaultFontFamily, false, templateTextPr);
     content.Push(p);
   }
   dropLeadingBlankParagraphs(content);
@@ -390,6 +397,9 @@ function fillLoopTable(loop) {
   try { if (marker.Delete) marker.Delete(); } catch (_eDel) {}
 
   var rowsData = loop.rows || [];
+  if (loop.preserveRows && protoRow.GetIndex() + rowsData.length > tbl.GetRowsCount()) {
+    throw new Error("GRADING_ROW_COUNT: Recompile this template before filling its grading rows.");
+  }
   if (rowsData.length === 0) {
     protoCell.RemoveRow();
     return;
@@ -427,7 +437,9 @@ function fillLoopTable(loop) {
   for (var i = 0; i < rowsData.length; i++) {
     var rowData = rowsData[i];
     var targetRow;
-    if (i === 0) {
+    if (loop.preserveRows) {
+      targetRow = tbl.GetRow(firstRowIndex + i);
+    } else if (i === 0) {
       targetRow = protoRow;
     } else {
       targetRow = tbl.AddRow(curAnchor, false);
@@ -439,7 +451,7 @@ function fillLoopTable(loop) {
       var cell = targetRow.GetCell(cellInfo.colIdx);
       if (!cell) continue;
       var cellContent = cell.GetContent();
-      var fmtHost = Object.prototype.hasOwnProperty.call(fmtHosts, cellInfo.colIdx)
+      var fmtHost = loop.preserveRows ? cellContent.GetElement(0) : Object.prototype.hasOwnProperty.call(fmtHosts, cellInfo.colIdx)
         ? fmtHosts[cellInfo.colIdx]
         : null;
       var templateParas = [];

@@ -3,6 +3,7 @@ import type {
   SectionProgress,
   SyllabusContents,
   SyllabusLoopRow,
+  TemplateField,
   TemplateLoop,
   TemplateStructure,
 } from "@/modules/syllabus/types/syllabus";
@@ -25,10 +26,19 @@ function isTemplateControlField(name: string) {
   return String(name ?? "").startsWith("show_");
 }
 
+export function isLoopFieldReadOnly(loop: TemplateLoop, field: TemplateField) {
+  if (field.valueSource === "choice") return false;
+  if (field.valueSource) return field.valueSource !== "user";
+  if (loop.valueSource === "grading" || loop.valueSource === "template") return true;
+  if (loop.valueSource === "program" &&
+    (field.binding === "program_outcomes" || field.binding === "program_indicators")) return true;
+  return !!field.locked;
+}
+
 export function getEditableLoopFields(loop: TemplateLoop) {
   return (
     loop.fields?.filter(
-      (field) => !field.locked && !isTemplateControlField(field.name),
+      (field) => !isLoopFieldReadOnly(loop, field) && !isTemplateControlField(field.name),
     ) ?? []
   );
 }
@@ -41,6 +51,7 @@ export function getEditableSections(
       ?.filter(
         (field) =>
           !field.locked ||
+          !!field.valueSource ||
           COURSE_METADATA_FIELDS.has(field.name) ||
           matchesCourseMetadataVariableName(field.name),
       )
@@ -49,7 +60,7 @@ export function getEditableSections(
         label: field.label || toSafeHeaderCase(field.name),
         kind: "variable" as const,
         field,
-        readOnly: !!field.locked,
+        readOnly: field.valueSource ? field.valueSource !== "user" : !!field.locked,
         sectionTitle: (field.source as { sectionTitle?: string } | undefined)?.sectionTitle,
         aiConfig: field.aiConfig,
       })) ?? [];
@@ -61,7 +72,7 @@ export function getEditableSections(
           (field) => !isTemplateControlField(field.name),
         ) ?? [];
       if (allFields.length === 0) return [];
-      const hasEditableField = allFields.some((field) => !field.locked);
+      const hasEditableField = allFields.some((field) => !field.locked) || !!loop.valueSource || allFields.some((field) => !!field.valueSource);
       if (!hasEditableField) return [];
 
       const fieldNames = allFields.map((field) => field.name);
@@ -71,19 +82,22 @@ export function getEditableSections(
         fieldNames,
         loop.binding,
       );
+      const gradingLength = loop.binding === "grading_system"
+        ? (loop.templateRows ?? loop.exampleRows)?.length
+        : undefined;
 
       return [
         {
           id: loop.name,
           label: loop.label || toSafeHeaderCase(loop.name),
           kind: "loop" as const,
-          fields: allFields,
+          fields: allFields.map((field) => ({ ...field, locked: isLoopFieldReadOnly(loop, field) })),
           supportsCareWeek: supportsCareWeekRows(loop),
           sectionTitle: (loop.source as { sectionTitle?: string } | undefined)?.sectionTitle,
-          fixedLength: FIXED_LOOP_LENGTHS[loop.name],
+          fixedLength: gradingLength ?? FIXED_LOOP_LENGTHS[loop.name],
           minLength: MIN_LOOP_LENGTHS[loop.name] ?? 1,
-          maxLength: MAX_LOOP_LENGTHS[loop.name],
-          hideAddRow: isSingleRowMatrix,
+          maxLength: gradingLength ?? MAX_LOOP_LENGTHS[loop.name],
+          hideAddRow: isSingleRowMatrix || (!!loop.valueSource && loop.valueSource !== "user"),
           aiConfig: loop.aiConfig,
         },
       ];
@@ -111,9 +125,12 @@ export function getSectionProgress(
   contents: SyllabusContents,
 ): SectionProgress {
   if (section.kind === "variable") {
+    if (section.field.valueSource === "choice" && !section.field.required) return { completed: 1, total: 1, status: "done" };
     const completed = isFilled(contents[section.id]) ? 1 : 0;
     return toProgress(completed, 1);
   }
+
+  if (section.fields.every((field) => field.locked)) return { completed: 1, total: 1, status: "done" };
 
   const rows = Array.isArray(contents[section.id])
     ? (contents[section.id] as SyllabusLoopRow[])

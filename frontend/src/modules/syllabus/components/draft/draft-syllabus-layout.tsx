@@ -32,6 +32,9 @@ import { ActiveEditorProvider } from "@/shared/components/forms/active-editor-co
 import { cn, getOrdinalSuffix } from "@/shared/utils/utils";
 import type { SyllabusDraft, SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import type { ActivityLog } from "@/shared/types/approval";
+import { DraftStandardsSelections } from "./draft-standards-selections";
+import { refreshSyllabusStandards } from "../../actions/update-syllabus.action";
+import { useRouter } from "next/navigation";
 
 export function DraftSyllabusLayout({
   syllabi,
@@ -53,6 +56,13 @@ export function DraftSyllabusLayout({
   submitClosed?: boolean;
 }) {
   const syllabiListHref = useSyllabusDetailBase();
+  const router = useRouter();
+  useEffect(() => {
+    if (readOnly || !syllabi.standardsContext) return;
+    const refresh = () => { void refreshSyllabusStandards().then(() => router.refresh()); };
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [readOnly, syllabi.standardsContext, router]);
   const { form, watchedContents, normalizeContentsForTemplate } = useDraftSyllabusForm(syllabi);
 
   const {
@@ -143,7 +153,7 @@ export function DraftSyllabusLayout({
     }
   }, [activeSection?.id, readOnly, lockField]);
 
-  const effectiveReadOnly = readOnly || isCurrentSectionLocked;
+  const effectiveReadOnly = readOnly || isCurrentSectionLocked || ai.isApplyingSuggestion;
 
   const {
     previewUrl,
@@ -238,6 +248,8 @@ export function DraftSyllabusLayout({
             submitConfirm={submitConfirm}
             setSubmitConfirm={setSubmitConfirm}
           />
+
+          {syllabi.standardsContext?.templateId && <div className="flex items-center justify-between gap-3 border-b px-4 py-2"><p className="text-xs text-muted-foreground">Program settings and course grading are supplied automatically. {syllabi.standardsReadiness?.length ? "Review unresolved standards before submitting." : "Submitted syllabi retain these values."}</p><DraftStandardsSelections syllabi={syllabi} form={form} disabled={effectiveReadOnly} /></div>}
 
           <WorkspaceHeader
             isSidebarOpen={isSidebarOpen}
@@ -348,6 +360,7 @@ export function DraftSyllabusLayout({
                 isSubmitting={isSubmitting}
                 incompleteSections={incompleteSections}
                 status={syllabi.status}
+                choiceCatalogs={syllabi.standardsContext?.choiceCatalogs ?? []}
               />
             </div>
 

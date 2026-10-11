@@ -13,6 +13,7 @@ import { ListLoopFields } from "./list-loop-fields";
 import { PaginatedLoopFields } from "./paginated-loop-fields";
 import { SingleLoopObjectFields } from "./single-loop-object-fields";
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
+import type { SyllabusChoiceCatalog } from "@/modules/syllabus/types/syllabus";
 import type { LoopEditorProps, SectionAiBindings, SetSyllabusValue, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
 import { SectionAiDiff } from "./section-ai-diff";
 
@@ -23,6 +24,8 @@ type LoopSectionEditorProps = LoopEditorProps & {
   lockedByName?: string;
   isSingleTableSection?: boolean;
   hideTitle?: boolean;
+  readOnly?: boolean;
+  choiceCatalogs?: SyllabusChoiceCatalog[];
 };
 
 export function LoopSectionEditor({
@@ -34,6 +37,8 @@ export function LoopSectionEditor({
   lockedByName,
   isSingleTableSection = false,
   hideTitle = false,
+  readOnly = false,
+  choiceCatalogs,
 }: LoopSectionEditorProps) {
   const rowsPath = `contents.${section.id}` as SyllabusPath;
   const watchedRows = useWatch({ control, name: rowsPath });
@@ -55,14 +60,15 @@ export function LoopSectionEditor({
   const isPaginatedLoop = !isSingleFieldLoop && (isFixed || rows.length > 0);
   const isGradingSection = /grading/i.test(`${section.id} ${section.label}`);
   const [viewMode, setViewMode] = useState<"stepper" | "grid">("stepper");
-  const [showLockedFields, setShowLockedFields] = useState(false);
+  const [showLockedFields, setShowLockedFields] = useState(() => isGradingSection || section.fields.every((field) => field.locked) && section.fields.some((field) => !!field.valueSource));
   const hasLockedFields = section.fields.some((field) => field.locked);
+  const editorSection = readOnly ? { ...section, fields: section.fields.map((field) => ({ ...field, locked: true })) } : section;
   const visibleFieldNames = useMemo(() => {
-    if (!hasLockedFields || showLockedFields) return undefined;
+    if (readOnly || !hasLockedFields || showLockedFields) return undefined;
     return section.fields
       .filter((field) => !field.locked)
       .map((field) => field.name);
-  }, [hasLockedFields, section.fields, showLockedFields]);
+  }, [hasLockedFields, section.fields, showLockedFields, readOnly]);
 
   const setRows = useCallback(
     (nextRows: SyllabusLoopRow[]) => {
@@ -95,12 +101,14 @@ export function LoopSectionEditor({
   }, [buildEmptyRow, fieldNames, minLength, rows, setRows]);
 
   function addRow() {
+    if (readOnly) return;
     if (section.hideAddRow) return;
     if (typeof maxLength === "number" && rows.length >= maxLength) return;
     setRows([...rows, buildEmptyRow()]);
   }
 
   function removeRow(rowIndex: number) {
+    if (readOnly) return;
     if (section.hideAddRow) return;
     if (rows.length <= minLength) return;
     setRows(rows.filter((_, index) => index !== rowIndex));
@@ -157,9 +165,11 @@ export function LoopSectionEditor({
         />
       ) : isSingleFieldLoop ? (
         <ListLoopFields
-          section={section}
+          section={editorSection}
           control={control}
           rows={rows}
+          choiceCatalogs={choiceCatalogs}
+          choiceDisabled={readOnly || isLockedByOther}
           minLength={minLength}
           maxLength={maxLength}
           onAddRow={addRow}
@@ -167,7 +177,7 @@ export function LoopSectionEditor({
         />
       ) : isPaginatedLoop ? (
         <PaginatedLoopFields
-          section={section}
+          section={editorSection}
           control={control}
           rows={rows}
           fixed={isFixed}
@@ -177,14 +187,18 @@ export function LoopSectionEditor({
           onViewModeChange={setViewMode}
           visibleFieldNames={visibleFieldNames}
           extraControls={lockFieldsToggle}
+          choiceCatalogs={choiceCatalogs}
+          choiceDisabled={readOnly || isLockedByOther}
         />
       ) : (
         <SingleLoopObjectFields
-          section={section}
+          section={editorSection}
           control={control}
           rows={rows}
           onAddRow={addRow}
           visibleFieldNames={visibleFieldNames}
+          choiceCatalogs={choiceCatalogs}
+          choiceDisabled={readOnly || isLockedByOther}
         />
       )}
     </div>

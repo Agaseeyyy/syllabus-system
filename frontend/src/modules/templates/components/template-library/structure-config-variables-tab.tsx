@@ -6,8 +6,10 @@ import type { TemplateStructure } from "@/modules/templates/types/template-struc
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
 import { Switch } from "@/shared/components/ui/switch";
 import { Button } from "@/shared/components/ui/button";
+import { Badge } from "@/shared/components/ui/badge";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
+import { getFieldBehaviorLabel } from "./field-behavior-label";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -87,7 +89,7 @@ export function GlobalVariablesTab({
       <div className="flex flex-col gap-1 border-b p-6 bg-card/10 shrink-0">
         <h2 className="text-xl font-bold tracking-tight text-foreground">Global Fields</h2>
         <p className="text-sm text-muted-foreground">
-          Configure default values and lock statuses for global document fields.
+          Fields recognized as program, course, or grading data are filled automatically.
         </p>
       </div>
 
@@ -150,11 +152,17 @@ export function GlobalVariablesTab({
                             </div>
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
-                            <Switch
-                              checked={isLocked}
-                              onCheckedChange={(checked) => onToggleLock(variable.name, checked)}
-                              className="scale-90"
-                            />
+                            {variable.valueSource ? (
+                              <Badge variant="outline" size="pill">
+                                {getFieldBehaviorLabel(variable.valueSource)}
+                              </Badge>
+                            ) : (
+                              <Switch
+                                checked={isLocked}
+                                onCheckedChange={(checked) => onToggleLock(variable.name, checked)}
+                                className="scale-90"
+                              />
+                            )}
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button

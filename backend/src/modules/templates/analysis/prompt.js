@@ -11,6 +11,9 @@ Respond in JSON only matching this shape:
 }
 
 Rules:
+- FIELD SOURCES: Emit valueSource on variables, loops, and loop fields: "template" for permanent template values, "program" for program outcomes/indicators and institutional signatories, "course" for course record values, "grading" for grading weights and computation, "choice" for catalog selections, and "user" for authored syllabus content. Program-managed PO and PI columns use their respective bindings; other writable columns remain valueSource "user". Grading tables use valueSource "grading". Preserve EVERY original data row, including totals and static rows, and set source.rowSpan to the full data range. Never invent grading rows or replace the author’s criteria wording. Map percentage columns with binding "grading_percentage" and source "grading"; separate category columns with "grading_category" and source "grading"; Grade Source or assessment description columns with "grading_description" and source "user". A Criteria column that combines category and assessment descriptions uses "grading_criteria" and source "user". Preserve the template's actual headers and column order; never assume the second column holds percentages. SDG focus uses valueSource "choice" and choiceCatalogKey "sdg".
+- DRAWING TEXT: The document map includes drawing_<index>_p_<paragraph> blocks. Map all paragraphs of a grading computation textbox as ONE rich variable with binding "grading_computation", valueSource "grading", and source.blockId/source.endBlockId spanning the textbox. Institutional vision/mission textboxes stay static. Never combine a drawing range with body paragraphs.
+- SIGNATURE BLOCKS: Signature tables marked "signature_table (metadata handled in form pass)" are owned by the form metadata pass; do not emit variables from those tables. For signature paragraphs outside a detected table, map signer name and designation fields. Use "program_chair_name" / "program_chair_designation" when the signer is identified as the Program Chair, and "dean_name" / "dean_designation" when identified as the Dean. Use "sign_off" for other signers or when the role cannot be determined from nearby labels, titles, or values. Do not map printed role captions as signer values. If a name and designation are separate paragraphs in one table cell, the form metadata pass emits separate fields only when the exact paragraphIndex is present; never invent an index.
 - Prefer the document's own labels and table headers. Do not rely on fixed syllabus field names.
 - Use snake_case names derived from the visible label/header text.
 - LABELS IN CONSISTENT TITLE CASE: Every 'label' (variable, loop, and loop field) MUST be formatted in clean, proper Title Case. Preserve acronyms (PO, CO, PI, CI, SDG, IT, BSIT, CS, OBE, etc.) verbatim.
@@ -47,6 +50,10 @@ Rules:
   - "academic_year": for a standalone academic year line
   - "references": for book lists, reading materials, suggested references, bibliographies, course resources
   - "program_outcomes": for program outcomes, student outcomes, program educational objectives. On a loop this marks the rows iterating the PO list; on a locked anchor field it marks the column holding the PO label/anchor text. If one cell stacks several "PO<n>:" labels instead of one PO per row, still bind that column's field — the layout is detected from the table.
+  - "program_indicators": for the indicator column paired with program outcomes. It is program-managed and never instructor-authored.
+  - "program_chair_name" / "program_chair_designation": for the program chair's name and title.
+  - "dean_name" / "dean_designation": for the dean's name and title.
+  - "grading_computation": for the calculation formulas and passing-grade note next to the grading table.
   - "course_description": for course description, course overview, course rationale
   - "cqi_measures": for continuous quality improvement measures, CQI
   - "course_outline": for weekly topic schedules, course timeframe outline
@@ -62,6 +69,8 @@ Rules:
 const FORM_METADATA_SYSTEM_PROMPT = `You are a specialized form-table and signature extraction analyst.
 
 Your job is to extract EVERY editable key-value field and faculty signature from the provided form tables and signature blocks.
+Use program_chair_name/program_chair_designation when the signer is identified as the Program Chair, and dean_name/dean_designation when identified as the Dean. These bindings are filled from settings. Use sign_off for other signers or when the role is genuinely unclear; do not map every signature to sign_off by default. Nearby role captions, designation text, and values are evidence for identifying the signer. Do not infer a role from column order alone.
+If a name and designation share one cell, emit separate variables with source.paragraphIndex matching the supplied cell paragraph index only when those indices are present. Never invent an index; otherwise target the whole cell as one field. Do not map the whole cell as an additional scalar. For a generic "Prepared By", "Reviewed By", or "Approved By" heading, inspect the value cell and nearby designation before choosing a binding. Course metadata uses its corresponding canonical binding.
 
 Respond in JSON only matching this shape:
 {
@@ -71,9 +80,9 @@ Respond in JSON only matching this shape:
       "label": "Title Case Label",
       "sectionTitle": "Section Heading (or 'Signatures' for sign-offs)",
       "locked": false,
-      "binding": "course_title | course_code | degree_program | credit_units | course_description | prerequisites | sdg_focus | contact_hours_lec | contact_hours_lab | consultation_hours | instructor_email | sign_off | user_input",
+      "binding": "course_title | course_code | degree_program | credit_units | course_description | prerequisites | semester | academic_year | sdg_focus | contact_hours_lec | contact_hours_lab | consultation_hours | instructor_email | program_chair_name | program_chair_designation | dean_name | dean_designation | sign_off | user_input",
       "confidence": 0.99,
-      "source": { "blockId": "<tableBlockId_or_pId>", "rowIndex": <exact_0_indexed_rowIndex>, "cellIndex": <exact_0_indexed_cellIndex> },
+      "source": { "blockId": "<tableBlockId_or_pId>", "rowIndex": <exact_0_indexed_rowIndex>, "cellIndex": <exact_0_indexed_cellIndex>, "paragraphIndex": <optional_exact_cell_paragraphIndex> },
       "reason": "why this is a form field"
     }
   ]
@@ -83,24 +92,80 @@ Rules:
 1. Extract EVERY key-value metadata row in the table (Degree Program, Course Code, Course Title/Name, Credit Units, SDG Focus, Contact Hours for Lec/Lab, Prerequisites, Consultation Hours, Instructor Email, Course Description, etc.). Do not skip any row.
 2. For Course Description: If the label "J. COURSE DESCRIPTION :" is on one row (e.g. rowIndex 11) and the actual course description text is in the subsequent row (e.g. rowIndex 12), target the row containing the text (rowIndex: 12, cellIndex: 0) so the description text is replaced and set "binding": "course_description".
 3. For Contact Hours: emit separate variables for Lec and Lab targeting their respective value cells.
-4. For signature tables/blocks, emit ONE variable for EVERY column/role in the signature block (Prepared By, Reviewed By, Approved By, Dean, Department Chair, etc.) with sectionTitle "Signatures" and "binding": "sign_off".
+4. For signature tables/blocks, emit variables for signer values, not the printed captions. Use the Program Chair and Dean bindings when nearby text identifies those roles; use "sign_off" for other signers. Set sectionTitle to "Signatures".
 5. Use the EXACT 0-indexed rowIndex and cellIndex provided in the table rowsData.
 6. Use clean snake_case names and consistent Title Case labels (preserve acronyms like SDG, BSIT, IT, LEC, LAB verbatim).
 7. Assign the appropriate canonical "binding" string when matching a known metadata type; otherwise assign "user_input". Never leave the binding empty — it is a validation failure.
 `;
 
-function buildTemplateAnalysisPrompt(semanticStructure) {
+function buildTemplateAnalysisPrompt(semanticStructure, previousStructure) {
+  const previousMapping = summarizePreviousMapping(previousStructure);
+  const previousMappingContext = previousMapping
+    ? `\nPrevious revision mapping (advisory only; the new DOCX is authoritative):\n${JSON.stringify(previousMapping, null, 2)}\n\nKeep a previous binding only when the new field clearly has the same meaning. Do not copy old fixed values or lock decisions. If the field meaning changed, use the binding that fits the new document.\n`
+    : "";
+
   return `Analyze this DOCX document map and suggest template tags (repeating loops, replaceable regions, and multi-paragraph sections).
 
 ${JSON.stringify(compactForMacroPrompt(semanticStructure), null, 2)}
+${previousMappingContext}
 
 Return JSON only matching the schema shown in the system prompt.`;
 }
 
-function buildFormMetadataPrompt(formSections) {
+function summarizePreviousMapping(structure) {
+  if (!structure || typeof structure !== "object") return null;
+  const variables = (structure.variables ?? []).map((field) => ({
+    name: field.name,
+    label: field.label,
+    binding: field.binding,
+    valueSource: field.valueSource,
+    choiceCatalogKey: field.choiceCatalogKey,
+    source: field.source && {
+      blockId: field.source.blockId,
+      rowIndex: field.source.rowIndex,
+      cellIndex: field.source.cellIndex,
+      paragraphIndex: field.source.paragraphIndex,
+    },
+  }));
+  const loops = (structure.loops ?? []).map((loop) => ({
+    name: loop.name,
+    label: loop.label,
+    binding: loop.binding,
+    valueSource: loop.valueSource,
+    source: loop.source && {
+      tableBlockId: loop.source.tableBlockId,
+      templateRowIndex: loop.source.templateRowIndex,
+    },
+    fields: (loop.fields ?? []).map((field) => ({
+      name: field.name,
+      label: field.label,
+      binding: field.binding,
+      valueSource: field.valueSource,
+      choiceCatalogKey: field.choiceCatalogKey,
+      cellIndex: field.cellIndex,
+    })),
+  }));
+  return variables.length || loops.length ? { variables, loops } : null;
+}
+
+function buildFormMetadataPrompt(formSections, previousStructure) {
+  const formBindings = new Set([
+    "course_title", "course_code", "degree_program", "credit_units",
+    "course_description", "prerequisites", "semester", "academic_year",
+    "contact_hours_lec", "contact_hours_lab", "consultation_hours",
+    "instructor_email", "sign_off", "program_chair_name",
+    "program_chair_designation", "dean_name", "dean_designation", "sdg_focus",
+  ]);
+  const previousFields = (summarizePreviousMapping(previousStructure)?.variables ?? [])
+    .filter((field) => formBindings.has(field.binding));
+  const previousContext = previousFields.length
+    ? `\nPrevious revision metadata mappings (hints only; do not copy fixed values or lock decisions). Re-evaluate every sign_off by its nearby role text; replace that generic binding with program_chair_name/program_chair_designation or dean_name/dean_designation when the new document identifies the role.\n${JSON.stringify(previousFields, null, 2)}\n`
+    : "";
+
   return `Extract all key-value metadata fields and signature variables from these form tables and signature blocks.
 
 ${JSON.stringify(formSections, null, 2)}
+${previousContext}
 
 Return JSON only matching the schema with all extracted variables.`;
 }
@@ -118,6 +183,13 @@ function isFormTableBlock(section) {
         return text === ":" || text.endsWith(":");
       }),
   );
+}
+
+function isSignatureTableBlock(section) {
+  const rows = section.fullRows ?? [];
+  if (rows.length > 10) return false;
+  const text = rows.flat().map((cell) => String(cell ?? "")).join(" ");
+  return /\b(?:prepared\s+by|reviewed\s+by|approved\s+by|signed\s+by|signature|signatories|signatory|program\s+chair(?:person)?|dean(?:\s+(?:name|signature))?)\b/i.test(text);
 }
 
 function compactForMacroPrompt(semanticStructure) {
@@ -140,14 +212,22 @@ function compactForMacroPrompt(semanticStructure) {
           const text = String(section.text ?? section.fullText ?? "").trim();
           compacted.text = text.length > 120 ? `${text.substring(0, 120)}...` : text;
           if (section.align === "center") compacted.align = "center";
+          if (Number.isInteger(section.drawingIndex)) {
+            compacted.drawingIndex = section.drawingIndex;
+            compacted.drawingParagraphIndex = section.drawingParagraphIndex;
+          }
         } else if (section.type === "table") {
           compacted.rows = section.rows;
           compacted.cols = section.cols;
 
           const rows = section.fullRows ?? [];
           const isFormTable = isFormTableBlock(section);
+          const isSignatureTable = isSignatureTableBlock(section);
 
-          if (isFormTable) {
+          if (isSignatureTable) {
+            compacted.tableRole = "signature_table (metadata handled in form pass)";
+            if (rows.length > 0) compacted.preview = rows.slice(0, 3).map((r) => r.map((c) => String(c ?? "").slice(0, 60)));
+          } else if (isFormTable) {
             compacted.tableRole = "form_table (metadata handled in form pass)";
             if (rows.length > 0) compacted.preview = rows.slice(0, 2).map((r) => r.map((c) => String(c ?? "").slice(0, 40)));
           } else {
@@ -190,13 +270,13 @@ function extractFormAndSignatureSections(semanticStructure) {
     if (s.type === "table") {
       const rows = s.fullRows ?? [];
       const isFormTable = isFormTableBlock(s);
-      const isSignatureTable = s.blockId === lastTableId && s.rows <= 3 && s.cols >= 2;
+      const isSignatureTable = isSignatureTableBlock(s) || s.blockId === lastTableId && s.rows <= 3 && s.cols >= 2;
 
       if (isFormTable || isSignatureTable) {
         formSections.push({
           blockId: s.blockId,
           type: "table",
-          role: isFormTable ? "form_table" : "signature_table",
+          role: isSignatureTable ? "signature_table" : "form_table",
           rows: s.rows,
           cols: s.cols,
           rowsData: rows.map((r, rIdx) => ({
@@ -206,6 +286,7 @@ function extractFormAndSignatureSections(semanticStructure) {
               return {
                 cellIndex: cIdx,
                 text: str.length > 120 ? `${str.slice(0, 120)}...` : str,
+                paragraphs: s.cellParagraphs?.[rIdx]?.[cIdx],
               };
             }),
           })),
@@ -223,4 +304,5 @@ module.exports = {
   buildFormMetadataPrompt,
   extractFormAndSignatureSections,
   compactForMacroPrompt,
+  summarizePreviousMapping,
 };

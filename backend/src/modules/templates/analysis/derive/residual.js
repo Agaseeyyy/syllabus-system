@@ -79,10 +79,12 @@ function collectResidualParagraphs(result, semanticStructure) {
 
   const claimed = claimedIndices(sections, result);
   const chrome = markChrome(sections, claimed);
+  const drawingHosts = new Set(sections.filter((section) => section.inShape).map((section) => section.position));
 
   return sections.filter((section, i) => {
     if (section.type !== "paragraph" || claimed.has(i) || chrome.has(i)) return false;
     if (!Number.isInteger(section.bodyIndex)) return false;
+    if (drawingHosts.has(section.bodyIndex)) return false;
     if (!String(section.fullText ?? section.text ?? "").trim()) return false;
     // A section title and a row of a tab-built grid are both shape the analysis
     // reads deliberately: "I. Course information" is chrome, and Rev 4's lone
@@ -107,6 +109,9 @@ function collectTrailingBlanks(residual, semanticStructure) {
   if (!Array.isArray(blankList) || !Number.isInteger(bodyElementCount)) return [];
 
   const isBlank = new Set(blankList.filter(Number.isInteger));
+  for (const section of semanticStructure.sections ?? []) {
+    if (section.inShape) isBlank.delete(section.position);
+  }
   const removed = new Set(residual.map((section) => section.bodyIndex));
   let lastKept = -1;
   for (let index = 0; index < bodyElementCount; index += 1) {

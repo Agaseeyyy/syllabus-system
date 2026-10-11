@@ -24,13 +24,16 @@ async function loadGenerationContext(params) {
   } = params;
 
   const context = syllabusId
-    ? await getSyllabusContext(syllabusId)
+    ? await getSyllabusContext(syllabusId, { contents: params.currentContents })
     : await getCourseContext({
         courseId,
         courseDescription,
         yearLevel,
         selectedPO,
       });
+  if (params.standardsRevision && context.standardsRevision && params.standardsRevision !== context.standardsRevision) {
+    throw new AppError("Program standards changed. Refresh before generating again.", 409);
+  }
   const { course, template, effectiveCourseDescription, effectiveSelectedPO } =
     context;
 

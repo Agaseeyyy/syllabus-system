@@ -28,7 +28,7 @@ async function loadSyllabusData(
   cookie: string,
 ): Promise<SyllabusFetch> {
   "use cache";
-  cacheTag("syllabus");
+  cacheTag("syllabus", "syllabus-standards");
 
   try {
     const res = await fetch(`${API_BASE_URL}/v1/syllabus/${id}`, {
@@ -73,6 +73,12 @@ export async function getSyllabus({ id }: { id: string }): Promise<SyllabusDraft
     yearLevel: json.yearLevel,
     course: { ...json.courses, programs: json.programs ?? [] },
     selectedProgramOutcomes: json.selectedProgramOutcomes ?? [],
+    selectedProgramOutcomeIds: json.selectedProgramOutcomeIds ?? [],
+    choiceSelections: json.choiceSelections ?? {},
+    standardsRevision: json.standardsRevision ?? null,
+    standardsSnapshot: json.standardsSnapshot ?? null,
+    standardsReadiness: json.standardsReadiness ?? [],
+    standardsContext: json.standardsContext ?? null,
     contents: normalizeDraftContents({
       contents: json.contents ?? {},
       structure,

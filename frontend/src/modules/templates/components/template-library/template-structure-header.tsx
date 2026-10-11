@@ -11,11 +11,12 @@ import { FormSubmitButton } from "@/shared/components/forms/form-submit-button";
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
 import type { Template } from "@/modules/templates/types/template";
+import { PublishTemplateButton } from "./publish-template-button";
 
 type TemplateStructureHeaderProps = {
   // null renders the same geometry with placeholder strips so the Suspense
   // fallback can mount the real header and phantom-ui measures actual DOM.
-  template: Pick<Template, "name" | "status"> | null;
+  template: Pick<Template, "id" | "name" | "status" | "structure" | "readiness"> | null;
   backHref: string;
   isSidebarOpen: boolean;
   onToggleSidebar: () => void;
@@ -29,6 +30,8 @@ type TemplateStructureHeaderProps = {
   defaultFields: LockedFieldsState;
   onReanalyze: () => void;
   formAction: ComponentPropsWithRef<"form">["action"];
+  isPublicationDisabled?: boolean;
+  isSaveDisabled?: boolean;
 };
 
 export function TemplateStructureHeader({
@@ -46,6 +49,8 @@ export function TemplateStructureHeader({
   defaultFields,
   onReanalyze,
   formAction,
+  isPublicationDisabled = false,
+  isSaveDisabled = false,
 }: TemplateStructureHeaderProps) {
   return (
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-3 sm:px-4">
@@ -161,6 +166,13 @@ export function TemplateStructureHeader({
           </TooltipContent>
         </Tooltip>
 
+        {template && template.status !== "active" && (
+          <PublishTemplateButton
+            templateId={template.id}
+            disabled={loading || isPublicationDisabled || !template.structure?.compiled || template.readiness?.ready === false}
+          />
+        )}
+
         {/* Save Configuration Form Action */}
         <form id="save-template-form" action={formAction}>
           <input type="hidden" name="structure" value={JSON.stringify(structure)} />
@@ -170,7 +182,8 @@ export function TemplateStructureHeader({
             idleText="Save Configuration"
             pendingText="Saving..."
             icon={<Save data-icon="inline-start" />}
-            disabled={loading || !hasConfig}
+            disabled={loading || !hasConfig || isSaveDisabled}
+            title={isSaveDisabled ? "Re-analyze the new revision and mark its changes reviewed before saving." : undefined}
           />
         </form>
       </div>

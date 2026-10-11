@@ -17,13 +17,17 @@ const { findProgramOutcomesInLockedFields } = require("./utils/parse-program-out
 const { extractSemanticStructure } = require("./docx/semantic-extractor");
 const { normalizeDocxFile } = require("./docx/docx-normalizer");
 const { attachLockedFormatToStructure, hydrateVariableExampleContent, hydrateLoopDefaults } = require("./analysis/derive/sections");
+const { writeTemplateRevision, deleteUnreferencedTemplateFiles } = require("./template-revisions");
+const { normalizeValueSources, getTemplateReadiness, assertTemplateReady } = require("./structure/value-sources");
+const { collapsePreparedSignatoryFields } = require("./structure/field-helpers");
+const { structureFingerprint } = require("./structure/fingerprint");
 
 async function listTemplates(filters = {}) {
   const callerRole = filters.user?.role;
   const where = {};
 
-  // Non-STAFF callers only see active templates.
-  if (callerRole !== ROLES.STAFF) {
+  // Template managers need to see draft revisions before publishing them.
+  if (![ROLES.STAFF, ROLES.PC, ROLES.ADMIN].includes(callerRole)) {
     where.status = "active";
   }
 
@@ -38,12 +42,14 @@ async function listTemplates(filters = {}) {
       updatedAt: true,
       status: true,
       lockedFields: true,
+      structure: true,
     },
   });
 
   return templates.map((t) => ({
     ...t,
     programOutcomes: findProgramOutcomesInLockedFields(t.lockedFields),
+    readiness: getTemplateReadiness(t.structure),
   }));
 }
 
@@ -58,6 +64,7 @@ async function findTemplateById(id) {
   return {
     ...template,
     programOutcomes: findProgramOutcomesInLockedFields(template.lockedFields),
+    readiness: getTemplateReadiness(template.structure),
   };
 }
 
@@ -93,7 +100,8 @@ async function createTemplate(data) {
   return template;
 }
 
-async function updateTemplate(id, data) {  const existing = await prisma.template.findUnique({ where: { id } });
+async function updateTemplate(id, data) {
+  const existing = await prisma.template.findUnique({ where: { id } });
   if (!existing) {
     throw new AppError("Existing template not found", 404);
   }
@@ -104,34 +112,39 @@ async function updateTemplate(id, data) {  const existing = await prisma.templat
   }
 
   const payload = { ...result.data };
+  if (payload.structure) payload.structure = normalizeValueSources(payload.structure);
+  if (payload.status === "active") {
+    const structure = payload.structure ?? existing.structure;
+    if (structure?.analysisPending) {
+      throw new AppError("Re-analyze and review this template revision before publishing it.", 409);
+    }
+    assertTemplateReady(structure);
+    if (getTemplateReadiness(structure).hasManagedFields && (!structure?.compiled || !structure?.compiledFrom)) {
+      throw new AppError("Compile the managed template before activating it.", 409);
+    }
+    if (structure?.compiledFrom && structureFingerprint(structure) !== structure.compiledFrom) {
+      throw new AppError("The field mapping changed. Recompile the template before activating it.", 409);
+    }
+  }
   const newPath = payload.path;
   if (newPath && newPath !== existing.path) {
     payload.originalPath = newPath;
+    payload.status = "inactive";
+    if (existing.structure && typeof existing.structure === "object") {
+      payload.structure = { ...existing.structure, analysisPending: true };
+      delete payload.structure.compiled;
+      delete payload.structure.compiledFrom;
+      delete payload.structure.slots;
+    } else {
+      payload.structure = { variables: [], loops: [], analysisPending: true };
+    }
     await normalizeTemplateFileInPlace(newPath);
   }
 
-  const template = await prisma.template.update({
-    where: { id },
-    data: {
-      ...payload,
-      version: { increment: 1 },
-    },
-  });
+  const template = await writeTemplateRevision(existing, payload);
 
   if (newPath && existing.path && existing.path !== newPath) {
-    // Clean up old files without failing the request. If the file is missing (ENOENT), log a warning and continue.
-    // Do not throw errors inside the unlink callback.
-    for (const filePath of [existing.path, existing.originalPath]) {
-      if (!filePath) continue;
-      fs.unlink(filePath, (err) => {
-        if (!err) return;
-        if (err.code === "ENOENT") {
-          console.warn(`Template file already missing, skipping delete: ${filePath}`);
-          return;
-        }
-        console.error("Error deleting old template file:", filePath, err);
-      });
-    }
+    await deleteUnreferencedTemplateFiles([existing.path, existing.originalPath]);
   }
 
   return template;
@@ -141,6 +154,11 @@ async function deleteTemplate(id) {
   const existing = await prisma.template.findFirst({ where: { id } });
   if (!existing) {
     throw new AppError("Template not found.", 404);
+  }
+
+  const settings = await prisma.systemSettings.findUnique({ where: { id: "default" }, select: { defaultTemplateId: true } });
+  if (settings?.defaultTemplateId === id) {
+    throw new AppError("Select another shared default template in settings before deleting this template.", 409);
   }
 
   // Guard against deleting a template referenced by existing syllabi.
@@ -158,15 +176,7 @@ async function deleteTemplate(id) {
     where: { id },
   });
 
-  // Clean up files without throwing unhandled callback errors.
-  for (const filePath of [template.path, template.originalPath]) {
-    if (!filePath) continue;
-    fs.unlink(filePath, (err) => {
-      if (err && err.code !== "ENOENT") {
-        console.error("Error deleting template file:", filePath, err);
-      }
-    });
-  }
+  await deleteUnreferencedTemplateFiles([template.path, template.originalPath]);
 
   return template;
 }
@@ -188,23 +198,32 @@ async function findStructureAndLockedFields(id) {
   });
   if (!template) throw new AppError(`Template not found: ${id}`, 404);
 
-  return {
-    structure: template.structure,
+  const normalized = collapsePreparedSignatoryFields({
+    ...(template.structure ?? { variables: [], loops: [] }),
     lockedFields: template.lockedFields,
+  });
+  const structure = template.structure
+    ? { ...template.structure, variables: normalized.variables }
+    : template.structure;
+  const lockedFields = normalized.lockedFields ?? template.lockedFields;
+
+  return {
+    structure,
+    lockedFields,
     // The configure UI's Fixed toggle seeds from defaultFields. A saved
     // structure has none (lockedFields holds only the locked keys), so an
     // unlocked field flipped to Fixed would render empty. Re-derive the seeds
     // from the template's own DOCX here — same path analyze uses.
-    defaultFields: await buildDefaultFields(template),
-    fileHasStructure: hasTemplateStructure(template.structure),
+    defaultFields: await buildDefaultFields(template, structure, lockedFields),
+    fileHasStructure: hasTemplateStructure(structure),
+    readiness: getTemplateReadiness(structure),
   };
 }
 
 // Per-field format HTML for every variable and loop column, locked or not. Best
 // effort: a missing or unreadable source file yields an empty map, and the UI
 // falls back to its existing placeholder text.
-async function buildDefaultFields(template) {
-  const structure = template.structure;
+async function buildDefaultFields(template, structure = template.structure, lockedFields = template.lockedFields) {
   if (!hasTemplateStructure(structure)) return {};
   const sourcePath = template.originalPath || getTemplateActivePath(template);
   if (!sourcePath) return {};
@@ -217,7 +236,7 @@ async function buildDefaultFields(template) {
     };
     hydrateVariableExampleContent(probe, semantic);
     hydrateLoopDefaults(probe, semantic);
-    const defaults = { ...template.lockedFields };
+    const defaults = { ...lockedFields };
     for (const field of probe.lockedFields ?? []) {
       if (field?.name && field.value !== undefined && !(field.name in defaults)) {
         defaults[field.name] = field.value;
@@ -233,10 +252,27 @@ async function buildDefaultFields(template) {
 async function configureStructure(id, { structure, lockedFields }) {
   const template = await prisma.template.findUnique({ where: { id } });
   if (!template) throw new AppError(`Template not found: ${id}`, 404);
+  if (!structure || typeof structure !== "object") throw new AppError("Provide a template field mapping.", 400);
+  if (template.structure?.analysisPending && structure.analysisPending !== false) {
+    throw new AppError("Re-analyze this template revision before saving its field mapping.", 409);
+  }
+  delete structure.analysisPending;
+  const normalized = collapsePreparedSignatoryFields({
+    ...structure,
+    lockedFields: lockedFields ?? {},
+  });
+  const { lockedFields: normalizedLockedFields, ...normalizedStructure } = normalized;
+  structure = normalizeValueSources(normalizedStructure);
 
   // Preserve wizard-managed locked keys (e.g. program_outcomes) that the
   // configure UI does not manage — incoming keys still win.
-  const mergedLockedFields = { ...(template.lockedFields ?? {}), ...(lockedFields ?? {}) };
+  const mergedLockedFields = {
+    ...(collapsePreparedSignatoryFields({
+      ...(template.structure ?? { variables: [], loops: [] }),
+      lockedFields: template.lockedFields ?? {},
+    }).lockedFields ?? template.lockedFields ?? {}),
+    ...(normalizedLockedFields ?? lockedFields ?? {}),
+  };
 
   // The configure UI has no DOCX, so a first-time lock or a plain value saved
   // before rich-text inheritance reaches the editor without formatting. The
@@ -251,9 +287,10 @@ async function configureStructure(id, { structure, lockedFields }) {
     }
   }
 
-  return prisma.template.update({
-    where: { id },
-    data: { structure, lockedFields: mergedLockedFields },
+  return writeTemplateRevision(template, {
+    structure,
+    lockedFields: mergedLockedFields,
+    ...(getTemplateReadiness(structure).hasManagedFields ? { status: "inactive" } : {}),
   });
 }
 // Client-supplied structure wins; otherwise fall back to the compiled one.
@@ -349,10 +386,7 @@ async function updateLockedFields(id, lockedFields) {
   const template = await prisma.template.findUnique({ where: { id } });
   if (!template) throw new AppError(`Template not found: ${id}`, 404);
 
-  return prisma.template.update({
-    where: { id },
-    data: { lockedFields },
-  });
+  return writeTemplateRevision(template, { lockedFields });
 }
 
 module.exports = {

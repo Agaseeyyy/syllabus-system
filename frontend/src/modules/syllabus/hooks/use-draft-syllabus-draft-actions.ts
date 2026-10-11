@@ -62,7 +62,7 @@ export function useDraftSyllabusDraftActions({
     try {
       const contents = normalizeContentsForTemplate(watchedContents);
       const cacheKey = await createPdfCacheKey(
-        ["syllabus", syllabi.id, syllabi.template.id],
+        ["syllabus", syllabi.id, syllabi.template.id, syllabi.standardsRevision ?? "legacy"],
         contents,
       );
       const blob = await fetchPdfBlob(cacheKey, () =>
@@ -79,7 +79,7 @@ export function useDraftSyllabusDraftActions({
     } finally {
       setIsPreviewing(false);
     }
-  }, [normalizeContentsForTemplate, syllabi.id, syllabi.template.id, watchedContents]);
+  }, [normalizeContentsForTemplate, syllabi.id, syllabi.template.id, syllabi.standardsRevision, watchedContents]);
 
   const handleDownload = useCallback(
     async (format: DownloadFormat) => {

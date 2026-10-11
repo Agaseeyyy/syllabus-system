@@ -66,6 +66,7 @@ export type GenerationEvent = {
 };
 
 export type SyllabusAiSuggestion = {
+  standardsRevision?: string;
   mode: "full" | "section" | "segment";
   targetSection?: string;
   suggestion: Partial<SyllabusContents>;

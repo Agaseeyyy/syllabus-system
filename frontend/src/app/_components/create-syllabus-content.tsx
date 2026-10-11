@@ -114,6 +114,7 @@ export async function CreateSyllabusContent({
       curricula={curricula}
       curriculumId={curriculumId}
       templateId={templateId}
+      sharedDefaultTemplateId={settingsResult.ok ? settingsResult.data.defaultTemplateId : undefined}
     />
   );
 }

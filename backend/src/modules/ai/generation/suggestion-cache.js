@@ -36,6 +36,7 @@ function finalSuggestionKey({
   withBookLookup = false,
   templateId,
   curriculumId,
+  standardsRevision,
 }) {
   const normalizedPO = Array.isArray(selectedPO)
     ? selectedPO.map((po) => String(po).trim()).sort()
@@ -43,6 +44,7 @@ function finalSuggestionKey({
 
   const subset = {
     syllabusId: syllabusId ?? null,
+    standardsRevision: standardsRevision ?? null,
     promptVersion: FINAL_SUGGESTION_PROMPT_VERSION,
     courseId: courseId ?? null,
     // Include courseTitle in the key because generated output names the course.

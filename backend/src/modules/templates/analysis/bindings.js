@@ -20,8 +20,14 @@ const TEMPLATE_BINDINGS = new Set([
   "consultation_hours",
   "instructor_email",
   "sign_off",
+  "program_chair_name",
+  "program_chair_designation",
+  "dean_name",
+  "dean_designation",
+  "grading_computation",
   // Loops (macro pass)
   "program_outcomes",
+  "program_indicators",
   "course_outcomes",
   "constructive_alignment",
   "course_outline",
@@ -29,6 +35,10 @@ const TEMPLATE_BINDINGS = new Set([
   "grading_system",
   "cqi_measures",
   // Loop fields
+  "grading_category",
+  "grading_criteria",
+  "grading_description",
+  "grading_percentage",
   "care_week_flag",
   // Author markers set by enrichment, never by the LLM
   "user_input",

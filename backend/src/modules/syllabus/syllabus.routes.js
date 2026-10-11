@@ -17,6 +17,12 @@ const importUpload = multer({
 });
 
 const router = Router();
+router.get("/creation-context", requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), async (req, res, next) => {
+  try {
+    const { creationContext } = require("./services/standards.service");
+    res.json(await creationContext({ courseId: req.query.courseId, curriculumId: req.query.curriculumId, actor: req.user }));
+  } catch (error) { next(error); }
+});
 
 // Revise-from-repository feature: explicit draft/revise endpoints (must be before /:id to avoid shadowing)
 router

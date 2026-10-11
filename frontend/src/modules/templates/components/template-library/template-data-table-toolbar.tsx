@@ -69,7 +69,7 @@ export function TemplateDataTableToolbar({
                   <SelectGroup>
                     <SelectItem value="all">All Statuses</SelectItem>
                     <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="draft">Draft</SelectItem>
+                    <SelectItem value="inactive">Draft</SelectItem>
                     <SelectItem value="archived">Archived</SelectItem>
                   </SelectGroup>
                 </SelectContent>

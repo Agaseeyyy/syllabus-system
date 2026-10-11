@@ -15,6 +15,10 @@ export type TemplateClassification = {
     name: string;
     label?: string;
     locked: boolean;
+    valueSource?: "template" | "program" | "course" | "grading" | "choice" | "user";
+    choiceCatalogKey?: string;
+    choiceFallbackSource?: "template" | "user";
+    required?: boolean;
     binding?: string;
     source?: unknown;
     defaultOnly?: boolean;
@@ -29,6 +33,10 @@ export type TemplateClassification = {
     reason: string;
   }>;
   loops: Array<{
+    valueSource?: "template" | "program" | "course" | "grading" | "choice" | "user";
+    choiceCatalogKey?: string;
+    choiceFallbackSource?: "template" | "user";
+    required?: boolean;
     name: string;
     section?: string;
     label?: string;
@@ -53,6 +61,10 @@ export type TemplateClassification = {
       dependsOn?: string[];
     };
     fields: Array<{
+      valueSource?: "template" | "program" | "course" | "grading" | "choice" | "user";
+      choiceCatalogKey?: string;
+      choiceFallbackSource?: "template" | "user";
+      required?: boolean;
       name: string;
       label?: string;
       cellIndex?: number;

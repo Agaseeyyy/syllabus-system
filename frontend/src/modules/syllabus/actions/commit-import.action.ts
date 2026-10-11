@@ -20,6 +20,8 @@ export async function commitImportCourseSetupAction(input: {
     curriculumId: string;
     yearLevel: [number];
     semester: string;
+    lectureHours?: number;
+    labHours?: number;
   };
 }): Promise<
   | { success: true; data: { id: string; selectedProgramOutcomes?: { id: string; text: string }[] } }

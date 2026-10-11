@@ -96,7 +96,7 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
               <span>{mainTitle}</span>
             </h2>
             <p className="text-sm text-muted-foreground">
-              Configure template structure, field locks, and default values for repeating rows.
+              Review the table columns and default rows from the uploaded template.
             </p>
           </div>
 
@@ -174,7 +174,7 @@ export function StructureConfigWorkspace(props: StructureConfigWorkspaceProps) {
             {fallbackLoop.label || toHeaderCase(fallbackLoop.name)}
           </h2>
           <p className="text-sm text-muted-foreground">
-            Configure template structure, field locks, and default values for repeating rows.
+            Review the table columns and default rows from the uploaded template.
           </p>
         </div>
         <div className="flex-1 min-h-0">

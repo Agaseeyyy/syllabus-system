@@ -1,6 +1,7 @@
 import { toHeaderCase } from "js-convert-case";
 import type {
   TemplateStructure,
+  TemplateField,
   TemplateVariable,
   TemplateLoop,
 } from "@/modules/templates/types/template-structure";
@@ -13,9 +14,69 @@ export type TemplateDocumentSection = {
   loops: TemplateLoop[];
   lockedCount: number;
   totalCount: number;
+  autoFilledCount: number;
+  listChoiceCount: number;
+  fixedCount: number;
+  editableCount: number;
   outlineIndex: number | null;
   minDocPosition: number;
 };
+
+export type TemplateVariableGroup = {
+  variable: TemplateVariable;
+  designation?: TemplateVariable;
+};
+
+export function groupManagedSignatoryVariables(variables: TemplateVariable[]): TemplateVariableGroup[] {
+  const designationBindingByName: Record<string, string> = {
+    program_chair_name: "program_chair_designation",
+    dean_name: "dean_designation",
+  };
+  const designationByName = new Map<string, TemplateVariable>();
+  const groupedDesignations = new Set<string>();
+  for (const variable of variables) {
+    const designationBinding = designationBindingByName[variable.binding ?? ""];
+    const source = variable.source as { blockId?: string; rowIndex?: number; cellIndex?: number } | undefined;
+    const hasCellAnchor = Boolean(source?.blockId) &&
+      Number.isInteger(source?.rowIndex) && Number.isInteger(source?.cellIndex);
+    const designation = variable.valueSource === "program" && designationBinding && hasCellAnchor
+      ? variables.find((candidate) => {
+          const candidateSource = candidate.source as { blockId?: string; rowIndex?: number; cellIndex?: number } | undefined;
+          return candidate.binding === designationBinding &&
+            candidate.valueSource === "program" &&
+            source?.blockId === candidateSource?.blockId &&
+            source?.rowIndex === candidateSource?.rowIndex &&
+            source?.cellIndex === candidateSource?.cellIndex;
+        })
+      : undefined;
+
+    if (designation) {
+      designationByName.set(variable.name, designation);
+      groupedDesignations.add(designation.name);
+    }
+  }
+
+  return variables
+    .filter((variable) => !groupedDesignations.has(variable.name))
+    .map((variable) => ({ variable, designation: designationByName.get(variable.name) }));
+}
+
+const AUTO_FILLED_SOURCES = new Set(["program", "course", "grading"]);
+
+function countSectionField(section: TemplateDocumentSection, field: TemplateField) {
+  section.totalCount += 1;
+  if (field.locked) section.lockedCount += 1;
+
+  if (field.valueSource && AUTO_FILLED_SOURCES.has(field.valueSource)) {
+    section.autoFilledCount += 1;
+  } else if (field.valueSource === "choice") {
+    section.listChoiceCount += 1;
+  } else if (field.valueSource === "template" || (!field.valueSource && field.locked)) {
+    section.fixedCount += 1;
+  } else {
+    section.editableCount += 1;
+  }
+}
 
 /**
  * Converts Roman numeral string (I, II, IV, IX, X, etc.) to an integer.
@@ -127,6 +188,10 @@ export function buildTemplateDocumentSections(
       loops: [],
       lockedCount: 0,
       totalCount: 0,
+      autoFilledCount: 0,
+      listChoiceCount: 0,
+      fixedCount: 0,
+      editableCount: 0,
       outlineIndex: getSectionOutlineIndex(title),
       minDocPosition: docPos,
     };
@@ -149,11 +214,13 @@ export function buildTemplateDocumentSections(
       : idx;
     const section = getOrCreateSection(sectionTitle, "sec-vars", docPos);
     section.variables.push(variable);
-    section.totalCount += 1;
-    if (variable.locked) {
-      section.lockedCount += 1;
-    }
   });
+
+  for (const section of sections) {
+    for (const { variable } of groupManagedSignatoryVariables(section.variables)) {
+      countSectionField(section, variable);
+    }
+  }
 
   // 2. Group loops by sectionTitle or table name
   const seenTables = new Map<string, TemplateDocumentSection>();
@@ -189,10 +256,7 @@ export function buildTemplateDocumentSections(
     const loopFields = loop.fields ?? [];
     for (const field of loopFields) {
       if (!field.name.startsWith("show_")) {
-        section.totalCount += 1;
-        if (field.locked) {
-          section.lockedCount += 1;
-        }
+        countSectionField(section, field);
       }
     }
   });

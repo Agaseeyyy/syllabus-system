@@ -7,6 +7,8 @@ import { authHeaders } from "@/shared/lib/auth-headers";
 
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import { requireUser } from "@/shared/lib/auth/require-user";
+import { ChoiceSelectionsSchema } from "@syllabus-system/shared";
+import { z } from "zod";
 
 async function patchSyllabus(id: string, body: Record<string, unknown>) {
   return fetch(`${API_BASE_URL}/v1/syllabus/${encodeURIComponent(id)}`, {
@@ -16,17 +18,40 @@ async function patchSyllabus(id: string, body: Record<string, unknown>) {
   });
 }
 
+export async function updateSyllabusSelections(id: string, contents: SyllabusContents, selectedProgramOutcomeIds: string[], choiceSelections: Record<string, string[]>, standardsRevision?: string) {
+  await requireUser();
+  const validated = z.object({ selectedProgramOutcomeIds: z.array(z.string().min(1)).max(100), choiceSelections: ChoiceSelectionsSchema }).safeParse({ selectedProgramOutcomeIds, choiceSelections });
+  if (!validated.success) return { ok: false as const, error: "Check program outcomes and selection lists." };
+  try {
+    const response = await patchSyllabus(id, { contents, ...validated.data, ...(standardsRevision ? { standardsRevision } : {}) });
+    const data = await response.json();
+    if (!response.ok) return { ok: false as const, error: data.message ?? data.error ?? "Could not update syllabus selections." };
+    updateTag("syllabus");
+    return { ok: true as const };
+  } catch {
+    return { ok: false as const, error: "Could not save selections. Retry your changes." };
+  }
+}
+
+export async function refreshSyllabusStandards() {
+  await requireUser();
+  updateTag("syllabus");
+  updateTag("syllabus-standards");
+}
+
 export async function updateSyllabus(
   id: string,
   contents: SyllabusContents,
+  standardsRevision?: string,
 ): Promise<{
 ok: boolean; error?: string }> {
   await requireUser();
   try {
-    const res = await patchSyllabus(id, { contents });
+    const res = await patchSyllabus(id, { contents, ...(standardsRevision ? { standardsRevision } : {}) });
 
     if (!res.ok) {
-      return { ok: false, error: `API Error: ${res.statusText}` };
+      const data = await res.json().catch(() => ({}));
+      return { ok: false, error: data.message ?? data.error ?? `Could not save syllabus: ${res.statusText}` };
     }
 
     updateTag("syllabus");

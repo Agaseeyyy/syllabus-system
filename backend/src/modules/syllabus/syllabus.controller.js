@@ -130,22 +130,21 @@ async function updateDraft(req, res, next) {
         [fieldKey]: value,
       };
 
-      const updated = await prisma.syllabus.update({
-        where: { id },
-        data: { contents: merged },
-        select: { id: true, contents: true, updatedAt: true },
-      });
+      const updated = await syllabusService.updateDraft(id, {
+        contents: merged, userId: req.user.id, standardsRevision: req.body.standardsRevision,
+      }, { user: req.user });
+      const savedValue = updated.contents?.[fieldKey];
 
       syllabusLockService.broadcastToSyllabus(id, "FIELD_SAVED", {
         fieldKey,
-        value,
+        value: savedValue,
         updatedBy: req.user.name,
         updatedAt: updated.updatedAt,
       });
 
       return res.json({
         message: "Field updated successfully",
-        resources: { fieldKey, value, updatedAt: updated.updatedAt },
+        resources: { fieldKey, value: savedValue, updatedAt: updated.updatedAt },
       });
     }
 
@@ -512,6 +511,12 @@ async function importPreviewPdf(req, res, next) {
     const { buffer, filename } = await syllabusImportService.previewImportedContentsPdf({
       templateId: req.body?.templateId,
       contents: req.body?.contents,
+      courseId: req.body?.courseId,
+      curriculumId: req.body?.curriculumId,
+      selectedProgramOutcomeIds: req.body?.selectedProgramOutcomeIds,
+      choiceSelections: req.body?.choiceSelections,
+      standardsRevision: req.body?.standardsRevision,
+      user: req.user,
     });
     res.setHeader(CONTENT_TYPE_HEADER, PDF_MIME_TYPE);
     const _safe = sanitizeFilename(filename); res.setHeader("Content-Disposition", `inline; filename="${_safe}"; filename*=UTF-8''${encodeURIComponent(_safe)}`);

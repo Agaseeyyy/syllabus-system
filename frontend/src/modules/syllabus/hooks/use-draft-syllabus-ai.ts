@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useRef } from "react";
 import { type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
 import { startSyllabusGeneration, getSyllabusGenerationJob } from "@/modules/syllabus/actions/generate-ai-suggestion.action";
+import { updateSyllabus } from "../actions/update-syllabus.action";
 import type { GenerationEvent, GenerationProgress } from "@/modules/syllabus/types/ai";
 import { useSuggestedBooks } from "@/modules/syllabus/hooks/use-suggested-books";
 import {
@@ -45,6 +46,9 @@ export function useDraftSyllabusAi({
     [syllabi.template.lockedFields],
   );
   const [pendingByKey, setPendingByKey] = useState<Partial<SyllabusContents>>({});
+  const [pendingRevisions, setPendingRevisions] = useState<Record<string, string | undefined>>({});
+  const isApplying = useRef(false);
+  const [isApplyingSuggestion, setIsApplyingSuggestion] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationProgress, setGenerationProgress] = useState<GenerationProgress | null>(null);
   // Pipeline decision history (guard rejections, library checks, repairs) —
@@ -134,6 +138,7 @@ export function useDraftSyllabusAi({
       withBookLookup: true,
       isRevision: runOptions?.isRevision,
       revisionSourceId: runOptions?.revisionSourceId,
+      standardsRevision: syllabi.standardsRevision ?? undefined,
     });
     if (!started.ok) {
       setIsGenerating(false);
@@ -160,7 +165,7 @@ export function useDraftSyllabusAi({
         break;
       }
       if (polled.status === "done") {
-        data = polled.result;
+        data = { ...polled.result, standardsRevision: polled.result.standardsRevision ?? polled.standardsRevision ?? started.standardsRevision };
         break;
       }
       if (polled.partialSuggestion) {
@@ -176,6 +181,7 @@ export function useDraftSyllabusAi({
           (key) => !partialDeliveredKeys.has(key),
         );
         if (newKeys.length > 0) {
+          setPendingRevisions((previous) => ({ ...previous, ...Object.fromEntries(newKeys.map((key) => [key, polled.standardsRevision ?? started.standardsRevision ?? syllabi.standardsRevision ?? undefined])) }));
           setPendingByKey((prev) => ({
             ...prev,
             ...Object.fromEntries(newKeys.map((key) => [key, partialScoped[key]])),
@@ -208,6 +214,7 @@ export function useDraftSyllabusAi({
       setSuggestedBooks(data.books);
     }
     setPendingByKey((prev) => ({ ...prev, ...finalScoped }));
+    setPendingRevisions((previous) => ({ ...previous, ...Object.fromEntries(Object.keys(finalScoped).map((key) => [key, data.standardsRevision ?? syllabi.standardsRevision ?? undefined])) }));
     return true;
   }, [
     editableSectionIds,
@@ -219,6 +226,7 @@ export function useDraftSyllabusAi({
     setSuggestedBooks,
     syllabi.id,
     syllabi.selectedProgramOutcomes.length,
+    syllabi.standardsRevision,
   ]);
 
   const acceptPendingKey = useCallback(
@@ -226,7 +234,10 @@ export function useDraftSyllabusAi({
       const slice = pendingByKey[sectionId];
       if (slice === undefined) return;
       const payload = { [sectionId]: slice };
-      const apply = () => {
+      const apply = async () => {
+        if (isApplying.current) return;
+        isApplying.current = true;
+        setIsApplyingSuggestion(true);
         const current = form.getValues("contents");
         const next = mergeAiSuggestion(
           current,
@@ -234,13 +245,17 @@ export function useDraftSyllabusAi({
           syllabi.template.structure,
           protectedKeys,
         );
-        form.setValue("contents", next, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
+        const result = await updateSyllabus(syllabi.id, next, pendingRevisions[sectionId]);
+        isApplying.current = false;
+        setIsApplyingSuggestion(false);
+        if (!result.ok) { toast.error(result.error ?? "Could not apply suggestion. Retry saving."); return; }
+        form.reset({ contents: next });
         setPendingByKey((prev) => {
           const nextPending = { ...prev };
           delete nextPending[sectionId];
           return nextPending;
         });
-        toast.success("Applied suggestion. Save the draft to keep changes.");
+        toast.success("Applied and saved suggestion.");
       };
       const current = form.getValues("contents");
       if (hasExistingAiTargets(current, payload)) {
@@ -251,9 +266,9 @@ export function useDraftSyllabusAi({
         });
         return;
       }
-      apply();
+      void apply();
     },
-    [form, pendingByKey, syllabi.template.structure, protectedKeys],
+    [form, pendingByKey, pendingRevisions, syllabi.id, syllabi.template.structure, protectedKeys],
   );
 
   const rejectPendingKey = useCallback((sectionId: string) => {
@@ -266,7 +281,12 @@ export function useDraftSyllabusAi({
 
   const acceptAllPending = useCallback(() => {
     if (Object.keys(pendingAiByKey).length === 0) return;
-    const apply = () => {
+    const apply = async () => {
+      if (isApplying.current) return;
+      const revisions = new Set(Object.keys(pendingAiByKey).map((key) => pendingRevisions[key]).filter((revision) => revision !== undefined));
+      if (revisions.size > 1) { toast.error("Suggestions use different program settings. Generate them again before applying together."); return; }
+      isApplying.current = true;
+      setIsApplyingSuggestion(true);
       const current = form.getValues("contents");
       const next = mergeAiSuggestion(
         current,
@@ -274,13 +294,17 @@ export function useDraftSyllabusAi({
         syllabi.template.structure,
         protectedKeys,
       );
-      form.setValue("contents", next, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
+      const result = await updateSyllabus(syllabi.id, next, revisions.values().next().value);
+      isApplying.current = false;
+      setIsApplyingSuggestion(false);
+      if (!result.ok) { toast.error(result.error ?? "Could not apply suggestions. Retry saving."); return; }
+      form.reset({ contents: next });
       setPendingByKey((prev) => {
         const nextPending = { ...prev };
         for (const k of Object.keys(pendingAiByKey)) delete nextPending[k];
         return nextPending;
       });
-      toast.success("Applied all suggestions. Save the draft to keep changes.");
+      toast.success("Applied and saved all suggestions.");
     };
     const current = form.getValues("contents");
     if (hasExistingAiTargets(current, pendingAiByKey)) {
@@ -291,10 +315,11 @@ export function useDraftSyllabusAi({
       });
       return;
     }
-    apply();
-  }, [form, pendingAiByKey, syllabi.template.structure, protectedKeys]);
+    void apply();
+  }, [form, pendingAiByKey, pendingRevisions, syllabi.id, syllabi.template.structure, protectedKeys]);
 
   return {
+    isApplyingSuggestion,
     pendingAiByKey,
     pendingSectionCount: Object.keys(pendingAiByKey).length,
     pendingSuggestionSectionIds,

@@ -14,3 +14,5 @@ module.exports = {
   extractImportedSections,
   serializeSectionsForLlm,
 };
+
+Object.assign(module.exports, require("./services/standards.service"));

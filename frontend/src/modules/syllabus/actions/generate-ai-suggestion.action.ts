@@ -24,6 +24,7 @@ export type StartSyllabusGenerationParams = {
   // source by id when oldSyllabusContents is omitted).
   isRevision?: boolean;
   revisionSourceId?: string;
+  standardsRevision?: string;
 };
 
 export async function startSyllabusGeneration({
@@ -37,7 +38,8 @@ export async function startSyllabusGeneration({
   withBookLookup,
   isRevision,
   revisionSourceId,
-}: StartSyllabusGenerationParams): Promise<{ ok: true; jobId: string } | { ok: false; error: string }> {
+  standardsRevision,
+}: StartSyllabusGenerationParams): Promise<{ ok: true; jobId: string; standardsRevision?: string } | { ok: false; error: string }> {
   await requireUser();
   try {
     const submit = await fetch(`${API_BASE_URL}/v1/ai/generate-syllabus`, {
@@ -54,6 +56,7 @@ export async function startSyllabusGeneration({
         withBookLookup,
         isRevision,
         revisionSourceId,
+        standardsRevision,
       }),
     });
 
@@ -62,11 +65,11 @@ export async function startSyllabusGeneration({
       return { ok: false, error };
     }
 
-    const { jobId } = await submit.json();
+    const { jobId, standardsRevision: resolvedRevision } = await submit.json();
     if (!jobId) {
       return { ok: false, error: "The system could not start generation. Try again." };
     }
-    return { ok: true, jobId };
+    return { ok: true, jobId, standardsRevision: resolvedRevision };
   } catch (error) {
     return {
       ok: false,
@@ -79,8 +82,8 @@ export async function startSyllabusGeneration({
 export async function getSyllabusGenerationJob(
   jobId: string,
 ): Promise<
-  | { ok: true; status: "pending" | "running"; progress: GenerationProgress | null; events: GenerationEvent[]; partialSuggestion: Partial<SyllabusContents> | null }
-  | { ok: true; status: "done"; result: SyllabusAiSuggestion; events: GenerationEvent[]; partialSuggestion: Partial<SyllabusContents> | null }
+  | { ok: true; status: "pending" | "running"; standardsRevision?: string; progress: GenerationProgress | null; events: GenerationEvent[]; partialSuggestion: Partial<SyllabusContents> | null }
+  | { ok: true; status: "done"; standardsRevision?: string; result: SyllabusAiSuggestion; events: GenerationEvent[]; partialSuggestion: Partial<SyllabusContents> | null }
   | { ok: false; error: string; events: GenerationEvent[]; partialSuggestion: Partial<SyllabusContents> | null }
 > {
   await requireUser();
@@ -102,12 +105,12 @@ export async function getSyllabusGenerationJob(
     const partialSuggestion =
       (body.partialResult as Partial<SyllabusContents> | undefined) ?? null;
     if (body.status === "done") {
-      return { ok: true, status: "done", result: body.result as SyllabusAiSuggestion, events, partialSuggestion };
+      return { ok: true, status: "done", standardsRevision: body.standardsRevision, result: body.result as SyllabusAiSuggestion, events, partialSuggestion };
     }
     if (body.status === "failed") {
       return { ok: false, error: body.error ?? "Generation failed. Try again.", events, partialSuggestion };
     }
-    return { ok: true, status: body.status, progress: (body.progress as GenerationProgress | null) ?? null, events, partialSuggestion };
+    return { ok: true, status: body.status, standardsRevision: body.standardsRevision, progress: (body.progress as GenerationProgress | null) ?? null, events, partialSuggestion };
   } catch (error) {
     return {
       ok: false,

@@ -11,6 +11,8 @@ import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
 import { CareWeekToggle } from "./care-week-toggle/care-week-toggle";
 import { CARE_WEEK_FIELDS, CARE_WEEK_ROW_TYPE } from "@/modules/syllabus/lib/constants";
 import type { LoopRowsProps, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
+import { ChoiceListFieldEditor } from "./choice-list-field-editor";
+import { getChoiceCatalogKey } from "@syllabus-system/shared";
 
 type PaginatedLoopGridProps = LoopRowsProps & {
   fixed: boolean;
@@ -32,6 +34,8 @@ export function PaginatedLoopGrid({
   onRemoveRow,
   atRowCap,
   visibleFieldNames,
+  choiceCatalogs = [],
+  choiceDisabled = false,
 }: PaginatedLoopGridProps) {
   const [activeCellKey, setActiveCellKey] = useState<string | null>(null);
   const fontFamily = useTemplateFont();
@@ -121,6 +125,31 @@ export function PaginatedLoopGrid({
                           control={control}
                           render={({ field }) => {
                             const val = String(field.value ?? "");
+                            const catalogKey = getChoiceCatalogKey(col) ?? "";
+                            const choiceCatalog = col.valueSource === "choice"
+                              ? choiceCatalogs.find((catalog) => catalog.key === catalogKey)
+                              : undefined;
+
+                            if (choiceCatalog) {
+                              return (
+                                <ChoiceListFieldEditor
+                                  value={val}
+                                  catalog={choiceCatalog}
+                                  label={`${col.label || toSafeHeaderCase(col.name)} · Row ${rowIndex + 1}`}
+                                  onChange={field.onChange}
+                                  disabled={choiceDisabled}
+                                />
+                              );
+                            }
+
+                            if (col.valueSource === "choice") {
+                              return (
+                                <div className="rounded-md border border-dashed px-2.5 py-2 text-xs text-muted-foreground">
+                                  {val || "Template content"}
+                                  <p className="mt-1">No active list options. Template content remains in use.</p>
+                                </div>
+                              );
+                            }
 
                             if (isColLocked) {
                               return (

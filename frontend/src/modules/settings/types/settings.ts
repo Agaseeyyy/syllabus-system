@@ -5,4 +5,7 @@ export type Settings = {
   termWeeks: number;
   syllabusDeadlineAt: string | null;
   updatedAt: string;
+  defaultTemplateId?: string | null;
+  standardsRevision?: number;
+  sharedSignatories?: { dean?: { name: string; designation: string } };
 };

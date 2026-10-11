@@ -232,6 +232,9 @@ async function previewRepositoryById(id) {
     where: { id },
     select: {
       ...REPOSITORY_SELECT,
+      id: true, status: true, archived: true, courseId: true, curriculumId: true,
+      academicYear: true, semester: true, yearLevel: true,
+      standardsSnapshot: true, choiceSelections: true, selectedProgramOutcomes: true,
       templateId: true,
       template: {
         select: {
@@ -244,8 +247,10 @@ async function previewRepositoryById(id) {
 
   if (!repository) throw new AppError("Syllabus not found in repository.", 404);
 
+  const { resolveSyllabusStandards } = require("../syllabus");
+  const standards = await resolveSyllabusStandards(repository);
   const effectiveContents = fillEmptyWithPlaceholders(
-    repository.contents ?? {},
+    standards.contents,
     repository.template?.structure,
   );
 
@@ -268,6 +273,9 @@ async function exportRepository({ format, id }) {
   const repository = await prisma.syllabus.findUnique({
     where: { id },
     select: {
+      id: true, status: true, archived: true, courseId: true, curriculumId: true,
+      academicYear: true, semester: true, yearLevel: true,
+      standardsSnapshot: true, choiceSelections: true, selectedProgramOutcomes: true,
       templateId: true,
       template: {
         select: {
@@ -280,8 +288,10 @@ async function exportRepository({ format, id }) {
 
   if (!repository) throw new AppError("Syllabus not found in repository.", 404);
 
+  const { resolveSyllabusStandards } = require("../syllabus");
+  const standards = await resolveSyllabusStandards(repository);
   const effectiveContents = fillEmptyWithPlaceholders(
-    repository.contents ?? {},
+    standards.contents,
     repository.template?.structure,
   );
 

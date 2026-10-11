@@ -4,7 +4,9 @@ import { Code } from "lucide-react";
 
 import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
 import { Switch } from "@/shared/components/ui/switch";
+import { Badge } from "@/shared/components/ui/badge";
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
+import { getFieldBehaviorLabel } from "./field-behavior-label";
 
 type LoopColumnField = TemplateStructure["loops"][number]["fields"][number];
 
@@ -45,11 +47,17 @@ export function LoopColumnLockCard({
             </span>
           </div>
         </div>
-        <Switch
-          checked={isLocked}
-          onCheckedChange={(checked) => onToggle(field.name, checked)}
-          className="scale-90"
-        />
+        {field.valueSource ? (
+          <Badge variant="outline" size="pill">
+            {getFieldBehaviorLabel(field.valueSource)}
+          </Badge>
+        ) : (
+          <Switch
+            checked={isLocked}
+            onCheckedChange={(checked) => onToggle(field.name, checked)}
+            className="scale-90"
+          />
+        )}
       </div>
     </div>
   );

@@ -19,6 +19,26 @@ function macroAnswer(variables) {
   return JSON.stringify({ variables, loops: [], lockedFields: [], replaceableRegions: [] });
 }
 
+test("repeated semantic values get unique slot IDs while retaining their document anchors", async () => {
+  let calls = 0;
+  const result = await analyzeTemplateStructure({ sections: STRUCTURE.sections.map((section, index) => ({
+    ...section, text: `Display value ${index}`, fullText: `Display value ${index}`,
+  })) }, {
+    generateText: async () => {
+      calls += 1;
+      return { text: macroAnswer([
+        { name: "course_title", label: "Cover title", binding: "course_title", source: { blockId: "p_1" } },
+        { name: "course_title", label: "Course title", binding: "course_title", source: { blockId: "p_2" } },
+      ]) };
+    },
+  });
+  assert.equal(calls, 1);
+  const titles = result.variables.filter(variable => variable.binding === "course_title");
+  assert.equal(titles.length, 2);
+  assert.equal(new Set(titles.map(variable => variable.name)).size, 2);
+  assert.deepEqual(titles.map(variable => variable.source.blockId), ["p_1", "p_2"]);
+});
+
 test("clean classification skips the re-ask round entirely", async () => {
   const calls = [];
   const result = await analyzeTemplateStructure(STRUCTURE, {

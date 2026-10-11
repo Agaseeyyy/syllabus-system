@@ -20,6 +20,8 @@ const {
   dedupeIdenticalLoops,
   splitOutcomeMatrixHalves,
   applyReplaceableRegions,
+  normalizeSectionVariableRanges,
+  normalizeSignatoryFields,
 } = require("./derive/structure-phases");
 const {
   hydrateVariableExampleContent,
@@ -30,9 +32,12 @@ const {
   deriveSectionOrderAndSections,
 } = require("./derive/sections");
 const { stripResidualAuthorContent } = require("./derive/residual");
+const { normalizeValueSources } = require("../structure/value-sources");
+const { addCoverCourseTitleVariable } = require("./derive/cover-course-title");
 
 function deriveClassification(result, semanticStructure) {
   if (!result || typeof result !== "object") return result;
+  Object.assign(result, normalizeValueSources(result, { suggestSources: true }));
 
   // 1. Normalize variable and loop names
   result.variables = (result.variables ?? []).map((v) => {
@@ -82,13 +87,38 @@ function deriveClassification(result, semanticStructure) {
   dedupeIdenticalLoops(result);
   splitOutcomeMatrixHalves(result, semanticStructure);
   applyReplaceableRegions(result, semanticStructure);
+  normalizeSectionVariableRanges(result, semanticStructure);
+  for (const variable of result.variables) {
+    const start = semanticStructure.sections.find((section) => section.blockId === variable.source?.blockId);
+    if (Number.isInteger(start?.bodyIndex) && start.type === "paragraph") {
+      variable.source.bodyIndex = start.bodyIndex;
+      const last = semanticStructure.sections.find((section) => section.blockId === variable.source?.endBlockId);
+      if (Number.isInteger(last?.bodyIndex)) variable.source.endBodyIndex = last.bodyIndex;
+    }
+    if (!Number.isInteger(start?.drawingIndex)) continue;
+    const end = semanticStructure.sections.find((section) => section.blockId === variable.source?.endBlockId) ?? start;
+    if (end.drawingIndex !== start.drawingIndex) {
+      throw new Error(`Drawing field '${variable.name}' crosses document containers. Map its paragraphs within one drawing.`);
+    }
+    variable.source = {
+      ...variable.source,
+      drawingIndex: start.drawingIndex,
+      drawingParagraphIndex: start.drawingParagraphIndex,
+      drawingEndParagraphIndex: end.drawingParagraphIndex,
+    };
+    variable.richText = true;
+  }
 
   // 4. Section titles & ordering
   attachCanonicalSectionTitles(result, semanticStructure);
   propagateSectionTitlesWithinBlocks(result);
+  normalizeSignatoryFields(result, semanticStructure);
   mergeRegionVariablesByAnchor(result, semanticStructure);
   hydrateLoopDefaults(result, semanticStructure);
   hydrateVariableExampleContent(result, semanticStructure);
+  if (addCoverCourseTitleVariable(result, semanticStructure)) {
+    hydrateVariableExampleContent(result, semanticStructure);
+  }
   deriveSectionOrderAndSections(result, semanticStructure);
 
   // 5. Last, once every binding exists: whatever author text is still unbound

@@ -133,14 +133,20 @@ function getLoopArrayBounds(loop, options = {}) {
 // autofilled from course records. The model must never write them; it can
 // only invent names or numbers. Toggling AI on cannot override this.
 const NEVER_AI_BINDINGS = new Set(["sign_off", ...COURSE_INFO_BINDINGS]);
+const NEVER_AI_SOURCES = new Set(["template", "program", "course", "grading", "choice"]);
 
 function isAiEnabledVariable(variable) {
   if (!variable) return false;
+  if (NEVER_AI_SOURCES.has(variable.valueSource)) return false;
   if (variable.binding && NEVER_AI_BINDINGS.has(variable.binding)) return false;
   return Boolean(!variable.locked && variable.aiConfig?.enabled !== false);
 }
 
 function isAiEnabledLoop(loop) {
+  if (loop?.valueSource === "program") {
+    return loop.aiConfig?.enabled !== false && editableLoopFields(loop).length > 0;
+  }
+  if (NEVER_AI_SOURCES.has(loop?.valueSource)) return false;
   return Boolean(loop && !loop.locked && loop.aiConfig?.enabled !== false);
 }
 
@@ -156,6 +162,9 @@ function editableLoopFields(loop) {
     (f) =>
       f &&
       !f.locked &&
+      !NEVER_AI_SOURCES.has(f.valueSource) &&
+      !(loop.valueSource === "program" && ["program_outcomes", "program_indicators"].includes(f.binding)) &&
+      !["template", "course", "grading", "choice"].includes(loop.valueSource) &&
       !isTemplateControlField(f.name) &&
       f.binding !== "care_week_flag",
   );

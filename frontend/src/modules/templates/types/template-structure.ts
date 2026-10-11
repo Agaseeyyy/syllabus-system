@@ -4,7 +4,9 @@ import {
 } from "@syllabus-system/shared";
 import { z } from "zod";
 
-export type TemplateStructure = z.infer<typeof TemplateStructureSchema>;
+export type TemplateStructure = z.infer<typeof TemplateStructureSchema> & {
+  analysisPending?: boolean;
+};
 
 export type TemplateConfiguration = z.infer<typeof TemplateConfigurationSchema>;
 
@@ -15,6 +17,10 @@ export type AiConfig = {
 };
 
 export interface TemplateField {
+  valueSource?: "template" | "program" | "course" | "grading" | "choice" | "user";
+  choiceCatalogKey?: string;
+  choiceFallbackSource?: "template" | "user";
+  required?: boolean;
   name: string;
   label?: string;
   locked?: boolean;
@@ -24,6 +30,9 @@ export interface TemplateField {
 }
 
 export interface TemplateLoop {
+  valueSource?: TemplateField["valueSource"];
+  choiceCatalogKey?: string;
+  required?: boolean;
   name: string;
   label?: string;
   binding?: string;
@@ -39,11 +48,17 @@ export interface TemplateLoop {
   geometry?: unknown;
   /** Sample rows from the template's own table; shown to AI generation prompts. */
   exampleRows?: Record<string, string>[];
+  templateRows?: Record<string, string>[];
+  gradingRowBindings?: ("classStanding" | "examination" | "project" | "total" | "template" | null)[];
   fields?: TemplateField[];
   aiConfig?: AiConfig;
 }
 
 export interface TemplateVariable {
+  valueSource?: TemplateField["valueSource"];
+  choiceCatalogKey?: string;
+  choiceFallbackSource?: "template" | "user";
+  required?: boolean;
   name: string;
   label?: string;
   locked?: boolean;
@@ -53,5 +68,15 @@ export interface TemplateVariable {
   richText?: boolean;
   /** Sample text from the template's own paragraphs/tables; shown to AI prompts. */
   exampleContent?: string;
+  gradingTemplate?: string;
   aiConfig?: AiConfig;
 }
+
+export type TemplateChoiceList = {
+  key: string;
+  label: string;
+  archived?: boolean;
+  scope?: "shared" | "program";
+  optionCount?: number;
+  optionPreview?: string[];
+};

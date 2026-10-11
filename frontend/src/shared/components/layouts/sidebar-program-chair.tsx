@@ -1,5 +1,5 @@
 import { IconDashboard, IconClipboardList, IconUsers } from "@tabler/icons-react";
-import { BookOpen, FolderKanban, LayoutTemplate, FileText } from "lucide-react";
+import { BookOpen, FolderKanban, LayoutTemplate, FileText, Settings } from "lucide-react";
 import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
 import type { NavItem } from "@/shared/components/layouts/app-sidebar";
 
@@ -30,6 +30,7 @@ const navItems: NavItem[] = [
     ],
   },
   { title: "Repository", url: "/program-chair/repository", icon: <FolderKanban /> },
+  { title: "Settings", url: "/program-chair/settings", icon: <Settings /> },
 ];
 
 export function ProgramChairSidebar({

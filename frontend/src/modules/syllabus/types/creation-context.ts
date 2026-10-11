@@ -1,0 +1,22 @@
+export type SyllabusCreationContext = {
+  programId: string;
+  templateId: string | null;
+  outcomes: {
+    id: string;
+    code: string;
+    text: string;
+    indicators: { id: string; code: string; text: string }[];
+  }[];
+  choiceCatalogs: {
+    key: string;
+    label: string;
+    selectionMode: "single" | "multiple";
+    options: { id: string; label: string; archived?: boolean }[];
+    fieldNames: string[];
+    requiredFields: string[];
+  }[];
+  grading: { type: string; classStanding: number; examination: number; project: number };
+  signatories: Record<string, { name: string; designation: string }>;
+  revision: string;
+  readiness: string[];
+};

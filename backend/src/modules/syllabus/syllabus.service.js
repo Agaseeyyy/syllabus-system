@@ -18,6 +18,8 @@ const { Syllabus } = require("@syllabus-system/shared");
 const { applyStoredDefaultsToContents } = require("./import/mapper");
 const { resolveSelectedProgramOutcomes, matchSourcePosToCatalog } = require("./utils/program-outcomes");
 const programScopeService = require("../../shared/lib/program-scope");
+const { hasManagedFields } = settingsService;
+const { resolveSyllabusStandards } = require("./services/standards.service");
 
 async function listSyllabus({
   userId,
@@ -171,6 +173,7 @@ async function createDraft(data, options = {}) {
   const { courseId, curriculumId } = parsedData.data;
 
   const settings = await settingsService.getSettings();
+  if (settings.defaultTemplateId) parsedData.data.templateId = settings.defaultTemplateId;
   const academicYear = parsedData.data.academicYear || settings.academicYear;
 
   // An archived row is either a closed term or a repository copy, and both mean
@@ -210,20 +213,10 @@ async function createDraft(data, options = {}) {
       courseCode: true,
       title: true,
       units: true,
-      status: true,
       classes: { select: { type: true, hours: true } },
     },
   });
   if (!course) throw new AppError("Course not found.", 404);
-  // A course still awaiting PC approval has no place in the syllabus pipeline
-  // yet; the lookup pages already hide it, this guards direct API calls.
-  if (course.status !== "APPROVED") {
-    throw new AppError(
-      "This course is pending PC approval and cannot have a syllabus yet.",
-      400,
-    );
-  }
-
   const curriculumCourse = await getCurriculumCourse(curriculumId, courseId);
   await programScopeService.assertCanCreateForPlacement({
     actor: options.actor,
@@ -271,9 +264,15 @@ async function createDraft(data, options = {}) {
     template.lockedFields,
   );
 
-  const syllabus = await prisma.syllabus.create({
-    data: {
-      ...parsedData.data,
+  const { selectedProgramOutcomeIds, standardsRevision } = parsedData.data;
+  const createData = {
+      templateId: template.id,
+      courseId,
+      curriculumId,
+      status: SyllabusStatus.DRAFT,
+      archived: false,
+      selectedProgramOutcomes: resolvedPOs,
+      ...(parsedData.data.choiceSelections ? { choiceSelections: parsedData.data.choiceSelections } : {}),
       academicYear,
       semester,
       yearLevel,
@@ -306,7 +305,18 @@ async function createDraft(data, options = {}) {
       instructors: {
         connect: instructorIds.map((id) => ({ id })),
       },
-    },
+    };
+  const standards = await resolveSyllabusStandards({ ...createData, template, status: "DRAFT" }, {
+    selectedProgramOutcomeIds, standardsRevision, strict: true,
+  });
+  if (standards.snapshot) {
+    createData.contents = standards.contents;
+    createData.standardsSnapshot = standards.snapshot;
+    createData.selectedProgramOutcomes = standards.selectedProgramOutcomes;
+    createData.choiceSelections = standards.snapshot.choiceSelections;
+  }
+  const syllabus = await prisma.syllabus.create({
+    data: createData,
     include: {
       instructors: { select: { id: true, name: true } },
       curriculum: { select: { id: true, name: true } },
@@ -357,7 +367,7 @@ async function updateDraft(id, data, options = {}) {
     throw new AppError("Only drafts or revisions can be edited.", 400);
   }
 
-  if (parsedData.data.contents) {
+  if (parsedData.data.contents && !hasManagedFields(existing.template.structure)) {
     // A patch that also changes the PO selection must re-prefill the contents
     // PO section from the incoming selection, not the stored one.
     const effectivePos =
@@ -378,25 +388,43 @@ async function updateDraft(id, data, options = {}) {
   }
 
   const providedKeys = new Set(Object.keys(data));
-
-  const updated = await prisma.syllabus.update({
-    where: { id },
-    data: {
-      ...Object.fromEntries(
-        Object.entries(parsedData.data ?? {}).filter(([key]) =>
-          providedKeys.has(key),
-        ),
-      ),
-    },
-    include: {
-      template: true,
-      courses: true,
-      instructors: { select: { id: true, name: true } },
-      curriculum: { select: { id: true, name: true } },
-    },
+  const allowedKeys = new Set(["contents", "selectedProgramOutcomes", "choiceSelections"]);
+  const updateData = Object.fromEntries(Object.entries(parsedData.data).filter(([key]) => providedKeys.has(key) && allowedKeys.has(key)));
+  if (!hasManagedFields(existing.template.structure) && parsedData.data.selectedProgramOutcomeIds !== undefined) {
+    throw new AppError("This legacy template does not use a program settings catalog.", 400);
+  }
+  const standards = await resolveSyllabusStandards(existing, {
+    contents: parsedData.data.contents,
+    selectedProgramOutcomeIds: parsedData.data.selectedProgramOutcomeIds,
+    choiceSelections: parsedData.data.choiceSelections,
+    standardsRevision: parsedData.data.standardsRevision,
   });
+  if (standards.snapshot) {
+    updateData.contents = standards.contents;
+    updateData.standardsSnapshot = standards.snapshot;
+    updateData.selectedProgramOutcomes = standards.selectedProgramOutcomes;
+    updateData.choiceSelections = standards.snapshot.choiceSelections;
+  }
+  if (updateData.contents) validateTemplateData(existing.template.structure, updateData.contents);
 
-  return updated;
+  try {
+    return await prisma.syllabus.update({
+      // A submission or another save must not be overwritten by an in-flight draft save.
+      where: { id, status: existing.status, archived: existing.archived, updatedAt: existing.updatedAt },
+      data: updateData,
+      include: {
+        template: true,
+        courses: true,
+        instructors: { select: { id: true, name: true } },
+        curriculum: { select: { id: true, name: true } },
+      },
+    });
+  } catch (error) {
+    if (error.code === "P2025") {
+      throw new AppError("This syllabus changed while saving. Refresh the draft before saving again.", 409);
+    }
+    throw error;
+  }
 }
 
 /**
@@ -460,6 +488,9 @@ async function findSyllabusById(id, user) {
       semester: true,
       yearLevel: true,
       selectedProgramOutcomes: true,
+      standardsSnapshot: true,
+      choiceSelections: true,
+      archived: true,
       contents: true,
       creatorId: true,
       courseId: true,
@@ -511,8 +542,17 @@ async function findSyllabusById(id, user) {
     throw new AppError("Not authorized to view this syllabus.", 403);
   }
 
+  const standards = await resolveSyllabusStandards(syllabus);
   return {
     id: syllabus.id,
+    courseId: syllabus.courseId,
+    curriculumId: syllabus.curriculumId,
+    choiceSelections: syllabus.choiceSelections ?? {},
+    selectedProgramOutcomeIds: standards.snapshot?.selectedProgramOutcomeIds ?? [],
+    standardsSnapshot: standards.snapshot,
+    standardsRevision: standards.snapshot?.revision ?? null,
+    standardsReadiness: standards.readiness,
+    standardsContext: standards.context,
     status: syllabus.status,
     checkedAt: syllabus.checkedAt,
     isPublic: Boolean(syllabus.isPublic),
@@ -520,7 +560,7 @@ async function findSyllabusById(id, user) {
     academicYear: syllabus.academicYear,
     semester: syllabus.semester,
     yearLevel: syllabus.yearLevel,
-    selectedProgramOutcomes: syllabus.selectedProgramOutcomes ?? [],
+    selectedProgramOutcomes: standards.selectedProgramOutcomes,
     courses: syllabus.courses,
     curriculum: syllabus.curriculum,
     template: {
@@ -529,7 +569,7 @@ async function findSyllabusById(id, user) {
     },
     creator: syllabus.creator,
     instructors: syllabus.instructors,
-    contents: syllabus.contents ?? {},
+    contents: standards.contents,
     programs: syllabus.curriculum?.program
       ? [syllabus.curriculum.program]
       : [],
@@ -544,6 +584,14 @@ async function generateSyllabusPdfPreview(id, contents, user) {
   const syllabus = await prisma.syllabus.findUnique({
     where: { id },
     select: {
+      id: true,
+      status: true,
+      archived: true,
+      academicYear: true,
+      semester: true,
+      yearLevel: true,
+      standardsSnapshot: true,
+      choiceSelections: true,
       creatorId: true,
       courseId: true,
       curriculumId: true,
@@ -570,7 +618,7 @@ async function generateSyllabusPdfPreview(id, contents, user) {
   }
 
   let effectiveContents = contents;
-  if (syllabus.selectedProgramOutcomes) {
+  if (syllabus.selectedProgramOutcomes && !hasManagedFields(syllabus.template.structure)) {
     effectiveContents = prefillSelectedProgramOutcomesInContents(
       effectiveContents,
       syllabus.template.structure,
@@ -579,6 +627,8 @@ async function generateSyllabusPdfPreview(id, contents, user) {
     );
   }
 
+  const standards = await resolveSyllabusStandards(syllabus, { contents: effectiveContents });
+  effectiveContents = standards.contents;
   effectiveContents = fillEmptyWithPlaceholders(
     effectiveContents,
     syllabus.template.structure,
@@ -646,7 +696,7 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
   const curriculumId = data.curriculumId || source.curriculumId;
   const settings = await settingsService.getSettings();
   const academicYear = data.academicYear || settings.academicYear || `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`;
-  const templateId = data.templateId || source.templateId;
+  const templateId = settings.defaultTemplateId || data.templateId || source.templateId;
 
   if (!courseId || !curriculumId) {
     throw new AppError("courseId and curriculumId are required.", 400);
@@ -703,6 +753,14 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
     baseContents = {};
   }
 
+  let repositoryStandards;
+  if (hasManagedFields(template.structure)) {
+    const context = await settingsService.creationContext({ courseId, curriculumId, templateId });
+    const { prepareRepositoryStandards } = require("./utils/repository-standards");
+    repositoryStandards = await prepareRepositoryStandards(source, template.structure, context);
+    baseContents = repositoryStandards.contents;
+  }
+
   const templateDefaults = applyStoredDefaultsToContents(
     initializeSyllabusContent(template.structure),
     template.structure,
@@ -725,7 +783,7 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
       ? resolveSelectedProgramOutcomes(data.selectedProgramOutcomes, undefined, availablePOs)
       : matchSourcePosToCatalog(source.selectedProgramOutcomes, availablePOs);
 
-  const contentsWithPo = prefillSelectedProgramOutcomesInContents(
+  const contentsWithPo = repositoryStandards ? prefilledContents : prefillSelectedProgramOutcomesInContents(
     prefilledContents,
     template.structure,
     resolvedPOs,
@@ -774,6 +832,14 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
     };
   }
 
+  const standards = await resolveSyllabusStandards({
+    template, templateId, courseId, curriculumId, academicYear, semester, yearLevel,
+    contents: revisedContents, status: "DRAFT", selectedProgramOutcomes: source.selectedProgramOutcomes,
+    standardsSnapshot: repositoryStandards?.snapshot ?? source.standardsSnapshot,
+    choiceSelections: data.choiceSelections ?? repositoryStandards?.choiceSelections ?? source.choiceSelections,
+  }, { selectedProgramOutcomeIds: data.selectedProgramOutcomeIds ?? repositoryStandards?.selectedProgramOutcomeIds });
+  if (standards.snapshot) revisedContents = standards.contents;
+
   const syllabus = await prisma.syllabus.create({
     data: {
       ...parsedDataSafe(data, { courseId, curriculumId, academicYear, templateId }),
@@ -782,7 +848,8 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
       yearLevel,
       creatorId,
       contents: revisedContents,
-      selectedProgramOutcomes: resolvedPOs,
+      selectedProgramOutcomes: standards.snapshot ? standards.selectedProgramOutcomes : resolvedPOs,
+      ...(standards.snapshot ? { standardsSnapshot: standards.snapshot, choiceSelections: standards.snapshot.choiceSelections } : {}),
       status: SyllabusStatus.DRAFT,
       templateId,
       courseId,

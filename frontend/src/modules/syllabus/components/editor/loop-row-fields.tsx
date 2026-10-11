@@ -2,10 +2,15 @@ import { Controller } from "react-hook-form";
 import { ClickToEditField } from "./click-to-edit-field";
 import { toSafeHeaderCase } from "@/shared/utils/utils";
 import type { LoopEditorProps, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
+import { ChoiceListFieldEditor } from "./choice-list-field-editor";
+import { getChoiceCatalogKey } from "@syllabus-system/shared";
+import type { SyllabusChoiceCatalog } from "@/modules/syllabus/types/syllabus";
 
 type LoopRowFieldsProps = LoopEditorProps & {
   rowIndex: number;
   visibleFieldNames?: string[];
+  choiceCatalogs?: SyllabusChoiceCatalog[];
+  choiceDisabled?: boolean;
 };
 
 export function LoopRowFields({
@@ -13,6 +18,8 @@ export function LoopRowFields({
   control,
   rowIndex,
   visibleFieldNames,
+  choiceCatalogs = [],
+  choiceDisabled = false,
 }: LoopRowFieldsProps) {
   const visibleFields = visibleFieldNames
     ? section.fields.filter((field) => visibleFieldNames.includes(field.name))
@@ -32,16 +39,36 @@ export function LoopRowFields({
               key={templateField.name}
               name={name}
               control={control}
-              render={({ field }) => (
-                <ClickToEditField
-                  label={label}
-                  fieldId={`${section.id}-${rowIndex}-${templateField.name}`}
-                  value={String(field.value ?? "")}
-                  onChange={field.onChange}
-                  isFixed={isLocked}
-                  placeholder={`Enter ${label.toLowerCase()}...`}
-                />
-              )}
+              render={({ field }) => {
+                const value = String(field.value ?? "");
+                const catalogKey = getChoiceCatalogKey(templateField) ?? "";
+                const catalog = choiceCatalogs.find((item) => item.key === catalogKey);
+                if (templateField.valueSource === "choice" && catalog) {
+                  return (
+                    <div className="flex flex-col gap-1.5 rounded-lg border border-primary/20 bg-card/60 p-3.5 shadow-2xs">
+                      <span className="text-xs font-semibold">{label}</span>
+                      <ChoiceListFieldEditor
+                        value={value}
+                        catalog={catalog}
+                        label={`${label} · Row ${rowIndex + 1}`}
+                        onChange={field.onChange}
+                        disabled={choiceDisabled}
+                      />
+                    </div>
+                  );
+                }
+                return (
+                  <ClickToEditField
+                    label={label}
+                    fieldId={`${section.id}-${rowIndex}-${templateField.name}`}
+                    value={value}
+                    onChange={field.onChange}
+                    isFixed={isLocked || templateField.valueSource === "choice"}
+                    placeholder={`Enter ${label.toLowerCase()}...`}
+                    readOnly={choiceDisabled}
+                  />
+                );
+              }}
             />
           );
         })}

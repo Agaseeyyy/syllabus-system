@@ -1,6 +1,8 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { z } from "zod";
+import { ChoiceSelectionsSchema } from "@syllabus-system/shared";
 
 import { parseSelectedProgramOutcomes } from "@/modules/syllabus/utils/parse-program-outcomes";
 import { API_BASE_URL } from "@/shared/lib/api";
@@ -56,10 +58,14 @@ export async function createSyllabus(
   };
 
   try {
+    const selections = formData.has("selectedProgramOutcomeIds") ? {
+      selectedProgramOutcomeIds: z.array(z.string().min(1)).max(100).parse(JSON.parse(String(formData.get("selectedProgramOutcomeIds")))),
+      choiceSelections: ChoiceSelectionsSchema.parse(JSON.parse(String(formData.get("choiceSelections") ?? "{}"))),
+    } : {};
     const res = await fetch(`${API_BASE_URL}/v1/syllabus`, {
       method: "POST",
       headers: await authHeaders(),
-      body: JSON.stringify(body),
+      body: JSON.stringify({ ...body, ...selections }),
     });
 
     if (!res.ok) {

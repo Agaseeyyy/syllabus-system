@@ -15,9 +15,14 @@ export type TemplateField = {
   richText?: boolean;
   source?: unknown;
   aiConfig?: AiConfig;
+  valueSource?: "template" | "program" | "course" | "grading" | "choice" | "user";
+  choiceCatalogKey?: string;
+  required?: boolean;
 };
 
 export type TemplateLoop = {
+  exampleRows?: Record<string, string>[];
+  templateRows?: Record<string, string>[];
   name: string;
   label?: string;
   binding?: string;
@@ -31,6 +36,9 @@ export type TemplateLoop = {
   };
   fields?: TemplateField[];
   aiConfig?: AiConfig;
+  valueSource?: TemplateField["valueSource"];
+  choiceCatalogKey?: string;
+  required?: boolean;
 };
 
 export type TemplateStructure = {
@@ -47,6 +55,15 @@ export type SyllabusLoopRow = {
 };
 
 export type SyllabusContents = Record<string, string | SyllabusLoopRow[]>;
+
+export type SyllabusChoiceCatalog = {
+  key: string;
+  label: string;
+  selectionMode: "single" | "multiple";
+  options: { id: string; label: string; archived?: boolean }[];
+  fieldNames: string[];
+  requiredFields: string[];
+};
 
 export type SyllabusCourseMetadata = {
   courseCode: string;
@@ -68,6 +85,21 @@ export type SyllabusDraft = {
   course: SyllabusCourseMetadata;
   selectedProgramOutcomes: ProgramOutcome[];
   contents: SyllabusContents;
+  selectedProgramOutcomeIds?: string[];
+  choiceSelections?: Record<string, string[]>;
+  standardsRevision?: string | null;
+  standardsSnapshot?: { rowIdentities?: Record<string, string[]> } | null;
+  standardsReadiness?: string[];
+  standardsContext?: {
+    programId: string;
+    templateId: string | null;
+    outcomes: { id: string; code: string; text: string; indicators: { id: string; code: string; text: string }[] }[];
+    choiceCatalogs: SyllabusChoiceCatalog[];
+    grading: { type: string; classStanding: number; examination: number; project: number };
+    signatories: Record<string, { name: string; designation: string }>;
+    revision: string;
+    readiness: string[];
+  } | null;
   template: {
     id: string;
     structure: TemplateStructure;

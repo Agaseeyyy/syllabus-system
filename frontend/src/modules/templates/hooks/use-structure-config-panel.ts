@@ -1,5 +1,7 @@
 "use client";
 
+import { getGradingRowBinding, type GradingRowBinding, type GradingColumnRole } from "@syllabus-system/shared";
+
 import { useState } from "react";
 
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
@@ -39,6 +41,10 @@ export type StructureConfigPanelHandlers = {
   loopPages: Record<string, number>;
   setLoopPage: (loopName: string, page: number) => void;
   toggleVariableLock: (variableName: string, locked: boolean) => void;
+  setVariableChoiceCatalog: (variableName: string, catalogKey: string | null) => void;
+  setGradingColumnRole: (loopName: string, fieldName: string, role: GradingColumnRole) => void;
+  setGradingRowBinding: (loopName: string, index: number, binding: GradingRowBinding) => void;
+  setLoopFieldChoiceCatalog: (loopName: string, fieldName: string, catalogKey: string | null) => void;
   handleFieldValueChange: (variableName: string, value: string) => void;
   toggleLoopFieldLock: (
     loopName: string,
@@ -175,7 +181,99 @@ export function useStructureConfigPanel({
     });
   }
 
+  function setVariableChoiceCatalog(variableName: string, catalogKey: string | null) {
+    setStructure((current) => ({
+      ...current,
+      variables: current.variables.map((variable) => {
+        if (variable.name !== variableName) return variable;
+        if (catalogKey) {
+          const fallbackSource = variable.choiceFallbackSource ??
+            (variable.valueSource === "template" || variable.locked ? "template" : "user");
+          return {
+            ...variable,
+            valueSource: "choice",
+            choiceCatalogKey: catalogKey,
+            choiceFallbackSource: fallbackSource,
+            locked: true,
+          };
+        }
+        const fallbackSource = variable.choiceFallbackSource ??
+          (variable.locked ? "template" : "user");
+        return {
+          ...variable,
+          valueSource: fallbackSource === "template" ? "template" : undefined,
+          choiceCatalogKey: undefined,
+          choiceFallbackSource: undefined,
+          locked: fallbackSource === "template",
+        };
+      }),
+    }));
+  }
+
+  function setGradingColumnRole(loopName: string, fieldName: string, role: GradingColumnRole) {
+    setStructure((current) => ({
+      ...current,
+      loops: current.loops.map((loop) => loop.name !== loopName ? loop : {
+        ...loop,
+        fields: loop.fields.map((field) => field.name !== fieldName ? field : {
+          ...field,
+          binding: `grading_${role}`,
+          valueSource: role === "percentage" || role === "category" ? "grading" : "user",
+          locked: role === "percentage" || role === "category",
+        }),
+      }),
+    }));
+  }
+
+  function setGradingRowBinding(loopName: string, index: number, binding: GradingRowBinding) {
+    setStructure(current => ({
+      ...current,
+      loops: current.loops.map(loop => {
+        if (loop.name !== loopName) return loop;
+        const bindings = (loop.templateRows ?? loop.exampleRows ?? []).map((row, rowIndex) =>
+          rowIndex === index ? binding : loop.gradingRowBindings?.[rowIndex] ?? getGradingRowBinding(row, loop.fields) ?? null);
+        return { ...loop, gradingRowBindings: bindings };
+      }),
+    }));
+  }
+
+  function setLoopFieldChoiceCatalog(loopName: string, fieldName: string, catalogKey: string | null) {
+    setStructure((current) => ({
+      ...current,
+      loops: current.loops.map((loop) => loop.name !== loopName ? loop : {
+        ...loop,
+        fields: (loop.fields ?? []).map((field) => {
+          if (field.name !== fieldName) return field;
+          if (catalogKey) {
+            const fallbackSource = field.choiceFallbackSource ??
+              (field.valueSource === "template" || field.locked ? "template" : "user");
+            return {
+              ...field,
+              valueSource: "choice",
+              choiceCatalogKey: catalogKey,
+              choiceFallbackSource: fallbackSource,
+              locked: true,
+            };
+          }
+          const fallbackSource = field.choiceFallbackSource ??
+            (field.locked ? "template" : "user");
+          return {
+            ...field,
+            valueSource: fallbackSource === "template" ? "template" : undefined,
+            choiceCatalogKey: undefined,
+            choiceFallbackSource: undefined,
+            locked: fallbackSource === "template",
+          };
+        }),
+      }),
+    }));
+  }
+
   function handleFieldValueChange(variableName: string, value: string) {
+    if (structure.variables.some(field => field.name === variableName && field.binding === "grading_computation")) {
+      setStructure(current => ({ ...current, variables: current.variables.map(field => field.name === variableName ? { ...field, gradingTemplate: value } : field) }));
+      return;
+    }
     setLockedFields((current) => ({ ...current, [variableName]: value }));
   }
 
@@ -348,6 +446,10 @@ export function useStructureConfigPanel({
     loopPages,
     setLoopPage,
     toggleVariableLock,
+    setVariableChoiceCatalog,
+    setGradingColumnRole,
+    setGradingRowBinding,
+    setLoopFieldChoiceCatalog,
     handleFieldValueChange,
     toggleLoopFieldLock,
     setAllLoopFieldsLock,

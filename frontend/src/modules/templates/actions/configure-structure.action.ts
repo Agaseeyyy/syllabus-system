@@ -41,7 +41,7 @@ export async function configureStructure(
     );
 
     if (raw.classification || canCompileFromStructure) {
-      const classification = raw.classification
+      const baseClassification = raw.classification
         ? mergeEditedStructureIntoClassification(
             raw.classification,
             validatedData.data.structure,
@@ -51,6 +51,9 @@ export async function configureStructure(
             validatedData.data.structure,
             validatedData.data.lockedFields,
           );
+      const classification = validatedData.data.structure.analysisPending === false
+        ? { ...baseClassification, revisionAnalysisReviewed: true }
+        : baseClassification;
 
       const response = await fetch(
         `${API_BASE_URL}/v1/templates/${encodeURIComponent(id)}/compile`,
@@ -68,6 +71,7 @@ export async function configureStructure(
           formData: raw,
         };
       }
+      const data = await response.json();
 
       // Bust the tagged template reads alongside the path revalidation:
       // updateTag for read-your-own-writes, "max" profile for background
@@ -76,7 +80,7 @@ export async function configureStructure(
       updateTag("syllabus");
       revalidateTag("templates", "max");
       for (const path of REVALIDATE_PATHS) revalidatePath(path);
-      return { success: true };
+      return { success: true, templateId: data.resource?.id ?? data.resources?.id ?? id };
     }
 
     const response = await fetch(
@@ -101,6 +105,7 @@ export async function configureStructure(
         formData: raw,
       };
     }
+    const data = await response.json();
 
     // Structure edits change template rows and the detail/config routes
     // render them, so bust both the tagged template reads and the paths:
@@ -111,7 +116,7 @@ export async function configureStructure(
     revalidateTag("templates", "max");
     for (const path of REVALIDATE_PATHS) revalidatePath(path);
 
-    return { success: true };
+    return { success: true, templateId: data.resource?.id ?? data.resources?.id ?? id };
   } catch (err) {
     console.error("Network error:", err);
     return {

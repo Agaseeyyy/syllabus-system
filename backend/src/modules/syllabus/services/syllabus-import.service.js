@@ -5,6 +5,7 @@ const path = require("node:path");
 const { AppError } = require("../../../shared/utils/AppError");
 const { prisma } = require("../../../shared/lib/db");
 const { ROLES } = require("../../../shared/constants/roles");
+const { Syllabus } = require("@syllabus-system/shared");
 const { templateService } = require("../../templates");
 const {
   normalizeCurriculumPoCoContents,
@@ -75,7 +76,8 @@ async function analyzeImportedFile({ file, body, user }) {
   if (![".pdf", ".docx"].includes(ext)) throw new AppError("Only .pdf and .docx files are permitted.", 400);
   let courseId = (body.courseId || "").toString().trim() || null;
   let curriculumId = (body.curriculumId || "").toString().trim() || null;
-  const templateId = (body.templateId || "").toString().trim() || null;
+  const sharedSettings = await require("../../settings").getSettings();
+  const templateId = sharedSettings.defaultTemplateId || (body.templateId || "").toString().trim() || null;
 
   if (!templateId) throw new AppError("templateId is required.", 400);
 
@@ -219,6 +221,10 @@ async function analyzeImportedFile({ file, body, user }) {
  */
 async function createImportedDraftFromContents(payload) {
   let { templateId, courseId, curriculumId, contents, user, newCourse } = payload;
+  const selections = Syllabus.pick({ selectedProgramOutcomeIds: true, choiceSelections: true, standardsRevision: true }).parse(payload);
+  if (newCourse && [newCourse.lectureHours ?? 3, newCourse.labHours ?? 0].some(hours => !Number.isFinite(Number(hours)) || Number(hours) < 0)) {
+    throw new AppError("Lecture and lab hours must be non-negative numbers.", 400);
+  }
 
   // Import writes its draft directly (not through syllabus.createDraft), so the
   // semester window must be asserted here or imports would bypass the deadline.
@@ -226,6 +232,8 @@ async function createImportedDraftFromContents(payload) {
   await settingsService.assertSyllabusWindowOpen({
     allowAdmin: user?.role === ROLES.ADMIN,
   });
+  const sharedSettings = await settingsService.getSettings();
+  templateId = sharedSettings.defaultTemplateId || templateId;
 
   if (newCourse) {
     const courseService = require("../../courses");
@@ -278,6 +286,10 @@ async function createImportedDraftFromContents(payload) {
         courseCode: newCourse.courseCode,
         title: newCourse.title,
         units: newCourse.units || 3,
+        classes: [
+          { type: "LECTURE", hours: Number(newCourse.lectureHours ?? 3) },
+          { type: "LAB", hours: Number(newCourse.labHours ?? 0) },
+        ].filter(component => component.hours > 0),
         curriculumEntries: [
           {
             curriculumId: newCourse.curriculumId,
@@ -405,7 +417,15 @@ async function createImportedDraftFromContents(payload) {
   const instructorIds = assignedInstructorIds.length ? assignedInstructorIds : (user?.id ? [user.id] : []);
 
   const importMeta = contents._importMeta || null;
-  const storedContents = importMeta ? { ...finalContents, _importMeta: importMeta } : finalContents;
+  let storedContents = importMeta ? { ...finalContents, _importMeta: importMeta } : finalContents;
+
+  const { resolveSyllabusStandards } = require("./standards.service");
+  const standards = await resolveSyllabusStandards({
+    template, templateId, courseId, curriculumId, academicYear, semester, yearLevel,
+    status: "DRAFT", contents: storedContents, selectedProgramOutcomes: [],
+    choiceSelections: selections.choiceSelections ?? {},
+  }, { selectedProgramOutcomeIds: selections.selectedProgramOutcomeIds ?? [], standardsRevision: selections.standardsRevision });
+  if (standards.snapshot) storedContents = standards.contents;
 
   const syllabus = await prisma.syllabus.create({
     data: {
@@ -417,7 +437,8 @@ async function createImportedDraftFromContents(payload) {
       yearLevel,
       creatorId: user.id,
       contents: storedContents,
-      selectedProgramOutcomes: resolvedPOs,
+      selectedProgramOutcomes: standards.snapshot ? standards.selectedProgramOutcomes : resolvedPOs,
+      ...(standards.snapshot ? { standardsSnapshot: standards.snapshot, choiceSelections: standards.snapshot.choiceSelections } : {}),
       instructors: { connect: instructorIds.map((id) => ({ id })) },
     },
     include: {
@@ -449,6 +470,9 @@ async function importAndCreateDraft({ file, body, user }) {
     templateId: analysis.templateId,
     courseId: analysis.courseId,
     curriculumId: analysis.curriculumId,
+    selectedProgramOutcomeIds: typeof body.selectedProgramOutcomeIds === "string" ? JSON.parse(body.selectedProgramOutcomeIds) : body.selectedProgramOutcomeIds,
+    choiceSelections: typeof body.choiceSelections === "string" ? JSON.parse(body.choiceSelections) : body.choiceSelections,
+    standardsRevision: body.standardsRevision,
     contents: {
       ...analysis.contents,
       _importMeta: {
@@ -470,13 +494,24 @@ async function importAndCreateDraft({ file, body, user }) {
  * Pre-commit PDF preview for the import review screen. Renders from the
  * template + client-provided contents because no syllabus row exists yet.
  */
-async function previewImportedContentsPdf({ templateId, contents }) {
+async function previewImportedContentsPdf({ templateId, contents, courseId, curriculumId, selectedProgramOutcomeIds, choiceSelections, standardsRevision, user }) {
   if (!templateId || typeof templateId !== "string") throw new AppError("templateId is required.", 400);
   if (!contents || typeof contents !== "object" || Array.isArray(contents)) {
     throw new AppError("A contents object is required.", 400);
   }
-  const template = await prisma.template.findFirst({ where: { id: templateId }, select: { structure: true, name: true } });
+  const template = await prisma.template.findFirst({ where: { id: templateId }, select: { id: true, structure: true, name: true } });
   if (!template) throw new AppError("Template not found.", 404);
+
+  if (require("../../settings").hasManagedFields(template.structure)) {
+    await require("../../settings").creationContext({ courseId, curriculumId, actor: user, templateId });
+    const settings = await require("../../settings").getSettings();
+    const resolved = await require("./standards.service").resolveSyllabusStandards({
+      template, templateId, courseId, curriculumId, contents, status: "DRAFT",
+      academicYear: settings.academicYear, semester: settings.semester,
+      selectedProgramOutcomes: [], choiceSelections: choiceSelections ?? {},
+    }, { selectedProgramOutcomeIds: selectedProgramOutcomeIds ?? [], standardsRevision });
+    contents = resolved.contents;
+  }
 
   const effectiveContents = fillEmptyWithPlaceholders(
     contents,

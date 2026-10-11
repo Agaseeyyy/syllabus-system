@@ -49,11 +49,14 @@ import { SettingsContextRibbon } from "@/modules/settings/components/settings-co
 interface SettingsFormProps {
   settings: Settings;
   isAdmin?: boolean;
+  isProgramChair?: boolean;
+  standardsOnly?: boolean;
   initialTab?: string;
   /** Server-rendered AI tab, passed in so its markup stays out of this bundle. */
   aiPanel?: ReactNode;
   /** Server-rendered runtime disclosure for the governance tab. */
   runtimePanel?: ReactNode;
+  standardsPanel?: ReactNode;
 }
 
 interface SavePayload {
@@ -80,17 +83,23 @@ function toDeadlineIso(localValue: string): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
-const TAB_VALUES = ["academic", "ai", "governance"] as const;
+const TAB_VALUES = ["academic", "standards", "ai", "governance"] as const;
 
 export function SettingsForm({
   settings,
   isAdmin = false,
+  isProgramChair = false,
+  standardsOnly = false,
   initialTab,
   aiPanel,
   runtimePanel,
+  standardsPanel,
 }: SettingsFormProps) {
-  const defaultTab =
-    initialTab && (TAB_VALUES as readonly string[]).includes(initialTab) ? initialTab : "academic";
+  const defaultTab = standardsOnly
+    ? "standards"
+    : initialTab && (TAB_VALUES as readonly string[]).includes(initialTab)
+      ? initialTab
+      : "academic";
   const [academicYear, setAcademicYear] = useState(settings.academicYear);
   const [semester, setSemester] = useState(settings.semester);
   const [termWeeks, setTermWeeks] = useState(settings.termWeeks);
@@ -222,6 +231,7 @@ export function SettingsForm({
       {/* Top Academic Context Ribbon */}
       <SettingsContextRibbon
         isAdmin={isAdmin}
+        isProgramChair={isProgramChair}
         academicYear={academicYear}
         semester={semester}
         termWeeks={termWeeks}
@@ -229,21 +239,35 @@ export function SettingsForm({
 
       {/* Main Tabs Navigation */}
       <Tabs defaultValue={defaultTab}>
-        <TabsList className="w-full justify-start overflow-x-auto">
-          <TabsTrigger value="academic">
-            <Calendar className="size-4" />
-            <span>Academic Calendar</span>
-          </TabsTrigger>
-          <TabsTrigger value="ai">
-            <KeyRound className="size-4" />
-            <span>{isAdmin ? "AI & API Keys" : "AI & Model Policies"}</span>
-          </TabsTrigger>
-          <TabsTrigger value="governance">
-            <ShieldCheck className="size-4" />
-            <span>Runtime & Governance</span>
-          </TabsTrigger>
+        <TabsList
+          className={
+            standardsOnly
+              ? "w-fit max-w-full justify-start"
+              : "w-full justify-start overflow-x-auto overflow-y-hidden"
+          }
+        >
+          {standardsPanel && <TabsTrigger value="standards">Program Standards & Lists</TabsTrigger>}
+          {!standardsOnly && (
+            <>
+              <TabsTrigger value="academic">
+                <Calendar className="size-4" />
+                <span>Academic Calendar</span>
+              </TabsTrigger>
+              <TabsTrigger value="ai">
+                <KeyRound className="size-4" />
+                <span>{isAdmin ? "AI & API Keys" : "AI & Model Policies"}</span>
+              </TabsTrigger>
+              <TabsTrigger value="governance">
+                <ShieldCheck className="size-4" />
+                <span>Runtime & Governance</span>
+              </TabsTrigger>
+            </>
+          )}
         </TabsList>
+        {standardsPanel && <TabsContent value="standards" className="mt-6">{standardsPanel}</TabsContent>}
 
+        {!standardsOnly && (
+          <>
         {/* TAB 1: Academic Calendar (Primary functional form) */}
         <TabsContent value="academic" className="mt-4">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -434,9 +458,11 @@ export function SettingsForm({
             )}
           </div>
         </TabsContent>
+          </>
+        )}
       </Tabs>
 
-      <AlertDialog open={archiveDialogOpen} onOpenChange={setArchiveDialogOpen}>
+      {!standardsOnly && <AlertDialog open={archiveDialogOpen} onOpenChange={setArchiveDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Archive the previous term?</AlertDialogTitle>
@@ -467,7 +493,7 @@ export function SettingsForm({
             <AlertDialogAction onClick={confirmArchiveDialog}>Save Settings</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
-      </AlertDialog>
+      </AlertDialog>}
     </div>
   );
 }

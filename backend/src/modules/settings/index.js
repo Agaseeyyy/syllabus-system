@@ -7,7 +7,10 @@
 const settingsService = require("./settings.service");
 
 module.exports = {
+  ...require("./standards.service"),
   getSettings: settingsService.get,
   updateSettings: settingsService.update,
   assertSyllabusWindowOpen: settingsService.assertSyllabusWindowOpen,
 };
+
+Object.assign(module.exports, require("./standard-fields"), require("./syllabus-context.service"));

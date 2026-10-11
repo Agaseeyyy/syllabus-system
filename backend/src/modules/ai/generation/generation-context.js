@@ -35,17 +35,19 @@ async function getCourseContext({ courseId, courseDescription, yearLevel, select
   };
 }
 
-async function getSyllabusContext(syllabusId) {
+async function getSyllabusContext(syllabusId, options = {}) {
   const syllabus = await prisma.syllabus.findUnique({
     where: { id: syllabusId },
     select: {
+      status: true, archived: true, academicYear: true, semester: true,
+      standardsSnapshot: true, choiceSelections: true,
       yearLevel: true,
       selectedProgramOutcomes: true,
       contents: true,
       courseId: true,
       curriculumId: true,
-      courses: { select: { title: true, courseCode: true } },
-      template: { select: { structure: true, lockedFields: true } },
+      courses: { select: { title: true, courseCode: true, units: true, classes: true } },
+      template: { select: { id: true, structure: true, lockedFields: true } },
     },
   });
 
@@ -55,6 +57,7 @@ async function getSyllabusContext(syllabusId) {
 
   let courseDescription = "";
   let programs = [];
+  let placementMetadata = null;
 
   if (syllabus.courseId) {
     // Description lives in the syllabus contents JSON under any of several
@@ -90,7 +93,7 @@ async function getSyllabusContext(syllabusId) {
         },
       },
       select: {
-        courseDescription: true,
+        courseDescription: true, prerequisites: true, corequisites: true, instructors: true,
         curriculum: {
           select: {
             program: { select: { name: true } },
@@ -99,10 +102,36 @@ async function getSyllabusContext(syllabusId) {
       },
     });
 
+    placementMetadata = curriculumCourse;
     if (!courseDescription) {
       courseDescription = curriculumCourse?.courseDescription ?? "";
     }
     programs = curriculumCourse?.curriculum?.program ? [curriculumCourse.curriculum.program] : [];
+  }
+
+  const standards = require("../../settings");
+  let effectiveContents = options.contents ?? syllabus.contents;
+  let effectiveOutcomes = syllabus.selectedProgramOutcomes;
+  let standardsRevision = syllabus.standardsSnapshot?.revision ?? null;
+  if (standards.hasManagedFields(syllabus.template.structure)) {
+    if (!syllabus.archived && ["DRAFT", "REVISION"].includes(syllabus.status)) {
+      const context = await standards.creationContext({ courseId: syllabus.courseId, curriculumId: syllabus.curriculumId, templateId: syllabus.template.id });
+      const resolved = standards.resolveStandardFields({
+        contents: effectiveContents, structure: syllabus.template.structure, context,
+        selectedIds: syllabus.standardsSnapshot?.selectedProgramOutcomeIds ?? [],
+        choiceSelections: syllabus.choiceSelections ?? {}, previousSnapshot: syllabus.standardsSnapshot,
+        courseMetadata: { course: syllabus.courses, curriculum: { ...placementMetadata, program: programs[0] }, academicYear: syllabus.academicYear, semester: syllabus.semester },
+      });
+      if (resolved.snapshot.readiness.length) throw new AppError(resolved.snapshot.readiness.join(" "), 400);
+      effectiveContents = resolved.contents;
+      effectiveOutcomes = resolved.selectedProgramOutcomes;
+      standardsRevision = context.revision;
+      syllabus.template.lockedFields = { ...syllabus.template.lockedFields, ...resolved.snapshot.managedValues };
+    } else if (syllabus.standardsSnapshot) {
+      effectiveContents = standards.applySnapshot(effectiveContents, syllabus.template.structure, syllabus.standardsSnapshot);
+      effectiveOutcomes = syllabus.standardsSnapshot.selectedProgramOutcomes;
+      syllabus.template.lockedFields = { ...syllabus.template.lockedFields, ...syllabus.standardsSnapshot.managedValues };
+    }
   }
 
   return {
@@ -110,9 +139,10 @@ async function getSyllabusContext(syllabusId) {
     template: syllabus.template,
     yearLevel: syllabus.yearLevel,
     programs,
-    contents: syllabus.contents,
+    contents: effectiveContents,
+    standardsRevision,
     effectiveCourseDescription: courseDescription,
-    effectiveSelectedPO: syllabus.selectedProgramOutcomes,
+    effectiveSelectedPO: effectiveOutcomes,
   };
 }
 

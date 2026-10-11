@@ -35,6 +35,10 @@ export function classificationToStructureWithDefaults(
     variables: [
       ...variables.map((v) => ({
         name: v.name,
+        valueSource: v.valueSource,
+        choiceCatalogKey: v.choiceCatalogKey,
+        choiceFallbackSource: v.choiceFallbackSource,
+        required: v.required,
         label: v.label,
         locked: Boolean(v.locked),
         binding: v.binding,
@@ -51,6 +55,9 @@ export function classificationToStructureWithDefaults(
     ],
     loops: loops.map((loop) => ({
       name: loop.name,
+      valueSource: loop.valueSource,
+      choiceCatalogKey: loop.choiceCatalogKey,
+      required: loop.required,
       label: loop.label,
       binding: loop.binding,
       minRows: loop.minRows,
@@ -64,6 +71,10 @@ export function classificationToStructureWithDefaults(
       exampleRows: loop.exampleRows,
       fields: (loop.fields ?? []).map((f) => ({
         name: f.name,
+        valueSource: f.valueSource,
+        choiceCatalogKey: f.choiceCatalogKey,
+        choiceFallbackSource: f.choiceFallbackSource,
+        required: f.required,
         label: f.label,
         locked: f.locked ?? false,
         binding: f.binding,

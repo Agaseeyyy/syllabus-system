@@ -12,8 +12,10 @@ const { spotClassifyBlock } = require("./analysis/spot-classify");
 const { extractSemanticStructure } = require("./docx/semantic-extractor");
 const { getTemplateSourcePath } = require("./utils/template-paths");
 const { compareStructures } = require("./utils/structure-diff");
+const { normalizeValueSources } = require("./structure/value-sources");
+const { collapsePreparedSignatoryFields } = require("./structure/field-helpers");
 
-async function analyzeTemplate(filePath) {
+async function analyzeTemplate(filePath, { previousStructure } = {}) {
   if (!filePath) {
     throw new AppError("No file provided for analysis.", 400);
   }
@@ -21,7 +23,9 @@ async function analyzeTemplate(filePath) {
   const semanticStructure = await extractSemanticStructure(filePath, {
     includeFullText: true,
   });
-  const classification = await analyzeTemplateStructure(semanticStructure);
+  const classification = await analyzeTemplateStructure(semanticStructure, {
+    previousStructure,
+  });
 
   return {
     semanticStructure,
@@ -44,7 +48,9 @@ async function analyzeTemplateById(id) {
     throw new AppError("Template has no associated file path.", 400);
   }
 
-  const result = await analyzeTemplate(sourcePath);
+  const result = await analyzeTemplate(sourcePath, {
+    previousStructure: template.structure,
+  });
 
   // Re-analyze replaces the whole classification, which would wipe the user's
   // AI-generation toggles/prompt hints. Carry aiConfig over from the existing
@@ -74,6 +80,9 @@ async function analyzeTemplateById(id) {
     // copy is valid for a fresh structure whose own hydration came up empty.
     carryOverExampleContent(result.classification, template.structure);
   }
+  result.classification = normalizeValueSources(
+    collapsePreparedSignatoryFields(result.classification),
+  );
   return result;
 }
 
@@ -81,58 +90,100 @@ async function analyzeTemplateById(id) {
 // table/cell assignments mismatch leaves them empty. Carry the previous
 // structure's examples for matched entries instead of losing them.
 function carryOverExampleContent(fresh, previous) {
-  const prevVarsByName = new Map(
-    (previous.variables ?? []).map((v) => [v.name, v]),
-  );
-  const prevLoopsByName = new Map(
-    (previous.loops ?? []).map((l) => [l.name, l]),
-  );
-  const loopKey = (l) =>
-    [l.source?.tableBlockId, l.source?.templateRowIndex].join(":");
-
+  for (const field of fresh.variables ?? []) {
+    const prev = findPreviousField(previous.variables ?? [], field, variableKey);
+    if (field.binding === "grading_computation" && prev?.gradingTemplate) field.gradingTemplate = prev.gradingTemplate;
+  }
+  for (const loop of fresh.loops ?? []) {
+    const prev = findPreviousField(previous.loops ?? [], loop, loopKey);
+    if (loop.binding === "grading_system" && prev?.gradingRowBindings && prev.templateRows?.length === loop.templateRows?.length &&
+      JSON.stringify(prev.templateRows) === JSON.stringify(loop.templateRows)) loop.gradingRowBindings = prev.gradingRowBindings;
+  }
   for (const v of fresh.variables ?? []) {
     if (v.exampleContent) continue;
-    const prev = prevVarsByName.get(v.name);
+    const prev = findPreviousField(previous.variables ?? [], v, variableKey);
     if (prev?.exampleContent) v.exampleContent = prev.exampleContent;
   }
   for (const l of fresh.loops ?? []) {
     if ((l.exampleRows ?? []).length > 0) continue;
-    const prev =
-      (previous.loops ?? []).find(
-        (p) => loopKey(p) === loopKey(l) && (p.exampleRows ?? []).length > 0,
-      ) ?? prevLoopsByName.get(l.name);
+    const prev = findPreviousField(previous.loops ?? [], l, loopKey);
     if ((prev?.exampleRows ?? []).length > 0) l.exampleRows = prev.exampleRows;
   }
 }
 
-function carryOverAiConfig(fresh, previous) {
-  const varKey = (v) =>
-    [v.source?.blockId, v.source?.rowIndex, v.source?.cellIndex].join(":");
-  const loopKey = (l) =>
-    [l.source?.tableBlockId, l.source?.templateRowIndex].join(":");
-  const prevVarsByName = new Map(
-    (previous.variables ?? []).map((v) => [v.name, v]),
-  );
-  const prevLoopsByName = new Map(
-    (previous.loops ?? []).map((l) => [l.name, l]),
-  );
+function identityToken(value) {
+  return typeof value === "string"
+    ? value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")
+    : "";
+}
 
+function sameSemanticIdentity(previous, next) {
+  const previousBinding = identityToken(previous?.binding);
+  const nextBinding = identityToken(next?.binding);
+  const sameName = Boolean(
+    identityToken(previous?.name) && identityToken(previous?.name) === identityToken(next?.name),
+  );
+  const sameLabel = Boolean(
+    identityToken(previous?.label) && identityToken(previous?.label) === identityToken(next?.label),
+  );
+  if (previousBinding && nextBinding && previousBinding !== nextBinding) return false;
+  if (!previousBinding || !nextBinding) {
+    const bothLabelsMissing = !identityToken(previous?.label) && !identityToken(next?.label);
+    return sameName && (sameLabel || bothLabelsMissing);
+  }
+  return sameName || sameLabel;
+}
+
+function variableKey(field) {
+  return [field.source?.blockId, field.source?.rowIndex, field.source?.cellIndex, field.source?.paragraphIndex].join(":");
+}
+
+function loopKey(loop) {
+  return [loop.source?.tableBlockId, loop.source?.templateRowIndex].join(":");
+}
+
+function findPreviousField(candidates, next, anchorKey) {
+  return candidates.find(
+    (candidate) => anchorKey(candidate) === anchorKey(next) && sameSemanticIdentity(candidate, next),
+  ) ?? candidates.find((candidate) => sameSemanticIdentity(candidate, next));
+}
+
+function carryOverAiConfig(fresh, previous) {
   // The user's saved toggles win over the fresh LLM guess: the classifier
   // emits aiConfig defaults (enabled) that must not silently re-enable
-  // entries the instructor turned off.
+  // entries the instructor turned off. Other field behavior carries only
+  // when the new analysis confirms the same semantic field.
   for (const v of fresh.variables ?? []) {
-    const prev =
-      (previous.variables ?? []).find(
-        (p) => varKey(p) === varKey(v) && p.aiConfig,
-      ) ?? prevVarsByName.get(v.name);
+    const prev = findPreviousField(previous.variables ?? [], v, variableKey);
+    if (!prev) continue;
     if (prev?.aiConfig) v.aiConfig = prev.aiConfig;
+    for (const key of ["choiceCatalogKey", "choiceFallbackSource", "required"]) {
+      if (prev?.[key] !== undefined) v[key] = prev[key];
+    }
+    if (identityToken(prev.binding) === identityToken(v.binding) && prev.valueSource !== undefined) {
+      v.valueSource = prev.valueSource;
+    }
   }
   for (const l of fresh.loops ?? []) {
-    const prev =
-      (previous.loops ?? []).find(
-        (p) => loopKey(p) === loopKey(l) && p.aiConfig,
-      ) ?? prevLoopsByName.get(l.name);
+    const prev = findPreviousField(previous.loops ?? [], l, loopKey);
+    if (!prev) continue;
     if (prev?.aiConfig) l.aiConfig = prev.aiConfig;
+    for (const key of ["choiceCatalogKey", "choiceFallbackSource", "required"]) {
+      if (prev?.[key] !== undefined) l[key] = prev[key];
+    }
+    if (identityToken(prev.binding) === identityToken(l.binding) && prev.valueSource !== undefined) {
+      l.valueSource = prev.valueSource;
+    }
+    for (const field of l.fields ?? []) {
+      const previousField = findPreviousField(prev.fields ?? [], field, (candidate) => String(candidate.cellIndex ?? ""));
+      if (!previousField) continue;
+      for (const key of ["choiceCatalogKey", "choiceFallbackSource", "required"]) {
+        if (previousField?.[key] !== undefined) field[key] = previousField[key];
+      }
+      if (identityToken(previousField.binding) === identityToken(field.binding) && previousField.valueSource !== undefined) {
+        field.valueSource = previousField.valueSource;
+      }
+    }
   }
 }
 
@@ -165,6 +216,7 @@ function carryOverLocksAndSavedValues(freshClassification, previousStructure, pr
     if (m.kind === "variable") {
       const prevVar = prevVarByName.get(m.prevName);
       const nextVar = freshVarByName.get(m.nextName);
+      if (!prevVar || !nextVar || !sameSemanticIdentity(prevVar, nextVar)) continue;
       if (prevVar?.locked && nextVar) {
         nextVar.locked = true;
         if (nextVar.binding === undefined) nextVar.binding = "locked_value";
@@ -181,25 +233,11 @@ function carryOverLocksAndSavedValues(freshClassification, previousStructure, pr
     } else if (m.kind === "loop") {
       const prevLoop = prevLoopByName.get(m.prevName);
       const nextLoop = freshLoopByName.get(m.nextName);
-      if (!prevLoop || !nextLoop) continue;
-
-      // Field-level retention: match fields by cellIndex, fallback to name
-      const prevFieldsByCell = new Map(
-        (prevLoop.fields ?? []).filter((f) => f && Number.isInteger(f.cellIndex)).map((f) => [f.cellIndex, f]),
-      );
-      const prevFieldsByName = new Map((prevLoop.fields ?? []).map((f) => [f.name, f]));
+      if (!prevLoop || !nextLoop || !sameSemanticIdentity(prevLoop, nextLoop)) continue;
       const usedPrevFieldNames = new Set();
 
       for (const nf of nextLoop.fields ?? []) {
-        let pf = null;
-        if (Number.isInteger(nf.cellIndex) && prevFieldsByCell.has(nf.cellIndex)) {
-          pf = prevFieldsByCell.get(nf.cellIndex);
-        }
-        if (!pf || usedPrevFieldNames.has(pf.name)) {
-          const byName = prevFieldsByName.get(nf.name);
-          if (byName && !usedPrevFieldNames.has(byName.name)) pf = byName;
-          else if (pf && usedPrevFieldNames.has(pf.name)) pf = null;
-        }
+        const pf = findPreviousField(prevLoop.fields ?? [], nf, (field) => String(field.cellIndex ?? ""));
         if (pf && !usedPrevFieldNames.has(pf.name)) {
           usedPrevFieldNames.add(pf.name);
           if (pf.locked) nf.locked = true;

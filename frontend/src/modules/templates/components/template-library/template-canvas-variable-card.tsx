@@ -1,15 +1,20 @@
 "use client";
 
+import { createGradingComputationTemplate } from "@syllabus-system/shared";
+
 import {
   Bot,
+  Database,
   FileText,
   Lock,
   MoreHorizontal,
+  ListChecks,
   Table as TableIcon,
   Trash2,
   Unlock,
 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
+import { Badge } from "@/shared/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,11 +28,17 @@ import { toHeaderCase } from "js-convert-case";
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
 import type { TemplateDocumentSection } from "@/modules/templates/utils/template-document-sections";
 import { CanvasEditableCell } from "./template-canvas-primitives";
+import { getFieldBehaviorLabel } from "./field-behavior-label";
+import type { TemplateChoiceList } from "@/modules/templates/types/template-structure";
+import { CourseGradingComputationPreview } from "./course-grading-preview";
+import { TemplateChoiceListSelect } from "./template-choice-list-select";
 
 type CanvasVariable = TemplateDocumentSection["variables"][number];
 
 interface TemplateCanvasVariableCardProps {
   variable: CanvasVariable;
+  displayLabel?: string | null;
+  includesDesignation?: boolean;
   lockedFields: LockedFieldsState;
   previousLockedFields?: LockedFieldsState;
   activeCellKey: string | null;
@@ -36,6 +47,8 @@ interface TemplateCanvasVariableCardProps {
   fontFamily?: string;
   onVariableValueChange: (variableName: string, value: string) => void;
   onToggleVariableLock: (variableName: string, locked: boolean) => void;
+  selectionLists: TemplateChoiceList[];
+  onVariableChoiceCatalogChange: (variableName: string, catalogKey: string | null) => void;
   onToggleVariableAiEnabled?: (variableName: string, enabled: boolean) => void;
   onVariableAiPromptHintChange?: (variableName: string, promptHint: string) => void;
   onReclassifyVariableToLoop?: (variableName: string) => void;
@@ -47,6 +60,8 @@ interface TemplateCanvasVariableCardProps {
 
 export function TemplateCanvasVariableCard({
   variable,
+  displayLabel,
+  includesDesignation = false,
   lockedFields,
   previousLockedFields,
   activeCellKey,
@@ -55,6 +70,8 @@ export function TemplateCanvasVariableCard({
   fontFamily,
   onVariableValueChange,
   onToggleVariableLock,
+  selectionLists,
+  onVariableChoiceCatalogChange,
   onToggleVariableAiEnabled,
   onVariableAiPromptHintChange,
   onReclassifyVariableToLoop,
@@ -69,63 +86,92 @@ export function TemplateCanvasVariableCard({
   const systemValue = (lockedFields[variable.name] as string) || "";
   const prevRaw = previousLockedFields?.[variable.name];
   const prevVal = typeof prevRaw === "string" ? prevRaw : "";
-  const showPrev = isLocked && prevVal && prevVal !== systemValue;
-  const hasTable = systemValue.includes("<table");
+  const isManagedField = ["program", "course", "grading"].includes(variable.valueSource ?? "");
+  const showPrev = isLocked && !isManagedField && prevVal && prevVal !== systemValue;
+  const hasTable = !isManagedField && systemValue.includes("<table");
+  const displayedChoiceList = selectionLists.find((list) => list.key === variable.choiceCatalogKey);
+  const isGradingComputation = variable.binding === "grading_computation" && variable.valueSource === "grading";
+  const managedFieldMessage = variable.valueSource === "program"
+    ? includesDesignation
+      ? "Name and designation are filled from the selected program’s signatory settings."
+      : "Filled from selected program settings."
+    : variable.valueSource === "course"
+      ? "Filled from the selected course record."
+      : variable.valueSource === "grading"
+        ? "Calculated from course laboratory hours and grading rules."
+        : null;
 
   return (
     <div
       className={cn(
         "@container/card flex flex-col gap-2 rounded-lg border border-border/80 p-3 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
         hasTable && "col-span-full sm:col-span-2 lg:col-span-3",
-        isLocked && "border-primary/25 bg-card",
+        isGradingComputation && "col-span-full",
+        isLocked && !isManagedField && variable.valueSource !== "choice" && "border-primary/25 bg-card",
       )}
     >
-      {/* Field Header with Direct Interactive Segmented Switch & Settings Menu — stacks under the controls when the card is narrow */}
-      <div className="flex flex-col gap-2 border-b border-border/40 pb-2 @sm/card:flex-row @sm/card:items-center @sm/card:justify-between">
-        <label className="text-xs font-semibold text-foreground truncate min-w-0 flex-1">
-          {label}
-        </label>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {/* Clear 2-State Segmented Control for Field Lock */}
-          <div
-            role="radiogroup"
-            aria-label="Field lock status"
-            className="inline-flex items-center rounded-md border border-input bg-muted/40 p-0.5 text-xs select-none"
-          >
-            <button
-              type="button"
-              role="radio"
-              aria-checked={isLocked}
-              onClick={() => onToggleVariableLock(variable.name, true)}
-              className={cn(
-                "flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium transition-all cursor-pointer",
-                isLocked
-                  ? "bg-primary text-primary-foreground shadow-xs font-semibold"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
-              )}
-              title="Lock as fixed institutional content"
-            >
-              <Lock className="size-2.5" />
-              <span>Fixed</span>
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={!isLocked}
-              onClick={() => onToggleVariableLock(variable.name, false)}
-              className={cn(
-                "flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium transition-all cursor-pointer",
-                !isLocked
-                  ? "bg-background text-foreground shadow-xs font-semibold border border-border/60"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
-              )}
-              title="Make editable by faculty during syllabus authoring"
-            >
-              <Unlock className="size-2.5" />
-              <span>Editable</span>
-            </button>
+      {/* Keep the field name on its own line so the controls cannot squeeze it. */}
+      <div className="flex flex-col gap-2 border-b border-border/40 pb-2">
+        {displayLabel !== null && (
+          <div className="min-w-0 text-sm font-semibold leading-snug text-foreground whitespace-normal break-words">
+            {displayLabel ?? label}
           </div>
+        )}
+
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          {variable.valueSource ? (
+            <Badge variant="outline" size="pill" className="shrink-0">
+              {getFieldBehaviorLabel(variable.valueSource)}
+            </Badge>
+          ) : (
+            <div
+              role="radiogroup"
+              aria-label="Field lock status"
+              className="inline-flex items-center rounded-md border border-input bg-muted/40 p-0.5 text-xs select-none"
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={isLocked}
+                onClick={() => onToggleVariableLock(variable.name, true)}
+                className={cn(
+                  "flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium transition-all cursor-pointer",
+                  isLocked
+                    ? "bg-primary text-primary-foreground shadow-xs font-semibold"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
+                )}
+                title="Lock as fixed template content"
+              >
+                <Lock className="size-2.5" />
+                <span>Fixed</span>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!isLocked}
+                onClick={() => onToggleVariableLock(variable.name, false)}
+                className={cn(
+                  "flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium transition-all cursor-pointer",
+                  !isLocked
+                    ? "bg-background text-foreground shadow-xs font-semibold border border-border/60"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
+                )}
+                title="Make editable by faculty during syllabus authoring"
+              >
+                <Unlock className="size-2.5" />
+                <span>Editable</span>
+              </button>
+            </div>
+          )}
+
+          <TemplateChoiceListSelect
+            fieldName={label}
+            binding={variable.binding}
+            valueSource={variable.valueSource}
+            catalogKey={variable.choiceCatalogKey}
+            selectionLists={selectionLists}
+            onChange={(key) => onVariableChoiceCatalogChange(variable.name, key)}
+          />
 
           {!isLocked && onToggleVariableAiEnabled && (
             <button
@@ -214,7 +260,50 @@ export function TemplateCanvasVariableCard({
       </div>
 
       {/* Field Content Body */}
-      {isLocked ? (
+      {isGradingComputation ? (
+        <CourseGradingComputationPreview content={variable.gradingTemplate ?? createGradingComputationTemplate(variable.exampleContent ?? systemValue)} onChange={value => onVariableValueChange(variable.name, value)} />
+      ) : isManagedField ? (
+        <div className="flex items-start gap-2 rounded-md bg-muted/35 px-3 py-2.5 text-xs text-muted-foreground">
+          <Database className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          <span>{managedFieldMessage}</span>
+        </div>
+      ) : variable.valueSource === "choice" ? (
+        <div className="flex flex-col gap-1.5 rounded-md bg-muted/35 px-3 py-2.5 text-xs">
+          {displayedChoiceList ? (
+            <>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <ListChecks className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+                <span className="font-medium text-foreground">{displayedChoiceList.label}</span>
+                {displayedChoiceList.optionCount !== undefined && (
+                  <Badge variant="secondary" size="pill">{displayedChoiceList.optionCount} options</Badge>
+                )}
+              </div>
+              {displayedChoiceList.optionPreview?.length ? (
+                <p className="line-clamp-2 break-words text-muted-foreground">
+                  {displayedChoiceList.optionPreview.join(" · ")}
+                  {displayedChoiceList.optionCount !== undefined &&
+                    displayedChoiceList.optionCount > displayedChoiceList.optionPreview.length &&
+                    ` · +${displayedChoiceList.optionCount - displayedChoiceList.optionPreview.length} more`}
+                </p>
+              ) : null}
+              <span className="text-muted-foreground">
+                Instructors choose aligned values from this list when creating a syllabus.
+              </span>
+            </>
+          ) : (
+            <span className="text-muted-foreground">
+              Choose a settings list above to provide reusable options during syllabus creation.
+            </span>
+          )}
+          <span className="text-muted-foreground">
+            {variable.required
+              ? "A selection is required."
+              : variable.choiceFallbackSource === "template"
+                ? "If left blank, the fixed template content remains as the default."
+                : "If left blank, this field stays empty."}
+          </span>
+        </div>
+      ) : isLocked ? (
         <div className="flex flex-col gap-1.5 pt-0.5">
           <CanvasEditableCell
             value={systemValue}

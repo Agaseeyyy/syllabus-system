@@ -6,7 +6,7 @@
 function variableAnchor(variable) {
   const s = variable?.source ?? {};
   if (!s.blockId) return null;
-  return `${s.blockId}:${s.rowIndex ?? ""}:${s.cellIndex ?? ""}`;
+  return `${s.blockId}:${s.rowIndex ?? ""}:${s.cellIndex ?? ""}:${s.paragraphIndex ?? ""}`;
 }
 
 function loopAnchor(loop) {

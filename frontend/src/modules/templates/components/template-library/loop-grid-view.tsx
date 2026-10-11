@@ -9,10 +9,14 @@ import {
   ColumnLockSegment,
   type CanvasLoopViewProps,
 } from "./template-canvas-primitives";
+import { TemplateChoiceListSelect } from "./template-choice-list-select";
+import { getChoiceCatalogKey } from "@syllabus-system/shared";
 
 /** VIEW MODE 2: TABLE GRID WITH HORIZONTAL CANVAS */
 export function LoopGridView({
   loop,
+  selectionLists,
+  onLoopFieldChoiceCatalogChange,
   items,
   nonSpecialCols,
   lockedColumns,
@@ -38,10 +42,20 @@ export function LoopGridView({
                     <span className="text-foreground font-semibold">
                       {col.label || toHeaderCase(col.name)}
                     </span>
-                    <ColumnLockSegment
-                      col={col}
-                      onToggle={(locked) => onToggleLoopFieldLock(loop.name, col.name, locked)}
-                    />
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      <ColumnLockSegment
+                        col={col}
+                        onToggle={(locked) => onToggleLoopFieldLock(loop.name, col.name, locked)}
+                      />
+                      <TemplateChoiceListSelect
+                        fieldName={col.label || toHeaderCase(col.name)}
+                        binding={col.binding}
+                        valueSource={col.valueSource}
+                        catalogKey={col.choiceCatalogKey}
+                        selectionLists={selectionLists}
+                        onChange={(key) => onLoopFieldChoiceCatalogChange(loop.name, col.name, key)}
+                      />
+                    </div>
                   </div>
                 </th>
               ))}
@@ -63,10 +77,22 @@ export function LoopGridView({
                       const isColLocked = Boolean(col.locked);
                       const val = (rowItem[col.name] as string) || "";
                       const cellKey = `${loop.name}-${rowIndex}-${col.name}`;
+                    const choiceCatalog = col.valueSource === "choice"
+                      ? selectionLists.find((item) => item.key === (getChoiceCatalogKey(col) ?? ""))
+                      : undefined;
 
                       return (
                         <td key={`${rowIndex}-${col.name}`} className="px-3 py-1.5 align-top">
-                          {isColLocked ? (
+                          {col.valueSource === "choice" ? (
+                            <div className="rounded-md border border-primary/15 bg-primary/5 px-2.5 py-2 text-xs">
+                              <span className="font-medium">Pick from {choiceCatalog?.label ?? col.choiceCatalogKey ?? "the mapped list"} per row.</span>
+                              <p className="mt-1 text-muted-foreground">The instructor’s selection is saved in the syllabus content.</p>
+                            </div>
+                          ) : col.valueSource === "program" ? (
+                            <div className="rounded-md border border-primary/15 bg-primary/5 px-2.5 py-2 text-xs text-muted-foreground">
+                              Filled from the selected program’s standards.
+                            </div>
+                          ) : isColLocked ? (
                             <CanvasEditableCell
                               value={val}
                               isActive={activeCellKey === cellKey}

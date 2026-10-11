@@ -5,6 +5,7 @@ import { Badge } from "@/shared/components/ui/badge";
 
 interface SettingsContextRibbonProps {
   isAdmin: boolean;
+  isProgramChair?: boolean;
   academicYear: string;
   semester: string;
   termWeeks: number;
@@ -12,6 +13,7 @@ interface SettingsContextRibbonProps {
 
 export function SettingsContextRibbon({
   isAdmin,
+  isProgramChair = false,
   academicYear,
   semester,
   termWeeks,
@@ -20,7 +22,11 @@ export function SettingsContextRibbon({
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-2">
         <Badge variant="outline" mono normal>
-          {isAdmin ? "Admin Governance" : "Dean Staff Console"}
+          {isAdmin
+            ? "Admin Governance"
+            : isProgramChair
+              ? "Program Chair Console"
+              : "Dean Staff Console"}
         </Badge>
       </div>
 

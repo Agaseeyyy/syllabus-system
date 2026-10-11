@@ -61,6 +61,7 @@ export function RichTextEditor({
     (html: string) => {
       if (emitTimer.current) clearTimeout(emitTimer.current);
       emitTimer.current = setTimeout(() => {
+        emitTimer.current = null;
         if (lastEmitted.current === html) onChange(html);
       }, 250);
     },
@@ -147,6 +148,12 @@ export function RichTextEditor({
       activeEditorCtxRef.current?.setActiveEditor(editor, fieldLabel);
     },
     onBlur() {
+      // Saving can move focus before the debounced update reaches the form.
+      if (emitTimer.current) {
+        clearTimeout(emitTimer.current);
+        emitTimer.current = null;
+        onChange(lastEmitted.current);
+      }
       // When showToolbar="external", the shared ribbon operates on this
       // editor after focus has moved to it (Radix dropdowns grab focus on
       // open by design). Closing the host cell on blur would unmount the

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FieldValueSourceSchema } from "./syllabus-standards.schema.js";
 
 // --- Template Analysis Schemas ---
 
@@ -24,11 +25,20 @@ export const SuggestedVariableSchema = z.object({
   label: z.string().optional(),
   locked: z.boolean(),
   binding: z.string().optional(),
+  valueSource: FieldValueSourceSchema.optional(),
+  choiceCatalogKey: z.string().optional(),
+  choiceFallbackSource: z.enum(["template", "user"]).optional(),
+  required: z.boolean().optional(),
   confidence: z.number().optional(),
   defaultOnly: z.boolean().optional(),
   source: z
     .object({
       blockId: z.string(),
+      drawingIndex: z.number().int().nonnegative().optional(),
+      drawingParagraphIndex: z.number().int().nonnegative().optional(),
+      drawingEndParagraphIndex: z.number().int().nonnegative().optional(),
+      paragraphIndex: z.number().int().nonnegative().optional(),
+      endBodyIndex: z.number().int().nonnegative().optional(),
       rowIndex: z.number().optional(),
       cellIndex: z.number().optional(),
       clusterIndex: z.number().optional(),
@@ -44,6 +54,10 @@ export const SuggestedLoopFieldSchema = z.object({
   cellIndex: z.number().optional(),
   locked: z.boolean().optional(),
   binding: z.string().optional(),
+  valueSource: FieldValueSourceSchema.optional(),
+  choiceCatalogKey: z.string().optional(),
+  choiceFallbackSource: z.enum(["template", "user"]).optional(),
+  required: z.boolean().optional(),
 });
 
 export const SuggestedLoopSchema: z.ZodType<any> = z.object({
@@ -57,6 +71,10 @@ export const SuggestedLoopSchema: z.ZodType<any> = z.object({
     .optional(),
   section: z.string().optional(),
   binding: z.string().optional(),
+  valueSource: FieldValueSourceSchema.optional(),
+  choiceCatalogKey: z.string().optional(),
+  choiceFallbackSource: z.enum(["template", "user"]).optional(),
+  required: z.boolean().optional(),
   defaultOnly: z.boolean().optional(),
   minRows: z.number().optional(),
   maxRows: z.number().optional(),
