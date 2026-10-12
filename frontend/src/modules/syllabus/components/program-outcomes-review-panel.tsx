@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useEffect } from "react";
 import { AlertCircle, FileUp } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/shared/components/ui/button";
 import { ProgramOutcomesStep } from "./create-syllabus/program-outcomes-step";
-import { updateSyllabusProgramOutcomes } from "@/modules/syllabus/actions/update-syllabus.action";
+import { updateSyllabusProgramOutcomes, updateSyllabusSelections } from "@/modules/syllabus/actions/update-syllabus.action";
+import { getSyllabusSelectionReview } from "../actions/get-syllabus-selection-review.action";
+import { StandardChoiceFields } from "./create-syllabus/standard-choice-fields";
 import type { ProgramOutcome } from "@/shared/types/template";
 
 // Post-creation PO review shared by the import and revise-from-repository
@@ -33,8 +35,30 @@ export function ProgramOutcomesReviewPanel({
   const [selectedIds, setSelectedIds] = useState<string[]>(preselectedIds);
   const [isSaving, startSaving] = useTransition();
   const [error, setError] = useState("");
+  const [review, setReview] = useState<Awaited<ReturnType<typeof getSyllabusSelectionReview>> | null>(null);
+  const [choices, setChoices] = useState<Record<string, string[]>>({});
+  useEffect(() => {
+    let active = true;
+    void getSyllabusSelectionReview(syllabusId).then((result) => {
+      if (!active) return;
+      setReview(result);
+      if (!result.ok) { setError(result.error); return; }
+      if (result.context?.templateId) { setSelectedIds(result.selectedProgramOutcomeIds); setChoices(result.choiceSelections); }
+    });
+    return () => { active = false; };
+  }, [syllabusId]);
+  const managed = review?.ok && !!review.context?.templateId;
+  const effectiveOutcomes = managed && review.ok ? review.context!.outcomes : availableOutcomes;
 
   const handleContinue = () => {
+    if (managed && review?.ok) {
+      startSaving(async () => {
+        const result = await updateSyllabusSelections(syllabusId, review.contents, selectedIds, choices, review.context?.revision);
+        if (!result.ok) { setError(result.error); toast.error(result.error); return; }
+        onFinish(syllabusId);
+      });
+      return;
+    }
     const unchanged =
       selectedIds.length === preselectedIds.length &&
       selectedIds.every((id) => preselectedIds.includes(id));
@@ -64,11 +88,12 @@ export function ProgramOutcomesReviewPanel({
   return (
     <div className="space-y-3 py-2">
       <ProgramOutcomesStep
-        availableOutcomes={availableOutcomes}
+        availableOutcomes={effectiveOutcomes}
         selectedOutcomeIds={selectedIds}
         onSelectedOutcomeIdsChange={setSelectedIds}
       />
-      <p className="text-xs text-muted-foreground">{hint}</p>
+      {managed && review.ok && <StandardChoiceFields catalogs={review.context!.choiceCatalogs} selections={choices} onChange={(fieldName, ids) => setChoices((current) => ({ ...current, [fieldName]: ids }))} disabled={isSaving} />}
+      <p className="text-xs text-muted-foreground">{hint} Removing an outcome removes its authored row cells.</p>
       {error ? (
         <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-2.5 text-xs text-destructive flex items-center gap-2">
           <AlertCircle className="size-4 shrink-0" />
@@ -89,7 +114,7 @@ export function ProgramOutcomesReviewPanel({
           type="button"
           size="sm"
           onClick={handleContinue}
-          disabled={isSaving || selectedIds.length === 0}
+          disabled={isSaving || !review || selectedIds.length === 0}
         >
           <FileUp className="h-4 w-4" />
           Continue to Syllabus

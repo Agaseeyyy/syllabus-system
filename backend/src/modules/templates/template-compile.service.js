@@ -1,6 +1,6 @@
 const fs = require("fs");
 const path = require("path");
-const { prisma } = require("../../shared/lib/db");
+const { randomUUID } = require("node:crypto");
 const { AppError } = require("../../shared/utils/AppError");
 const { getTemplateSourcePath } = require("./utils/template-paths");
 const {
@@ -13,6 +13,10 @@ const { findTemplateById } = require("./template-analysis.service");
 const { extractSemanticStructure } = require("./docx/semantic-extractor");
 const { attachLockedFormatToStructure } = require("./analysis/derive/sections");
 const { compileTemplateDocument } = require("./builder/template-compiler");
+const { normalizeValueSources, getTemplateReadiness } = require("./structure/value-sources");
+const { collapsePreparedSignatoryFields } = require("./structure/field-helpers");
+const { writeTemplateRevision } = require("./template-revisions");
+const { confirmSemanticMappings } = require("./structure/semantic-mappings");
 
 function isLoopApplicable(loop) {
   const source = loop.source ?? {};
@@ -20,6 +24,7 @@ function isLoopApplicable(loop) {
 }
 
 function generateTaggedStructure(classification) {
+  classification = normalizeValueSources(collapsePreparedSignatoryFields(classification));
   const vars = Array.isArray(classification?.variables) ? classification.variables : [];
   const loops = Array.isArray(classification?.loops) ? classification.loops : [];
   return withStructureRenderingMetadata({
@@ -27,9 +32,13 @@ function generateTaggedStructure(classification) {
       .filter((variable) => !variable.defaultOnly && variable.source?.blockId)
       .map((variable) => ({
         name: variable.name,
+        semantic: variable.semantic,
         label: variable.label,
         locked: Boolean(variable.locked),
         binding: variable.binding,
+        valueSource: variable.valueSource,
+        choiceCatalogKey: variable.choiceCatalogKey,
+        required: variable.required,
         source: variable.source,
         richText: variable.richText,
         aiConfig: variable.aiConfig,
@@ -38,29 +47,43 @@ function generateTaggedStructure(classification) {
         // structure so generation prompts can show the model the template's
         // format for rich sections.
         exampleContent: typeof variable.exampleContent === "string" ? variable.exampleContent : undefined,
+        gradingTemplate: variable.gradingTemplate,
       })),
     loops: loops
       .filter((loop) => !loop.defaultOnly && isLoopApplicable(loop))
       .map((loop) => ({
         name: loop.name,
+        semantic: loop.semantic,
         label: loop.label,
+        binding: loop.binding,
+        valueSource: loop.valueSource,
+        choiceCatalogKey: loop.choiceCatalogKey,
+        required: loop.required,
+        locked: loop.locked,
         // Template's own sample rows (hydrated at analysis) travel with the
         // structure so generation prompts can show the model the template's
         // per-row format.
         exampleRows: Array.isArray(loop.exampleRows) ? loop.exampleRows : undefined,
+        templateRows: loop.templateRows,
+        gradingRowBindings: loop.gradingRowBindings,
+        requirementRowBindings: loop.requirementRowBindings,
         removable: Boolean(loop.removable),
         aiConfig: loop.aiConfig,
-                protectedColIndices: Array.isArray(loop.protectedColIndices) ? loop.protectedColIndices : undefined,
+        protectedColIndices: Array.isArray(loop.protectedColIndices) ? loop.protectedColIndices : undefined,
         minRows: loop.minRows ?? TEMPLATE_DEFAULT_MIN_ROWS,
         maxRows: loop.maxRows ?? TEMPLATE_DEFAULT_MAX_ROWS,
         source: loop.source,
         rendering: loop.rendering,
         fields: (loop.fields ?? []).map((field) => ({
           name: field.name,
+          semantic: field.semantic,
           label: field.label || field.name,
           locked: Boolean(field.locked),
           cellIndex: field.cellIndex,
           binding: field.binding,
+          valueSource: field.valueSource,
+          choiceCatalogKey: field.choiceCatalogKey,
+          required: field.required,
           richText: field.richText,
         })),
       })),
@@ -74,6 +97,7 @@ function generateTaggedStructure(classification) {
     // Global Fields UI and syllabus AI generation both consume sectionOrder to
     // render/emit sections in template order rather than LLM emission order.
     sectionOrder: classification.sectionOrder ?? [],
+    breakBeforeBodyIndex: classification.breakBeforeBodyIndex,
     sections: classification.sections ?? [],
     // Drop stale "unmapped-table" flags for blocks that ended up mapped
     // (signature variables attach after the flag is raised during enrichment).
@@ -97,7 +121,7 @@ async function compileTemplate(id, rawClassification) {
   }
 
   // Handle both { variables, loops } and wrapped { structure: { variables, loops }, lockedFields }
-  const classification = rawClassification.structure && (rawClassification.structure.variables || rawClassification.structure.loops)
+  let classification = rawClassification.structure && (rawClassification.structure.variables || rawClassification.structure.loops)
     ? {
         ...rawClassification.structure,
         lockedFields: rawClassification.lockedFields ?? rawClassification.structure.lockedFields,
@@ -107,10 +131,15 @@ async function compileTemplate(id, rawClassification) {
         sections: rawClassification.sections ?? rawClassification.structure.sections,
       }
     : rawClassification;
+  classification = collapsePreparedSignatoryFields(classification);
+  classification = normalizeValueSources({ ...classification, ...confirmSemanticMappings(classification) });
 
   assertCompileMappingHasFields(classification);
 
   const template = await findTemplateById(id);
+  if (template.structure?.analysisPending && rawClassification.revisionAnalysisReviewed !== true) {
+    throw new AppError("Re-analyze and review this template revision before compiling it.", 409);
+  }
   const sourcePath = getTemplateSourcePath(template);
   if (!sourcePath) {
     throw new AppError("Template has no associated file path.", 400);
@@ -118,8 +147,9 @@ async function compileTemplate(id, rawClassification) {
 
   const dir = path.dirname(sourcePath);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  const nextVersion = (template.version ?? 1) + 1;
-  const compiledFilename = `${id}.v${nextVersion}.compiled.docx`;
+  // A second fork from the same referenced revision must never overwrite the
+  // first fork's compiled file, even when their numeric versions are equal.
+  const compiledFilename = `${id}.${randomUUID()}.compiled.docx`;
   const compiledPath = path.join(dir, compiledFilename);
 
   const { manifest } = await compileTemplateDocument(sourcePath, compiledPath, classification);
@@ -144,16 +174,14 @@ async function compileTemplate(id, rawClassification) {
     console.warn("[compileTemplate] format re-attach failed:", e?.message);
   }
 
-  return prisma.template.update({
-    where: { id },
-    data: {
+  const revision = await writeTemplateRevision(template, {
       originalPath: sourcePath,
       path: compiledPath,
       structure: expectedStructure,
       lockedFields,
-      version: { increment: 1 },
-    },
+      ...(!getTemplateReadiness(expectedStructure).ready ? { status: "inactive" } : {}),
   });
+  return { ...revision, readiness: getTemplateReadiness(expectedStructure) };
 }
 
 async function applyClassificationToTemplate(filePath, classification) {

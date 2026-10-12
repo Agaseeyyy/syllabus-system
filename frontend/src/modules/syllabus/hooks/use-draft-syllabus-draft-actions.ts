@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
 import { updateSyllabus } from "@/modules/syllabus/actions/update-syllabus.action";
+import type { AutoSaveFlushResult } from "@/modules/syllabus/hooks/use-auto-save";
 import { downloadSyllabus } from "@/modules/syllabus/utils/download-syllabus";
 import type { DownloadFormat } from "@/shared/types/download";
 import type {
@@ -23,35 +24,105 @@ export function useDraftSyllabusDraftActions({
   watchedContents,
   normalizeContentsForTemplate,
   readOnly = false,
+  currentUpdatedAt: externalUpdatedAt,
+  onUpdatedAtChange,
+  flushSave,
+  drainInflightSaves,
 }: {
   syllabi: SyllabusDraft;
   form: UseFormReturn<SyllabusDraftFormValues>;
   watchedContents: SyllabusContents;
   normalizeContentsForTemplate: (contents: SyllabusContents) => SyllabusContents;
   readOnly?: boolean;
+  currentUpdatedAt?: string;
+  onUpdatedAtChange?: (newUpdatedAt: string) => void;
+  flushSave?: (
+    fieldKey?: string | null,
+    expectedUpdatedAt?: string,
+    force?: boolean,
+  ) => Promise<AutoSaveFlushResult | null>;
+  drainInflightSaves?: () => Promise<string | void>;
 }) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [downloadingFormat, setDownloadingFormat] = useState<DownloadFormat | null>(null);
+  const currentUpdatedAtRef = useRef<string>(externalUpdatedAt ?? syllabi.updatedAt ?? "");
+
+  useEffect(() => {
+    if (externalUpdatedAt !== undefined) {
+      currentUpdatedAtRef.current = externalUpdatedAt;
+    }
+  }, [externalUpdatedAt]);
 
   useEffect(() => () => {
     if (previewUrl) setTimeout(() => URL.revokeObjectURL(previewUrl), 2000);
   }, [previewUrl]);
 
   const handleSave = useCallback(
-    async (data: SyllabusDraftFormValues) => {
+    async (_data: SyllabusDraftFormValues) => {
       if (readOnly) return;
-      const contents = normalizeContentsForTemplate(data.contents);
-      const result = await updateSyllabus(syllabi.id, contents);
-      if (!result.ok) {
-        toast.error(result.error ?? "Could not save syllabus. Try again.");
+      // Route the manual save through the shared autosave single-flight so it
+      // cannot race a background autosave; flushSave reconciles edits typed
+      // while the request is in flight onto the canonical baseline.
+      if (drainInflightSaves) {
+        const savedVersion = await drainInflightSaves();
+        if (savedVersion) currentUpdatedAtRef.current = savedVersion;
+      }
+      if (flushSave) {
+        const result = await flushSave(null, currentUpdatedAtRef.current || undefined, true);
+        if (result === null) {
+          // Nothing dirty or no trusted baseline: treat an already-clean save as success.
+          toast.success("Saved the syllabus.");
+          return;
+        }
+        if (!result.ok) {
+          if (result.isConflict) {
+            toast.error("The draft was modified by another session. Refresh before saving.");
+          } else {
+            toast.error(result.error ?? "Could not save syllabus. Try again.");
+          }
+          return;
+        }
+        if (result.updatedAt) {
+          currentUpdatedAtRef.current = result.updatedAt;
+          onUpdatedAtChange?.(result.updatedAt);
+        }
+        toast.success("Saved the syllabus.");
         return;
       }
-      form.reset({ contents });
+
+      // Fallback when no shared flush is wired (keeps the action usable standalone).
+      const contents = normalizeContentsForTemplate(_data.contents);
+      const result = await updateSyllabus(syllabi.id, contents, {
+        standardsRevision: syllabi.standardsRevision ?? undefined,
+        expectedUpdatedAt: currentUpdatedAtRef.current || undefined,
+      });
+      if (!result.ok) {
+        if (result.isConflict) {
+          toast.error("The draft was modified by another session. Refresh before saving.");
+        } else {
+          toast.error(result.error ?? "Could not save syllabus. Try again.");
+        }
+        return;
+      }
+      if (result.updatedAt) {
+        currentUpdatedAtRef.current = result.updatedAt;
+        onUpdatedAtChange?.(result.updatedAt);
+      }
+      form.reset({ contents: result.contents ?? contents });
       toast.success("Saved the syllabus.");
     },
-    [form, normalizeContentsForTemplate, syllabi.id, readOnly],
+    [
+      form,
+      normalizeContentsForTemplate,
+      syllabi.id,
+      syllabi.standardsRevision,
+      readOnly,
+      onUpdatedAtChange,
+      flushSave,
+      drainInflightSaves,
+    ],
   );
 
   // Preview renders the posted contents without writing — like handleDownload,
@@ -62,7 +133,7 @@ export function useDraftSyllabusDraftActions({
     try {
       const contents = normalizeContentsForTemplate(watchedContents);
       const cacheKey = await createPdfCacheKey(
-        ["syllabus", syllabi.id, syllabi.template.id],
+        ["syllabus", syllabi.id, syllabi.template.id, syllabi.standardsRevision ?? "legacy"],
         contents,
       );
       const blob = await fetchPdfBlob(cacheKey, () =>
@@ -79,7 +150,7 @@ export function useDraftSyllabusDraftActions({
     } finally {
       setIsPreviewing(false);
     }
-  }, [normalizeContentsForTemplate, syllabi.id, syllabi.template.id, watchedContents]);
+  }, [normalizeContentsForTemplate, syllabi.id, syllabi.template.id, syllabi.standardsRevision, watchedContents]);
 
   const handleDownload = useCallback(
     async (format: DownloadFormat) => {

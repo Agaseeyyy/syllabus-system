@@ -7,6 +7,7 @@ export type Course = {
   units: string;
   classes: string;
   curriculumId?: string | null;
+  curriculumIds?: string[];
   courseDescription?: string | null;
   locked?: boolean;
 };

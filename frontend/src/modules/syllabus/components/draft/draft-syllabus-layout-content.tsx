@@ -7,6 +7,7 @@ import { Lock, Table as TableIcon, Unlock } from "lucide-react";
 import { DraftNavigationFooter } from "./draft-navigation-footer";
 import { SectionRevisionRemarks } from "./section-revision-remarks";
 import { VariableSectionEditor } from "@/modules/syllabus/components/editor/variable-section-editor";
+import { ManagedSignatoryFieldEditor } from "@/modules/syllabus/components/editor/managed-signatory-field-editor";
 import { LoopSectionEditor } from "@/modules/syllabus/components/editor/loop-section-editor";
 import { PaginatedLoopGrid } from "@/modules/syllabus/components/editor/paginated-loop-grid";
 import { WordRibbonToolbar } from "@/shared/components/forms/word-ribbon-toolbar";
@@ -24,9 +25,10 @@ import {
   filterSectionComments,
 } from "./draft-section-helpers";
 
-import type { TemplateDocumentSection } from "@/modules/templates";
+import { groupManagedSignatoryVariables, type TemplateDocumentSection } from "@/modules/templates";
 import type { EditableSyllabusSection, EditableVariableSection, EditableLoopSection } from "@/modules/syllabus/types/editor";
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
+import type { SyllabusChoiceCatalog } from "@/modules/syllabus/types/syllabus";
 import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
 import type { ActivityLog } from "@/shared/types/approval";
 
@@ -57,6 +59,7 @@ export function DraftSyllabusLayoutContent({
   isSubmitting,
   incompleteSections,
   status,
+  choiceCatalogs = [],
 }: {
   documentSection?: TemplateDocumentSection;
   allSections: EditableSyllabusSection[];
@@ -84,6 +87,7 @@ export function DraftSyllabusLayoutContent({
   isSubmitting?: boolean;
   incompleteSections?: string[];
   status?: string;
+  choiceCatalogs?: SyllabusChoiceCatalog[];
 }) {
   const sectionsMap = useMemo(() => {
     const map = new Map<string, EditableSyllabusSection>();
@@ -141,6 +145,9 @@ export function DraftSyllabusLayoutContent({
   }
 
   const variables = documentSection.variables;
+  const variableGroups = groupManagedSignatoryVariables(
+    showFixed ? variables : variables.filter((variable) => !variable.locked || !!variable.valueSource),
+  );
   const loops = documentSection.loops;
   const isSingleTableSection = variables.length === 0 && loops.length === 1;
   const sectionComments = filterSectionComments(
@@ -205,8 +212,8 @@ export function DraftSyllabusLayoutContent({
                     </Button>
                   )}
                   <Badge variant="outline">
-                    {variables.length > 0 ? `${variables.length} field${variables.length > 1 ? "s" : ""}` : ""}
-                    {variables.length > 0 && loops.length > 0 ? " · " : ""}
+                    {variableGroups.length > 0 ? `${variableGroups.length} field${variableGroups.length > 1 ? "s" : ""}` : ""}
+                    {variableGroups.length > 0 && loops.length > 0 ? " · " : ""}
                     {loops.length > 0 ? `${loops.length} table${loops.length > 1 ? "s" : ""}` : ""}
                   </Badge>
                 </div>
@@ -230,7 +237,7 @@ export function DraftSyllabusLayoutContent({
                   side panel squeezes the editor. */}
               {variables.length > 0 && (
                 <div className="grid grid-cols-1 @2xl:grid-cols-2 @4xl:grid-cols-3 gap-3.5 @xl:gap-4 items-start">
-                  {(showFixed ? variables : variables.filter((v) => !v.locked)).map((v) => {
+                  {variableGroups.map(({ variable: v, designation }) => {
                     const varSec = (sectionsMap.get(v.name) as EditableVariableSection) ?? {
                       id: v.name,
                       label: v.label || toSafeHeaderCase(v.name),
@@ -243,10 +250,35 @@ export function DraftSyllabusLayoutContent({
                     const isLocked = isFieldLockedByOther?.(v.name) ?? false;
                     const lockedBy = getFieldLockedByName?.(v.name) ?? "another instructor";
 
+                    if (designation) {
+                      const designationSection = (sectionsMap.get(designation.name) as EditableVariableSection) ?? {
+                        id: designation.name,
+                        label: designation.label || toSafeHeaderCase(designation.name),
+                        kind: "variable" as const,
+                        field: designation,
+                        readOnly: Boolean(designation.valueSource ? designation.valueSource !== "user" : designation.locked),
+                        aiConfig: designation.aiConfig,
+                      };
+
+                      return (
+                        <ManagedSignatoryFieldEditor
+                          key={v.name}
+                          section={varSec}
+                          designationSection={designationSection}
+                          control={form.control}
+                          isLockedByOther={isLocked || (isFieldLockedByOther?.(designation.name) ?? false)}
+                          lockedByName={lockedBy}
+                          onFocus={() => onSectionFocus?.(v.name)}
+                          onBlur={() => onSectionBlur?.(v.name)}
+                        />
+                      );
+                    }
+
                     return (
                       <VariableSectionEditor
                         key={v.name}
                         section={varSec}
+                        readOnly={readOnly}
                         control={form.control}
                         sectionAi={bindings}
                         isLockedByOther={isLocked}
@@ -289,8 +321,10 @@ export function DraftSyllabusLayoutContent({
                       >
                         <LoopSectionEditor
                           section={loopSec}
+                          readOnly={readOnly}
                           control={form.control}
                           setValue={form.setValue}
+                          choiceCatalogs={choiceCatalogs}
                           sectionAi={bindings}
                           isLockedByOther={isLocked}
                           lockedByName={lockedBy}

@@ -1,0 +1,366 @@
+// @vitest-environment node
+// This sandbox cannot boot a jsdom Vitest worker inside the hardcoded 60s start
+// window (see jsdom-env.ts). Hook tests run under the node environment and
+// install a jsdom global manually, so they execute deterministically here too.
+import "./jsdom-env";
+
+import { act, renderHook } from "@testing-library/react";
+import { useForm } from "react-hook-form";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => {
+  const order: string[] = [];
+  return {
+    order,
+    start: vi.fn(),
+    poll: vi.fn(),
+    apply: vi.fn(),
+    update: vi.fn(),
+    flush: vi.fn(),
+    drain: vi.fn(),
+    toast: { error: vi.fn(), success: vi.fn(), message: vi.fn() },
+  };
+});
+
+vi.mock("@/modules/syllabus/actions/generate-ai-suggestion.action", () => ({
+  startSyllabusGeneration: (...a: unknown[]) => {
+    mocks.order.push("start");
+    return mocks.start(...a);
+  },
+  getSyllabusGenerationJob: (...a: unknown[]) => {
+    mocks.order.push("poll");
+    return mocks.poll(...a);
+  },
+}));
+vi.mock("@/modules/syllabus/actions/apply-ai-update.action", () => ({
+  applyAiUpdateProposal: (...a: unknown[]) => {
+    mocks.order.push("apply");
+    return mocks.apply(...a);
+  },
+}));
+vi.mock("@/modules/syllabus/actions/update-syllabus.action", () => ({
+  updateSyllabus: (...a: unknown[]) => {
+    mocks.order.push("update");
+    return mocks.update(...a);
+  },
+}));
+vi.mock("sonner", () => ({ toast: mocks.toast }));
+vi.mock("@/modules/syllabus/hooks/use-suggested-books", () => ({
+  useSuggestedBooks: () => ({
+    suggestedBooks: [],
+    isSuggestingBooks: false,
+    suggestBooksError: null,
+    bookQuery: "",
+    setBookQuery: vi.fn(),
+    suggestBooks: vi.fn(),
+    addBookToReferences: vi.fn(),
+    setSuggestedBooks: vi.fn(),
+  }),
+}));
+
+import { useDraftSyllabusAi } from "@/modules/syllabus/hooks/use-draft-syllabus-ai";
+import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
+import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
+
+const LP_GROUP = { id: "grp-lp", operation: "APPEND", targetSection: "learning_plan", changes: { newRows: [{ topic: "Recursion" }] } };
+const PROPOSAL = {
+  proposalId: "prop-1",
+  syllabusId: "syl-1",
+  actorId: "user-1",
+  baseUpdatedAt: "2026-10-11T00:00:00.000Z",
+  contractVersion: 2,
+  requiresClarification: false,
+  groups: [LP_GROUP],
+};
+
+const SECTIONS = [
+  {
+    id: "learning_plan",
+    label: "Learning Plan",
+    kind: "loop" as const,
+    fields: [{ name: "topic" }],
+    sectionTitle: "Learning Plan",
+    aiConfig: { enabled: true },
+  },
+];
+
+function makeSyllabus(over: Partial<SyllabusDraft> = {}): SyllabusDraft {
+  return {
+    id: "syl-1",
+    status: "DRAFT",
+    updatedAt: "2026-10-11T00:00:00.000Z",
+    academicYear: "2026",
+    semester: "1st",
+    yearLevel: 1,
+    course: { courseCode: "CS101", title: "Computing" },
+    selectedProgramOutcomes: [{ id: "po-1" } as never],
+    standardsRevision: "rev-1",
+    contents: { learning_plan: [{ topic: "Algorithms" }] },
+    template: {
+      id: "tpl-1",
+      structure: { variables: [], loops: [{ name: "learning_plan", fields: [{ name: "topic" }] }] },
+      lockedFields: {},
+    },
+    ...over,
+  };
+}
+
+function setup(syllabi = makeSyllabus(), initialVersion = "2026-10-11T00:00:00.000Z") {
+  const onUpdatedAtChange = vi.fn();
+  const pauseSaveRef = { current: false };
+  const normalize = (c: never) => c as never;
+  let formRef: ReturnType<typeof useForm<SyllabusDraftFormValues>> | null = null;
+  const { result } = renderHook(() => {
+    const form = useForm<SyllabusDraftFormValues>({
+      defaultValues: { contents: syllabi.contents as SyllabusDraftFormValues["contents"] },
+    });
+    // react-hook-form formState is proxy-backed; subscribe so runGenerate's
+    // out-of-render `isDirty` read stays fresh.
+    void form.formState.isDirty;
+    formRef = form;
+    return useDraftSyllabusAi({
+      syllabi,
+      form,
+      sections: SECTIONS,
+      normalizeContentsForTemplate: normalize as never,
+      setActiveIndex: vi.fn(),
+      drainInflightSaves: mocks.drain,
+      flushSave: mocks.flush,
+      pauseSaveRef,
+      currentUpdatedAt: initialVersion,
+      onUpdatedAtChange,
+    });
+  });
+  return { result, formRef: () => formRef!, onUpdatedAtChange, pauseSaveRef };
+}
+
+function dirtyForm(ctx: ReturnType<typeof setup>, value: string) {
+  act(() => {
+    ctx.formRef().register("contents.learning_plan.0.topic");
+    ctx.formRef().setValue("contents.learning_plan.0.topic", value, { shouldDirty: true });
+  });
+}
+
+beforeEach(() => {
+  mocks.order.length = 0;
+  vi.clearAllMocks();
+  mocks.drain.mockResolvedValue(undefined);
+  // Default: nothing to flush (clean form) unless a test overrides.
+  mocks.flush.mockResolvedValue(null);
+});
+
+describe("useDraftSyllabusAi — save/apply coordination", () => {
+  it("drains, then flushes authored edits through the shared autosave before starting generation", async () => {
+    const ctx = setup();
+    dirtyForm(ctx, "My authored edit");
+    mocks.drain.mockResolvedValue("2026-10-11T04:00:00.000Z");
+
+    mocks.flush.mockImplementation(() => {
+      mocks.order.push("update");
+      return Promise.resolve({
+        ok: true,
+        contents: { learning_plan: [{ topic: "My authored edit" }] },
+        updatedAt: "2026-10-11T05:00:00.000Z",
+      });
+    });
+    mocks.start.mockResolvedValue({ ok: true, jobId: "job-1", standardsRevision: "rev-1" });
+    mocks.poll.mockResolvedValue({
+      ok: true,
+      status: "done",
+      events: [],
+      partialSuggestion: null,
+      proposal: null,
+      result: { mode: "full", suggestion: { learning_plan: [{ topic: "Draft LP" }] } },
+    });
+
+    let ran = false;
+    await act(async () => {
+      ran = await ctx.result.current.runGenerate("expand the plan");
+    });
+    expect(ran).toBe(true);
+
+    // drain precedes everything; the shared flush precedes generation start
+    expect(mocks.drain).toHaveBeenCalled();
+    expect(mocks.order.slice(0, 2)).toEqual(["update", "start"]);
+
+    // explicit whole-draft, forced flush checked against the current baseline
+    const [fieldKey, expectedUpdatedAt, force] = mocks.flush.mock.calls[0] as [unknown, string, boolean];
+    expect(fieldKey).toBeNull();
+    expect(expectedUpdatedAt).toBe("2026-10-11T04:00:00.000Z");
+    expect(force).toBe(true);
+
+    // generation carries the post-flush canonical base version
+    const startArg = mocks.start.mock.calls[0][0] as { baseUpdatedAt?: string };
+    expect(startArg.baseUpdatedAt).toBe("2026-10-11T05:00:00.000Z");
+    expect(ctx.onUpdatedAtChange).toHaveBeenCalledWith("2026-10-11T05:00:00.000Z");
+
+    // the suggestion landed as pending for review
+    expect(ctx.result.current.pendingAiByKey).toHaveProperty("learning_plan");
+  });
+
+  it("does not start generation when the pre-generation flush conflicts", async () => {
+    const ctx = setup();
+    dirtyForm(ctx, "dirty");
+    mocks.flush.mockResolvedValue({ ok: false, isConflict: true, error: "changed while saving" });
+
+    let ran = true;
+    await act(async () => {
+      ran = await ctx.result.current.runGenerate("x");
+    });
+
+    expect(ran).toBe(false);
+    expect(mocks.start).not.toHaveBeenCalled();
+  });
+
+  it("applies a server proposal with groupIds only, resets to canonical contents, and pauses autosave synchronously", async () => {
+    const ctx = setup();
+    // clean form → generate returns a proposal without a flush
+    mocks.start.mockResolvedValue({ ok: true, jobId: "job-1" });
+    mocks.poll.mockResolvedValue({
+      ok: true,
+      status: "done",
+      events: [],
+      partialSuggestion: null,
+      proposal: PROPOSAL,
+      result: { mode: "full", suggestion: { learning_plan: [{ topic: "Recursion" }] }, proposal: PROPOSAL },
+    });
+    await act(async () => {
+      await ctx.result.current.runGenerate("add rows");
+    });
+    expect(ctx.result.current.pendingAiByKey).toHaveProperty("learning_plan");
+    vi.clearAllMocks();
+
+    let resolveApply!: (v: unknown) => void;
+    mocks.apply.mockReturnValue(
+      new Promise((r) => {
+        resolveApply = r;
+      }),
+    );
+
+    let accept!: Promise<void>;
+    act(() => {
+      accept = ctx.result.current.acceptPendingKey("learning_plan");
+    });
+    // autosave is paused the instant apply begins — the ref (not a lagging effect)
+    // and the UI flag are both already set before the apply promise resolves.
+    expect(ctx.pauseSaveRef.current).toBe(true);
+    expect(ctx.result.current.isApplyingSuggestion).toBe(true);
+
+    resolveApply({
+      ok: true,
+      syllabusId: "syl-1",
+      updatedAt: "2026-10-11T08:00:00.000Z",
+      standardsRevision: "rev-2",
+      contents: { learning_plan: [{ topic: "Algorithms" }, { topic: "Recursion" }] },
+      receipt: { proposalId: "prop-1", appliedGroupIds: ["grp-lp"], appliedAt: "x", appliedBy: "user-1" },
+    });
+    await act(async () => {
+      await accept;
+    });
+
+    // apply received groupIds only — no browser replacement contents
+    const applyArg = mocks.apply.mock.calls[0][0] as { proposalId: string; groupIds?: string[] };
+    expect(applyArg.proposalId).toBe("prop-1");
+    expect(applyArg.groupIds).toEqual(["grp-lp"]);
+    expect((applyArg as Record<string, unknown>).contents).toBeUndefined();
+
+    // editor reset to canonical server contents, version advanced, pause released
+    expect(ctx.formRef().getValues("contents")).toEqual({ learning_plan: [{ topic: "Algorithms" }, { topic: "Recursion" }] });
+    expect(ctx.onUpdatedAtChange).toHaveBeenCalledWith("2026-10-11T08:00:00.000Z");
+    expect(ctx.result.current.pendingAiByKey).not.toHaveProperty("learning_plan");
+    expect(ctx.result.current.isApplyingSuggestion).toBe(false);
+    expect(ctx.pauseSaveRef.current).toBe(false);
+  });
+
+  it("retains the pending suggestion and leaves the editor untouched when apply conflicts", async () => {
+    const ctx = setup();
+    mocks.start.mockResolvedValue({ ok: true, jobId: "job-1" });
+    mocks.poll.mockResolvedValue({
+      ok: true,
+      status: "done",
+      events: [],
+      partialSuggestion: null,
+      proposal: PROPOSAL,
+      result: { mode: "full", suggestion: { learning_plan: [{ topic: "Recursion" }] }, proposal: PROPOSAL },
+    });
+    await act(async () => {
+      await ctx.result.current.runGenerate("add rows");
+    });
+    vi.clearAllMocks();
+
+    const before = ctx.formRef().getValues("contents");
+    mocks.apply.mockResolvedValue({ ok: false, isConflict: true, error: "target changed" });
+
+    await act(async () => {
+      await ctx.result.current.acceptPendingKey("learning_plan");
+    });
+
+    expect(ctx.result.current.pendingAiByKey).toHaveProperty("learning_plan");
+    expect(ctx.formRef().getValues("contents")).toEqual(before);
+    expect(ctx.onUpdatedAtChange).not.toHaveBeenCalled();
+    // pause always released, even on conflict
+    expect(ctx.pauseSaveRef.current).toBe(false);
+  });
+
+  it("refuses a destructive fallback when a populated target has no server proposal", async () => {
+    const ctx = setup();
+    mocks.start.mockResolvedValue({ ok: true, jobId: "job-1" });
+    mocks.poll.mockResolvedValue({
+      ok: true,
+      status: "done",
+      events: [],
+      partialSuggestion: null,
+      proposal: null,
+      result: { mode: "full", suggestion: { learning_plan: [{ topic: "Overwrite?" }] } },
+    });
+    await act(async () => {
+      await ctx.result.current.runGenerate("x");
+    });
+    expect(ctx.result.current.pendingAiByKey).toHaveProperty("learning_plan");
+    vi.clearAllMocks();
+
+    await act(async () => {
+      await ctx.result.current.acceptPendingKey("learning_plan");
+    });
+
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.apply).not.toHaveBeenCalled();
+    expect(ctx.result.current.pendingAiByKey).toHaveProperty("learning_plan");
+  });
+
+  it("accepts a fresh generation into an empty target through the version-checked save", async () => {
+    const syllabi = makeSyllabus({ contents: { learning_plan: [] } as never });
+    const ctx = setup(syllabi);
+    mocks.start.mockResolvedValue({ ok: true, jobId: "job-1" });
+    mocks.poll.mockResolvedValue({
+      ok: true,
+      status: "done",
+      events: [],
+      partialSuggestion: null,
+      proposal: null,
+      result: { mode: "full", suggestion: { learning_plan: [{ topic: "Week 1" }] } },
+    });
+    await act(async () => {
+      await ctx.result.current.runGenerate("x");
+    });
+    vi.clearAllMocks();
+
+    mocks.update.mockResolvedValue({
+      ok: true,
+      contents: { learning_plan: [{ topic: "Week 1" }] },
+      updatedAt: "2026-10-11T09:00:00.000Z",
+      standardsRevision: "rev-3",
+    });
+
+    await act(async () => {
+      await ctx.result.current.acceptPendingKey("learning_plan");
+    });
+
+    expect(mocks.apply).not.toHaveBeenCalled();
+    expect(mocks.update).toHaveBeenCalledTimes(1);
+    const updateOpts = mocks.update.mock.calls[0][2] as { expectedUpdatedAt?: string };
+    expect(updateOpts.expectedUpdatedAt).toBe("2026-10-11T00:00:00.000Z");
+    expect(ctx.result.current.pendingAiByKey).not.toHaveProperty("learning_plan");
+    expect(ctx.onUpdatedAtChange).toHaveBeenCalledWith("2026-10-11T09:00:00.000Z");
+  });
+});

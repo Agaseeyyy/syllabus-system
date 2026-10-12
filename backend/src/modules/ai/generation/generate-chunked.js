@@ -47,10 +47,7 @@ function chunkNeedsToolsFor(chunk, entryByName, tools) {
   if (Object.keys(tools ?? {}).length === 0) return false;
   return chunk.keys.some((key) => {
     const entry = entryByName.get(key);
-    // A revised template's semantic binding is authoritative; the name/label
-    // regex is the fallback for templates without one.
-    if (entry?.binding === "references") return true;
-    return /reference|resource/i.test(`${key} ${entry?.label ?? ""}`);
+    return entry?.semantic?.confirmed === true && entry.semantic.role === "references";
   });
 }
 
@@ -484,7 +481,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   // citations are seeded from and validated against the actual weekly topics.
   const referencesChunk = chunks.find((chunk) => chunk.name === CHUNK_NAMES.REFERENCES);
   if (referencesChunk) {
-    const allPlanTopics = collectPlanTopics(accumulatedContext);
+    const allPlanTopics = collectPlanTopics(accumulatedContext, structure);
     // Anchor reference topics to the course before using them for seed queries,
     // coverage verification, gate lines, and the repair pool.
     // Plan topics are model-generated drafts.
@@ -504,7 +501,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     mergeChunk(
       referencesChunk,
       await runChunk(referencesChunk, accumulatedContext, {
-        seedTopics: anchoredTexts.length > 0 ? anchoredTexts : deriveTopicQueries(accumulatedContext),
+        seedTopics: anchoredTexts.length > 0 ? anchoredTexts : deriveTopicQueries(accumulatedContext, structure),
         verifyTopics: anchoredTopics,
         // Academic plan topics as gate lines for the subject gate (the
         // institutional rows are filtered out — they are not book topics).
@@ -527,25 +524,26 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       const hasTemplateExample = typeof entry?.exampleContent === "string" && entry.exampleContent.trim().length >= 40;
       return !hasTemplateExample && !/<h[1-6]|<li/i.test(mergedResult[key]);
     }) ?? referencesChunk.keys.find((key) => typeof mergedResult[key] === "string" && !/<h[1-6]|<li/i.test(mergedResult[key]));
-    // Locate the plan loop by row SHAPE (content_area + references cells).
-    // A key-name regex alone matched course_outline_weeks first, whose rows
-    // have no references cells, so alignment silently did nothing.
+    // Resolve the weekly table and citation columns through saved mappings.
     const planLoopKey = Object.keys(mergedResult).find(
-      (key) =>
-        Array.isArray(mergedResult[key]) &&
-        mergedResult[key].length > 0 &&
-        mergedResult[key].every((row) => row && typeof row === "object") &&
-        /outline|learning_plan|schedule|week/i.test(key) &&
-        mergedResult[key].some(
-          (row) =>
-            (typeof row?.content_area === "string" || typeof row?.topic === "string") &&
-            ("references" in row || "resources_materials" in row),
-        ),
+      (key) => {
+        const entry = entryByName.get(key);
+        return entry?.semantic?.confirmed === true && entry.semantic.role === "learning_plan" &&
+          Array.isArray(mergedResult[key]) && mergedResult[key].length > 0 &&
+          entry.fields?.some(field => field.semantic?.role === "learning_content") &&
+          entry.fields?.some(field => field.semantic?.role === "references");
+      },
     );
+    const mappedPlan = entryByName.get(planLoopKey);
+    const alignmentColumns = mappedPlan?.semantic?.confirmed ? {
+      topicField: mappedPlan.fields.find(field => field.semantic?.role === "learning_content")?.name,
+      referencesField: mappedPlan.fields.find(field => field.semantic?.role === "references")?.name,
+    } : undefined;
     if (referencesTextKey && planLoopKey) {
       const alignment = await alignPlanReferencesToCitedBooks(
         mergedResult[planLoopKey],
         mergedResult[referencesTextKey],
+        alignmentColumns,
       );
       if (alignment) {
         console.warn(
@@ -569,6 +567,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         const alignment = await alignPlanReferencesToCitedBooks(
           mergedResult[planLoopKey],
           citationText,
+          alignmentColumns,
         );
         if (alignment) {
           console.warn(

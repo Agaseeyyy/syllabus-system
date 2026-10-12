@@ -15,19 +15,20 @@ async function submitForReview({ syllabusId, actorId } = {}) {
     allowAdmin: actor?.role === ROLES.ADMIN,
   });
 
-  const [syllabus] = await prisma.$transaction([
-    prisma.syllabus.update({
-      where: { id: syllabusId },
-      data: { status: "PENDING" },
-    }),
-    prisma.activityLogs.create({
-      data: {
-        syllabusId,
-        actorId,
-        action: "SUBMITTED",
-      },
-    }),
-  ]);
+  const { persistResolvedStandards } = require("./standards.service");
+  const syllabus = await prisma.$transaction(async tx => {
+    const current = await tx.syllabus.findUnique({ where: { id: syllabusId } });
+    if (!current || current.archived || !["DRAFT", "REVISION"].includes(current.status)) {
+      throw new AppError("Only an editable draft can be submitted for review.", 400);
+    }
+    if (!(await canViewSyllabus(current, { id: actorId, role: actor?.role }))) {
+      throw new AppError("You are not authorized to submit this syllabus.", 403);
+    }
+    await persistResolvedStandards(syllabusId, { client: tx, strict: true });
+    const submitted = await tx.syllabus.update({ where: { id: syllabusId }, data: { status: "PENDING" } });
+    await tx.activityLogs.create({ data: { syllabusId, actorId, action: "SUBMITTED" } });
+    return submitted;
+  }, { isolationLevel: "Serializable" });
 
   return syllabus;
 }

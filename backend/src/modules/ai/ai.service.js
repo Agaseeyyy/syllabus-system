@@ -18,6 +18,9 @@ const { getVercelModel } = require("../../shared/lib/llm-client");
 const aiQueue = require("./queue");
 const { generateOnce } = require("./llm/llm-call");
 const { generateFullChunked } = require("./generation/generate-chunked");
+const updateRun = require("./generation/update-run");
+const intentResolver = require("./generation/intent-resolver");
+const proposalService = require("./generation/proposal-service");
 const { buildGenerationPlan } = require("./generation/generation-plan");
 const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
 const { postProcessSectionReferences } = require("./generation/section-reference-postprocess");
@@ -46,11 +49,11 @@ const {
 // A stale or edited off-course topic in a saved outline must not become
 // citation authority (measured escape: 3 nursing books restored into an IT syllabus
 // via one unanchored saved topic).
-async function collectAnchoredOutlineTopicTexts(contents, course, description) {
+async function collectAnchoredOutlineTopicTexts(contents, course, description, structure) {
   const { collectPlanTopics } = require("./generation/chunk-planner");
   const { anchoredTopicTexts } = require("./references");
   try {
-    const texts = (collectPlanTopics(contents) ?? [])
+    const texts = (collectPlanTopics(contents, structure) ?? [])
       .filter((t) => typeof t?.text === "string" && t.text.trim())
       .map((t) => t.text);
     return await anchoredTopicTexts(texts, {
@@ -193,7 +196,6 @@ async function generateSingleCallWithQualityRetry({
           findPartialRowDefects({ [key]: result[key] }, loops).length;
         if (improved) result[key] = retried[key];
       }
-      result = retried;
     } catch (retryErr) {
       console.warn("[ai.service] quality-retry failed; keeping first output:", retryErr?.message);
     }
@@ -203,8 +205,133 @@ async function generateSingleCallWithQualityRetry({
   return result;
 }
 
+// Authorized update run: the instruction froze the scope before generation
+// (generation/update-run), the model filled only that scope, and the result is a
+// durable proposal plus a preview of the affected sections. Failures leave no
+// proposal: nothing outside the authorized target can be reached, and a run that
+// cannot fill its authorization ends as an error rather than a rewrite.
+async function runAuthorizedUpdatePath({
+  intent,
+  instruction,
+  syllabusId,
+  actorId,
+  baseUpdatedAt,
+  standardsRevision,
+  requestId,
+  mode,
+  currentContents,
+  structure,
+  course,
+  curriculumContext,
+  resolvedLockedFields,
+  llmModel,
+  onProgress = null,
+  onEvent = null,
+  deps = null,
+}) {
+  const scopedKeys = (
+    intent.includeKeys?.length
+      ? intent.includeKeys
+      : [intent.targetSection]
+  ).filter(
+    (key) =>
+      key && Object.prototype.hasOwnProperty.call(currentContents ?? {}, key),
+  );
+  const inputHash = proposalService.computeHash({ mode, selectedSections: intent.includeKeys ?? [], currentContents });
+  if (requestId) {
+    const stored = await proposalService.findProposalByRequestId(requestId);
+    if (stored) {
+      const candidate = proposalService.createProposal({ syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, template: structure, course, baselineContents: currentContents,
+        groups: stored.groups.map(group => ({ ...group, metadata: { ...group.metadata, inputHash } })),
+      });
+      proposalService.matchStoredProposal(stored, candidate);
+      const check = proposalService.validateProposal(stored, currentContents, { structure });
+      const suggestion = Object.fromEntries(stored.groups.map(group => [group.targetSection, check.candidateContents[group.targetSection]]));
+      return { mode, targetSection: undefined, suggestion, contractVersion: 2, proposal: stored };
+    }
+  }
+
+  try {
+    onProgress?.({ steps: ["update"], done: [], current: "update", total: 1 });
+  } catch (_) {}
+  onEvent?.(
+    "authorized",
+    `Authorized target fixed before generation: ${intent.authorizationSummary ?? intent.targetSection}`,
+  );
+
+  const { groups } = await updateRun.runAuthorizedUpdate({
+    instruction,
+    operation: intent.operation,
+    targetSection: intent.targetSection,
+    includeKeys: scopedKeys.length > 0 ? scopedKeys : undefined,
+    currentContents,
+    structure,
+    course,
+    curriculumContext,
+    lockedFields: resolvedLockedFields,
+    llmModel,
+    minimumAdditions: intent.minimumAdditions,
+    onEvent,
+    deps,
+  });
+
+  const proposal = proposalService.createProposal({
+    syllabusId,
+    actorId,
+    baseUpdatedAt,
+    standardsRevision,
+    requestId,
+    instruction,
+    template: structure,
+    course,
+    baselineContents: currentContents,
+    intent,
+    groups: groups.map(group => ({ ...group, metadata: { ...group.metadata, inputHash } })),
+    changes: groups[0]?.changes ?? null,
+  });
+
+  // Joint validation of the whole authorized set (per-group checks already ran
+  // inside the bounded attempts). An invalid authorization never persists.
+  const val = proposalService.validateProposal(proposal, currentContents ?? {}, {
+    structure,
+    constraintGroups: true,
+  });
+  proposal.validationErrors = val.errors;
+  if (!val.valid) {
+    onEvent?.("validation_failed", `Generated update rejected: ${val.errors.join(" ")}`);
+    throw new AppError(
+      `Generated update failed integrity validation: ${val.errors.join(" ")}`,
+      422,
+    );
+  }
+
+  const persisted = await proposalService.persistProposal(proposal);
+
+  const preview = {};
+  for (const group of groups) {
+    if (Object.prototype.hasOwnProperty.call(val.candidateContents ?? {}, group.targetSection)) {
+      preview[group.targetSection] = val.candidateContents[group.targetSection];
+    }
+  }
+  try {
+    onProgress?.({ steps: ["update"], done: ["update"], current: null, total: 1 });
+  } catch (_) {}
+
+  return {
+    mode,
+    targetSection: undefined,
+    suggestion: preview,
+    contractVersion: 2,
+    proposal: persisted,
+  };
+}
+
 async function runSyllabusSuggestion({
   syllabusId,
+  actorId,
+  baseUpdatedAt,
+  standardsRevision,
+  requestId,
   mode = "full",
   targetSection,
   includeKeys,
@@ -222,12 +349,15 @@ async function runSyllabusSuggestion({
   onProgress = null,
   onEvent = null,
   onPartial = null,
+  deps = null,
 }) {
   const currentYear = new Date().getFullYear();
   const gate = await loadGenerationContext({
     syllabusId,
     mode,
     targetSection,
+    instruction,
+    includeKeys,
     courseId,
     courseDescription,
     yearLevel,
@@ -239,20 +369,34 @@ async function runSyllabusSuggestion({
   // Hard gate: reject instructions that target a different subject before
   // generation (deterministic tiers + LLM relevance judge), plus the advisory
   // course-description conflict flag. Full sequence in guard/generation-guards.
-  const guardFlag = await runGenerationGuards({
-    course,
-    effectiveCourseDescription,
-    instruction,
-    gateTopicLines: await collectAnchoredOutlineTopicTexts(
-      currentContents ?? oldSyllabusContents ?? contextSections ?? null,
-      course,
-      effectiveCourseDescription,
-    ),
-    onEvent,
-  });
 
   if (mode === "segment" && (!Array.isArray(includeKeys) || includeKeys.length === 0)) {
     throw new AppError("At least one section is required for selected-section generation.", 400);
+  }
+
+  // Resolve selected sections first. The shared update path then locates and
+  // verifies their internal targets before generating replacement wording.
+  const llmModel = getVercelModel();
+  let intent = null;
+  if (instruction?.trim() || targetSection || (includeKeys && includeKeys.length > 0)) {
+    intent = intentResolver.resolveIntent({
+      instruction,
+      selectedTargetSection: targetSection,
+      includeKeys,
+      currentContents,
+      course,
+      structure,
+    });
+    if (intent.rejected) {
+      onEvent?.("rejected", intent.reason ?? "Instruction rejected before generation.");
+      throw new AppError(intent.reason ?? "Instruction rejected.", 422);
+    }
+    if (intent.requiresClarification) {
+      onEvent?.("clarification", intent.clarificationPrompt ?? "Instruction requires clarification.");
+      const err = new AppError(intent.clarificationPrompt ?? "Instruction requires clarification.", 422);
+      err.requiresClarification = true;
+      throw err;
+    }
   }
 
   const plan = await buildGenerationPlan({
@@ -278,6 +422,48 @@ async function runSyllabusSuggestion({
     curriculumContext,
     includesReferences,
   } = plan;
+
+  const guardFlag = await runGenerationGuards({
+    course,
+    effectiveCourseDescription,
+    instruction,
+    anchoredTextEdit: intent?.authorization?.mode === "text_range" && typeof intent.authorization.replaceText === "string",
+    scopedContentEdit: intent?.authorization?.mode === "semantic_update",
+    gateTopicLines: await collectAnchoredOutlineTopicTexts(
+      currentContents ?? oldSyllabusContents ?? contextSections ?? null,
+      course,
+      effectiveCourseDescription,
+      structure,
+    ),
+    onEvent,
+  });
+
+  // A populated target with a frozen authorization is an UPDATE, in every mode:
+  // it must produce a durable proposal for review, and must never fall through
+  // to whole-draft regeneration (which would rewrite sections nobody asked
+  // about). Fresh or empty targets keep the existing generation paths.
+  if (instruction?.trim() && intent && !intent.isEmptySection && intent.authorization) {
+    return await runAuthorizedUpdatePath({
+      intent,
+      instruction,
+      syllabusId,
+      actorId,
+      baseUpdatedAt,
+      standardsRevision,
+      requestId,
+      mode,
+      includeKeys,
+      currentContents,
+      structure,
+      course: { ...course, description: effectiveCourseDescription },
+      curriculumContext,
+      resolvedLockedFields,
+      llmModel,
+      onProgress,
+      onEvent,
+      deps,
+    });
+  }
 
   const systemPrompt = getSystemPrompt({
     curriculumContext,
@@ -316,8 +502,6 @@ async function runSyllabusSuggestion({
     resolvedLockedFields,
   });
 
-  const llmModel = getVercelModel();
-
   // Register the book-lookup tool when any AI-enabled template entry (loop
   // or variable) looks reference-like, or the client explicitly requested it.
   const tools = {};
@@ -341,6 +525,7 @@ async function runSyllabusSuggestion({
         currentContents ?? oldSyllabusContents ?? contextSections ?? null,
         course,
         effectiveCourseDescription,
+        structure,
       ),
     };
     tools.lookupBook = createLookupBookTool(lookupBudget, lookupSubject);
@@ -351,10 +536,14 @@ async function runSyllabusSuggestion({
   }
 
   // Full drafts over a multi-section template: generate chunk by chunk with
-  // the tier DAG instead of one giant call.
+  // the tier DAG instead of one giant call. An instruction on a populated
+  // target never takes this route — chunked generation rewrites the whole
+  // draft and returns no proposal, which is exactly the destructive fallback
+  // an update instruction must not produce.
   const enabledCount =
     (structure?.variables?.length || 0) + (structure?.loops?.length || 0);
-  if (mode === "full" && enabledCount > 3) {
+  const isPopulatedUpdateRun = Boolean(instruction?.trim()) && intent && !intent.isEmptySection;
+  if (mode === "full" && enabledCount > 3 && !isPopulatedUpdateRun) {
     const basePromptArgs = {
       curriculumContext,
       courseTitle: course?.title || effectiveCourseDescription?.slice(0, 100) || "Course",
@@ -435,7 +624,94 @@ async function runSyllabusSuggestion({
   // weights despite the prompt guard. Restore the source row count and pin
   // numeric fields (same edit-run condition as the REWRITE TASK).
   if (instruction?.trim() && Array.isArray(includeKeys) && includeKeys.length > 0) {
-    enforceEditRunStructure(result, currentContents, includeKeys);
+    if (intent?.operation !== "APPEND") {
+      enforceEditRunStructure(result, currentContents, includeKeys);
+    }
+  }
+
+  let proposal = null;
+  if (intent) {
+    const effectiveTarget = intent.targetSection || targetSection || (includeKeys && includeKeys[0]);
+
+    // A selected-section run regenerates every included key, so each one needs
+    // its own authorized group — proposing only the first would silently drop
+    // the rest at apply time. Row-scoped operations and instructions that name
+    // a section stay bound to that single target.
+    const rowScoped = ["APPEND", "REPLACE", "DELETE"].includes(intent.operation);
+    const keysFromResult = Array.isArray(includeKeys)
+      ? includeKeys.filter((key) => Object.prototype.hasOwnProperty.call(result ?? {}, key))
+      : [];
+    const targets = rowScoped || keysFromResult.length <= 1
+      ? [effectiveTarget]
+      : keysFromResult;
+
+    // Term/CARE constraints come from the authoritative course context and
+    // rows already marked in the saved draft — never hardcoded defaults.
+    // Resolved per target: only the learning plan carries CARE-week rows.
+    const constraintsFor = (key) => proposalService.deriveSectionConstraints({
+      targetSection: key,
+      curriculumContext,
+      currentContents,
+    });
+
+    const groups = targets.filter(Boolean).map((key, index) => {
+      const value = Object.prototype.hasOwnProperty.call(result ?? {}, key)
+        ? result[key]
+        : pickSection(result, key)[key];
+      return {
+        id: `group_${index + 1}`,
+        operation: intent.operation,
+        targetSection: key,
+        minimumAdditions: key === effectiveTarget ? intent.minimumAdditions : undefined,
+        // Server-owned scope only when the instruction pinned one. A whole-text
+        // re-emission with no instruction-derived range stays unauthorized and
+        // validation rejects it — it is never re-derived from the model output.
+        authorization: key === effectiveTarget ? intent.authorization : null,
+        authorizationSummary: key === effectiveTarget ? intent.authorizationSummary : null,
+        constraints: constraintsFor(key),
+        changes: value,
+      };
+    });
+
+    const constraints = constraintsFor(effectiveTarget);
+
+    proposal = proposalService.createProposal({
+      syllabusId,
+      actorId,
+      baseUpdatedAt,
+      standardsRevision,
+      requestId,
+      instruction,
+      template: structure,
+      course,
+      baselineContents: currentContents,
+      constraints,
+      intent,
+      groups: groups.length > 0 ? groups : null,
+      changes: groups[0]?.changes ?? null,
+    });
+
+    if (Array.isArray(proposal.groups) && proposal.groups.length > 0) {
+      const updatePath = Boolean(instruction?.trim()) && !intent.isEmptySection;
+      const val = proposalService.validateProposal(proposal, currentContents ?? {}, {
+        structure,
+        constraintGroups: true,
+      });
+      proposal.validationErrors = val.errors;
+      if (!val.valid) {
+        if (updatePath) {
+          onEvent?.("validation_failed", `Generated update rejected: ${val.errors.join(" ")}`);
+          throw new AppError(
+            `Generated update failed integrity validation: ${val.errors.join(" ")}`,
+            422,
+          );
+        }
+        onEvent?.("validation_warning", `Fresh-generation output deviated: ${val.errors.join(" ")}`);
+      }
+      // Durable storage is mandatory: in-memory jobs cannot serve as replay
+      // receipts. A persistence failure must not masquerade as success.
+      proposal = await proposalService.persistProposal(proposal);
+    }
   }
 
   try {
@@ -446,6 +722,8 @@ async function runSyllabusSuggestion({
     mode,
     targetSection: mode === "section" ? schemaOptions.targetSection : undefined,
     suggestion: mode === "section" ? pickSection(result, schemaOptions.targetSection) : result,
+    contractVersion: 2,
+    proposal,
   };
 }
 
@@ -504,17 +782,34 @@ async function resolveCacheKeyInputs(params) {
   return { settings, courseTitle, templateId, curriculumId };
 }
 
+// A run that can produce a proposal: an instruction, a focused section or a
+// selected-section set. Such runs are bound to one actor, one draft version and
+// a proposal TTL, so their output must never come from or go into the
+// final-suggestion cache — a hit would hand back a foreign, expired or
+// already-applied proposal. Fresh full-draft generation keeps its cache.
+function hasUpdateIntent(params) {
+  return Boolean(
+    params?.instruction?.trim() ||
+    params?.targetSection ||
+    (Array.isArray(params?.includeKeys) && params.includeKeys.length > 0),
+  );
+}
+
 async function generateSyllabusSuggestion(params) {
-  const { settings, courseTitle, templateId, curriculumId } = await resolveCacheKeyInputs(params);
-  const cacheKey = finalSuggestionKey({
-    ...params,
-    courseTitle,
-    templateId,
-    curriculumId,
-    settings,
-  });
-  const cached = getCachedFinalSuggestion(cacheKey);
-  if (cached) return cached;
+  const cacheable = !hasUpdateIntent(params);
+  let cacheKey = null;
+  if (cacheable) {
+    const { settings, courseTitle, templateId, curriculumId } = await resolveCacheKeyInputs(params);
+    cacheKey = finalSuggestionKey({
+      ...params,
+      courseTitle,
+      templateId,
+      curriculumId,
+      settings,
+    });
+    const cached = getCachedFinalSuggestion(cacheKey);
+    if (cached) return cached;
+  }
 
   let lastErr;
   let busyRunRetries = 0; // provider rate-limit gets exactly ONE whole-run retry after a cool-down
@@ -528,7 +823,9 @@ async function generateSyllabusSuggestion(params) {
       // If references were cleared by a catalog outage, do not serve empty references for 6 hours.
       // QA finding: outage output was cached at standard TTL, and users received empty references post-recovery.
       const degraded = referenceSectionsClearedByOutage(result);
-      setCachedFinalSuggestion(cacheKey, result, degraded ? 60_000 : undefined);
+      if (cacheable) {
+        setCachedFinalSuggestion(cacheKey, result, degraded ? 60_000 : undefined);
+      }
       if (degraded) delete result.__referencesClearedByOutage;
       return result;
     } catch (err) {

@@ -130,22 +130,24 @@ async function updateDraft(req, res, next) {
         [fieldKey]: value,
       };
 
-      const updated = await prisma.syllabus.update({
-        where: { id },
-        data: { contents: merged },
-        select: { id: true, contents: true, updatedAt: true },
-      });
+      const updated = await syllabusService.updateDraft(id, {
+        contents: merged,
+        userId: req.user.id,
+        standardsRevision: req.body.standardsRevision,
+        expectedUpdatedAt: req.body.expectedUpdatedAt || req.body.baseUpdatedAt,
+      }, { user: req.user });
+      const savedValue = updated.contents?.[fieldKey];
 
       syllabusLockService.broadcastToSyllabus(id, "FIELD_SAVED", {
         fieldKey,
-        value,
+        value: savedValue,
         updatedBy: req.user.name,
         updatedAt: updated.updatedAt,
       });
 
       return res.json({
         message: "Field updated successfully",
-        resources: { fieldKey, value, updatedAt: updated.updatedAt },
+        resources: { fieldKey, value: savedValue, updatedAt: updated.updatedAt },
       });
     }
 
@@ -512,6 +514,12 @@ async function importPreviewPdf(req, res, next) {
     const { buffer, filename } = await syllabusImportService.previewImportedContentsPdf({
       templateId: req.body?.templateId,
       contents: req.body?.contents,
+      courseId: req.body?.courseId,
+      curriculumId: req.body?.curriculumId,
+      selectedProgramOutcomeIds: req.body?.selectedProgramOutcomeIds,
+      choiceSelections: req.body?.choiceSelections,
+      standardsRevision: req.body?.standardsRevision,
+      user: req.user,
     });
     res.setHeader(CONTENT_TYPE_HEADER, PDF_MIME_TYPE);
     const _safe = sanitizeFilename(filename); res.setHeader("Content-Disposition", `inline; filename="${_safe}"; filename*=UTF-8''${encodeURIComponent(_safe)}`);
@@ -523,12 +531,34 @@ async function importPreviewPdf(req, res, next) {
 
 const importSyllabus = importSyllabusDraft;
 
+async function applyAiUpdate(req, res, next) {
+  try {
+    const { id, proposalId } = req.params;
+    // Contract: the client authorizes group ids and nothing else. Contents,
+    // actor and baselines are all resolved server-side from the durable
+    // proposal, so any other body key is stripped rather than trusted.
+    const { AiUpdateApplyRequestSchema } = require("@syllabus-system/shared");
+    const { groupIds } = AiUpdateApplyRequestSchema.parse(req.body || {});
+    const { applyAiUpdate: applyService } = require("./services/ai-update-apply.service");
+    const result = await applyService({
+      syllabusId: id,
+      proposalId,
+      groupIds,
+      user: req.user,
+    });
+    return res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   listSyllabus,
   getReviewQueue,
   createDraft,
   createRevisionDraft,
   updateDraft,
+  applyAiUpdate,
   findSyllabusById,
   previewPdf,
   deleteSyllabus,

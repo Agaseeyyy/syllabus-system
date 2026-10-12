@@ -881,9 +881,10 @@ function getSyllabusPrompt({
   mandatoryBookQueries,
 }) {
   const programNames = getProgramNames(curriculumContext);
-  // Mid-term CARE week: ceil(weeks/2) matches both institutional templates
-// (18-week term -> Week 9, 19-week term -> Week 10; the template PDFs place
-// CARE at those weeks). floor() gave Week 9 on a 19-week term — off by one.
+  // Mid-term CARE week: the week after the midterm exam, so an 18-week term
+  // lands on Week 10, a 19-week term on Week 10, a 20-week term on Week 11.
+  // Update validation does not use this formula: it reads the weeks actually
+  // marked care_week in the saved draft.
 const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 1) + 1;
   const onsitePct = curriculumContext.onsitePct ?? 70;
   const offsitePct = curriculumContext.offsitePct ?? 30;
@@ -895,7 +896,24 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
   // either lock made the model return the section unchanged.
   const editKeys = new Set(includeKeys ?? []);
   const isEditRun = Boolean(instruction?.trim()) && editKeys.size > 0;
-  const alignmentEditKeys = isEditRun ? editKeys : null;
+  const intentResolver = require("../generation/intent-resolver");
+  // Resolve through the actual template structure so a named "Learning Plan"
+  // maps to the loop really present (e.g. "table_instruction"), never a
+  // nonexistent key that would falsely read as an empty section.
+  const parsedIntent = instruction?.trim() ? intentResolver.resolveIntent({
+    instruction,
+    selectedTargetSection: targetSection,
+    includeKeys,
+    structure,
+    currentContents: currentContents ?? {},
+    course: {
+      courseCode: curriculumContext?.courseCode,
+      title: curriculumContext?.courseTitle ?? curriculumContext?.title,
+    },
+  }) : null;
+  const isAppendOperation = parsedIntent?.operation === "APPEND";
+
+  const alignmentEditKeys = isEditRun && !isAppendOperation ? editKeys : null;
   const coAlignmentBlock = buildCourseOutcomeAlignmentBlock({
     contextSections,
     currentContents,
@@ -907,7 +925,7 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
   });
   const isPlainObjectContents =
     currentContents && typeof currentContents === "object" && !Array.isArray(currentContents);
-  const preservedContents = isEditRun && isPlainObjectContents
+  const preservedContents = (isEditRun && !isAppendOperation) && isPlainObjectContents
     ? Object.fromEntries(Object.entries(currentContents).filter(([key]) => !editKeys.has(key)))
     : currentContents;
   const draftContext = preservedContents
@@ -915,7 +933,9 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
     ? `\n\nEXISTING SYLLABUS (AUTHORITATIVE when present — your output MUST stay consistent with its already-final sections: follow its course-outcome structure, weekly outline topics, assessment labels, TLA format, and tone. When generating the learning plan, derive each row's topic from the existing weekly outline instead of inventing a new one):\n${JSON.stringify(preservedContents)}`
     : "";
   const editContext = isEditRun
-    ? `\n\nREWRITE TASK — the sections named in Focus are the target of this edit, NOT locked content. Rewrite them in place. Preserve the structure exactly: keep the same number of rows, in the same order, and keep every numeric value unchanged (assessment weights/percentages, weeks, credit units, counts) — do NOT merge, split, reorder, add, or drop rows, and do NOT recompute or "consolidate" any number, even if the instruction seems to invite it. Preserve outcome numbering and PO/CO mapping. Only the wording may change: rewrite the text fields to follow the instructor instruction. Do not return a row unchanged unless it already satisfies the instruction.`
+    ? isAppendOperation
+      ? `\n\nAPPEND TASK — the sections named in Focus are the target of this addition. Add NEW items following the instructor instruction without rewriting existing items. Existing content is read-only baseline.`
+      : `\n\nREWRITE TASK — the sections named in Focus are the target of this edit, NOT locked content. Rewrite them in place. Preserve the structure exactly: keep the same number of rows, in the same order, and keep every numeric value unchanged (assessment weights/percentages, weeks, credit units, counts) — do NOT merge, split, reorder, add, or drop rows, and do NOT recompute or "consolidate" any number, even if the instruction seems to invite it. Preserve outcome numbering and PO/CO mapping. Only the wording may change: rewrite the text fields to follow the instructor instruction. Do not return a row unchanged unless it already satisfies the instruction.`
     : "";
   const sectionContext = buildSectionFocusContext(targetSection, includeKeys);
   const instructionContext = instruction?.trim()
@@ -970,9 +990,10 @@ function getRevisionPrompt({
   lockedFields,
 }) {
   const programNames = getProgramNames(curriculumContext);
-  // Mid-term CARE week: ceil(weeks/2) matches both institutional templates
-// (18-week term -> Week 9, 19-week term -> Week 10; the template PDFs place
-// CARE at those weeks). floor() gave Week 9 on a 19-week term — off by one.
+  // Mid-term CARE week: the week after the midterm exam, so an 18-week term
+  // lands on Week 10, a 19-week term on Week 10, a 20-week term on Week 11.
+  // Update validation does not use this formula: it reads the weeks actually
+  // marked care_week in the saved draft.
 const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 1) + 1;
   const onsitePct = curriculumContext.onsitePct ?? 70;
   const offsitePct = curriculumContext.offsitePct ?? 30;

@@ -8,6 +8,8 @@
 export { TemplateFontProvider } from "./components/template-font-provider";
 export {
   buildTemplateDocumentSections,
+  groupManagedSignatoryVariables,
   type TemplateDocumentSection,
+  type TemplateVariableGroup,
 } from "./utils/template-document-sections";
 export { useActiveTemplateSection } from "./hooks/use-active-template-section";

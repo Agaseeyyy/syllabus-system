@@ -4,6 +4,7 @@ import { useState } from "react";
 import { BotIcon, Send } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
+import { Card, CardHeader, CardTitle, CardContent } from "@/shared/components/ui/card";
 import { Button } from "@/shared/components/ui/button";
 import MultiSelect from "@/shared/components/ui/multi-select";
 import { Empty, EmptyDescription } from "@/shared/components/ui/empty";
@@ -80,6 +81,8 @@ export function AICopilotPanel({
   onGenerateFullDraft,
   onReviewSuggestions,
   onAcceptAllPending,
+  clarificationPrompt,
+  latestRequest,
 
   suggestedBooks = [],
   isSuggestingBooks = false,
@@ -209,11 +212,19 @@ export function AICopilotPanel({
               {/* Status surface: narration while working, one card at the
                   end (guard rejections as the actionable sentence). Raw
                   events are transport, not UI. */}
-              <GenerationStatus
-                events={generationEvents}
-                isBusy={busy}
-                finalSectionCount={pendingSectionCount || undefined}
-              />
+              <Card size="sm">
+                <CardHeader><CardTitle>Latest request</CardTitle></CardHeader>
+                <CardContent><p className="whitespace-pre-wrap break-words">{latestRequest ?? "Send a request to SAM."}</p></CardContent>
+                <CardHeader><CardTitle>SAM reply</CardTitle></CardHeader>
+                <CardContent>
+                  <GenerationStatus
+                    events={generationEvents}
+                    isBusy={busy}
+                    finalSectionCount={pendingSectionCount || undefined}
+                    clarificationPrompt={clarificationPrompt}
+                  />
+                </CardContent>
+              </Card>
 
               <div className="flex items-end gap-2">
                 <textarea

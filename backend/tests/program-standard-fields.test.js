@@ -1,0 +1,191 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { resolveStandardFields, applySnapshot } = require("../src/modules/settings/standard-fields");
+const { courseGrading } = require("../src/modules/settings/standards.service");
+const { normalizeValueSources } = require("../src/modules/templates/structure/value-sources");
+const { createGradingComputationTemplate, fillGradingComputationTemplate } = require("@syllabus-system/shared");
+
+test("grading preserves reordered and additional template rows and their wording", () => {
+  const templateRows = [
+    { detail: "Overall", weight: "100%", notes: "Keep this note" },
+    { detail: "Output assessment", weight: "20%", notes: "Course project" },
+    { detail: "Institutional reminder", weight: "", notes: "Original reminder" },
+    { detail: "Exam", weight: "30%", notes: "Written assessment" },
+    { detail: "Participation", weight: "50%", notes: "Weekly activities" },
+  ];
+  const mapped = normalizeValueSources({ variables: [], loops: [{ name: "grades", binding: "grading_system", valueSource: "grading",
+    templateRows, gradingRowBindings: ["total", "project", "template", "examination", "classStanding"],
+    fields: [{ name: "detail", binding: "grading_criteria" }, { name: "weight", binding: "grading_percentage" }, { name: "notes", valueSource: "user" }],
+  }] });
+  const result = resolve({ structure: mapped, selectedIds: [], choiceSelections: {}, context: { grading: courseGrading([{ type: "LAB", hours: 3 }]) } });
+  assert.equal(result.contents.grades.length, 5);
+  assert.deepEqual(result.contents.grades.map(row => row.detail), templateRows.map(row => row.detail));
+  assert.deepEqual(result.contents.grades.map(row => row.weight), ["100%", "30%", "", "30%", "40%"]);
+  assert.equal(result.contents.grades[2].notes, "Original reminder");
+  assert.deepEqual(result.snapshot.readiness, []);
+});
+
+test("computation replaces only mapped coefficients, preserving formula text and rich formatting", () => {
+  const original = '<p><strong>Local formula</strong></p><p>Midterm = Class Standing (0.40) + Exam (30%) + Project (0.30)</p><p>Final = (M + F) / 2. Pass: 75%.</p>';
+  const template = createGradingComputationTemplate(original);
+  const filled = fillGradingComputationTemplate(template, { classStanding: 50, examination: 30, project: 20 });
+  assert.equal(filled, original.replace("0.40", "0.50").replace("Project (0.30)", "Project (0.20)"));
+});
+
+test("old Grade Source columns stay editable descriptions rather than percentages", () => {
+  const oldStructure = normalizeValueSources({ variables: [], loops: [{ name: "grades", binding: "grading_system",
+    valueSource: "grading", fields: [{ name: "criteria", label: "Criteria", valueSource: "grading" },
+      { name: "grade_source", label: "Grade Source", valueSource: "grading" }],
+    exampleRows: [{ criteria: "Class Standing", grade_source: "Deliverables score" }, { criteria: "Examination", grade_source: "Exam rubric" }, { criteria: "Project", grade_source: "Project rubric" }],
+  }] });
+  assert.equal(oldStructure.loops[0].fields[1].locked, false);
+  const result = resolve({ structure: oldStructure, selectedIds: [], choiceSelections: {} });
+  assert.equal(result.contents.grades.length, 3);
+  assert.deepEqual(result.contents.grades[0], { criteria: "Class Standing", grade_source: "Deliverables score" });
+  result.contents.grades[0].grade_source = "Course-specific activities";
+  const saved = resolve({ structure: oldStructure, contents: result.contents, previousSnapshot: result.snapshot, selectedIds: [], choiceSelections: {} });
+  assert.equal(saved.contents.grades[0].grade_source, "Course-specific activities");
+});
+
+test("grading column roles follow headings or explicit overrides, preserving edited criteria", () => {
+  const mapped = normalizeValueSources({ variables: [], loops: [{ name: "grades", binding: "grading_system",
+    valueSource: "grading", fields: [{ name: "weight", label: "Weight", cellIndex: 0 },
+      { name: "activities", label: "Activities", binding: "grading_criteria", cellIndex: 1 }],
+    templateRows: [{ activities: "Class Standing (Journal)", weight: "50%" }, { activities: "Examination", weight: "30%" }, { activities: "Project", weight: "20%" }, { activities: "TOTAL", weight: "100%" }],
+  }] });
+  assert.equal(mapped.loops[0].fields[1].locked, false);
+  const initial = resolve({ structure: mapped, selectedIds: [], choiceSelections: {} });
+  initial.contents.grades[0].activities = "Class Standing (Research journal)";
+  const saved = resolve({ structure: mapped, contents: initial.contents, previousSnapshot: initial.snapshot,
+    selectedIds: [], choiceSelections: {}, context: { grading: courseGrading([{ type: "LAB", hours: 3 }]) } });
+  assert.equal(saved.contents.grades[0].weight, "40%");
+  assert.equal(saved.contents.grades[0].activities, "Class Standing (Research journal)");
+});
+
+const structure = {
+  variables: [
+    { name: "chair", binding: "program_chair_name", valueSource: "program" },
+    { name: "formula", binding: "grading_computation", valueSource: "grading", richText: true,
+      gradingTemplate: '<p style="line-height:12pt"><strong>COMPUTATION FOR FINAL MIDTERM GRADE</strong></p><p>Class Standing ({{grading.classStanding}}) + Examination ({{grading.examination}}) + Project ({{grading.project}})</p><p>Must obtain at least 75%</p>' },
+    { name: "sdgs", binding: "sdg_focus", valueSource: "choice", required: true },
+  ],
+  loops: [
+    { name: "outcomes", fields: [
+      { name: "po", binding: "program_outcomes", valueSource: "program" },
+      { name: "pi", binding: "program_indicators", valueSource: "program" },
+      { name: "activity", valueSource: "user" },
+    ] },
+    { name: "weights", binding: "grading_system", valueSource: "grading", fields: [
+      { name: "criterion", cellIndex: 0 }, { name: "percentage", cellIndex: 1 },
+    ], templateRows: [{ criterion: "Class Standing", percentage: "50%" }, { criterion: "Examination", percentage: "30%" }, { criterion: "Project", percentage: "20%" }, { criterion: "TOTAL", percentage: "100%" }] },
+  ],
+};
+const outcomes = ["a", "b"].map((id, index) => ({
+  id, code: `PO${index + 4}`, text: `Outcome ${id}`,
+  indicators: [{ id: `${id}-pi`, code: `PI${index + 4}`, text: `Indicator ${id}` }],
+}));
+function resolve(overrides = {}) {
+  return resolveStandardFields({
+    structure, contents: {}, selectedIds: ["a", "b"], choiceSelections: { sdgs: ["SDG4"] },
+    context: {
+      programId: "cs", revision: "r1", outcomes, readiness: [],
+      grading: courseGrading([]), signatories: { programChair: { name: "CS Chair" } },
+      choiceCatalogs: [{ key: "sdg", selectionMode: "multiple", options: [{ id: "SDG4", label: "Quality Education" }] }],
+      ...overrides.context,
+    },
+    ...Object.fromEntries(Object.entries(overrides).filter(([key]) => key !== "context")),
+  });
+}
+
+test("non-lab and positive lab hours produce matching tables and formulas", () => {
+  for (const [classes, weights, standing, project] of [
+    [[], ["50%", "30%", "20%", "100%"], "0.50", "0.20"],
+    [[{ type: "LAB", hours: 3 }], ["40%", "30%", "30%", "100%"], "0.40", "0.30"],
+  ]) {
+    const grading = courseGrading(classes);
+    const result = resolve({ context: { grading } });
+    assert.deepEqual(result.contents.weights.map(row => row.percentage), weights);
+    assert.match(result.contents.formula, new RegExp(`Class Standing \\(${standing}\\)`));
+    assert.match(result.contents.formula, new RegExp(`Project \\(${project}\\)`));
+    assert.match(result.contents.formula, /at least 75%/);
+    assert.match(result.contents.formula, /<strong>COMPUTATION FOR FINAL MIDTERM GRADE<\/strong>/);
+    assert.match(result.contents.formula, /line-height:12pt/);
+
+  }
+  assert.equal(courseGrading([{ type: "LAB", hours: 0 }]).type, "NON_LAB");
+});
+
+test("selection renumbers PO/PI display while stable identities preserve authored cells", () => {
+  const initial = resolve();
+  initial.contents.outcomes[0].activity = "Authored for A";
+  initial.contents.outcomes[1].activity = "Authored for B";
+  const reordered = resolve({ contents: initial.contents, previousSnapshot: initial.snapshot, selectedIds: ["b", "a"] });
+  assert.deepEqual(reordered.snapshot.rowIdentities.outcomes, ["b", "a"]);
+  assert.equal(reordered.contents.outcomes[0].po, "PO1: Outcome b");
+  assert.equal(reordered.contents.outcomes[0].pi, "PI1: Indicator b");
+  assert.equal(reordered.contents.outcomes[0].activity, "Authored for B");
+  assert.equal(reordered.contents.outcomes[1].activity, "Authored for A");
+  assert.equal(reordered.snapshot.selectedProgramOutcomes[0].catalogCode, "PO5");
+});
+
+test("removed catalog outcomes retain authored cells and identities across repeated saves", () => {
+  const initial = resolve();
+  initial.contents.outcomes[1].activity = "Keep removed outcome work";
+  const removed = resolve({ contents: initial.contents, previousSnapshot: initial.snapshot, context: { outcomes: outcomes.slice(0, 1) } });
+  const savedAgain = resolve({ contents: removed.contents, previousSnapshot: removed.snapshot, context: { outcomes: outcomes.slice(0, 1) } });
+  assert.deepEqual(savedAgain.snapshot.rowIdentities.outcomes, ["a", "b"]);
+  assert.equal(savedAgain.contents.outcomes[1].activity, "Keep removed outcome work");
+  assert.match(savedAgain.snapshot.readiness.join(" "), /no longer/);
+});
+
+test("frozen snapshots restore managed values without changing authored cells", () => {
+  const initial = resolve();
+  const contents = { ...initial.contents, chair: "Forged chair", outcomes: initial.contents.outcomes.map(row => ({ ...row, po: "Forged PO", activity: "Authored" })) };
+  const frozen = applySnapshot(contents, structure, initial.snapshot);
+  assert.equal(frozen.chair, "CS Chair");
+  assert.equal(frozen.outcomes[0].po, "PO1: Outcome a");
+  assert.equal(frozen.outcomes[0].activity, "Authored");
+});
+
+test("choices resolve labels, reject unknown fields and mark retired options incomplete", () => {
+  assert.equal(resolve().contents.sdgs, "Quality Education");
+  assert.throws(() => resolve({ choiceSelections: { invented: ["SDG4"] } }), /Unknown selection field/);
+  const retired = resolve({ choiceSelections: { sdgs: ["missing"] } });
+  assert.equal(retired.contents.sdgs, "");
+  assert.match(retired.snapshot.readiness.join(" "), /Choose current options/);
+  assert.throws(() => resolve({ choiceSelections: { sdgs: ["SDG4", "SDG5"] }, context: {
+    choiceCatalogs: [{ key: "sdg", selectionMode: "single", options: [] }],
+  } }), /only one option/);
+});
+
+test("fixed template content remains the fallback when a mapped list has no options selected", () => {
+  for (const fallback of ["template", undefined]) {
+    const templateStructure = {
+      ...structure,
+      variables: structure.variables.map(field => field.name === "sdgs"
+        ? { ...field, locked: true, required: false, choiceFallbackSource: fallback }
+        : field),
+    };
+    const result = resolve({
+      structure: templateStructure,
+      contents: { sdgs: "SDG 4: Quality Education" },
+      choiceSelections: {},
+      context: { choiceCatalogs: [] },
+    });
+    assert.equal(result.contents.sdgs, "SDG 4: Quality Education");
+    assert.doesNotMatch(result.snapshot.readiness.join(" "), /Configure a selection list/);
+  }
+  const requiredWithoutOptions = resolve({
+    structure: {
+      ...structure,
+      variables: structure.variables.map(field => field.name === "sdgs"
+        ? { ...field, locked: true, required: true, choiceFallbackSource: "template" }
+        : field),
+    },
+    contents: { sdgs: "SDG 4: Quality Education" },
+    choiceSelections: {},
+    context: { choiceCatalogs: [] },
+  });
+  assert.equal(requiredWithoutOptions.contents.sdgs, "SDG 4: Quality Education");
+  assert.doesNotMatch(requiredWithoutOptions.snapshot.readiness.join(" "), /Configure a selection list/);
+});

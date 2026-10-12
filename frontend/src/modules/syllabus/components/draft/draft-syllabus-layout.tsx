@@ -6,6 +6,7 @@ import { buildSidebarSections } from "./draft-sidebar-sections";
 import { useAutoSave } from "@/modules/syllabus/hooks/use-auto-save";
 import { useSyllabusLock } from "@/modules/syllabus/hooks/use-syllabus-lock";
 import { useDraftSyllabusAi } from "@/modules/syllabus/hooks/use-draft-syllabus-ai";
+import { useDraftSyllabusRemoteSync } from "@/modules/syllabus/hooks/use-draft-syllabus-remote-sync";
 import { useDraftSyllabusDraftActions } from "@/modules/syllabus/hooks/use-draft-syllabus-draft-actions";
 import { useDraftSyllabusForm } from "@/modules/syllabus/hooks/use-draft-syllabus-form";
 import { useDraftDocSectionNavigation } from "@/modules/syllabus/hooks/use-draft-doc-section-navigation";
@@ -32,6 +33,9 @@ import { ActiveEditorProvider } from "@/shared/components/forms/active-editor-co
 import { cn, getOrdinalSuffix } from "@/shared/utils/utils";
 import type { SyllabusDraft, SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import type { ActivityLog } from "@/shared/types/approval";
+import { DraftStandardsSelections } from "./draft-standards-selections";
+import { refreshSyllabusStandards } from "../../actions/update-syllabus.action";
+import { useRouter } from "next/navigation";
 
 export function DraftSyllabusLayout({
   syllabi,
@@ -53,6 +57,13 @@ export function DraftSyllabusLayout({
   submitClosed?: boolean;
 }) {
   const syllabiListHref = useSyllabusDetailBase();
+  const router = useRouter();
+  useEffect(() => {
+    if (readOnly || !syllabi.standardsContext) return;
+    const refresh = () => { void refreshSyllabusStandards().then(() => router.refresh()); };
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [readOnly, syllabi.standardsContext, router]);
   const { form, watchedContents, normalizeContentsForTemplate } = useDraftSyllabusForm(syllabi);
 
   const {
@@ -85,12 +96,56 @@ export function DraftSyllabusLayout({
     overallProgress,
     incompleteSections,
   } = useDraftSyllabusNavigation(syllabi, watchedContents);
+  const [currentUpdatedAt, setCurrentUpdatedAt] = useState<string>(
+    syllabi.updatedAt ?? "",
+  );
+  // No trusted concurrency baseline (e.g. the transient fallback draft after a
+  // backend outage): block content writes until canonical data can be fetched.
+  const canPersist = Boolean(currentUpdatedAt);
+  const savePausedRef = useRef(false);
+
+  const { onRemoteUpdate, onRemoteFieldUpdate } = useDraftSyllabusRemoteSync({
+    form,
+    onVersionChange: setCurrentUpdatedAt,
+  });
+
+  const { isFieldLockedByOther, getFieldLockedByName, lockField, unlockField } = useSyllabusLock({
+    syllabusId: syllabi.id,
+    readOnly,
+    onRemoteUpdate,
+    onRemoteFieldUpdate,
+  });
+
+  const isCurrentSectionLocked = activeSection?.id ? isFieldLockedByOther(activeSection.id) : false;
+
+  const { flushSave, drainInflightSaves } = useAutoSave(
+    form,
+    syllabi.id,
+    normalizeContentsForTemplate,
+    readOnly || isCurrentSectionLocked || !canPersist,
+    activeSection?.id,
+    {
+      expectedUpdatedAt: currentUpdatedAt,
+      standardsRevision: syllabi.standardsRevision ?? undefined,
+      // Applied synchronously by the AI accept flow — no effect-render lag window.
+      pausedRef: savePausedRef,
+      onSaveSuccess: ({ updatedAt }) => {
+        if (updatedAt) setCurrentUpdatedAt(updatedAt);
+      },
+    },
+  );
+
   const ai = useDraftSyllabusAi({
     syllabi,
     form,
     sections,
     normalizeContentsForTemplate,
     setActiveIndex,
+    drainInflightSaves,
+    flushSave,
+    pauseSaveRef: savePausedRef,
+    currentUpdatedAt,
+    onUpdatedAtChange: setCurrentUpdatedAt,
   });
 
   // A revise-from-repository draft carries a pending AI revision. Seed the
@@ -110,32 +165,15 @@ export function DraftSyllabusLayout({
     const { _revisionMeta: _stripped, ...rest } = (form.getValues("contents") ??
       {}) as Record<string, unknown>;
     form.setValue("contents", rest as SyllabusContents, { shouldDirty: false });
-    void updateSyllabus(syllabi.id, rest as SyllabusContents);
+    void updateSyllabus(syllabi.id, rest as SyllabusContents, {
+      expectedUpdatedAt: currentUpdatedAt || undefined,
+    });
     void ai.runGenerate(revisionMeta.instruction, {
       isRevision: true,
       revisionSourceId: revisionMeta.sourceRepositoryId,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revisionMeta?.instruction, readOnly]);
-  const { isFieldLockedByOther, getFieldLockedByName, lockField, unlockField } = useSyllabusLock({
-    syllabusId: syllabi.id,
-    readOnly,
-    onRemoteUpdate: (updatedContents) => {
-      form.reset({
-        ...form.getValues(),
-        contents: updatedContents as unknown as SyllabusContents,
-      });
-    },
-    onRemoteFieldUpdate: (fieldKey, value) => {
-      form.setValue(
-        `contents.${fieldKey}` as `contents.${string}`,
-        value as SyllabusContents[string],
-        { shouldDirty: false },
-      );
-    },
-  });
-
-  const isCurrentSectionLocked = activeSection?.id ? isFieldLockedByOther(activeSection.id) : false;
 
   useEffect(() => {
     if (activeSection?.id && !readOnly) {
@@ -143,7 +181,7 @@ export function DraftSyllabusLayout({
     }
   }, [activeSection?.id, readOnly, lockField]);
 
-  const effectiveReadOnly = readOnly || isCurrentSectionLocked;
+  const effectiveReadOnly = readOnly || isCurrentSectionLocked || ai.isApplyingSuggestion;
 
   const {
     previewUrl,
@@ -159,15 +197,11 @@ export function DraftSyllabusLayout({
     watchedContents,
     normalizeContentsForTemplate,
     readOnly: effectiveReadOnly,
+    currentUpdatedAt,
+    onUpdatedAtChange: setCurrentUpdatedAt,
+    flushSave,
+    drainInflightSaves,
   });
-
-  const { flushSave } = useAutoSave(
-    form,
-    syllabi.id,
-    normalizeContentsForTemplate,
-    readOnly || isCurrentSectionLocked,
-    activeSection?.id,
-  );
   const [submitConfirm, setSubmitConfirm] = useState<SubmitConfirm | null>(null);
   const { handleSubmit, isSubmitting } = useSubmitSyllabus(
     form,
@@ -238,6 +272,8 @@ export function DraftSyllabusLayout({
             submitConfirm={submitConfirm}
             setSubmitConfirm={setSubmitConfirm}
           />
+
+          {syllabi.standardsContext?.templateId && <div className="flex items-center justify-between gap-3 border-b px-4 py-2"><p className="text-xs text-muted-foreground">Program settings and course grading are supplied automatically. {syllabi.standardsReadiness?.length ? "Review unresolved standards before submitting." : "Submitted syllabi retain these values."}</p><DraftStandardsSelections syllabi={syllabi} form={form} disabled={effectiveReadOnly} /></div>}
 
           <WorkspaceHeader
             isSidebarOpen={isSidebarOpen}
@@ -348,6 +384,7 @@ export function DraftSyllabusLayout({
                 isSubmitting={isSubmitting}
                 incompleteSections={incompleteSections}
                 status={syllabi.status}
+                choiceCatalogs={syllabi.standardsContext?.choiceCatalogs ?? []}
               />
             </div>
 

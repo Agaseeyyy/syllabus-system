@@ -249,6 +249,7 @@ export function CourseFormDrawer({
                             value={field.value ?? ""}
                           />
                         </FormControl>
+                        <p className="text-xs text-muted-foreground">{Number(field.value ?? 0) > 0 ? "LAB grading: class standing 40%, examination 30%, project 30%." : "Non-LAB grading: class standing 50%, examination 30%, project 20%."}</p>
                         <FormMessage />
                       </FormItem>
                     )}

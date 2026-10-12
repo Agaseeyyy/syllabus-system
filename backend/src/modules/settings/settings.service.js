@@ -1,5 +1,6 @@
 const { prisma } = require("../../shared/lib/db");
 const { AppError } = require("../../shared/utils/AppError");
+const { buildSharedStandardsUpdate } = require("./standards.service");
 
 async function get() {
   let settings = await prisma.systemSettings.findUnique({
@@ -48,6 +49,13 @@ function buildData({ academicYear, semester, termWeeks, syllabusDeadlineAt }) {
 }
 
 async function applyUpdate(data, client = prisma) {
+  if (data.standardsRevision !== undefined) {
+    const updated = await client.systemSettings.updateMany({
+      where: { id: "default", standardsRevision: data.standardsRevision - 1 }, data,
+    });
+    if (updated.count !== 1) throw new AppError("Shared standards changed. Reload before saving.", 409);
+    return client.systemSettings.findUnique({ where: { id: "default" } });
+  }
   return client.systemSettings.upsert({
     where: { id: "default" },
     update: data,
@@ -81,9 +89,13 @@ async function updateWithTermArchive({
   termWeeks,
   syllabusDeadlineAt,
   archiveOldTerm = true,
+  defaultTemplateId, sharedSignatories, gradingProfiles, requirementSchedules, standardsRevision,
 }) {
   const previous = await get();
-  const data = buildData({ academicYear, semester, termWeeks, syllabusDeadlineAt });
+  const data = {
+    ...buildData({ academicYear, semester, termWeeks, syllabusDeadlineAt }),
+    ...await buildSharedStandardsUpdate({ defaultTemplateId, sharedSignatories, gradingProfiles, requirementSchedules, standardsRevision }),
+  };
   const nextYear = data.academicYear ?? previous.academicYear;
   const nextSemester = data.semester ?? previous.semester;
   const yearChanged = nextYear !== previous.academicYear;

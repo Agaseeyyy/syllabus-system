@@ -9,10 +9,15 @@ import {
   ColumnLockSegment,
   type CanvasLoopViewProps,
 } from "./template-canvas-primitives";
+import { TemplateChoiceListSelect } from "./template-choice-list-select";
+import { getChoiceCatalogKey } from "@syllabus-system/shared";
 
 /** VIEW MODE 2: TABLE GRID WITH HORIZONTAL CANVAS */
 export function LoopGridView({
   loop,
+  cellPlaceholder,
+  selectionLists,
+  onLoopFieldChoiceCatalogChange,
   items,
   nonSpecialCols,
   lockedColumns,
@@ -38,18 +43,28 @@ export function LoopGridView({
                     <span className="text-foreground font-semibold">
                       {col.label || toHeaderCase(col.name)}
                     </span>
-                    <ColumnLockSegment
-                      col={col}
-                      onToggle={(locked) => onToggleLoopFieldLock(loop.name, col.name, locked)}
-                    />
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      <ColumnLockSegment
+                        col={col}
+                        onToggle={(locked) => onToggleLoopFieldLock(loop.name, col.name, locked)}
+                      />
+                      <TemplateChoiceListSelect
+                        fieldName={col.label || toHeaderCase(col.name)}
+                        binding={col.binding}
+                        valueSource={col.valueSource}
+                        catalogKey={col.choiceCatalogKey}
+                        selectionLists={selectionLists}
+                        onChange={(key) => onLoopFieldChoiceCatalogChange(loop.name, col.name, key)}
+                      />
+                    </div>
                   </div>
                 </th>
               ))}
-              {lockedColumns.length > 0 && <th className="w-16 px-2 py-2.5 text-center">Action</th>}
+              {!cellPlaceholder && lockedColumns.length > 0 && <th className="w-16 px-2 py-2.5 text-center">Action</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
-            {lockedColumns.length > 0 ? (
+            {lockedColumns.length > 0 || cellPlaceholder ? (
               <>
                 {items.map((rowItem, rowIndex) => (
                   <tr
@@ -63,10 +78,26 @@ export function LoopGridView({
                       const isColLocked = Boolean(col.locked);
                       const val = (rowItem[col.name] as string) || "";
                       const cellKey = `${loop.name}-${rowIndex}-${col.name}`;
+                    const choiceCatalog = col.valueSource === "choice"
+                      ? selectionLists.find((item) => item.key === (getChoiceCatalogKey(col) ?? ""))
+                      : undefined;
 
                       return (
                         <td key={`${rowIndex}-${col.name}`} className="px-3 py-1.5 align-top">
-                          {isColLocked ? (
+                          {cellPlaceholder ? (
+                    <div className="rounded-md border border-dashed border-border bg-muted/20 p-3 text-xs text-muted-foreground">
+                      {cellPlaceholder(rowIndex, col)}
+                    </div>
+                  ) : col.valueSource === "choice" ? (
+                            <div className="rounded-md border border-primary/15 bg-primary/5 px-2.5 py-2 text-xs">
+                              <span className="font-medium">Pick from {choiceCatalog?.label ?? col.choiceCatalogKey ?? "the mapped list"} per row.</span>
+                              <p className="mt-1 text-muted-foreground">The instructor’s selection is saved in the syllabus content.</p>
+                            </div>
+                          ) : col.valueSource === "program" ? (
+                            <div className="rounded-md border border-primary/15 bg-primary/5 px-2.5 py-2 text-xs text-muted-foreground">
+                              Filled from the selected program’s standards.
+                            </div>
+                          ) : isColLocked ? (
                             <CanvasEditableCell
                               value={val}
                               isActive={activeCellKey === cellKey}
@@ -93,7 +124,7 @@ export function LoopGridView({
                         </td>
                       );
                     })}
-                    <td className="px-2 py-1.5 text-center align-top pt-2">
+                    {!cellPlaceholder && <td className="px-2 py-1.5 text-center align-top pt-2">
                       <Button
                         type="button"
                         variant="quiet-destructive"
@@ -106,7 +137,7 @@ export function LoopGridView({
                       >
                         <Trash2 className="size-3.5" />
                       </Button>
-                    </td>
+                    </td>}
                   </tr>
                 ))}
                 {items.length === 0 && (

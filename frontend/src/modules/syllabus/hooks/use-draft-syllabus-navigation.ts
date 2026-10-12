@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 
 import { getDraftLandingSectionIndex } from "@/modules/syllabus/utils/ai-copilot";
+import { groupManagedSignatoryVariables } from "@/modules/templates";
 import {
   getEditableSections,
   getSectionProgress,
@@ -54,11 +55,43 @@ export function useDraftSyllabusNavigation(
   }, [activeGroupTitle, groupedByTitle]);
 
   const progressBySection = useMemo(
-    () =>
-      Object.fromEntries(
-        sections.map((section) => [section.id, getSectionProgress(section, watchedContents)]),
-      ),
-    [sections, watchedContents],
+    () => {
+      const sectionsById = new Map(sections.map((section) => [section.id, section]));
+      const designationByName = new Map<string, string>();
+      const designationNames = new Set<string>();
+      for (const { variable, designation } of groupManagedSignatoryVariables(structure.variables ?? [])) {
+        if (!designation) continue;
+        designationByName.set(variable.name, designation.name);
+        designationNames.add(designation.name);
+      }
+
+      return Object.fromEntries(
+        sections.map((section) => {
+          if (designationNames.has(section.id)) {
+            return [section.id, { completed: 0, total: 0, status: "done" as const }];
+          }
+
+          const designationName = designationByName.get(section.id);
+          if (!designationName) return [section.id, getSectionProgress(section, watchedContents)];
+
+          const nameProgress = getSectionProgress(section, watchedContents);
+          const designationSection = sectionsById.get(designationName);
+          const designationProgress = designationSection
+            ? getSectionProgress(designationSection, watchedContents)
+            : { completed: 1, total: 1, status: "done" as const };
+          const isComplete =
+            nameProgress.completed === nameProgress.total &&
+            designationProgress.completed === designationProgress.total;
+
+          return [section.id, {
+            completed: isComplete ? 1 : 0,
+            total: 1,
+            status: isComplete ? "done" as const : "empty" as const,
+          }];
+        }),
+      );
+    },
+    [sections, structure.variables, watchedContents],
   );
   const overallProgress = useMemo(() => {
     const totals = Object.values(progressBySection).reduce(

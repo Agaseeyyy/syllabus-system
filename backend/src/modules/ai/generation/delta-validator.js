@@ -1,0 +1,567 @@
+"use strict";
+
+const crypto = require("crypto");
+const { appendRubricCriterion, addRubricLevel, appendReferences } = require("./html-adapters");
+const { applyRichtextEdits } = require("./richtext-edit");
+const { applyRubricStructureEdit } = require("./rubric-structure-edit");
+const { applyContentEdits, applyContentTableEdit, applyContentListAppend } = require("./content-edit");
+
+/**
+ * Canonical, deep serialization: sorted object keys, type-tagged leaves,
+ * strings byte-exact (never trimmed or stringified via String(object), which
+ * collapsed every nested object to "[object Object]").
+ */
+function canonicalSerialize(value) {
+  if (value === null || value === undefined) return "null";
+  const t = typeof value;
+  if (t === "string") return JSON.stringify(value);
+  if (t === "number") return Number.isFinite(value) ? `n:${value}` : "n:null";
+  if (t === "boolean") return `b:${value}`;
+  if (Array.isArray(value)) return `a:[${value.map((v) => canonicalSerialize(v)).join(",")}]`;
+  if (t === "object") {
+    const keys = Object.keys(value).sort();
+    return `o:{${keys.map((k) => `${JSON.stringify(k)}:${canonicalSerialize(value[k])}`).join(",")}}`;
+  }
+  return `u:${String(value)}`;
+}
+
+function normalizeText(text) {
+  if (typeof text !== "string") return "";
+  return text.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Stable content fingerprint. Exact bytes: two rows differing only in a
+ * nested value or trailing whitespace must never share a fingerprint.
+ */
+function itemFingerprint(item) {
+  return crypto.createHash("sha256").update(canonicalSerialize(item)).digest("hex").slice(0, 16);
+}
+
+function deepEquals(a, b) {
+  return canonicalSerialize(a) === canonicalSerialize(b);
+}
+
+function hashValue(value) {
+  if (value === undefined) return undefined;
+  return crypto.createHash("sha256").update(canonicalSerialize(value)).digest("hex").slice(0, 16);
+}
+
+function weekNumberFrom(value) {
+  if (value === undefined || value === null) return NaN;
+  const match = String(value).match(/\d+/);
+  return match ? parseInt(match[0], 10) : NaN;
+}
+
+/**
+ * Validates new Learning Plan rows against institutional invariants.
+ * termWeeks/careWeeks are NOT defaulted: the caller must pass the authoritative
+ * course/template context values; when absent the corresponding checks are
+ * skipped rather than invented.
+ */
+function validateLearningPlanDelta({
+  newRows,
+  existingRows = [],
+  minimumAdditions,
+  termWeeks,
+  careWeeks,
+  requiredFields = ["week", "topic"],
+  weekField = "week",
+  topicField = "topic",
+  careWeekField = "row_type",
+}) {
+  if (!Array.isArray(newRows)) {
+    return { valid: false, errors: ["New rows must be an array."] };
+  }
+
+  const errors = [];
+  const existingFingerprints = new Set(existingRows.map(itemFingerprint));
+  const seenNewFingerprints = new Set();
+  const qualifyingRows = [];
+
+  for (let i = 0; i < newRows.length; i++) {
+    const row = newRows[i];
+    if (!row || typeof row !== "object") {
+      errors.push(`Row ${i} is not a valid object.`);
+      continue;
+    }
+
+    for (const field of requiredFields) {
+      const val = row[field];
+      if (val === undefined || val === null || String(val).trim() === "") {
+        errors.push(`Row ${i} is missing required field "${field}".`);
+      }
+    }
+
+    const rawWeek = row[weekField] ?? row.weekNumber ?? row.week_no;
+    const weekNum = weekNumberFrom(rawWeek);
+    const weekRange = String(rawWeek ?? "").match(/(?:weeks?\s*)?(\d+)\s*[-–]\s*(\d+)/i);
+    const weekEnd = weekRange ? Number(weekRange[2]) : weekNum;
+
+    if (Number.isNaN(weekNum) || weekNum < 1) {
+      errors.push(`Row ${i} has invalid week "${rawWeek}". Week must be a positive integer.`);
+    } else if (!Number.isInteger(weekEnd) || weekEnd < weekNum) {
+      errors.push(`Row ${i} has invalid week range "${rawWeek}".`);
+    } else if (Number.isInteger(termWeeks) && weekEnd > termWeeks) {
+      errors.push(`Row ${i} specifies Week ${weekNum}, which exceeds the term length of ${termWeeks} weeks.`);
+    }
+
+    if (Array.isArray(careWeeks) && careWeeks.length > 0) {
+      const isCareWeek = careWeeks.some((week) => week >= weekNum && week <= weekEnd);
+      const isCareRow =
+        row[careWeekField] === "care_week" ||
+        row.rowType === "care_week" ||
+        /\bcare\b/i.test(String(row[topicField] ?? ""));
+      if (isCareWeek && !isCareRow) {
+        errors.push(
+          `Week ${weekNum} is an institutional CARE week. Regular instructional activities cannot be scheduled during CARE week.`,
+        );
+      }
+    }
+
+    const fp = itemFingerprint(row);
+    if (existingFingerprints.has(fp) || seenNewFingerprints.has(fp)) {
+      continue;
+    }
+
+    seenNewFingerprints.add(fp);
+    qualifyingRows.push(row);
+  }
+
+  if (minimumAdditions && qualifyingRows.length < minimumAdditions) {
+    errors.push(
+      `Required at least ${minimumAdditions} qualifying additions, but only ${qualifyingRows.length} unique valid rows were provided.`,
+    );
+  }
+
+  return { valid: errors.length === 0, errors, qualifyingRows };
+}
+
+function validateCourseOutcomesDelta({
+  newOutcomes,
+  existingOutcomes = [],
+  minimumAdditions,
+  codeField = "code",
+  descriptionField = "description",
+}) {
+  if (!Array.isArray(newOutcomes)) {
+    return { valid: false, errors: ["New outcomes must be an array."] };
+  }
+
+  const errors = [];
+  const existingCodes = new Set();
+  const existingTexts = new Set();
+
+  for (const item of existingOutcomes) {
+    const code = typeof item === "string" ? item.split(/[:\s]/)[0] : item?.[codeField];
+    if (code) existingCodes.add(code.toUpperCase());
+    const text = typeof item === "string" ? item : item?.[descriptionField] ?? item?.statement;
+    if (text) existingTexts.add(normalizeText(text));
+  }
+
+  const seenCodes = new Set();
+  const qualifying = [];
+
+  for (let i = 0; i < newOutcomes.length; i++) {
+    const outcome = newOutcomes[i];
+    const code = typeof outcome === "string" ? outcome.split(/[:\s]/)[0] : outcome?.[codeField];
+    const text = typeof outcome === "string" ? outcome : outcome?.[descriptionField] ?? outcome?.statement;
+
+    if (!text || String(text).trim() === "") {
+      errors.push(`Outcome ${i} is missing description text.`);
+      continue;
+    }
+
+    if (code) {
+      const upper = String(code).toUpperCase();
+      if (existingCodes.has(upper) || seenCodes.has(upper)) {
+        errors.push(`Duplicate course outcome code "${code}". Each outcome code must be unique.`);
+        continue;
+      }
+      seenCodes.add(upper);
+    }
+
+    if (existingTexts.has(normalizeText(text))) {
+      continue;
+    }
+
+    qualifying.push(outcome);
+  }
+
+  if (minimumAdditions && qualifying.length < minimumAdditions) {
+    errors.push(
+      `Required at least ${minimumAdditions} new course outcomes, but received ${qualifying.length}.`,
+    );
+  }
+
+  return { valid: errors.length === 0, errors, qualifying };
+}
+
+/**
+ * RB04: every level column of an added criterion needs a non-empty descriptor.
+ */
+function validateRubricDelta({ changes, minimumAdditions }) {
+  const errors = [];
+  if (!changes) {
+    return { valid: false, errors: ["Changes object is required."] };
+  }
+
+  if (Array.isArray(changes.criteria) || Array.isArray(changes.levels)) {
+    const entries = changes.criteria ?? changes.levels;
+    const names = new Set();
+    if (entries.length < (minimumAdditions ?? 1)) errors.push("Too few new rubric entries.");
+    for (const entry of entries) {
+      const name = normalizeText(entry?.criterionName ?? entry?.levelName);
+      if (!name || names.has(name)) errors.push("Rubric entries need unique non-empty names.");
+      names.add(name);
+      errors.push(...validateRubricDelta({ changes: entry }).errors);
+    }
+    return { valid: errors.length === 0, errors };
+  }
+
+  if (changes.criterionName) {
+    if (!String(changes.criterionName).trim()) {
+      errors.push("Criterion name is required.");
+    }
+    const descriptors = changes.descriptors;
+    if (!descriptors || (typeof descriptors !== "object" && !Array.isArray(descriptors))) {
+      errors.push("Criterion descriptors are required.");
+    } else {
+      const values = Array.isArray(descriptors) ? descriptors : Object.values(descriptors);
+      if (values.length === 0 || values.some((v) => !v || String(v).trim() === "")) {
+        errors.push("Missing descriptor in criterion. Every level must have a valid descriptor.");
+      }
+    }
+  }
+
+  if (changes.levelName) {
+    if (!String(changes.levelName).trim()) {
+      errors.push("Level name is required.");
+    }
+    const descriptors = changes.levelDescriptors;
+    if (!descriptors || typeof descriptors !== "object") {
+      errors.push("Level descriptors are required.");
+    } else {
+      const values = Array.isArray(descriptors) ? descriptors : Object.values(descriptors);
+      if (values.length === 0 || values.some((v) => !v || String(v).trim() === "")) {
+        errors.push("Missing descriptor for level. Every criterion row must receive a descriptor.");
+      }
+    }
+  }
+
+  return { valid: errors.length === 0, errors };
+}
+
+function validateReferencesDelta({
+  newReferences,
+  existingReferences = "",
+  minimumAdditions,
+}) {
+  const items = Array.isArray(newReferences) ? newReferences : [newReferences];
+  const errors = [];
+
+  const existingNorm = normalizeText(
+    typeof existingReferences === "string"
+      ? existingReferences
+      : canonicalSerialize(existingReferences),
+  );
+
+  const seen = new Set();
+  const qualifying = [];
+
+  for (const ref of items) {
+    const text = typeof ref === "string" ? ref.trim() : canonicalSerialize(ref);
+    if (!text) continue;
+    const norm = normalizeText(text);
+
+    if (existingNorm.includes(norm) || seen.has(norm)) {
+      continue;
+    }
+    seen.add(norm);
+    qualifying.push(ref);
+  }
+
+  if (minimumAdditions && qualifying.length < minimumAdditions) {
+    errors.push(
+      `Required at least ${minimumAdditions} new citations, but only ${qualifying.length} unique qualifying citations were provided.`,
+    );
+  }
+
+  return { valid: errors.length === 0, errors, qualifying };
+}
+
+/**
+ * The exact authorized cell set of a REFINE group. Server-owned
+ * `group.authorization` (decided from the instructor's instruction, before the
+ * model ran) takes priority and is the only source an update run trusts. The
+ * changes-derived reading below exists for legacy proposals recorded before
+ * authorization was frozen, never to widen a live run.
+ */
+function collectAuthorizedCells(group) {
+  if (!group || group.operation !== "REFINE") return null;
+  const authorization = group.authorization;
+  if (authorization && authorization.mode === "cells" && Array.isArray(authorization.cells)) {
+    return new Set(authorization.cells);
+  }
+
+  const changes = group.changes;
+  if (!changes || typeof changes !== "object" || Array.isArray(changes)) return null;
+
+  const cells = new Set();
+  if (group.targetRowIndex !== undefined && group.targetRowIndex !== null) {
+    const patch = changes.patch ?? changes;
+    if (patch && typeof patch === "object" && !Array.isArray(patch)) {
+      for (const field of Object.keys(patch)) {
+        if (field === "rowIndex") continue;
+        cells.add(`${group.targetRowIndex}:${field}`);
+      }
+    }
+    return cells;
+  }
+
+  let matched = false;
+  for (const [key, patch] of Object.entries(changes)) {
+    if (!/^\d+$/.test(key) || !patch || typeof patch !== "object") continue;
+    matched = true;
+    for (const field of Object.keys(patch)) {
+      cells.add(`${key}:${field}`);
+    }
+  }
+  return matched ? cells : null;
+}
+
+function changedCellKeys(baseRow, candRow, rowIndex) {
+  const changed = [];
+  const keys = new Set([
+    ...Object.keys(baseRow ?? {}),
+    ...Object.keys(candRow ?? {}),
+  ]);
+  for (const key of keys) {
+    if (!deepEquals(baseRow?.[key], candRow?.[key])) {
+      changed.push(`${rowIndex}:${key}`);
+    }
+  }
+  return changed;
+}
+
+/**
+ * Applies findText → replaceText to exactly the first occurrence. Used to
+ * recompute the single authorized text mutation for verification.
+ */
+function replaceFirstOccurrence(source, findText, replaceText) {
+  const idx = source.indexOf(findText);
+  if (idx === -1) return undefined;
+  return source.slice(0, idx) + replaceText + source.slice(idx + findText.length);
+}
+
+/**
+ * Strict preservation invariant check.
+ *
+ * - Sections outside the authorized union (targetSections, for atomic mixed
+ *   groups) must remain byte-identical.
+ * - APPEND: originals stay an exact ordered subsequence; strings keep the
+ *   original verbatim as prefix (no trimming).
+ * - REFINE: row count fixed; only the exact authorized cells may change; a
+ *   string REFINE candidate must equal the baseline with exactly the
+ *   authorized first-occurrence replacement applied.
+ * - REPLACE/DELETE: every item except the exact target is preserved in place.
+ * - REGENERATE: only explicit-section content may change.
+ */
+function verifyPreservationInvariants({
+  baselineContents = {},
+  candidateContents = {},
+  operation,
+  targetSection,
+  targetSections,
+  group,
+}) {
+  const violations = [];
+  const authorizedSections = new Set(
+    Array.isArray(targetSections) && targetSections.length > 0
+      ? targetSections
+      : [targetSection].filter(Boolean),
+  );
+
+  const allKeys = new Set([
+    ...Object.keys(baselineContents ?? {}),
+    ...Object.keys(candidateContents ?? {}),
+  ]);
+  for (const key of allKeys) {
+    if (authorizedSections.has(key)) continue;
+    if (!deepEquals(baselineContents?.[key], candidateContents?.[key])) {
+      violations.push(
+        `Unauthorized change to section "${key}". Only section(s) ${[...authorizedSections].map((s) => `"${s}"`).join(", ")} are authorized for update.`,
+      );
+    }
+  }
+
+  if (!targetSection) return { preserved: violations.length === 0, violations };
+
+  const baseTarget = baselineContents[targetSection];
+  const candTarget = candidateContents[targetSection];
+
+  if (["content_ranges", "content_table_rows", "content_table_columns"].includes(group?.authorization?.mode)) {
+    try {
+      const expected = group.authorization.mode === "content_ranges" ? applyContentEdits(baseTarget, group.authorization, group.changes) : applyContentTableEdit(baseTarget, group.authorization, group.changes);
+      if (!deepEquals(expected, candTarget)) violations.push(`Changes in "${targetSection}" exceed the authorized content targets.`);
+    } catch (error) { violations.push(error.message); }
+    return { preserved: violations.length === 0, violations };
+  }
+
+  if (operation === "APPEND") {
+    if (Array.isArray(baseTarget)) {
+      if (!Array.isArray(candTarget)) {
+        violations.push(`Target section "${targetSection}" must remain an array.`);
+      } else {
+        let baseIdx = 0;
+        for (let i = 0; i < candTarget.length && baseIdx < baseTarget.length; i++) {
+          if (itemFingerprint(candTarget[i]) === itemFingerprint(baseTarget[baseIdx])) {
+            baseIdx++;
+          }
+        }
+        if (baseIdx !== baseTarget.length) {
+          violations.push(
+            `Original items in "${targetSection}" were modified or their relative order was altered during APPEND.`,
+          );
+        }
+      }
+    } else if (typeof baseTarget === "string") {
+      const changes = group?.changes;
+      let expected;
+      try {
+        if (group?.authorization?.insertionNodeId) {
+          expected = applyContentListAppend(baseTarget, group.authorization, changes);
+        } else if (["html_append_criteria", "html_append_levels"].includes(group?.authorization?.mode)) {
+          expected = applyRubricStructureEdit(baseTarget, group.authorization, changes);
+        } else if (changes?.criteria || changes?.criterionName) {
+          expected = baseTarget;
+          for (const criterion of changes.criteria ?? [changes]) {
+            expected = appendRubricCriterion(expected, criterion.criterionName, criterion.descriptors);
+          }
+        } else if (changes?.levels || changes?.levelName) {
+          expected = baseTarget;
+          for (const level of changes.levels ?? [changes]) {
+            expected = addRubricLevel(expected, level.levelName, level.levelDescriptors);
+          }
+        } else if (changes?.citations || changes?.references) {
+          expected = appendReferences(baseTarget, changes.citations ?? changes.references);
+        }
+      } catch (error) {
+        violations.push(`Invalid structured append: ${error.message}`);
+      }
+      if (expected !== undefined ? candTarget !== expected : typeof candTarget !== "string" || !candTarget.startsWith(baseTarget)) {
+        violations.push(
+          `Original content in "${targetSection}" must be preserved verbatim as prefix during APPEND.`,
+        );
+      }
+    }
+  } else if (operation === "REFINE") {
+    const authorizedCells = collectAuthorizedCells(group);
+    if (Array.isArray(baseTarget)) {
+      if (!Array.isArray(candTarget) || candTarget.length !== baseTarget.length) {
+        violations.push(
+          `REFINE operation cannot change the number of rows in "${targetSection}".`,
+        );
+      } else if (authorizedCells) {
+        for (let i = 0; i < baseTarget.length; i++) {
+          if (deepEquals(baseTarget[i], candTarget[i])) continue;
+          for (const cell of changedCellKeys(baseTarget[i], candTarget[i], i)) {
+            if (!authorizedCells.has(cell)) {
+              violations.push(
+                `REFINE changed unauthorized cell "${cell}" in "${targetSection}". Only ${[...authorizedCells].map((c) => `"${c}"`).join(", ")} are authorized.`,
+              );
+            }
+          }
+        }
+      }
+    } else if (typeof baseTarget === "string") {
+      if (group?.authorization?.mode === "html_text_ranges") {
+        try {
+          if (candTarget !== applyRichtextEdits(baseTarget, group.authorization, group.changes)) {
+            violations.push(`Changes in "${targetSection}" exceed the authorized rich-text ranges.`);
+          }
+        } catch (error) {
+          violations.push(error.message);
+        }
+        return { preserved: violations.length === 0, violations };
+      }
+      // The authorized range is the server-owned one. A model claim about which
+      // text it edited never authorizes itself: a mismatch is a violation.
+      const authorizedFindText = group?.authorization?.mode === "text_range"
+        ? group.authorization.findText
+        : undefined;
+      const claimedFindText = group?.changes?.findText;
+      const findText = authorizedFindText ?? claimedFindText;
+      if (authorizedFindText && claimedFindText !== undefined && claimedFindText !== authorizedFindText) {
+        violations.push(
+          `REFINE in "${targetSection}" claims a different text than the authorized target; only ${JSON.stringify(authorizedFindText)} may be edited.`,
+        );
+      } else if (findText !== undefined && typeof group?.changes?.replaceText === "string") {
+        const expected = replaceFirstOccurrence(baseTarget, findText, group?.changes?.replaceText);
+        if (expected === undefined) {
+          violations.push(
+            `REFINE target text not found in "${targetSection}"; nothing may change.`,
+          );
+        } else if (candTarget !== expected) {
+          violations.push(
+            `Changes in "${targetSection}" exceed the authorized text range. Only the first occurrence of the identified text may be modified.`,
+          );
+        }
+      } else if (baseTarget !== candTarget) {
+        violations.push(
+          `REFINE of "${targetSection}" carries no authorized text range; content must not change.`,
+        );
+      }
+    }
+  } else if (operation === "REPLACE") {
+    if (Array.isArray(baseTarget) && group?.targetRowIndex !== undefined) {
+      const idx = group.targetRowIndex;
+      if (!Array.isArray(candTarget) || candTarget.length !== baseTarget.length) {
+        violations.push(`REPLACE of "${targetSection}" must not change the number of rows.`);
+      } else {
+        for (let i = 0; i < baseTarget.length; i++) {
+          if (i === idx) continue;
+          if (!deepEquals(baseTarget[i], candTarget[i])) {
+            violations.push(`REPLACE changed non-target row ${i} in "${targetSection}".`);
+          }
+        }
+      }
+    }
+  } else if (operation === "DELETE") {
+    if (Array.isArray(baseTarget) && group?.targetRowIndex !== undefined) {
+      const idx = group.targetRowIndex;
+      if (!Array.isArray(candTarget) || candTarget.length !== baseTarget.length - 1) {
+        violations.push(`DELETE of "${targetSection}" must remove exactly the identified item.`);
+      } else {
+        for (let i = 0; i < baseTarget.length; i++) {
+          if (i === idx) continue;
+          const shifted = i < idx ? i : i - 1;
+          if (!deepEquals(baseTarget[i], candTarget[shifted])) {
+            violations.push(
+              `DELETE changed or reordered non-target items in "${targetSection}". Only the identified entry may be removed.`,
+            );
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  return { preserved: violations.length === 0, violations };
+}
+
+module.exports = {
+  canonicalSerialize,
+  deepEquals,
+  hashValue,
+  weekNumberFrom,
+  normalizeText,
+  itemFingerprint,
+  collectAuthorizedCells,
+  replaceFirstOccurrence,
+  validateLearningPlanDelta,
+  validateCourseOutcomesDelta,
+  validateRubricDelta,
+  validateReferencesDelta,
+  verifyPreservationInvariants,
+};

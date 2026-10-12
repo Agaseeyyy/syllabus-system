@@ -4,7 +4,10 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/shared/components/ui/field";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
+import { ClickToEditField } from "./click-to-edit-field";
 import type { LoopRowsProps, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
+import { ChoiceListFieldEditor } from "./choice-list-field-editor";
+import { getChoiceCatalogKey } from "@syllabus-system/shared";
 
 type ListLoopFieldsProps = LoopRowsProps & {
   minLength: number;
@@ -21,9 +24,15 @@ export function ListLoopFields({
   maxLength,
   onAddRow,
   onRemoveRow,
+  choiceCatalogs = [],
+  choiceDisabled = false,
 }: ListLoopFieldsProps) {
   const fieldName = section.fields[0]?.name;
   if (!fieldName) return null;
+  const templateField = section.fields[0];
+  const mappedCatalog = templateField.valueSource === "choice"
+    ? choiceCatalogs.find((item) => item.key === (getChoiceCatalogKey(templateField) ?? ""))
+    : undefined;
 
   return (
     <div className="flex flex-col gap-3">
@@ -46,12 +55,32 @@ export function ListLoopFields({
                       {rowIndex + 1}.
                     </FieldLabel>
                     <div className="min-w-0 flex-1">
-                      <RichTextEditor
-                        value={String(field.value ?? "")}
-                        onChange={field.onChange}
-                        placeholder={`Enter ${section.label.toLowerCase()}`}
-                        variant="inline"
-                      />
+                      {mappedCatalog ? (
+                        <ChoiceListFieldEditor
+                          value={String(field.value ?? "")}
+                          catalog={mappedCatalog}
+                          label={`${section.label} · Row ${rowIndex + 1}`}
+                          onChange={field.onChange}
+                          disabled={choiceDisabled}
+                        />
+                      ) : (
+                        templateField.valueSource === "choice" ? (
+                          <ClickToEditField
+                            label={section.label}
+                            value={String(field.value ?? "")}
+                            onChange={field.onChange}
+                            isFixed
+                            readOnly={choiceDisabled}
+                          />
+                        ) : (
+                          <RichTextEditor
+                            value={String(field.value ?? "")}
+                            onChange={field.onChange}
+                            placeholder={`Enter ${section.label.toLowerCase()}`}
+                            variant="inline"
+                          />
+                        )
+                      )}
                       {fieldState.invalid ? <FieldError errors={[fieldState.error]} /> : null}
                     </div>
                     <Button

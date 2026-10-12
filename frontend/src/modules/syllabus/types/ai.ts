@@ -11,6 +11,50 @@ export type CopilotContext =
   | "resources"
   | "unsupported";
 
+export type AiUpdateOperation =
+  | "APPEND"
+  | "REFINE"
+  | "REPLACE"
+  | "DELETE"
+  | "REGENERATE";
+
+export type AiUpdateGroup = {
+  id: string;
+  operation: AiUpdateOperation;
+  targetSection: string;
+  minimumAdditions?: number;
+  targetRowIndex?: number;
+  targetKey?: string;
+  changes: unknown;
+  metadata?: Record<string, unknown>;
+};
+
+export type AiUpdateProposal = {
+  proposalId: string;
+  syllabusId: string;
+  actorId: string;
+  baseUpdatedAt: string;
+  standardsRevision?: string;
+  templateHash?: string;
+  courseHash?: string;
+  contextHash?: string;
+  promptVersion?: string;
+  contractVersion: 2;
+  requiresClarification: boolean;
+  clarificationPrompt?: string | null;
+  groups: AiUpdateGroup[];
+  expiresAt?: string;
+  createdAt?: string;
+};
+
+export type AiUpdateReceipt = {
+  proposalId: string;
+  appliedGroupIds: string[];
+  appliedAt: string;
+  appliedBy: string;
+  diffSummary?: Record<string, unknown>;
+};
+
 export type AICopilotPanelProps = {
   hideHeader?: boolean;
   activeSection?: EditableSyllabusSection;
@@ -25,8 +69,11 @@ export type AICopilotPanelProps = {
   onSelectedSectionIdsChange: (ids: string[]) => void;
   pendingSectionCount: number;
   onGenerateFullDraft: () => Promise<boolean>;
+  latestRequest?: string | null;
   onReviewSuggestions: () => void;
   onAcceptAllPending: () => void;
+  clarificationPrompt?: string | null;
+  onDismissClarification?: () => void;
 
   // --- Chunk 4: Suggested books panel ---
   suggestedBooks?: BookSearchResult[];
@@ -66,12 +113,16 @@ export type GenerationEvent = {
 };
 
 export type SyllabusAiSuggestion = {
+  standardsRevision?: string;
   mode: "full" | "section" | "segment";
   targetSection?: string;
   suggestion: Partial<SyllabusContents>;
   sources?: { title: string; uri: string }[];
   usedBookLookup?: boolean;
   books?: BookSearchResult[];
+  proposal?: AiUpdateProposal;
+  requiresClarification?: boolean;
+  clarificationPrompt?: string | null;
 };
 
 export type ReplaceContentConfirm = {

@@ -6,22 +6,48 @@ import type { StructureDiff } from "@/modules/templates/utils/structure-diff";
 
 interface StructureDiffBannerProps {
   diff: StructureDiff;
-  onDismiss: () => void;
+  reviewed: boolean;
+  onMarkReviewed: () => void;
 }
 
 /**
- * Post-re-analysis summary strip: how many fields were retained, added, or
- * removed by the fresh AI classification, with dismissible badges naming the
- * added/removed entries.
+ * Post-re-analysis summary: changes staff should review before compiling the
+ * new template revision.
  */
-export function StructureDiffBanner({ diff, onDismiss }: StructureDiffBannerProps) {
+export function StructureDiffBanner({ diff, reviewed, onMarkReviewed }: StructureDiffBannerProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-info/10 border-info/30 px-4 py-2 text-xs">
       <div className="flex flex-wrap items-center gap-2 text-info">
-        <span className="font-semibold">Re-analysis Diff:</span>
+        <span className="font-semibold">Review this revision:</span>
         <span>
           {diff.matched.length} retained · {diff.added.length} added · {diff.removed.length} removed
         </span>
+        <span className="text-muted-foreground">Review added fields and changed mappings before saving this revision.</span>
+        {diff.mappingChanges.length > 0 && (
+          <span className="flex flex-wrap items-center gap-1">
+            <span className="font-medium">Changed mappings:</span>
+            {diff.mappingChanges.map((change, index) => {
+              const fieldName = change.currentName || change.previousName;
+              const transition = change.status === "removed"
+                ? `${change.previousBinding ?? "Unmapped"} → removed`
+                : `${change.previousBinding ?? "Unmapped"} → ${change.currentBinding ?? "Unmapped"}`;
+              return (
+                <Badge
+                  key={`mapping-${change.kind}-${change.parentName ?? "field"}-${fieldName}-${index}`}
+                  variant="outline"
+                  size="sm"
+                  title={`${change.parentName ? `${change.parentName} / ` : ""}${fieldName}: ${transition}`}
+                >
+                  {change.status === "added" ? "Added · " : change.status === "removed" ? "Removed · " : ""}
+                  {change.parentName ? `${change.parentName} / ` : ""}{fieldName}: {transition}
+                  {change.status === "changed" && change.previousValueSource !== change.currentValueSource && (
+                    <> · {change.previousValueSource ?? "No source"} → {change.currentValueSource ?? "No source"}</>
+                  )}
+                </Badge>
+              );
+            })}
+          </span>
+        )}
         {diff.added.length > 0 && (
           <span className="flex items-center gap-1">
             <span className="font-medium text-success">Added:</span>
@@ -56,12 +82,13 @@ export function StructureDiffBanner({ diff, onDismiss }: StructureDiffBannerProp
 
       <Button
         type="button"
-        variant="ghost"
+        variant={reviewed ? "quiet" : "outline"}
         size="sm"
-        className="h-6 cursor-pointer"
-        onClick={onDismiss}
+        className="h-7 shrink-0"
+        disabled={reviewed}
+        onClick={onMarkReviewed}
       >
-        Dismiss
+        {reviewed ? "Reviewed" : "Mark reviewed"}
       </Button>
     </div>
   );

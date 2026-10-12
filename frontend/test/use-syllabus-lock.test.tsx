@@ -1,3 +1,8 @@
+// @vitest-environment node
+// Runs under the node environment with a manual jsdom global (see jsdom-env.ts):
+// this sandbox cannot boot a jsdom Vitest worker inside the hardcoded 60s start window.
+import "./jsdom-env";
+
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 
@@ -49,7 +54,14 @@ vi.stubGlobal(
 
 import { useSyllabusLock } from "@/modules/syllabus/hooks/use-syllabus-lock";
 
-function setup(onRemoteFieldUpdate?: (fieldKey: string, value: unknown, updatedBy?: string) => void) {
+function setup(
+  onRemoteFieldUpdate?: (
+    fieldKey: string,
+    value: unknown,
+    updatedBy?: string,
+    updatedAt?: string,
+  ) => void,
+) {
   return renderHook(
     (p: { onRemoteFieldUpdate?: typeof onRemoteFieldUpdate }) =>
       useSyllabusLock({
@@ -120,10 +132,11 @@ describe("useSyllabusLock", () => {
         fieldKey: "course_title",
         value: "A",
         updatedBy: "Other",
+        updatedAt: "2026-10-11T01:00:00.000Z",
       }),
     );
     expect(cb1).toHaveBeenCalledTimes(1);
-    expect(cb1).toHaveBeenCalledWith("course_title", "A", "Other");
+    expect(cb1).toHaveBeenCalledWith("course_title", "A", "Other", "2026-10-11T01:00:00.000Z");
 
     const cb2 = vi.fn();
     rerender({ onRemoteFieldUpdate: cb2 });
@@ -136,7 +149,7 @@ describe("useSyllabusLock", () => {
       }),
     );
     expect(cb2).toHaveBeenCalledTimes(1);
-    expect(cb2).toHaveBeenCalledWith("course_title", "B", "Other");
+    expect(cb2).toHaveBeenCalledWith("course_title", "B", "Other", undefined);
     expect(cb1).toHaveBeenCalledTimes(1);
   });
 
@@ -154,7 +167,7 @@ describe("useSyllabusLock", () => {
     expect(cb).not.toHaveBeenCalled();
   });
 
-  it("invokes onRemoteUpdate for SYLLABUS_SAVED from another user", () => {
+  it("invokes onRemoteUpdate for SYLLABUS_SAVED from another user, forwarding the remote version", () => {
     const onRemoteUpdate = vi.fn();
     const { rerender } = renderHook(
       (p: { onRemoteUpdate: typeof onRemoteUpdate }) =>
@@ -166,9 +179,14 @@ describe("useSyllabusLock", () => {
         type: "SYLLABUS_SAVED",
         contents: { references: "x" },
         updatedBy: "Other",
+        updatedAt: "2026-10-11T02:00:00.000Z",
       }),
     );
-    expect(onRemoteUpdate).toHaveBeenCalledWith({ references: "x" }, "Other");
+    expect(onRemoteUpdate).toHaveBeenCalledWith(
+      { references: "x" },
+      "Other",
+      "2026-10-11T02:00:00.000Z",
+    );
 
     const onRemoteUpdate2 = vi.fn();
     rerender({ onRemoteUpdate: onRemoteUpdate2 });
@@ -179,6 +197,6 @@ describe("useSyllabusLock", () => {
         updatedBy: "Other",
       }),
     );
-    expect(onRemoteUpdate2).toHaveBeenCalledWith({ references: "y" }, "Other");
+    expect(onRemoteUpdate2).toHaveBeenCalledWith({ references: "y" }, "Other", undefined);
   });
 });

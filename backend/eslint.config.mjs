@@ -274,6 +274,13 @@ export default defineConfig([
               },
             },
             {
+              // Shared standards activation validates the template's public readiness contract.
+              from: { element: { type: 'module', captured: { moduleName: 'settings' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'templates' } }, file: { categories: 'modulePublic' } },
+              },
+            },
+            {
               // Settings/users controllers record system audit entries via the
               // admin module's audit service.
               from: { element: { type: 'module', captured: { moduleName: 'settings' } } },

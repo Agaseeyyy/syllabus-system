@@ -3,6 +3,7 @@
 const { toTitleCaseLabel } = require("./normalize");
 const { isTableLikeBlockId, isSyntheticTableBlockId } = require("../../docx/tabular");
 const { isStackedOutcomeText } = require("../../utils/parse-program-outcomes");
+const { numberedOutlineHeadingBody } = require("./sections");
 
 // Structure-derivation phases: merge duplicates whose pointers are IDENTICAL
 // (the validator lets those through on purpose) and attach geometry the
@@ -43,9 +44,16 @@ function attachSyntheticCellBodyIndices(result, semanticStructure) {
   const sections = semanticStructure?.sections ?? [];
   for (const v of result.variables ?? []) {
     if (!isTableLikeBlockId(v.source?.blockId) || !Number.isInteger(v.source.rowIndex)) continue;
-    const table = sections.find((s) => s.blockId === v.source.blockId);
+    const table = Number.isInteger(v.source.bodyIndex)
+      ? sections.find((section) => section.synthetic && section.sourceChildBodyIndices?.includes(v.source.bodyIndex))
+      : sections.find((section) => section.blockId === v.source.blockId);
     if (!table?.synthetic) continue;
+    if (Number.isInteger(v.source.bodyIndex)) {
+      v.source.blockId = table.blockId;
+      v.source.rowIndex = table.sourceChildBodyIndices.indexOf(v.source.bodyIndex);
+    }
     v.source.bodyIndex = table.sourceChildBodyIndices?.[v.source.rowIndex];
+    v.source.tabularNumberingOffset = table.sourceChildNumberingOffsets?.[v.source.rowIndex] ?? 0;
     const continuations = (table.sourceChildContinuations?.[v.source.rowIndex] ?? [])
       .filter((c) => c.cellIndex === (v.source.cellIndex ?? 0))
       .map((c) => c.bodyIndex);
@@ -63,7 +71,7 @@ function pruneIdenticalDuplicateVariables(result) {
   result.variables = (result.variables ?? []).filter((v) => {
     const s = v.source ?? {};
     const key = Number.isInteger(s.rowIndex)
-      ? `c|${s.blockId}|${s.rowIndex}|${s.cellIndex ?? 0}`
+      ? `c|${s.blockId}|${s.rowIndex}|${s.cellIndex ?? 0}|${s.paragraphIndex ?? "all"}`
       : `b|${s.blockId}|${s.endBlockId ?? ""}`;
     if (seen.has(key)) return false;
     seen.add(key);
@@ -238,6 +246,7 @@ function applyReplaceableRegions(result) {
 
     const variable = {
       name: finalName,
+      semanticRole: "rubric",
       label: String(region.variableLabel || finalName),
       locked: false,
       binding: "user_input",
@@ -257,6 +266,109 @@ function applyReplaceableRegions(result) {
     (result.variables = result.variables ?? []).push(variable);
   }
 }
+
+// Printed signature captions can be a tabbed paragraph above the signer table.
+// Keep those captions and make each signer cell one authored or managed value.
+function normalizeSignatoryFields(result, semanticStructure) {
+  const sections = semanticStructure?.sections ?? [];
+  const roles = {
+    sign_off: "prepared", program_chair_name: "reviewed", dean_name: "approved",
+  };
+  const designations = {
+    program_chair_name: "program_chair_designation", dean_name: "dean_designation",
+  };
+  const removed = new Set();
+  for (const field of result.variables ?? []) {
+    if (removed.has(field)) continue;
+    const role = roles[field.binding];
+    const source = field.source;
+    if (!role || !Number.isInteger(source?.rowIndex) || !Number.isInteger(source?.cellIndex)) continue;
+    const table = sections.find((section) => section.blockId === source.blockId);
+    if (!table || !/signature|signator/i.test(source.sectionTitle ?? "")) continue;
+    const candidates = sections.flatMap((section) => {
+      const rows = section.type === "table" ? section.fullRows ?? [] : [section.tabCells ?? []];
+      return rows.filter((row) => row.filter((text) =>
+        /^(?:prepared|reviewed|approved)(?:\s+by)?\s*[:.]?$/i.test(String(text).trim())).length >= 2)
+        .map((row) => ({ section, row }));
+    }).sort((left, right) =>
+      Math.abs((left.section.position ?? left.section.bodyIndex ?? 0) - (table.position ?? table.bodyIndex ?? 0)) -
+      Math.abs((right.section.position ?? right.section.bodyIndex ?? 0) - (table.position ?? table.bodyIndex ?? 0)));
+    const caption = candidates[0]?.row[source.cellIndex];
+    if (!new RegExp(`^${role}(?:\\s+by)?\\s*[:.]?$`, "i").test(String(caption ?? "").trim())) continue;
+    field.label = String(caption).trim();
+    const designation = (result.variables ?? []).find((candidate) =>
+      candidate.binding === designations[field.binding] &&
+      candidate.source?.blockId === source.blockId && candidate.source.rowIndex === source.rowIndex &&
+      candidate.source.cellIndex === source.cellIndex);
+    if (designation) removed.add(designation);
+    if (field.binding === "sign_off") {
+      for (const candidate of result.variables ?? []) {
+        if (candidate !== field && candidate.binding === "sign_off" &&
+          candidate.source?.blockId === source.blockId && candidate.source.rowIndex === source.rowIndex &&
+          candidate.source.cellIndex === source.cellIndex) removed.add(candidate);
+      }
+    }
+    // A signature cell is one rich-text value; printed captions remain outside it.
+    delete source.paragraphIndex;
+    field.richText = true;
+    if (designation || source.combinedSignatory) source.combinedSignatory = true;
+  }
+  result.variables = (result.variables ?? []).filter((field) => !removed.has(field));
+}
+
+// Section fields replace the complete body while preserving the heading.
+function normalizeSectionVariableRanges(result, semanticStructure) {
+  const sections = semanticStructure?.sections ?? [];
+  const key = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const headingBody = (section) => {
+    if (section.type !== "paragraph" || section.inShape) return null;
+    if (section.numbered && !/roman|letter/i.test(section.list?.format ?? "")) return null;
+    const text = String(section.fullText ?? section.text ?? "").trim();
+    return numberedOutlineHeadingBody(text) ?? text.match(/^[A-Z][.)]\s+([^:]{1,80}):?$/)?.[1] ?? null;
+  };
+
+  for (const variable of result.variables ?? []) {
+    if (Number.isInteger(variable.source?.rowIndex) || Number.isInteger(variable.source?.drawingIndex)) continue;
+    const label = numberedOutlineHeadingBody(variable.label) ?? variable.label;
+    const headingIndex = sections.findIndex((section) => headingBody(section) &&
+      key(headingBody(section)) === key(label));
+    if (headingIndex < 0) continue;
+    const heading = sections[headingIndex];
+    const sourceIndex = sections.findIndex((section) => section.blockId === variable.source?.blockId);
+    if (sourceIndex >= 0 && sourceIndex < headingIndex) continue;
+
+    let endIndex = headingIndex + 1;
+    for (; endIndex < sections.length; endIndex += 1) {
+      const section = sections[endIndex];
+      const captions = (section.tabCells ?? section.fullRows?.[0] ?? []).filter((text) =>
+        /^(?:prepared|reviewed|approved)(?:\s+by)?\s*[:.]?$/i.test(String(text).trim()));
+      if (headingBody(section) || captions.length >= 2) break;
+      const ownedElsewhere = [...(result.variables ?? []), ...(result.loops ?? [])].some((item) =>
+        item !== variable && item.source?.sectionTitle &&
+        key(item.source.sectionTitle) !== key(heading.fullText ?? heading.text) &&
+        (item.source.blockId === section.blockId || item.source.tableBlockId === section.blockId));
+      if (ownedElsewhere) break;
+    }
+    if (sourceIndex >= endIndex) continue;
+    const body = sections.slice(headingIndex + 1, endIndex);
+    if (!body.length || body.some((section) => section.synthetic)) continue;
+    if (body.some((section) => (result.loops ?? []).some((loop) => loop.source?.tableBlockId === section.blockId))) continue;
+    const paragraphs = body.filter((section) => section.type === "paragraph" && !section.inShape);
+    const tables = body.filter((section) => section.type === "table");
+    if (!paragraphs.length && !tables.length) continue;
+    variable.richText = true;
+    variable.source = {
+      ...variable.source,
+      blockId: heading.blockId,
+      endBlockId: paragraphs.at(-1)?.blockId ?? heading.blockId,
+      bodyIndex: heading.bodyIndex,
+      endBodyIndex: paragraphs.at(-1)?.bodyIndex ?? heading.bodyIndex,
+      replacedParagraphs: paragraphs.map((section) => section.blockId),
+      regionTables: tables.map((section) => section.blockId),
+      sectionTitle: heading.fullText ?? heading.text,
+    };
+  }
+}
 module.exports = {
   pruneDuplicateLoops,
   pruneDuplicateLoopVariables,
@@ -267,4 +379,6 @@ module.exports = {
   dedupeIdenticalLoops,
   splitOutcomeMatrixHalves,
   applyReplaceableRegions,
+  normalizeSectionVariableRanges,
+  normalizeSignatoryFields,
 };

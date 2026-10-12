@@ -158,6 +158,28 @@ test("editor <p>-wrapped locked values parse into line-broken runs, not stripped
   assert.ok(!JSON.stringify(argument).includes("<p style"), "raw editor markup never reaches the fill plan");
 });
 
+test("signature exports preserve plain text without forced bold", () => {
+  const argument = buildFillArgument("/tmp/t.docx", "/tmp/o.docx", {
+    slots: {
+      scalars: [
+        { name: "reviewed_by", binding: "program_chair_name", tag: "s__reviewed_by", type: "inlineText" },
+        { name: "program_chair_designation", binding: "program_chair_designation", tag: "s__program_chair_designation", type: "inlineText" },
+        { name: "prepared_by", binding: "sign_off", tag: "s__prepared_by", type: "inlineText" },
+      ],
+      loops: [],
+    },
+    data: {
+      reviewed_by: "Chair Name",
+      program_chair_designation: "Program Chair",
+      prepared_by: "Instructor Name\nInstructor",
+    },
+  });
+
+  assert.deepEqual(argument.scalars[0].runs, [{ text: "Chair Name" }]);
+  assert.deepEqual(argument.scalars[1].runs, [{ text: "Program Chair" }]);
+  assert.deepEqual(argument.scalars[2].runs, [{ text: "Instructor Name\nInstructor" }]);
+});
+
 test("multiple post-tab variables on one line compile to one tabular tagging call", () => {
   const classification = {
     variables: [

@@ -1,0 +1,533 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const { applyAiUpdate } = require("../src/modules/syllabus/services/ai-update-apply.service");
+const { proposalService } = require("../src/modules/ai");
+const { prisma } = require("../src/shared/lib/db");
+
+const BASE_UPDATED_AT = new Date("2026-10-11T10:00:00.000Z");
+const SAVED_UPDATED_AT = new Date("2026-10-11T10:05:00.000Z");
+
+// Mock syllabus data, Prisma-shaped: the row persists `standardsSnapshot`
+// (there is no standardsRevision column) and the template declares the actual
+// columns each loop owns.
+function createMockSyllabus(overrides = {}) {
+  return {
+    id: "syl_test_1",
+    status: "DRAFT",
+    archived: false,
+    courseId: "course_1",
+    curriculumId: "curr_1",
+    templateId: "tmpl_1",
+    creatorId: "user_instructor",
+    standardsSnapshot: { revision: "rev_1", selectedProgramOutcomes: [], managedValues: {} },
+    updatedAt: BASE_UPDATED_AT,
+    createdAt: BASE_UPDATED_AT,
+    contents: {
+      learning_plan: [
+        { week: "Week 1", topic: "Orientation", row_type: "normal" },
+        { week: "Weeks 2-8", topic: "Algorithms", row_type: "normal" },
+        { week: "Week 9", topic: "CARE Week", row_type: "care_week" },
+      ],
+      course_outcomes: [
+        { code: "CO1", description: "Outcome 1" },
+      ],
+      notes: "<p>Original notes.</p>",
+    },
+    template: {
+      id: "tmpl_1",
+      structure: {
+        loops: [
+          {
+            name: "learning_plan",
+            semantic: { id: "learning-plan-id", role: "learning_plan", confirmed: true },
+            binding: "table_instruction",
+            fields: [
+              { name: "week" },
+              { name: "topic" },
+              { name: "row_type", binding: "care_week_flag" },
+            ],
+          },
+          {
+            name: "course_outcomes",
+            semantic: { id: "outcomes-id", role: "course_outcomes", confirmed: true },
+            binding: "course_outcomes",
+            fields: [{ name: "code" }, { name: "description" }],
+          },
+        ],
+      },
+    },
+    courses: { courseCode: "CS101", title: "Introduction to Algorithms" },
+    instructors: [{ id: "user_instructor", name: "Dr. Instructor" }],
+    ...overrides,
+  };
+}
+
+/**
+ * The apply path runs inside a Serializable transaction, so it reads the
+ * proposal from `syllabus_ai_update` and writes the draft with a conditional
+ * update — there is no in-memory apply fallback to fake. This harness stands
+ * in for those delegates: `$transaction` hands back the same client, the
+ * syllabus row is a mutable in-memory record, and `updateMany` only matches
+ * while `updatedAt` still agrees (real optimistic concurrency).
+ *
+ * `syllabusAiUpdate` is installed as a fake delegate: the checked-in Prisma
+ * client in this worktree predates the new model, so the real delegate is
+ * undefined until `prisma generate` runs.
+ */
+function withDb(initialSyllabus, options = {}) {
+  const state = {
+    ...initialSyllabus,
+    contents: structuredClone(initialSyllabus.contents),
+    updatedAt: initialSyllabus.updatedAt ?? BASE_UPDATED_AT,
+  };
+  const aiUpdates = new Map();
+  const patches = [];
+  const assign = (target, key, value) => {
+    patches.push([target, key, Object.prototype.hasOwnProperty.call(target, key), target[key]]);
+    target[key] = value;
+  };
+  const restore = () => {
+    for (const [target, key, existed, original] of patches.reverse()) {
+      if (existed) target[key] = original;
+      else delete target[key];
+    }
+    patches.length = 0;
+  };
+
+  assign(prisma, "$transaction", async (fn) => fn(prisma));
+  assign(prisma.syllabus, "findUnique", async () => ({
+    ...state,
+    contents: structuredClone(state.contents),
+  }));
+  assign(prisma.syllabus, "updateMany", async ({ where, data }) => {
+    const expected = where?.updatedAt;
+    if (expected && new Date(expected).getTime() !== state.updatedAt.getTime()) {
+      return { count: 0 };
+    }
+    Object.assign(state, structuredClone(data), { updatedAt: SAVED_UPDATED_AT });
+    return { count: 1 };
+  });
+  assign(prisma.syllabus, "update", async ({ data }) => {
+    Object.assign(state, structuredClone(data), {
+      updatedAt: new Date("2026-10-11T10:10:00.000Z"),
+    });
+    return { ...state, contents: structuredClone(state.contents) };
+  });
+  assign(prisma.curriculumCourse, "findFirst", async () => null);
+  assign(prisma, "syllabusAiUpdate", {
+    create: async ({ data }) => {
+      const record = { ...data, createdAt: new Date(), updatedAt: new Date() };
+      if (options.failCreate) throw Object.assign(new Error("db down"), { code: "P1001" });
+      aiUpdates.set(record.id, record);
+      return record;
+    },
+    findUnique: async ({ where }) => {
+      if (where.id) return aiUpdates.get(where.id) ?? null;
+      if (where.requestId) {
+        return [...aiUpdates.values()].find((r) => r.requestId === where.requestId) ?? null;
+      }
+      return null;
+    },
+    update: async ({ where, data }) => {
+      const record = aiUpdates.get(where.id);
+      if (!record) throw Object.assign(new Error("Record not found"), { code: "P2025" });
+      Object.assign(record, data);
+      return record;
+    },
+  });
+
+  return { state, aiUpdates, apply: applyAiUpdate, restore };
+}
+
+function appendProposal(state, overrides = {}) {
+  return proposalService.createProposal({
+    syllabusId: "syl_test_1",
+    actorId: "user_instructor",
+    baseUpdatedAt: state.updatedAt.toISOString(),
+    standardsRevision: "rev_1",
+    template: state.template.structure,
+    course: state.courses,
+    baselineContents: state.contents,
+    constraints: { termWeeks: 18, careWeeks: [9] },
+    requestId: `req_${Math.random().toString(36).slice(2)}`,
+    intent: {
+      operation: "APPEND",
+      targetSection: "learning_plan",
+      minimumAdditions: 1,
+    },
+    changes: [{ week: "Week 10", topic: "Graph Traversal", row_type: "normal" }],
+    ...overrides,
+  });
+}
+
+test("applyAiUpdate: independent groups apply separately and replay without duplicate additions", async () => {
+  const db = withDb(createMockSyllabus());
+  try {
+    const proposal = appendProposal(db.state, { groups: [
+      { id: "A", operation: "APPEND", targetSection: "learning_plan", minimumAdditions: 1, changes: [{ week: "Week 10", topic: "Graphs", row_type: "normal" }] },
+      { id: "B", operation: "APPEND", targetSection: "notes", changes: "<p>Bring a laptop.</p>" },
+    ] });
+    await proposalService.persistProposal(proposal);
+    const user = { id: "user_instructor", role: "INSTRUCTOR" };
+    await db.apply({ syllabusId: db.state.id, proposalId: proposal.proposalId, groupIds: ["A"], user });
+    assert.equal(db.aiUpdates.get(proposal.proposalId).status, "PARTIALLY_APPLIED");
+    assert.equal(db.state.contents.notes, "<p>Original notes.</p>");
+    await db.apply({ syllabusId: db.state.id, proposalId: proposal.proposalId, groupIds: ["B"], user });
+    assert.equal(db.aiUpdates.get(proposal.proposalId).status, "APPLIED");
+    const saved = structuredClone(db.state.contents);
+    for (const groupIds of [["A"], ["B"], ["A", "B"]]) {
+      await db.apply({ syllabusId: db.state.id, proposalId: proposal.proposalId, groupIds, user });
+      assert.deepEqual(db.state.contents, saved);
+    }
+    assert.equal(saved.learning_plan.length, 4);
+    assert.equal(saved.notes, "<p>Original notes.</p><p>Bring a laptop.</p>");
+  } finally { db.restore(); }
+});
+
+test("applyAiUpdate: incomplete dependent selection and invalid IDs reject without writes", async () => {
+  const db = withDb(createMockSyllabus());
+  try {
+    const proposal = appendProposal(db.state, { groups: [
+      { id: "A", operation: "APPEND", targetSection: "learning_plan", changes: [{ week: "Week 10", topic: "Graphs", row_type: "normal" }] },
+      { id: "B", operation: "APPEND", targetSection: "course_outcomes", changes: [{ code: "CO2", description: "Analyze graphs" }] },
+    ] });
+    await proposalService.persistProposal(proposal);
+    const original = structuredClone(db.state.contents);
+    for (const groupIds of [["A"], ["unknown"], ["A", "A"]]) {
+      await assert.rejects(db.apply({ syllabusId: db.state.id, proposalId: proposal.proposalId, groupIds, user: { id: "user_instructor", role: "INSTRUCTOR" } }), (error) => error.status === 400);
+      assert.deepEqual(db.state.contents, original);
+    }
+  } finally { db.restore(); }
+});
+
+test("Proposal request reuse binds actor, syllabus and the exact instruction", async () => {
+  const db = withDb(createMockSyllabus());
+  try {
+    const options = { requestId: "fixed-id", instruction: "Add one graph lesson." };
+    const original = appendProposal(db.state, options);
+    await proposalService.persistProposal(original);
+    for (const changed of [{ actorId: "other" }, { syllabusId: "other-course" }, { instruction: "Add a sorting lesson." }]) {
+      await assert.rejects(proposalService.persistProposal(appendProposal(db.state, { ...options, ...changed })), (error) => error.status === 409);
+    }
+    const replay = await proposalService.persistProposal(appendProposal(db.state, options));
+    assert.equal(replay.proposalId, original.proposalId);
+  } finally { db.restore(); }
+});
+
+test("applyAiUpdate: rejects unauthenticated request with 401", async () => {
+  // Authorization precedes every database touch, so no delegate is needed.
+  await assert.rejects(
+    async () => {
+      await applyAiUpdate({ syllabusId: "syl_test_1", proposalId: "prop_1", user: null });
+    },
+    (err) => {
+      assert.equal(err.status, 401);
+      return true;
+    },
+  );
+});
+
+test("applyAiUpdate: rejects unauthorized actor with 403", async () => {
+  const db = withDb(createMockSyllabus());
+  try {
+    await assert.rejects(
+      async () => {
+        await db.apply({
+          syllabusId: "syl_test_1",
+          proposalId: "prop_1",
+          user: { id: "unrelated_user", role: "INSTRUCTOR" },
+        });
+      },
+      (err) => {
+        assert.equal(err.status, 403);
+        assert.match(err.message, /Not authorized to edit this syllabus/);
+        return true;
+      },
+    );
+  } finally {
+    db.restore();
+  }
+});
+
+test("applyAiUpdate (CC04): rejects submitted or approved draft with 400", async () => {
+  const db = withDb(createMockSyllabus({ status: "APPROVED" }));
+  try {
+    await assert.rejects(
+      async () => {
+        await db.apply({
+          syllabusId: "syl_test_1",
+          proposalId: "prop_1",
+          user: { id: "user_instructor", role: "INSTRUCTOR" },
+        });
+      },
+      (err) => {
+        assert.equal(err.status, 400);
+        assert.match(err.message, /AI updates can only be applied to editable drafts/);
+        return true;
+      },
+    );
+  } finally {
+    db.restore();
+  }
+});
+
+test("applyAiUpdate (CC06): foreign edit lock rejects with 423", async () => {
+  const db = withDb(
+    createMockSyllabus({
+      editLockUserId: "other_user",
+      editLockUserName: "Prof. Other",
+      editLockExpiresAt: new Date(Date.now() + 60000),
+    }),
+  );
+  try {
+    await assert.rejects(
+      async () => {
+        await db.apply({
+          syllabusId: "syl_test_1",
+          proposalId: "prop_1",
+          user: { id: "user_instructor", role: "INSTRUCTOR" },
+        });
+      },
+      (err) => {
+        assert.equal(err.status, 423);
+        assert.match(err.message, /currently locked by Prof\. Other/);
+        return true;
+      },
+    );
+  } finally {
+    db.restore();
+  }
+});
+
+test("applyAiUpdate: unknown proposal rejects with 404", async () => {
+  const db = withDb(createMockSyllabus());
+  try {
+    await assert.rejects(
+      async () => {
+        await db.apply({
+          syllabusId: "syl_test_1",
+          proposalId: "prop_missing",
+          user: { id: "user_instructor", role: "INSTRUCTOR" },
+        });
+      },
+      (err) => {
+        assert.equal(err.status, 404);
+        assert.match(err.message, /Proposal not found/);
+        return true;
+      },
+    );
+  } finally {
+    db.restore();
+  }
+});
+
+test("applyAiUpdate: another user's proposal rejects with 403", async () => {
+  const db = withDb(createMockSyllabus());
+  try {
+    const proposal = await proposalService.persistProposal(
+      appendProposal(db.state, { actorId: "another_instructor" }),
+    );
+
+    await assert.rejects(
+      async () => {
+        await db.apply({
+          syllabusId: "syl_test_1",
+          proposalId: proposal.proposalId,
+          user: { id: "user_instructor", role: "INSTRUCTOR" },
+        });
+      },
+      (err) => {
+        assert.equal(err.status, 403);
+        assert.match(err.message, /belongs to another user/);
+        return true;
+      },
+    );
+  } finally {
+    db.restore();
+  }
+});
+
+test("applyAiUpdate: expired proposal rejects with 410", async () => {
+  const db = withDb(createMockSyllabus());
+  try {
+    const proposal = await proposalService.persistProposal(appendProposal(db.state));
+    // Expire the durable record; the draft is untouched.
+    db.aiUpdates.get(proposal.proposalId).expiresAt = new Date(Date.now() - 1000);
+
+    await assert.rejects(
+      async () => {
+        await db.apply({
+          syllabusId: "syl_test_1",
+          proposalId: proposal.proposalId,
+          user: { id: "user_instructor", role: "INSTRUCTOR" },
+        });
+      },
+      (err) => {
+        assert.equal(err.status, 410);
+        assert.match(err.message, /Proposal has expired/);
+        return true;
+      },
+    );
+  } finally {
+    db.restore();
+  }
+});
+
+test("applyAiUpdate: changed standards revision rejects with 409", async () => {
+  const db = withDb(createMockSyllabus());
+  try {
+    const proposal = await proposalService.persistProposal(
+      appendProposal(db.state, { standardsRevision: "rev_old" }),
+    );
+    // Drift is persisted, not invented: the row's snapshot carries the revision.
+    db.state.standardsSnapshot = { ...db.state.standardsSnapshot, revision: "rev_new" };
+
+    await assert.rejects(
+      async () => {
+        await db.apply({
+          syllabusId: "syl_test_1",
+          proposalId: proposal.proposalId,
+          user: { id: "user_instructor", role: "INSTRUCTOR" },
+        });
+      },
+      (err) => {
+        assert.equal(err.status, 409);
+        assert.match(err.message, /Program standards changed/);
+        return true;
+      },
+    );
+  } finally {
+    db.restore();
+  }
+});
+
+test("applyAiUpdate (CC01): target section edited after generation rejects with 409", async () => {
+  const db = withDb(createMockSyllabus());
+  try {
+    const proposal = await proposalService.persistProposal(appendProposal(db.state));
+    // An unrelated edit is fine; editing the target section invalidates the
+    // delta's indexes and hashes, and must never be rebased.
+    db.state.contents.learning_plan[0].topic = "Orientation and Course Policy";
+
+    await assert.rejects(
+      async () => {
+        await db.apply({
+          syllabusId: "syl_test_1",
+          proposalId: proposal.proposalId,
+          user: { id: "user_instructor", role: "INSTRUCTOR" },
+        });
+      },
+      (err) => {
+        assert.equal(err.status, 409);
+        assert.match(err.message, /was modified after this suggestion was generated/);
+        return true;
+      },
+    );
+  } finally {
+    db.restore();
+  }
+});
+
+test("applyAiUpdate: successful application returns canonical response and receipt", async () => {
+  const db = withDb(createMockSyllabus());
+  try {
+    const proposal = await proposalService.persistProposal(appendProposal(db.state));
+
+    const result = await db.apply({
+      syllabusId: "syl_test_1",
+      proposalId: proposal.proposalId,
+      groupIds: [proposal.groups[0].id],
+      user: { id: "user_instructor", name: "Dr. Instructor", role: "INSTRUCTOR" },
+    });
+
+    assert.equal(result.message, "AI update applied successfully");
+    assert.equal(result.syllabusId, "syl_test_1");
+    assert.equal(result.updatedAt, SAVED_UPDATED_AT.toISOString());
+    assert.equal(result.standardsRevision, "rev_1");
+    assert.equal(result.contents.learning_plan.length, 4);
+    // Original rows survive in order; the addition lands chronologically.
+    assert.deepEqual(result.contents.learning_plan.slice(0, 3), createMockSyllabus().contents.learning_plan);
+    assert.equal(result.contents.learning_plan[3].week, "Week 10");
+    assert.equal(result.contents.notes, "<p>Original notes.</p>");
+    assert.ok(result.receipt);
+    assert.equal(result.receipt.proposalId, proposal.proposalId);
+    assert.deepEqual(result.receipt.appliedGroupIds, [proposal.groups[0].id]);
+    assert.equal(result.receipt.appliedBy, "Dr. Instructor");
+
+    // Idempotent replay: applied receipts survive past expiry and add nothing.
+    const replayResult = await db.apply({
+      syllabusId: "syl_test_1",
+      proposalId: proposal.proposalId,
+      user: { id: "user_instructor", name: "Dr. Instructor", role: "INSTRUCTOR" },
+    });
+    assert.equal(replayResult.message, "AI update already applied.");
+    assert.equal(replayResult.receipt.proposalId, proposal.proposalId);
+    assert.equal(replayResult.contents.learning_plan.length, 4);
+  } finally {
+    db.restore();
+  }
+});
+
+test("applyAiUpdate: proposal could not be stored durably rejects generation with 503", async () => {
+  const db = withDb(createMockSyllabus(), { failCreate: true });
+  try {
+    await assert.rejects(
+      async () => {
+        await proposalService.persistProposal(appendProposal(db.state));
+      },
+      (err) => {
+        assert.equal(err.status, 503);
+        assert.match(err.message, /could not be stored durably/);
+        return true;
+      },
+    );
+  } finally {
+    db.restore();
+  }
+});
+
+test("Manual save: version-checked updateDraft", async () => {
+  const syllabusService = require("../src/modules/syllabus/syllabus.service");
+  const db = withDb(createMockSyllabus());
+
+  try {
+    // 1. Mismatched version throws 409
+    await assert.rejects(
+      async () => {
+        await syllabusService.updateDraft(
+          "syl_test_1",
+          {
+            contents: db.state.contents,
+            userId: "user_instructor",
+            expectedUpdatedAt: "2026-10-11T09:00:00.000Z", // Stale version!
+          },
+          { user: { id: "user_instructor", role: "INSTRUCTOR" } },
+        );
+      },
+      (err) => {
+        assert.equal(err.status, 409);
+        assert.match(err.message, /This syllabus changed while saving/);
+        return true;
+      },
+    );
+
+    // 2. Matching version succeeds
+    const saved = await syllabusService.updateDraft(
+      "syl_test_1",
+      {
+        contents: db.state.contents,
+        userId: "user_instructor",
+        expectedUpdatedAt: db.state.updatedAt.toISOString(),
+      },
+      { user: { id: "user_instructor", role: "INSTRUCTOR" } },
+    );
+
+    assert.equal(saved.updatedAt.toISOString(), "2026-10-11T10:10:00.000Z");
+    assert.deepEqual(saved.contents, db.state.contents);
+  } finally {
+    db.restore();
+  }
+});

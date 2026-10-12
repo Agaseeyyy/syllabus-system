@@ -1,4 +1,5 @@
 import type { TemplateStructure } from "@/modules/templates/types/template-structure";
+import type { TemplateSemanticMapping } from "@syllabus-system/shared";
 
 export function structureHasSourceMetadata(structure: TemplateStructure) {
   return (
@@ -62,6 +63,7 @@ export function buildClassificationFromStructure(
 }
 
 interface ClassificationVariable {
+  semantic?: TemplateSemanticMapping;
   name: string;
   label?: string;
   source?: { blockId?: string; rowIndex?: number; cellIndex?: number; clusterIndex?: number; clusterEndIndex?: number };
@@ -74,6 +76,11 @@ interface ClassificationVariable {
 }
 
 interface ClassificationLoop {
+  semantic?: TemplateSemanticMapping;
+  binding?: string;
+  valueSource?: "template" | "program" | "course" | "grading" | "calendar" | "choice" | "user";
+  choiceCatalogKey?: string;
+  required?: boolean;
   name: string;
   label?: string;
   source?: { tableBlockId?: string; templateRowIndex?: number };
@@ -82,11 +89,15 @@ interface ClassificationLoop {
   maxRows?: number;
   defaultOnly?: boolean;
   rendering?: unknown;
+  templateRows?: TemplateStructure["loops"][number]["templateRows"];
+  requirementRowBindings?: TemplateStructure["loops"][number]["requirementRowBindings"];
+  gradingRowBindings?: TemplateStructure["loops"][number]["gradingRowBindings"];
   exampleRows?: Record<string, string>[];
   aiConfig?: unknown;
 }
 
 interface ClassificationField {
+  semantic?: TemplateSemanticMapping;
   name: string;
   label?: string;
   cellIndex?: number;
@@ -124,10 +135,15 @@ export function mergeEditedStructureIntoClassification(
     return {
       ...original,
       name: variable.name,
+      semantic: variable.semantic,
+      valueSource: variable.valueSource,
+      choiceCatalogKey: variable.choiceCatalogKey,
+      choiceFallbackSource: variable.choiceFallbackSource,
+      required: variable.required,
       locked: Boolean(variable.locked),
       defaultOnly: variable.defaultOnly ?? original.defaultOnly,
       richText: variable.richText ?? original.richText,
-      binding: variable.locked
+      binding: variable.valueSource ? variable.binding : variable.locked
         ? original.binding || "locked_value"
         : "user_input",
       aiConfig: (variable as unknown as { aiConfig?: unknown }).aiConfig ?? (original as unknown as { aiConfig?: unknown }).aiConfig,
@@ -148,7 +164,15 @@ export function mergeEditedStructureIntoClassification(
         if (!loop.source) return [];
         return [
           {
+            templateRows: loop.templateRows,
+            requirementRowBindings: loop.requirementRowBindings,
+            gradingRowBindings: loop.gradingRowBindings,
             name: loop.name,
+            semantic: loop.semantic,
+            binding: loop.binding,
+            valueSource: loop.valueSource,
+            choiceCatalogKey: loop.choiceCatalogKey,
+            required: loop.required,
             label: (loop as unknown as { label?: string }).label,
             source: loop.source as
               | { tableBlockId?: string; templateRowIndex?: number }
@@ -159,6 +183,11 @@ export function mergeEditedStructureIntoClassification(
             rendering: (loop as unknown as { rendering?: unknown }).rendering,
             fields: (loop.fields ?? []).map((f) => ({
               name: f.name,
+              semantic: f.semantic,
+              valueSource: f.valueSource,
+              choiceCatalogKey: f.choiceCatalogKey,
+              choiceFallbackSource: f.choiceFallbackSource,
+              required: f.required,
               label: (f as unknown as { label?: string }).label,
               cellIndex: (f as unknown as { cellIndex?: number }).cellIndex,
               locked: Boolean((f as unknown as { locked?: boolean }).locked),
@@ -178,7 +207,15 @@ export function mergeEditedStructureIntoClassification(
       return [
         {
           ...original,
+          templateRows: loop.templateRows ?? original.templateRows,
+          requirementRowBindings: loop.requirementRowBindings ?? original.requirementRowBindings,
+          gradingRowBindings: loop.gradingRowBindings ?? original.gradingRowBindings,
           name: loop.name,
+          semantic: loop.semantic,
+          binding: loop.binding,
+          valueSource: loop.valueSource,
+          choiceCatalogKey: loop.choiceCatalogKey,
+          required: loop.required,
           minRows: loop.minRows ?? original.minRows ?? 1,
           maxRows: loop.maxRows ?? original.maxRows ?? 40,
           defaultOnly: loop.defaultOnly ?? original.defaultOnly,
@@ -192,6 +229,11 @@ export function mergeEditedStructureIntoClassification(
               {
                 ...(originalField ?? {}),
                 name: field.name,
+                semantic: field.semantic,
+                valueSource: field.valueSource,
+                choiceCatalogKey: field.choiceCatalogKey,
+                choiceFallbackSource: field.choiceFallbackSource,
+                required: field.required,
                 label: originalField?.label ?? field.name,
                 cellIndex: field.cellIndex ?? originalField?.cellIndex,
                 binding: field.binding ?? originalField?.binding,

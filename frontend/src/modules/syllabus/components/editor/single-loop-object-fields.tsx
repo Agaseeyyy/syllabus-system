@@ -16,6 +16,8 @@ export function SingleLoopObjectFields({
   rows,
   onAddRow,
   visibleFieldNames,
+  choiceCatalogs,
+  choiceDisabled,
 }: SingleLoopObjectFieldsProps) {
   if (rows.length === 0) {
     return (
@@ -46,6 +48,8 @@ export function SingleLoopObjectFields({
         control={control}
         rowIndex={0}
         visibleFieldNames={visibleFieldNames}
+        choiceCatalogs={choiceCatalogs}
+        choiceDisabled={choiceDisabled}
       />
 
       {!section.hideAddRow ? (

@@ -3,6 +3,7 @@ import type { Control, Path, UseFormSetValue } from "react-hook-form";
 import type { EditableLoopSection } from "./editor";
 import type {
   SyllabusContents,
+  SyllabusChoiceCatalog,
   SyllabusLoopRow,
 } from "./syllabus";
 import type { SyllabusDraftFormValues } from "./wizard";
@@ -26,6 +27,8 @@ export type LoopEditorProps = {
 
 export type LoopRowsProps = LoopEditorProps & {
   rows: SyllabusLoopRow[];
+  choiceCatalogs?: SyllabusChoiceCatalog[];
+  choiceDisabled?: boolean;
 };
 
 export type SetSyllabusValue = UseFormSetValue<SyllabusDraftFormValues>;

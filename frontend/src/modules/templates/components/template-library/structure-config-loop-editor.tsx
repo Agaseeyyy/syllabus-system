@@ -87,7 +87,7 @@ export function LoopWorkspaceEditor({
               <span>{loop.label || toHeaderCase(loop.name)}</span>
             </h2>
             <p className="text-sm text-muted-foreground">
-              Configure template structure, field locks, and default values for repeating rows.
+              Review the table columns and default rows from the uploaded template.
             </p>
           </div>
 

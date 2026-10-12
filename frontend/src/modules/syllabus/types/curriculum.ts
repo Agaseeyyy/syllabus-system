@@ -7,4 +7,5 @@
 export type CurriculumOption = {
   id: string;
   name: string;
+  program?: { id: string; name: string };
 };

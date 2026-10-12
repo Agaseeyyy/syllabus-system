@@ -1,5 +1,9 @@
 "use client";
 
+import { type GradingRowBinding, type GradingColumnRole } from "@syllabus-system/shared";
+import { type RequirementRowBinding, type RequirementColumnRole } from "@syllabus-system/shared";
+import type { TemplateSemanticRole } from "@syllabus-system/shared";
+
 import { useState } from "react";
 
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
@@ -31,6 +35,7 @@ import {
 } from "@/modules/templates/utils/structure-config-mutations";
 
 export type StructureConfigPanelHandlers = {
+  setSemanticRole: (id: string, role: TemplateSemanticRole) => void;
   structure: TemplateStructure;
   lockedFields: LockedFieldsState;
   defaultFields: LockedFieldsState;
@@ -39,6 +44,12 @@ export type StructureConfigPanelHandlers = {
   loopPages: Record<string, number>;
   setLoopPage: (loopName: string, page: number) => void;
   toggleVariableLock: (variableName: string, locked: boolean) => void;
+  setVariableChoiceCatalog: (variableName: string, catalogKey: string | null) => void;
+  setGradingColumnRole: (loopName: string, fieldName: string, role: GradingColumnRole) => void;
+  setGradingRowBinding: (loopName: string, index: number, binding: GradingRowBinding) => void;
+  setRequirementColumnRole: (loopName: string, fieldName: string, role: RequirementColumnRole) => void;
+  setRequirementRowBinding: (loopName: string, index: number, binding: RequirementRowBinding) => void;
+  setLoopFieldChoiceCatalog: (loopName: string, fieldName: string, catalogKey: string | null) => void;
   handleFieldValueChange: (variableName: string, value: string) => void;
   toggleLoopFieldLock: (
     loopName: string,
@@ -175,7 +186,126 @@ export function useStructureConfigPanel({
     });
   }
 
+  function setVariableChoiceCatalog(variableName: string, catalogKey: string | null) {
+    setStructure((current) => ({
+      ...current,
+      variables: current.variables.map((variable) => {
+        if (variable.name !== variableName) return variable;
+        if (catalogKey) {
+          const fallbackSource = variable.choiceFallbackSource ??
+            (variable.valueSource === "template" || variable.locked ? "template" : "user");
+          return {
+            ...variable,
+            valueSource: "choice",
+            choiceCatalogKey: catalogKey,
+            choiceFallbackSource: fallbackSource,
+            locked: true,
+          };
+        }
+        const fallbackSource = variable.choiceFallbackSource ??
+          (variable.locked ? "template" : "user");
+        return {
+          ...variable,
+          valueSource: fallbackSource === "template" ? "template" : undefined,
+          choiceCatalogKey: undefined,
+          choiceFallbackSource: undefined,
+          locked: fallbackSource === "template",
+        };
+      }),
+    }));
+  }
+
+  function setGradingColumnRole(loopName: string, fieldName: string, role: GradingColumnRole) {
+    setStructure((current) => ({
+      ...current,
+      loops: current.loops.map((loop) => loop.name !== loopName ? loop : {
+        ...loop,
+        fields: loop.fields.map((field) => field.name !== fieldName ? field : {
+          ...field,
+          binding: `grading_${role}`,
+          ...(field.semantic ? { semantic: { ...field.semantic, role: `grading_${role}` as const, confirmed: true } } : {}),
+          valueSource: role === "percentage" || role === "category" ? "grading" : "user",
+          locked: role === "percentage" || role === "category",
+        }),
+      }),
+    }));
+  }
+
+  function setGradingRowBinding(loopName: string, index: number, binding: GradingRowBinding) {
+    setStructure(current => ({
+      ...current,
+      loops: current.loops.map(loop => {
+        if (loop.name !== loopName) return loop;
+        const bindings = (loop.templateRows ?? loop.exampleRows ?? []).map((_, rowIndex) =>
+          rowIndex === index ? binding : loop.gradingRowBindings?.[rowIndex] ?? null);
+        return { ...loop, gradingRowBindings: bindings };
+      }),
+    }));
+  }
+
+  function setLoopFieldChoiceCatalog(loopName: string, fieldName: string, catalogKey: string | null) {
+    setStructure((current) => ({
+      ...current,
+      loops: current.loops.map((loop) => loop.name !== loopName ? loop : {
+        ...loop,
+        fields: (loop.fields ?? []).map((field) => {
+          if (field.name !== fieldName) return field;
+          if (catalogKey) {
+            const fallbackSource = field.choiceFallbackSource ??
+              (field.valueSource === "template" || field.locked ? "template" : "user");
+            return {
+              ...field,
+              valueSource: "choice",
+              choiceCatalogKey: catalogKey,
+              choiceFallbackSource: fallbackSource,
+              locked: true,
+            };
+          }
+          const fallbackSource = field.choiceFallbackSource ??
+            (field.locked ? "template" : "user");
+          return {
+            ...field,
+            valueSource: fallbackSource === "template" ? "template" : undefined,
+            choiceCatalogKey: undefined,
+            choiceFallbackSource: undefined,
+            locked: fallbackSource === "template",
+          };
+        }),
+      }),
+    }));
+  }
+
+  function setRequirementColumnRole(loopName: string, fieldName: string, role: RequirementColumnRole) {
+    setStructure(current => ({ ...current, loops: current.loops.map(loop => loop.name !== loopName ? loop : {
+      ...loop, fields: loop.fields.map(field => field.name !== fieldName ? field : {
+        ...field, binding: `requirement_${role}`, valueSource: role === "tasks" ? "user" : "calendar", locked: role !== "tasks",
+        ...(field.semantic ? { semantic: { ...field.semantic, role: `requirement_${role}` as const, confirmed: true } } : {}),
+      }),
+    }) }));
+  }
+
+  function setRequirementRowBinding(loopName: string, index: number, binding: RequirementRowBinding) {
+    setStructure(current => ({ ...current, loops: current.loops.map(loop => loop.name !== loopName ? loop : {
+      ...loop, requirementRowBindings: (loop.templateRows ?? loop.exampleRows ?? []).map((_, rowIndex) =>
+        rowIndex === index ? binding : loop.requirementRowBindings?.[rowIndex] ?? null),
+    }) }));
+  }
+
+  function setSemanticRole(id: string, role: TemplateSemanticRole) {
+    const update = <T extends { semantic?: { id: string; role: TemplateSemanticRole; confirmed: boolean } }>(entry: T): T =>
+      entry.semantic?.id === id ? { ...entry, semantic: { ...entry.semantic, role, confirmed: true } } : entry;
+    setStructure(current => ({
+      ...current,
+      variables: current.variables.map(update),
+      loops: current.loops.map(loop => ({ ...update(loop), fields: loop.fields.map(update) })),
+    }));
+  }
+
   function handleFieldValueChange(variableName: string, value: string) {
+    if (structure.variables.some(field => field.name === variableName && field.binding === "grading_computation")) {
+      setStructure(current => ({ ...current, variables: current.variables.map(field => field.name === variableName ? { ...field, gradingTemplate: value } : field) }));
+      return;
+    }
     setLockedFields((current) => ({ ...current, [variableName]: value }));
   }
 
@@ -340,6 +470,7 @@ export function useStructureConfigPanel({
   }
 
   return {
+    setSemanticRole,
     structure,
     lockedFields,
     defaultFields,
@@ -348,6 +479,12 @@ export function useStructureConfigPanel({
     loopPages,
     setLoopPage,
     toggleVariableLock,
+    setVariableChoiceCatalog,
+    setGradingColumnRole,
+    setGradingRowBinding,
+    setRequirementColumnRole,
+    setRequirementRowBinding,
+    setLoopFieldChoiceCatalog,
     handleFieldValueChange,
     toggleLoopFieldLock,
     setAllLoopFieldsLock,

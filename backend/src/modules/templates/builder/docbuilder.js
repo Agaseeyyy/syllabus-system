@@ -74,7 +74,7 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
     const tag = scalar.tag || (isBlock ? `s__block_${scalar.name}` : `s__${scalar.name}`);
 
     if (isBlock) {
-      scalars.push({ kind: "block", tag, paragraphs: parseHtmlToParagraphs(rawVal) });
+      scalars.push({ kind: "block", tag, drawing: scalar.drawing, paragraphs: parseHtmlToParagraphs(rawVal) });
     } else {
       if (scalar.richText) assertRichTextSupported(String(rawVal ?? ""), scalar.name);
       // Same contract as the loop cells: tag-bearing values from the rich
@@ -173,6 +173,7 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
     loops.push({
       tag,
       rows: formattedRows,
+      preserveRows: Boolean(loop.preserveRows),
       protectedCols: Array.isArray(structLoop?.protectedColIndices)
         ? structLoop.protectedColIndices
         : [],

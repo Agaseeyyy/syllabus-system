@@ -50,6 +50,10 @@ function isTemplateControlField(name) {
 function getLoopArrayBounds(loop, options = {}) {
   const loopName = loop?.name;
   const expectedCount = Number(options?.expectedLoopRowCounts?.[loopName]);
+  if (loop?.valueSource === "calendar") {
+    const count = (loop.templateRows ?? loop.exampleRows ?? []).length;
+    if (count) return { minItems: count, maxItems: count };
+  }
   const isAnchored = isAnchorBasedLoop(loop);
 
   if (isAnchored) {
@@ -68,7 +72,10 @@ function getLoopArrayBounds(loop, options = {}) {
   }
 
   if (isTableInstructionLoop(loop)) {
-    return { minItems: 8, maxItems: 14 };
+    if (Number.isInteger(expectedCount) && expectedCount > 0) {
+      return { minItems: Math.min(expectedCount, DEFAULT_LOOP_MIN), maxItems: Math.max(expectedCount, DEFAULT_LOOP_MAX) };
+    }
+    return { minItems: DEFAULT_LOOP_MIN, maxItems: DEFAULT_LOOP_MAX };
   }
 
   const fixed = FIXED_LOOP_LENGTHS[loopName];
@@ -133,14 +140,20 @@ function getLoopArrayBounds(loop, options = {}) {
 // autofilled from course records. The model must never write them; it can
 // only invent names or numbers. Toggling AI on cannot override this.
 const NEVER_AI_BINDINGS = new Set(["sign_off", ...COURSE_INFO_BINDINGS]);
+const NEVER_AI_SOURCES = new Set(["template", "program", "course", "grading", "calendar", "choice"]);
 
 function isAiEnabledVariable(variable) {
   if (!variable) return false;
+  if (NEVER_AI_SOURCES.has(variable.valueSource)) return false;
   if (variable.binding && NEVER_AI_BINDINGS.has(variable.binding)) return false;
   return Boolean(!variable.locked && variable.aiConfig?.enabled !== false);
 }
 
 function isAiEnabledLoop(loop) {
+  if (loop?.valueSource === "program" || loop?.valueSource === "calendar") {
+    return loop.aiConfig?.enabled !== false && editableLoopFields(loop).length > 0;
+  }
+  if (NEVER_AI_SOURCES.has(loop?.valueSource)) return false;
   return Boolean(loop && !loop.locked && loop.aiConfig?.enabled !== false);
 }
 
@@ -156,9 +169,28 @@ function editableLoopFields(loop) {
     (f) =>
       f &&
       !f.locked &&
+      !NEVER_AI_SOURCES.has(f.valueSource) &&
+      !(loop.valueSource === "program" && ["program_outcomes", "program_indicators"].includes(f.binding)) &&
+      !["template", "course", "grading", "choice"].includes(loop.valueSource) &&
       !isTemplateControlField(f.name) &&
       f.binding !== "care_week_flag",
   );
+}
+
+// Weekly roles come from saved semantic mappings, independently of labels.
+function isLearningPlanLoop(loop) {
+  return isTableInstructionLoop(loop);
+}
+
+function learningPlanColumnRoles(loop) {
+  const fields = (loop?.fields ?? [])
+    .map((f) => (typeof f === "string" ? { name: f } : f))
+    .filter((f) => f?.name);
+  return {
+    weekField: fields.find(field => field.semantic?.confirmed && field.semantic.role === "week_range")?.name ?? null,
+    topicField: fields.find(field => field.semantic?.confirmed && field.semantic.role === "learning_content")?.name ?? null,
+    careWeekField: fields.find(field => field.semantic?.confirmed && field.semantic.role === "care_week_flag")?.name ?? null,
+  };
 }
 
 // A loop supports care-week rows when any field is bound as the care week
@@ -180,11 +212,7 @@ function isLoopFullyLocked(loop, locked) {
 // Purely structural: 7-column weekly matrix with no locked anchor.
 // Anchor-based loops (locked + unlocked) are excluded; learning plan is non-anchor.
 function isLearningPlanStructuralLoop(loop) {
-  const fields = loop?.fields ?? [];
-  if (fields.length === 0) return false;
-  if (isCurriculumPoCoMatrixLoop(loop)) return false;
-  if (isAnchorBasedLoop(loop)) return false;
-  return fields.length === 7;
+  return loop?.semantic?.confirmed === true && loop.semantic.role === "learning_plan";
 }
 
 // Structural: alignment / constructive alignment matrix fingerprint.
@@ -232,6 +260,7 @@ function editableLoops(structure, locked) {
     if (editableFields.length === 0) return [];
     return [
       {
+        ...loop,
         name: loop.name,
         fields: supportsCareWeekRows(loop)
           ? [...editableFields, { name: ROW_TYPE_FIELD, label: ROW_TYPE_FIELD }]
@@ -260,7 +289,7 @@ function buildJsonShapeGuide(structure, options) {
     const htmlHint = richText.has(name)
       ? " (string, formatted HTML — use semantic HTML: <p>, <strong>, <em>, <u>, <sup>, <sub>, <ul>/<ol>/<li>, <table><tr><th>/<td> where structured text, lists, formulas, or rubrics apply)"
       : " (string)";
-    lines.push(`- "${name}"${htmlHint}${aiHint}`);
+    lines.push(`- "${name}"${htmlHint}${aiHint}${variable?.semantic?.confirmed ? `; saved role: ${variable.semantic.role}` : ""}`);
   }
 
   for (const loop of editableLoops(structure, locked)) {
@@ -272,6 +301,12 @@ function buildJsonShapeGuide(structure, options) {
     lines.push(
       `- "${loop.name}" (array of ${minItems === maxItems ? `${minItems}` : `${minItems}–${maxItems}`} objects; each object keys: ${loop.fields.map((f) => `"${typeof f === "string" ? f : f.name}"`).join(", ")}${careWeekHint})${hint}`,
     );
+    if (loop.semantic?.confirmed) {
+      lines.push(`  Saved section role: ${loop.semantic.role}. Keys are identifiers, not descriptions. Use the saved column roles:`);
+      for (const field of loop.fields) {
+        if (field.semantic?.confirmed) lines.push(`  "${field.name}": ${field.semantic.role} (${field.label || field.name})`);
+      }
+    }
   }
 
   return lines.join("\n");
@@ -342,7 +377,8 @@ function buildZodSchema(structure, options) {
 
   for (const name of editableVariableNames(structure, locked)) {
     if (!include(name)) continue;
-    shape[name] = z.string();
+    const variable = (structure.variables ?? []).find(entry => entry.name === name);
+    shape[name] = z.string().describe(variable?.semantic?.confirmed ? variable.semantic.role : variable?.label || name);
   }
 
   for (const loop of editableLoops(structure, locked)) {
@@ -354,7 +390,7 @@ function buildZodSchema(structure, options) {
         fieldName,
         fieldName === ROW_TYPE_FIELD
           ? z.enum([NORMAL_ROW_TYPE, CARE_WEEK_ROW_TYPE])
-          : z.string(),
+          : z.string().describe(loop.fields.find(field => field.name === fieldName)?.semantic?.role || fieldName),
       ]),
     );
     let arr = z.array(z.object(rowShape));
@@ -457,4 +493,6 @@ module.exports = {
   isLoopFullyLocked,
   isOutcomeBearingLoop,
   isAlignmentStructuralLoop,
+  isLearningPlanLoop,
+  learningPlanColumnRoles,
 };

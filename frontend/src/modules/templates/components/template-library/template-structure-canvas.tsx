@@ -1,5 +1,9 @@
 "use client";
 
+import type { RequirementColumnRole, RequirementRowBinding } from "@syllabus-system/shared";
+
+import type { GradingColumnRole, GradingRowBinding, TemplateSemanticRole } from "@syllabus-system/shared";
+
 import { useState } from "react";
 import { Bot, Lock, Unlock } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
@@ -12,17 +16,29 @@ import {
   isSingleTableSection as checkIsSingleTableSection,
 } from "@/shared/utils/utils";
 import type { LockedFieldsState } from "@/modules/templates/types/template-classification";
-import type { TemplateDocumentSection } from "@/modules/templates/utils/template-document-sections";
+import {
+  groupManagedSignatoryVariables,
+  type TemplateDocumentSection,
+} from "@/modules/templates/utils/template-document-sections";
+import type { TemplateChoiceList } from "@/modules/templates/types/template-structure";
 import { CanvasTableOptionsMenu } from "./template-canvas-primitives";
 import { TemplateCanvasVariableCard } from "./template-canvas-variable-card";
 import { TemplateCanvasLoopSection } from "./template-canvas-loop-section";
 
 interface TemplateStructureCanvasProps {
+  onSemanticRoleChange: (id: string, role: TemplateSemanticRole) => void;
   section: TemplateDocumentSection | null;
   lockedFields: LockedFieldsState;
   previousLockedFields?: LockedFieldsState;
   onVariableValueChange: (variableName: string, value: string) => void;
   onToggleVariableLock: (variableName: string, locked: boolean) => void;
+  selectionLists: TemplateChoiceList[];
+  onVariableChoiceCatalogChange: (variableName: string, catalogKey: string | null) => void;
+  onRequirementColumnRoleChange: (loopName: string, fieldName: string, role: RequirementColumnRole) => void;
+  onRequirementRowBindingChange: (loopName: string, index: number, binding: RequirementRowBinding) => void;
+  onGradingRowBindingChange: (loopName: string, index: number, binding: GradingRowBinding) => void;
+  onGradingColumnRoleChange: (loopName: string, fieldName: string, role: GradingColumnRole) => void;
+  onLoopFieldChoiceCatalogChange: (loopName: string, fieldName: string, catalogKey: string | null) => void;
   onToggleVariableAiEnabled?: (variableName: string, enabled: boolean) => void;
   onVariableAiPromptHintChange?: (variableName: string, promptHint: string) => void;
   onToggleLoopFieldLock: (loopName: string, fieldName: string, locked: boolean) => void;
@@ -51,10 +67,18 @@ interface TemplateStructureCanvasProps {
 
 export function TemplateStructureCanvas({
   section,
+  onSemanticRoleChange,
   lockedFields,
   previousLockedFields,
   onVariableValueChange,
   onToggleVariableLock,
+  selectionLists,
+  onVariableChoiceCatalogChange,
+  onGradingColumnRoleChange,
+  onGradingRowBindingChange,
+  onRequirementColumnRoleChange,
+  onRequirementRowBindingChange,
+  onLoopFieldChoiceCatalogChange,
   onToggleVariableAiEnabled,
   onVariableAiPromptHintChange,
   onToggleLoopFieldLock,
@@ -80,8 +104,21 @@ export function TemplateStructureCanvas({
   const [loopViewModes, setLoopViewModes] = useState<Record<string, "grid" | "stepper">>({});
   const [loopActiveIndex, setLoopActiveIndex] = useState<Record<string, number>>({});
 
+  const sectionFields = section
+    ? [...section.variables, ...section.loops.flatMap((loop) => loop.fields ?? [])]
+    : [];
+  const hasMappedFields = sectionFields.some((field) => Boolean(field.valueSource));
   const isAllSectionLocked =
     Boolean(section && section.lockedCount === section.totalCount && section.totalCount > 0);
+  const sectionSummary = section
+    ? [
+        section.autoFilledCount > 0 && `${section.autoFilledCount} auto-filled`,
+        section.listChoiceCount > 0 && `${section.listChoiceCount} picked from a list`,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+  const visibleVariables = section ? groupManagedSignatoryVariables(section.variables) : [];
 
   const isAllSectionAiEnabled = Boolean(
     section &&
@@ -125,6 +162,36 @@ export function TemplateStructureCanvas({
 
   const isSingleTableSection = checkIsSingleTableSection(section);
   const singleLoop = isSingleTableSection ? section.loops[0] : null;
+  const renderVariableCard = (
+    variable: TemplateDocumentSection["variables"][number],
+    includesDesignation = false,
+    displayLabel?: string | null,
+  ) => (
+    <TemplateCanvasVariableCard
+      key={variable.name}
+      variable={variable}
+      onSemanticRoleChange={onSemanticRoleChange}
+      displayLabel={displayLabel}
+      includesDesignation={includesDesignation}
+      lockedFields={lockedFields}
+      previousLockedFields={previousLockedFields}
+      activeCellKey={activeCellKey}
+      onActivateCell={(key) => setActiveCellKey(key)}
+      onDeactivateCell={() => setActiveCellKey(null)}
+      fontFamily={fontFamily}
+      onVariableValueChange={onVariableValueChange}
+      onToggleVariableLock={onToggleVariableLock}
+      selectionLists={selectionLists}
+      onVariableChoiceCatalogChange={onVariableChoiceCatalogChange}
+      onToggleVariableAiEnabled={onToggleVariableAiEnabled}
+      onVariableAiPromptHintChange={onVariableAiPromptHintChange}
+      onReclassifyVariableToLoop={onReclassifyVariableToLoop}
+      onReclassifyVariableToStatic={onReclassifyVariableToStatic}
+      onSpotClassifyVariable={onSpotClassifyVariable}
+      onRemoveVariable={onRemoveVariable}
+      spotClassifyingBlockId={spotClassifyingBlockId}
+    />
+  );
 
   return (
     <div className={cn("@container flex flex-1 flex-col min-h-0 bg-background overflow-hidden", className)}>
@@ -141,17 +208,18 @@ export function TemplateStructureCanvas({
                 {section.title}
               </h2>
               <p className="text-xs text-muted-foreground">
-                Configure standard institutional content for this section.
+                Auto-filled fields ignore uploaded samples and use program/course records or grading
+                rules. List fields use their assigned settings options.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Badge variant="secondary" size="pill" className="cursor-default">
-                {section.lockedCount} fixed · {section.totalCount - section.lockedCount} editable
+                {sectionSummary}
               </Badge>
 
               {/* Batch Actions for Multi-Item Sections (or tables with columns) */}
-              {section.totalCount > 1 && (
+              {section.totalCount > 1 && !hasMappedFields && (
                 <>
                   <Button
                     type="button"
@@ -209,27 +277,9 @@ export function TemplateStructureCanvas({
               preview pane squeezes the canvas. */}
           {section.variables.length > 0 && (
             <div className="grid grid-cols-1 @2xl:grid-cols-2 @4xl:grid-cols-3 gap-3.5 @xl:gap-4">
-              {section.variables.map((variable) => (
-                <TemplateCanvasVariableCard
-                  key={variable.name}
-                  variable={variable}
-                  lockedFields={lockedFields}
-                  previousLockedFields={previousLockedFields}
-                  activeCellKey={activeCellKey}
-                  onActivateCell={(key) => setActiveCellKey(key)}
-                  onDeactivateCell={() => setActiveCellKey(null)}
-                  fontFamily={fontFamily}
-                  onVariableValueChange={onVariableValueChange}
-                  onToggleVariableLock={onToggleVariableLock}
-                  onToggleVariableAiEnabled={onToggleVariableAiEnabled}
-                  onVariableAiPromptHintChange={onVariableAiPromptHintChange}
-                  onReclassifyVariableToLoop={onReclassifyVariableToLoop}
-                  onReclassifyVariableToStatic={onReclassifyVariableToStatic}
-                  onSpotClassifyVariable={onSpotClassifyVariable}
-                  onRemoveVariable={onRemoveVariable}
-                  spotClassifyingBlockId={spotClassifyingBlockId}
-                />
-              ))}
+              {visibleVariables.map(({ variable, designation }) =>
+                renderVariableCard(variable, Boolean(designation)),
+              )}
             </div>
           )}
 
@@ -245,6 +295,7 @@ export function TemplateStructureCanvas({
                   <TemplateCanvasLoopSection
                     key={loop.name}
                     loop={loop}
+                    onSemanticRoleChange={onSemanticRoleChange}
                     sectionTitle={section.title}
                     isSingleTableSection={isSingleTableSection}
                     items={items}
@@ -257,6 +308,12 @@ export function TemplateStructureCanvas({
                     onDeactivateCell={() => setActiveCellKey(null)}
                     fontFamily={fontFamily}
                     onToggleLoopFieldLock={onToggleLoopFieldLock}
+                    selectionLists={selectionLists}
+                    onGradingColumnRoleChange={onGradingColumnRoleChange}
+                    onGradingRowBindingChange={onGradingRowBindingChange}
+                    onRequirementColumnRoleChange={onRequirementColumnRoleChange}
+                    onRequirementRowBindingChange={onRequirementRowBindingChange}
+                    onLoopFieldChoiceCatalogChange={onLoopFieldChoiceCatalogChange}
                     onLoopItemValueChange={onLoopItemValueChange}
                     onAddItem={onAddItem}
                     onRemoveItem={onRemoveItem}

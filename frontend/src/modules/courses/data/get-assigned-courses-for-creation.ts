@@ -64,6 +64,7 @@ export const getAssignedCoursesForCreation = cache(
           code: course.courseCode,
           units: course.units + " units",
           curriculumId: placements[0].curriculumId,
+          curriculumIds: placements.map((placement) => placement.curriculumId),
           classes: course.classes
             .map((classItem) =>
               classItem.type.toLowerCase().replace(/^./, (m) => m.toUpperCase()),

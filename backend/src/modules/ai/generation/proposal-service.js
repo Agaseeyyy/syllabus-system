@@ -1,0 +1,750 @@
+"use strict";
+
+const crypto = require("crypto");
+const { prisma } = require("../../../shared/lib/db");
+const { AppError } = require("../../../shared/utils/AppError");
+const {
+  validateLearningPlanDelta,
+  validateCourseOutcomesDelta,
+  validateRubricDelta,
+  validateReferencesDelta,
+  verifyPreservationInvariants,
+  collectAuthorizedCells,
+  hashValue,
+  weekNumberFrom,
+} = require("./delta-validator");
+const { applyGroupToContents, dedupeAdditions } = require("./delta-merger");
+const { learningPlanColumnRoles, ROW_TYPE_FIELD } = require("../../templates");
+const {
+  sectionRoleOf,
+  sectionsWithRole,
+  findStructureEntry,
+} = require("./intent-resolver");
+
+const PROPOSAL_TTL_MS = 30 * 60 * 1000; // unapplied proposals expire after 30 min
+const PRUNE_BATCH_LIMIT = 200; // bounded removal per insertion pass
+const proposalsMemoryStore = new Map();
+
+function pruneExpiredProposals() {
+  let removed = 0;
+  for (const [id, proposal] of proposalsMemoryStore) {
+    if (removed >= PRUNE_BATCH_LIMIT) break;
+    // Applied receipts live for the syllabus lifetime; only unapplied
+    // payloads are ever removed.
+    if (
+      proposal.status !== "APPLIED" &&
+      !(Array.isArray(proposal.appliedGroupIds) && proposal.appliedGroupIds.length > 0) &&
+      new Date(proposal.expiresAt).getTime() < Date.now()
+    ) {
+      proposalsMemoryStore.delete(id);
+      removed++;
+    }
+  }
+}
+
+// Policies use confirmed template roles; labels never infer a policy.
+function sectionRoleWithFallback(section, structure) {
+  return sectionRoleOf(section, structure);
+}
+
+function isLearningPlanSection(section, structure) {
+  return sectionRoleWithFallback(section, structure) === "learning_plan";
+}
+
+// The operations an authorized target shape may be executed as. A group cannot
+// carry an authorization for one operation and be recorded as another.
+const AUTHORIZED_OPERATIONS = {
+  append_rows: ["APPEND"],
+  append_text: ["APPEND"],
+  append_rubric_criterion: ["APPEND"],
+  append_rubric_level: ["APPEND"],
+  append_references: ["APPEND"],
+  cells: ["REFINE"],
+  text_range: ["REFINE"],
+  html_text_ranges: ["REFINE"],
+  html_append_criteria: ["APPEND"],
+  html_append_levels: ["APPEND"],
+  content_ranges: ["REFINE"],
+  content_table_rows: ["APPEND"],
+  content_table_columns: ["APPEND"],
+  replace_row: ["REPLACE"],
+  delete_row: ["DELETE"],
+  section_rows: ["REGENERATE"],
+  section_text: ["REGENERATE", "REPLACE"],
+};
+
+/**
+ * Defense in depth for frozen authorization: the recorded group must still
+ * describe the exact target the instructor asked for. Checked at generation and
+ * again at apply, against the persisted group.
+ */
+function authorizationMismatches(group) {
+  const authorization = group?.authorization;
+  if (!authorization || !authorization.mode) return [];
+  const errors = [];
+  const allowed = AUTHORIZED_OPERATIONS[authorization.mode];
+  if (!allowed) {
+    errors.push(`Group "${group.id}" carries an unknown authorization mode "${authorization.mode}".`);
+    return errors;
+  }
+  if (!allowed.includes(group.operation)) {
+    errors.push(
+      `Group "${group.id}" is recorded as ${group.operation} but its authorized target only permits ${allowed.join(" / ")}.`,
+    );
+  }
+  if (authorization.targetSection && authorization.targetSection !== group.targetSection) {
+    errors.push(
+      `Group "${group.id}" targets "${group.targetSection}" but the instruction authorized "${authorization.targetSection}".`,
+    );
+  }
+  if (
+    Number.isInteger(authorization.rowIndex) &&
+    Number.isInteger(group.targetRowIndex) &&
+    authorization.rowIndex !== group.targetRowIndex
+  ) {
+    errors.push(`Group "${group.id}" moved its target row from ${authorization.rowIndex + 1} to ${group.targetRowIndex + 1}.`);
+  }
+  if (
+    authorization.mode === "text_range" &&
+    group.changes &&
+    typeof group.changes === "object" &&
+    group.changes.findText !== undefined &&
+    group.changes.findText !== authorization.findText
+  ) {
+    errors.push(
+      `Group "${group.id}" claims an edited text range other than the authorized ${JSON.stringify(authorization.findText)}.`,
+    );
+  }
+  if (authorization.mode === "cells" && Array.isArray(authorization.cells)) {
+    const patch = group.changes?.patch ?? group.changes;
+    if (patch && typeof patch === "object" && !Array.isArray(patch)) {
+      for (const field of Object.keys(patch)) {
+        if (field === "rowIndex") continue;
+        const cell = `${authorization.rowIndex}:${field}`;
+        if (!authorization.cells.includes(cell)) {
+          errors.push(`Group "${group.id}" changes cell "${cell}", which the instruction did not authorize.`);
+        }
+      }
+    }
+  }
+  return errors;
+}
+
+/**
+ * Canonical dependency map, expressed in ROLES: the sections whose content fed
+ * the delta this group proposes. A dependency is stale when it changed between
+ * proposal creation and apply, so the apply must conflict rather than merge a
+ * delta computed against content that no longer exists.
+ */
+const SECTION_DEPENDENCY_ROLES = {
+  learning_plan: ["course_outcomes", "grading_system"],
+  course_outcomes: ["learning_plan"],
+  grading_system: ["learning_plan", "course_outcomes"],
+  references: ["learning_plan", "course_outcomes"],
+  rubric: ["learning_plan", "course_outcomes", "grading_system"],
+  alignment: ["course_outcomes", "learning_plan"],
+};
+
+/**
+ * ACTUAL template keys whose sections the target depends on. Roles are the
+ * lookup vocabulary; the returned names are the keys persisted in contents —
+ * hashing by a role name ("course_outcomes") that the template never uses
+ * would fingerprint nothing.
+ */
+function dependencySectionsFor(targetSection, structure) {
+  const role = sectionRoleOf(targetSection, structure);
+  if (!role) return [];
+  const keys = new Set();
+  for (const dependencyRole of SECTION_DEPENDENCY_ROLES[role] ?? []) {
+    for (const key of sectionsWithRole(structure, dependencyRole)) {
+      if (key && key !== targetSection) keys.add(key);
+    }
+  }
+  return [...keys];
+}
+
+// Field/loop flags that decide what the AI may write: a re-analysis that
+// locks a column, changes a role binding or flips the value source invalidates
+// every proposal generated against the previous shape.
+function identityEntry(entry) {
+  return {
+    name: String(entry?.name ?? ""),
+    semantic: entry?.semantic ?? null,
+    binding: String(entry?.binding ?? ""),
+    locked: Boolean(entry?.locked),
+    valueSource: entry?.valueSource ?? null,
+    aiEnabled: entry?.aiConfig?.enabled !== false,
+    required: Boolean(entry?.required),
+    richText: Boolean(entry?.richText),
+    minRows: entry?.minRows ?? null,
+    maxRows: entry?.maxRows ?? null,
+    source: entry?.source ?? null,
+    rendering: entry?.rendering ?? null,
+    geometry: entry?.geometry ?? null,
+    protectedColIndices: entry?.protectedColIndices ?? [],
+    templateRows: entry?.templateRows ?? [],
+    gradingRowBindings: entry?.gradingRowBindings ?? [],
+    fields: (Array.isArray(entry?.fields) ? entry.fields : [])
+      .map((field) => {
+        const shape = typeof field === "string" ? { name: field } : field;
+        return {
+          name: String(shape?.name ?? ""),
+          semantic: shape?.semantic ?? null,
+          binding: String(shape?.binding ?? ""),
+          locked: Boolean(shape?.locked),
+          valueSource: shape?.valueSource ?? null,
+          required: Boolean(shape?.required),
+          richText: Boolean(shape?.richText),
+          source: shape?.source ?? null,
+          choiceCatalogKey: shape?.choiceCatalogKey ?? null,
+        };
+      }),
+  };
+}
+
+function templateIdentity(structure) {
+  if (!structure || typeof structure !== "object") return undefined;
+  const sorted = (entries) =>
+    (Array.isArray(entries) ? entries : [])
+      .map(identityEntry)
+      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return { loops: sorted(structure.loops), variables: sorted(structure.variables) };
+}
+
+function courseIdentity(course) {
+  if (!course || typeof course !== "object") return undefined;
+  const source = Array.isArray(course) ? course[0] : course;
+  const identity = {
+    courseCode: source?.courseCode ?? source?.code ?? null,
+    title: source?.title ?? source?.name ?? null,
+  };
+  if (identity.courseCode === null && identity.title === null) return undefined;
+  return identity;
+}
+
+function computeHash(identity) {
+  return identity === undefined || identity === null ? undefined : hashValue(identity);
+}
+
+/**
+ * The immutable identity of the request a proposal answers: who asked, against
+ * which draft and template, for which authorized delta. Two generation runs
+ * share an identity only when they answer the same request.
+ */
+function requestIdentity(proposal, instruction = "") {
+  if (!proposal || typeof proposal !== "object") return undefined;
+  return {
+    instructionHash: hashValue(instruction.trim()),
+    syllabusId: proposal.syllabusId ?? null,
+    actorId: proposal.actorId ?? null,
+    baseUpdatedAt: proposal.baseUpdatedAt ?? null,
+    standardsRevision: proposal.standardsRevision ?? null,
+    templateHash: proposal.templateHash ?? null,
+    courseHash: proposal.courseHash ?? null,
+    request: (proposal.groups ?? []).map((group) => ({
+      operation: group?.operation ?? null,
+      targetSection: group?.targetSection ?? null,
+      targetRowIndex: group?.targetRowIndex ?? null,
+      minimumAdditions: group?.minimumAdditions ?? null,
+      authorization: group?.authorization ?? null,
+      changes: group?.changes ?? null,
+      inputHash: group?.metadata?.inputHash ?? null,
+    })),
+  };
+}
+
+/**
+ * Constraints for update validation, derived from the authoritative course
+ * context and the rows actually saved in the draft. Nothing is invented:
+ * unknown term length or unmarked CARE weeks simply skip those checks.
+ */
+function deriveSectionConstraints({
+  targetSection,
+  curriculumContext,
+  currentContents,
+  structure = null,
+}) {
+  const weeks = Number(curriculumContext?.weeks);
+  const termWeeks = Number.isInteger(weeks) && weeks > 0 ? weeks : undefined;
+
+  const isPlan = isLearningPlanSection(targetSection, structure);
+  // Column roles come from the template's actual fields, so a matrix that
+  // calls its columns "duration"/"content_area" still yields CARE weeks.
+  const columns = isPlan
+    ? learningPlanColumnRoles(findStructureEntry(structure, targetSection))
+    : {};
+  const weekField = columns.weekField ?? "week";
+  const topicField = columns.topicField ?? "topic";
+  const careField = columns.careWeekField ?? ROW_TYPE_FIELD;
+
+  const careWeeks = new Set();
+  const rows = Array.isArray(currentContents?.[targetSection])
+    ? currentContents[targetSection]
+    : [];
+  for (const row of rows) {
+    if (!row || typeof row !== "object") continue;
+    const isCare =
+      row[careField] === "care_week" ||
+      row[careField] === true ||
+      row.row_type === "care_week" ||
+      row.rowType === "care_week" ||
+      /\bcare\b/i.test(String(row[topicField] ?? ""));
+    if (!isCare) continue;
+    const n = weekNumberFrom(row[weekField] ?? row.weekNumber ?? row.week_no);
+    if (!Number.isNaN(n)) careWeeks.add(n);
+  }
+
+  return {
+    termWeeks,
+    careWeeks: isPlan && careWeeks.size > 0
+      ? [...careWeeks].sort((a, b) => a - b)
+      : undefined,
+  };
+}
+
+function decorateGroup(rawGroup, { baselineContents, constraints, structure }) {
+  const targetSection = rawGroup.targetSection;
+  const authorization = rawGroup.authorization ?? null;
+  const baseline = baselineContents ?? {};
+  const group = {
+    id: rawGroup.id ?? `group_${crypto.randomBytes(4).toString("hex")}`,
+    operation: rawGroup.operation,
+    targetSection,
+    minimumAdditions: rawGroup.minimumAdditions,
+    // Server-owned scope, decided before generation. A model-supplied index
+    // never moves the target: authorization wins over the raw group.
+    targetRowIndex: authorization?.rowIndex ?? rawGroup.targetRowIndex,
+    authorization: authorization ?? undefined,
+    authorizationSummary: rawGroup.authorizationSummary ?? undefined,
+    changes: rawGroup.changes,
+    metadata: rawGroup.metadata,
+  };
+
+  // APPEND onto an existing array: keep only the true additions. A model
+  // echo of the whole array can never duplicate originals at apply time.
+  if (
+    group.operation === "APPEND" &&
+    Array.isArray(group.changes) &&
+    Array.isArray(baseline[targetSection])
+  ) {
+    group.changes = dedupeAdditions(baseline[targetSection], group.changes);
+  }
+
+  // Server-owned authorization for REFINE cell/text ranges.
+  const authorizedCells = collectAuthorizedCells(group);
+  if (authorizedCells) group.authorizedCells = [...authorizedCells];
+
+  // Baseline fingerprints captured at proposal creation — the exact bytes
+  // the delta was computed against.
+  const dependencies = dependencySectionsFor(targetSection, structure);
+  group.baseline = {
+    targetHash: hashValue(baseline[targetSection]),
+    dependencyHashes: Object.fromEntries(
+      dependencies.map((dep) => [dep, hashValue(baseline[dep])]),
+    ),
+  };
+
+  if (group.operation === "APPEND") {
+    // A segment run regenerates several sections at once, so constraints are
+    // resolved per target: CARE weeks only exist on the learning plan.
+    const groupConstraints = rawGroup.constraints ?? constraints;
+    if (groupConstraints) group.constraints = groupConstraints;
+  }
+
+  return group;
+}
+
+function createProposal({
+  syllabusId,
+  actorId,
+  baseUpdatedAt,
+  standardsRevision,
+  requestId,
+  instruction = "",
+  template = null,
+  course = null,
+  baselineContents = null,
+  constraints = null,
+  intent = null,
+  changes = null,
+  groups = null,
+  promptVersion = "2.0",
+  model = null,
+}) {
+  const proposalId = `prop_${crypto.randomBytes(12).toString("hex")}`;
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + PROPOSAL_TTL_MS);
+
+  const decorateOptions = {
+    baselineContents: baselineContents ?? {},
+    constraints: constraints ?? {},
+    structure: template,
+  };
+
+  let proposalGroups;
+  if (Array.isArray(groups)) {
+    proposalGroups = groups.map((g) => decorateGroup(g, decorateOptions));
+  } else if (intent && !intent.requiresClarification && !intent.rejected) {
+    proposalGroups = [
+      decorateGroup(
+        {
+          id: "group_1",
+          operation: intent.operation,
+          targetSection: intent.targetSection,
+          minimumAdditions: intent.minimumAdditions,
+          changes,
+        },
+        decorateOptions,
+      ),
+    ];
+  } else {
+    proposalGroups = [];
+  }
+
+  const proposal = {
+    proposalId,
+    syllabusId: syllabusId || "temp",
+    actorId: actorId || "anonymous",
+    requestId: requestId || undefined,
+    baseUpdatedAt: baseUpdatedAt || now.toISOString(),
+    standardsRevision: standardsRevision || undefined,
+    templateHash: computeHash(templateIdentity(template)),
+    courseHash: computeHash(courseIdentity(course)),
+    contextHash: undefined,
+    promptVersion,
+    model: model || undefined,
+    contractVersion: 2,
+    requiresClarification: Boolean(intent?.requiresClarification),
+    clarificationPrompt: intent?.clarificationPrompt || null,
+    groups: proposalGroups,
+    expiresAt: expiresAt.toISOString(),
+    createdAt: now.toISOString(),
+    status: "PROPOSED",
+  };
+
+  // contextHash fingerprints the immutable REQUEST (who, which draft, which
+  // authorized delta), not the draft contents — the content the delta was
+  // computed against is already captured per group in baseline.targetHash and
+  // baseline.dependencyHashes. Reusing the column keeps the schema stable and
+  // makes a requestId replay exactly one request or conflict.
+  proposal.contextHash = computeHash(requestIdentity(proposal, instruction));
+
+  pruneExpiredProposals();
+  proposalsMemoryStore.set(proposalId, proposal);
+  return proposal;
+}
+
+/**
+ * Returns the stored proposal without purging it: apply must distinguish
+ * "not found" (404), "expired unapplied" (410) and "already applied" replay
+ * (receipt survives past expiry).
+ */
+function getProposal(proposalId) {
+  if (!proposalId) return null;
+  return proposalsMemoryStore.get(proposalId) ?? null;
+}
+
+function saveProposal(proposal) {
+  if (!proposal || !proposal.proposalId) return;
+  proposalsMemoryStore.set(proposal.proposalId, proposal);
+}
+
+function isProposalExpired(proposal) {
+  if (!proposal) return false;
+  if (proposal.status === "APPLIED") return false;
+  // A partially applied proposal never expires: the groups it still carries
+  // answer the same instruction, and its receipt is already durable.
+  if (Array.isArray(proposal.appliedGroupIds) && proposal.appliedGroupIds.length > 0) {
+    return false;
+  }
+  return new Date(proposal.expiresAt).getTime() < Date.now();
+}
+
+function validateProposal(proposal, currentContents, options = {}) {
+  const errors = [];
+  if (!proposal) return { valid: false, errors: ["Missing proposal."], candidateContents: currentContents };
+  if (proposal.requiresClarification) {
+    return {
+      valid: false,
+      errors: [proposal.clarificationPrompt || "Instruction requires clarification."],
+      candidateContents: currentContents,
+    };
+  }
+
+  const groups = proposal.groups || [];
+  if (groups.length === 0) {
+    return { valid: true, errors: [], candidateContents: currentContents };
+  }
+
+  const baseline = currentContents ?? {};
+  const structure = options.structure ?? null;
+  const authorizedUnion = new Set(groups.map((g) => g.targetSection));
+
+  let candidateContents = JSON.parse(JSON.stringify(baseline));
+
+  for (const group of groups) {
+    errors.push(...authorizationMismatches(group));
+
+    // Domain validation of the delta BEFORE merging (raw delta first —
+    // coercion must not hide omissions).
+    if (group.operation === "APPEND") {
+      const groupConstraints = options.constraints ?? group.constraints ?? {};
+      const role = sectionRoleWithFallback(group.targetSection, structure);
+      if (role === "learning_plan" && (!group.authorization || group.authorization.mode === "append_rows")) {
+        const loop = findStructureEntry(structure, group.targetSection);
+        const columns = learningPlanColumnRoles(loop);
+        const existingRows = Array.isArray(baseline[group.targetSection])
+          ? baseline[group.targetSection]
+          : [];
+        const additions = Array.isArray(group.changes)
+          ? group.changes
+          : Array.isArray(group.changes?.newRows)
+            ? group.changes.newRows
+            : [];
+        const lpCheck = validateLearningPlanDelta({
+          newRows: additions,
+          existingRows,
+          minimumAdditions: group.minimumAdditions,
+          termWeeks: groupConstraints.termWeeks,
+          careWeeks: groupConstraints.careWeeks,
+          structure,
+          targetSection: group.targetSection,
+          ...(loop ? {
+            requiredFields: [columns.weekField, columns.topicField].filter(Boolean),
+            weekField: columns.weekField ?? "week",
+            topicField: columns.topicField ?? "topic",
+            careWeekField: columns.careWeekField ?? ROW_TYPE_FIELD,
+          } : {}),
+        });
+        if (!lpCheck.valid) errors.push(...lpCheck.errors);
+      } else if (role === "course_outcomes" && (!group.authorization || group.authorization.mode === "append_rows")) {
+        const fields = findStructureEntry(structure, group.targetSection)?.fields ?? [];
+        const codeField = fields.find((field) => /^(code|co_?code|outcome_?code)$/i.test(field.name))?.name;
+        const descriptionField = fields.find((field) => field.binding === "course_outcomes" || /description|statement|outcome/i.test(field.name) && field.name !== codeField)?.name;
+        const existingOutcomes = Array.isArray(baseline[group.targetSection])
+          ? baseline[group.targetSection]
+          : [];
+        const additions = Array.isArray(group.changes)
+          ? group.changes
+          : Array.isArray(group.changes?.newOutcomes)
+            ? group.changes.newOutcomes
+            : [];
+        const coCheck = validateCourseOutcomesDelta({
+          newOutcomes: additions,
+          existingOutcomes,
+          minimumAdditions: group.minimumAdditions,
+          codeField,
+          descriptionField,
+        });
+        if (!coCheck.valid) errors.push(...coCheck.errors);
+      } else if (role === "rubric") {
+        const rbCheck = validateRubricDelta({
+          changes: group.changes,
+          minimumAdditions: group.minimumAdditions,
+        });
+        if (!rbCheck.valid) errors.push(...rbCheck.errors);
+      } else if (role === "references") {
+        const existingRefs = baseline[group.targetSection] || "";
+        const additions = Array.isArray(group.changes)
+          ? group.changes
+          : group.changes?.citations ?? group.changes;
+        const rfCheck = validateReferencesDelta({
+          newReferences: additions,
+          existingReferences: existingRefs,
+          minimumAdditions: group.minimumAdditions,
+        });
+        if (!rfCheck.valid) errors.push(...rfCheck.errors);
+      }
+    }
+
+    try {
+      const { updatedContents } = applyGroupToContents({
+        contents: candidateContents,
+        group,
+        structure,
+      });
+      candidateContents = updatedContents;
+    } catch (mergeErr) {
+      errors.push(
+        `Group "${group.id}" could not be applied to the saved content: ${mergeErr?.message ?? "unsupported structure"}.`,
+      );
+    }
+  }
+
+  // Preservation invariants run against the FINAL candidate (after ALL
+  // transformations). Atomic mixed groups share one authorized section
+  // union — sibling group targets are not unauthorized changes.
+  if (errors.length === 0 && options.checkPreservation !== false) {
+    for (const group of groups) {
+      const presCheck = verifyPreservationInvariants({
+        baselineContents: baseline,
+        candidateContents,
+        operation: group.operation,
+        targetSection: group.targetSection,
+        targetSections: [...authorizedUnion],
+        group,
+      });
+      if (!presCheck.preserved) errors.push(...presCheck.violations);
+    }
+  }
+
+  return { valid: errors.length === 0, errors: [...new Set(errors)], candidateContents };
+}
+
+// ---------------------------------------------------------------------------
+// Durable storage (mandatory for apply/replay). In-memory entries are a work
+// cache for generation only — never an apply fallback.
+// ---------------------------------------------------------------------------
+
+function toRecord(proposal) {
+  const record = {
+    id: proposal.proposalId,
+    syllabusId: proposal.syllabusId,
+    actorId: proposal.actorId,
+    requestId: proposal.requestId ?? null,
+    contractVersion: proposal.contractVersion ?? 2,
+    status: proposal.status ?? "PROPOSED",
+    promptVersion: proposal.promptVersion ?? null,
+    model: proposal.model ?? null,
+    baseUpdatedAt: new Date(proposal.baseUpdatedAt),
+    standardsRevision: proposal.standardsRevision ?? null,
+    templateHash: proposal.templateHash ?? null,
+    courseHash: proposal.courseHash ?? null,
+    contextHash: proposal.contextHash ?? null,
+    groups: JSON.parse(JSON.stringify(proposal.groups ?? [])),
+    expiresAt: new Date(proposal.expiresAt),
+  };
+  if (proposal.appliedGroupIds !== undefined) record.appliedGroupIds = proposal.appliedGroupIds;
+  if (proposal.receipt !== undefined) record.receipt = proposal.receipt;
+  return record;
+}
+
+function fromRecord(record) {
+  if (!record) return null;
+  const groupsValue = typeof record.groups === "string" ? JSON.parse(record.groups) : record.groups;
+  const receiptValue = typeof record.receipt === "string" && record.receipt ? JSON.parse(record.receipt) : record.receipt;
+  const appliedValue = typeof record.appliedGroupIds === "string" && record.appliedGroupIds
+    ? JSON.parse(record.appliedGroupIds)
+    : record.appliedGroupIds;
+  return {
+    proposalId: record.id,
+    syllabusId: record.syllabusId,
+    actorId: record.actorId,
+    requestId: record.requestId ?? undefined,
+    contractVersion: record.contractVersion ?? 2,
+    status: record.status,
+    promptVersion: record.promptVersion ?? undefined,
+    model: record.model ?? undefined,
+    baseUpdatedAt: record.baseUpdatedAt instanceof Date
+      ? record.baseUpdatedAt.toISOString()
+      : record.baseUpdatedAt,
+    standardsRevision: record.standardsRevision ?? undefined,
+    templateHash: record.templateHash ?? undefined,
+    courseHash: record.courseHash ?? undefined,
+    contextHash: record.contextHash ?? undefined,
+    groups: Array.isArray(groupsValue) ? groupsValue : [],
+    appliedGroupIds: appliedValue ?? undefined,
+    receipt: receiptValue ?? undefined,
+    expiresAt: record.expiresAt instanceof Date
+      ? record.expiresAt.toISOString()
+      : record.expiresAt,
+    createdAt: record.createdAt instanceof Date
+      ? record.createdAt.toISOString()
+      : record.createdAt,
+    requiresClarification: false,
+    clarificationPrompt: null,
+  };
+}
+
+/**
+ * A stored requestId may only replay THE request it was created for. The
+ * caller's actor and syllabus are checked first, so one instructor can never
+ * read back another's proposal; the identity hash then decides between a
+ * genuine replay and a reused key.
+ */
+function matchStoredProposal(stored, proposal) {
+  if (!stored) return null;
+  if (
+    stored.syllabusId !== proposal.syllabusId ||
+    stored.actorId !== proposal.actorId
+  ) {
+    throw new AppError(
+      "This request id has already been used for another AI update.",
+      409,
+    );
+  }
+  if (stored.contextHash !== proposal.contextHash) {
+    throw new AppError(
+      "This request id has already been used for a different AI update. Use a new request id to generate again.",
+      409,
+    );
+  }
+  return stored;
+}
+
+async function persistProposal(proposal) {
+  if (!proposal?.proposalId) {
+    throw new AppError("Cannot persist an unnamed proposal.", 500);
+  }
+  if (!Array.isArray(proposal.groups) || proposal.groups.length === 0) {
+    return proposal;
+  }
+  if (proposal.requestId) {
+    const existing = await findProposalByRequestId(proposal.requestId);
+    const replay = matchStoredProposal(existing, proposal);
+    if (replay) return replay;
+  }
+  try {
+    await prisma.syllabusAiUpdate.create({ data: toRecord(proposal) });
+  } catch (err) {
+    if (err?.code === "P2002" && proposal.requestId) {
+      const existing = await findProposalByRequestId(proposal.requestId);
+      const replay = matchStoredProposal(existing, proposal);
+      if (replay) return replay;
+    }
+    throw new AppError(
+      "The AI update proposal could not be stored durably; applying it would not be safe. Please retry generation.",
+      503,
+    );
+  }
+  return proposal;
+}
+
+async function findProposalByRequestId(requestId) {
+  if (!requestId) return null;
+  const record = await prisma.syllabusAiUpdate.findUnique({ where: { requestId } });
+  return fromRecord(record);
+}
+
+async function markProposalApplied({ proposalId, appliedGroupIds, receipt }) {
+  const updated = await prisma.syllabusAiUpdate.update({
+    where: { id: proposalId },
+    data: { status: "APPLIED", appliedGroupIds, receipt },
+  });
+  const proposal = fromRecord(updated);
+  if (proposal) proposalsMemoryStore.set(proposal.proposalId, proposal);
+  return proposal;
+}
+
+module.exports = {
+  PROPOSAL_TTL_MS,
+  createProposal,
+  getProposal,
+  saveProposal,
+  isProposalExpired,
+  validateProposal,
+  authorizationMismatches,
+  deriveSectionConstraints,
+  dependencySectionsFor,
+  sectionRoleWithFallback,
+  templateIdentity,
+  courseIdentity,
+  requestIdentity,
+  computeHash,
+  matchStoredProposal,
+  persistProposal,
+  findProposalByRequestId,
+  fromRecord,
+  toRecord,
+  markProposalApplied,
+};

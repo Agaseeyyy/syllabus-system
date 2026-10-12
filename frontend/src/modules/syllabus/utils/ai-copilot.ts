@@ -73,14 +73,15 @@ function isInlineAiCopilotSection(
   section: EditableSyllabusSection | undefined,
 ): boolean {
   if (!section) return false;
+  if (section.kind === "loop" && section.fields.every((field) => field.locked)) return false;
   const cfg = (section as unknown as { aiConfig?: { enabled?: boolean } })?.aiConfig;
   if (cfg && typeof cfg.enabled === "boolean") {
     if (cfg.enabled === false) return false;
-    if (section.kind === "variable" && section.field.locked) return false;
+    if (section.kind === "variable" && section.readOnly) return false;
     return true;
   }
   // Fallback for templates without aiConfig: respect locked and legacy heuristic
-  if (section.kind === "variable" && section.field.locked) return false;
+  if (section.kind === "variable" && section.readOnly) return false;
   return inferCopilotContext(section) !== "unsupported";
 }
 
@@ -93,8 +94,9 @@ export function isAiCopilotEligibleSection(
   section: EditableSyllabusSection | undefined,
 ): boolean {
   if (!section) return false;
+  if (section.kind === "loop" && section.fields.every((field) => field.locked)) return false;
   if (section.aiConfig?.enabled === false) return false;
-  if (section.kind === "variable" && section.field.locked) return false;
+  if (section.kind === "variable" && section.readOnly) return false;
   // Sign-off fields carry the author's identity; the copilot must not offer them.
   if (section.kind === "variable" && section.field.binding === "sign_off") return false;
   return !isDraftLandingExcludedSection(section);

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { AlertCircle, FileUp, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
@@ -41,27 +41,16 @@ export function ImportCourseSetupForm({
   onCancel: () => void;
   onCreated: (result: { id: string; selectedProgramOutcomes?: { id: string; text: string }[] }) => void;
 }) {
-  const [newCourseCode, setNewCourseCode] = useState("");
-  const [newCourseTitle, setNewCourseTitle] = useState("");
-  const [newCourseUnits, setNewCourseUnits] = useState(3);
-  const [newCurriculumId, setNewCurriculumId] = useState(curricula[0]?.id ?? "");
+  const [newCourseCode, setNewCourseCode] = useState(courseSetupData.detectedCourse?.courseCode ?? "");
+  const [newCourseTitle, setNewCourseTitle] = useState(courseSetupData.detectedCourse?.title ?? "");
+  const [newCourseUnits, setNewCourseUnits] = useState(courseSetupData.detectedCourse?.units ?? 3);
+  const [lectureHours, setLectureHours] = useState(0);
+  const [labHours, setLabHours] = useState(0);
+  const [newCurriculumId, setNewCurriculumId] = useState(() => curricula.some((curriculum) => curriculum.id === courseSetupData.suggestedCurriculumId) ? courseSetupData.suggestedCurriculumId! : curricula[0]?.id ?? "");
   const [newYearLevel, setNewYearLevel] = useState(1);
   const [newSemester, setNewSemester] = useState("1st Semester");
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState("");
-
-  // Prefill from the detected course on mount. The curriculum suggestion comes
-  // from matching the document's degree program against the program catalog.
-  useEffect(() => {
-    const det = courseSetupData.detectedCourse || {};
-    setNewCourseCode(det.courseCode || "");
-    setNewCourseTitle(det.title || "");
-    setNewCourseUnits(det.units || 3);
-    const suggested = courseSetupData.suggestedCurriculumId;
-    if (suggested && curricula.some((c) => c.id === suggested)) {
-      setNewCurriculumId(suggested);
-    }
-  }, [courseSetupData, curricula]);
 
   const handleCommit = () => {
     if (!newCourseCode.trim() || !newCourseTitle.trim() || !newCurriculumId) {
@@ -81,6 +70,8 @@ export function ImportCourseSetupForm({
             curriculumId: newCurriculumId,
             yearLevel: [Number(newYearLevel) || 1],
             semester: newSemester,
+            lectureHours,
+            labHours,
           },
         });
         if (result.success) {
@@ -133,6 +124,7 @@ export function ImportCourseSetupForm({
         </div>
       </div>
 
+      <div className="grid grid-cols-2 gap-3"><div className="space-y-1.5"><Label htmlFor="import-lecture-hours">Lecture hours</Label><Input id="import-lecture-hours" type="number" min={0} value={lectureHours} onChange={(event) => setLectureHours(Number(event.target.value))} /></div><div className="space-y-1.5"><Label htmlFor="import-lab-hours">Laboratory hours</Label><Input id="import-lab-hours" type="number" min={0} value={labHours} onChange={(event) => setLabHours(Number(event.target.value))} /></div></div><p className="text-xs text-muted-foreground">{labHours > 0 ? "LAB grading: class standing 40%, examination 30%, project 30%." : "Non-LAB grading: class standing 50%, examination 30%, project 20%."}</p>
       <div className="space-y-1.5">
         <Label>Course Title</Label>
         <Input

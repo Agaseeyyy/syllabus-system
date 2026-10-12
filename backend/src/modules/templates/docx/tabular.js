@@ -22,6 +22,8 @@ function isTableLikeBlockId(blockId) {
 // A paragraph is a row of a tab-built grid when its runs hold at least two
 // non-blank tab-delimited segments: one tab jump separates a label from its
 // value, and zero tabs is ordinary prose.
+// A list marker followed by prose is not a grid. Numbered metadata can still
+// be a grid when its label and value occupy separate tab segments.
 function isTabularParagraph(section) {
   return (
     Boolean(section) &&
@@ -30,6 +32,8 @@ function isTabularParagraph(section) {
     !section.groupedInTable &&
     Array.isArray(section.tabCells) &&
     section.tabCells.length >= TABULAR_MIN_CELLS &&
+    !(section.list?.markerLength && section.tabCells.length === TABULAR_MIN_CELLS) &&
+    !/^(?:\d+(?:\.\d+)*[.)]?|[•●○▪▫‣⁃])$/.test(String(section.tabCells[0]).trim()) &&
     Number.isInteger(section.bodyIndex)
   );
 }
@@ -76,6 +80,7 @@ function buildSyntheticTable(group, syntheticIndex) {
     cellFormats: group.map((row) => row.tabCellFormats ?? []),
     sourceChildBlockIds: group.map((row) => row.blockId),
     sourceChildBodyIndices: group.map((row) => row.bodyIndex),
+    sourceChildNumberingOffsets: group.map((row) => row.numbered && row.list?.markerLength ? 1 : 0),
     // Per row, the wrapped-off paragraphs merged into a cell above: { bodyIndex,
     // cellIndex }. The fill that rewrites that cell deletes them, because the
     // cell's whole authored content - overflow included - is being replaced.

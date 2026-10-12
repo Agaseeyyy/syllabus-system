@@ -17,20 +17,61 @@ function runJob(job) {
     .then((result) => {
       // result is a parsed object. res.json escapes strings through JSON.stringify.
       jobStore.addJobEvent(job.id, "done", "Draft completed.");
-      jobStore.updateJob(job.id, { status: "done", result });
+      jobStore.updateJob(job.id, { status: "done", result, standardsRevision: job.params.standardsRevision });
     })
     .catch((error) => {
       jobStore.addJobEvent(job.id, "failed", error?.message || "Generation failed.");
       jobStore.updateJob(job.id, {
         status: "failed",
         error: error?.message || "Generation failed. Please try again.",
+        requiresClarification: Boolean(error?.requiresClarification),
+        clarificationPrompt: error?.requiresClarification ? error.message : null,
       });
     });
 }
 
 async function generateSyllabusSuggestion(req, res, next) {
   try {
-    const params = req.body ?? {};
+    const params = { ...(req.body ?? {}) };
+    params.actorId = req.user?.id;
+    // The client echo of the draft version is checked, not trusted and not
+    // silently overwritten: a submitted baseline that no longer matches the row
+    // means the client is generating against content the database has already
+    // moved past, and the proposal would race the save.
+    const submittedBase = params.baseUpdatedAt;
+    if (typeof submittedBase !== "undefined" && submittedBase !== null && typeof submittedBase !== "string") {
+      return next(new AppError("baseUpdatedAt must be an ISO timestamp string.", 400));
+    }
+    if (typeof params.requestId !== "string" || !params.requestId.trim()) {
+      delete params.requestId;
+    }
+    if (params.syllabusId) {
+      const { prisma } = require("../../shared/lib/db");
+      const syllabus = await prisma.syllabus.findUnique({ where: { id: params.syllabusId } });
+      if (!syllabus) throw new AppError("Syllabus not found.", 404);
+      if (syllabus.archived || !["DRAFT", "REVISION"].includes(syllabus.status)) throw new AppError("AI generation is available only for editable drafts.", 400);
+      await require("../settings").creationContext({ courseId: syllabus.courseId, curriculumId: syllabus.curriculumId, actor: req.user, templateId: syllabus.templateId });
+      const context = await require("./generation/generation-context").getSyllabusContext(params.syllabusId, { contents: params.currentContents });
+      if (params.standardsRevision && params.standardsRevision !== context.standardsRevision) {
+        throw new AppError("Program standards changed. Refresh the draft before generating suggestions.", 409);
+      }
+      params.standardsRevision = context.standardsRevision;
+      if (context.standardsRevision) params.currentContents = context.contents;
+      const canonicalBase = new Date(syllabus.updatedAt);
+      if (typeof submittedBase === "string" && submittedBase.trim() !== "") {
+        const clientBase = new Date(submittedBase);
+        if (Number.isNaN(clientBase.getTime())) {
+          throw new AppError("baseUpdatedAt is not a valid timestamp.", 400);
+        }
+        if (clientBase.getTime() !== canonicalBase.getTime()) {
+          throw new AppError(
+            "The draft changed since this request was prepared. Reload it before generating an update.",
+            409,
+          );
+        }
+      }
+      params.baseUpdatedAt = canonicalBase.toISOString();
+    }
 
     if (!params.syllabusId && !params.courseId) {
       return next(new AppError("syllabusId or courseId is required.", 400));
@@ -39,7 +80,7 @@ async function generateSyllabusSuggestion(req, res, next) {
     const job = jobStore.createJob(params);
     runJob(job);
 
-    res.status(202).json({ jobId: job.id, status: "pending" });
+    res.status(202).json({ jobId: job.id, status: "pending", standardsRevision: params.standardsRevision });
   } catch (error) {
     console.error(error);
     return next(error);

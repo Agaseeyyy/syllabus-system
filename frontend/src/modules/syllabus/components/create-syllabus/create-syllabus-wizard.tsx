@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import type { Easing } from "motion/react";
 
@@ -22,10 +22,17 @@ import { ReviseFromRepositoryDialog } from "@/modules/syllabus/components/revise
 
 import type { Course } from "@/modules/syllabus/types/wizard";
 import type { CurriculumOption } from "@/modules/syllabus/types/curriculum";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
+import Link from "next/link";
 import { Template } from "@/shared/types/template";
 import { createSyllabus } from "@/modules/syllabus/actions/create-syllabus.action";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
+import { getCreationContext } from "../../actions/get-creation-context.action";
+import type { SyllabusCreationContext } from "../../types/creation-context";
+import { StandardChoiceFields } from "./standard-choice-fields";
+import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
+import { Field, FieldLabel } from "@/shared/components/ui/field";
 
 function getStepVariants(direction: 1 | -1) {
   const easeOut: Easing = "easeOut";
@@ -51,29 +58,55 @@ export function CreateSyllabusWizard({
   curricula,
   curriculumId,
   templateId,
+  sharedDefaultTemplateId,
 }: {
   courses: Course[];
   templates: Template[];
   curricula: CurriculumOption[];
   curriculumId?: string;
   templateId?: string;
+  sharedDefaultTemplateId?: string | null;
 }) {
   const [step, setStep] = useState(1);
   const [direction, setDirection] = useState<1 | -1>(1);
-  const [selectedCourseId, setSelectedCourseId] = useState("");
+  const [selectedCourseId, setSelectedCourseId] = useState(() => {
+    const available = courses.filter((course) => !course.locked);
+    return available.length === 1 ? available[0].id : "";
+  });
   const [selectedOutcomeIds, setSelectedOutcomeIds] = useState<string[]>([]);
+  const [selectedCurriculumId, setSelectedCurriculumId] = useState(curriculumId ?? "");
+  const [context, setContext] = useState<SyllabusCreationContext | null>(null);
+  const [contextError, setContextError] = useState("");
+  const [contextRequest, setContextRequest] = useState(0);
+  const [choiceSelections, setChoiceSelections] = useState<Record<string, string[]>>({});
   const [template, setTemplate] = useState(
-    () => (templateId && templates.some((t) => t.id === templateId) ? templateId : ""),
+    () => sharedDefaultTemplateId ?? (templateId && templates.some((t) => t.id === templateId) ? templateId : ""),
   );
   const router = useRouter();
+  const pathname = usePathname();
   const detailHref = useSyllabusDetailHref();
   const [state, action, isPending] = useActionState(
     createSyllabus,
     undefined,
   );
   const selectedCourse = courses.find((c) => c.id === selectedCourseId);
+  const placementIds = selectedCourse?.curriculumIds ?? (selectedCourse?.curriculumId ? [selectedCourse.curriculumId] : []);
+  const placementId = placementIds.includes(selectedCurriculumId) ? selectedCurriculumId : placementIds.length === 1 ? placementIds[0] : "";
+  const loadingContext = !!selectedCourseId && !!placementId && !context && !contextError;
+  useEffect(() => {
+    let active = true;
+    if (!selectedCourseId || !placementId) return;
+    void getCreationContext(selectedCourseId, placementId).then((result) => {
+      if (!active) return;
+      if (!result.ok) { setContextError(result.error); return; }
+      setContext(result.data);
+      if (result.data.templateId) setTemplate(result.data.templateId);
+    });
+    return () => { active = false; };
+  }, [selectedCourseId, placementId, contextRequest]);
+  const isSharedTemplate = !!context?.templateId;
   const selectedTemplate = templates.find((t) => t.id === template);
-  const availableOutcomes = selectedTemplate?.programOutcomes ?? [];
+  const availableOutcomes = isSharedTemplate ? context.outcomes : selectedTemplate?.programOutcomes ?? [];
   const selectedProgramOutcomes = availableOutcomes
     .filter((outcome) => selectedOutcomeIds.includes(outcome.id))
     .map((outcome) => ({
@@ -92,6 +125,21 @@ export function CreateSyllabusWizard({
     setTemplate(templateId);
     setSelectedOutcomeIds([]);
   }
+  function handleCourseChange(courseId: string) {
+    setSelectedCourseId(courseId);
+    setContext(null);
+    setContextError("");
+    setSelectedOutcomeIds([]);
+    setChoiceSelections({});
+    setContextRequest((current) => current + 1);
+  }
+  function handlePlacementChange(placement: string) {
+    setSelectedCurriculumId(placement);
+    setContext(null);
+    setContextError("");
+    setSelectedOutcomeIds([]);
+    setChoiceSelections({});
+  }
 
   useActionFeedback({
     state: state,
@@ -105,14 +153,11 @@ export function CreateSyllabusWizard({
 
   const duplicate = state && !state.success && "duplicate" in state ? state.duplicate : null;
 
-  const unlockedCourses = courses.filter((course) => !course.locked);
-  if (step === 1 && unlockedCourses.length === 1 && !selectedCourseId) {
-    setSelectedCourseId(unlockedCourses[0].id);
-  }
-
-  const canNext =
+  const standardsReady = !!context && !loadingContext && !contextError && (!isSharedTemplate || context.readiness.length === 0);
+  const requiredChoicesSelected = !isSharedTemplate || context.choiceCatalogs.every((catalog) => catalog.requiredFields.every((field) => (choiceSelections[field]?.length ?? 0) > 0));
+  const canNext = standardsReady && (
     (step === 1 && !!template && !!selectedCourseId) ||
-    (step === 2 && selectedOutcomeIds.length > 0);
+    (step === 2 && selectedOutcomeIds.length > 0 && requiredChoicesSelected));
 
   const nextLabel = "Next: Program Outcomes";
   const backLabel = step === 1 ? "Cancel" : "Back";
@@ -184,6 +229,12 @@ export function CreateSyllabusWizard({
               hideLabelOnMobile
               variant="secondary"
               templateId={template || undefined}
+              courseId={selectedCourseId || undefined}
+              curriculumId={placementId || undefined}
+              selectedProgramOutcomeIds={isSharedTemplate ? selectedOutcomeIds : undefined}
+              choiceSelections={isSharedTemplate ? choiceSelections : undefined}
+              standardsRevision={isSharedTemplate ? context.revision : undefined}
+              sharedTemplate={isSharedTemplate || !!sharedDefaultTemplateId}
               templates={templates}
               curricula={curricula}
             />
@@ -192,7 +243,8 @@ export function CreateSyllabusWizard({
               hideLabelOnMobile
               variant="outline"
               courseId={selectedCourseId ?? undefined}
-              curriculumId={(curriculumId ?? selectedCourse?.curriculumId) ?? undefined}
+              curriculumId={placementId || undefined}
+              sharedTemplateId={context?.templateId ?? sharedDefaultTemplateId}
               templates={templates}
             />
             <StatusBadge status="Draft" shape="pill" />
@@ -201,6 +253,11 @@ export function CreateSyllabusWizard({
 
         <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4 px-4 sm:px-8 py-3 sm:py-4 overflow-hidden">
           <Stepper step={step} />
+          {step === 1 && selectedCourse && placementIds.length > 1 && <Field><FieldLabel>Program and curriculum placement</FieldLabel><Select value={placementId} onValueChange={handlePlacementChange}><SelectTrigger aria-label="Program and curriculum placement"><SelectValue placeholder="Select the program for this syllabus" /></SelectTrigger><SelectContent><SelectGroup>{placementIds.map((id) => { const placement = curricula.find((item) => item.id === id); return <SelectItem key={id} value={id}>{placement?.program?.name ? `${placement.program.name} · ` : ""}{placement?.name ?? id}</SelectItem>; })}</SelectGroup></SelectContent></Select></Field>}
+          {loadingContext && <p role="status" className="text-sm text-muted-foreground">Loading program standards and grading…</p>}
+          {pathname.startsWith("/program-chair") && (contextError || context?.readiness.length) ? <Link className="text-sm underline underline-offset-4" href="/program-chair/settings">Open program standards settings</Link> : null}
+          {(contextError || (isSharedTemplate && context.readiness.length > 0)) && <Alert variant="destructive"><AlertTitle>Course standards need attention</AlertTitle><AlertDescription>{contextError || context?.readiness.join(" ")} Contact your program chair or dean staff to update Settings.</AlertDescription></Alert>}
+          {isSharedTemplate && context.readiness.length === 0 && <p className="text-sm text-muted-foreground">{context.grading.type} grading: class standing {context.grading.classStanding}%, examination {context.grading.examination}%, project {context.grading.project}%. {Object.values(context.signatories).map((signatory) => `${signatory.designation}: ${signatory.name}`).join(" · ")}</p>}
 
           <AnimatePresence mode="wait" custom={direction}>
             <motion.div
@@ -214,19 +271,20 @@ export function CreateSyllabusWizard({
               {step === 1 && (
                 <CourseStep
                   selectedCourseId={selectedCourseId}
-                  onSelectCourse={setSelectedCourseId}
+                  onSelectCourse={handleCourseChange}
                   courses={courses}
                   template={template}
                   templates={sortedTemplates}
                   onTemplateChange={handleTemplateChange}
+                  sharedTemplate={isSharedTemplate || !!sharedDefaultTemplateId}
                 />
               )}
               {step === 2 && (
-                <ProgramOutcomesStep
+                <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto"><div className="min-h-72"><ProgramOutcomesStep
                   availableOutcomes={availableOutcomes}
                   selectedOutcomeIds={selectedOutcomeIds}
                   onSelectedOutcomeIdsChange={setSelectedOutcomeIds}
-                />
+                /></div>{isSharedTemplate && context.choiceCatalogs.length > 0 && <div className="px-4 pb-6"><StandardChoiceFields catalogs={context.choiceCatalogs} selections={choiceSelections} onChange={(fieldName, ids) => setChoiceSelections((current) => ({ ...current, [fieldName]: ids }))} /></div>}</div>
               )}
             </motion.div>
           </AnimatePresence>
@@ -286,8 +344,10 @@ export function CreateSyllabusWizard({
               action={action}
               courseId={selectedCourseId}
               templateId={template}
-              curriculumId={curriculumId ?? selectedCourse?.curriculumId ?? ""}
+              curriculumId={placementId}
               selectedProgramOutcomes={selectedProgramOutcomes}
+              selectedProgramOutcomeIds={isSharedTemplate ? selectedOutcomeIds : undefined}
+              choiceSelections={isSharedTemplate ? choiceSelections : undefined}
               disabled={isPending || !canNext}
             />
           )}

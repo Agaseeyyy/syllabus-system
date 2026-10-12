@@ -55,6 +55,7 @@ export function ReviseFromRepositoryDialog({
   curriculumId,
   templates,
   onSuccess,
+  sharedTemplateId,
 }: {
   triggerLabel?: string;
   hideLabelOnMobile?: boolean;
@@ -64,6 +65,7 @@ export function ReviseFromRepositoryDialog({
   curriculumId?: string;
   templates?: Template[];
   onSuccess?: (syllabusId: string) => void;
+  sharedTemplateId?: string | null;
 }) {
   const router = useRouter();
   const detailHref = useSyllabusDetailHref();
@@ -81,7 +83,7 @@ export function ReviseFromRepositoryDialog({
     templates_[0]?.id ??
     "";
   const [pickedTemplateId, setPickedTemplateId] = useState("");
-  const templateId = pickedTemplateId || defaultTemplateId;
+  const templateId = sharedTemplateId || pickedTemplateId || defaultTemplateId;
 
   // Post-creation PO review, same pattern as the import flow: the revision
   // draft inherits the source's POs; the instructor adjusts before navigating.
@@ -381,10 +383,10 @@ export function ReviseFromRepositoryDialog({
         {/* Footer */}
         <DialogFooter className="shrink-0">
           <div className="mr-auto flex min-w-0 items-center gap-2">
-            <Label htmlFor="revision-template" className="shrink-0 text-xs text-muted-foreground">
+            <Label htmlFor="revision-template" className="shrink-0">
               Template
             </Label>
-            <Select value={templateId} onValueChange={setPickedTemplateId}>
+            {sharedTemplateId ? <p className="text-sm text-muted-foreground">Shared CCS template</p> : <Select value={templateId} onValueChange={setPickedTemplateId}>
               <SelectTrigger id="revision-template" className="h-8 w-56">
                 <SelectValue placeholder="Select template" />
               </SelectTrigger>
@@ -398,7 +400,7 @@ export function ReviseFromRepositoryDialog({
                   ))}
                 </SelectGroup>
               </SelectContent>
-            </Select>
+            </Select>}
           </div>
           <Button variant="outline" size="sm" onClick={() => setOpen(false)} disabled={isPending}>
             Cancel

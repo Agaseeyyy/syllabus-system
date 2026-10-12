@@ -55,6 +55,10 @@ export function ImportSyllabusDialog({
   templates: templatesProp,
   curricula,
   onSuccess,
+  selectedProgramOutcomeIds,
+  choiceSelections,
+  standardsRevision,
+  sharedTemplate = false,
 }: {
   triggerLabel?: string;
   hideLabelOnMobile?: boolean;
@@ -66,14 +70,18 @@ export function ImportSyllabusDialog({
   templates: TemplateOpt[];
   curricula: CurriculumOption[];
   onSuccess?: (id: string) => void;
+  selectedProgramOutcomeIds?: string[];
+  choiceSelections?: Record<string, string[]>;
+  standardsRevision?: string;
+  sharedTemplate?: boolean;
 }) {
   const router = useRouter();
   const detailHref = useSyllabusDetailHref();
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [pickedTemplateId, setPickedTemplateId] = useState(initialTemplateId || "");
-  const [courseId] = useState(initialCourseId || "");
-  const [curriculumId] = useState(initialCurriculumId || "");
+  const courseId = initialCourseId ?? "";
+  const curriculumId = initialCurriculumId ?? "";
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
 
@@ -81,7 +89,7 @@ export function ImportSyllabusDialog({
   const templates = sortByLatest(templatesProp);
   const defaultTemplate =
     templates.find((t) => t.status?.toLowerCase() === "active") ?? templates[0];
-  const templateId = pickedTemplateId || defaultTemplate?.id || "";
+  const templateId = (sharedTemplate ? initialTemplateId : pickedTemplateId) || defaultTemplate?.id || "";
 
   // Course setup state if course is not found in DB
   const [courseSetupData, setCourseSetupData] = useState<{
@@ -182,6 +190,9 @@ export function ImportSyllabusDialog({
         fd.append("templateId", templateId);
         if (cid) fd.append("courseId", cid);
         if (cur) fd.append("curriculumId", cur);
+        if (selectedProgramOutcomeIds?.length) fd.append("selectedProgramOutcomeIds", JSON.stringify(selectedProgramOutcomeIds));
+        if (choiceSelections) fd.append("choiceSelections", JSON.stringify(choiceSelections));
+        if (standardsRevision) fd.append("standardsRevision", standardsRevision);
 
         const result = await importSyllabusAction(fd);
         if (!result.success) {
@@ -316,7 +327,7 @@ export function ImportSyllabusDialog({
           <div className="space-y-4 py-2">
             <div className="space-y-2">
               <Label>Template</Label>
-              <Select value={templateId} onValueChange={setPickedTemplateId}>
+              {sharedTemplate ? <p className="text-sm text-muted-foreground">Shared CCS template. Program settings and course grading are supplied automatically.</p> : <Select value={templateId} onValueChange={setPickedTemplateId}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select template" />
                 </SelectTrigger>
@@ -350,7 +361,7 @@ export function ImportSyllabusDialog({
                     )}
                   </SelectGroup>
                 </SelectContent>
-              </Select>
+              </Select>}
             </div>
 
             <div className="space-y-2 min-w-0 [&_[data-slot=file-upload-metadata]_span]:whitespace-normal [&_[data-slot=file-upload-metadata]_span]:break-all">

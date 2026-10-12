@@ -1,5 +1,5 @@
 import type { WorkspaceSectionItem } from "@/shared/components/workspace";
-import type { TemplateDocumentSection } from "@/modules/templates";
+import { groupManagedSignatoryVariables, type TemplateDocumentSection } from "@/modules/templates";
 import type { ActivityLog } from "@/shared/types/approval";
 
 interface SidebarSectionsInput {
@@ -51,7 +51,7 @@ export function buildSidebarSections({
     return {
       id: ds.id,
       title: ds.title,
-      variableCount: ds.variables.length,
+      variableCount: groupManagedSignatoryVariables(ds.variables).length,
       loopCount: ds.loops.length,
       lockedCount: ds.lockedCount,
       isLockedByOther: isLocked,

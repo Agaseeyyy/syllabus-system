@@ -59,10 +59,12 @@ export function GenerationStatus({
   events,
   isBusy = false,
   finalSectionCount,
+  clarificationPrompt,
 }: {
   events: GenerationEvent[];
   isBusy?: boolean;
   finalSectionCount?: number;
+  clarificationPrompt?: string | null;
 }) {
   const guardEvent = eventFind(events, "guard_rejected");
   const guardFlagEvent = eventFind(events, "guard_flagged");
@@ -73,6 +75,24 @@ export function GenerationStatus({
     () => narrateFromEvents(events),
     [events],
   );
+
+  // Clarification prompt from AI model
+  if (clarificationPrompt) {
+    return (
+      <div
+        className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs leading-snug"
+        role="alert"
+      >
+        <ShieldAlertIcon
+          className="mt-0.5 size-4 shrink-0 text-warning"
+          aria-hidden
+        />
+        <span className="text-foreground">
+          <span className="font-semibold">Clarification needed:</span> {clarificationPrompt}
+        </span>
+      </div>
+    );
+  }
 
   // Guard flags are advisory. When an instruction is off-course, generation
   // continues for the course subject and the banner explains why. The banner
@@ -120,7 +140,6 @@ export function GenerationStatus({
         <AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
         <span className="text-foreground">
           {failedEvent.message}
-          <span className="text-muted-foreground"> Generate the draft again.</span>
         </span>
       </div>
     );

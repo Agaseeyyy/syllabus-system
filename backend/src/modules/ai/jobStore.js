@@ -109,11 +109,16 @@ function publicView(job) {
   return {
     id: job.id,
     status: job.status,
+    standardsRevision: job.standardsRevision ?? job.params?.standardsRevision,
     result: job.status === "done" ? job.result : undefined,
+    proposal: job.status === "done" ? (job.result?.proposal ?? undefined) : undefined,
+    contractVersion: job.status === "done" ? (job.result?.contractVersion ?? 2) : 2,
     progress: job.progress ?? undefined,
     events: job.events ?? undefined,
     partialResult: job.status === "running" ? (job.partialResult ?? undefined) : undefined,
     error: job.status === "failed" ? job.error : undefined,
+    requiresClarification: job.status === "failed" ? Boolean(job.requiresClarification) : undefined,
+    clarificationPrompt: job.status === "failed" ? job.clarificationPrompt ?? null : undefined,
     retryable: job.status === "failed" ? Boolean(job.retryable) : undefined,
     resetAt: job.status === "failed" ? job.resetAt : undefined,
   };

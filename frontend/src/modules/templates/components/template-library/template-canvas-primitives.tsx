@@ -13,6 +13,7 @@ import {
   Unlock,
 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
+import { Badge } from "@/shared/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import {
@@ -25,7 +26,9 @@ import {
 } from "@/shared/components/ui/dropdown-menu";
 import { cleanHtmlForDisplay } from "@/shared/utils/rich-text";
 import { cn } from "@/shared/utils/utils";
+import { getFieldBehaviorLabel } from "./field-behavior-label";
 import type { TemplateDocumentSection } from "@/modules/templates/utils/template-document-sections";
+import type { TemplateChoiceList } from "@/modules/templates/types/template-structure";
 
 export type CanvasLoop = TemplateDocumentSection["loops"][number];
 export type CanvasLoopColumn = NonNullable<CanvasLoop["fields"]>[number];
@@ -38,6 +41,8 @@ export interface CanvasLoopCellProps {
   onActivateCell: (key: string) => void;
   onDeactivateCell: () => void;
   onToggleLoopFieldLock: (loopName: string, fieldName: string, locked: boolean) => void;
+  selectionLists: TemplateChoiceList[];
+  onLoopFieldChoiceCatalogChange: (loopName: string, fieldName: string, catalogKey: string | null) => void;
   onLoopItemValueChange: (
     loopName: string,
     itemPath: number[],
@@ -50,6 +55,7 @@ export interface CanvasLoopCellProps {
 
 /** Props shared by both loop canvas views (focus stepper and table grid). */
 export interface CanvasLoopViewProps extends CanvasLoopCellProps {
+  cellPlaceholder?: (rowIndex: number, field: CanvasLoopColumn) => string;
   loop: CanvasLoop;
   items: Record<string, unknown>[];
   nonSpecialCols: CanvasLoopColumn[];
@@ -261,6 +267,14 @@ export function ColumnLockSegment({
   col: CanvasLoopColumn;
   onToggle: (locked: boolean) => void;
 }) {
+  if (col.valueSource) {
+    return (
+      <Badge variant="outline" size="pill" className="shrink-0">
+        {getFieldBehaviorLabel(col.valueSource)}
+      </Badge>
+    );
+  }
+
   const isColLocked = Boolean(col.locked);
   return (
     <div

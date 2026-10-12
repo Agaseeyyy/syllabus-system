@@ -100,6 +100,7 @@ model User {
   assignmentRequestsCreated   CourseAssignmentRequest[] @relation("AssignmentRequester")
   assignmentRequestsTargeted  CourseAssignmentRequest[] @relation("AssignmentTarget")
   assignmentRequestsResolved  CourseAssignmentRequest[] @relation("AssignmentResolver")
+  aiUpdates                   SyllabusAiUpdate[]        @relation("UserAiUpdates")
 
   @@unique([email])
   @@index([programId])
@@ -154,6 +155,8 @@ model Program {
   name      String
   chairs    User[]       @relation("ProgramChair")
   curricula Curriculum[]
+  syllabusSettings ProgramSyllabusSettings?
+  choiceCatalogs ChoiceCatalog[]
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
@@ -252,6 +255,8 @@ model Syllabus {
   checkedAt               DateTime?
   contents                Json?
   selectedProgramOutcomes Json?
+  choiceSelections        Json?
+  standardsSnapshot       Json?
 
   // Approval tracking
   activityLogs ActivityLogs[] @relation("SyllabusActivityLogs")
@@ -275,6 +280,8 @@ model Syllabus {
   editLockUserName  String?
   editLockExpiresAt DateTime?
 
+  aiUpdates SyllabusAiUpdate[] @relation("SyllabusAiUpdates")
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -283,6 +290,37 @@ model Syllabus {
   @@index([publicShareToken])
   @@index([editLockExpiresAt])
   @@map("syllabus")
+}
+
+model SyllabusAiUpdate {
+  id                String   @id @default(cuid())
+  syllabusId        String
+  syllabus          Syllabus @relation("SyllabusAiUpdates", fields: [syllabusId], references: [id], onDelete: Cascade)
+  actorId           String
+  actor             User     @relation("UserAiUpdates", fields: [actorId], references: [id], onDelete: Cascade)
+
+  requestId         String?  @unique
+  contractVersion   Int      @default(2)
+  status            String   @default("PROPOSED") // PROPOSED | APPLIED | EXPIRED | REJECTED
+  promptVersion     String?
+  model             String?
+  baseUpdatedAt     DateTime
+  standardsRevision String?
+  templateHash      String?
+  courseHash        String?
+  contextHash       String?
+  groups            Json     // validated groups [{ id, operation, targetSection, minimumAdditions, changes, ... }]
+  appliedGroupIds   Json?    // string[]
+  receipt           Json?    // { appliedAt, appliedBy, diffSummary, ... }
+  expiresAt         DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([syllabusId, status])
+  @@index([expiresAt])
+  @@index([actorId])
+  @@map("syllabus_ai_update")
 }
 
 model ActivityLogs {
@@ -374,9 +412,45 @@ model SystemSettings {
   semester           String    @default("1st Semester")
   termWeeks          Int       @default(18)
   syllabusDeadlineAt DateTime?
+  defaultTemplateId  String?
+  sharedSignatories  Json?
+  gradingProfiles    Json      @default("{\"LAB\":{\"classStanding\":40,\"examination\":30,\"project\":30},\"NON_LAB\":{\"classStanding\":50,\"examination\":30,\"project\":20}}")
+  requirementSchedules Json    @default("[]")
+  standardsRevision  Int       @default(1)
   updatedAt          DateTime  @updatedAt
 
   @@map("system_settings")
+}
+
+model ProgramSyllabusSettings {
+  programId   String   @id
+  program     Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  outcomes    Json
+  chair       Json
+  revision    Int      @default(1)
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("program_syllabus_settings")
+}
+
+model ChoiceCatalog {
+  id            String   @id @default(cuid())
+  key           String
+  scopeKey      String
+  programId     String?
+  program       Program? @relation(fields: [programId], references: [id], onDelete: Cascade)
+  label         String
+  selectionMode String
+  options       Json
+  revision      Int      @default(1)
+  archived      Boolean  @default(false)
+  updatedById   String?
+  updatedAt     DateTime @updatedAt
+
+  @@unique([key, scopeKey])
+  @@index([programId])
+  @@map("choice_catalog")
 }
 
 model Book {

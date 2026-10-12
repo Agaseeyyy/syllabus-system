@@ -32,15 +32,24 @@ export const getSession = cache(async (): Promise<AuthSession | null> => {
     }
   }
 
-  const { data } = await authClient.getSession({
-    fetchOptions: {
-      headers: {
-        cookie: headerList.get("cookie") ?? "",
-      },
-    },
-  });
-
-  return data;
+  // A watcher restart briefly stops the development backend. A refused
+  // connection is temporary service unavailability, not an expired session.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const { data } = await authClient.getSession({
+        fetchOptions: {
+          headers: { cookie: headerList.get("cookie") ?? "" },
+        },
+      });
+      return data;
+    } catch (error) {
+      const cause = error instanceof Error ? error.cause : undefined;
+      const isConnectionRefused = cause instanceof Error &&
+        "code" in cause && cause.code === "ECONNREFUSED";
+      if (!isConnectionRefused || attempt >= 2) throw error;
+      await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
+    }
+  }
 });
 
 export const requireUser = cache(async (allowedRoles?: Role[]): Promise<AuthSession> => {

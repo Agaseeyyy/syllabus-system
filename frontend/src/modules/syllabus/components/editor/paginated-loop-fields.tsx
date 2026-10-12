@@ -37,6 +37,8 @@ export function PaginatedLoopFields({
   onViewModeChange,
   visibleFieldNames: lockedFilteredFieldNames,
   extraControls,
+  choiceCatalogs,
+  choiceDisabled,
 }: PaginatedLoopFieldsProps) {
   const [pageIndex, setPageIndex] = useState(0);
   const [internalShowAll, setInternalShowAll] = useState(false);
@@ -125,6 +127,8 @@ export function PaginatedLoopFields({
           onRemoveRow={onRemoveRow}
           atRowCap={atRowCap}
           visibleFieldNames={visibleFieldNames}
+          choiceCatalogs={choiceCatalogs}
+          choiceDisabled={choiceDisabled}
         />
       ) : (
         <div ref={panelRef} className="flex flex-col gap-3.5 pt-1">
@@ -140,6 +144,8 @@ export function PaginatedLoopFields({
             control={control}
             rowIndex={safeIndex}
             visibleFieldNames={visibleFieldNames}
+            choiceCatalogs={choiceCatalogs}
+            choiceDisabled={choiceDisabled}
           />
         </div>
       )}

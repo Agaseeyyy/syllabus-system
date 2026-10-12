@@ -88,8 +88,10 @@ export function ProgramOutcomesStep({
                         />
                         <FieldContent>
                           <FieldTitle>
-                            PO{index + 1} · {outcome.text}
+                            {outcome.code ?? `PO${index + 1}`} · {outcome.text}
                           </FieldTitle>
+                          {outcome.indicators?.map((indicator) => <p key={indicator.id} className="text-xs text-muted-foreground">{indicator.code}: {indicator.text}</p>)}
+                          {checked && outcome.indicators && <p className="text-xs text-muted-foreground">Displayed as PO{selectedOutcomeIds.indexOf(outcome.id) + 1} with all linked indicators.</p>}
                         </FieldContent>
                       </Field>
                     </FieldLabel>

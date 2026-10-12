@@ -1,21 +1,35 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useRef, useEffect } from "react";
 import { type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
-import { startSyllabusGeneration, getSyllabusGenerationJob } from "@/modules/syllabus/actions/generate-ai-suggestion.action";
-import type { GenerationEvent, GenerationProgress } from "@/modules/syllabus/types/ai";
+import {
+  startSyllabusGeneration,
+  getSyllabusGenerationJob,
+} from "@/modules/syllabus/actions/generate-ai-suggestion.action";
+import { applyAiUpdateProposal } from "../actions/apply-ai-update.action";
+import { updateSyllabus } from "../actions/update-syllabus.action";
+import type { AutoSaveFlushResult } from "@/modules/syllabus/hooks/use-auto-save";
+import type {
+  AiUpdateProposal,
+  GenerationEvent,
+  GenerationProgress,
+  ReplaceContentConfirm,
+  SyllabusAiSuggestion,
+} from "@/modules/syllabus/types/ai";
 import { useSuggestedBooks } from "@/modules/syllabus/hooks/use-suggested-books";
 import {
   mergeAiSuggestion,
   hasExistingAiTargets,
 } from "@/modules/syllabus/utils/mappers/ai-suggestion-merge";
 import {
+  existingHasContent,
+} from "@/modules/syllabus/utils/mappers/ai-suggestion-loop-normalizer";
+import {
   filterSuggestionToAiCopilotEligibleSections,
   pickEditableSuggestionKeys,
 } from "@/modules/syllabus/utils/mappers/ai-suggestion-pick";
-import type { ReplaceContentConfirm, SyllabusAiSuggestion } from "@/modules/syllabus/types/ai";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type {
   SyllabusContents,
@@ -23,18 +37,60 @@ import type {
 } from "@/modules/syllabus/types/syllabus";
 import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
 
+function deriveSuggestionPreviewFromProposal(
+  proposal?: AiUpdateProposal | null,
+): Partial<SyllabusContents> {
+  if (!proposal || !Array.isArray(proposal.groups)) return {};
+  const preview: Partial<SyllabusContents> = {};
+  for (const group of proposal.groups) {
+    if (!group.targetSection || group.changes === undefined) continue;
+    const section = group.targetSection;
+    if (group.operation === "APPEND") {
+      if (
+        group.changes &&
+        typeof group.changes === "object" &&
+        "newRows" in (group.changes as Record<string, unknown>) &&
+        Array.isArray((group.changes as { newRows: unknown }).newRows)
+      ) {
+        preview[section] = (group.changes as { newRows: SyllabusContents[string] }).newRows;
+      } else if (Array.isArray(group.changes)) {
+        preview[section] = group.changes as SyllabusContents[string];
+      }
+    } else if (typeof group.changes === "string" || Array.isArray(group.changes)) {
+      preview[section] = group.changes as SyllabusContents[string];
+    } else if (group.changes && typeof group.changes === "object") {
+      preview[section] = group.changes as SyllabusContents[string];
+    }
+  }
+  return preview;
+}
+
 export function useDraftSyllabusAi({
   syllabi,
   form,
   sections,
   normalizeContentsForTemplate,
   setActiveIndex,
+  drainInflightSaves,
+  flushSave,
+  pauseSaveRef,
+  currentUpdatedAt: externalUpdatedAt,
+  onUpdatedAtChange,
 }: {
   syllabi: SyllabusDraft;
   form: UseFormReturn<SyllabusDraftFormValues>;
   sections: EditableSyllabusSection[];
   normalizeContentsForTemplate: (contents: SyllabusContents) => SyllabusContents;
   setActiveIndex: (index: number) => void;
+  drainInflightSaves?: () => Promise<string | void>;
+  flushSave?: (
+    fieldKey?: string | null,
+    expectedUpdatedAt?: string,
+    force?: boolean,
+  ) => Promise<AutoSaveFlushResult | null>;
+  pauseSaveRef?: { current: boolean };
+  currentUpdatedAt?: string;
+  onUpdatedAtChange?: (newUpdatedAt: string) => void;
 }) {
   const editableSectionIds = useMemo(
     () => new Set(sections.map((section) => section.id)),
@@ -45,6 +101,24 @@ export function useDraftSyllabusAi({
     [syllabi.template.lockedFields],
   );
   const [pendingByKey, setPendingByKey] = useState<Partial<SyllabusContents>>({});
+  const [pendingRevisions, setPendingRevisions] = useState<Record<string, string | undefined>>({});
+  const [currentProposal, setCurrentProposal] = useState<AiUpdateProposal | null>(null);
+  const proposalRef = useRef<AiUpdateProposal | null>(null);
+  const [clarificationPrompt, setClarificationPrompt] = useState<string | null>(null);
+  const [latestRequest, setLatestRequest] = useState<string | null>(null);
+
+  const currentUpdatedAtRef = useRef<string>(
+    externalUpdatedAt ?? syllabi.updatedAt ?? "",
+  );
+
+  useEffect(() => {
+    if (externalUpdatedAt !== undefined) {
+      currentUpdatedAtRef.current = externalUpdatedAt;
+    }
+  }, [externalUpdatedAt]);
+
+  const isApplying = useRef(false);
+  const [isApplyingSuggestion, setIsApplyingSuggestion] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationProgress, setGenerationProgress] = useState<GenerationProgress | null>(null);
   // Pipeline decision history (guard rejections, library checks, repairs) —
@@ -53,6 +127,13 @@ export function useDraftSyllabusAi({
   const [fullDraftInstruction, setFullDraftInstruction] = useState("");
   const [selectedSectionIds, setSelectedSectionIds] = useState<string[]>([]);
   const [replaceConfirm, setReplaceConfirm] = useState<ReplaceContentConfirm | null>(null);
+
+  // Lifecycle resurrection guards: track keys/groups that have been delivered,
+  // accepted, or rejected so subsequent/final polls never resurrect them.
+  const acceptedSectionKeys = useRef<Set<string>>(new Set());
+  const rejectedSectionKeys = useRef<Set<string>>(new Set());
+  const acceptedGroupIds = useRef<Set<string>>(new Set());
+  const partialDeliveredKeys = useRef<Set<string>>(new Set());
 
   // Suggested-books state (query, results, add-to-references)
   const {
@@ -106,157 +187,412 @@ export function useDraftSyllabusAi({
   // instructionOverride lets a caller start the run in the same tick it seeds
   // fullDraftInstruction (e.g. the pending-revision auto-run), avoiding the
   // stale-closure window before the state update re-renders.
-  const runGenerate = useCallback(async (
-    instructionOverride?: string,
-    runOptions?: { isRevision?: boolean; revisionSourceId?: string },
-  ): Promise<boolean> => {
-    if (syllabi.selectedProgramOutcomes.length === 0) {
-      toast.error("Select at least one program outcome first.");
-      return false;
-    }
-    const scoped = selectedSectionIds.filter((id) => editableSectionIds.has(id));
-    const rawContents = (form.getValues("contents") as Record<string, unknown>) ?? {};
-    const mode = scoped.length === 0 ? "full" : "segment";
-    const contextSections =
-      mode === "segment" && rawContents
-        ? Object.fromEntries(Object.entries(rawContents).filter(([k]) => !scoped.includes(k)))
-        : undefined;
-    setIsGenerating(true);
-    setGenerationProgress(null);
-    setGenerationEvents([]);
-    const started = await startSyllabusGeneration({
-      syllabusId: syllabi.id,
-      mode,
-      includeKeys: mode === "segment" ? scoped : undefined,
-      contextSections,
-      currentContents: normalizeContentsForTemplate(form.getValues("contents")),
-      instruction: (instructionOverride ?? fullDraftInstruction).trim() || undefined,
-      withBookLookup: true,
-      isRevision: runOptions?.isRevision,
-      revisionSourceId: runOptions?.revisionSourceId,
-    });
-    if (!started.ok) {
-      setIsGenerating(false);
-      toast.error(started.error);
-      return false;
-    }
-    // Poll client-side so chunk progress streams into the UI. No client-side
-    // deadline: degraded provider windows can push single chunks past 10 min,
-    // and the backend expires the job after 30 min (AI_JOB_TTL_MS) which this
-    // loop surfaces as a normal failure.
-    let data: SyllabusAiSuggestion | null = null;
-    let failed: string | null = null;
-    // Sections delivered early (partial delivery): pended as they arrive so
-    // users review while the grounded half still generates. Recorded so the
-    // FINAL result skips them — the user may have accepted/edited/discarded
-    // already, and a late overwrite would resurrect reviewed content.
-    const partialDeliveredKeys = new Set<string>();
-    while (!data && !failed) {
-      await new Promise((r) => setTimeout(r, 2000));
-      const polled = await getSyllabusGenerationJob(started.jobId);
-      if (polled.events.length > 0) setGenerationEvents(polled.events);
-      if (!polled.ok) {
-        failed = polled.error;
-        break;
+  const runGenerate = useCallback(
+    async (
+      instructionOverride?: string,
+      runOptions?: { isRevision?: boolean; revisionSourceId?: string },
+    ): Promise<boolean> => {
+      if (syllabi.selectedProgramOutcomes.length === 0) {
+        toast.error("Select at least one program outcome first.");
+        return false;
       }
-      if (polled.status === "done") {
-        data = polled.result;
-        break;
+
+      // Reset lifecycle resurrection trackers for a fresh generation run
+      acceptedSectionKeys.current.clear();
+      rejectedSectionKeys.current.clear();
+      acceptedGroupIds.current.clear();
+      partialDeliveredKeys.current.clear();
+      setClarificationPrompt(null);
+      setLatestRequest((instructionOverride ?? fullDraftInstruction).trim() || "Generate the selected syllabus sections.");
+      setCurrentProposal(null);
+      proposalRef.current = null;
+
+      // 1. DRAIN & FLUSH SAVE COORDINATION BEFORE GENERATION
+      // Route through the shared autosave flush (single-flight) so background
+      // autosaves cannot race it; flushSave reconciles edits typed during the
+      // save onto the canonical baseline instead of clobbering them.
+      if (drainInflightSaves) {
+        const savedVersion = await drainInflightSaves();
+        if (savedVersion) currentUpdatedAtRef.current = savedVersion;
       }
-      if (polled.partialSuggestion) {
-        const partialPicked = pickEditableSuggestionKeys(
-          polled.partialSuggestion,
-          editableSectionIds,
-        );
-        const partialScoped = filterSuggestionToAiCopilotEligibleSections(
-          partialPicked,
-          sections,
-        );
-        const newKeys = Object.keys(partialScoped).filter(
-          (key) => !partialDeliveredKeys.has(key),
-        );
-        if (newKeys.length > 0) {
-          setPendingByKey((prev) => ({
-            ...prev,
-            ...Object.fromEntries(newKeys.map((key) => [key, partialScoped[key]])),
-          }));
-          for (const key of newKeys) partialDeliveredKeys.add(key);
+
+      if (flushSave && form.formState.isDirty) {
+        const flushed = await flushSave(null, currentUpdatedAtRef.current || undefined, true);
+
+        if (flushed && !flushed.ok) {
+          if (flushed.isConflict) {
+            toast.error(
+              "The draft was modified in another session. Please refresh before generating.",
+            );
+          } else {
+            toast.error(flushed.error ?? "Failed to save authored changes before generation.");
+          }
+          return false;
+        }
+
+        if (flushed?.ok && flushed.updatedAt) {
+          currentUpdatedAtRef.current = flushed.updatedAt;
+          onUpdatedAtChange?.(flushed.updatedAt);
         }
       }
-      if (polled.progress) setGenerationProgress(polled.progress);
-    }
-    setIsGenerating(false);
-    if (!data) {
-      toast.error(failed ?? "Generation failed. Try again.");
-      return false;
-    }
-    const picked = pickEditableSuggestionKeys(data.suggestion, editableSectionIds);
-    const aiScoped = filterSuggestionToAiCopilotEligibleSections(picked, sections);
-    // Late partial overwrite guard: sections the user already reviewed from
-    // the early delivery keep their reviewed state — only undelivered
-    // sections arrive with the final result.
-    const finalScoped = Object.fromEntries(
-      Object.entries(aiScoped).filter(([key]) => !partialDeliveredKeys.has(key)),
-    ) as typeof aiScoped;
-    const count = Object.keys(finalScoped).length;
-    if (count === 0 && partialDeliveredKeys.size === 0) {
-      toast.message("No AI suggestions available for selected sections. The system skipped metadata fields.");
-      return false;
-    }
-    // If the response includes books, store them for the suggested-books panel
-    if (Array.isArray(data.books)) {
-      setSuggestedBooks(data.books);
-    }
-    setPendingByKey((prev) => ({ ...prev, ...finalScoped }));
-    return true;
-  }, [
-    editableSectionIds,
-    form,
-    fullDraftInstruction,
-    normalizeContentsForTemplate,
-    sections,
-    selectedSectionIds,
-    setSuggestedBooks,
-    syllabi.id,
-    syllabi.selectedProgramOutcomes.length,
-  ]);
+
+      const scoped = selectedSectionIds.filter((id) => editableSectionIds.has(id));
+      const rawContents = (form.getValues("contents") as Record<string, unknown>) ?? {};
+      const mode = scoped.length === 0 ? "full" : "segment";
+      const contextSections =
+        mode === "segment" && rawContents
+          ? Object.fromEntries(Object.entries(rawContents).filter(([k]) => !scoped.includes(k)))
+          : undefined;
+
+      setIsGenerating(true);
+      setGenerationProgress(null);
+      setGenerationEvents([]);
+
+      const requestId =
+        typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `req-${Date.now()}`;
+      const baseUpdatedAt = currentUpdatedAtRef.current || undefined;
+
+      const started = await startSyllabusGeneration({
+        syllabusId: syllabi.id,
+        mode,
+        includeKeys: mode === "segment" ? scoped : undefined,
+        contextSections,
+        currentContents: normalizeContentsForTemplate(form.getValues("contents")),
+        instruction: (instructionOverride ?? fullDraftInstruction).trim() || undefined,
+        withBookLookup: true,
+        isRevision: runOptions?.isRevision,
+        revisionSourceId: runOptions?.revisionSourceId,
+        standardsRevision: syllabi.standardsRevision ?? undefined,
+        requestId,
+        baseUpdatedAt,
+      });
+
+      if (!started.ok) {
+        setIsGenerating(false);
+        setGenerationEvents([{ at: new Date().toISOString(), type: "failed", message: started.error }]);
+        toast.error(started.error);
+        return false;
+      }
+
+      // Poll client-side so chunk progress streams into the UI.
+      let data: SyllabusAiSuggestion | null = null;
+      let failed: string | null = null;
+
+      while (!data && !failed) {
+        await new Promise((r) => setTimeout(r, 2000));
+        const polled = await getSyllabusGenerationJob(started.jobId);
+        if (polled.events.length > 0) setGenerationEvents(polled.events);
+        if (!polled.ok) {
+          failed = polled.error;
+          if (polled.requiresClarification && polled.clarificationPrompt) {
+            setClarificationPrompt(polled.clarificationPrompt);
+          }
+          break;
+        }
+        if (polled.status === "done") {
+          data = {
+            ...polled.result,
+            standardsRevision:
+              polled.result.standardsRevision ??
+              polled.standardsRevision ??
+              started.standardsRevision,
+          };
+          if (polled.proposal) {
+            data.proposal = polled.proposal;
+          }
+          break;
+        }
+        if (polled.partialSuggestion) {
+          const partialPicked = pickEditableSuggestionKeys(
+            polled.partialSuggestion,
+            editableSectionIds,
+          );
+          const partialScoped = filterSuggestionToAiCopilotEligibleSections(
+            partialPicked,
+            sections,
+          );
+          // Never resurrect sections already delivered, accepted, or rejected
+          const newKeys = Object.keys(partialScoped).filter(
+            (key) =>
+              !partialDeliveredKeys.current.has(key) &&
+              !acceptedSectionKeys.current.has(key) &&
+              !rejectedSectionKeys.current.has(key),
+          );
+          if (newKeys.length > 0) {
+            setPendingRevisions((previous) => ({
+              ...previous,
+              ...Object.fromEntries(
+                newKeys.map((key) => [
+                  key,
+                  polled.standardsRevision ??
+                    started.standardsRevision ??
+                    syllabi.standardsRevision ??
+                    undefined,
+                ]),
+              ),
+            }));
+            setPendingByKey((prev) => ({
+              ...prev,
+              ...Object.fromEntries(newKeys.map((key) => [key, partialScoped[key]])),
+            }));
+            for (const key of newKeys) partialDeliveredKeys.current.add(key);
+          }
+        }
+        if (polled.progress) setGenerationProgress(polled.progress);
+      }
+
+      setIsGenerating(false);
+
+      if (!data) {
+        setGenerationEvents((events) => events.some((event) => event.type === "failed") ? events : [...events, { at: new Date().toISOString(), type: "failed", message: failed ?? "Generation failed." }]);
+        toast.error(failed ?? "Generation failed. Try again.");
+        return false;
+      }
+
+      // Clarification handling
+      if (data.requiresClarification || data.proposal?.requiresClarification) {
+        const prompt =
+          data.clarificationPrompt ||
+          data.proposal?.clarificationPrompt ||
+          "The AI model requested clarification on your instructions.";
+        setClarificationPrompt(prompt);
+      }
+
+      // Store server proposal if present
+      if (data.proposal) {
+        setCurrentProposal(data.proposal);
+        proposalRef.current = data.proposal;
+      }
+
+      if (Array.isArray(data.books)) {
+        setSuggestedBooks(data.books);
+      }
+
+      const rawSuggestion = data.suggestion ?? {};
+      const effectiveSuggestion =
+        Object.keys(rawSuggestion).length > 0
+          ? rawSuggestion
+          : deriveSuggestionPreviewFromProposal(data.proposal);
+
+      const picked = pickEditableSuggestionKeys(effectiveSuggestion, editableSectionIds);
+      const aiScoped = filterSuggestionToAiCopilotEligibleSections(picked, sections);
+
+      // Late partial overwrite guard & resurrection guard:
+      // sections the user already accepted, rejected, or received from early delivery
+      // are never overwritten or resurrected.
+      const finalScoped = Object.fromEntries(
+        Object.entries(aiScoped).filter(
+          ([key]) =>
+            !partialDeliveredKeys.current.has(key) &&
+            !acceptedSectionKeys.current.has(key) &&
+            !rejectedSectionKeys.current.has(key),
+        ),
+      ) as typeof aiScoped;
+
+      const count = Object.keys(finalScoped).length;
+      if (count === 0 && partialDeliveredKeys.current.size === 0) {
+        if (data.proposal?.requiresClarification) {
+          toast.message("Clarification requested. Please review SAM's question.");
+          return true;
+        }
+        toast.message(
+          "No AI suggestions available for selected sections. The system skipped metadata fields.",
+        );
+        return false;
+      }
+
+      setPendingByKey((prev) => ({ ...prev, ...finalScoped }));
+      setPendingRevisions((previous) => ({
+        ...previous,
+        ...Object.fromEntries(
+          Object.keys(finalScoped).map((key) => [
+            key,
+            data.standardsRevision ?? syllabi.standardsRevision ?? undefined,
+          ]),
+        ),
+      }));
+      return true;
+    },
+    [
+      drainInflightSaves,
+      editableSectionIds,
+      flushSave,
+      form,
+      fullDraftInstruction,
+      normalizeContentsForTemplate,
+      onUpdatedAtChange,
+      sections,
+      selectedSectionIds,
+      setSuggestedBooks,
+      syllabi.id,
+      syllabi.selectedProgramOutcomes.length,
+      syllabi.standardsRevision,
+    ],
+  );
 
   const acceptPendingKey = useCallback(
-    (sectionId: string) => {
+    async (sectionId: string) => {
       const slice = pendingByKey[sectionId];
       if (slice === undefined) return;
-      const payload = { [sectionId]: slice };
-      const apply = () => {
+
+      if (isApplying.current) return;
+      isApplying.current = true;
+      if (pauseSaveRef) pauseSaveRef.current = true; // SYNCHRONOUS autosave pause
+      setIsApplyingSuggestion(true);
+
+      try {
+        // 1. Drain in-flight saves
+        if (drainInflightSaves) {
+          const savedVersion = await drainInflightSaves();
+          if (savedVersion) currentUpdatedAtRef.current = savedVersion;
+        }
+
+        // 2. Pre-accept flush of edits made while generation ran — routed through
+        // the shared autosave single-flight (force, since we just paused it);
+        // flushSave reconciles edits typed during the save rather than clobbering.
+        if (flushSave && form.formState.isDirty) {
+          const flushed = await flushSave(null, currentUpdatedAtRef.current || undefined, true);
+
+          if (flushed && !flushed.ok) {
+            // "Recoverable conflict keeps pending"
+            if (flushed.isConflict) {
+              toast.error(
+                "Conflict detected: The draft was modified in another session. Suggestions kept pending.",
+              );
+            } else {
+              toast.error(flushed.error ?? "Could not save pending edits before accepting.");
+            }
+            return;
+          }
+
+          if (flushed?.ok && flushed.updatedAt) {
+            currentUpdatedAtRef.current = flushed.updatedAt;
+            onUpdatedAtChange?.(flushed.updatedAt);
+          }
+        }
+
+        const proposal = proposalRef.current;
+        const matchedGroups =
+          proposal?.groups?.filter((g) => g.targetSection === sectionId) ?? [];
+
+        if (proposal && matchedGroups.length > 0) {
+          // SERVER PROPOSAL GROUP ACCEPTANCE:
+          // POST /v1/syllabus/:id/ai-updates/:proposalId/apply
+          // Body: groupIds only! No browser contents replacement!
+          const groupIdsToApply = matchedGroups.map((g) => g.id);
+          const result = await applyAiUpdateProposal({
+            syllabusId: syllabi.id,
+            proposalId: proposal.proposalId,
+            groupIds: groupIdsToApply,
+          });
+
+          if (!result.ok) {
+            // "Recoverable conflict keeps pending"
+            if (result.isConflict) {
+              toast.error(
+                "Conflict: The target section or dependencies were modified. Suggestion kept pending.",
+              );
+            } else if (result.isLocked) {
+              toast.error("Section is locked by another user. Suggestion kept pending.");
+            } else {
+              toast.error(result.error ?? "Failed to apply AI proposal.");
+            }
+            return;
+          }
+
+          // CANONICAL RESET PRESERVING EDITS MADE WHILE GENERATION RUNS:
+          currentUpdatedAtRef.current = result.updatedAt;
+          onUpdatedAtChange?.(result.updatedAt);
+
+          form.reset({ contents: result.contents });
+
+          // Record as accepted so no resurrection occurs
+          acceptedSectionKeys.current.add(sectionId);
+          for (const gid of groupIdsToApply) acceptedGroupIds.current.add(gid);
+
+          setPendingByKey((prev) => {
+            const next = { ...prev };
+            delete next[sectionId];
+            return next;
+          });
+
+          toast.success("Applied and saved suggestion.");
+          return;
+        }
+
+        // NO SERVER PROPOSAL FOUND:
+        // "Retain fresh empty generation only when safe, never destructive legacy fallback on populated targets."
         const current = form.getValues("contents");
+        const targetHasContent = existingHasContent(current[sectionId]);
+
+        if (targetHasContent) {
+          toast.error(
+            "Cannot apply updates to populated section without a valid server proposal.",
+          );
+          return;
+        }
+
+        // Safe fresh empty generation fallback ONLY:
+        const payload = { [sectionId]: slice };
         const next = mergeAiSuggestion(
           current,
           payload,
           syllabi.template.structure,
           protectedKeys,
         );
-        form.setValue("contents", next, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
+
+        const result = await updateSyllabus(syllabi.id, next, {
+          standardsRevision: pendingRevisions[sectionId],
+          expectedUpdatedAt: currentUpdatedAtRef.current || undefined,
+        });
+
+        if (!result.ok) {
+          if (result.isConflict) {
+            toast.error("Conflict detected. Suggestion kept pending.");
+          } else {
+            toast.error(result.error ?? "Could not apply suggestion. Retry saving.");
+          }
+          return;
+        }
+
+        if (result.updatedAt) {
+          currentUpdatedAtRef.current = result.updatedAt;
+          onUpdatedAtChange?.(result.updatedAt);
+        }
+
+        form.reset({ contents: result.contents ?? next });
+        acceptedSectionKeys.current.add(sectionId);
         setPendingByKey((prev) => {
           const nextPending = { ...prev };
           delete nextPending[sectionId];
           return nextPending;
         });
-        toast.success("Applied suggestion. Save the draft to keep changes.");
-      };
-      const current = form.getValues("contents");
-      if (hasExistingAiTargets(current, payload)) {
-        setReplaceConfirm({
-          title: "Replace existing content?",
-          description: "The AI suggestion will replace the existing content in this section. This action cannot be undone.",
-          onConfirm: apply,
-        });
-        return;
+        toast.success("Applied and saved suggestion.");
+      } finally {
+        isApplying.current = false;
+        if (pauseSaveRef) pauseSaveRef.current = false; // UNPAUSE AUTOSAVE
+        setIsApplyingSuggestion(false);
       }
-      apply();
     },
-    [form, pendingByKey, syllabi.template.structure, protectedKeys],
+    [
+      drainInflightSaves,
+      flushSave,
+      form,
+      onUpdatedAtChange,
+      pauseSaveRef,
+      pendingByKey,
+      pendingRevisions,
+      protectedKeys,
+      syllabi.id,
+      syllabi.standardsRevision,
+      syllabi.template.structure,
+    ],
   );
 
   const rejectPendingKey = useCallback((sectionId: string) => {
+    rejectedSectionKeys.current.add(sectionId);
     setPendingByKey((prev) => {
       const nextPending = { ...prev };
       delete nextPending[sectionId];
@@ -264,37 +600,157 @@ export function useDraftSyllabusAi({
     });
   }, []);
 
-  const acceptAllPending = useCallback(() => {
-    if (Object.keys(pendingAiByKey).length === 0) return;
-    const apply = () => {
+  const acceptAllPending = useCallback(async () => {
+    const keys = Object.keys(pendingAiByKey);
+    if (keys.length === 0) return;
+
+    if (isApplying.current) return;
+    isApplying.current = true;
+    if (pauseSaveRef) pauseSaveRef.current = true; // SYNCHRONOUS autosave pause
+    setIsApplyingSuggestion(true);
+
+    try {
+      if (drainInflightSaves) {
+        const savedVersion = await drainInflightSaves();
+        if (savedVersion) currentUpdatedAtRef.current = savedVersion;
+      }
+
+      // Pre-accept flush of edits made while generation ran — shared autosave
+      // single-flight (forced), reconciling post-capture edits.
+      if (flushSave && form.formState.isDirty) {
+        const flushed = await flushSave(null, currentUpdatedAtRef.current || undefined, true);
+
+        if (flushed && !flushed.ok) {
+          if (flushed.isConflict) {
+            toast.error(
+              "Conflict detected: The draft was modified in another session. Suggestions kept pending.",
+            );
+          } else {
+            toast.error(flushed.error ?? "Could not save pending edits before accepting.");
+          }
+          return;
+        }
+
+        if (flushed?.ok && flushed.updatedAt) {
+          currentUpdatedAtRef.current = flushed.updatedAt;
+          onUpdatedAtChange?.(flushed.updatedAt);
+        }
+      }
+
+      const proposal = proposalRef.current;
+      const unappliedGroups =
+        proposal?.groups?.filter((g) => !acceptedGroupIds.current.has(g.id)) ?? [];
+
+      if (proposal && unappliedGroups.length > 0) {
+        // SERVER PROPOSAL GROUP ACCEPTANCE:
+        const groupIdsToApply = unappliedGroups.map((g) => g.id);
+        const result = await applyAiUpdateProposal({
+          syllabusId: syllabi.id,
+          proposalId: proposal.proposalId,
+          groupIds: groupIdsToApply,
+        });
+
+        if (!result.ok) {
+          if (result.isConflict) {
+            toast.error(
+              "Conflict: One or more target sections were modified. Suggestions kept pending.",
+            );
+          } else if (result.isLocked) {
+            toast.error(
+              "One or more sections are locked by another user. Suggestions kept pending.",
+            );
+          } else {
+            toast.error(result.error ?? "Failed to apply AI proposal.");
+          }
+          return;
+        }
+
+        // Canonical reset
+        currentUpdatedAtRef.current = result.updatedAt;
+        onUpdatedAtChange?.(result.updatedAt);
+        form.reset({ contents: result.contents });
+
+        for (const k of keys) acceptedSectionKeys.current.add(k);
+        for (const gid of groupIdsToApply) acceptedGroupIds.current.add(gid);
+
+        setPendingByKey((prev) => {
+          const next = { ...prev };
+          for (const k of keys) delete next[k];
+          return next;
+        });
+
+        toast.success("Applied and saved all suggestions.");
+        return;
+      }
+
+      // Safe fresh empty generation fallback ONLY:
       const current = form.getValues("contents");
+      const hasPopulatedTarget = keys.some((k) => existingHasContent(current[k]));
+      if (hasPopulatedTarget) {
+        toast.error(
+          "Cannot apply updates to populated sections without a valid server proposal.",
+        );
+        return;
+      }
+
       const next = mergeAiSuggestion(
         current,
         pendingAiByKey,
         syllabi.template.structure,
         protectedKeys,
       );
-      form.setValue("contents", next, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
+
+      const revision = Object.values(pendingRevisions).find((r) => r !== undefined);
+      const result = await updateSyllabus(syllabi.id, next, {
+        standardsRevision: revision,
+        expectedUpdatedAt: currentUpdatedAtRef.current || undefined,
+      });
+
+      if (!result.ok) {
+        if (result.isConflict) {
+          toast.error("Conflict detected. Suggestions kept pending.");
+        } else {
+          toast.error(result.error ?? "Could not apply suggestions. Retry saving.");
+        }
+        return;
+      }
+
+      if (result.updatedAt) {
+        currentUpdatedAtRef.current = result.updatedAt;
+        onUpdatedAtChange?.(result.updatedAt);
+      }
+
+      form.reset({ contents: result.contents ?? next });
+      for (const k of keys) acceptedSectionKeys.current.add(k);
+
       setPendingByKey((prev) => {
         const nextPending = { ...prev };
-        for (const k of Object.keys(pendingAiByKey)) delete nextPending[k];
+        for (const k of keys) delete nextPending[k];
         return nextPending;
       });
-      toast.success("Applied all suggestions. Save the draft to keep changes.");
-    };
-    const current = form.getValues("contents");
-    if (hasExistingAiTargets(current, pendingAiByKey)) {
-      setReplaceConfirm({
-        title: "Replace existing content?",
-        description: "AI suggestions will replace existing content in filled sections. This action cannot be undone.",
-        onConfirm: apply,
-      });
-      return;
+
+      toast.success("Applied and saved all suggestions.");
+    } finally {
+      isApplying.current = false;
+      if (pauseSaveRef) pauseSaveRef.current = false; // UNPAUSE AUTOSAVE
+      setIsApplyingSuggestion(false);
     }
-    apply();
-  }, [form, pendingAiByKey, syllabi.template.structure, protectedKeys]);
+  }, [
+    drainInflightSaves,
+    flushSave,
+    form,
+    onUpdatedAtChange,
+    pauseSaveRef,
+    pendingAiByKey,
+    pendingRevisions,
+    protectedKeys,
+    syllabi.id,
+    syllabi.standardsRevision,
+    syllabi.template.structure,
+  ]);
 
   return {
+    isApplyingSuggestion,
     pendingAiByKey,
     pendingSectionCount: Object.keys(pendingAiByKey).length,
     pendingSuggestionSectionIds,
@@ -312,6 +768,10 @@ export function useDraftSyllabusAi({
     rejectPendingKey,
     acceptAllPending,
     reviewPendingSuggestions,
+    currentProposal,
+    clarificationPrompt,
+    latestRequest,
+    setClarificationPrompt,
 
     // --- Chunk 4: Suggested books ---
     suggestedBooks,

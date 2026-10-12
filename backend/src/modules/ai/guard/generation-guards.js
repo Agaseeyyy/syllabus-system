@@ -22,10 +22,12 @@ const { classifyPromptRelevance } = require("./prompt-relevance");
  * @returns {object|null} guardFlag — set when the course description itself
  *   carries off-course text (advisory; the prompt neutralizes it).
  */
-async function runGenerationGuards({ course, effectiveCourseDescription, instruction, gateTopicLines, onEvent }) {
+async function runGenerationGuards({ course, effectiveCourseDescription, instruction, gateTopicLines, onEvent, anchoredTextEdit = false, scopedContentEdit = false }) {
   let classification = null;
   try {
-    classification = await classifyInstruction(instruction, {
+    // Editorial edits can have low topic similarity. They still pass the LLM
+    // relevance judge below; section targeting and preservation are separate.
+    classification = await classifyInstruction(anchoredTextEdit || scopedContentEdit ? null : instruction, {
       title: course?.title,
       code: course?.courseCode,
       description: effectiveCourseDescription,
@@ -49,7 +51,7 @@ async function runGenerationGuards({ course, effectiveCourseDescription, instruc
   // references for cybersecurity" on Intro to Computing) have embedding
   // bands that overlap valid vague prompts. A one-shot judge call blocks
   // them first. Fail-open: relay errors never block faculty.
-  if (String(instruction ?? "").trim()) {
+  if (!anchoredTextEdit && String(instruction ?? "").trim()) {
     const relevance = await classifyPromptRelevance({
       instruction,
       course: {

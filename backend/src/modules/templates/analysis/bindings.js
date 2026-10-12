@@ -3,7 +3,9 @@
 // bounds, care-week capability, metadata prefill, PO anchoring) branch on
 // these keys instead of re-guessing from field names. Unknown bindings are
 // dropped so a hallucinated key never silently steers a consumer.
+const { TEMPLATE_COLUMN_ROLES } = require("@syllabus-system/shared");
 const TEMPLATE_BINDINGS = new Set([
+  ...TEMPLATE_COLUMN_ROLES.filter(role => role !== "generic"),
   // Scalar academic identity (macro + form pass)
   "course_title",
   "course_code",
@@ -20,8 +22,14 @@ const TEMPLATE_BINDINGS = new Set([
   "consultation_hours",
   "instructor_email",
   "sign_off",
+  "program_chair_name",
+  "program_chair_designation",
+  "dean_name",
+  "dean_designation",
+  "grading_computation",
   // Loops (macro pass)
   "program_outcomes",
+  "program_indicators",
   "course_outcomes",
   "constructive_alignment",
   "course_outline",
@@ -29,6 +37,13 @@ const TEMPLATE_BINDINGS = new Set([
   "grading_system",
   "cqi_measures",
   // Loop fields
+  "grading_category",
+  "grading_criteria",
+  "grading_description",
+  "grading_percentage",
+  "requirement_period",
+  "requirement_timeframe",
+  "requirement_tasks",
   "care_week_flag",
   // Author markers set by enrichment, never by the LLM
   "user_input",
@@ -70,6 +85,7 @@ const COURSE_INFO_BINDINGS = new Set([
 ]);
 
 function isCareWeekFlagField(field) {
+  if (field?.semantic?.confirmed) return field.semantic.role === "care_week_flag";
   return Boolean(field) && field.binding === "care_week_flag";
 }
 

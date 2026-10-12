@@ -28,6 +28,7 @@ interface CourseStepProps {
   template: string;
   templates: Template[];
   onTemplateChange: (v: string) => void;
+  sharedTemplate?: boolean;
 }
 
 // ─── CourseStep ───────────────────────────────────────────────────────────────
@@ -39,6 +40,7 @@ export function CourseStep({
   template,
   templates,
   onTemplateChange,
+  sharedTemplate = false,
 }: CourseStepProps) {
   const [query, setQuery] = React.useState("");
   const deferredQuery = React.useDeferredValue(query);
@@ -58,7 +60,7 @@ export function CourseStep({
     <WizardStepCard
       icon={<ClipboardList className="size-4 sm:size-5" />}
       title="Select Course"
-      description="Select the syllabus template. Then select the course for this syllabus."
+      description={sharedTemplate ? "Select a course. Its program standards and grading are supplied automatically." : "Select the syllabus template. Then select the course for this syllabus."}
       className="flex h-full min-h-0 flex-col"
       contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
@@ -69,11 +71,11 @@ export function CourseStep({
         transition={{ duration: 0.25, ease: "easeOut" }}
         className="shrink-0"
       >
-        <TemplatePicker
+        {sharedTemplate ? <p className="text-sm text-muted-foreground">Shared CCS template: {templates.find((item) => item.id === template)?.name ?? "Published template"}</p> : <TemplatePicker
           template={template}
           templates={templates}
           onTemplateChange={onTemplateChange}
-        />
+        />}
       </motion.div>
 
       {/* Search */}

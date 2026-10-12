@@ -28,7 +28,7 @@ async function loadSyllabusData(
   cookie: string,
 ): Promise<SyllabusFetch> {
   "use cache";
-  cacheTag("syllabus");
+  cacheTag("syllabus", "syllabus-standards");
 
   try {
     const res = await fetch(`${API_BASE_URL}/v1/syllabus/${id}`, {
@@ -65,6 +65,7 @@ export async function getSyllabus({ id }: { id: string }): Promise<SyllabusDraft
   return {
     id: json.id,
     status: json.status,
+    updatedAt: json.updatedAt ? String(json.updatedAt) : null,
     checkedAt: json.checkedAt ? String(json.checkedAt) : null,
     isPublic: Boolean(json.isPublic),
     publicShareToken: json.publicShareToken ?? null,
@@ -73,6 +74,12 @@ export async function getSyllabus({ id }: { id: string }): Promise<SyllabusDraft
     yearLevel: json.yearLevel,
     course: { ...json.courses, programs: json.programs ?? [] },
     selectedProgramOutcomes: json.selectedProgramOutcomes ?? [],
+    selectedProgramOutcomeIds: json.selectedProgramOutcomeIds ?? [],
+    choiceSelections: json.choiceSelections ?? {},
+    standardsRevision: json.standardsRevision ?? null,
+    standardsSnapshot: json.standardsSnapshot ?? null,
+    standardsReadiness: json.standardsReadiness ?? [],
+    standardsContext: json.standardsContext ?? null,
     contents: normalizeDraftContents({
       contents: json.contents ?? {},
       structure,
@@ -95,6 +102,9 @@ function createFallbackDraft(id: string): SyllabusDraft {
   return {
     id,
     status: "DRAFT",
+    // No trusted concurrency baseline: the editor blocks content writes until
+    // canonical data can be fetched (see draft layout `canPersist`).
+    updatedAt: null,
     checkedAt: null,
     isPublic: false,
     publicShareToken: null,

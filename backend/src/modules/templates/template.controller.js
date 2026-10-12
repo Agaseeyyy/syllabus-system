@@ -33,7 +33,7 @@ async function store(req, res, next) {
     if (req.params.id || req.method === "PUT" || req.method === "PATCH") {
       template = await templateService.updateTemplate(req.params.id, {
         ...req.body,
-        path: req.file?.path,
+        ...(req.file ? { path: req.file.path } : {}),
       });
     } else {
       template = await templateService.createTemplate({
@@ -84,9 +84,9 @@ async function getLockedFields(req, res, next) {
 
 async function getStructureAndLockedFields(req, res, next) {
   try {
-    const { structure, lockedFields, defaultFields, fileHasStructure } =
+    const { structure, lockedFields, defaultFields, fileHasStructure, readiness } =
       await templateService.findStructureAndLockedFields(req.params.id);
-    res.json({ structure, lockedFields, defaultFields, fileHasStructure });
+    res.json({ structure, lockedFields, defaultFields, fileHasStructure, readiness });
   } catch (err) {
     next(err);
   }

@@ -5,6 +5,8 @@ import { prisma } from "./db/index.js";
 const authUrl = process.env.BETTER_AUTH_URL || "http://localhost:3000";
 
 const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3000";
+const configuredOrigins = [authUrl, ...frontendUrl.split(",")]
+  .map((value) => value.trim()).filter(Boolean).map((value) => new URL(value).origin);
 
 export const auth = betterAuth({
   baseURL: {
@@ -14,6 +16,9 @@ export const auth = betterAuth({
       "localhost:3001",
       "localhost:5001",
       "agatech.indevs.in",
+      // Temporary Cloudflare tunnel for preview access.
+      "shopping-down-daniel-hayes.trycloudflare.com",
+      ...configuredOrigins.map((origin) => new URL(origin).host),
     ],
     fallback: authUrl,
   },
@@ -23,9 +28,11 @@ export const auth = betterAuth({
     "http://localhost:5000",
     "http://localhost:3001",
     "http://localhost:5001",
-    frontendUrl,
+    ...configuredOrigins,
     "https://agatech.indevs.in",
     "http://agatech.indevs.in",
+    // Temporary Cloudflare tunnel for preview access.
+    "https://shopping-down-daniel-hayes.trycloudflare.com",
   ],
   database: prismaAdapter(prisma, {
     provider: "pg",

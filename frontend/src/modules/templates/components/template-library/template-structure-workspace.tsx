@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useCallback, useEffect, useMemo, useState } from "react";
+import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
@@ -15,7 +16,10 @@ import {
 } from "@/shared/components/workspace";
 import { TemplateStructureCanvas } from "./template-structure-canvas";
 import { TemplateStructureHeader } from "./template-structure-header";
-import { buildTemplateDocumentSections } from "@/modules/templates/utils/template-document-sections";
+import {
+  buildTemplateDocumentSections,
+  groupManagedSignatoryVariables,
+} from "@/modules/templates/utils/template-document-sections";
 import { useStructureConfigPanel } from "@/modules/templates/hooks/use-structure-config-panel";
 import { useActiveTemplateSection } from "@/modules/templates/hooks/use-active-template-section";
 import { analyzeTemplateById } from "@/modules/templates/actions/analyze-template-by-id.action";
@@ -49,6 +53,7 @@ export function TemplateStructureWorkspace({
   initialSectionId,
   backHref = "/dean-staff/template-library",
 }: TemplateStructureWorkspaceProps) {
+  const router = useRouter();
   const configureStructureActionWithId = configureStructure.bind(
     null,
     template.id,
@@ -68,6 +73,7 @@ export function TemplateStructureWorkspace({
   const [isSidebarDocked, setIsSidebarDocked] = useState(false);
   const [isPreviewDocked, setIsPreviewDocked] = useState(false);
   const [panelsMounted, setPanelsMounted] = useState(false);
+  const autoReanalysisStarted = useRef(false);
   useEffect(() => {
     const lg = window.matchMedia("(min-width: 1024px)");
     const xxl = window.matchMedia("(min-width: 1536px)");
@@ -90,9 +96,10 @@ export function TemplateStructureWorkspace({
     reanalyzedConfig,
     configVersion,
     diffSummary,
+    isDiffReviewed,
     previousLockedSnapshot,
     handleReanalyze,
-    dismissDiff,
+    markDiffReviewed,
   } = useTemplateReanalysis({ templateId: template.id });
   const [isAiAnalyzingInitial, setIsAiAnalyzingInitial] = useState(false);
 
@@ -131,6 +138,9 @@ export function TemplateStructureWorkspace({
         analyzeResult.classification as TemplateClassification,
         (analyzeResult.semanticStructure ?? null) as TemplateSemanticStructure | null,
       );
+      if (template.structure?.analysisPending) {
+        config.structure = { ...config.structure, analysisPending: false };
+      }
 
       return {
         ...config,
@@ -168,6 +178,26 @@ export function TemplateStructureWorkspace({
   const rawConfig = reanalyzedConfig ?? baseConfig;
   const loading = (!hasInitialStructure && fetchingConfig) || isReanalyzing;
 
+  useEffect(() => {
+    if (
+      !template.structure?.analysisPending ||
+      autoReanalysisStarted.current ||
+      !rawConfig?.structure?.analysisPending ||
+      isReanalyzing
+    ) return;
+
+    autoReanalysisStarted.current = true;
+    void handleReanalyze(
+      rawConfig.structure ?? null,
+      (rawConfig.lockedFields ?? {}) as LockedFieldsState,
+    );
+  }, [
+    template.structure?.analysisPending,
+    rawConfig,
+    isReanalyzing,
+    handleReanalyze,
+  ]);
+
   // Local interactive state hook
   const {
     structure,
@@ -175,6 +205,13 @@ export function TemplateStructureWorkspace({
     defaultFields,
     handleFieldValueChange,
     toggleVariableLock,
+    setVariableChoiceCatalog,
+    setGradingColumnRole,
+    setSemanticRole,
+    setGradingRowBinding,
+    setRequirementColumnRole,
+    setRequirementRowBinding,
+    setLoopFieldChoiceCatalog,
     toggleLoopFieldLock,
     setAllLoopFieldsLock,
     handleLoopItemValueChange,
@@ -201,14 +238,14 @@ export function TemplateStructureWorkspace({
   }, [structure, lockedFields]);
 
   const sidebar = useMemo(() => {
-    const totalLocked = sections.reduce((acc, s) => acc + s.lockedCount, 0);
-    const totalFields = sections.reduce((acc, s) => acc + s.totalCount, 0);
+    const totalAutoFilled = sections.reduce((acc, s) => acc + s.autoFilledCount, 0);
+    const totalListChoices = sections.reduce((acc, s) => acc + s.listChoiceCount, 0);
     const items: WorkspaceSectionItem[] = sections.map((s) => ({
       id: s.id,
       title: s.title,
-      variableCount: s.variables.length,
+      variableCount: groupManagedSignatoryVariables(s.variables).length,
       loopCount: s.loops.length,
-      lockedCount: s.lockedCount,
+      lockedCount: s.fixedCount,
       searchText: [
         ...s.variables.flatMap((v) => [v.name, v.label ?? ""]),
         ...s.loops.flatMap((l) => [
@@ -218,9 +255,15 @@ export function TemplateStructureWorkspace({
         ]),
       ].join(" "),
     }));
+    const statsText = [
+      totalAutoFilled > 0 && `${totalAutoFilled} auto-filled`,
+      totalListChoices > 0 && `${totalListChoices} picked from a list`,
+    ]
+      .filter(Boolean)
+      .join(" · ");
     return {
       items,
-      statsText: `${totalLocked} locked · ${totalFields - totalLocked} editable`,
+      statsText,
     };
   }, [sections]);
 
@@ -246,6 +289,10 @@ export function TemplateStructureWorkspace({
     state,
     successMessage: "Template configuration saved successfully!",
     errorMessage: "Failed to save configuration!",
+    onSuccess: () => {
+      if (state?.templateId && state.templateId !== template.id) router.replace(`${backHref}/${state.templateId}/configure`);
+      else router.refresh();
+    },
   });
 
   // Global Ctrl+S / Cmd+S Keyboard Shortcut to Save
@@ -282,6 +329,11 @@ export function TemplateStructureWorkspace({
             defaultFields={defaultFields}
             onReanalyze={() => handleReanalyze(structure, lockedFields)}
             formAction={action}
+            isPublicationDisabled={isPending || JSON.stringify(structure) !== JSON.stringify(rawConfig?.structure)}
+            isSaveDisabled={Boolean(
+              rawConfig?.structure?.analysisPending ||
+              (diffSummary && !isDiffReviewed),
+            )}
           />
 
           {/* Main Studio Workspace Layout */}
@@ -346,7 +398,11 @@ export function TemplateStructureWorkspace({
                   )}
 
                   {diffSummary && (
-                    <StructureDiffBanner diff={diffSummary} onDismiss={dismissDiff} />
+                    <StructureDiffBanner
+                      diff={diffSummary}
+                      reviewed={isDiffReviewed}
+                      onMarkReviewed={markDiffReviewed}
+                    />
                   )}
 
                   <TemplateFontProvider templateId={template.id}>
@@ -356,6 +412,14 @@ export function TemplateStructureWorkspace({
                       previousLockedFields={previousLockedSnapshot ?? undefined}
                       onVariableValueChange={handleFieldValueChange}
                       onToggleVariableLock={toggleVariableLock}
+                      selectionLists={initialConfiguration?.selectionLists ?? []}
+                      onVariableChoiceCatalogChange={setVariableChoiceCatalog}
+                      onGradingColumnRoleChange={setGradingColumnRole}
+        onSemanticRoleChange={setSemanticRole}
+                      onGradingRowBindingChange={setGradingRowBinding}
+                      onRequirementColumnRoleChange={setRequirementColumnRole}
+                      onRequirementRowBindingChange={setRequirementRowBinding}
+                      onLoopFieldChoiceCatalogChange={setLoopFieldChoiceCatalog}
                       onToggleVariableAiEnabled={toggleVariableAiEnabled}
                       onVariableAiPromptHintChange={updateVariableAiPromptHint}
                       onToggleLoopFieldLock={toggleLoopFieldLock}

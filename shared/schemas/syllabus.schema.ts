@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ChoiceSelectionsSchema } from "./syllabus-standards.schema.js";
 
 export const Syllabus = z.object({
   academicYear: z.string().nullish().default(""),
@@ -9,6 +10,9 @@ export const Syllabus = z.object({
   deprecated: z.boolean().optional(),
   contents: z.json("Contents must be a valid JSON object").optional(),
   selectedProgramOutcomes: z.json().optional(),
+  selectedProgramOutcomeIds: z.array(z.string().min(1)).max(100).optional(),
+  choiceSelections: ChoiceSelectionsSchema.optional(),
+  standardsRevision: z.string().optional(),
 
   // approval tracking
   approvedAt: z.iso.datetime().optional(),
@@ -23,4 +27,6 @@ export const Syllabus = z.object({
   creatorId: z.string().optional(),
   createdAt: z.iso.datetime().optional(),
   updatedAt: z.iso.datetime().optional(),
+  expectedUpdatedAt: z.string().optional(),
+  baseUpdatedAt: z.string().optional(),
 });

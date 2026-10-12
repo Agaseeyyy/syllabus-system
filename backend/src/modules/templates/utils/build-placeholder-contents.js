@@ -4,6 +4,14 @@
 // only, never from section names.
 
 const CONTROL_FIELD_PREFIX = "show_";
+const { isManagedField } = require("../structure/value-sources");
+const { getGradingColumnRole } = require("@syllabus-system/shared");
+const GRADING_ROW_LABELS = {
+  classStanding: "Class Standing",
+  examination: "Examination",
+  project: "Project",
+  total: "Total",
+};
 
 function placeholderLabel(name, label) {
   const cleanLabel = String(label ?? "").trim();
@@ -26,6 +34,43 @@ function firstString(...values) {
 }
 
 function placeholderLoopRows(loop, lockedRows, defaultRows) {
+  if (loop.valueSource === "calendar") {
+    const rows = loop.templateRows ?? loop.exampleRows ?? [];
+    return rows.map(() => Object.fromEntries((loop.fields ?? []).map(field => [field.name,
+      placeholderText(field.name, field.label),
+    ])));
+  }
+  if (loop.binding === "grading_system" && loop.templateRows) {
+    const fields = loop.fields ?? [];
+    const hasDescriptions = fields.some(field => getGradingColumnRole(field) === "description");
+    return loop.templateRows.map((row, index) => {
+      const binding = loop.gradingRowBindings?.[index];
+      const rowLabel = GRADING_ROW_LABELS[binding] ?? "Assessment";
+      return Object.fromEntries(fields.map(field => {
+        const detectedRole = getGradingColumnRole(field);
+        const role = detectedRole === "criteria" && hasDescriptions && field.binding !== "grading_criteria"
+          ? "category"
+          : detectedRole;
+        if (role === "percentage" && binding && binding !== "template") {
+          return [field.name, placeholderText(binding, `${rowLabel} percentage`)];
+        }
+        if (role === "category") {
+          return [field.name, rowLabel.toUpperCase()];
+        }
+        if (role === "criteria") {
+          return [field.name, binding === "total" ? "TOTAL" : `${rowLabel} ${placeholderText("description", "Description")}`];
+        }
+        if (role === "description") {
+          return [field.name, binding === "total" ? "" : placeholderText(field.name, field.label)];
+        }
+        return [field.name, placeholderText(field.name, field.label)];
+      }));
+    });
+  }
+  if (isManagedField(loop)) {
+    lockedRows = undefined;
+    defaultRows = undefined;
+  }
   const fields = (loop.fields ?? []).filter(
     (field) => !String(field.name ?? "").startsWith(CONTROL_FIELD_PREFIX),
   );
@@ -52,6 +97,10 @@ function placeholderLoopRows(loop, lockedRows, defaultRows) {
     const row = {};
     const lockedRow = lockedItems[index] ?? (lockedItems.length === 1 ? lockedItems[0] : null);
     for (const field of fields) {
+      if (isManagedField(loop) || isManagedField(field) || field.valueSource === "choice") {
+        row[field.name] = placeholderText(field.name, field.label);
+        continue;
+      }
       const lockedText =
         firstString(lockedRow?.[field.name]) ??
         (field.locked
@@ -73,6 +122,14 @@ function buildPlaceholderContents(structure, lockedFields = {}, defaultFields = 
   const contents = {};
   for (const variable of structure?.variables ?? []) {
     if (!variable?.name) continue;
+    if (variable.binding === "grading_computation" && variable.gradingTemplate) {
+      contents[variable.name] = variable.gradingTemplate.replace(/\{\{grading\.(\w+)\}\}/g, (_match, key) => placeholderText(key));
+      continue;
+    }
+    if (isManagedField(variable) || variable.valueSource === "choice") {
+      contents[variable.name] = placeholderText(variable.name, variable.label);
+      continue;
+    }
     // A locked variable shows its fixed text (lock first, then seed); the rest are placeholders.
     const lockedText =
       firstString(lockedFields?.[variable.name]) ??

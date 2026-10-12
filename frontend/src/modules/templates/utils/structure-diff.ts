@@ -9,6 +9,18 @@ export type MatchedEntry = {
   anchor: string;
 };
 
+export type MappingChange = {
+  kind: DiffKind;
+  status: "changed" | "added" | "removed";
+  parentName?: string;
+  previousName: string;
+  currentName: string;
+  previousBinding: string | null;
+  currentBinding: string | null;
+  previousValueSource: string | null;
+  currentValueSource: string | null;
+};
+
 export type AddedEntry = { kind: DiffKind; name: string };
 export type RemovedEntry = { kind: DiffKind; name: string };
 
@@ -16,6 +28,7 @@ export type StructureDiff = {
   matched: MatchedEntry[];
   added: AddedEntry[];
   removed: RemovedEntry[];
+  mappingChanges: MappingChange[];
 };
 
 function variableAnchor(v: TemplateStructure["variables"][number]): string | null {
@@ -123,5 +136,89 @@ export function compareStructures(
     ...prevLoops.filter((l) => !matchedPrevNames.has(l.name)).map((l) => ({ kind: "loop" as const, name: l.name })),
   ];
 
-  return { matched, added, removed };
+  const mappingChanges: MappingChange[] = [];
+  for (const match of matched) {
+    const previous = match.kind === "variable"
+      ? prevVarsByName.get(match.prevName)
+      : prevLoopsByName.get(match.prevName);
+    const current = match.kind === "variable"
+      ? nextVarsByName.get(match.nextName)
+      : nextLoopsByName.get(match.nextName);
+    if (!previous || !current) continue;
+
+    const previousBinding = previous.binding?.trim() || null;
+    const currentBinding = current.binding?.trim() || null;
+    const previousValueSource = previous.valueSource ?? null;
+    const currentValueSource = current.valueSource ?? null;
+    if (previousBinding !== currentBinding || previousValueSource !== currentValueSource) {
+      mappingChanges.push({
+        kind: match.kind,
+        status: "changed",
+        previousName: match.prevName,
+        currentName: match.nextName,
+        previousBinding,
+        currentBinding,
+        previousValueSource,
+        currentValueSource,
+      });
+    }
+
+    if (match.kind !== "loop") continue;
+    const previousFields = (previous as TemplateStructure["loops"][number]).fields ?? [];
+    const currentFields = (current as TemplateStructure["loops"][number]).fields ?? [];
+    const usedPrevious = new Set<typeof previousFields[number]>();
+    for (const currentField of currentFields) {
+      const previousField = previousFields.find(
+        (field) => Number.isInteger(field.cellIndex) && field.cellIndex === currentField.cellIndex,
+      ) ?? previousFields.find((field) => field.name === currentField.name);
+      if (!previousField) {
+        mappingChanges.push({
+          kind: "loop",
+          status: "added",
+          parentName: match.nextName,
+          previousName: "",
+          currentName: currentField.name,
+          previousBinding: null,
+          currentBinding: currentField.binding?.trim() || null,
+          previousValueSource: null,
+          currentValueSource: currentField.valueSource ?? null,
+        });
+        continue;
+      }
+      usedPrevious.add(previousField);
+      const oldBinding = previousField.binding?.trim() || null;
+      const newBinding = currentField.binding?.trim() || null;
+      const oldSource = previousField.valueSource ?? null;
+      const newSource = currentField.valueSource ?? null;
+      if (oldBinding !== newBinding || oldSource !== newSource) {
+        mappingChanges.push({
+          kind: "loop",
+          status: "changed",
+          parentName: match.nextName,
+          previousName: previousField.name,
+          currentName: currentField.name,
+          previousBinding: oldBinding,
+          currentBinding: newBinding,
+          previousValueSource: oldSource,
+          currentValueSource: newSource,
+        });
+      }
+    }
+    for (const previousField of previousFields) {
+      if (usedPrevious.has(previousField)) continue;
+      mappingChanges.push({
+        kind: "loop",
+        status: "removed",
+        parentName: match.nextName,
+        previousName: previousField.name,
+        currentName: "",
+        previousBinding: previousField.binding?.trim() || null,
+        currentBinding: null,
+        previousValueSource: previousField.valueSource ?? null,
+        currentValueSource: null,
+      });
+    }
+  }
+
+  return { matched, added, removed, mappingChanges };
 }

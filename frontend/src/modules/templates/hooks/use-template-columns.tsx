@@ -8,6 +8,7 @@ import {
   Settings2,
   Upload,
   PencilLine,
+  CheckCircle2,
 } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
@@ -30,7 +31,7 @@ function TemplateIcon() {
 function toStatusVariant(status: string): StatusVariant {
   const s = status.toLowerCase();
   if (s === "active") return "Active";
-  if (s === "draft") return "Draft";
+  if (s === "draft" || s === "inactive") return "Draft";
   if (s === "archived") return "Revision Needed";
   return "Pending Review";
 }
@@ -42,12 +43,14 @@ export type TemplateColumnHandlers = {
   onConfigure: (template: Template) => void;
   onReplace: (template: Template) => void;
   onDelete: (template: Template) => void;
+  onPublish: (template: Template) => void;
 };
 
 export type CreateTemplateColumnsOptions = {
   mode?: TemplateColumnMode;
   /** Path template for the "Use this template" link. Must include `{id}`. */
   useHref?: string;
+  isPublishing?: boolean;
 };
 
 export function getTemplateActionItems(
@@ -98,6 +101,16 @@ export function getTemplateActionItems(
       icon: Upload,
       onClick: () => handlers.onReplace(template),
     },
+    ...(template.status !== "active" ? [{
+      type: "item" as const,
+      label: options.isPublishing ? "Publishing..." : "Publish template",
+      icon: CheckCircle2,
+      disabled: options.isPublishing || !template.structure?.compiled || template.readiness?.ready === false,
+      title: !template.structure?.compiled || template.readiness?.ready === false
+        ? "Save configuration and resolve its required fields before publishing."
+        : undefined,
+      onClick: () => handlers.onPublish(template),
+    }] : []),
     { type: "separator" },
     {
       type: "item",

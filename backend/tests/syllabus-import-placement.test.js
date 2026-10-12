@@ -40,6 +40,7 @@ function makeStub({ placement = null } = {}) {
   const calls = { placementCreates: [], curriculumFirstLooks: [], guardLookups: [] };
 
   const prisma = {
+    systemSettings: { findUnique: async () => ({ id: "default" }) },
     user: {
       findUnique: async () => ({ programId: "bsit" }),
     },

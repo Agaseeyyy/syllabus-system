@@ -1,46 +1,9 @@
-function normalizeTemplateFieldKey(name) {
-  return String(name ?? "")
-    .toLowerCase()
-    .replace(/[_\s-]/g, "");
-}
-
 function isCurriculumPoCoMatrixLoop(loop) {
-  const loopKey = normalizeTemplateFieldKey(loop?.name);
-  // Alignment matrices must never be classified as curriculum PO/CO matrices
-  if (loopKey.includes("alignment")) return false;
-  const fields = loop?.fields ?? [];
-  const fieldKeys = new Set(fields.map((field) => normalizeTemplateFieldKey(field?.name)));
-
-  // Name-based detection (old templates)
-  const nameMatch = (loopKey.includes("curriculum") || loopKey.includes("framework")) &&
-    fieldKeys.has("po") && fieldKeys.has("co");
-
-  // Structure-based detection (new templates): 4-col matrix with protectedColIndices [0,2]
-  // and data columns targeting outcome (col 1) and indicator (col 3)
-  const protectedCols = Array.isArray(loop?.protectedColIndices) ? loop.protectedColIndices : [];
-  const structMatch = protectedCols.length === 2 &&
-    protectedCols.includes(0) && protectedCols.includes(2) &&
-    fields.some(f => f.cellIndex === 1) &&
-    fields.some(f => f.cellIndex === 3) &&
-    (loopKey.includes("curriculum") || loopKey.includes("framework") || (fieldKeys.has("po") && fieldKeys.has("co")));
-
-  return nameMatch || structMatch;
+  return (loop?.semantic?.role ?? loop?.semanticRole) === "curriculum_matrix";
 }
 
 function isTableInstructionLoop(loop) {
-  const loopKey = normalizeTemplateFieldKey(loop?.name);
-  const fieldKeys = (loop?.fields ?? []).map((field) =>
-    normalizeTemplateFieldKey(field?.name),
-  );
-
-  return (
-    loopKey.includes("weekly") ||
-    loopKey.includes("week") ||
-    loopKey.includes("tlm") ||
-    loopKey.includes("teachinglearning") ||
-    (fieldKeys.some((name) => name === "week" || name === "duration") &&
-      fieldKeys.some((name) => name.includes("topic") || name.includes("content")))
-  );
+  return (loop?.semantic?.role ?? loop?.semanticRole) === "learning_plan";
 }
 
 function collapseCurriculumPoCoLoopRows(loop, rows) {

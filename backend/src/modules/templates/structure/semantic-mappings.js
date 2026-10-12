@@ -1,0 +1,131 @@
+const { randomUUID } = require("node:crypto");
+const { TEMPLATE_SECTION_ROLES, TEMPLATE_COLUMN_ROLES, getGradingColumnRole, TemplateStructureSchema } = require("@syllabus-system/shared");
+const { AppError } = require("../../../shared/utils/AppError");
+
+const SECTION_BINDINGS = {
+  course_outline: "learning_plan", course_outcomes: "course_outcomes",
+  program_outcomes: "program_outcomes", program_indicators: "program_indicators",
+  constructive_alignment: "alignment", grading_system: "grading_system",
+  grading_computation: "grading_system", references: "references",
+  course_requirements: "course_requirements", cqi_measures: "cqi_measures",
+};
+
+// Analysis supplies semantic roles; unknown meanings require configuration.
+function suggestSectionRole(entry) {
+  if (TEMPLATE_SECTION_ROLES.includes(entry.semanticRole)) return entry.semanticRole;
+  if (SECTION_BINDINGS[entry.binding]) return SECTION_BINDINGS[entry.binding];
+  return "generic";
+}
+
+function suggestColumnRole(field, sectionRole) {
+  if (TEMPLATE_COLUMN_ROLES.includes(field.semanticRole)) return field.semanticRole;
+  if (field.binding === "program_outcomes") return "program_outcome";
+  if (field.binding === "program_indicators") return "program_indicator";
+  if (field.binding === "course_outcomes") return "course_outcome";
+  if (TEMPLATE_COLUMN_ROLES.includes(field.binding)) return field.binding;
+  if (sectionRole === "grading_system") {
+    const role = getGradingColumnRole(field);
+    return role ? `grading_${role}` : "generic";
+  }
+  return "generic";
+}
+
+function sameAnchor(entry, previous) {
+  return entry.name === previous.name &&
+    JSON.stringify(entry.source ?? null) === JSON.stringify(previous.source ?? null) &&
+    JSON.stringify((entry.fields ?? []).map(field => [field.name, field.cellIndex])) ===
+      JSON.stringify((previous.fields ?? []).map(field => [field.name, field.cellIndex]));
+}
+
+function withSemanticMappings(structure, previousStructure) {
+  const mapEntry = (entry, previousEntries) => {
+    const matches = (previousEntries ?? []).filter(previous => sameAnchor(entry, previous));
+    const previous = matches.length === 1 ? matches[0] : undefined;
+    const suggestedRole = suggestSectionRole(entry);
+    const semantic = entry.semantic ?? {
+      id: previous?.semantic?.id ?? randomUUID(), role: suggestedRole,
+      confirmed: Boolean(previous?.semantic?.confirmed && previous.semantic.role === suggestedRole),
+    };
+    const rest = { ...entry };
+    delete rest.semanticRole;
+    return {
+      ...rest, semantic,
+      ...(Array.isArray(entry.fields) ? {
+        fields: entry.fields.map(field => {
+          const previousField = previous?.fields?.find(candidate => candidate.name === field.name && candidate.cellIndex === field.cellIndex);
+          const fieldRest = { ...field };
+          delete fieldRest.semanticRole;
+          const suggestedColumnRole = suggestColumnRole(field, semantic.role);
+          return { ...fieldRest, semantic: field.semantic ?? {
+            id: previousField?.semantic?.id ?? randomUUID(), role: suggestedColumnRole,
+            confirmed: Boolean(semantic.confirmed && previousField?.semantic?.confirmed && previousField.semantic.role === suggestedColumnRole),
+          } };
+        }),
+      } : {}),
+    };
+  };
+  return {
+    ...structure,
+    variables: (structure.variables ?? []).map(entry => mapEntry(entry, previousStructure?.variables)),
+    loops: (structure.loops ?? []).map(entry => mapEntry(entry, previousStructure?.loops)),
+  };
+}
+
+function confirmSemanticMappings(structure) {
+  const validation = TemplateStructureSchema.safeParse(structure);
+  if (!validation.success) {
+    throw new AppError(`Invalid template mapping: ${validation.error.issues.map(issue => `${issue.path.join(".")}: ${issue.message}`).join("; ")}. Review configuration before saving.`, 422);
+  }
+  const mapped = withSemanticMappings(structure);
+  const ids = new Set();
+  const confirm = (entry, roles) => {
+    if (!roles.includes(entry.semantic.role) || ids.has(entry.semantic.id)) {
+      throw new AppError(`Invalid or duplicate mapping for '${entry.label || entry.name}'. Review its template mapping.`, 422);
+    }
+    ids.add(entry.semantic.id);
+    return { ...entry, semantic: { ...entry.semantic, confirmed: true } };
+  };
+  return {
+    ...mapped,
+    variables: mapped.variables.map(entry => confirm(entry, TEMPLATE_SECTION_ROLES)),
+    loops: mapped.loops.map(entry => {
+      const loop = confirm(entry, TEMPLATE_SECTION_ROLES);
+      const fields = loop.fields.map(field => {
+        const mappedField = confirm(field, TEMPLATE_COLUMN_ROLES);
+        const role = mappedField.semantic.role;
+        const policyRole = role.startsWith("grading_") || role.startsWith("requirement_");
+        if ((role.startsWith("grading_") && loop.semantic.role !== "grading_system") ||
+            (role.startsWith("requirement_") && loop.semantic.role !== "course_requirements")) {
+          throw new AppError(`The '${field.label || field.name}' mapping does not match '${loop.label || loop.name}'. Choose the table purpose first, then its column roles.`, 422);
+        }
+        const oldPolicy = String(field.binding).startsWith("grading_") || String(field.binding).startsWith("requirement_");
+        return {
+          ...mappedField,
+          binding: role === "generic" ? oldPolicy ? "user_input" : field.binding :
+            ({ program_outcome: "program_outcomes", program_indicator: "program_indicators", course_outcome: "course_outcomes" }[role] ?? role),
+          ...(!policyRole && ["calendar", "grading"].includes(field.valueSource)
+            ? { valueSource: "user", locked: false } : {}),
+        };
+      });
+      if (loop.semantic.role === "learning_plan") {
+        for (const role of ["week_range", "learning_content"]) {
+          if (fields.filter(field => field.semantic.role === role).length !== 1) {
+            throw new AppError(`Map exactly one '${role === "week_range" ? "Week range" : "Learning content"}' column in '${loop.label || loop.name}' before saving.`, 422);
+          }
+        }
+      }
+      const role = loop.semantic.role;
+      const binding = Object.entries(SECTION_BINDINGS).find(([key, value]) => value === role && key !== "grading_computation")?.[0];
+      const rows = loop.templateRows ?? loop.exampleRows ?? [];
+      return { ...loop, fields,
+        binding: binding ?? (role === "generic" ? "user_input" : loop.binding),
+        ...(role === "grading_system" ? { gradingRowBindings: rows.map((row, index) => loop.gradingRowBindings?.[index] ?? null) } : {}),
+        ...(role === "course_requirements" ? { requirementRowBindings: rows.map((row, index) => loop.requirementRowBindings?.[index] ?? null) } : {}),
+        ...(!["grading_system", "course_requirements"].includes(role) && ["calendar", "grading"].includes(loop.valueSource)
+          ? { valueSource: "user" } : {}),
+      };
+    }),
+  };
+}
+
+module.exports = { withSemanticMappings, confirmSemanticMappings };

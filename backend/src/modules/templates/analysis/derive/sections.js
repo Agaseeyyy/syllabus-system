@@ -3,6 +3,7 @@
 const { cleanupLockedText, EXAMPLE_ROWS_MAX } = require("./normalize");
 const { paragraphToHtml } = require("./run-format-attach");
 const { isTableLikeBlockId } = require("../../docx/tabular");
+const { createGradingComputationTemplate, getRequirementColumnRole } = require("@syllabus-system/shared");
 
 // Cap on example content kept per variable. Rubric regions can span pages;
 // 4000 characters carries the format without bloating prompts.
@@ -34,11 +35,11 @@ function collectVariableSourceText(source, sections) {
       parts.push(serializeTableRowsAsText(table));
     }
     content = parts.filter(Boolean).join("\n\n");
-  } else if (source.blockId?.startsWith("p_")) {
+  } else if (source.blockId?.startsWith("p_") || Number.isInteger(source.drawingIndex)) {
     const startBlock = sectionById.get(source.blockId);
     const endBlock = source.endBlockId ? sectionById.get(source.endBlockId) : startBlock;
     if (startBlock?.type !== "paragraph") return "";
-    const startIndex = sections.indexOf(startBlock);
+    const startIndex = sections.indexOf(startBlock) + (Array.isArray(source.replacedParagraphs) ? 1 : 0);
     const endIndex = endBlock ? sections.indexOf(endBlock) : startIndex;
     if (startIndex === -1 || endIndex === -1 || endIndex < startIndex) return "";
     const texts = [];
@@ -83,9 +84,26 @@ function isStaleLockedValue(current, next) {
 // Returns null when the source has no formatting to inherit.
 function variableFormatHtml(variable, sections) {
   const source = variable?.source ?? {};
+  const renderParagraph = paragraph => {
+    const html = paragraphToHtml(paragraph);
+    return variable.binding === "grading_computation" && html && !/^<p[\s>]/i.test(html) ? `<p>${html}</p>` : html;
+  };
+  if (Number.isInteger(source.drawingIndex)) {
+    return sections.filter((section) => section.drawingIndex === source.drawingIndex
+      && section.drawingParagraphIndex >= source.drawingParagraphIndex
+      && section.drawingParagraphIndex <= source.drawingEndParagraphIndex)
+      .map(renderParagraph).filter(Boolean).join("") || null;
+  }
   if (source.blockId?.startsWith("p_")) {
-    const block = sections.find((s) => s.blockId === source.blockId);
-    const html = paragraphToHtml(block);
+    const start = sections.findIndex((section) => section.blockId === source.blockId);
+    const end = source.endBlockId
+      ? sections.findIndex((section) => section.blockId === source.endBlockId)
+      : start;
+    if (start < 0 || end < start) return null;
+    const first = start + (Array.isArray(source.replacedParagraphs) ? 1 : 0);
+    const html = sections.slice(first, end + 1)
+      .filter((section) => section.type === "paragraph" && !section.inShape)
+      .map(renderParagraph).filter(Boolean).join("");
     if (html) return html;
   }
   if (isTableLikeBlockId(source.blockId) && Number.isInteger(source.rowIndex)) {
@@ -139,6 +157,11 @@ function hydrateVariableExampleContent(result, semanticStructure) {
   const sections = semanticStructure?.sections ?? [];
   seedVariableLockedDefaults(result, sections);
   for (const variable of result.variables ?? []) {
+    if (variable.binding === "grading_computation") {
+      const content = variableFormatHtml(variable, sections) || collectVariableSourceText(variable.source ?? {}, sections);
+      variable.exampleContent = content;
+      variable.gradingTemplate ??= createGradingComputationTemplate(content);
+    }
     if (variable?.locked) {
       // A plain value here came from a saved/LLM lockedField; the DOCX has the
       // real formatting, so upgrade it. An HTML value means a prior pass
@@ -372,12 +395,39 @@ function hydrateLoopDefaults(result, semanticStructure) {
       ? loop.source.templateRowIndex
       : 0;
 
-    const span =
+    let span =
       Number.isInteger(loop.source.rowSpan) && loop.source.rowSpan > 0
         ? Math.min(loop.source.rowSpan, table.fullRows.length - startIndex)
         : table.fullRows.length - startIndex;
 
+    if (loop.binding === "grading_system") {
+      const nextLoop = (result.loops ?? []).filter(other => other !== loop && other.source?.tableBlockId === loop.source.tableBlockId && other.source.templateRowIndex > startIndex);
+      const end = Math.min(table.fullRows.length, ...nextLoop.map(other => other.source.templateRowIndex));
+      span = end - startIndex;
+      loop.source.rowSpan = span;
+    }
+
     const rows = mapLoopExampleRows(table, startIndex, span, loop.fields, { allFields: true });
+    if (loop.binding === "grading_system" || loop.valueSource === "calendar") {
+      // Every original row is a separate target, including blank/static rows.
+      loop.templateRows = table.fullRows.slice(startIndex, startIndex + span).map((row, offset) =>
+        Object.fromEntries((loop.fields ?? []).map(field => [field.name,
+          cellFormatHtml(table, startIndex + offset, field.cellIndex) || String(row[field.cellIndex] ?? ""),
+        ])));
+      if (loop.binding === "grading_system") {
+        loop.gradingRowBindings ??= loop.templateRows.map(() => null);
+      } else {
+        const bindings = [];
+        const periodField = loop.fields.find(field => getRequirementColumnRole(field) === "period");
+        for (const index of loop.templateRows.keys()) {
+          const continuation = table.cellTopology?.rows?.[startIndex + index]?.[periodField?.cellIndex]?.continuation;
+          // Only inherit a period when the DOCX explicitly merges this cell.
+          bindings.push(loop.requirementRowBindings?.[index] ??
+            (continuation ? bindings[index - 1] : null) ?? null);
+        }
+        loop.requirementRowBindings = bindings;
+      }
+    }
 
     // TEMPLATE EXAMPLE ROWS: keep the template's own rows for every loop, not
     // only locked ones. Generation prompts render these so the model matches

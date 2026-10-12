@@ -26,6 +26,7 @@ const FRESH_CACHE = [
   SYLLABUS_SERVICE,
   APPROVAL_SERVICE,
   ["src", "shared", "lib", "program-scope.js"],
+  ["src", "modules", "syllabus", "services", "standards.service.js"],
 ];
 
 function makeStub({ settings = null, userRole = null } = {}) {
@@ -43,6 +44,7 @@ function makeStub({ settings = null, userRole = null } = {}) {
       findUnique: async () => (userRole ? { role: userRole } : null),
     },
     syllabus: {
+      findUnique: async ({ where }) => ({ id: where.id, status: "DRAFT", creatorId: INSTRUCTOR.id, template: { structure: { variables: [], loops: [] } } }),
       update: async (args) => {
         calls.submits.push(args);
         return { id: args.where.id, status: args.data.status };
@@ -51,7 +53,7 @@ function makeStub({ settings = null, userRole = null } = {}) {
     activityLogs: {
       create: async () => ({ id: "log-1" }),
     },
-    $transaction: async (ops) => Promise.all(ops),
+    $transaction: async (ops) => typeof ops === "function" ? ops(prisma) : Promise.all(ops),
   };
   return { prisma, calls };
 }

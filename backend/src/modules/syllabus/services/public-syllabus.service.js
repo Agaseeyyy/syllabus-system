@@ -176,6 +176,9 @@ async function getPublicSyllabusPdfBuffer(token) {
     },
     select: {
       id: true,
+      status: true, archived: true, courseId: true, curriculumId: true,
+      academicYear: true, semester: true, yearLevel: true,
+      standardsSnapshot: true, choiceSelections: true, selectedProgramOutcomes: true,
       templateId: true,
       contents: true,
       updatedAt: true,
@@ -194,7 +197,7 @@ async function getPublicSyllabusPdfBuffer(token) {
 
   await ensureCacheDir();
 
-  const cacheKey = `${syllabus.id}-${syllabus.updatedAt.getTime()}.pdf`;
+  const cacheKey = `${syllabus.id}-${syllabus.updatedAt.getTime()}-${syllabus.standardsSnapshot?.revision ?? "legacy"}.pdf`;
   const cacheFilePath = path.join(PDF_CACHE_DIR, cacheKey);
 
   // Check cache hit
@@ -212,8 +215,10 @@ async function getPublicSyllabusPdfBuffer(token) {
   }
 
   // Generate PDF via template and docx converter
+  const { resolveSyllabusStandards } = require("./standards.service");
+  const standards = await resolveSyllabusStandards(syllabus);
   const effectiveContents = fillEmptyWithPlaceholders(
-    syllabus.contents || {},
+    standards.contents,
     syllabus.template?.structure,
   );
 

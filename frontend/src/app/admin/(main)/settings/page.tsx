@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { SyllabusStandardsPanel } from "@/modules/settings/components/syllabus-standards-panel";
 
 import { getSettings } from "@/modules/settings/data/get-settings";
 import { getAiConfig } from "@/modules/admin/data/get-ai-config";
@@ -46,6 +48,7 @@ export default async function AdminSettingsPage(props: {
             />
           }
           runtimePanel={<RuntimeEnvironmentCard />}
+          standardsPanel={<Suspense fallback={<p className="text-sm text-muted-foreground">Loading program standards…</p>}><SyllabusStandardsPanel /></Suspense>}
         />
       </div>
     </div>

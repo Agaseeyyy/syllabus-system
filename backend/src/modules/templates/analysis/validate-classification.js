@@ -73,6 +73,9 @@ function validateVariables(variables, byId, issues) {
       if (Number.isInteger(src.cellIndex) && (src.cellIndex < 0 || src.cellIndex >= cols)) {
         issue(issues, slot, src.blockId, "pointer_out_of_range", `cellIndex ${src.cellIndex} outside 0..${cols - 1}`);
       }
+      if (Number.isInteger(src.paragraphIndex) && !target.cellParagraphs?.[src.rowIndex]?.[src.cellIndex]?.some((paragraph) => paragraph.paragraphIndex === src.paragraphIndex)) {
+        issue(issues, slot, src.blockId, "pointer_out_of_range", `paragraphIndex ${src.paragraphIndex} is not in the target cell`);
+      }
     }
     const resolved = resolveBinding(v.binding);
     if (resolved === null) {
@@ -209,10 +212,21 @@ function validateVariablePointerConflicts(variables, issues) {
   for (const v of variables) {
     const src = v?.source;
     if (!src?.blockId || !Number.isInteger(src.rowIndex) || !Number.isInteger(src.cellIndex)) continue;
-    const key = `${src.blockId}|${src.rowIndex}|${src.cellIndex}`;
+    const key = `${src.blockId}|${src.rowIndex}|${src.cellIndex}|${src.paragraphIndex ?? "all"}`;
     const name = normalizeName(v.name);
     if (!byPointer.has(key)) byPointer.set(key, new Set());
     byPointer.get(key).add(name);
+    const wholeCell = `${src.blockId}|${src.rowIndex}|${src.cellIndex}|all`;
+    if (Number.isInteger(src.paragraphIndex) && byPointer.has(wholeCell)) {
+      issue(issues, `variable:${name}`, src.blockId, "conflicting_pointers", "paragraph slot overlaps a whole-cell slot");
+    }
+    if (!Number.isInteger(src.paragraphIndex)) {
+      for (const existingKey of byPointer.keys()) {
+        if (existingKey !== wholeCell && existingKey.startsWith(`${src.blockId}|${src.rowIndex}|${src.cellIndex}|`)) {
+          issue(issues, `variable:${name}`, src.blockId, "conflicting_pointers", "whole-cell slot overlaps a paragraph slot");
+        }
+      }
+    }
   }
   for (const [key, names] of byPointer) {
     if (names.size > 1) {

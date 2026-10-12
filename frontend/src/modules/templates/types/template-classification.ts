@@ -1,3 +1,5 @@
+import type { TemplateSemanticMapping } from "@syllabus-system/shared";
+
 export type TemplateNeedsReviewItem = {
   kind: string;
   blockId?: string;
@@ -12,9 +14,14 @@ export type TemplateNeedsReviewItem = {
 
 export type TemplateClassification = {
   variables: Array<{
+    semantic?: TemplateSemanticMapping;
     name: string;
     label?: string;
     locked: boolean;
+    valueSource?: "template" | "program" | "course" | "grading" | "calendar" | "choice" | "user";
+    choiceCatalogKey?: string;
+    choiceFallbackSource?: "template" | "user";
+    required?: boolean;
     binding?: string;
     source?: unknown;
     defaultOnly?: boolean;
@@ -29,6 +36,11 @@ export type TemplateClassification = {
     reason: string;
   }>;
   loops: Array<{
+    semantic?: TemplateSemanticMapping;
+    valueSource?: "template" | "program" | "course" | "grading" | "calendar" | "choice" | "user";
+    choiceCatalogKey?: string;
+    choiceFallbackSource?: "template" | "user";
+    required?: boolean;
     name: string;
     section?: string;
     label?: string;
@@ -47,12 +59,20 @@ export type TemplateClassification = {
     } | null;
     /** Sample rows hydrated from the template's table content at analysis time. */
     exampleRows?: Record<string, string>[];
+    templateRows?: Record<string, string>[];
+    requirementRowBindings?: ("midterm" | "final" | "template" | null)[];
+    gradingRowBindings?: ("classStanding" | "examination" | "project" | "total" | "template" | null)[];
     aiConfig?: {
       enabled?: boolean;
       promptHint?: string;
       dependsOn?: string[];
     };
     fields: Array<{
+      semantic?: TemplateSemanticMapping;
+      valueSource?: "template" | "program" | "course" | "grading" | "calendar" | "choice" | "user";
+      choiceCatalogKey?: string;
+      choiceFallbackSource?: "template" | "user";
+      required?: boolean;
       name: string;
       label?: string;
       cellIndex?: number;

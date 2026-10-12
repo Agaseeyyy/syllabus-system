@@ -114,6 +114,14 @@ function parseJsonLeniently(cleanText, rawText) {
 // template). Returns the fixed object or null when nothing applied or a
 // non-size issue is present.
 function fixLoopArraySizes(coerced, zodError, structure, schemaOptions) {
+  if (
+    schemaOptions?.disableArraySizeRepair ||
+    schemaOptions?.isDelta ||
+    schemaOptions?.strictNoPadding ||
+    schemaOptions?.isUpdate
+  ) {
+    return null;
+  }
   let fixedAny = false;
   let hasNonSizeIssue = false;
   for (const issue of zodError.issues) {
@@ -144,10 +152,18 @@ function fixLoopArraySizes(coerced, zodError, structure, schemaOptions) {
     const rowCount = value.length;
     if (rowCount >= minItems && rowCount <= maxItems) continue; // already within bounds (should not happen)
     if (rowCount > maxItems) {
+      if (schemaOptions?.disallowTruncation) {
+        hasNonSizeIssue = true;
+        continue;
+      }
       coerced[loopName] = value.slice(0, maxItems);
       console.warn(`[ai/parse-validate] truncated ${loopName} from ${rowCount} to ${maxItems}`);
       fixedAny = true;
     } else if (rowCount < minItems) {
+      if (schemaOptions?.disallowPadding) {
+        hasNonSizeIssue = true;
+        continue;
+      }
       const neededRows = minItems - rowCount;
       // Clone last row template for padding; if empty, build an empty row from loop fields
       const lastRow = rowCount > 0 ? value[rowCount - 1] : null;
@@ -185,46 +201,51 @@ function fixLoopArraySizes(coerced, zodError, structure, schemaOptions) {
  */
 function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
   const parsed = parseJsonLeniently(extractJsonText(rawText), rawText);
+  // Delta runs are parsed strictly. coerceAiStringsFromStructure rebuilds the
+  // object from known template sections, which would drop a `{ newRows }`
+  // payload entirely and silently blank missing cells — the opposite of the
+  // update contract, where an absent field must fail the schema.
+  const strict = schemaOptions?.noCoercion === true;
 
   try {
-    const coerced = coerceAiStringsFromStructure(parsed, structure, schemaOptions);
+    const coerced = strict ? parsed : coerceAiStringsFromStructure(parsed, structure, schemaOptions);
     const validated = zodSchema.parse(coerced);
     return normalizeInvalidGradingPeriods(stripLockedKeys(validated, structure, schemaOptions.lockedFields));
   } catch (error) {
     if (!(error instanceof z.ZodError)) throw error;
 
-    try {
-      const coercedForFix = coerceAiStringsFromStructure(parsed, structure, schemaOptions);
-      const fixed = fixLoopArraySizes(coercedForFix, error, structure, schemaOptions);
-      if (fixed) {
-        const revalidated = zodSchema.parse(fixed);
-        return normalizeInvalidGradingPeriods(stripLockedKeys(revalidated, structure, schemaOptions.lockedFields));
-      }
-    } catch (fixError) {
-      // If the fix attempt itself fails validation, report that failure —
-      // otherwise fall through to the original error below.
-      if (fixError instanceof z.ZodError) {
-        logBadPayload(rawText);
-        throw new AppError(
-          `AI output failed validation: ${fixError.issues
-            .map((issue) => [issue.path.length ? issue.path.join(".") : null, issue.message].filter(Boolean).join(" — "))
-            .join("; ")}`,
-          502,
-        );
+    // The size repair (truncate/pad) is a fresh-fill convenience. A delta run
+    // must never be padded or truncated toward a count, so it is skipped.
+    if (!strict) {
+      try {
+        const coercedForFix = coerceAiStringsFromStructure(parsed, structure, schemaOptions);
+        const fixed = fixLoopArraySizes(coercedForFix, error, structure, schemaOptions);
+        if (fixed) {
+          const revalidated = zodSchema.parse(fixed);
+          return normalizeInvalidGradingPeriods(stripLockedKeys(revalidated, structure, schemaOptions.lockedFields));
+        }
+      } catch (fixError) {
+        // If the fix attempt itself fails validation, report that failure —
+        // otherwise fall through to the original error below.
+        if (fixError instanceof z.ZodError) throw validationFailure(rawText, fixError);
       }
     }
-    logBadPayload(rawText);
-    throw new AppError(
-      `AI output failed validation: ${error.issues
-        .map((issue) =>
-          [issue.path.length ? issue.path.join(".") : null, issue.message]
-            .filter(Boolean)
-            .join(" — "),
-        )
-        .join("; ")}`,
-      502,
-    );
+    throw validationFailure(rawText, error);
   }
+}
+
+function validationFailure(rawText, zodError) {
+  logBadPayload(rawText);
+  return new AppError(
+    `AI output failed validation: ${zodError.issues
+      .map((issue) =>
+        [issue.path.length ? issue.path.join(".") : null, issue.message]
+          .filter(Boolean)
+          .join(" — "),
+      )
+      .join("; ")}`,
+    502,
+  );
 }
 
 module.exports = {
