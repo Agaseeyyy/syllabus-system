@@ -45,7 +45,7 @@ test("preview database resolves program, course, choice and frozen review standa
       });
       assert.deepEqual(initial.contents.weights.map(row => row.percentage), ["50%", "30%", "20%", "100%"]);
       assert.equal(initial.contents.chair, "Original Chair");
-      assert.equal(initial.contents.outcomes[0].pi, "PI1: Apply an appropriate method");
+      assert.equal(initial.contents.outcomes[0].pi, "<p><strong>PI1:</strong> Apply an appropriate method</p>");
       assert.equal(initial.contents.sdgs, "SDG 4: Quality Education");
       initial.contents.outcomes[0].activity = "Keep this authored exercise";
       await tx.syllabus.update({ where: { id: draft.id }, data: { contents: initial.contents, standardsSnapshot: initial.snapshot, choiceSelections: initial.snapshot.choiceSelections } });

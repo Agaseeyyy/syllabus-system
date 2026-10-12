@@ -34,6 +34,14 @@ const source = {
   ] },
 };
 
+test("PO and PI codes alone are bold in scalar and stacked values even without a richText flag", () => {
+  const richContext = { ...context, outcomes: [{ ...context.outcomes[0], text: "Use <tools> & evidence", indicators: [{ ...context.outcomes[0].indicators[0], text: "Explain <results> & limitations" }] }] };
+  const mapped = { variables: [{ name: "scalar", binding: "program_outcomes", valueSource: "program" }], loops: [{ ...structure.loops[0], outcomeLayout: "stacked_cell" }] };
+  const result = resolveStandardFields({ contents: {}, structure: mapped, context: richContext, selectedIds: ["a"] });
+  assert.equal(result.contents.scalar, "<p><strong>PO1:</strong> Use &lt;tools&gt; &amp; evidence</p>");
+  assert.equal(result.contents.outcomes[0].pi, "<p><strong>PI1:</strong> Explain &lt;results&gt; &amp; limitations</p>");
+});
+
 test("legacy repository adoption preserves renamed authored fields by exact bindings and PO identity", async () => {
   const prepared = await prepareRepositoryStandards(source, structure, context);
   assert.deepEqual(prepared.snapshot.rowIdentities.outcomes, ["b", "a"]);
@@ -43,7 +51,7 @@ test("legacy repository adoption preserves renamed authored fields by exact bind
   });
   assert.equal(resolved.contents.summary, "Keep the authored description");
   assert.deepEqual(resolved.contents.outcomes.map(row => row.activity), ["A exercise", "B exercise"]);
-  assert.equal(resolved.contents.outcomes[0].pi, "PI1: Current indicator a");
+  assert.equal(resolved.contents.outcomes[0].pi, "<p><strong>PI1:</strong> Current indicator a</p>");
   assert.deepEqual(source.contents.old_outcomes.map(row => row.exercise), ["B exercise", "A exercise"]);
 });
 
@@ -78,7 +86,7 @@ test("managed repository copies retain stable identities when catalog wording ch
   const resolved = resolveStandardFields({ contents: prepared.contents, structure, context: revisedContext,
     selectedIds: prepared.selectedProgramOutcomeIds, previousSnapshot: prepared.snapshot });
   assert.equal(resolved.contents.outcomes[0].activity, "B exercise");
-  assert.equal(resolved.contents.outcomes[0].po, "PO1: Revised Outcome b");
+  assert.equal(resolved.contents.outcomes[0].po, "<p><strong>PO1:</strong> Revised Outcome b</p>");
 });
 
 test("choice option identities follow a renamed field with the same catalog binding", async () => {

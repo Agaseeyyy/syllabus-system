@@ -18,16 +18,22 @@ function suggestSectionRole(entry) {
 }
 
 function suggestColumnRole(field, sectionRole) {
-  if (TEMPLATE_COLUMN_ROLES.includes(field.semanticRole)) return field.semanticRole;
+  if (TEMPLATE_COLUMN_ROLES.includes(field.semanticRole)) return compatibleColumnRole(field.semanticRole, sectionRole);
   if (field.binding === "program_outcomes") return "program_outcome";
   if (field.binding === "program_indicators") return "program_indicator";
   if (field.binding === "course_outcomes") return "course_outcome";
-  if (TEMPLATE_COLUMN_ROLES.includes(field.binding)) return field.binding;
+  if (TEMPLATE_COLUMN_ROLES.includes(field.binding)) return compatibleColumnRole(field.binding, sectionRole);
   if (sectionRole === "grading_system") {
     const role = getGradingColumnRole(field);
     return role ? `grading_${role}` : "generic";
   }
   return "generic";
+}
+
+function compatibleColumnRole(role, sectionRole) {
+  if ((role.startsWith("grading_") && sectionRole !== "grading_system") ||
+      (role.startsWith("requirement_") && sectionRole !== "course_requirements")) return "generic";
+  return role;
 }
 
 function sameAnchor(entry, previous) {
@@ -56,7 +62,12 @@ function withSemanticMappings(structure, previousStructure) {
           const fieldRest = { ...field };
           delete fieldRest.semanticRole;
           const suggestedColumnRole = suggestColumnRole(field, semantic.role);
-          return { ...fieldRest, semantic: field.semantic ?? {
+          const automaticRole = field.semantic && !field.semantic.confirmed
+            ? compatibleColumnRole(field.semantic.role, semantic.role) : null;
+          const proposedRole = field.semantic?.role ?? field.semanticRole ?? field.binding ?? "";
+          const incompatibleSuggestion = !field.semantic?.confirmed && compatibleColumnRole(proposedRole, semantic.role) !== proposedRole;
+          if (incompatibleSuggestion) Object.assign(fieldRest, { binding: "user_input", valueSource: "user", locked: false });
+          return { ...fieldRest, semantic: field.semantic ? { ...field.semantic, ...(automaticRole ? { role: automaticRole } : {}) } : {
             id: previousField?.semantic?.id ?? randomUUID(), role: suggestedColumnRole,
             confirmed: Boolean(semantic.confirmed && previousField?.semantic?.confirmed && previousField.semantic.role === suggestedColumnRole),
           } };

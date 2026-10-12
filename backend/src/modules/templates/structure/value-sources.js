@@ -73,7 +73,7 @@ function normalizeValueSources(structure, { suggestSources = false } = {}) {
         });
         const rows = loop.templateRows ?? loop.exampleRows;
         return { ...loop, valueSource: "calendar", fields,
-          requirementRowBindings: rows?.map((row, index) => loop.requirementRowBindings?.[index] ?? null),
+          requirementRowBindings: rows ? rows.map((row, index) => loop.requirementRowBindings?.[index] ?? null) : loop.requirementRowBindings,
         };
       }
       const normalized = normalize(loop);

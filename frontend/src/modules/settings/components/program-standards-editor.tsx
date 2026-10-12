@@ -60,7 +60,7 @@ export function ProgramStandardsEditor({
           <div>
             <h3 className="text-lg font-semibold">{name}</h3>
             <p className="text-sm text-muted-foreground">
-              Pair each program outcome with its performance indicators.
+              Pair each program outcome with its program indicators.
             </p>
           </div>
           <Badge variant="outline">
@@ -173,7 +173,7 @@ export function ProgramStandardsEditor({
                   />
                 </Field>
                 <Field className="sm:col-span-4">
-                  <FieldLabel htmlFor={`text-${indicator.id}`}>Performance indicator</FieldLabel>
+                  <FieldLabel htmlFor={`text-${indicator.id}`}>Program indicator</FieldLabel>
                   <Textarea
                     id={`text-${indicator.id}`}
                     disabled={!canEditOutcomes || pending}

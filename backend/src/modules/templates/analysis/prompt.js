@@ -7,7 +7,7 @@ Your job is to propose editable variables, repeatable loops, replaceable system/
 Respond in JSON only matching this shape:
 {
   "variables": [{"name": "field_name", "label": "Display Label", "sectionTitle": "Section Heading", "locked": false, "binding": "canonical role key or user_input", "confidence": 0.9, "source": {"blockId": "p_5"}, "reason": "why this is a variable"}],
-  "loops": [{"name": "loop_name", "label": "Loop Label", "source": {"tableBlockId": "tbl_3", "templateRowIndex": 2}, "section": "", "binding": "", "fields": [{"name": "field_in_row", "label": "Col Header", "cellIndex": 0, "binding": ""}], "reason": "why this is a loop"}],
+  "loops": [{"name": "loop_name", "label": "Loop Label", "source": {"tableBlockId": "tbl_3", "templateRowIndex": 2}, "section": "", "binding": "", "fields": [{"name": "field_in_row", "label": "Col Header", "cellIndex": 0, "binding": ""}], "gradingRowBindings": [], "requirementRowBindings": [], "reason": "why this is a loop"}],
   "lockedFields": [{"name": "system_field", "value": "current value"}],
   "replaceableRegions": [{"variableName": "snake_case_name", "variableLabel": "Section Heading", "anchorBlockId": "p_10", "tableBlockIds": ["tbl_8"], "paragraphBlockIds": [], "reason": "why this region is instance-specific"}]
 }

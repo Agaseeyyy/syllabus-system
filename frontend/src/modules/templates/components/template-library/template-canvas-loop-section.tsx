@@ -181,7 +181,7 @@ export function TemplateCanvasLoopSection({
             </div>
           </div>
           <p className="mt-1.5 max-w-3xl text-sm text-muted-foreground">
-            Faculty select program outcomes during syllabus creation. The system adds each selected outcome and its linked performance indicators. Uploaded examples and their row count are not reused.
+            Faculty select program outcomes during syllabus creation. The system adds each selected outcome and its linked program indicators. Uploaded examples and their row count are not reused.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {programStandardFields.map((field) => (

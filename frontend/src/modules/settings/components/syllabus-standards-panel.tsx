@@ -41,7 +41,7 @@ export async function SyllabusStandardsPanel() {
         <AlertTitle>Standards follow the syllabus program</AlertTitle>
         <AlertDescription>
           Editable drafts use current standards. Submitted and approved syllabi retain their
-          recorded values. Select outcomes to include their linked performance indicators.
+          recorded values. Select outcomes to include their linked program indicators.
         </AlertDescription>
       </Alert>
       <Tabs defaultValue={showShared ? "shared" : "programs"}>
@@ -86,7 +86,7 @@ export async function SyllabusStandardsPanel() {
                 <h2 className="text-lg font-semibold">Program signatories and outcomes</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Dean Staff can maintain each program chair signatory. Program chairs maintain the
-                  outcome and performance indicator catalogs.
+                  outcome and program indicator catalogs.
                 </p>
               </div>
               <div className="flex flex-col gap-3">

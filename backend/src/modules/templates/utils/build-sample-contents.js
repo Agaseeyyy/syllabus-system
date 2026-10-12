@@ -80,7 +80,7 @@ function sampleTextForField(name, label, index = 0) {
     return `PO${index + 1}: Sample Program Outcome ${index + 1} – Demonstrates competence in computing and professional practice.`;
   }
   if (/programindicator/i.test(key)) {
-    return `PI ${index + 1}: Sample performance indicator ${index + 1} aligned with PO${index + 1}.`;
+    return `PI ${index + 1}: Sample program indicator ${index + 1} aligned with PO${index + 1}.`;
   }
   if (/courseassessmentmeasures|course_assessment/i.test(key)) {
     // Rich placeholder: demonstrates that instructors can author any number of

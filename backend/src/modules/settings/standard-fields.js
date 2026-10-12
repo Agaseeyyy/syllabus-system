@@ -24,6 +24,10 @@ function renderLines(lines, richText, boldFirstLine = false) {
   }).join("") : lines.join("\n");
 }
 
+function renderProgramEntries(entries) {
+  return entries.map(entry => `<p><strong>${escapeHtml(entry.id)}:</strong> ${escapeHtml(entry.text)}</p>`).join("");
+}
+
 function selectedOutcomeValues(outcomes, selectedIds, issues) {
   const byId = new Map(outcomes.map(outcome => [outcome.id, outcome]));
   const selected = [];
@@ -118,9 +122,9 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
       dean_designation: context.signatories.dean?.designation ?? "",
     };
     if (field.binding === "program_outcomes") {
-      managedValues[field.name] = renderLines(selected.map(po => `${po.id}: ${po.text}`), field.richText);
+      managedValues[field.name] = renderProgramEntries(selected);
     } else if (field.binding === "program_indicators") {
-      managedValues[field.name] = renderLines(selected.flatMap(po => po.indicators.map(pi => `${pi.id}: ${pi.text}`)), field.richText);
+      managedValues[field.name] = renderProgramEntries(selected.flatMap(po => po.indicators));
     } else if (field.binding === "grading_computation") {
       const template = field.gradingTemplate ?? createGradingComputationTemplate(field.exampleContent ?? "");
       if (!/\{\{grading\./.test(template)) issues.push(`Review the weight placeholders in ${field.label ?? field.name}.`);
@@ -215,11 +219,11 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
     if (!programFields.length) continue;
     const stacked = loop.outcomeLayout === "stacked_cell";
     const rows = selected.map(po => Object.fromEntries(programFields.map(field => [field.name,
-      field.binding === "program_outcomes" ? renderLines([`${po.id}: ${po.text}`], field.richText) :
-      field.binding === "program_indicators" ? renderLines(po.indicators.map(pi => `${pi.id}: ${pi.text}`), field.richText) : "",
+      field.binding === "program_outcomes" ? renderProgramEntries([po]) :
+      field.binding === "program_indicators" ? renderProgramEntries(po.indicators) : "",
     ])));
     managedValues[loop.name] = stacked ? [Object.fromEntries(programFields.map(field => [field.name,
-      rows.map(row => row[field.name]).join(field.richText ? "" : "\n"),
+      rows.map(row => row[field.name]).join(""),
     ]))] : rows;
     rowIdentities[loop.name] = stacked ? ["stacked"] : selected.map(po => po.catalogId);
   }

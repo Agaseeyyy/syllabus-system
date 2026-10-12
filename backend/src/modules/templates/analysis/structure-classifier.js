@@ -19,6 +19,7 @@ const {
 const { withStructureRenderingMetadata } = require('../structure/rendering');
 const { collapsePreparedSignatoryFields } = require('../structure/field-helpers');
 const { withSemanticMappings } = require('../structure/semantic-mappings');
+const { completePolicyRowMappings } = require('./policy-row-mappings');
 
 function parseJsonFromLlm(text) {
   const raw = String(text || "").trim();
@@ -298,12 +299,13 @@ async function analyzeTemplateStructure(semanticStructure, deps = {}) {
       }
     }
 
-    return withSemanticMappings(
+    const mapped = withSemanticMappings(
       withStructureRenderingMetadata(
         collapsePreparedSignatoryFields(deriveClassification(combined, semanticStructure)),
       ),
       deps.previousStructure,
     );
+    return await completePolicyRowMappings(mapped, { callText, modelOptions });
   } catch (err) {
     if (err instanceof AppError) throw err;
     if (err instanceof SyntaxError) {

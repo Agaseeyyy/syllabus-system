@@ -121,7 +121,7 @@ test("AI receives unsaved authored cells with authoritative managed fields and r
   );
   assert.equal(generated.baseUpdatedAt, "2026-10-10T00:00:00.000Z");
   assert.equal(generated.currentContents.chair, "Current Chair");
-  assert.equal(generated.currentContents.outcomes[0].po, "PO1: Apply computing methods");
+  assert.equal(generated.currentContents.outcomes[0].po, "<p><strong>PO1:</strong> Apply computing methods</p>");
   assert.equal(generated.currentContents.outcomes[0].activity, "New unsaved exercise");
   assert.equal(incoming.chair, "Forged Chair");
 
