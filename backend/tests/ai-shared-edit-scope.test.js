@@ -84,8 +84,47 @@ test("independent ambiguity validation protects text, cells, replacement and del
       calls++;
       return args.systemPrompt.startsWith("Verify") ? { approved: false, clarification: "Which entry should change?" } : { clarification: null, plans: [plan("grid", action, action === "REFINE" ? { cells: [{ rowNumber: 1, field: "value" }] } : { rowIndex: 0 })] };
     } }), error => error.requiresClarification);
-    assert.equal(calls, 2);
+    assert.equal(calls, action === "REFINE" ? 2 : 1);
   }
+});
+
+test("row replacement selects an opaque content address instead of confusing Week 1 with row index 1", async () => {
+  const rows = [{ x: "Week 1", y: "Orientation" }, { x: "Weeks 2-8", y: "Programming" }];
+  const structure = { loops: [{ name: "opaque", label: "Instruction grid", semantic: { id: "section-id", role: "learning_plan", confirmed: true }, fields: [{ name: "x", semantic: { role: "week_range" } }, { name: "y", semantic: { role: "learning_content" } }] }] };
+  const scopes = await resolveEditScopes({ instruction: "Replace Week 1 in the Learning Plan", keys: ["section-id"], currentContents: { opaque: rows }, structure, locked: new Set(), callModel: async args => {
+    if (args.systemPrompt.startsWith("Verify")) {
+      const review = JSON.parse(args.syllabusPrompt);
+      assert.equal(review.sections[0].role, "learning_plan");
+      assert.deepEqual(review.scopes[0].authorization.expectedRow, rows[0]);
+      return { approved: true, clarification: null };
+    }
+    const catalogue = JSON.parse(args.syllabusPrompt.split("\n").find(line => line.startsWith('{"instruction"'))).catalogue;
+    assert.equal(catalogue[0].rows[0].values.x, "Week 1");
+    return { clarification: null, plans: [plan("section-id", "REPLACE", { rowId: catalogue[0].rows[0].id })] };
+  } });
+  const authorization = scopes[0].authorization;
+  assert.equal(authorization.rowIndex, 0);
+  const group = { targetSection: "opaque", operation: "REPLACE", targetRowIndex: 0, authorization, changes: { replacement: { y: "New orientation" } } };
+  assert.deepEqual(applyGroupToContents({ contents: { opaque: rows }, group }).updatedContents.opaque, [{ ...rows[0], y: "New orientation" }, rows[1]]);
+  assert.throws(() => applyGroupToContents({ contents: { opaque: rows }, group: { ...group, targetRowIndex: 1 } }), /differs from the authorized target/);
+  assert.throws(() => applyGroupToContents({ contents: { opaque: [rows[1], rows[0]] }, group }), /changed after authorization/);
+});
+
+test("malformed structural scope retries with the complete schema before any edit is authorized", async () => {
+  const structure = { variables: [{ name: "generic", semantic: { id: "generic-id", role: "generic", confirmed: true } }] };
+  const html = "<table><tr><th>Item</th><th>Complete</th></tr><tr><td>Original</td><td>Done</td></tr></table>";
+  let attempts = 0;
+  const scopes = await resolveEditScopes({ instruction: "Add one item", keys: ["generic-id"], currentContents: { generic: html }, structure, locked: new Set(), callModel: async args => {
+    if (args.systemPrompt.startsWith("Verify")) return { approved: true, clarification: null };
+    attempts++;
+    assert.ok(args.syllabusPrompt.includes('"requiredValues"'));
+    assert.ok(args.syllabusPrompt.includes('"criterionRowIndices"'));
+    if (attempts === 1) return { clarification: null, plans: [plan("generic-id", "ADD_TABLE_ROWS", { requiredValues: [{ Criteria: "New" }], tableTarget: { tableIndex: 0, ratingHeaderRow: 0, criterionRowIndices: [1] } })] };
+    assert.ok(args.syllabusPrompt.includes("OUTPUT REJECTED"));
+    return { clarification: null, plans: [plan("generic-id", "ADD_TABLE_ROWS", { tableTarget: { tableIndex: 0, headerRowIndex: 0, criterionRowIndices: [1] } })] };
+  } });
+  assert.equal(attempts, 2);
+  assert.equal(scopes[0].authorization.mode, "content_table_rows");
 });
 
 test("a clearly wrong proposed row is repaired once using the same catalogue", async () => {

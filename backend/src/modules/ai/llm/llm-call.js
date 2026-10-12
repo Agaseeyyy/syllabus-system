@@ -8,6 +8,7 @@
 // accurate time-to-first-byte.
 
 const { streamText, stepCountIs } = require("ai");
+const { z } = require("zod");
 const {
   ProviderBusyError,
   looksLikeProviderBusyText,
@@ -63,7 +64,9 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
   const result = streamText({
     model,
     system: systemPrompt,
-    prompt: syllabusPrompt,
+    prompt: schemaOptions?.noCoercion && zodSchema
+      ? `${syllabusPrompt}\nOUTPUT JSON SCHEMA (copy property names exactly; return only JSON):\n${JSON.stringify(z.toJSONSchema(zodSchema, { unrepresentable: "any" }))}`
+      : syllabusPrompt,
     ...(hasTools
       ? {
           tools,

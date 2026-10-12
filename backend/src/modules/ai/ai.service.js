@@ -429,6 +429,7 @@ async function runSyllabusSuggestion({
     instruction,
     anchoredTextEdit: intent?.authorization?.mode === "text_range" && typeof intent.authorization.replaceText === "string",
     scopedContentEdit: intent?.authorization?.mode === "semantic_update",
+    selectedContent: Object.fromEntries((intent?.includeKeys?.length ? intent.includeKeys : [intent?.targetSection]).filter(Boolean).map(key => [key, (currentContents ?? oldSyllabusContents ?? contextSections ?? {})[key]])),
     gateTopicLines: await collectAnchoredOutlineTopicTexts(
       currentContents ?? oldSyllabusContents ?? contextSections ?? null,
       course,

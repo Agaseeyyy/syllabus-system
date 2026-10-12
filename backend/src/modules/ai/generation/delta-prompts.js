@@ -559,6 +559,8 @@ function buildReplaceRowPrompt({
       "Return the complete replacement row and nothing else.",
       "Every template field must be present, non-empty, and free of HTML markup.",
       "No other row may be added, removed or mentioned.",
+      `Field meanings (names are opaque storage keys): ${JSON.stringify((loop.fields ?? []).map(field => ({ name: field.name, label: field.label, role: field.semantic?.role ?? "generic" })))}`,
+      "Map replacement values using these confirmed field meanings and the existing row. A row's position is not its week; never put a week label in an outcome field or shift values between fields.",
     ],
     authorizationSummary,
     instruction,

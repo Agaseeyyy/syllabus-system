@@ -113,6 +113,11 @@ function applyGroupToContents({ contents, group, structure }) {
   };
 
   const targetCurrentValue = current[targetKey];
+  if (["replace_row", "delete_row"].includes(group.authorization?.mode) && group.authorization.expectedRow) {
+    const index = group.authorization.rowIndex;
+    if (group.targetRowIndex !== undefined && group.targetRowIndex !== index) throw new Error("The proposed row address differs from the authorized target.");
+    if (itemFingerprint(targetCurrentValue?.[index]) !== itemFingerprint(group.authorization.expectedRow)) throw new Error("The selected row changed after authorization. Generate the edit again.");
+  }
 
   if (group.authorization?.mode === "content_ranges") {
     current[targetKey] = applyContentEdits(targetCurrentValue, group.authorization, changes);
