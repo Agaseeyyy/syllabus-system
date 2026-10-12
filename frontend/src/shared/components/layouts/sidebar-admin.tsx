@@ -10,6 +10,7 @@ import {
   FolderKanban,
 } from "lucide-react";
 import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
+import { SidebarWelcome } from "@/shared/components/navigation/sidebar-welcome";
 import type { NavGroup } from "@/shared/components/layouts/app-sidebar";
 
 const navGroups: NavGroup[] = [
@@ -70,11 +71,7 @@ export function AdminSidebar({
       {...props}
       navGroups={navGroups}
       brand={{ type: "image", src: "/img/logo.png", alt: "logo" }}
-      brandName={
-        <>
-          Welcome to <span className="text-primary">SAM</span>
-        </>
-      }
+      brandName={<SidebarWelcome />}
       subtitle="ADMIN CONSOLE"
     />
   );

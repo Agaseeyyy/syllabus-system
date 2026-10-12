@@ -1,6 +1,7 @@
 import { ClipboardCheck, FolderKanban, LayoutDashboard, LayoutTemplate, Users } from "lucide-react";
 import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
 import { DeanStaffSidebarFooter } from "@/shared/components/layouts/dean-staff-sidebar-footer";
+import { SidebarWelcome } from "@/shared/components/navigation/sidebar-welcome";
 import type { NavItem } from "@/shared/components/layouts/app-sidebar";
 
 const navItems: NavItem[] = [
@@ -27,11 +28,7 @@ export function DeanStaffSidebar({
     <AppSidebar
       navItems={items}
       brand={{ type: "image", src: "/img/logo.png", alt: "logo" }}
-      brandName={
-        <>
-          Welcome to <span className="text-primary">SAM</span>
-        </>
-      }
+      brandName={<SidebarWelcome />}
       subtitle="SYLLABUS ASSISTANT MANAGER"
       footer={<DeanStaffSidebarFooter />}
       {...props}

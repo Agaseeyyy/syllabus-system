@@ -39,7 +39,7 @@ export function NavUser({
         <PhantomSkeleton loading={!user.name}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <SidebarMenuButton size="lg" className="h-auto py-2">
+              <SidebarMenuButton size="lg">
                 <Avatar>
                   <AvatarImage src={user.avatar} alt={user.name} />
                   <AvatarFallback>
@@ -48,16 +48,13 @@ export function NavUser({
                 </Avatar>
                 <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
                   <span className="truncate font-medium">
-                    {user.name || "Jane Doe"}
+                    {user.email || "jane@cspc.edu.ph"}
                   </span>
                   {user.role ? (
                     <span className="truncate text-xs text-muted-foreground">
                       {user.role}
                     </span>
                   ) : null}
-                  <span className="truncate text-xs text-muted-foreground">
-                    {user.email || "jane@cspc.edu.ph"}
-                  </span>
                 </div>
                 <IconDotsVertical className="ml-auto size-4 group-data-[collapsible=icon]:hidden" />
               </SidebarMenuButton>

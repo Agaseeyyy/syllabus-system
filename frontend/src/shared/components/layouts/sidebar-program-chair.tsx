@@ -1,6 +1,7 @@
 import { IconDashboard, IconClipboardList, IconUsers } from "@tabler/icons-react";
 import { BookOpen, FolderKanban, LayoutTemplate, FileText, Settings } from "lucide-react";
 import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
+import { SidebarWelcome } from "@/shared/components/navigation/sidebar-welcome";
 import type { NavItem } from "@/shared/components/layouts/app-sidebar";
 
 const navItems: NavItem[] = [
@@ -47,11 +48,7 @@ export function ProgramChairSidebar({
     <AppSidebar
       navItems={items}
       brand={{ type: "image", src: "/img/logo.png", alt: "logo" }}
-      brandName={
-        <>
-          Welcome to <span className="text-primary">SAM</span>
-        </>
-      }
+      brandName={<SidebarWelcome />}
       {...props}
     />
   );

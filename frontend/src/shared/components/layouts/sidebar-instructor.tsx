@@ -1,6 +1,7 @@
 import { IconBook, IconChartBar, IconDashboard } from "@tabler/icons-react";
 import { LayoutTemplateIcon, FolderKanban } from "lucide-react";
 import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
+import { SidebarWelcome } from "@/shared/components/navigation/sidebar-welcome";
 import type { NavItem } from "@/shared/components/layouts/app-sidebar";
 
 const navItems: NavItem[] = [
@@ -33,11 +34,7 @@ export function InstructorSidebar(
     <AppSidebar
       navItems={navItems}
       brand={{ type: "image", src: "/img/logo.png", alt: "logo" }}
-      brandName={
-        <>
-          Welcome to <span className="text-primary">SAM</span>
-        </>
-      }
+      brandName={<SidebarWelcome />}
       subtitle="SYLLABUS ASSISTANT MANAGER"
       {...props}
     />
