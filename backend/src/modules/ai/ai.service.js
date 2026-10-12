@@ -18,6 +18,7 @@ const { getVercelModel } = require("../../shared/lib/llm-client");
 const aiQueue = require("./queue");
 const { generateOnce } = require("./llm/llm-call");
 const { generateFullChunked } = require("./generation/generate-chunked");
+const { createDocumentContext } = require("./generation/document-context");
 const updateRun = require("./generation/update-run");
 const intentResolver = require("./generation/intent-resolver");
 const proposalService = require("./generation/proposal-service");
@@ -39,6 +40,7 @@ const { scrubInstructionBleed } = require("./guard/instruction-scrub");
 const {
   activeLoopsFor,
   findPartialRowDefects,
+  findRubricStructureErrors,
   buildQualityFeedback,
 } = require("./generation/output-quality");
 
@@ -170,8 +172,9 @@ async function generateSingleCallWithQualityRetry({
   });
 
   const partialDefects = findPartialRowDefects(result, loops);
-  if (partialDefects.length > 0) {
-    const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects });
+  const rubricErrors = findRubricStructureErrors(result, structure);
+  if (partialDefects.length > 0 || rubricErrors.length > 0) {
+    const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects }) + `\n${rubricErrors.join("\n")}`;
     try {
       const retried = await aiQueue.enqueue({
         fn: () =>
@@ -189,12 +192,17 @@ async function generateSingleCallWithQualityRetry({
           ),
       });
       const problemKeys = new Set(partialDefects.map((d) => d.key));
+      if (rubricErrors.length) {
+        for (const entry of structure.variables ?? []) {
+          if (entry.semantic?.role === "rubric") problemKeys.add(entry.name);
+        }
+      }
       for (const key of problemKeys) {
         if (retried[key] === undefined) continue;
         const improved =
           findPartialRowDefects({ [key]: retried[key] }, loops).length <=
           findPartialRowDefects({ [key]: result[key] }, loops).length;
-        if (improved) result[key] = retried[key];
+        if (improved && findRubricStructureErrors({ [key]: retried[key] }, structure).length === 0) result[key] = retried[key];
       }
     } catch (retryErr) {
       console.warn("[ai.service] quality-retry failed; keeping first output:", retryErr?.message);
@@ -202,6 +210,8 @@ async function generateSingleCallWithQualityRetry({
     const leftover = findPartialRowDefects(result, loops);
     if (leftover.length > 0) console.warn("[ai.service] partial rows left as-is:", JSON.stringify(leftover));
   }
+  const remainingRubricErrors = findRubricStructureErrors(result, structure);
+  if (remainingRubricErrors.length) throw new AppError(remainingRubricErrors.join(" "), 422);
   return result;
 }
 
@@ -362,9 +372,14 @@ async function runSyllabusSuggestion({
     courseDescription,
     yearLevel,
     selectedPO,
+    currentContents,
+    standardsRevision,
   });
   const { course, effectiveCourseDescription, effectiveSelectedPO, structure } = gate;
   const context = gate.context;
+  // The context loader merges current editor values with authoritative
+  // selections. Keep the complete document available even for scoped writes.
+  currentContents = context.contents ?? currentContents ?? {};
 
   // Hard gate: reject instructions that target a different subject before
   // generation (deterministic tiers + LLM relevance judge), plus the advisory
@@ -580,6 +595,11 @@ async function runSyllabusSuggestion({
   }
 
   // Single-call path (section / segment / small templates).
+  const documentContext = createDocumentContext({
+    contents: { ...contextSections, ...currentContents }, structure, course, curriculumContext,
+    callModel: generateOnce, llmModel,
+  });
+  Object.assign(tools, documentContext.tools);
   const toolTexts = [];
   lookupBudget.count = 0;
   try {
@@ -589,7 +609,7 @@ async function runSyllabusSuggestion({
   let result = await generateSingleCallWithQualityRetry({
     llmModel,
     systemPrompt,
-    syllabusPrompt,
+    syllabusPrompt: syllabusPrompt + documentContext.prompt,
     zodSchema,
     structure,
     schemaOptions,
@@ -601,7 +621,7 @@ async function runSyllabusSuggestion({
     result,
     structure,
     toolTexts,
-    llmCallArgs: { llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools },
+    llmCallArgs: { llmModel, systemPrompt, syllabusPrompt: syllabusPrompt + documentContext.prompt, zodSchema, structure, schemaOptions, tools },
     collectAnchoredOutlineTopicTexts,
     course,
     effectiveCourseDescription,
@@ -631,6 +651,7 @@ async function runSyllabusSuggestion({
   }
 
   let proposal = null;
+  documentContext.validate(result);
   if (intent) {
     const effectiveTarget = intent.targetSection || targetSection || (includeKeys && includeKeys[0]);
 

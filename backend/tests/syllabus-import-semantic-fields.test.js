@@ -45,7 +45,7 @@ const sourceValues = {
 const context = {
   programId: "program-1", revision: "r1", readiness: [],
   outcomes: [{ id: "catalog-b", code: "PO99", text: "Evaluate research ethically", indicators: [] }],
-  choiceCatalogs: [{ key: "sdg", fieldNames: ["global_priorities"], selectionMode: "multiple", options: [{ id: "education", label: "Quality Education" }, { id: "retired", label: "Archived option", archived: true }] }],
+  choiceCatalogs: [{ key: "sdg", fieldNames: ["global_priorities"], selectionMode: "multiple", options: [{ id: "SDG4", label: "Quality Education" }, { id: "retired", label: "Archived option", archived: true }] }],
   signatories: {}, grading: { classStanding: 50, examination: 30, project: 20 },
 };
 
@@ -160,7 +160,7 @@ test("creation emphasizes only the cover title, independent of variable names", 
 
 test("standards prefer catalog metadata and retain only the imported description across refreshes", () => {
   const contents = { ...sourceValues, _importMeta: { filename: "source.docx" } };
-  const options = { structure, contents, context, selectedIds: ["catalog-b"], choiceSelections: { global_priorities: ["education"] },
+  const options = { structure, contents, context, selectedIds: ["catalog-b"], choiceSelections: { global_priorities: ["SDG4"] },
     courseMetadata: { course: { title: "Current course", classes: [] }, curriculum: {} } };
   const initial = resolveStandardFields(options);
   assert.equal(initial.contents.overview, sourceValues.overview);
@@ -227,14 +227,14 @@ test("prerequisite formatting preserves missing sides and uses uppercase NONE", 
 
 test("catalog matching uses stable IDs and rejects unknown or archived options", async () => {
   const evidence = await collectImportedSelectionEvidence(await sanitizeMapped(sourceValues, structure), structure);
-  const valid = { selectedProgramOutcomeIds: ["catalog-b"], choiceSelections: { global_priorities: ["education"] } };
+  const valid = { selectedProgramOutcomeIds: ["catalog-b"], choiceSelections: { _courseSdgs: ["SDG4"] } };
   const result = await withModelResponse(valid, () => resolveImportedSelections({ evidence, context }));
   assert.deepEqual(result.selectedProgramOutcomeIds, ["catalog-b"]);
-  assert.deepEqual(result.choiceSelections, { global_priorities: ["education"] });
+  assert.deepEqual(result.choiceSelections, { _courseSdgs: ["SDG4"] });
   for (const invalid of [
     { ...valid, selectedProgramOutcomeIds: ["PO1"] },
     { ...valid, choiceSelections: { global_priorities: ["retired"] } },
-    { ...valid, choiceSelections: { renamed_field: ["education"] } },
+    { ...valid, choiceSelections: { renamed_field: ["SDG4"] } },
   ]) {
     await assert.rejects(withModelResponse(invalid, () => resolveImportedSelections({ evidence, context })), /Could not match imported outcomes/);
   }

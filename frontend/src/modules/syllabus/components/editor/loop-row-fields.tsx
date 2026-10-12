@@ -5,6 +5,7 @@ import type { LoopEditorProps, SyllabusPath } from "@/modules/syllabus/types/syl
 import { ChoiceListFieldEditor } from "./choice-list-field-editor";
 import { getChoiceCatalogKey, isEditableAutofillField } from "@syllabus-system/shared";
 import type { SyllabusChoiceCatalog } from "@/modules/syllabus/types/syllabus";
+import { TopicSdgField } from "./topic-sdg-field";
 
 type LoopRowFieldsProps = LoopEditorProps & {
   rowIndex: number;
@@ -43,6 +44,10 @@ export function LoopRowFields({
                 const value = String(field.value ?? "");
                 const catalogKey = getChoiceCatalogKey(templateField) ?? "";
                 const catalog = choiceCatalogs.find((item) => item.key === catalogKey);
+                if (section.topicContentField === templateField.name) return <TopicSdgField value={value} onChange={field.onChange}
+                  label={label} sectionId={section.id} rowIndex={rowIndex} control={control}
+                  catalog={choiceCatalogs.find(item => item.key === "sdg")}
+                  disabled={choiceDisabled || isLocked && !isEditableAutofillField(templateField)} />;
                 if (templateField.valueSource === "choice" && catalog) {
                   return (
                     <div className="flex flex-col gap-1.5 rounded-lg border border-primary/20 bg-card/60 p-3.5 shadow-2xs">

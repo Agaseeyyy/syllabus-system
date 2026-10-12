@@ -110,14 +110,14 @@ async function getSyllabusContext(syllabusId, options = {}) {
   }
 
   const standards = require("../../settings");
-  let effectiveContents = options.contents ?? syllabus.contents;
+  let effectiveContents = { ...syllabus.contents, ...options.contents };
   let effectiveOutcomes = syllabus.selectedProgramOutcomes;
   let standardsRevision = syllabus.standardsSnapshot?.revision ?? null;
   if (standards.hasManagedFields(syllabus.template.structure)) {
     if (!syllabus.archived && ["DRAFT", "REVISION"].includes(syllabus.status)) {
       const context = await standards.creationContext({ courseId: syllabus.courseId, curriculumId: syllabus.curriculumId, templateId: syllabus.template.id, academicYear: syllabus.academicYear, semester: syllabus.semester });
       const resolved = standards.resolveStandardFields({
-        contents: effectiveContents, structure: syllabus.template.structure, context,
+        contents: effectiveContents, structure: syllabus.template.structure, context, rowNamespace: syllabusId,
         selectedIds: syllabus.standardsSnapshot?.selectedProgramOutcomeIds ?? [],
         choiceSelections: syllabus.choiceSelections ?? {}, previousSnapshot: syllabus.standardsSnapshot,
         courseMetadata: { course: syllabus.courses, curriculum: { ...placementMetadata, program: programs[0] }, academicYear: syllabus.academicYear, semester: syllabus.semester },
@@ -134,6 +134,13 @@ async function getSyllabusContext(syllabusId, options = {}) {
     }
   }
 
+  const { resolveTopicSdgs, getCourseSdgIds } = require("../../sdg");
+  effectiveContents = resolveTopicSdgs(effectiveContents, syllabus.template.structure,
+    getCourseSdgIds(syllabus.template.structure, syllabus.choiceSelections, effectiveContents), syllabusId).contents;
+  const descriptionField = syllabus.template.structure.variables?.find(field => field.binding === "course_description");
+  if (descriptionField && typeof effectiveContents[descriptionField.name] === "string") {
+    courseDescription = effectiveContents[descriptionField.name];
+  }
   return {
     course: syllabus.courses,
     template: syllabus.template,

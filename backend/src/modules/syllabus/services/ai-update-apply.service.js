@@ -317,9 +317,10 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, us
     );
   }
 
-  // The merged candidate is resolved once more so managed fields carry today's
-  // settings, then the FINAL authorized diff is validated against the resolved
-  // baseline — nothing outside the accepted groups may differ.
+  // Resolve and validate the candidate with today's standards. Authorization
+  // below compares the model mutation against the same canonical baseline.
+  // Server-generated annotations and metadata are rendering results, not edits
+  // requested from the model, and must not broaden its authorized cell set.
   let resolvedCandidate;
   try {
     resolvedCandidate = await resolveSyllabusStandards(syllabus, {
@@ -350,8 +351,8 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, us
   const authorizedUnion = new Set(pendingGroups.map((g) => g.targetSection));
   for (const group of pendingGroups) {
     const preservation = verifyPreservationInvariants({
-      baselineContents: syllabus.contents ?? {},
-      candidateContents,
+      baselineContents,
+      candidateContents: mergedContents,
       operation: group.operation,
       targetSection: group.targetSection,
       targetSections: [...authorizedUnion],

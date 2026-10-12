@@ -23,6 +23,7 @@ const deltaPrompts = require("./delta-prompts");
 const { deepEquals, weekNumberFrom } = require("./delta-validator");
 const { buildContentDeltaTask, contentNodes } = require("./content-edit");
 const { resolveEditScopes } = require("./edit-scope");
+const { createDocumentContext } = require("./document-context");
 const { createLookupBookTool, parseCatalogEntries, anchoredTopicTexts, MAX_BOOK_SEARCHES } = require("../references");
 const {
   buildAppendDeltaSchema,
@@ -296,12 +297,6 @@ async function runAuthorizedUpdate({
       authorizationSummary,
     });
     if (task.error) throw new AppError(task.error, 400);
-    if (task.prompt) {
-      const dependencies = Object.fromEntries(proposalService.dependencySectionsFor(key, structure)
-        .map((section) => [section, currentContents[section]])
-        .filter(([, value]) => value !== undefined));
-      task.prompt += `\n\nEXISTING SYLLABUS DEPENDENCIES — read-only facts; align the new content with these sections, never modify them:\n${JSON.stringify(dependencies)}`;
-    }
     task.operation = operation;
     tasks.push({ key, baseValue, authorization, authorizationSummary, constraints, task });
   }
@@ -377,6 +372,7 @@ async function runAuthorizedUpdate({
     };
     let feedback = "";
     let lastErrors = [];
+    const documentContext = createDocumentContext({ contents: currentContents, structure, course, curriculumContext, callModel: deps?.callModel ?? llmCall.generateChunkWithRetry, llmModel });
 
     for (let attempt = 0; attempt <= MAX_REPAIR_ATTEMPTS; attempt += 1) {
       let output;
@@ -385,18 +381,18 @@ async function runAuthorizedUpdate({
         output = await callModel({
           llmModel,
           systemPrompt: DELTA_SYSTEM_PROMPT,
-          syllabusPrompt: task.prompt + feedback,
+          syllabusPrompt: task.prompt + documentContext.prompt + feedback,
           zodSchema: task.zodSchema,
           structure,
           schemaOptions,
           useThinking: authorization.mode === "content_ranges",
-          tools: task.requiresTools ? {
+          tools: { ...documentContext.tools, ...(task.requiresTools ? {
             lookupBook: createLookupBookTool({ count: 0 }, {
               title: course?.title ?? null,
               code: course?.courseCode ?? null,
               description: course?.description ?? null,
             }),
-          } : {},
+          } : {}) },
           toolCollector: toolTexts,
         });
         output = task.zodSchema.parse(output);
@@ -428,6 +424,7 @@ async function runAuthorizedUpdate({
         authorizationSummary,
         constraints,
         changes: grounded?.changes ?? task.changes(output),
+        metadata: { contextReadKeys: [...documentContext.readKeys] },
       };
 
       const check = proposalService.validateProposal(
@@ -435,6 +432,16 @@ async function runAuthorizedUpdate({
         currentContents,
         { structure },
       );
+      if (check.valid && structure) {
+        try {
+          // Validate only the changed section against the fixed course scope.
+          // Normalization is deferred to apply; it must not widen model edits.
+          documentContext.validate({ [key]: check.candidateContents[key] });
+        } catch (error) {
+          check.valid = false;
+          check.errors.push(error.message);
+        }
+      }
       if (check.valid && operation === "REGENERATE" && deepEquals(check.candidateContents[key], currentContents[key])) {
         check.valid = false;
         check.errors.push("The generated section is unchanged. No new version was created.");

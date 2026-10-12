@@ -366,6 +366,7 @@ async function updateDraft(id, data, options = {}) {
     choiceSelections: parsedData.data.choiceSelections,
     standardsRevision: parsedData.data.standardsRevision,
   });
+  if (providedKeys.has("contents")) updateData.contents = standards.contents;
   if (standards.snapshot) {
     updateData.contents = standards.contents;
     updateData.standardsSnapshot = standards.snapshot;
@@ -496,13 +497,13 @@ async function findSyllabusById(id, user) {
     throw new AppError("Not authorized to view this syllabus.", 403);
   }
 
-  const standards = await resolveSyllabusStandards(syllabus);
+  const standards = await resolveSyllabusStandards(syllabus, { validateTopicSdgs: false });
   return {
     id: syllabus.id,
     updatedAt: syllabus.updatedAt,
     courseId: syllabus.courseId,
     curriculumId: syllabus.curriculumId,
-    choiceSelections: syllabus.choiceSelections ?? {},
+    choiceSelections: standards.snapshot?.choiceSelections ?? syllabus.choiceSelections ?? {},
     selectedProgramOutcomeIds: standards.snapshot?.selectedProgramOutcomeIds ?? [],
     standardsSnapshot: standards.snapshot,
     standardsRevision: standards.snapshot?.revision ?? null,

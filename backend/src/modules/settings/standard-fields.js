@@ -2,6 +2,8 @@ const { AppError } = require("../../shared/utils/AppError");
 const { getChoiceCatalogKey, getGradingColumnRole, createGradingComputationTemplate, fillGradingComputationTemplate } = require("@syllabus-system/shared");
 const { applyCourseMetadataToContents, normalizeValueSources } = require("../templates");
 const { getRequirementColumnRole, isEditableAutofillField } = require("@syllabus-system/shared");
+const { COURSE_SDG_SELECTION, formatSdgLabel } = require("@syllabus-system/shared");
+const { getCourseSdgIds, resolveTopicSdgs } = require("../sdg");
 
 const MANAGED_SOURCES = new Set(["program", "course", "grading", "calendar", "choice"]);
 
@@ -93,7 +95,7 @@ function applySnapshot(contents, structure, snapshot, previousSnapshot = snapsho
   return next;
 }
 
-function resolveStandardFields({ contents = {}, structure, context, selectedIds, choiceSelections = {}, previousSnapshot, courseMetadata, importedRowIdentities }) {
+function resolveStandardFields({ contents = {}, structure, context, selectedIds, choiceSelections = {}, previousSnapshot, courseMetadata, importedRowIdentities, rowNamespace, strictTopicSdgs = true }) {
   structure = normalizeValueSources(structure);
   let seededContents = contents;
   const issues = [...context.readiness];
@@ -110,6 +112,12 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
   });
   const catalogs = new Map(context.choiceCatalogs.map(catalog => [catalog.key, catalog]));
   const knownChoiceFields = new Set((structure.variables ?? []).filter(field => field.valueSource === "choice").map(field => field.name));
+  knownChoiceFields.add(COURSE_SDG_SELECTION);
+  const courseSdgIds = getCourseSdgIds(structure, choiceSelections, contents);
+  choiceSelections = { ...choiceSelections, [COURSE_SDG_SELECTION]: courseSdgIds };
+  for (const field of structure.variables ?? []) {
+    if (field.binding === "sdg_focus") delete choiceSelections[field.name];
+  }
   for (const key of Object.keys(choiceSelections)) {
     if (!knownChoiceFields.has(key)) throw new AppError(`Unknown selection field: ${key}.`, 400);
   }
@@ -119,7 +127,7 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
     if (field.valueSource === "course") { managedValues[field.name] = courseContents[field.name] ?? ""; continue; }
     if (field.valueSource === "choice") {
       const catalog = catalogs.get(getChoiceCatalogKey(field) ?? "");
-      const ids = [...new Set(choiceSelections[field.name] ?? [])];
+      const ids = getChoiceCatalogKey(field) === "sdg" ? courseSdgIds : [...new Set(choiceSelections[field.name] ?? [])];
       const options = catalog?.options ?? [];
       const activeOptions = options.filter(option => !option.archived);
       const hasTemplateFallback = field.choiceFallbackSource === "template" ||
@@ -131,7 +139,8 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
       if (picked.some(option => !option)) issues.push(`Choose current options for ${field.label ?? field.name}.`);
       if (catalog?.selectionMode === "single" && ids.length > 1) throw new AppError(`Choose only one option for ${field.label ?? field.name}.`, 400);
       if (field.required && ids.length === 0) issues.push(`Select a value for ${field.label ?? field.name}.`);
-      managedValues[field.name] = renderLines(picked.filter(Boolean).map(option => option.label), field.richText);
+      const labels = picked.filter(Boolean).map(option => catalog.key === "sdg" ? formatSdgLabel(option.id, option.label) : option.label);
+      managedValues[field.name] = renderLines(catalog?.key === "sdg" ? [labels.join("; ")] : labels, field.richText);
       continue;
     }
     const values = {
@@ -251,7 +260,11 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
     selectedProgramOutcomeIds: [...new Set(selectedIds)], selectedProgramOutcomes: selected,
     choiceSelections, managedValues, rowIdentities, readiness: [...new Set(issues)],
   };
-  const resolvedContents = applySnapshot(seededContents, structure, snapshot, previousSnapshot ?? null, importedRowIdentities);
+  const resolved = resolveTopicSdgs(applySnapshot(seededContents, structure, snapshot, previousSnapshot ?? null, importedRowIdentities), structure, courseSdgIds, rowNamespace, { strict: strictTopicSdgs });
+  snapshot.readiness = [...new Set([...snapshot.readiness, ...resolved.issues])];
+  const resolvedContents = resolved.contents;
+  snapshot.courseSdgIds = courseSdgIds;
+  snapshot.topicSdgs = resolved.topics;
   if (snapshot.readiness.length) {
     for (const [name, ids] of Object.entries(rowIdentities)) {
       const retainedIds = (previousSnapshot?.rowIdentities?.[name] ?? []).filter(id => !ids.includes(id));

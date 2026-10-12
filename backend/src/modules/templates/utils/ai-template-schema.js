@@ -1,4 +1,5 @@
 const { z } = require("zod");
+const { isAiEditableTemplateField } = require("@syllabus-system/shared");
 const {
   TEMPLATE_DEFAULT_MAX_ROWS,
   TEMPLATE_DEFAULT_MIN_ROWS,
@@ -41,10 +42,6 @@ function loopFieldNames(loop) {
         .filter(Boolean),
     ),
   ];
-}
-
-function isTemplateControlField(name) {
-  return String(name ?? "").startsWith("show_");
 }
 
 function getLoopArrayBounds(loop, options = {}) {
@@ -166,14 +163,7 @@ function lockedFieldNames(options) {
 // Unlocked, non-control fields the AI may fill for this loop.
 function editableLoopFields(loop) {
   return (loop?.fields ?? []).filter(
-    (f) =>
-      f &&
-      !f.locked &&
-      !NEVER_AI_SOURCES.has(f.valueSource) &&
-      !(loop.valueSource === "program" && ["program_outcomes", "program_indicators"].includes(f.binding)) &&
-      !["template", "course", "grading", "choice"].includes(loop.valueSource) &&
-      !isTemplateControlField(f.name) &&
-      f.binding !== "care_week_flag",
+    (field) => field && isAiEditableTemplateField(field, loop),
   );
 }
 

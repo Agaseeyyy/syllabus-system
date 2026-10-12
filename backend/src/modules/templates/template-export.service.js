@@ -17,6 +17,7 @@ const {
 const { buildDocumentWithDocbuilder } = require("./builder/docbuilder");
 const { fillEmptyWithPlaceholders } = require("./utils/build-placeholder-contents");
 const { neutralizeTableConditionalBold } = require("../../shared/utils/docx-table-plain");
+const { validateSdgContents } = require("../sdg");
 
 // Configure-UI previews compile a mapping that was never saved to disk. It is
 // compiled to a temp file and filled there — nothing is persisted, and a
@@ -91,10 +92,10 @@ async function generateTemplateDocument(id, data, options = {}) {
     const effectiveData = options.usePlaceholders
       ? fillEmptyWithPlaceholders(data, effectiveStructure)
       : data;
-    const normalizedData = normalizeCurriculumPoCoContents(
+    const normalizedData = validateSdgContents(normalizeCurriculumPoCoContents(
       effectiveData,
       effectiveStructure,
-    );
+    ), effectiveStructure);
 
     validateTemplateData(effectiveStructure, normalizedData);
 

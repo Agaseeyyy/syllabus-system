@@ -1,4 +1,6 @@
 const { isAiEnabledLoop } = require("../../templates");
+const { parseFragment } = require("parse5");
+const { isAiEditableTemplateField } = require("@syllabus-system/shared");
 
 function includeKeyFn(schemaOptions) {
   const { mode, targetSection, includeKeys } = schemaOptions ?? {};
@@ -19,7 +21,7 @@ function activeLoopsFor(structure, schemaOptions) {
       fields: [
         ...new Set(
           (loop.fields ?? [])
-            .filter((f) => f && !f.locked && !String(f.name ?? "").startsWith("show_"))
+            .filter((field) => field && isAiEditableTemplateField(field, loop))
             .map((f) => f.name),
         ),
       ],
@@ -31,7 +33,7 @@ function isEmptyStr(v) {
   return typeof v !== "string" || v.trim() === "";
 }
 
-// WHY: empty shells past Zod break downstream rendering and row-count pinning; keep this as the only structural gate.
+// Empty shells past Zod break downstream rendering and row-count pinning.
 function findPartialRowDefects(parsedResult, loops) {
   const defects = [];
   for (const loop of loops ?? []) {
@@ -59,11 +61,26 @@ function stripAllEmptyRows(result, loops) {
   }
 }
 
-// WHY: prompt-only quality — regex retry gates were brittle (false positives on
-// legitimate prose, tool-dependent reference strings, and template variance).
-// Keep prompts as the sole enforcer.
+// Fresh rich-text rubric output has a structural contract, independent of
+// labels and prose wording. Targeted edits retain their separate scope rules.
+function findRubricStructureErrors(contents, structure) {
+  const errors = [];
+  const headingTags = new Set(["h1", "h2", "h3", "h4", "h5", "h6"]);
+  for (const entry of structure?.variables ?? []) {
+    if (entry.semantic?.confirmed !== true || entry.semantic.role !== "rubric" || typeof contents?.[entry.name] !== "string") continue;
+    const nodes = parseFragment(contents[entry.name]).childNodes.filter(node =>
+      node.nodeName !== "#comment" && !(node.nodeName === "#text" && !node.value.trim()));
+    const expectedTables = entry.source?.regionTables?.length;
+    const tables = nodes.filter(node => node.tagName === "table");
+    if (!tables.length || expectedTables && tables.length !== expectedTables || nodes.some((node, index) =>
+      index % 2 === 0 ? !headingTags.has(node.tagName) : node.tagName !== "table") || nodes.length !== tables.length * 2) {
+      errors.push(`Rubric region "${entry.name}" must contain ${expectedTables || "one or more"} title-heading/table pairs only. Return a heading followed by its table for every rubric; omit descriptions, formulas, passing notes and all other outside text.`);
+    }
+  }
+  return errors;
+}
 
-// WHY: only empty-row feedback survives; all other quality is prompt-driven.
+// Content quality remains prompt-driven; structural defects receive explicit feedback.
 function buildQualityFeedback({ partialDefects = [] } = {}) {
   const parts = [];
   if (partialDefects.length > 0) {
@@ -83,6 +100,7 @@ function buildQualityFeedback({ partialDefects = [] } = {}) {
 }
 
 module.exports = {
+  findRubricStructureErrors,
   activeLoopsFor,
   findPartialRowDefects,
   stripAllEmptyRows,

@@ -14,7 +14,7 @@ const {
 
 function isEmptyRow(row) {
   if (!row || typeof row !== "object" || Array.isArray(row)) return true;
-  return Object.values(row).every((v) => v == null || (typeof v === "string" && v.trim() === ""));
+  return Object.entries(row).filter(([key]) => !key.startsWith("_")).every(([, v]) => v == null || (typeof v === "string" && v.trim() === ""));
 }
 
 function resolveAnchoredPoCount(structure, contents, selectedPOs) {

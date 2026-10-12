@@ -1,4 +1,5 @@
 import type { ProgramOutcome } from "./template";
+import type { TemplateSemanticMapping } from "@syllabus-system/shared";
 
 export type AiConfig = {
   enabled: boolean;
@@ -7,6 +8,7 @@ export type AiConfig = {
 };
 
 export type TemplateField = {
+  semantic?: TemplateSemanticMapping;
   name: string;
   label?: string;
   locked?: boolean;
@@ -21,6 +23,7 @@ export type TemplateField = {
 };
 
 export type TemplateLoop = {
+  semantic?: TemplateSemanticMapping;
   exampleRows?: Record<string, string>[];
   templateRows?: Record<string, string>[];
   name: string;
