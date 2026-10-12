@@ -14,5 +14,11 @@ export default function AdminCoursesRoute({
 }: {
   searchParams: Promise<CoursesSearchParams>;
 }) {
-  return <AdminCoursesPage searchParams={searchParams} basePath="/admin/courses" />;
+  return (
+    <AdminCoursesPage
+      searchParams={searchParams}
+      basePath="/admin/courses"
+      canManageCourses
+    />
+  );
 }

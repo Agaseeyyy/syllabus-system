@@ -24,6 +24,7 @@ export default async function InstructorCoursesPage({
     <AdminCoursesPage
       searchParams={searchParams}
       basePath="/instructors/courses"
+      canManageCourses={false}
       // Teachers can narrow the catalog to the courses they hold, but they open
       // on the whole repository like every other role.
       showMineFilter

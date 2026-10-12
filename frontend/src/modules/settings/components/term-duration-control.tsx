@@ -18,11 +18,6 @@ const TERM_PRESETS = [
     weeks: 18,
     desc: "18 weeks · Midterm & Finals followed by dedicated Care Weeks",
   },
-  {
-    name: "Extended Semester",
-    weeks: 19,
-    desc: "19 weeks · 1 orientation week, exams & 2 dedicated Care Weeks",
-  },
 ];
 
 interface TermDurationControlProps {
@@ -93,10 +88,10 @@ export function TermDurationControl({ weeks, onChange }: TermDurationControlProp
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider">
           <Sliders className="size-3.5 text-primary" />
-          <span>Term Duration Presets</span>
+          <span>Standard Semester Preset</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2">
           {TERM_PRESETS.map((preset) => {
             const isSelected = weeks === preset.weeks;
             return (

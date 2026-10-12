@@ -68,11 +68,7 @@ const typeConfig: Record<
   },
 };
 
-/**
- * Which catalog page an assignment-request notification opens. A request lands
- * where the chair reviews the queue, its resolution next to the requester's own
- * open requests. COURSE_ASSIGNED has no entry — it opens the syllabus wizard.
- */
+/** Legacy assignment-request notifications still link to the course catalog. */
 const APPROVAL_CATALOG_ROUTE: Partial<Record<NotificationType, string>> = {
   ASSIGNMENT_APPROVAL_REQUESTED: "courses",
   ASSIGNMENT_REQUEST_RESOLVED: "courses",
@@ -153,8 +149,7 @@ export function NotificationBell() {
     const catalog = APPROVAL_CATALOG_ROUTE[notification.type];
     // The dean-staff tree has no courses/curricula routes; staff never receive
     // these types (they go to the program's PCs or the creator). The
-    // assignment-requests panel is always on the courses page, so a plain
-    // catalog landing shows the queue.
+    // Legacy assignment-request notifications land on the course catalog.
     if (catalog && routeTree(detailBase) !== "dean-staff") {
       router.push(`/${routeTree(detailBase)}/${catalog}`);
     }

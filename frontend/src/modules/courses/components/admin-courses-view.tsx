@@ -1,12 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, BookOpen, GraduationCap, Users } from "lucide-react";
 
 import { AssignInstructorsDialog } from "@/modules/courses/components/assign-instructors-dialog";
-import { AssignmentRequestsPanel } from "@/modules/courses/components/assignment-requests-panel";
-import { JoinCourseDialog } from "@/modules/courses/components/join-course-dialog";
 import { CourseTable, type CourseSortField } from "@/modules/courses/components/course-table";
 import { CourseFormDrawer } from "@/modules/courses/components/course-form-drawer";
 import { ViewModeToggle } from "@/modules/courses/components/view-mode-toggle";
@@ -15,7 +13,6 @@ import type {
   CurriculumOption,
   InstructorOption,
 } from "@/modules/courses/types/curriculum";
-import type { AssignmentRequest } from "@/modules/courses/types/assignment-request";
 import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
 import { authClient } from "@/shared/lib/auth/auth-client";
 import { ROLES } from "@/shared/constants/roles";
@@ -52,10 +49,6 @@ type Props = {
   mine: boolean;
   showMineFilter: boolean;
   basePath: string;
-  /** Requests awaiting this viewer's decision (scope=pending from the server). */
-  pendingRequests: AssignmentRequest[];
-  /** This viewer's own open requests, for the cancel affordance (scope=mine). */
-  myRequests: AssignmentRequest[];
 };
 
 export function AdminCoursesView({
@@ -73,35 +66,20 @@ export function AdminCoursesView({
   mine,
   showMineFilter,
   basePath,
-  pendingRequests,
-  myRequests,
 }: Props) {
   const router = useRouter();
   const [createOpen, setCreateOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<AdminCourse | null>(null);
   const [assignTarget, setAssignTarget] = useState<AdminCourse | null>(null);
-  const [joinTarget, setJoinTarget] = useState<AdminCourse | null>(null);
   // A display preference, not a query, so it stays out of the URL.
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   // The session is read client-side so no role prop has to be threaded from the
-  // four shared page wrappers that render this view. Program Chair and ADMIN
-  // hold full catalog authority: they create/edit courses and rewrite rosters
-  // directly. Instructors are read-only and only Join / add colleagues through
-  // the request flow when they are not already on a placement.
+  // shared page wrappers. Program Chairs and ADMIN manage course records and
+  // instructor rosters; instructors can read the catalog only.
   const { data: session } = authClient.useSession();
   const role = session?.user?.role;
-  const me = session?.user?.id;
   const canEdit = role === ROLES.PC || role === ROLES.ADMIN;
-
-  // Keep the request queue fresh without polling: refresh when the tab regains
-  // focus (a decision made elsewhere is reflected on return). Mutations already
-  // revalidate the "courses" tag and call router.refresh() themselves.
-  useEffect(() => {
-    const refresh = () => router.refresh();
-    window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
-  }, [router]);
 
   // Search, filters and paging live in the URL; the server refetches per page.
   const pushHref = useCallback(
@@ -239,8 +217,6 @@ export function AdminCoursesView({
         </div>
       </div>
 
-      <AssignmentRequestsPanel pending={pendingRequests} mine={myRequests} />
-
       <CourseTable
         courses={courses}
         total={total}
@@ -251,11 +227,8 @@ export function AdminCoursesView({
         pushHref={pushHref}
         onEdit={setEditTarget}
         onAssign={setAssignTarget}
-        onJoin={setJoinTarget}
         viewMode={viewMode}
         canEdit={canEdit}
-        canManageRoster={canEdit}
-        me={me}
       />
 
       {canEdit ? (
@@ -276,7 +249,6 @@ export function AdminCoursesView({
             course={editTarget ?? undefined}
             curricula={sortedCurricula}
             courses={courseOptions}
-            myPendingRequests={myRequests}
           />
         </>
       ) : null}
@@ -289,20 +261,6 @@ export function AdminCoursesView({
           }}
           course={assignTarget}
           instructors={instructors}
-          canManageRoster={canEdit}
-          me={me}
-          myPendingRequests={myRequests}
-        />
-      ) : null}
-
-      {joinTarget && me ? (
-        <JoinCourseDialog
-          open={!!joinTarget}
-          onOpenChange={(open) => {
-            if (!open) setJoinTarget(null);
-          }}
-          course={joinTarget}
-          me={me}
         />
       ) : null}
     </div>

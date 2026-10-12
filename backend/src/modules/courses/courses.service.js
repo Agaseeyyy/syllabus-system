@@ -674,9 +674,7 @@ async function deleteCourse({ courseId, actor }) {
 
 /**
  * Copy a placement's instructor roster onto every unarchived syllabus of that
- * placement, so the snapshot the UI shows matches the current teachers. Shared
- * with the assignment-request approval path, which changes the roster one
- * connect at a time but must keep the same syllabi in step.
+ * placement, so the snapshot the UI shows matches the current teachers.
  *
  * Relation writes do not work in `updateMany`, so each row is updated by id.
  * `instructorIds` is always the placement's full roster after the change.
@@ -705,6 +703,9 @@ async function syncPlacementInstructorsToSyllabi({ courseId, curriculumId, instr
 }
 
 async function assignInstructors({ courseId, curriculumId, instructorIds, actor }) {
+  if (actor?.role !== ROLES.PC && actor?.role !== ROLES.ADMIN) {
+    throw new AppError("Only a Program Chair can assign instructors to a course.", 403);
+  }
   if (!curriculumId) {
     throw new AppError("curriculumId is required.", 400);
   }
@@ -732,14 +733,10 @@ async function assignInstructors({ courseId, curriculumId, instructorIds, actor 
     );
   }
 
-  // Only a Program Chair (or admin, via mayRewritePlacement) is held to the
-  // roster-rewrite authority here. An instructor's write is add-only and gated
-  // separately below, so it is exempt from this program check.
+  // A Program Chair may only assign instructors within their program; admins
+  // may repair any placement.
   const scope = await getUserProgramScope(actor);
-  if (
-    actor?.role !== ROLES.INSTRUCTOR &&
-    !mayRewritePlacement(placement, actor, scope)
-  ) {
+  if (!mayRewritePlacement(placement, actor, scope)) {
     if (scope.unscoped) {
       throw new AppError(
         "Your account is not assigned to a program. An administrator must set it first.",
@@ -776,52 +773,8 @@ async function assignInstructors({ courseId, curriculumId, instructorIds, actor 
     curriculum: { select: { id: true, name: true } },
   };
 
-  // An instructor never rewrites a roster — they only ever join or invite, and
-  // both of those move through add-only links. Removal is the chair's decision.
-  if (actor?.role === ROLES.INSTRUCTOR) {
-    const requestedSet = new Set(instructorIds);
-    const additions = [...requestedSet].filter((id) => !currentSet.has(id));
-    const foreignAdditions = additions.filter((id) => id !== actor.id);
-
-    // A teacher who is not yet on the roster may seat themselves only on an
-    // unclaimed (empty-roster) placement. Everything else — joining a claimed
-    // seat, adding a colleague — is a request the roster or chair approves.
-    if (!currentSet.has(actor.id) && (currentSet.size > 0 || foreignAdditions.length > 0)) {
-      throw new AppError(
-        "Send a request instead. You can only add yourself to this placement; use the assignment-request flow to add another instructor.",
-        403,
-      );
-    }
-
-    if (additions.length > 0) {
-      await prisma.curriculumCourse.update({
-        where: { id: placement.id },
-        data: { instructors: { connect: additions.map((id) => ({ id })) } },
-      });
-    }
-
-    await syncPlacementInstructorsToSyllabi({
-      courseId,
-      curriculumId,
-      instructorIds: [...currentSet, ...additions],
-    });
-
-    const updatedPlacement = await prisma.curriculumCourse.findUnique({
-      where: { id: placement.id },
-      include: rosterInclude,
-    });
-
-    return {
-      placement: updatedPlacement,
-      addedInstructorIds: additions,
-      courseCode: placement.course.courseCode,
-      courseTitle: placement.course.title,
-      curriculumName: placement.curriculum.name,
-      semester: placement.semester,
-    };
-  }
-
-  // PC/admin keep the unrestricted replace semantics they always had.
+  // The chair/admin roster editor replaces the full set; instructors cannot
+  // add themselves or colleagues through this endpoint.
   const updatedPlacement = await prisma.curriculumCourse.update({
     where: { id: placement.id },
     data: {
@@ -854,5 +807,4 @@ module.exports = {
   updateCourse,
   deleteCourse,
   assignInstructors,
-  syncPlacementInstructorsToSyllabi,
 };

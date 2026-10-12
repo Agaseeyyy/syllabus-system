@@ -8,8 +8,10 @@ export type Course = {
   classes: string;
   curriculumId?: string | null;
   curriculumIds?: string[];
+  curriculumSemesterById?: Record<string, string | null>;
   courseDescription?: string | null;
   locked?: boolean;
+  creationDisabledReason?: string;
 };
 
 export type SyllabusDraftFormValues = {

@@ -18,6 +18,7 @@ export default function ProgramChairCoursesPage({
     <AdminCoursesPage
       searchParams={searchParams}
       basePath="/program-chair/courses"
+      canManageCourses
     />
   );
 }

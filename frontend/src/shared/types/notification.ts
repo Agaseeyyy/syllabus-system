@@ -9,7 +9,7 @@ export type NotificationType =
   | "SYLLABUS_RETURNED"
   // Course roster change: the recipient can start creating the syllabus.
   | "COURSE_ASSIGNED"
-  // Assignment approval workflow (Feature C); no backend producer yet.
+  // Retained for notifications created before instructor assignment requests were removed.
   | "ASSIGNMENT_APPROVAL_REQUESTED"
   | "ASSIGNMENT_REQUEST_RESOLVED";
 

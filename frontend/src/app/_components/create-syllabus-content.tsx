@@ -11,6 +11,8 @@ import { requireUser } from "@/shared/lib/auth/require-user";
 import { ROLES } from "@/shared/constants/roles";
 import { notFound } from "next/navigation";
 import { getSyllabus } from "@/modules/syllabus/data/get-syllabus";
+import { getSyllabusList } from "@/modules/syllabus/data/get-syllabus-list";
+import { normalizeSemesterValue } from "@/modules/courses/lib/schemas";
 import {
   Card,
   CardDescription,
@@ -84,11 +86,13 @@ export async function CreateSyllabusContent({
       ? settingsResult.data.semester
       : null;
 
-  const coursesResult = await getAssignedCoursesForCreation(activeSemester);
-  const [templatesResult, curriculaResult] = await Promise.all([
-    templatesPromise,
-    curriculaPromise,
-  ]);
+  const [coursesResult, syllabusListResult, templatesResult, curriculaResult] =
+    await Promise.all([
+      getAssignedCoursesForCreation(activeSemester),
+      getSyllabusList(true),
+      templatesPromise,
+      curriculaPromise,
+    ]);
 
   const templates = templatesResult.ok ? templatesResult.data.templates : [];
 
@@ -99,7 +103,73 @@ export async function CreateSyllabusContent({
     );
   }
 
-  const courses: Course[] = coursesResult.ok ? coursesResult.data : [];
+  const existingSyllabi = syllabusListResult.ok ? syllabusListResult.data : [];
+
+  if (!syllabusListResult.ok) {
+    console.error(
+      "Failed to load existing syllabi for create-syllabus availability:",
+      syllabusListResult.error,
+    );
+  }
+
+  const academicYear = settingsResult.ok ? settingsResult.data.academicYear : "";
+  const existingSyllabusKeys = new Set(
+    existingSyllabi.flatMap((syllabus) =>
+      syllabus.curriculum
+        ? [
+            JSON.stringify([
+              syllabus.courses.id,
+              syllabus.curriculum.id,
+              syllabus.academicYear,
+              normalizeSemesterValue(syllabus.semester),
+            ]),
+          ]
+        : [],
+    ),
+  );
+  const courses: Course[] = coursesResult.ok
+    ? coursesResult.data.map((course) => {
+        const curriculumIds =
+          course.curriculumIds ?? (course.curriculumId ? [course.curriculumId] : []);
+        const alreadyExistsForPlacement = (curriculumId: string) => {
+          const semester =
+            course.curriculumSemesterById?.[curriculumId] ?? activeSemester ?? "1st Semester";
+
+          return existingSyllabusKeys.has(
+            JSON.stringify([
+              course.id,
+              curriculumId,
+              academicYear,
+              normalizeSemesterValue(semester),
+            ]),
+          );
+        };
+        const availableCurriculumIds = curriculumIds.filter(
+          (curriculumId) => !alreadyExistsForPlacement(curriculumId),
+        );
+        const blockedSemesters = [
+          ...new Set(
+            curriculumIds
+              .filter(alreadyExistsForPlacement)
+              .map((curriculumId) =>
+                normalizeSemesterValue(
+                  course.curriculumSemesterById?.[curriculumId] ?? activeSemester ?? "1st Semester",
+                ),
+              ),
+          ),
+        ];
+
+        return {
+          ...course,
+          curriculumId: availableCurriculumIds[0] ?? course.curriculumId,
+          curriculumIds: availableCurriculumIds.length ? availableCurriculumIds : curriculumIds,
+          creationDisabledReason:
+            syllabusListResult.ok && curriculumIds.length > 0 && availableCurriculumIds.length === 0
+              ? `A syllabus already exists for this course in ${blockedSemesters.join(", ")} (${academicYear}).`
+              : undefined,
+        };
+      })
+    : [];
 
   if (!coursesResult.ok) {
     console.error(

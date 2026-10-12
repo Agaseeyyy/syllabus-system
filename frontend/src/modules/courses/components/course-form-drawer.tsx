@@ -12,7 +12,6 @@ import { Alert, AlertDescription } from "@/shared/components/ui/alert";
 import { authClient } from "@/shared/lib/auth/auth-client";
 
 import type { AdminCourse, CurriculumOption, InstructorOption } from "@/modules/courses/types/curriculum";
-import type { AssignmentRequest } from "@/modules/courses/types/assignment-request";
 import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
 import { PlacementEntryCard } from "@/modules/courses/components/placement-entry-card";
 import { CurriculumPlacementPicker } from "@/modules/courses/components/curriculum-placement-picker";
@@ -34,6 +33,7 @@ import {
   DrawerTitle,
 } from "@/shared/components/ui/drawer";
 import { Input } from "@/shared/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import {
   Form,
   FormControl,
@@ -51,8 +51,6 @@ type Props = {
   curricula: CurriculumOption[];
   instructors?: InstructorOption[];
   courses?: CourseOption[];
-  /** The viewer's own open requests, so a placement row can flag a pending ask. */
-  myPendingRequests?: AssignmentRequest[];
 };
 
 export function CourseFormDrawer({
@@ -63,7 +61,6 @@ export function CourseFormDrawer({
   curricula,
   instructors,
   courses,
-  myPendingRequests = [],
 }: Props) {
   const router = useRouter();
   const { data: session } = authClient.useSession();
@@ -73,8 +70,8 @@ export function CourseFormDrawer({
       courseCode: "",
       title: "",
       units: 3,
-      lectureHours: undefined,
-      labHours: undefined,
+      lectureHours: 3,
+      labHours: 0,
       curriculumEntries: [],
     },
   });
@@ -88,6 +85,7 @@ export function CourseFormDrawer({
   });
 
   const watchedEntries = watch("curriculumEntries") || [];
+  const hasLaboratory = Number(watch("labHours") ?? 0) > 0;
 
   useEffect(() => {
     if (!open) return;
@@ -97,8 +95,8 @@ export function CourseFormDrawer({
         courseCode: course.courseCode,
         title: course.title,
         units: course.units,
-        lectureHours: course.classes.find((c) => c.type === "LECTURE")?.hours,
-        labHours: course.classes.find((c) => c.type === "LAB")?.hours,
+        lectureHours: course.classes.find((c) => c.type === "LECTURE")?.hours ?? 0,
+        labHours: course.classes.find((c) => c.type === "LAB")?.hours ?? 0,
         curriculumEntries: course.curriculum.map((entry) => ({
           curriculumId: entry.curriculumId,
           yearLevel: entry.yearLevel,
@@ -113,8 +111,8 @@ export function CourseFormDrawer({
         courseCode: "",
         title: "",
         units: 3,
-        lectureHours: undefined,
-        labHours: undefined,
+        lectureHours: 3,
+        labHours: 0,
         curriculumEntries: [],
       });
     }
@@ -188,6 +186,32 @@ export function CourseFormDrawer({
                   Course Information
                 </h3>
 
+                <FormItem>
+                  <div className="flex items-center justify-between gap-3">
+                    <FormLabel id="course-type-label">Course type</FormLabel>
+                    <ToggleGroup
+                      type="single"
+                      variant="outline"
+                      size="sm"
+                      aria-labelledby="course-type-label"
+                      value={hasLaboratory ? "lab" : "non-lab"}
+                      disabled={isPending}
+                      onValueChange={(value) => {
+                        if (!value) return;
+                        const checked = value === "lab";
+                        form.setValue("labHours", checked ? 3 : 0, { shouldDirty: true, shouldValidate: true });
+                        form.setValue("lectureHours", checked ? 2 : 3, { shouldDirty: true, shouldValidate: true });
+                      }}
+                    >
+                      <ToggleGroupItem value="non-lab">Non-Lab</ToggleGroupItem>
+                      <ToggleGroupItem value="lab">Lab</ToggleGroupItem>
+                    </ToggleGroup>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {hasLaboratory ? "Lab defaults: 3 laboratory hours and 2 lecture hours." : "Non-Lab defaults: 0 laboratory hours and 3 lecture hours."} You can adjust the hours below.
+                  </p>
+                </FormItem>
+
                 <div className="grid grid-cols-2 gap-4">
                   <FormField
                     control={control}
@@ -225,7 +249,7 @@ export function CourseFormDrawer({
                           <Input
                             type="number"
                             min={0}
-                            placeholder="e.g. 54"
+                            placeholder="e.g. 3"
                             {...field}
                             value={field.value ?? ""}
                           />
@@ -244,7 +268,7 @@ export function CourseFormDrawer({
                           <Input
                             type="number"
                             min={0}
-                            placeholder="e.g. 18"
+                            placeholder="e.g. 3"
                             {...field}
                             value={field.value ?? ""}
                           />
@@ -334,13 +358,6 @@ export function CourseFormDrawer({
                           courseOptions={courses}
                           excludeCourseId={course?.id}
                           canWrite={canWrite}
-                          requestPending={
-                            !!storedPlacement &&
-                            myPendingRequests.some(
-                              (request) =>
-                                request.curriculumCourseId === storedPlacement.id,
-                            )
-                          }
                           onRemove={() => remove(index)}
                         />
                       );

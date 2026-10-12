@@ -38,8 +38,6 @@ export function CoursesLoading() {
           mine={false}
           showMineFilter={false}
           basePath=""
-          pendingRequests={[]}
-          myRequests={[]}
         />
       </PhantomSkeleton>
     </AppPageShell>

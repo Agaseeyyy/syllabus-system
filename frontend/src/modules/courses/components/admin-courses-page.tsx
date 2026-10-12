@@ -4,7 +4,6 @@ import { AlertCircleIcon } from "lucide-react";
 import { AdminCoursesView } from "@/modules/courses/components/admin-courses-view";
 import { CoursesLoading } from "@/modules/courses/components/courses-loading";
 import { COURSES_PAGE_SIZE, getCourses } from "@/modules/courses/data/get-courses";
-import { getAssignmentRequests } from "@/modules/courses/data/get-assignment-requests";
 import { getCourseOptions } from "@/modules/courses/data/get-course-options";
 import { getCurricula } from "@/modules/courses/data/get-curricula";
 import { getInstructors } from "@/modules/courses/data/get-instructors";
@@ -23,6 +22,8 @@ type Props = {
   searchParams: Promise<CoursesSearchParams>;
   /** Where the toolbar writes its filters, e.g. "/admin/courses". */
   basePath: string;
+  /** Whether this role can manage course records and instructor assignments. */
+  canManageCourses: boolean;
   /** True for roles that hold placements, so the My courses filter is useful. */
   showMineFilter?: boolean;
 };
@@ -30,6 +31,7 @@ type Props = {
 export default function AdminCoursesPage({
   searchParams,
   basePath,
+  canManageCourses,
   showMineFilter = false,
 }: Props) {
   return (
@@ -38,6 +40,7 @@ export default function AdminCoursesPage({
         <CoursesCatalog
           searchParams={searchParams}
           basePath={basePath}
+          canManageCourses={canManageCourses}
           showMineFilter={showMineFilter}
         />
       </Suspense>
@@ -48,10 +51,12 @@ export default function AdminCoursesPage({
 async function CoursesCatalog({
   searchParams,
   basePath,
+  canManageCourses,
   showMineFilter,
 }: {
   searchParams: Promise<CoursesSearchParams>;
   basePath: string;
+  canManageCourses: boolean;
   showMineFilter: boolean;
 }) {
   const { q, curriculumId, mine, sort, page } = await searchParams;
@@ -66,8 +71,6 @@ async function CoursesCatalog({
     curriculaResult,
     optionsResult,
     instructorsResult,
-    pendingRequestsResult,
-    myRequestsResult,
   ] = await Promise.all([
     getCourses({
       q: query || undefined,
@@ -78,12 +81,8 @@ async function CoursesCatalog({
       mine: mineOn ? "1" : "0",
     }),
     getCurricula(),
-    getCourseOptions(),
-    getInstructors(),
-    // Both scopes fail open for a role the request endpoint does not serve
-    // (e.g. dean staff on /admin/courses), so an error degrades to an empty queue.
-    getAssignmentRequests("pending"),
-    getAssignmentRequests("mine"),
+    canManageCourses ? getCourseOptions() : Promise.resolve({ ok: true as const, data: [] }),
+    canManageCourses ? getInstructors() : Promise.resolve({ ok: true as const, users: [] }),
   ]);
 
   const loadError = result.ok ? null : result.error;
@@ -95,10 +94,6 @@ async function CoursesCatalog({
   const courseOptions = optionsResult.ok ? optionsResult.data : [];
   const instructors = instructorsResult.ok ? instructorsResult.users : [];
   const pageData = result.ok ? result.data : null;
-  const pendingRequests = pendingRequestsResult.ok
-    ? pendingRequestsResult.data.requests
-    : [];
-  const myRequests = myRequestsResult.ok ? myRequestsResult.data.requests : [];
 
   return (
     <div className="flex flex-col gap-4">
@@ -133,8 +128,6 @@ async function CoursesCatalog({
         mine={mineOn}
         showMineFilter={showMineFilter}
         basePath={basePath}
-        pendingRequests={pendingRequests}
-        myRequests={myRequests}
       />
     </div>
   );

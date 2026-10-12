@@ -76,7 +76,7 @@ export function CreateSyllabusWizard({
   const [direction, setDirection] = useState<1 | -1>(1);
   const [selectedCourseId, setSelectedCourseId] = useState(() => {
     if (importedDraft?.courseId) return importedDraft.courseId;
-    const available = courses.filter((course) => !course.locked);
+    const available = courses.filter((course) => !course.locked && !course.creationDisabledReason);
     return available.length === 1 ? available[0].id : "";
   });
   const [selectedOutcomeIds, setSelectedOutcomeIds] = useState<string[]>(importedDraft?.selectedProgramOutcomeIds?.length
@@ -168,7 +168,10 @@ export function CreateSyllabusWizard({
     (isSharedTemplate ? context.readiness.length === 0 : !!context || !!importedDraft);
   const hasChoices = isSharedTemplate && context.choiceCatalogs.some(catalog => catalog.fieldNames.length > 0);
   const requiredChoicesSelected = !isSharedTemplate || context.choiceCatalogs.every((catalog) => catalog.requiredFields.every((field) => (choiceSelections[field]?.length ?? 0) > 0));
-  const canNext = standardsReady && (
+  const courseSelectionReady =
+    !!importedDraft ||
+    (!!selectedCourse && !selectedCourse.locked && !selectedCourse.creationDisabledReason);
+  const canNext = standardsReady && courseSelectionReady && (
     (step === 1 && !!template && !!selectedCourseId) ||
     (step === 2 && (selectedOutcomeIds.length > 0 || !!importedDraft && availableOutcomes.length === 0) && requiredChoicesSelected));
 

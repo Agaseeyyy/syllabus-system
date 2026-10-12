@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Pencil, UserPlus, GraduationCap, LogIn } from "lucide-react";
+import { Pencil, UserPlus, GraduationCap } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import type { AdminCourse } from "@/modules/courses/types/curriculum";
@@ -32,16 +32,10 @@ type Props = {
   pushHref: (overrides: Record<string, string | undefined>) => void;
   onEdit: (course: AdminCourse) => void;
   onAssign?: (course: AdminCourse) => void;
-  /** Not-yet-assigned teacher's Join action; opens the self-join confirm. */
-  onJoin?: (course: AdminCourse) => void;
   readOnly?: boolean;
   viewMode?: "grid" | "list";
-  /** The viewer may create/edit course records (PC / ADMIN); otherwise read-only. */
+  /** The viewer may manage course records and instructor assignments. */
   canEdit?: boolean;
-  /** The viewer may rewrite the roster freely (PC / ADMIN); otherwise add-only. */
-  canManageRoster?: boolean;
-  /** The viewer's user id, used to tell whether they already teach a course. */
-  me?: string;
 };
 
 export function CourseTable({
@@ -54,12 +48,9 @@ export function CourseTable({
   pushHref,
   onEdit,
   onAssign,
-  onJoin,
   readOnly,
   viewMode = "list",
   canEdit = true,
-  canManageRoster = true,
-  me,
 }: Props) {
   // Column definitions with interactive sorting headers
   const columns = useMemo<ColumnDef<AdminCourse>[]>(() => {
@@ -111,70 +102,52 @@ export function CourseTable({
       },
     ];
 
-    if (!readOnly) {
+    if (!readOnly && canEdit) {
       cols.push({
         id: "actions",
         header: () => <div className="text-right">Actions</div>,
         cell: ({ row }) => {
           const course = row.original;
-          const isAssigned =
-            !!me && course.curriculum.some((p) => p.instructors?.some((i) => i.id === me));
-          const isSelfJoinAction = !canManageRoster && !isAssigned;
           return (
             <div className="flex items-center justify-end gap-1.5">
-              {canEdit ? (
-                <Button
-                  type="button"
-                  size="bare"
-                  variant="ghost"
-                  onClick={() => onEdit(course)}
-                  className="size-7"
-                  title="Edit Course"
-                  aria-label="Edit Course"
-                >
-                  <Pencil className="size-3.5 text-muted-foreground hover:text-foreground" />
-                </Button>
-              ) : null}
+              <Button
+                type="button"
+                size="bare"
+                variant="ghost"
+                onClick={() => onEdit(course)}
+                className="size-7"
+                title="Edit Course"
+                aria-label="Edit Course"
+              >
+                <Pencil className="size-3.5 text-muted-foreground hover:text-foreground" />
+              </Button>
               {course.curriculum.length === 0 ? (
-                canManageRoster ? (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="inline-flex">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          disabled
-                          aria-label="Add course to a curriculum first to assign instructors" className="size-7"
-                        >
-                          <UserPlus className="size-3.5 text-muted-foreground" />
-                        </Button>
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent side="left" sideOffset={6}>
-                      Add course to a curriculum first to assign instructors
-                    </TooltipContent>
-                  </Tooltip>
-                ) : null
-              ) : isSelfJoinAction ? (
-                <Button
-                  type="button"
-                  size="bare"
-                  variant="ghost"
-                  title="Join"
-                  aria-label="Join"
-                  onClick={() => onJoin?.(course)}
-                  className="size-7"
-                >
-                  <LogIn className="size-3.5 text-muted-foreground hover:text-foreground" />
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled
+                        aria-label="Add course to a curriculum first to assign instructors"
+                        className="size-7"
+                      >
+                        <UserPlus className="size-3.5 text-muted-foreground" />
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="left" sideOffset={6}>
+                    Add course to a curriculum first to assign instructors
+                  </TooltipContent>
+                </Tooltip>
               ) : (
                 <Button
                   type="button"
                   size="bare"
                   variant="ghost"
-                  title={canManageRoster ? "Assign Instructors" : "Add Instructor"}
-                  aria-label={canManageRoster ? "Assign Instructors" : "Add Instructor"}
+                  title="Assign Instructors"
+                  aria-label="Assign Instructors"
                   onClick={() => onAssign?.(course)}
                   className="size-7"
                 >
@@ -188,7 +161,7 @@ export function CourseTable({
     }
 
     return cols;
-  }, [onEdit, onAssign, onJoin, readOnly, canEdit, sort, onSort, canManageRoster, me]);
+  }, [onEdit, onAssign, readOnly, canEdit, sort, onSort]);
 
   if (courses.length === 0) {
     return (
@@ -222,18 +195,13 @@ export function CourseTable({
             if (!readOnly && canEdit) onEdit(row.original);
           }}
           renderRowContextMenu={(row) => {
-            if (readOnly) return null;
-            const course = row.original;
-            if (!(canEdit || canManageRoster || course.curriculum.length > 0)) return null;
+            if (readOnly || !canEdit) return null;
             return (
               <CourseContextMenuContent
                 course={row.original}
                 onEdit={onEdit}
                 onAssign={onAssign}
-                onJoin={onJoin}
                 canEdit={canEdit}
-                canManageRoster={canManageRoster}
-                me={me}
               />
             );
           }}
@@ -256,11 +224,8 @@ export function CourseTable({
               course={course}
               onEdit={onEdit}
               onAssign={onAssign}
-              onJoin={onJoin}
               readOnly={readOnly}
               canEdit={canEdit}
-              canManageRoster={canManageRoster}
-              me={me}
             />
           ))}
         </PaginatedCardGrid>

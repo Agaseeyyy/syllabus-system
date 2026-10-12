@@ -28,8 +28,6 @@ type PlacementEntryCardProps = {
   excludeCourseId?: string;
   /** Whether the viewer may change this row at all. */
   canWrite?: boolean;
-  /** The viewer has an open join/invite request awaiting approval on this row. */
-  requestPending?: boolean;
   onRemove: () => void;
 };
 
@@ -41,7 +39,6 @@ export function PlacementEntryCard({
   courseOptions,
   excludeCourseId,
   canWrite = true,
-  requestPending = false,
   onRemove,
 }: PlacementEntryCardProps) {
   return (
@@ -52,11 +49,6 @@ export function PlacementEntryCard({
             <span className="text-xs font-bold text-foreground truncate max-w-70">
               {curriculumName ?? "Curriculum"}
             </span>
-            {requestPending && (
-              <Badge variant="warning" size="xs" className="shrink-0">
-                Request pending
-              </Badge>
-            )}
           </span>
           {!canWrite && (
             <span className="text-xs text-muted-foreground">{LOCKED_REASON}</span>

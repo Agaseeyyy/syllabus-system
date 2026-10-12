@@ -177,30 +177,6 @@ async function createDraft(data, options = {}) {
   if (settings.defaultTemplateId) parsedData.data.templateId = settings.defaultTemplateId;
   const academicYear = parsedData.data.academicYear || settings.academicYear;
 
-  // An archived row is either a closed term or a repository copy, and both mean
-  // this academic year already has a syllabus. A new version goes through the
-  // repository clone route, which keeps its own relaxed check.
-  const existing = await prisma.syllabus.findFirst({
-    where: {
-      courseId,
-      curriculumId,
-      academicYear,
-    },
-    select: { id: true },
-  });
-
-  if (existing) {
-    // WHY: returning the existing draft made the client show "created
-    // successfully" while silently redirecting. Block instead; the id rides
-    // along so the UI can offer an explicit "open existing" action.
-    const err = new AppError(
-      "A syllabus already exists for this course, curriculum, and academic year.",
-      409,
-    );
-    err.data = { existingSyllabusId: existing.id };
-    throw err;
-  }
-
   const template = await prisma.template.findFirst({
     where: { id: parsedData.data.templateId },
   });
@@ -226,13 +202,27 @@ async function createDraft(data, options = {}) {
   });
   assertPlacementTermIsActive(curriculumCourse, settings);
 
+  const semester = curriculumCourse?.semester || parsedData.data.semester || "1st Semester";
+  const existing = await prisma.syllabus.findFirst({
+    where: { courseId, curriculumId, academicYear, semester },
+    select: { id: true },
+  });
+
+  if (existing) {
+    const err = new AppError(
+      "A syllabus already exists for this course, curriculum, academic year, and semester.",
+      409,
+    );
+    err.data = { existingSyllabusId: existing.id };
+    throw err;
+  }
+
   const assignedInstructorIds =
     curriculumCourse?.instructors?.map((i) => i.id) ?? [];
   const instructorIds = assignedInstructorIds.length
     ? assignedInstructorIds
     : [creatorId];
 
-  const semester = curriculumCourse?.semester || parsedData.data.semester || "1st Semester";
   const yearLevel = curriculumCourse?.yearLevel?.[0] || parsedData.data.yearLevel || 1;
 
   const buildContent = applyStoredDefaultsToContents(
@@ -717,16 +707,25 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
     throw new AppError("courseId and curriculumId are required.", 400);
   }
 
+  const curriculumCourse = await getCurriculumCourse(curriculumId, courseId);
+  await programScopeService.assertCanCreateForPlacement({
+    actor: options.actor,
+    placement: curriculumCourse,
+  });
+  assertPlacementTermIsActive(curriculumCourse, settings);
+  const semester = curriculumCourse?.semester || data.semester || source.semester || "1st Semester";
+
   const existing = await prisma.syllabus.findFirst({
     where: {
       courseId,
       curriculumId,
       academicYear,
+      semester,
       OR: [{ archived: null }, { archived: false }],
     },
   });
   if (existing) {
-    throw new AppError("A syllabus already exists for this course, curriculum, and academic year.", 409);
+    throw new AppError("A syllabus already exists for this course, curriculum, academic year, and semester.", 409);
   }
 
   const creatorId = options.creatorId ?? data.creatorId;
@@ -751,16 +750,8 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
   });
   if (!course) throw new AppError("Course not found", 404);
 
-  const curriculumCourse = await getCurriculumCourse(curriculumId, courseId);
-  await programScopeService.assertCanCreateForPlacement({
-    actor: options.actor,
-    placement: curriculumCourse,
-  });
-  assertPlacementTermIsActive(curriculumCourse, settings);
-
   const assignedInstructorIds = curriculumCourse?.instructors?.map((i) => i.id) ?? [];
   const instructorIds = assignedInstructorIds.length ? assignedInstructorIds : [creatorId];
-  const semester = curriculumCourse?.semester || data.semester || source.semester || "1st Semester";
   const yearLevel = curriculumCourse?.yearLevel?.[0] || data.yearLevel || source.yearLevel || 1;
 
   let baseContents = source.contents || {};

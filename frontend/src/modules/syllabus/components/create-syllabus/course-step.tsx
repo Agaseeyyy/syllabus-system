@@ -46,7 +46,7 @@ export function CourseStep({
   const deferredQuery = React.useDeferredValue(query);
 
   const selectableCourses = React.useMemo(
-    () => courses.filter((c) => !c.locked),
+    () => courses.filter((c) => !c.locked && !c.creationDisabledReason),
     [courses],
   );
 

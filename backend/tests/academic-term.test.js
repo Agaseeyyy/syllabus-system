@@ -7,8 +7,8 @@
 // must reject a placement that is not the semester in system settings, so an
 // instructor cannot start next term's syllabus early or reopen a finished one.
 // An unconfigured academic year or an unrecognized semester skips the gate.
-// A syllabus archived for an academic year also blocks a new one for that year,
-// so a term that was closed cannot be restarted.
+// A syllabus, including an archived one, blocks a second draft for the same
+// course placement and semester while allowing a separate semester's syllabus.
 //
 // The file also covers who may open a draft at all: an instructor only for a
 // placement that names them, a Program Chair or dean staff only inside the
@@ -86,7 +86,10 @@ function makeStub({
       }),
     },
     syllabus: {
-      findFirst: async () => existingSyllabus,
+      findFirst: async ({ where }) => {
+        if (where.semester && existingSyllabus?.semester !== where.semester) return null;
+        return existingSyllabus;
+      },
       create: async ({ data }) => {
         calls.create.push(data);
         return { id: "syllabus-1", ...data };
@@ -231,22 +234,34 @@ test("createDraft skips the gate for a semester outside the term order", async (
   assert.equal(stub.calls.create.length, 1);
 });
 
-test("createDraft rejects a new syllabus for an academic year that was already closed", async () => {
+test("createDraft rejects an archived syllabus for the same semester", async () => {
   const { stub, error } = await runCreateDraft({
     academicYear: "2026-2027",
     semester: "1st Semester",
     placementSemester: "1st Semester",
-    existingSyllabus: { id: "syllabus-closed", archived: true },
+    existingSyllabus: { id: "syllabus-closed", archived: true, semester: "1st Semester" },
   });
 
   assert.ok(error, "a closed term must not be restartable");
   assert.equal(
     error.message,
-    "A syllabus already exists for this course, curriculum, and academic year.",
+    "A syllabus already exists for this course, curriculum, academic year, and semester.",
   );
   assert.equal(error.status, 409);
   assert.equal(error.data.existingSyllabusId, "syllabus-closed");
   assert.equal(stub.calls.create.length, 0, "no second row may be written");
+});
+
+test("createDraft permits the same course placement in a different semester", async () => {
+  const { stub, error } = await runCreateDraft({
+    academicYear: "2026-2027",
+    semester: "2nd Semester",
+    placementSemester: "2nd Semester",
+    existingSyllabus: { id: "syllabus-first-semester", archived: true, semester: "1st Semester" },
+  });
+
+  assertNotBlockedByTerm(error);
+  assert.equal(stub.calls.create.length, 1, "the separate semester draft must be written");
 });
 
 // --- create scope ------------------------------------------------------------

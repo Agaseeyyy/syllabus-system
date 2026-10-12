@@ -52,22 +52,11 @@ enum NotificationType {
   SYLLABUS_APPROVED
   SYLLABUS_REVISION_REQUESTED
   SYLLABUS_RETURNED
-  // Fired from the courses module when an instructor joins a placement.
+  // Fired from the courses module when a Program Chair assigns an instructor.
   COURSE_ASSIGNED
+  // Retained so notifications written before the request flow was removed remain readable.
   ASSIGNMENT_APPROVAL_REQUESTED
   ASSIGNMENT_REQUEST_RESOLVED
-}
-
-enum AssignmentRequestKind {
-  SELF_JOIN
-  ADD_INSTRUCTOR
-}
-
-enum AssignmentRequestStatus {
-  PENDING
-  APPROVED
-  REJECTED
-  CANCELLED
 }
 
 enum EmailStatus {
@@ -97,9 +86,6 @@ model User {
   activityLogs                ActivityLogs[]            @relation("ActorActivityLogs")
   auditLogs                   AuditLog[]                @relation("ActorAuditLogs")
   notifications               Notification[]
-  assignmentRequestsCreated   CourseAssignmentRequest[] @relation("AssignmentRequester")
-  assignmentRequestsTargeted  CourseAssignmentRequest[] @relation("AssignmentTarget")
-  assignmentRequestsResolved  CourseAssignmentRequest[] @relation("AssignmentResolver")
   aiUpdates                   SyllabusAiUpdate[]        @relation("UserAiUpdates")
 
   @@unique([email])
@@ -205,33 +191,9 @@ model CurriculumCourse {
   curriculum         Curriculum                @relation(fields: [curriculumId], references: [id], onDelete: Cascade)
   course             Courses                   @relation(fields: [courseId], references: [id], onDelete: Cascade)
   instructors        User[]                    @relation("CurriculumCourseInstructors")
-  assignmentRequests CourseAssignmentRequest[]
 
   @@unique([curriculumId, courseId])
   @@map("curriculum_course")
-}
-
-model CourseAssignmentRequest {
-  id                 String                  @id @default(cuid())
-  curriculumCourseId String
-  placement          CurriculumCourse        @relation(fields: [curriculumCourseId], references: [id], onDelete: Cascade)
-  requesterId        String
-  requester          User                    @relation("AssignmentRequester", fields: [requesterId], references: [id], onDelete: Cascade)
-  targetId           String
-  target             User                    @relation("AssignmentTarget", fields: [targetId], references: [id], onDelete: Cascade)
-  kind               AssignmentRequestKind
-  status             AssignmentRequestStatus @default(PENDING)
-  resolvedById       String?
-  resolvedBy         User?                   @relation("AssignmentResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
-  createdAt          DateTime                @default(now())
-  updatedAt          DateTime                @updatedAt
-  resolvedAt         DateTime?
-
-  @@index([curriculumCourseId, status])
-  @@index([targetId, status])
-  @@index([requesterId, status])
-  @@index([status])
-  @@map("course_assignment_request")
 }
 
 model ClassComponent {

@@ -881,80 +881,24 @@ async function rosterCall(stub, { actor, curriculumId, instructorIds }) {
   });
 }
 
-test("a teacher may only add themselves to a placement, never rewrite or clear it", async () => {
-  // An empty submission must not be a roster wipe: Feature C makes every
-  // instructor write add-only, so removal belongs to the chair alone.
-  const own = makeStub();
-  await withStub(own, async () => {
-    await rosterCall(own, {
-      actor: TEACHER,
-      curriculumId: "curr-bsit",
-      instructorIds: [],
+test("an instructor cannot join a placement or assign any instructors", async () => {
+  for (const instructorIds of [[], [TEACHER.id], [OUTSIDER.id]]) {
+    const stub = makeStub();
+    await withStub(stub, async () => {
+      await rejectedWith(
+        rosterCall(stub, {
+          actor: TEACHER,
+          curriculumId: "curr-bsit",
+          instructorIds,
+        }),
+        "Only a Program Chair can assign instructors to a course.",
+        403,
+      );
+
+      assert.equal(stub.calls.placementUpdates.length, 0);
+      assert.equal(stub.calls.syllabusUpdates.length, 0);
     });
-
-    assert.equal(own.calls.placementUpdates.length, 0, "a teacher cannot clear a roster");
-  });
-
-  // A claimed seat is never a direct self-add: joining an occupied placement is
-  // a request the roster approves (Feature C), so the write is refused.
-  const claimed = makeStub();
-  await withStub(claimed, async () => {
-    await rejectedWith(
-      rosterCall(claimed, {
-        actor: TEACHER,
-        curriculumId: "curr-bscs",
-        instructorIds: [OUTSIDER.id, TEACHER.id],
-      }),
-      "Send a request instead. You can only add yourself to this placement; use the assignment-request flow to add another instructor.",
-      403,
-    );
-    assert.equal(claimed.calls.placementUpdates.length, 0);
-  });
-
-  // An unclaimed seat is the one free self-join: the caller links themselves
-  // through a connect. The request flow covers every other way in.
-  const unclaimed = makeStub({
-    placements: [
-      {
-        id: "placement-empty",
-        curriculumId: "curr-bscs",
-        semester: "1st Semester",
-        course: { courseCode: "CS101", title: "Intro" },
-        instructors: [],
-        curriculum: { programId: BSCS, name: "BSCS 2024" },
-      },
-    ],
-  });
-  let joined;
-  await withStub(unclaimed, async () => {
-    joined = await rosterCall(unclaimed, {
-      actor: TEACHER,
-      curriculumId: "curr-bscs",
-      instructorIds: [TEACHER.id],
-    });
-  });
-
-  assert.deepEqual(unclaimed.calls.placementUpdates[0].data.instructors, {
-    connect: [{ id: TEACHER.id }],
-  });
-  assert.deepEqual(joined.addedInstructorIds, [TEACHER.id]);
-
-  // The flip side: naming a colleague they are not yet seated with is a request,
-  // not a direct write, and is refused before any roster change.
-  const invite = makeStub();
-  await withStub(invite, async () => {
-    await rejectedWith(
-      rosterCall(invite, {
-        actor: TEACHER,
-        curriculumId: "curr-bscs",
-        // teacher-2 is assignable but neither on this roster nor the caller.
-        instructorIds: ["teacher-2"],
-      }),
-      "Send a request instead. You can only add yourself to this placement; use the assignment-request flow to add another instructor.",
-      403,
-    );
-    assert.equal(invite.calls.placementUpdates.length, 0);
-  });
+  }
 });
 
 test("a chair may roster a placement inside their own program", async () => {

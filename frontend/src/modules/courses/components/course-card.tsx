@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, UserPlus, LogIn } from "lucide-react";
+import { Pencil, UserPlus } from "lucide-react";
 import type { AdminCourse } from "@/modules/courses/types/curriculum";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -19,40 +19,22 @@ type CourseCardProps = {
   course: AdminCourse;
   onEdit: (course: AdminCourse) => void;
   onAssign?: (course: AdminCourse) => void;
-  /** Not-yet-assigned teacher's Join action; opens the self-join confirm. */
-  onJoin?: (course: AdminCourse) => void;
   readOnly?: boolean;
-  /** The viewer may create/edit course records (PC / ADMIN); otherwise read-only. */
+  /** The viewer may manage course records and instructor assignments. */
   canEdit?: boolean;
-  /** The viewer may rewrite the roster freely (PC / ADMIN); otherwise add-only. */
-  canManageRoster?: boolean;
-  /** The viewer's user id, used to tell whether they already teach this course. */
-  me?: string;
 };
 
 export function CourseCard({
   course,
   onEdit,
   onAssign,
-  onJoin,
   readOnly,
   canEdit = true,
-  canManageRoster = true,
-  me,
 }: CourseCardProps) {
-  const isAssigned =
-    !!me && course.curriculum.some((p) => p.instructors?.some((i) => i.id === me));
-  // A teacher off the roster joins; one already seated adds colleagues. A chair or
-  // admin manages the roster directly.
-  const isSelfJoinAction = !canManageRoster && !isAssigned;
   // Clicking the card body opens the edit drawer, so it is a pointer only for
-  // viewers who can edit; roster buttons still fire from the footer for everyone.
+  // viewers who can edit.
   const canEditCourse = !readOnly && canEdit;
-  // Whether this viewer has any action for this course: an editor's Edit, or a
-  // roster move. An instructor on an unmapped course has neither — the disabled
-  // "assign to a curriculum first" placeholder is a mapper's hint, not theirs —
-  // so the card shows no footer button and no context menu.
-  const hasActions = canEdit || canManageRoster || course.curriculum.length > 0;
+  const hasActions = canEdit;
   const cardNode = (
     <InteractiveCard
       variants={cardItem}
@@ -137,16 +119,6 @@ export function CourseCard({
                   Add course to a curriculum first to assign instructors
                 </TooltipContent>
               </Tooltip>
-            ) : isSelfJoinAction ? (
-              <Button
-                variant="muted"
-                size="sm"
-                className="flex-1 h-8"
-                onClick={() => onJoin?.(course)}
-              >
-                <LogIn className="size-3.5" />
-                <span className="text-xs font-semibold">Join</span>
-              </Button>
             ) : (
               <Button
                 variant="muted"
@@ -155,9 +127,7 @@ export function CourseCard({
                 onClick={() => onAssign?.(course)}
               >
                 <UserPlus className="size-3.5" />
-                <span className="text-xs font-semibold">
-                  {canManageRoster ? "Assign" : "Add Instructor"}
-                </span>
+                <span className="text-xs font-semibold">Assign</span>
               </Button>
             )}
           </CardFooter>
@@ -179,10 +149,7 @@ export function CourseCard({
         course={course}
         onEdit={onEdit}
         onAssign={onAssign}
-        onJoin={onJoin}
         canEdit={canEdit}
-        canManageRoster={canManageRoster}
-        me={me}
       />
     </ContextMenu>
   );

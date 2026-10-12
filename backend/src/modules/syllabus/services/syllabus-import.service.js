@@ -372,15 +372,15 @@ async function createImportedDraftFromContents(payload) {
   let existing;
   if (curriculumId) {
     existing = await prisma.syllabus.findFirst({
-      where: { courseId, curriculumId, academicYear, OR: [{ archived: null }, { archived: false }] },
+      where: { courseId, curriculumId, academicYear, semester, OR: [{ archived: null }, { archived: false }] },
     });
   } else {
     existing = await prisma.syllabus.findFirst({
-      where: { courseId, academicYear, OR: [{ archived: null }, { archived: false }] },
+      where: { courseId, academicYear, semester, OR: [{ archived: null }, { archived: false }] },
     });
   }
   if (existing) {
-    throw new AppError("A syllabus already exists for this course, curriculum, and academic year.", 409);
+    throw new AppError("A syllabus already exists for this course, curriculum, academic year, and semester.", 409);
   }
 
   // Program outcomes reconciliation:
