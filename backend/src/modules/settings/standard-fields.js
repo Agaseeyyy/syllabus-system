@@ -45,7 +45,7 @@ function selectedOutcomeValues(outcomes, selectedIds, issues) {
   return selected;
 }
 
-function applySnapshot(contents, structure, snapshot, previousSnapshot = snapshot) {
+function applySnapshot(contents, structure, snapshot, previousSnapshot = snapshot, importedRowIdentities = {}) {
   const next = { ...contents };
   for (const [name, managedValue] of Object.entries(snapshot?.managedValues ?? {})) {
     if (!Array.isArray(managedValue)) {
@@ -58,10 +58,12 @@ function applySnapshot(contents, structure, snapshot, previousSnapshot = snapsho
     const loop = (structure.loops ?? []).find(entry => entry.name === name);
     if (!loop) continue;
     const rows = Array.isArray(contents?.[name]) ? contents[name] : [];
-    const oldIds = previousSnapshot?.rowIdentities?.[name] ?? [];
+    const oldIds = previousSnapshot?.rowIdentities?.[name] ?? importedRowIdentities[name] ?? [];
     const newIds = (snapshot.rowIdentities?.[name] ?? []).slice(0, managedValue.length);
     const isPolicyTable = loop.binding === "grading_system" || loop.valueSource === "calendar";
-    if (!isPolicyTable && previousSnapshot === null && rows.some(row => (loop.fields ?? []).some(field =>
+    if (!isPolicyTable && previousSnapshot === null && rows.some((row, index) =>
+      (!oldIds[index] || oldIds.filter(id => id === oldIds[index]).length > 1 ||
+        newIds.includes("stacked") && oldIds[index] !== "stacked") && (loop.fields ?? []).some(field =>
       !field.locked && !Object.hasOwn(managedValue[0] ?? {}, field.name) && String(row?.[field.name] ?? "").trim()))) {
       throw new AppError(`Review PO row associations for ${name} before copying legacy authored content.`, 409);
     }
@@ -91,7 +93,7 @@ function applySnapshot(contents, structure, snapshot, previousSnapshot = snapsho
   return next;
 }
 
-function resolveStandardFields({ contents = {}, structure, context, selectedIds, choiceSelections = {}, previousSnapshot, courseMetadata }) {
+function resolveStandardFields({ contents = {}, structure, context, selectedIds, choiceSelections = {}, previousSnapshot, courseMetadata, importedRowIdentities }) {
   structure = normalizeValueSources(structure);
   let seededContents = contents;
   const issues = [...context.readiness];
@@ -249,7 +251,7 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
     selectedProgramOutcomeIds: [...new Set(selectedIds)], selectedProgramOutcomes: selected,
     choiceSelections, managedValues, rowIdentities, readiness: [...new Set(issues)],
   };
-  const resolvedContents = applySnapshot(seededContents, structure, snapshot, previousSnapshot ?? null);
+  const resolvedContents = applySnapshot(seededContents, structure, snapshot, previousSnapshot ?? null, importedRowIdentities);
   if (snapshot.readiness.length) {
     for (const [name, ids] of Object.entries(rowIdentities)) {
       const retainedIds = (previousSnapshot?.rowIdentities?.[name] ?? []).filter(id => !ids.includes(id));

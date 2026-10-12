@@ -249,6 +249,19 @@ function listTableParagraphs(section) {
   return convertedCount > 0 ? parts : null;
 }
 
+function cellParagraphBlocks(text, format, cellId) {
+  const paragraphs = [format, ...(format?.extraParagraphs ?? [])];
+  if (paragraphs.length < 2 || paragraphs.some((paragraph) => !Array.isArray(paragraph?.runs))) return [];
+  const texts = paragraphs.map((paragraph) => paragraph.runs.map((run) => String(run.text ?? "")).join(""));
+  if (normalizeComparisonText(texts.join("\n")) !== normalizeComparisonText(text)) return [];
+  return paragraphs.map((paragraph, index) => ({
+    id: `${cellId}:p${index}`,
+    html: serializeFormattedParagraph(texts[index], { ...paragraph, extraParagraphs: [] }),
+    kind: "cell",
+    isSectionHeading: isSectionHeading(texts[index]),
+  }));
+}
+
 function serializeSectionsForLlm(sections, { includeBlockIds = false } = {}) {
   sections = normalizeImportedParagraphs(sections);
   const lines = [];
@@ -303,7 +316,12 @@ function serializeSectionsForLlm(sections, { includeBlockIds = false } = {}) {
           const cellId = includeBlockIds
             ? ` data-import-cell-id="${escapeHtml(sourceCellId(sourceBlockId(s, sectionIndex), rowIndex, cellIndex))}"`
             : "";
-          cells.push(`<td${attrs}${cellId}>${serializeFormattedParagraph(row[cellIndex], formats[cellIndex])}</td>`);
+          const paragraphs = includeBlockIds ? cellParagraphBlocks(row[cellIndex], formats[cellIndex],
+            sourceCellId(sourceBlockId(s, sectionIndex), rowIndex, cellIndex)) : [];
+          const cellHtml = paragraphs.length
+            ? paragraphs.map((paragraph) => `<div data-import-block-id="${escapeHtml(paragraph.id)}">${paragraph.html}</div>`).join("")
+            : serializeFormattedParagraph(row[cellIndex], formats[cellIndex]);
+          cells.push(`<td${attrs}${cellId}>${cellHtml}</td>`);
           for (let offset = 0; offset < colspan; offset += 1) {
             occupiedUntil[startColumn + offset] = Math.max(occupiedUntil[startColumn + offset] ?? 0, rowIndex + rowspan);
           }
@@ -345,6 +363,8 @@ function buildImportSourceBlocks(sections) {
             kind: "cell",
             isSectionHeading: isSectionHeading(text),
           });
+          blocks.push(...cellParagraphBlocks(text, section.cellFormats?.[rowIndex]?.[cellIndex],
+            sourceCellId(id, rowIndex, cellIndex)));
         }
       }
     }

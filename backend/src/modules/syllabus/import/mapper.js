@@ -280,7 +280,14 @@ async function sanitizeMapped(parsed, structure, { sourceBlockMap = new Map() } 
       for (const fn of fieldNames) {
         const val = value[fn];
         const sourceCell = val && typeof val === "object" ? sourceBlockMap.get(val.sourceCell) : null;
-        const text = sourceCell?.kind === "cell" && !sourceCell.isSectionHeading
+        const sourceIds = Array.isArray(val?.sourceBlocks) ? val.sourceBlocks : [];
+        if (sourceIds.length > MAX_MAPPED_ROWS) throw new AppError(`An imported cell in "${ln}" references too many paragraphs. Review this table separately.`, 422);
+        const selectedBlocks = [...new Set(sourceIds)].map((id) => sourceBlockMap.get(id));
+        if (selectedBlocks.some((block) => !block || !["cell", "paragraph"].includes(block.kind) || block.isSectionHeading)) {
+          throw new AppError(`An imported cell in "${ln}" references an invalid source paragraph. Retry the import.`, 422);
+        }
+        const text = selectedBlocks.length ? selectedBlocks.map((block) => block.html).join("\n")
+          : sourceCell?.kind === "cell" && !sourceCell.isSectionHeading
           ? sourceCell.html
           : val == null || typeof val === "object" ? "" : String(val);
         if (text.length > MAX_MAPPED_CELL_CHARS) {
@@ -436,6 +443,8 @@ async function mapImportedTextToContents({ rawText, structure, sourceBlocks = []
     'Map complete semantic groups across layout changes. For signatures, include every preparing faculty member and their designation, even when names and designations occupy separate table rows or additional faculty appear in paragraphs below the signature table. Combine all corresponding cell and paragraph IDs in _sourceBlocks; exclude reviewed/approved people from the prepared group. Do not stop at the first name. Remove field labels and their colon separators from values. If a block mixes labels or unrelated values, provide a cleaned rich HTML fallback instead of referencing the entire block. Exclude leading/trailing empty padding paragraphs; preserve meaningful internal blank lines and nested lists.\n' +
     'Refer to complete source block IDs only when the entire block belongs in that field. For regions, preserve internal titles, semantic lists and tables, but exclude the destination section heading identified by the structure; that heading already exists in the template. When a region sectionTitle matches a source heading and the following source blocks form a list, reference every item block so the server preserves its list and formatting. The server places original rich HTML directly; use the string fallback only when no complete paragraph or cell can be assigned. Map every listed variable, including course metadata and selection fields; the server resolves catalog authority after retaining the imported evidence. Use semantic bindings to identify the role; names and headings can vary.\n' +
     'For loop rows, prefer {"sourceCell":"exact data-import-cell-id"} for every field so the server copies its original rich text and paragraph formatting. Use string fallbacks only when splitting or combining cells is necessary. Exclude column headers. Preserve summary/total rows when destination exampleRows contain an equivalent summary row. Example rows describe the destination shape, never values to copy over the document. Respect maxRows when supplied. In partially locked loops, return locked field references as evidence; the server resolves their managed values. For a loop marked referenceOnly, return source rows for fields bound to program_outcomes, even if the document uses different numbering or no outcome prefixes; otherwise leave it empty.\n' +
+    'Adapt row granularity to the destination semantic fields. When a source cell contains several distinct course outcomes or other independent records, create one destination row per record, never one row containing all records. Individual cell paragraphs have their own data-import-block-id; use {"sourceBlocks":["paragraphId", ...]} in a loop field to copy only that record or combine related paragraphs. Keep associated indicators with the corresponding record; leave absent indicators empty instead of inventing them. Preserve source wording and formatting. Do not split ordinary multi-paragraph narrative fields such as a learning-plan topic into separate records.\n' +
+    'Match sections by semantic purpose regardless of Roman numerals, heading names, or template version. For example, a REFERENCES subsection inside COURSE RESOURCES maps to the destination references field even if it is called Suggested Additional References; include every bibliographic entry and its internal category headings. Do not leave a destination field empty or call a whole section unmapped when equivalent content exists under another heading. Author signatures must contain both names and their source designations; a names-only result is incomplete. Before returning, check all source tables for compatible destination loops and all bibliographies and signature blocks for omitted content.\n' +
     'For "_unmapped", list up to 15 document blocks/headings (e.g. replaced tables, extra sections) whose content did NOT fit any variable or loop field above. If everything mapped onto the structure, use an empty array []. Each item needs a short "heading" and a brief "excerpt" of the skipped content.\n' +
     'Do not add extra keys other than those described. Do not include "_unmapped" keys inside loop rows.\n' +
     "Keep values complete. Preserve table structure, including rowspan and colspan. Source paragraphs and tables appear inside div elements with data-import-block-id attributes; individual source cells have data-import-cell-id attributes. Copy the appropriate IDs into _sourceBlocks exactly. Never reuse a complete source table across individual fields. Return only supported semantic HTML tags when formatting is present; escape literal angle brackets in prose.";
@@ -544,6 +553,11 @@ function applyStoredDefaultsToContents(contents, structure, lockedFields) {
     }
 
     if (loopNames.has(key) && Array.isArray(value)) {
+      // Program rows are resolved by catalog ID. Example rows have no source
+      // associations and must never be mixed with imported authored cells.
+      const loop = (structure.loops ?? []).find(loop => loop.name === key);
+      if (loop?.valueSource === "program" || loop?.fields?.some(field =>
+        field.valueSource === "program" && field.binding === "program_outcomes")) continue;
       // Calendar columns resolve from settings; uploaded course tasks are examples.
       if ((structure.loops ?? []).some(loop => loop.name === key && loop.valueSource === "calendar")) continue;
       // Snapshots may carry example values for every column. Use them to fill

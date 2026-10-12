@@ -57,6 +57,7 @@ async function resolveSyllabusStandards(syllabus, options = {}) {
   const resolved = resolveStandardFields({
     contents, structure: template.structure, context, selectedIds,
     choiceSelections: options.choiceSelections ?? syllabus.choiceSelections ?? {}, previousSnapshot: syllabus.standardsSnapshot,
+    importedRowIdentities: options.importedRowIdentities,
     courseMetadata: {
       course, curriculum: { ...placement, program: placement.curriculum.program },
       academicYear: syllabus.academicYear, semester: syllabus.semester, yearLevel: syllabus.yearLevel,

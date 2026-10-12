@@ -414,7 +414,12 @@ async function createImportedDraftFromContents(payload) {
   let importedSelections = { selectedProgramOutcomeIds: [], choiceSelections: {} };
   if (settingsService.hasManagedFields(structure)) {
     const context = await settingsService.creationContext({ courseId, curriculumId, templateId, actor: user });
-    const evidence = importMeta?.selectionEvidence ?? await collectImportedSelectionEvidence(incoming, structure);
+    let evidence = importMeta?.selectionEvidence ?? await collectImportedSelectionEvidence(incoming, structure);
+    // Imports analyzed before row associations were introduced lack row locations.
+    if (!evidence.outcomeRows) {
+      const rowEvidence = await collectImportedSelectionEvidence(incoming, structure);
+      evidence = { ...rowEvidence, choices: evidence.choices };
+    }
     importedSelections = await resolveImportedSelections({ evidence, context });
     importMeta = { ...importMeta, warnings: [...(importMeta?.warnings ?? []), ...(importedSelections.warnings ?? [])] };
     storedContents = { ...storedContents, _importMeta: importMeta };
@@ -423,7 +428,8 @@ async function createImportedDraftFromContents(payload) {
     template, templateId, courseId, curriculumId, academicYear, semester, yearLevel,
     status: "DRAFT", contents: storedContents, selectedProgramOutcomes: [],
     choiceSelections: { ...importedSelections.choiceSelections, ...selections.choiceSelections },
-  }, { selectedProgramOutcomeIds: selections.selectedProgramOutcomeIds ?? importedSelections.selectedProgramOutcomeIds, standardsRevision: selections.standardsRevision });
+  }, { selectedProgramOutcomeIds: selections.selectedProgramOutcomeIds ?? importedSelections.selectedProgramOutcomeIds,
+    importedRowIdentities: importedSelections.importedRowIdentities, standardsRevision: selections.standardsRevision });
   if (standards.snapshot) storedContents = standards.contents;
 
   const syllabus = await prisma.syllabus.create({
@@ -503,13 +509,17 @@ async function previewImportedContentsPdf({ templateId, contents, courseId, curr
   if (!template) throw new AppError("Template not found.", 404);
 
   if (require("../../settings").hasManagedFields(template.structure)) {
-    await require("../../settings").creationContext({ courseId, curriculumId, actor: user, templateId });
+    const context = await require("../../settings").creationContext({ courseId, curriculumId, actor: user, templateId });
+    const importedSelections = await resolveImportedSelections({
+      evidence: await collectImportedSelectionEvidence(contents, template.structure), context,
+    });
     const settings = await require("../../settings").getSettings();
     const resolved = await require("./standards.service").resolveSyllabusStandards({
       template, templateId, courseId, curriculumId, contents, status: "DRAFT",
       academicYear: settings.academicYear, semester: settings.semester,
       selectedProgramOutcomes: [], choiceSelections: choiceSelections ?? {},
-    }, { selectedProgramOutcomeIds: selectedProgramOutcomeIds ?? [], standardsRevision });
+    }, { selectedProgramOutcomeIds: selectedProgramOutcomeIds ?? importedSelections.selectedProgramOutcomeIds,
+      importedRowIdentities: importedSelections.importedRowIdentities, standardsRevision });
     contents = resolved.contents;
   }
 

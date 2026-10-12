@@ -9,6 +9,7 @@ const { collectImportedSelectionEvidence, resolveImportedSelections } = require(
 require.cache[modelPath].exports = originalModel;
 const { DOC_LOOP_ROWS_PREFIX, applyCourseMetadataToContents } = require("../src/modules/templates");
 const { resolveStandardFields } = require("../src/modules/settings/standard-fields");
+const { applySnapshot } = require("../src/modules/settings/standard-fields");
 
 async function withModelResponse(response, callback) {
   const aiPath = require.resolve("ai");
@@ -48,6 +49,37 @@ const context = {
   signatories: {}, grading: { classStanding: 50, examination: 30, project: 20 },
 };
 
+test("imported PO row associations preserve authored cells when catalog selection order changes", async () => {
+  const structure = { variables: [], loops: [{ name: "matrix", fields: [
+    { name: "po", binding: "program_outcomes", locked: true },
+    { name: "note", locked: false },
+  ] }] };
+  const contents = { matrix: [{ po: "Second source outcome", note: "Second authored note" },
+    { po: "First source outcome", note: "First authored note" }] };
+  const evidence = await collectImportedSelectionEvidence(contents, structure);
+  const matched = await withModelResponse({ selectedProgramOutcomeIds: ["first", "second"], choiceSelections: {},
+    outcomeMatches: [{ evidenceIndex: 0, catalogId: "second" }, { evidenceIndex: 1, catalogId: "first" }],
+  }, () => resolveImportedSelections({ evidence, context: { ...context, outcomes: [
+    { id: "first", text: "First source outcome" }, { id: "second", text: "Second source outcome" },
+  ] } }));
+  assert.deepEqual(matched.importedRowIdentities.matrix, ["second", "first"]);
+  const snapshot = { managedValues: { matrix: [{ po: "First managed outcome" }, { po: "Second managed outcome" }] },
+    rowIdentities: { matrix: ["first", "second"] }, readiness: [] };
+  const resolved = applySnapshot(contents, structure, snapshot, null, matched.importedRowIdentities);
+  assert.equal(resolved.matrix[0].note, "First authored note");
+  assert.equal(resolved.matrix[1].note, "Second authored note");
+  assert.throws(() => applySnapshot(contents, structure, snapshot, null, { matrix: [null, "first"] }), /Review PO row associations/);
+  assert.throws(() => applySnapshot(contents, structure, snapshot, null, { matrix: ["first", "first"] }), /Review PO row associations/);
+  const managedStructure = { variables: [], loops: [{ ...structure.loops[0], fields: [
+    { name: "po", binding: "program_outcomes", valueSource: "program", locked: true }, { name: "note", locked: false },
+  ] }] };
+  assert.deepEqual(applyStoredDefaultsToContents({ matrix: [] }, managedStructure, { matrix: contents.matrix }).matrix, []);
+  assert.deepEqual(applyStoredDefaultsToContents(contents, managedStructure, { matrix: [{ note: "Template example" }] }), contents);
+  await assert.rejects(withModelResponse({ selectedProgramOutcomeIds: ["first"], choiceSelections: {},
+    outcomeMatches: [{ evidenceIndex: 5, catalogId: "first" }],
+  }, () => resolveImportedSelections({ evidence, context: { ...context, outcomes: [{ id: "first" }] } })), /Could not match imported outcomes/);
+});
+
 test("individual fields clean split-run delimiters and boundary padding but retain internal blank lines", async () => {
   const mapped = await sanitizeMapped({
     value: '<p><br></p><p><strong> </strong><span>:</span><span> </span>First</p><p></p><p>Second</p><p> </p>',
@@ -73,6 +105,29 @@ test("one destination cell combines names and designations across source cells a
       structure: { variables: [{ name: "authors", source: { cellIndex: 0 } }], loops: [] } });
     assert.match(mapped.contents.authors, /First faculty[\s\S]*Professor[\s\S]*Second faculty[\s\S]*Instructor/);
   });
+});
+
+test("combined source-cell records can populate separate destination rows without losing marks", async () => {
+  const { buildImportSourceBlocks, serializeSectionsForLlm } = require("../src/modules/syllabus/import/extractor");
+  const sections = [{ type: "table", blockId: "records", fullRows: [["First record\nSecond record"]],
+    cellFormats: [[{ runs: [{ text: "First record", bold: true }],
+      extraParagraphs: [{ runs: [{ text: "Second record", italic: true }] }] }]] }];
+  const sourceBlocks = buildImportSourceBlocks(sections);
+  const paragraphs = sourceBlocks.filter((block) => /:p\d+$/.test(block.id));
+  assert.equal(paragraphs.length, 2);
+  const marked = serializeSectionsForLlm(sections, { includeBlockIds: true });
+  for (const paragraph of paragraphs) assert.ok(marked.includes(paragraph.id));
+  const mapped = await sanitizeMapped({ records: paragraphs.map((block) => ({
+    record: { sourceBlocks: [block.id] },
+  })) }, { variables: [], loops: [{ name: "records", fields: [{ name: "record" }] }] }, {
+    sourceBlockMap: new Map(sourceBlocks.map((block) => [block.id, block])),
+  });
+  assert.equal(mapped.records.length, 2);
+  assert.match(mapped.records[0].record, /<strong>First record<\/strong>/);
+  assert.doesNotMatch(mapped.records[0].record, /Second record/);
+  assert.match(mapped.records[1].record, /<em>Second record<\/em>/);
+  await assert.rejects(sanitizeMapped({ records: [{ record: { sourceBlocks: ["missing"] } }] },
+    { variables: [], loops: [{ name: "records", fields: [{ name: "record" }] }] }), /invalid source paragraph/);
 });
 
 test("locked course fields remain importable and semantic outcome rows survive without PO prefixes", async () => {
