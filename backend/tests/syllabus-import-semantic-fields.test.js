@@ -158,7 +158,7 @@ test("creation emphasizes only the cover title, independent of variable names", 
   assert.equal(result.catalog_name, "Research & Computing");
 });
 
-test("standards prefer catalog metadata and retain only the imported description across refreshes", () => {
+test("standards seed catalog metadata and preserve authored autofill overrides across refreshes", () => {
   const contents = { ...sourceValues, _importMeta: { filename: "source.docx" } };
   const options = { structure, contents, context, selectedIds: ["catalog-b"], choiceSelections: { global_priorities: ["SDG4"] },
     courseMetadata: { course: { title: "Current course", classes: [] }, curriculum: {} } };
@@ -171,8 +171,8 @@ test("standards prefer catalog metadata and retain only the imported description
   assert.equal(refreshed.contents.overview, sourceValues.overview);
   assert.equal(refreshed.contents.prior_studies, "NONE");
   const tampered = resolveStandardFields({ ...options, contents: { ...initial.contents, overview: "Changed locked description", class_meeting: "99" }, previousSnapshot: initial.snapshot });
-  assert.equal(tampered.contents.overview, sourceValues.overview);
-  assert.equal(tampered.contents.class_meeting, "0");
+  assert.equal(tampered.contents.overview, "Changed locked description");
+  assert.equal(tampered.contents.class_meeting, "99");
   const catalogUpdated = resolveStandardFields({ ...options, courseMetadata: { course: { title: "Current course", classes: [{ type: "LECTURE", hours: 4 }] }, curriculum: {} } });
   assert.equal(catalogUpdated.contents.class_meeting, "4");
   assert.equal(catalogUpdated.contents.practical_meeting, "0");
