@@ -273,12 +273,13 @@ export function DraftSyllabusLayout({
             setSubmitConfirm={setSubmitConfirm}
           />
 
-          {syllabi.standardsContext?.templateId && <div className="flex items-center justify-between gap-3 border-b px-4 py-2"><p className="text-xs text-muted-foreground">Program settings and course grading are supplied automatically. {syllabi.standardsReadiness?.length ? "Review unresolved standards before submitting." : "Submitted syllabi retain these values."}</p><DraftStandardsSelections syllabi={syllabi} form={form} disabled={effectiveReadOnly} /></div>}
-
           <WorkspaceHeader
             isSidebarOpen={isSidebarOpen}
             onToggleSidebar={() => setIsSidebarOpen((v) => !v)}
             entityType="SYLLABUS"
+            extraActions={syllabi.standardsContext?.templateId ? (
+              <DraftStandardsSelections syllabi={syllabi} form={form} disabled={effectiveReadOnly} />
+            ) : undefined}
             entityCode={syllabi.course?.courseCode}
             breadcrumbHref={breadcrumbHref ?? syllabiListHref}
             breadcrumbLabel={breadcrumbLabel ?? "Syllabi List"}

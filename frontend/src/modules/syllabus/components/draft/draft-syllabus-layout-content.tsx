@@ -256,7 +256,7 @@ export function DraftSyllabusLayoutContent({
                         label: designation.label || toSafeHeaderCase(designation.name),
                         kind: "variable" as const,
                         field: designation,
-                        readOnly: Boolean(designation.valueSource ? designation.valueSource !== "user" : designation.locked),
+                        readOnly: Boolean(designation.locked),
                         aiConfig: designation.aiConfig,
                       };
 

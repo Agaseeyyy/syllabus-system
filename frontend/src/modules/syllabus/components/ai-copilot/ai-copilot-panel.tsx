@@ -4,7 +4,6 @@ import { useState } from "react";
 import { BotIcon, Send } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
-import { Card, CardHeader, CardTitle, CardContent } from "@/shared/components/ui/card";
 import { Button } from "@/shared/components/ui/button";
 import MultiSelect from "@/shared/components/ui/multi-select";
 import { Empty, EmptyDescription } from "@/shared/components/ui/empty";
@@ -174,10 +173,22 @@ export function AICopilotPanel({
                     Select at least one program outcome to use AI generation.
                   </p>
                 ) : null}
+                {latestRequest ? (
+                  <div className="flex flex-col gap-1.5">
+                    <p className="text-xs font-medium">Your request</p>
+                    <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{latestRequest}</p>
+                  </div>
+                ) : null}
+                <GenerationStatus
+                  events={generationEvents}
+                  isBusy={busy}
+                  finalSectionCount={pendingSectionCount || undefined}
+                  clarificationPrompt={clarificationPrompt}
+                />
               </div>
             </ScrollArea>
 
-            <div className="shrink-0 space-y-2 border-t pt-2.5">
+            <div className="flex shrink-0 flex-col gap-2 border-t pt-2.5">
               {pendingSectionCount > 0 ? (
                 <CopilotReadyBanner
                   pendingSectionCount={pendingSectionCount}
@@ -208,23 +219,6 @@ export function AICopilotPanel({
                   stepIntervals={[3000, 6000, 9000, 12000]}
                 />
               ) : null}
-
-              {/* Status surface: narration while working, one card at the
-                  end (guard rejections as the actionable sentence). Raw
-                  events are transport, not UI. */}
-              <Card size="sm">
-                <CardHeader><CardTitle>Latest request</CardTitle></CardHeader>
-                <CardContent><p className="whitespace-pre-wrap break-words">{latestRequest ?? "Send a request to SAM."}</p></CardContent>
-                <CardHeader><CardTitle>SAM reply</CardTitle></CardHeader>
-                <CardContent>
-                  <GenerationStatus
-                    events={generationEvents}
-                    isBusy={busy}
-                    finalSectionCount={pendingSectionCount || undefined}
-                    clarificationPrompt={clarificationPrompt}
-                  />
-                </CardContent>
-              </Card>
 
               <div className="flex items-end gap-2">
                 <textarea

@@ -1,4 +1,5 @@
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
+import { isEditableAutofillField } from "@syllabus-system/shared";
 import type {
   SectionProgress,
   SyllabusContents,
@@ -27,6 +28,7 @@ function isTemplateControlField(name: string) {
 }
 
 export function isLoopFieldReadOnly(loop: TemplateLoop, field: TemplateField) {
+  if (isEditableAutofillField(field)) return false;
   if (field.valueSource === "choice") return false;
   if (field.valueSource) return field.valueSource !== "user";
   if (loop.valueSource === "grading" || loop.valueSource === "template") return true;
@@ -60,7 +62,7 @@ export function getEditableSections(
         label: field.label || toSafeHeaderCase(field.name),
         kind: "variable" as const,
         field,
-        readOnly: field.valueSource ? field.valueSource !== "user" : !!field.locked,
+        readOnly: !isEditableAutofillField(field) && (field.valueSource ? field.valueSource !== "user" : !!field.locked),
         sectionTitle: (field.source as { sectionTitle?: string } | undefined)?.sectionTitle,
         aiConfig: field.aiConfig,
       })) ?? [];

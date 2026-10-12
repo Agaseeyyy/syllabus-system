@@ -12,7 +12,7 @@ import { CareWeekToggle } from "./care-week-toggle/care-week-toggle";
 import { CARE_WEEK_FIELDS, CARE_WEEK_ROW_TYPE } from "@/modules/syllabus/lib/constants";
 import type { LoopRowsProps, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
 import { ChoiceListFieldEditor } from "./choice-list-field-editor";
-import { getChoiceCatalogKey } from "@syllabus-system/shared";
+import { getChoiceCatalogKey, isEditableAutofillField } from "@syllabus-system/shared";
 
 type PaginatedLoopGridProps = LoopRowsProps & {
   fixed: boolean;
@@ -64,6 +64,7 @@ export function PaginatedLoopGrid({
                       <span className="text-foreground font-semibold">
                         {col.label || toSafeHeaderCase(col.name)}
                       </span>
+                      {isEditableAutofillField(col) && <Badge variant="outline" size="xs">Auto-filled</Badge>}
                       {isColLocked && (
                         <Badge variant="muted" size="xs" normal>
                           <Lock className="size-2" />

@@ -1,4 +1,5 @@
 const { isManagedField } = require("./value-sources");
+const { isEditableAutofillField } = require("@syllabus-system/shared");
 
 function isTemplateControlField(name) {
   return String(name ?? "").startsWith("show_");
@@ -6,7 +7,7 @@ function isTemplateControlField(name) {
 
 function getEditableContentFields(fields = []) {
   return fields.filter(
-    (field) => !field.locked && !isManagedField(field) && field.valueSource !== "template" && !isTemplateControlField(field.name),
+    (field) => (isEditableAutofillField(field) || !field.locked && !isManagedField(field)) && field.valueSource !== "template" && !isTemplateControlField(field.name),
   );
 }
 

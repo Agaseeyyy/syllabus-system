@@ -1,7 +1,7 @@
 const { AppError } = require("../../shared/utils/AppError");
 const { getChoiceCatalogKey, getGradingColumnRole, createGradingComputationTemplate, fillGradingComputationTemplate } = require("@syllabus-system/shared");
 const { applyCourseMetadataToContents, normalizeValueSources } = require("../templates");
-const { getRequirementColumnRole } = require("@syllabus-system/shared");
+const { getRequirementColumnRole, isEditableAutofillField } = require("@syllabus-system/shared");
 
 const MANAGED_SOURCES = new Set(["program", "course", "grading", "calendar", "choice"]);
 
@@ -48,7 +48,13 @@ function selectedOutcomeValues(outcomes, selectedIds, issues) {
 function applySnapshot(contents, structure, snapshot, previousSnapshot = snapshot) {
   const next = { ...contents };
   for (const [name, managedValue] of Object.entries(snapshot?.managedValues ?? {})) {
-    if (!Array.isArray(managedValue)) { next[name] = managedValue; continue; }
+    if (!Array.isArray(managedValue)) {
+      const field = structure.variables?.find(field => field.name === name);
+      const hasOverride = isEditableAutofillField(field ?? {}) && previousSnapshot &&
+        Object.hasOwn(contents, name) && contents[name] !== previousSnapshot.managedValues?.[name];
+      if (!hasOverride) next[name] = managedValue;
+      continue;
+    }
     const loop = (structure.loops ?? []).find(entry => entry.name === name);
     if (!loop) continue;
     const rows = Array.isArray(contents?.[name]) ? contents[name] : [];
@@ -64,7 +70,15 @@ function applySnapshot(contents, structure, snapshot, previousSnapshot = snapsho
         ? index : newIds[index] && oldIds.length ? oldIds.indexOf(newIds[index]) : index;
       const previousRow = previousIndex >= 0 ? rows[previousIndex] : undefined;
       const row = Object.fromEntries((loop.fields ?? []).map(field => [field.name, previousRow?.[field.name] ?? ""]));
-      return { ...row, ...managedRow };
+      const resolvedRow = { ...row, ...managedRow };
+      const previousManagedRow = previousSnapshot?.managedValues?.[name]?.[previousIndex];
+      for (const field of loop.fields ?? []) {
+        if (isEditableAutofillField(field) && previousSnapshot && previousRow &&
+          Object.hasOwn(previousRow, field.name) && previousRow[field.name] !== previousManagedRow?.[field.name]) {
+          resolvedRow[field.name] = previousRow[field.name];
+        }
+      }
+      return resolvedRow;
     });
     // Preserve removed outcomes' authored cells until the user resolves the selection.
     if (!isPolicyTable && snapshot.readiness?.length && !oldIds.length && managedValue.length === 0) next[name] = rows;
@@ -88,7 +102,8 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
   const managedValues = {};
   const rowIdentities = {};
   const courseFields = (structure.variables ?? []).filter(field => field.valueSource === "course");
-  const courseContents = applyCourseMetadataToContents({ ...contents, ...previousSnapshot?.managedValues }, { ...structure, variables: courseFields }, courseMetadata, {
+  const courseSeed = { ...contents, ...previousSnapshot?.managedValues };
+  const courseContents = applyCourseMetadataToContents(courseSeed, { ...structure, variables: courseFields }, courseMetadata, {
     overwrite: true, boldCourseTitle: true, preserveDocumentContent: Boolean(contents._importMeta),
   });
   const catalogs = new Map(context.choiceCatalogs.map(catalog => [catalog.key, catalog]));
@@ -234,7 +249,7 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
     selectedProgramOutcomeIds: [...new Set(selectedIds)], selectedProgramOutcomes: selected,
     choiceSelections, managedValues, rowIdentities, readiness: [...new Set(issues)],
   };
-  const resolvedContents = applySnapshot(seededContents, structure, snapshot, previousSnapshot);
+  const resolvedContents = applySnapshot(seededContents, structure, snapshot, previousSnapshot ?? null);
   if (snapshot.readiness.length) {
     for (const [name, ids] of Object.entries(rowIdentities)) {
       const retainedIds = (previousSnapshot?.rowIdentities?.[name] ?? []).filter(id => !ids.includes(id));

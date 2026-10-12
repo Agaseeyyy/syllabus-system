@@ -63,9 +63,9 @@ export function DraftStandardsSelections({
       }}
     >
       <SheetTrigger asChild>
-        <Button variant="outline" size="sm" disabled={disabled}>
+        <Button variant="outline" size="sm" disabled={disabled} title="Program outcomes and selection lists">
           <ListChecks data-icon="inline-start" />
-          Outcomes & choices
+          Selections
         </Button>
       </SheetTrigger>
       <SheetContent className="flex w-full flex-col sm:max-w-2xl">

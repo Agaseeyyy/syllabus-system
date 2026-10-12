@@ -4,6 +4,7 @@ import { ClickToEditField } from "./click-to-edit-field";
 import type { EditableVariableSection } from "@/modules/syllabus/types/editor";
 import type { SectionAiBindings, SectionControl, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
 import { SectionAiDiff } from "./section-ai-diff";
+import { isEditableAutofillField } from "@syllabus-system/shared";
 
 type VariableSectionEditorProps = {
   section: EditableVariableSection;
@@ -42,6 +43,7 @@ export function VariableSectionEditor({
               label={section.label}
               fieldId={section.id}
               isFixed={section.readOnly}
+              isAutoFilled={isEditableAutofillField(section.field)}
               isLockedByOther={isLockedByOther}
               lockedByName={lockedByName}
               hasAiDiff={true}
@@ -73,6 +75,7 @@ export function VariableSectionEditor({
             value={String(field.value ?? "")}
             onChange={field.onChange}
             isFixed={section.readOnly}
+            isAutoFilled={isEditableAutofillField(section.field)}
             isLockedByOther={isLockedByOther}
             lockedByName={lockedByName}
             readOnly={section.readOnly || readOnly || isLockedByOther}

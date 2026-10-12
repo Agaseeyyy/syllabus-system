@@ -1,5 +1,5 @@
 const { AppError } = require("../../../shared/utils/AppError");
-const { getChoiceCatalogKey, getGradingColumnRole, getRequirementColumnRole } = require("@syllabus-system/shared");
+const { getChoiceCatalogKey, getGradingColumnRole, getRequirementColumnRole, isEditableAutofillField } = require("@syllabus-system/shared");
 
 const VALUE_SOURCES = new Set(["template", "program", "course", "grading", "calendar", "choice", "user"]);
 const MANAGED_VALUE_SOURCES = new Set(["program", "course", "grading", "calendar"]);
@@ -30,7 +30,7 @@ function normalizeValueSources(structure, { suggestSources = false } = {}) {
     const normalized = {
       ...field,
       valueSource: source,
-      locked: MANAGED_VALUE_SOURCES.has(source) || source === "template",
+      locked: !isEditableAutofillField({ ...field, valueSource: source }) && (MANAGED_VALUE_SOURCES.has(source) || source === "template"),
     };
     if (source === "choice" && !field.choiceCatalogKey?.trim()) {
       normalized.choiceCatalogKey = getChoiceCatalogKey(field) ?? undefined;

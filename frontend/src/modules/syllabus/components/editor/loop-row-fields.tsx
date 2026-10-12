@@ -3,7 +3,7 @@ import { ClickToEditField } from "./click-to-edit-field";
 import { toSafeHeaderCase } from "@/shared/utils/utils";
 import type { LoopEditorProps, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
 import { ChoiceListFieldEditor } from "./choice-list-field-editor";
-import { getChoiceCatalogKey } from "@syllabus-system/shared";
+import { getChoiceCatalogKey, isEditableAutofillField } from "@syllabus-system/shared";
 import type { SyllabusChoiceCatalog } from "@/modules/syllabus/types/syllabus";
 
 type LoopRowFieldsProps = LoopEditorProps & {
@@ -64,6 +64,7 @@ export function LoopRowFields({
                     value={value}
                     onChange={field.onChange}
                     isFixed={isLocked || templateField.valueSource === "choice"}
+                    isAutoFilled={isEditableAutofillField(templateField)}
                     placeholder={`Enter ${label.toLowerCase()}...`}
                     readOnly={choiceDisabled}
                   />

@@ -16,6 +16,7 @@ export interface ClickToEditFieldProps {
   fieldId?: string;
   placeholder?: string;
   isFixed?: boolean;
+  isAutoFilled?: boolean;
   isLockedByOther?: boolean;
   lockedByName?: string;
   hasAiDiff?: boolean;
@@ -35,6 +36,7 @@ export function ClickToEditField({
   fieldId,
   placeholder,
   isFixed = false,
+  isAutoFilled = false,
   isLockedByOther = false,
   lockedByName,
   hasAiDiff = false,
@@ -84,6 +86,7 @@ export function ClickToEditField({
 
         <div className="flex items-center gap-1.5 shrink-0">
           {extraHeaderActions}
+          {isAutoFilled && <Badge variant="outline" size="sm">Auto-filled</Badge>}
 
           {/* Fixed Badge */}
           {isFixed && (

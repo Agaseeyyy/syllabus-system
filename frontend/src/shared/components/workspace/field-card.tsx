@@ -11,6 +11,7 @@ export interface FieldCardProps {
   label: string;
   fieldId?: string;
   isFixed?: boolean;
+  isAutoFilled?: boolean;
   isLockedByOther?: boolean;
   lockedByName?: string;
   hasAiDiff?: boolean;
@@ -29,6 +30,7 @@ export function FieldCard({
   label,
   fieldId,
   isFixed = false,
+  isAutoFilled = false,
   isLockedByOther = false,
   lockedByName,
   hasAiDiff = false,
@@ -64,6 +66,7 @@ export function FieldCard({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/40 pb-2.5">
         <div className="flex items-center gap-2 min-w-0">
           <label className="text-xs font-semibold text-foreground truncate">{label}</label>
+          {isAutoFilled && <Badge variant="outline" size="sm">Auto-filled</Badge>}
 
           {/* Fixed Template Badge */}
           {isFixed && (

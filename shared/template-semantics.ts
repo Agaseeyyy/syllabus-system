@@ -1,4 +1,10 @@
 // Labels and storage keys belong to the document. Roles describe behavior.
+// Source ownership supplies defaults; it does not make syllabus content fixed.
+export function isEditableAutofillField(field: { valueSource?: string; binding?: string }) {
+  return field.valueSource === "course" || field.valueSource === "program" ||
+    field.valueSource === "grading" || field.valueSource === "calendar";
+}
+
 export const TEMPLATE_SECTION_ROLES = [
   "generic", "learning_plan", "course_outcomes", "program_outcomes",
   "program_indicators", "curriculum_matrix", "alignment", "grading_system",
