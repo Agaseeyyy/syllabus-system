@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { Eye, Pencil, Trash2, ArchiveIcon, Share2 } from "lucide-react";
+import { Eye, Pencil, Trash2, ArchiveIcon, Share2, GitCompare } from "lucide-react";
 import { type ColumnDef } from "@tanstack/react-table";
 import { toast } from "sonner";
 
@@ -19,8 +19,10 @@ import type { InstructorSyllabus } from "@/modules/syllabus/types/instructor-syl
 import { setSyllabusPublicShare } from "@/modules/syllabus/actions/set-public-share.action";
 
 type UseSyllabiColumnsParams = {
+  currentUserId: string;
   onDeleteClick: (id: string) => void;
   onArchiveClick: (id: string) => void;
+  onCompare: (syllabus: InstructorSyllabus) => void;
 };
 
 export async function copySyllabusPublicShareLink(syllabusId: string) {
@@ -42,6 +44,7 @@ export type SyllabusActionHandlers = {
   onEditOrView: (syllabus: InstructorSyllabus) => void;
   onView?: (syllabus: InstructorSyllabus) => void;
   onEdit?: (syllabus: InstructorSyllabus) => void;
+  onCompare: (syllabus: InstructorSyllabus) => void;
   onSharePublic: (syllabus: InstructorSyllabus) => Promise<void>;
   onArchiveClick: (id: string) => void;
   onDeleteClick: (id: string) => void;
@@ -50,9 +53,11 @@ export type SyllabusActionHandlers = {
 export function getSyllabusActionItems(
   item: InstructorSyllabus,
   handlers: SyllabusActionHandlers,
+  currentUserId: string,
 ): import("@/shared/components/ui/action-menu").ActionMenuItem[] {
   const uiStatus = toUiSyllabusStatus(item.status);
-  const editable = uiStatus === "Draft" || uiStatus === "Revision Needed";
+  const isOwner = item.creatorId === currentUserId;
+  const editable = isOwner && (uiStatus === "Draft" || uiStatus === "Revision Needed");
   const editLabel = uiStatus === "Revision Needed" ? "Revise" : "Edit";
   const isApproved = item.status === "APPROVED";
 
@@ -64,6 +69,12 @@ export function getSyllabusActionItems(
       onClick: () =>
         (handlers.onView ?? handlers.onEditOrView)(item),
     },
+    {
+      type: "item",
+      label: "Compare",
+      icon: GitCompare,
+      onClick: () => handlers.onCompare(item),
+    },
   ];
   if (editable) {
     items.push({
@@ -73,56 +84,65 @@ export function getSyllabusActionItems(
       onClick: () => (handlers.onEdit ?? handlers.onEditOrView)(item),
     });
   }
-  items.push(
-    {
-      type: "item",
-      label: "Copy Public Link",
-      icon: Share2,
-      disabled: !isApproved,
-      title: !isApproved
-        ? "Public sharing is available only after syllabus approval."
-        : undefined,
-      onClick: () => {
-        handlers.onSharePublic(item);
+  if (isOwner) {
+    items.push(
+      {
+        type: "item",
+        label: "Copy Public Link",
+        icon: Share2,
+        disabled: !isApproved,
+        title: !isApproved
+          ? "Public sharing is available only after syllabus approval."
+          : undefined,
+        onClick: () => {
+          handlers.onSharePublic(item);
+        },
       },
-    },
-    { type: "separator" },
-    {
-      type: "item",
-      label: "Add to Repository",
-      icon: ArchiveIcon,
-      disabled: !isApproved,
-      title: !isApproved
-        ? "Only approved syllabi can be added to the repository."
-        : undefined,
-      onClick: () => handlers.onArchiveClick(item.id),
-    },
-    {
-      type: "item",
-      label: "Delete",
-      icon: Trash2,
-      variant: "destructive",
-      onClick: () => handlers.onDeleteClick(item.id),
-    },
-  );
+      { type: "separator" },
+      {
+        type: "item",
+        label: "Add to Repository",
+        icon: ArchiveIcon,
+        disabled: !isApproved || item.archived === true,
+        title: !isApproved || item.archived === true
+          ? item.archived === true
+            ? "This syllabus is already in the repository."
+            : "Only approved syllabi can be added to the repository."
+          : undefined,
+        onClick: () => handlers.onArchiveClick(item.id),
+      },
+      {
+        type: "item",
+        label: "Delete",
+        icon: Trash2,
+        variant: "destructive",
+        onClick: () => handlers.onDeleteClick(item.id),
+      },
+    );
+  }
 
   return items;
 }
 
 export function useSyllabiColumns({
+  currentUserId,
   onDeleteClick,
   onArchiveClick,
+  onCompare,
 }: UseSyllabiColumnsParams): ColumnDef<InstructorSyllabus>[] {
   const router = useRouter();
   const detailHref = useSyllabusDetailHref();
 
   const handlers: SyllabusActionHandlers = {
+    onView: (syllabus) => router.push(detailHref(syllabus.id)),
+    onEdit: (syllabus) => router.push(detailHref(syllabus.id, { edit: true })),
     onEditOrView: (syllabus) =>
       router.push(
         detailHref(syllabus.id, {
           edit: syllabus.status === "DRAFT" || syllabus.status === "REVISION",
         }),
       ),
+    onCompare,
     onSharePublic: (syllabus) => copySyllabusPublicShareLink(syllabus.id),
     onArchiveClick,
     onDeleteClick,
@@ -142,6 +162,7 @@ export function useSyllabiColumns({
               table.toggleAllPageRowsSelected(!!value)
             }
             aria-label="Select all"
+            disabled={!table.getRowModel().rows.some((row) => row.getCanSelect())}
           />
         </div>
       ),
@@ -151,6 +172,7 @@ export function useSyllabiColumns({
             checked={row.getIsSelected()}
             onCheckedChange={(value) => row.toggleSelected(!!value)}
             aria-label="Select row"
+            disabled={!row.getCanSelect()}
           />
         </div>
       ),
@@ -217,7 +239,7 @@ export function useSyllabiColumns({
       id: "actions",
       header: "ACTIONS",
       cell: ({ row }) => (
-        <ActionMenu items={getSyllabusActionItems(row.original, handlers)} />
+        <ActionMenu items={getSyllabusActionItems(row.original, handlers, currentUserId)} />
       ),
       enableSorting: false,
       enableHiding: false,

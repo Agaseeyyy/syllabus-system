@@ -46,8 +46,8 @@ async function fetchSyllabusList(
 }
 
 /**
- * Lists the instructor's syllabi for the syllabi list page. Cached per session
- * cookie and archived flag; busted by `updateTag("syllabus")` in the actions.
+ * Lists syllabi for the cross-term list page. Cached per session cookie and
+ * archived flag; busted by `updateTag("syllabus")` in the actions.
  *
  * @param includeArchived Also return rows that are closed terms or repository
  *   copies. The course page needs them to show work that is already finished.

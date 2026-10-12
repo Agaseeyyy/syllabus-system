@@ -1,7 +1,6 @@
 "use client";
 
-import { Search, Plus } from "lucide-react";
-import { Trash2 } from "lucide-react";
+import { Search, Plus, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/shared/components/ui/button";
@@ -34,6 +33,8 @@ type SyllabiDataTableToolbarProps = {
   ayFilter: string;
   onAyFilterChange: (value: string) => void;
   academicYears: string[];
+  mySyllabiOnly: boolean;
+  onMySyllabiChange: () => void;
   rowSelectionCount: number;
   onBulkDeleteClick: () => void;
   currentPath: string;
@@ -49,6 +50,8 @@ export function SyllabiDataTableToolbar({
   ayFilter,
   onAyFilterChange,
   academicYears,
+  mySyllabiOnly,
+  onMySyllabiChange,
   rowSelectionCount,
   onBulkDeleteClick,
   currentPath,
@@ -108,6 +111,17 @@ export function SyllabiDataTableToolbar({
                 </SelectContent>
               </Select>
             </div>
+
+            <Button
+              type="button"
+              variant={mySyllabiOnly ? "accent-ghost" : "outline"}
+              onClick={onMySyllabiChange}
+              aria-pressed={mySyllabiOnly}
+              title="Show only syllabi you created"
+              className="w-full sm:w-auto"
+            >
+              <Users data-icon="inline-start" /> My syllabi
+            </Button>
           </>
         }
         end={

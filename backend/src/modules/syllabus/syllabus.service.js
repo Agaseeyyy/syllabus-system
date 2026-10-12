@@ -23,35 +23,23 @@ const { hasManagedFields } = settingsService;
 const { resolveSyllabusStandards } = require("./services/standards.service");
 
 async function listSyllabus({
-  userId,
   courseId,
   curriculumId,
   academicYear,
   includeArchived = false,
 }) {
-  // This endpoint backs "My Syllabi", so it always shows only the viewer's own
-  // syllabi: created by them, co-assigned as an instructor, or tied to one of
-  // their curriculum placements. Program-wide oversight is the review queue
-  // (`/queue`), which PC, STAFF and ADMIN can all reach, so no role needs its
-  // own rows mixed in here.
-
-  // Placement assignments are the source of truth for access, so the list
-  // mirrors canViewSyllabus.
-  let placementFilter = [];
-  if (userId) {
-    const placements = await prisma.curriculumCourse.findMany({
-      where: { instructors: { some: { id: userId } } },
-      select: { courseId: true, curriculumId: true },
-    });
-    placementFilter = placements.map((p) => ({
-      courseId: p.courseId,
-      curriculumId: p.curriculumId,
-    }));
-  }
+  // Syllabi are readable across owners and academic terms. The list stays
+  // useful for historical reference while its write actions remain owner-only.
+  const filters = [];
+  if (!includeArchived) filters.push({ OR: [{ archived: null }, { archived: false }] });
+  if (courseId) filters.push({ courseId });
+  if (curriculumId) filters.push({ curriculumId });
+  if (academicYear) filters.push({ academicYear });
 
   const syllabus = await prisma.syllabus.findMany({
     select: {
       id: true,
+      creatorId: true,
       status: true,
       updatedAt: true,
       archived: true,
@@ -87,25 +75,12 @@ async function listSyllabus({
         },
       },
     },
-    where: {
-      AND: [
-        {
-          OR: [
-            { creatorId: userId },
-            { instructors: { some: { id: userId } } },
-            ...placementFilter,
-          ],
-        },
-        ...(includeArchived ? [] : [{ OR: [{ archived: null }, { archived: false }] }]),
-        ...(courseId ? [{ courseId }] : []),
-        ...(curriculumId ? [{ curriculumId }] : []),
-        ...(academicYear ? [{ academicYear }] : []),
-      ],
-    },
+    where: filters.length ? { AND: filters } : undefined,
   });
 
   return syllabus.map((item) => ({
     id: item.id,
+    creatorId: item.creatorId,
     status: item.status,
     updatedAt: item.updatedAt,
     archived: item.archived,
@@ -329,32 +304,23 @@ async function updateDraft(id, data, options = {}) {
 
   const existing = await prisma.syllabus.findUnique({
     where: { id },
-    include: { template: true, instructors: { select: { id: true } } },
+    include: { template: true },
   });
 
   if (!existing) throw new AppError("Syllabus not found.", 404);
-
-  // STAFF finalize their print queue in place: they are never the assigned
-  // instructor, and queue records are APPROVED. Program scope is still the
-  // same one that gates viewing (canViewSyllabus).
-  const isStaffEditor = options.user?.role === "STAFF";
-
-  if (isStaffEditor) {
-    if (!(await canViewSyllabus(existing, options.user))) {
+  // Dean Staff has a separate approved-syllabus print-finalization workflow.
+  // The syllabi-list UI still grants write controls only to the creator.
+  const isStaffFinalizer = options.user?.role === ROLES.STAFF &&
+    existing.status === SyllabusStatus.APPROVED && existing.archived !== true;
+  if (isStaffFinalizer) {
+    if (!canViewSyllabus(existing, options.user)) {
       throw new AppError("Not authorized to edit this syllabus.", 403);
     }
   } else {
-    const isAssigned =
-      existing.creatorId === userId ||
-      existing.instructors.some((i) => i.id === userId) ||
-      (await isAssignedToSyllabus(existing, userId));
-    if (!isAssigned) {
-      throw new AppError("Not authorized to edit this syllabus.", 403);
-    }
+    assertSyllabusOwner(existing, options.user?.id ?? userId);
   }
 
-  if (!isStaffEditor &&
-      existing.status !== SyllabusStatus.DRAFT &&
+  if (!isStaffFinalizer && existing.status !== SyllabusStatus.DRAFT &&
       existing.status !== SyllabusStatus.REVISION) {
     throw new AppError("Only drafts or revisions can be edited.", 400);
   }
@@ -446,34 +412,20 @@ async function isAssignedToSyllabus(syllabus, userId) {
   return Boolean(placement);
 }
 
-async function canViewSyllabus(syllabus, user) {
-  if (!user) return false;
-  if (user.role === "ADMIN") return true;
+function canViewSyllabus(_syllabus, user) {
+  // Callers already require an authenticated application role. All roles can
+  // read syllabi for cross-semester reference; mutation handlers enforce owner.
+  return Boolean(user?.id);
+}
 
-  if (user.role === "PC" || user.role === "STAFF") {
-    const scope = await programScopeService.getUserProgramScope(user);
-    if (scope.type === "all") return true; // dean staff review every program
+function isSyllabusOwner(syllabus, user) {
+  return Boolean(user?.id && syllabus?.creatorId === user.id);
+}
 
-    // An unassigned chair sees nothing. Scope is admin-set, so an empty
-    // program assignment is a configuration gap, not a teaching fallback.
-    if (!scope.programIds.size) return false;
-
-    const programId =
-      syllabus.curriculum?.programId ??
-      (syllabus.curriculumId
-        ? (await prisma.curriculum.findUnique({
-            where: { id: syllabus.curriculumId },
-            select: { programId: true },
-          }))?.programId
-        : undefined);
-    if (programId && scope.programIds.has(programId)) return true;
-
-    // Outside their assigned programs, but the reviewer may still teach it.
-    return isAssignedToSyllabus(syllabus, user.id);
+function assertSyllabusOwner(syllabus, user) {
+  if (!isSyllabusOwner(syllabus, typeof user === "string" ? { id: user } : user)) {
+    throw new AppError("Only the syllabus owner can make changes.", 403);
   }
-
-  if (syllabus.creatorId === user.id) return true;
-  return isAssignedToSyllabus(syllabus, user.id);
 }
 
 async function findSyllabusById(id, user) {
@@ -650,9 +602,18 @@ async function generateSyllabusPdfPreview(id, contents, user) {
   };
 }
 
-async function deleteSyllabus({ ids }) {
+async function deleteSyllabus({ ids, userId }) {
   if (!Array.isArray(ids) || ids.length === 0) {
     throw new AppError("Syllabus IDs must be a non-empty array.", 400);
+  }
+  if (!userId) throw new AppError("Authentication required.", 401);
+
+  const syllabi = await prisma.syllabus.findMany({
+    where: { id: { in: ids } },
+    select: { creatorId: true },
+  });
+  if (syllabi.some((syllabus) => !isSyllabusOwner(syllabus, { id: userId }))) {
+    throw new AppError("Only the syllabus owner can delete this syllabus.", 403);
   }
 
   // Activity logs cascade-delete via the FK's ON DELETE CASCADE, so a single
@@ -662,6 +623,7 @@ async function deleteSyllabus({ ids }) {
       id: {
         in: ids,
       },
+      creatorId: userId,
     },
   });
 
@@ -904,5 +866,7 @@ module.exports = {
   generateSyllabusPdfPreview,
   deleteSyllabus,
   canViewSyllabus,
+  isSyllabusOwner,
+  assertSyllabusOwner,
   isAssignedToSyllabus,
 };

@@ -49,6 +49,13 @@ interface WorkspaceLayoutProps {
   onEdit?: () => void;
   /** Editor route for the dean-staff workspace "Edit syllabus" header action. */
   editHref?: string;
+  /** Owner-only controls or comparison actions added to the workspace header. */
+  headerActions?: React.ReactNode;
+  canManageSyllabus?: boolean;
+  compareBufferData?: PdfBuffer;
+  compareLoading?: boolean;
+  compareError?: string;
+  compareMode?: boolean;
 }
 
 const STEP_TARGETS: Record<string, string> = {
@@ -78,6 +85,12 @@ export function WorkspaceLayout({
   mobilePanel,
   onEdit,
   editHref,
+  headerActions,
+  canManageSyllabus = true,
+  compareBufferData,
+  compareLoading = false,
+  compareError,
+  compareMode: comparisonRequested = false,
 }: WorkspaceLayoutProps) {
   const fetched = usePdfPreview(
     previewUrl,
@@ -95,6 +108,7 @@ export function WorkspaceLayout({
   const [pdfState, setPdfState] = useState({ page: 0, total: 0, scale: 1 });
   const viewerRef = useRef<PdfViewerHandle>(null);
   const [enlarged, setEnlarged] = useState(false);
+  const compareMode = comparisonRequested || Boolean(compareBufferData || compareLoading || compareError);
 
   useEffect(() => {
     if (!step) return;
@@ -199,21 +213,26 @@ export function WorkspaceLayout({
           pdfReady={!!buffer}
           pdfState={pdfState}
           mobilePanel={mobilePanel}
+          compareMode={compareMode}
           onEdit={onEdit}
           editHref={editHref}
+          headerActions={headerActions}
+          canManageSyllabus={canManageSyllabus}
         />
       </div>
 
       <div className="flex min-h-0 flex-1 print:block print:min-h-0">
-        <div className="print:hidden">
-          {leftPanel ?? <WorkspaceLeftPanel {...panelProps} />}
-        </div>
+        {!compareMode ? (
+          <div className="print:hidden">
+            {leftPanel ?? <WorkspaceLeftPanel {...panelProps} />}
+          </div>
+        ) : null}
 
         <div
           id="print-preview"
           className="relative flex min-w-0 flex-1 overflow-hidden print:overflow-visible"
         >
-          {buffer && !loading ? (
+          {buffer && !loading && !compareMode ? (
             <Button
               type="button"
               variant="outline"
@@ -231,6 +250,10 @@ export function WorkspaceLayout({
           ) : buffer ? (
             <RepositoryDocumentViewer
               bufferData={buffer}
+              compareBufferData={compareBufferData}
+              compare={compareMode}
+              compareLoading={compareLoading}
+              compareError={compareError}
               error={previewError}
               viewerRef={viewerRef}
               comments={comments}

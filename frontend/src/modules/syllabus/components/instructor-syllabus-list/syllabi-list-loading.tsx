@@ -7,6 +7,7 @@ import type { InstructorSyllabus } from "../../types/instructor-syllabus";
 // A literal rather than new Date(): a module-scope clock read fails the build under Cache Components.
 const placeholderSyllabi: InstructorSyllabus[] = Array.from({ length: 8 }, (_, i) => ({
   id: `loading-${i}`,
+  creatorId: null,
   status: "DRAFT",
   updatedAt: "2025-01-01T00:00:00.000Z",
   archived: false,
@@ -28,6 +29,7 @@ export function SyllabiListLoading() {
           data={placeholderSyllabi}
           templates={[]}
           curricula={[]}
+          currentUserId=""
         />
       </PhantomSkeleton>
     </AppPageShell>

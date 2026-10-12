@@ -13,7 +13,6 @@ const { CONTENT_TYPE_HEADER, PDF_MIME_TYPE } = require("../../shared/constants/h
 async function listSyllabus(req, res, next) {
   try {
     const syllabus = await syllabusService.listSyllabus({
-      userId: req.user.id,
       courseId: req.query.courseId,
       curriculumId: req.query.curriculumId,
       academicYear: req.query.academicYear,
@@ -180,11 +179,12 @@ async function updateDraft(req, res, next) {
 
 async function acquireFieldLock(req, res, next) {
   try {
-    const result = syllabusLockService.acquireOrRenewFieldLock({
+    const result = await syllabusLockService.acquireOrRenewFieldLock({
       syllabusId: req.params.id,
       fieldKey: req.body.fieldKey,
       userId: req.user.id,
       userName: req.user.name,
+      role: req.user.role,
     });
     res.json(result);
   } catch (err) {
@@ -211,6 +211,7 @@ async function acquireLock(req, res, next) {
       syllabusId: req.params.id,
       userId: req.user.id,
       userName: req.user.name,
+      role: req.user.role,
     });
     res.json(result);
   } catch (err) {
@@ -243,6 +244,7 @@ async function togglePublicShare(req, res, next) {
     const result = await publicSyllabusService.togglePublicShare({
       syllabusId: req.params.id,
       isPublic: req.body.isPublic,
+      userId: req.user.id,
     });
     res.json({
       message: result.isPublic ? "Syllabus shared publicly" : "Public link disabled",
@@ -314,7 +316,7 @@ async function previewPdf(req, res, next) {
 
 async function deleteSyllabus(req, res, next) {
   try {
-    const deleted = await syllabusService.deleteSyllabus({ ids: req.body });
+    const deleted = await syllabusService.deleteSyllabus({ ids: req.body, userId: req.user.id });
 
     res.json({
       message: "Syllabus deleted successfully",

@@ -307,9 +307,18 @@ async function exportRepository({ format, id }) {
   return buffer;
 }
 
-async function addToArchive(ids = []) {
+async function addToArchive(ids = [], userId) {
   if (!Array.isArray(ids) || ids.length === 0) {
     throw new AppError("No IDs were provided.", 400);
+  }
+  if (!userId) throw new AppError("Authentication required.", 401);
+
+  const syllabi = await prisma.syllabus.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, creatorId: true },
+  });
+  for (const syllabus of syllabi) {
+    syllabusService.assertSyllabusOwner(syllabus, userId);
   }
 
   const syllabus = await prisma.syllabus.updateMany({
@@ -317,6 +326,7 @@ async function addToArchive(ids = []) {
       id: {
         in: [...ids],
       },
+      creatorId: userId,
     },
     data: {
       archived: true,
@@ -351,8 +361,8 @@ async function countTermSyllabi({ academicYear, semester, client = prisma }) {
   return client.syllabus.count({ where: buildTermScope({ academicYear, semester }) });
 }
 
-async function deleteRepository(id) {
-  return syllabusService.deleteSyllabus({ ids: [id] });
+async function deleteRepository(id, userId) {
+  return syllabusService.deleteSyllabus({ ids: [id], userId });
 }
 
 module.exports = {

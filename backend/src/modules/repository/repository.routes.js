@@ -8,10 +8,10 @@ const router = Router();
 // List and archive — readable by all
 router
   .route("/")
-  .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), repositoryController.list)
-  .patch(requireRole(ROLES.INSTRUCTOR, ROLES.STAFF, ROLES.PC), repositoryController.addToArchive);
+  .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), repositoryController.list)
+  .patch(requireRole(ROLES.INSTRUCTOR, ROLES.STAFF, ROLES.PC, ROLES.ADMIN), repositoryController.addToArchive);
 
-router.route("/facets").get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), repositoryController.facets);
+router.route("/facets").get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), repositoryController.facets);
 
 // Only term changers need the preview count; narrower gate than the base GET.
 router
@@ -20,11 +20,11 @@ router
 
 router
   .route("/:id")
-  .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), repositoryController.findById)
-  .delete(requireRole(ROLES.INSTRUCTOR, ROLES.STAFF, ROLES.PC), repositoryController.destroy);
+  .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), repositoryController.findById)
+  .delete(requireRole(ROLES.INSTRUCTOR, ROLES.STAFF, ROLES.PC, ROLES.ADMIN), repositoryController.destroy);
 
-router.route("/:id/preview").get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), repositoryController.preview);
+router.route("/:id/preview").get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), repositoryController.preview);
 
-router.route("/:id/export").get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF), repositoryController.exportRepository);
+router.route("/:id/export").get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), repositoryController.exportRepository);
 
 module.exports = router;

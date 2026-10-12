@@ -6,4 +6,9 @@
 
 export { useRepositoryPreview } from "./hooks/use-repository-preview";
 export { useRepositoryItems } from "./hooks/use-repository-items";
+export { RepositoryCompareDialog } from "./components/repository-compare-dialog";
+export type {
+  CompareCandidate,
+  CompareSource,
+} from "./components/repository-compare-dialog";
 export type { RepositoryItem } from "./types/repository";

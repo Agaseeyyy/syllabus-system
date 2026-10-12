@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 import { WorkspaceLayout } from "./workspace-layout";
@@ -9,19 +10,30 @@ import {
 } from "@/modules/syllabus";
 import type { SyllabusDraft } from "@/shared/types/syllabus";
 import type { ActivityLog } from "@/shared/types/approval";
+import type { PdfBuffer } from "@/shared/utils/pdf-helpers";
 
 /**
  * The full syllabus document. Rendered from every role tree's own detail route;
- * `canEdit` is what separates an author's view from a reviewer's read-only one.
+ * `canEdit` is true only for the designated syllabus owner.
  */
 export function SyllabusDocumentView({
   syllabi,
   initialComments,
   canEdit = true,
+  headerActions,
+  compareBufferData,
+  compareLoading,
+  compareError,
+  compareMode,
 }: {
   syllabi: SyllabusDraft;
   initialComments: ActivityLog[];
   canEdit?: boolean;
+  headerActions?: ReactNode;
+  compareBufferData?: PdfBuffer;
+  compareLoading?: boolean;
+  compareError?: string;
+  compareMode?: boolean;
 }) {
   const router = useRouter();
   const status = syllabi.status;
@@ -42,6 +54,12 @@ export function SyllabusDocumentView({
       comments={initialComments}
       activity={initialComments}
       onEdit={isEditable ? handleEdit : undefined}
+      canManageSyllabus={canEdit}
+      headerActions={headerActions}
+      compareBufferData={compareBufferData}
+      compareLoading={compareLoading}
+      compareError={compareError}
+      compareMode={compareMode}
       leftPanel={
         <InstructorRevisionPanel
           id={syllabi.id}

@@ -48,7 +48,7 @@ async function preview(req, res, next) {
 
 async function destroy(req, res, next) {
   try {
-    const deleted = await repositoryService.deleteRepository(req.params.id);
+    const deleted = await repositoryService.deleteRepository(req.params.id, req.user.id);
     res.json({ message: "Repository deleted successfully", resource: deleted });
   } catch (err) {
     next(err);
@@ -77,7 +77,7 @@ async function exportRepository(req, res, next) {
 
 async function addToArchive(req, res, next) {
   try {
-    await repositoryService.addToArchive(req.body.ids);
+    await repositoryService.addToArchive(req.body.ids, req.user.id);
     res.json({ message: "Repository archived successfully" });
   } catch (err) {
     next(err);

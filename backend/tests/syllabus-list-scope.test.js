@@ -1,14 +1,10 @@
 "use strict";
 
-// Regression tests for the syllabus scope: the "My Syllabi" list and the
-// single-row view gate.
+// Regression tests for cross-term syllabus reading and owner-only writes.
 // Run: node --test tests/
 //
-// The syllabus list backs the My Syllabi page, whose purpose is the viewer's
-// own syllabi: created by them, co-taught by them, or tied to one of their
-// curriculum placements. A program chair or dean staff must NOT see the whole
-// program there, even though their program is exactly what the review queue
-// shows them; that queue is a separate endpoint with its own scope.
+// Every authenticated role may browse all syllabus records, including older
+// terms. The creator remains the only designated owner.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -122,7 +118,7 @@ function curriculum(id, programId) {
 function seededStub(chairProgramId = null) {
   const stub = makeStub(chairProgramId);
 
-  // A syllabus the PC created: theirs, so it stays on their page.
+  // A syllabus created by the PC.
   stub.syllabi.set("own-created", {
     id: "own-created",
     status: "DRAFT",
@@ -131,6 +127,7 @@ function seededStub(chairProgramId = null) {
     courseId: "course-1",
     curriculumId: "curr-1",
     academicYear: "2025-2026",
+    semester: "1st Semester",
     archived: false,
     updatedAt: new Date(1),
     courses: course("course-1", "IT 101"),
@@ -138,7 +135,7 @@ function seededStub(chairProgramId = null) {
     instructors: [{ id: PC, name: "PC One", image: null }],
   });
 
-  // A syllabus the PC co-teaches: theirs too.
+  // A syllabus co-assigned to the PC but owned by the other instructor.
   stub.syllabi.set("co-assigned", {
     id: "co-assigned",
     status: "PENDING",
@@ -147,6 +144,7 @@ function seededStub(chairProgramId = null) {
     courseId: "course-2",
     curriculumId: "curr-1",
     academicYear: "2025-2026",
+    semester: "2nd Semester",
     archived: false,
     updatedAt: new Date(2),
     courses: course("course-2", "IT 102"),
@@ -157,8 +155,7 @@ function seededStub(chairProgramId = null) {
     ],
   });
 
-  // A syllabus in the PC's program that they have nothing to do with. This is
-  // the row the review queue must show and My Syllabi must hide.
+  // A syllabus unrelated to the PC; it remains readable for reference.
   stub.syllabi.set("program-only", {
     id: "program-only",
     status: "PENDING",
@@ -167,6 +164,7 @@ function seededStub(chairProgramId = null) {
     courseId: "course-3",
     curriculumId: "curr-1",
     academicYear: "2025-2026",
+    semester: "2nd Semester",
     archived: false,
     updatedAt: new Date(3),
     courses: course("course-3", "IT 201"),
@@ -174,8 +172,7 @@ function seededStub(chairProgramId = null) {
     instructors: [{ id: OTHER_INSTRUCTOR, name: "Other", image: null }],
   });
 
-  // An archived row the PC created: excluded from the list either way, so it
-  // must not leak in as a false positive or out as a false negative.
+  // Archived rows appear only when includeArchived is requested.
   stub.syllabi.set("own-archived", {
     id: "own-archived",
     status: "APPROVED",
@@ -183,7 +180,8 @@ function seededStub(chairProgramId = null) {
     instructorIds: [PC],
     courseId: "course-4",
     curriculumId: "curr-1",
-    academicYear: "2025-2026",
+    academicYear: "2023-2024",
+    semester: "1st Semester",
     archived: true,
     updatedAt: new Date(4),
     courses: course("course-4", "IT 202"),
@@ -191,7 +189,7 @@ function seededStub(chairProgramId = null) {
     instructors: [{ id: PC, name: "PC One", image: null }],
   });
 
-  // A syllabus visible only through a curriculum placement the viewer holds.
+  // A syllabus from another curriculum and academic year.
   stub.syllabi.set("placement-only", {
     id: "placement-only",
     status: "PENDING",
@@ -199,7 +197,8 @@ function seededStub(chairProgramId = null) {
     instructorIds: ["someone-else"],
     courseId: "course-5",
     curriculumId: "curr-2",
-    academicYear: "2025-2026",
+    academicYear: "2024-2025",
+    semester: "2nd Semester",
     archived: false,
     updatedAt: new Date(5),
     courses: course("course-5", "IT 301"),
@@ -207,7 +206,7 @@ function seededStub(chairProgramId = null) {
     instructors: [{ id: "someone-else", name: "Someone", image: null }],
   });
 
-  // The instructor holds the placement that grants "placement-only".
+  // Retain placement data to ensure list visibility no longer depends on it.
   stub.placements.set(OTHER_INSTRUCTOR, [{ courseId: "course-5", curriculumId: "curr-2" }]);
 
   return stub;
@@ -215,54 +214,41 @@ function seededStub(chairProgramId = null) {
 
 // --- tests -------------------------------------------------------------------
 
-test("My Syllabi hides program rows the reviewer is not part of", async () => {
+test("syllabi list includes every owner across every semester when archived rows are requested", async () => {
   const stub = seededStub();
 
   const { listSyllabus } = loadServiceWithStub(stub);
-  const rows = await listSyllabus({ userId: PC, role: "PC" });
+  const rows = await listSyllabus({ userId: PC, includeArchived: true });
 
   const ids = rows.map((row) => row.id).sort();
-  assert.deepEqual(ids, ["co-assigned", "own-created"]);
+  assert.deepEqual(ids, ["co-assigned", "own-archived", "own-created", "placement-only", "program-only"]);
+  assert.equal(rows.find((row) => row.id === "program-only").creatorId, OTHER_INSTRUCTOR);
 });
 
-test("My Syllabi for a staff chair only lists rows they are part of", async () => {
+test("default syllabus list hides archived rows but remains cross-owner", async () => {
   const stub = seededStub();
 
   const { listSyllabus } = loadServiceWithStub(stub);
-  const rows = await listSyllabus({ userId: PC, role: "STAFF" });
+  const rows = await listSyllabus({ userId: PC });
 
   const ids = rows.map((row) => row.id).sort();
-  assert.deepEqual(ids, ["co-assigned", "own-created"]);
+  assert.deepEqual(ids, ["co-assigned", "own-created", "placement-only", "program-only"]);
 });
 
-test("an instructor sees only their own rows", async () => {
+test("academic-year filters retain all semesters and owners in that year", async () => {
   const stub = seededStub();
 
   const { listSyllabus } = loadServiceWithStub(stub);
-  const rows = await listSyllabus({ userId: OTHER_INSTRUCTOR, role: "INSTRUCTOR" });
+  const rows = await listSyllabus({ userId: OTHER_INSTRUCTOR, academicYear: "2025-2026" });
 
   const ids = rows.map((row) => row.id).sort();
-  assert.deepEqual(ids, ["co-assigned", "placement-only", "program-only"]);
-});
-
-test("the list stays viewer-owned for an admin: My Syllabi is role-agnostic", async () => {
-  const stub = seededStub();
-
-  const { listSyllabus } = loadServiceWithStub(stub);
-  const rows = await listSyllabus({ userId: "admin-1", role: "ADMIN" });
-
-  // "My Syllabi" always shows only rows the viewer created, co-teaches, or
-  // holds a placement on — program-wide oversight lives in the review queue,
-  // so even an admin with no own rows gets an empty list.
-  assert.deepEqual(rows.map((row) => row.id), []);
+  assert.deepEqual(ids, ["co-assigned", "own-created", "program-only"]);
 });
 
 // --- row view scope ----------------------------------------------------------
 
-// canViewSyllabus gates the single-syllabus read behind the print queue, the
-// draft write and approval. Dean staff review every program, so the empty
-// program assignment that makes an unassigned chair useless must not lock a
-// staff account out of the same row.
+// canViewSyllabus allows any authenticated application role to read. Write
+// paths use the creator as the owner and apply separate authorization checks.
 function viewableSyllabus(programId) {
   return {
     creatorId: OTHER_INSTRUCTOR,
@@ -271,23 +257,22 @@ function viewableSyllabus(programId) {
   };
 }
 
-test("a dean staff member views a syllabus in any program", async () => {
+test("an authenticated role views a syllabus in any program", async () => {
   const { canViewSyllabus } = loadServiceWithStub(seededStub());
 
-  const staff = { id: "staff-1", role: "STAFF" };
-  assert.equal(await canViewSyllabus(viewableSyllabus(BSIT), staff), true);
+  const instructor = { id: "instructor-1", role: "INSTRUCTOR" };
+  assert.equal(await canViewSyllabus(viewableSyllabus(BSIT), instructor), true);
 });
 
-test("an unassigned chair views nothing at all", async () => {
+test("an unassigned program chair can view syllabi as read-only", async () => {
   const { canViewSyllabus } = loadServiceWithStub(seededStub(null));
 
   const chair = { id: PC, role: "PC" };
-  assert.equal(await canViewSyllabus(viewableSyllabus(BSIT), chair), false);
+  assert.equal(await canViewSyllabus(viewableSyllabus(BSIT), chair), true);
 });
 
-test("a chair views nothing outside their own program", async () => {
+test("syllabus access still requires an authenticated user", async () => {
   const { canViewSyllabus } = loadServiceWithStub(seededStub("BLIS"));
 
-  const chair = { id: PC, role: "PC" };
-  assert.equal(await canViewSyllabus(viewableSyllabus(BSIT), chair), false);
+  assert.equal(await canViewSyllabus(viewableSyllabus(BSIT), null), false);
 });

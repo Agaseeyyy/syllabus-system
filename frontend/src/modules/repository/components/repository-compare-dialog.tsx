@@ -1,7 +1,14 @@
 "use client";
 
 import type React from "react";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { GitCompareIcon, Loader2, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTopLoader } from "nextjs-toploader";
@@ -13,7 +20,11 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@/shared/components/ui/input-group";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/shared/components/ui/tooltip";
 import {
   Dialog,
   DialogContent,
@@ -31,8 +42,11 @@ import {
   EmptyTitle,
 } from "@/shared/components/ui/empty";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
+import { ToggleGroup, ToggleGroupItem } from "@/shared/components/ui/toggle-group";
 import { fetchRepositoryItemsAction } from "@/modules/repository/actions/fetch-repository-items.action";
 import { CompareCandidateCard } from "./compare-candidate-card";
+
+export type CompareSource = "current" | "repository";
 
 export type CompareCandidate = {
   id: string;
@@ -45,7 +59,10 @@ export type CompareCandidate = {
 type RepositoryCompareDialogProps = {
   basePrefix: string;
   currentId: string;
+  targetPath?: string;
   currentCourseCode?: string;
+  currentCandidates?: CompareCandidate[];
+  defaultSource?: CompareSource;
   candidates?: CompareCandidate[];
   trigger?: React.ReactNode;
   open?: boolean;
@@ -55,7 +72,10 @@ type RepositoryCompareDialogProps = {
 export function RepositoryCompareDialog({
   basePrefix,
   currentId,
+  targetPath,
   currentCourseCode,
+  currentCandidates,
+  defaultSource = "repository",
   candidates: initialCandidates = [],
   trigger,
   open,
@@ -64,6 +84,7 @@ export function RepositoryCompareDialog({
   const router = useRouter();
   const loader = useTopLoader();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [source, setSource] = useState<CompareSource>(defaultSource);
 
   const [search, setSearch] = useState("");
   const [items, setItems] = useState<CompareCandidate[]>([]);
@@ -74,6 +95,17 @@ export function RepositoryCompareDialog({
   const [isPending, startTransition] = useTransition();
 
   const scrollSentinelRef = useRef<HTMLDivElement | null>(null);
+
+  const currentItems = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return (currentCandidates ?? []).filter((item) => {
+      if (item.id === currentId) return false;
+      if (!query) return true;
+
+      return [item.courseCode, item.title, item.academicYear, item.semester]
+        .some((value) => value?.toLowerCase().includes(query));
+    });
+  }, [currentCandidates, currentId, search]);
 
   // Load initial candidates or search on query change
   const fetchCandidates = useCallback(
@@ -86,7 +118,9 @@ export function RepositoryCompareDialog({
       });
 
       if (result.ok) {
-        setItems((prev) => (append ? [...prev, ...result.data.items] : result.data.items));
+        setItems((prev) =>
+          append ? [...prev, ...result.data.items] : result.data.items,
+        );
         setPage(result.data.page);
         setTotal(result.data.total);
         setHasMore(result.data.hasMore);
@@ -103,14 +137,16 @@ export function RepositoryCompareDialog({
       return;
     }
 
+    if (source !== "repository") return;
+
     startTransition(async () => {
       await fetchCandidates("");
     });
-  }, [open, fetchCandidates]);
+  }, [open, source, fetchCandidates]);
 
   // Debounced search when dialog is open
   useEffect(() => {
-    if (!open) return;
+    if (!open || source !== "repository") return;
 
     const timer = setTimeout(() => {
       startTransition(async () => {
@@ -119,7 +155,7 @@ export function RepositoryCompareDialog({
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [search, open, fetchCandidates]);
+  }, [search, open, source, fetchCandidates]);
 
   const loadMore = useCallback(async () => {
     if (isLoadingMore || !hasMore || isPending) return;
@@ -136,16 +172,28 @@ export function RepositoryCompareDialog({
     if (!selectedId) return;
 
     loader.start();
-    router.push(`${basePrefix}/${currentId}/?compare=${selectedId}`);
+    const path = targetPath ?? `${basePrefix}/${currentId}/`;
+    const params = new URLSearchParams({ compare: selectedId });
+    if (currentCandidates !== undefined) params.set("compareSource", source);
+    router.push(`${path}?${params.toString()}`);
   }
 
   // Fallback to initialCandidates if server fetch returns empty initially
   const displayItems =
-    items.length > 0
-      ? items
-      : search.trim() === "" && initialCandidates.length > 0
-        ? initialCandidates.filter((i) => i.id !== currentId)
-        : [];
+    source === "current"
+      ? currentItems
+      : items.length > 0
+        ? items
+        : search.trim() === "" && initialCandidates.length > 0
+          ? initialCandidates.filter((i) => i.id !== currentId)
+          : [];
+  const emptyDescription = search.trim()
+    ? source === "current"
+      ? "No current syllabi matched your search query."
+      : "No archived syllabi matched your search query."
+    : source === "current"
+      ? "There are no other current syllabi to compare."
+      : "There are no archived syllabi available to compare.";
 
   return (
     <Dialog
@@ -163,9 +211,30 @@ export function RepositoryCompareDialog({
         <DialogHeader>
           <DialogTitle>Compare syllabus</DialogTitle>
           <DialogDescription>
-            Search and select another archived syllabus record to compare side by side.
+            {currentCandidates !== undefined
+              ? "Choose a current syllabus or an archived repository syllabus to compare side by side."
+              : "Search and select another archived syllabus record to compare side by side."}
           </DialogDescription>
         </DialogHeader>
+
+        {currentCandidates !== undefined ? (
+          <ToggleGroup
+            type="single"
+            value={source}
+            variant="outline"
+            size="sm"
+            aria-label="Comparison source"
+            onValueChange={(value) => {
+              if (value !== "current" && value !== "repository") return;
+              setSource(value);
+              setSelectedId(null);
+              setSearch("");
+            }}
+          >
+            <ToggleGroupItem value="current">Current syllabi</ToggleGroupItem>
+            <ToggleGroupItem value="repository">Repository</ToggleGroupItem>
+          </ToggleGroup>
+        ) : null}
 
         <div className="pt-1">
           <InputGroup>
@@ -183,7 +252,7 @@ export function RepositoryCompareDialog({
           </InputGroup>
         </div>
 
-        {isPending && displayItems.length === 0 ? (
+        {source === "repository" && isPending && displayItems.length === 0 ? (
           <div className="grid h-compare-pane gap-3 sm:grid-cols-2 p-2">
             {Array.from({ length: 6 }).map((_, i) => (
               <div
@@ -216,7 +285,7 @@ export function RepositoryCompareDialog({
 
             <div ref={scrollSentinelRef} className="h-2 w-full" />
 
-            {hasMore ? (
+            {source === "repository" && hasMore ? (
               <div className="flex justify-center py-4">
                 <Button
                   type="button"
@@ -246,11 +315,7 @@ export function RepositoryCompareDialog({
                 <GitCompareIcon className="size-4" />
               </EmptyMedia>
               <EmptyTitle>No comparable records found</EmptyTitle>
-              <EmptyDescription>
-                {search.trim()
-                  ? "No archived syllabi matched your search query."
-                  : "Add another archived syllabus record before comparing this PDF."}
-              </EmptyDescription>
+              <EmptyDescription>{emptyDescription}</EmptyDescription>
             </EmptyHeader>
           </Empty>
           </div>

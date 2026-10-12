@@ -6,6 +6,7 @@ export type InstructorSyllabusStatus =
 
 export type InstructorSyllabus = {
   id: string;
+  creatorId: string | null;
   status: InstructorSyllabusStatus;
   updatedAt: string;
   archived: boolean | null;

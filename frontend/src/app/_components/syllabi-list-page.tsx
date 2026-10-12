@@ -4,18 +4,20 @@ import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { getSyllabusList } from "@/modules/syllabus/data/get-syllabus-list";
 import { getCurricula } from "@/modules/courses/data/get-curricula";
 import { getTemplates } from "@/modules/templates/data/get-templates";
+import { requireUser } from "@/shared/lib/auth/require-user";
 
 export function syllabiListMetadata(titleSuffix: string): Metadata {
   return {
     title: `Syllabi List | ${titleSuffix}`,
-    description: "View and manage all your course syllabi in one place.",
+    description: "View course syllabi across programs and academic terms.",
   };
 }
 
-/** Body shared by the instructor and program-chair syllabi-list routes; only the metadata suffix differs. */
+/** Shared all-term syllabus list; only route metadata differs by role. */
 export async function SyllabiListPage() {
+  const user = await requireUser();
   const [result, templatesResult, curriculaResult] = await Promise.all([
-    getSyllabusList(),
+    getSyllabusList(true),
     getTemplates(),
     getCurricula(),
   ]);
@@ -41,6 +43,7 @@ export async function SyllabiListPage() {
         data={syllabi}
         templates={templates}
         curricula={curricula}
+        currentUserId={user.user.id}
       />
     </AppPageShell>
   );

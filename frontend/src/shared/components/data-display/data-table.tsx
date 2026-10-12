@@ -55,6 +55,8 @@ export interface DataTableProps<TData> {
   onRowSelectionChange?: React.Dispatch<
     React.SetStateAction<RowSelectionState>
   >;
+  /** Optional per-row selection gate for bulk actions. */
+  isRowSelectable?: (row: TData) => boolean;
   /** Left-click handler on row (ignored if clicking interactive children) */
   onRowClick?: (row: Row<TData>, event: React.MouseEvent) => void;
   /** Right-click context menu content renderer for each row */
@@ -74,6 +76,7 @@ export function DataTable<TData>({
   paginationLabel,
   rowSelection: controlledRowSelection,
   onRowSelectionChange,
+  isRowSelectable,
   onRowClick,
   renderRowContextMenu,
 }: DataTableProps<TData>) {
@@ -107,7 +110,7 @@ export function DataTable<TData>({
       columnFilters,
       pagination,
     },
-    enableRowSelection: true,
+    enableRowSelection: (row) => isRowSelectable?.(row.original) ?? true,
     onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,

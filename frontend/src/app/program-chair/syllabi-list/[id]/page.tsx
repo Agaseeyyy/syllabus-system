@@ -19,7 +19,12 @@ export default function Page({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ mode?: string; section?: string }>;
+  searchParams: Promise<{
+    mode?: string;
+    section?: string;
+    compare?: string;
+    compareSource?: string;
+  }>;
 }) {
   return <SyllabusDetailRoute params={params} searchParams={searchParams} />;
 }

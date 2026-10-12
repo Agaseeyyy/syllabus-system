@@ -37,8 +37,6 @@ export interface PdfViewerProps {
   onPageChange?: (page: number, totalPages: number, scale: number) => void;
   scale?: number;
   onScaleChange?: (scale: number) => void;
-  scrollContainerRef?: React.Ref<HTMLDivElement>;
-  onScroll?: (e: React.UIEvent<HTMLDivElement>) => void;
   ref?: React.Ref<PdfViewerHandle>;
 }
 
@@ -55,8 +53,6 @@ export function PdfViewer({
   onPageChange,
   scale: controlledScale,
   onScaleChange,
-  scrollContainerRef,
-  onScroll,
   ref,
 }: PdfViewerProps) {
   const [numPages, setNumPages] = useState(0);
@@ -190,8 +186,6 @@ export function PdfViewer({
       className={`h-full w-full overflow-hidden ${className ?? ""}`}
     >
       <div
-        ref={scrollContainerRef}
-        onScroll={onScroll}
         className="h-full w-full overflow-auto"
       >
         <div

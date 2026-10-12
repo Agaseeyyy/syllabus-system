@@ -1,45 +1,19 @@
 "use client";
 import { cn } from "@/shared/utils/utils";
 import { createPdfUrl, type PdfBuffer } from "@/shared/utils/pdf-helpers";
-import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { RepositoryDocumentViewerSkeletonContent } from "./repository-document-viewer-skeleton";
 import { PdfViewer, type PdfViewerHandle } from "@/shared/components/pdf-viewer";
 import type { CommentAnchor, PdfComment } from "@/shared/types/approval";
 
 export type { PdfViewerHandle };
 
-// Copies the source viewport's scroll onto the target by ratio (the two PDF
-// panes can differ in height/width), guarded so the echo each side fires into
-// the other settles on the next frame instead of looping.
-function syncScrollPosition(
-  source: HTMLDivElement,
-  target: HTMLDivElement,
-  isSyncing: React.RefObject<boolean>,
-) {
-  if (isSyncing.current) return;
-  isSyncing.current = true;
-
-  const maxSourceY = source.scrollHeight - source.clientHeight;
-  const maxTargetY = target.scrollHeight - target.clientHeight;
-  if (maxSourceY > 0 && maxTargetY > 0) {
-    target.scrollTop = (source.scrollTop / maxSourceY) * maxTargetY;
-  }
-
-  const maxSourceX = source.scrollWidth - source.clientWidth;
-  const maxTargetX = target.scrollWidth - target.clientWidth;
-  if (maxSourceX > 0 && maxTargetX > 0) {
-    target.scrollLeft = (source.scrollLeft / maxSourceX) * maxTargetX;
-  }
-
-  requestAnimationFrame(() => {
-    isSyncing.current = false;
-  });
-}
-
 export function RepositoryDocumentViewer({
   bufferData,
   compareBufferData,
   compare,
+  compareLoading,
+  compareError,
   isLoading,
   error,
   viewerRef,
@@ -51,6 +25,8 @@ export function RepositoryDocumentViewer({
   bufferData?: PdfBuffer;
   compareBufferData?: PdfBuffer;
   compare?: boolean;
+  compareLoading?: boolean;
+  compareError?: string;
   isLoading?: boolean;
   error?: string;
   viewerRef?: React.RefObject<PdfViewerHandle | null>;
@@ -72,9 +48,6 @@ export function RepositoryDocumentViewer({
 
   const primaryViewerRef = useRef<PdfViewerHandle>(null);
   const compareViewerRef = useRef<PdfViewerHandle>(null);
-  const primaryScrollRef = useRef<HTMLDivElement | null>(null);
-  const compareScrollRef = useRef<HTMLDivElement | null>(null);
-  const isSyncingScroll = useRef(false);
 
   const [sharedScale, setSharedScale] = useState<number | undefined>(undefined);
 
@@ -92,19 +65,6 @@ export function RepositoryDocumentViewer({
       }
     };
   }, [fileUrl, compareFileUrl]);
-
-  // Synchronize scroll position between primary and compare viewports
-  const handlePrimaryScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
-    const target = compareScrollRef.current;
-    if (!target) return;
-    syncScrollPosition(e.currentTarget, target, isSyncingScroll);
-  }, []);
-
-  const handleCompareScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
-    const target = primaryScrollRef.current;
-    if (!target) return;
-    syncScrollPosition(e.currentTarget, target, isSyncingScroll);
-  }, []);
 
   // Expose unified imperative handle to the header controls for navigation and zooming
   useImperativeHandle(viewerRef, () => ({
@@ -161,8 +121,6 @@ export function RepositoryDocumentViewer({
               onPageChange={onPageChange}
               scale={isCompareMode ? sharedScale : undefined}
               onScaleChange={isCompareMode ? setSharedScale : undefined}
-              scrollContainerRef={primaryScrollRef}
-              onScroll={isCompareMode ? handlePrimaryScroll : undefined}
             />
             {compareFileUrl ? (
               <PdfViewer
@@ -170,9 +128,11 @@ export function RepositoryDocumentViewer({
                 fileUrl={compareFileUrl}
                 scale={isCompareMode ? sharedScale : undefined}
                 onScaleChange={isCompareMode ? setSharedScale : undefined}
-                scrollContainerRef={compareScrollRef}
-                onScroll={isCompareMode ? handleCompareScroll : undefined}
               />
+            ) : isCompareMode ? (
+              <div className="flex h-full items-center justify-center rounded-md border border-border bg-background p-6 text-center text-sm text-muted-foreground">
+                {compareLoading ? "Loading comparison syllabus…" : compareError ?? "Comparison preview unavailable."}
+              </div>
             ) : null}
           </div>
         ) : (

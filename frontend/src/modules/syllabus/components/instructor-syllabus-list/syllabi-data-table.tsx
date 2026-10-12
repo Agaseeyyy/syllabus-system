@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useActionState, useDeferredValue } from "react";
+import { useCallback, useMemo, useState, useActionState, useDeferredValue } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { RowSelectionState } from "@tanstack/react-table";
 import { ArchiveIcon } from "lucide-react";
@@ -16,6 +16,8 @@ import {
   ContextMenuItems,
 } from "@/shared/components/ui/context-menu";
 import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
+import { RepositoryCompareDialog } from "@/modules/repository";
+import type { CompareCandidate } from "@/modules/repository";
 
 import { SyllabiDataTableToolbar } from "./syllabi-data-table-toolbar";
 import type { Template } from "@/shared/types/template";
@@ -34,10 +36,12 @@ export function SyllabiDataTable({
   data: initialData,
   templates,
   curricula,
+  currentUserId,
 }: {
   data: InstructorSyllabus[];
   templates: Template[];
   curricula: CurriculumOption[];
+  currentUserId: string;
 }) {
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
@@ -45,6 +49,7 @@ export function SyllabiDataTable({
     "all" | InstructorSyllabusStatus
   >("all");
   const [ayFilter, setAyFilter] = useState("all");
+  const [mySyllabiOnly, setMySyllabiOnly] = useState(false);
   const [pagination, setPagination] = useState({
     pageIndex: 0,
     pageSize: 8,
@@ -54,6 +59,7 @@ export function SyllabiDataTable({
   const [idsToDelete, setIdsToDelete] = useState<string[]>([]);
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
   const [idsToArchive, setIdsToArchive] = useState<string[]>([]);
+  const [compareTarget, setCompareTarget] = useState<InstructorSyllabus | null>(null);
   const currentPath = usePathname();
   const router = useRouter();
   const detailHref = useSyllabusDetailHref();
@@ -70,8 +76,24 @@ export function SyllabiDataTable({
     [initialData],
   );
 
+  const compareCandidates = useMemo<CompareCandidate[]>(
+    () =>
+      initialData.map((item) => ({
+        id: item.id,
+        courseCode: item.courses.courseCode,
+        title: item.courses.title,
+        academicYear: item.academicYear,
+        semester: item.semester,
+      })),
+    [initialData],
+  );
+
   const filteredData = useMemo(() => {
     let result = initialData;
+
+    if (mySyllabiOnly) {
+      result = result.filter((item) => item.creatorId === currentUserId);
+    }
 
     if (deferredSearch.trim()) {
       const q = deferredSearch.toLowerCase();
@@ -91,20 +113,29 @@ export function SyllabiDataTable({
     }
 
     return result;
-  }, [initialData, deferredSearch, statusFilter, ayFilter]);
+  }, [initialData, currentUserId, mySyllabiOnly, deferredSearch, statusFilter, ayFilter]);
 
   function handleSearchChange(value: string) {
     setSearch(value);
+    setRowSelection({});
     setPagination((p) => ({ ...p, pageIndex: 0 }));
   }
 
   function handleStatusChange(value: string) {
     setStatusFilter(value as "all" | InstructorSyllabusStatus);
+    setRowSelection({});
     setPagination((p) => ({ ...p, pageIndex: 0 }));
   }
 
   function handleAyFilterChange(value: string) {
     setAyFilter(value);
+    setRowSelection({});
+    setPagination((p) => ({ ...p, pageIndex: 0 }));
+  }
+
+  function handleMySyllabiChange() {
+    setMySyllabiOnly((current) => !current);
+    setRowSelection({});
     setPagination((p) => ({ ...p, pageIndex: 0 }));
   }
 
@@ -118,9 +149,18 @@ export function SyllabiDataTable({
     setArchiveDialogOpen(true);
   }
 
+  const handleCompareClick = useCallback(
+    (syllabus: InstructorSyllabus) => setCompareTarget(syllabus),
+    [],
+  );
+
   function handleBulkDeleteClick() {
     const selectedIndices = Object.keys(rowSelection).map(Number);
-    const selectedIds = selectedIndices.map((index) => filteredData[index].id);
+    const selectedIds = selectedIndices
+      .map((index) => filteredData[index])
+      .filter((item) => item?.creatorId === currentUserId)
+      .map((item) => item.id);
+    if (!selectedIds.length) return;
     setIdsToDelete(selectedIds);
     setDeleteDialogOpen(true);
   }
@@ -145,8 +185,10 @@ export function SyllabiDataTable({
   });
 
   const columns = useSyllabiColumns({
+    currentUserId,
     onDeleteClick: handleDeleteClick,
     onArchiveClick: handleArchiveClick,
+    onCompare: handleCompareClick,
   });
 
   const syllabusHandlers = useMemo(
@@ -164,8 +206,9 @@ export function SyllabiDataTable({
         copySyllabusPublicShareLink(syllabus.id),
       onArchiveClick: handleArchiveClick,
       onDeleteClick: handleDeleteClick,
+      onCompare: handleCompareClick,
     }),
-    [router, detailHref],
+    [router, detailHref, handleCompareClick],
   );
 
   return (
@@ -181,6 +224,8 @@ export function SyllabiDataTable({
               ayFilter={ayFilter}
               onAyFilterChange={handleAyFilterChange}
               academicYears={academicYears}
+              mySyllabiOnly={mySyllabiOnly}
+              onMySyllabiChange={handleMySyllabiChange}
               rowSelectionCount={Object.keys(rowSelection).length}
               onBulkDeleteClick={handleBulkDeleteClick}
               currentPath={currentPath}
@@ -200,19 +245,35 @@ export function SyllabiDataTable({
             }
             rowSelection={rowSelection}
             onRowSelectionChange={setRowSelection}
+            isRowSelectable={(row) => row.creatorId === currentUserId}
             onRowClick={(row) => {
               router.push(detailHref(row.original.id));
             }}
             renderRowContextMenu={(row) => (
               <ContextMenuContent className="w-48">
                 <ContextMenuItems
-                  items={getSyllabusActionItems(row.original, syllabusHandlers)}
+                  items={getSyllabusActionItems(row.original, syllabusHandlers, currentUserId)}
                 />
               </ContextMenuContent>
             )}
           />
         </DataTableCard>
       </div>
+
+      {compareTarget ? (
+        <RepositoryCompareDialog
+          basePrefix=""
+          currentId={compareTarget.id}
+          currentCourseCode={compareTarget.courses.courseCode}
+          currentCandidates={compareCandidates}
+          defaultSource="current"
+          targetPath={detailHref(compareTarget.id)}
+          open
+          onOpenChange={(open) => {
+            if (!open) setCompareTarget(null);
+          }}
+        />
+      ) : null}
 
       <ConfirmDeleteDialog
         open={deleteDialogOpen}

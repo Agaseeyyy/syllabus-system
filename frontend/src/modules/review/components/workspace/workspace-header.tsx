@@ -13,7 +13,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
-import { PencilIcon, PrinterIcon } from "lucide-react";
+import { Eye, PencilIcon, PrinterIcon } from "lucide-react";
 import Link from "next/link";
 
 import type { PanelContentProps, WorkspaceRole } from "@/modules/review/types/workspace";
@@ -45,6 +45,9 @@ interface WorkspaceHeaderProps extends PanelContentProps {
   /** When set (dean-staff workspace), renders an "Edit syllabus" link to this
    * editor route. Instructor uses `onEdit` to toggle edit mode in place. */
   editHref?: string;
+  headerActions?: React.ReactNode;
+  canManageSyllabus?: boolean;
+  compareMode?: boolean;
 }
 
 /**
@@ -77,6 +80,9 @@ export function WorkspaceHeader({
   mobilePanel,
   onEdit,
   editHref,
+  headerActions,
+  canManageSyllabus = true,
+  compareMode = false,
 }: WorkspaceHeaderProps) {
   const courseStatus = getCourseCodeStatus(status);
 
@@ -94,8 +100,8 @@ export function WorkspaceHeader({
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <SidebarTrigger className="-ml-1 shrink-0" />
 
-          {/* Mobile panel trigger — only visible on small screens */}
-          {role === "dean-staff" ? (
+          {/* The review/side panel stays closed while comparing syllabi. */}
+          {!compareMode && role === "dean-staff" ? (
             <WorkspacePanelSheet title="Print Panel" triggerAriaLabel="Open print panel">
               <WorkspacePanelContent
                 role="dean-staff"
@@ -106,7 +112,7 @@ export function WorkspaceHeader({
                 onRejectReasonChange={onRejectReasonChange}
               />
             </WorkspacePanelSheet>
-          ) : role === "program-chair" ? (
+          ) : !compareMode && role === "program-chair" ? (
             <div className="relative">
               <WorkspacePanelSheet title="Review Comments" triggerAriaLabel="Open review panel">
                 <WorkspacePanelContent
@@ -124,7 +130,7 @@ export function WorkspaceHeader({
                 </Badge>
               )}
             </div>
-          ) : mobilePanel ? (
+          ) : !compareMode && mobilePanel ? (
             <WorkspacePanelSheet
               title="Revision Comments"
               triggerAriaLabel="Open revision comments"
@@ -168,6 +174,8 @@ export function WorkspaceHeader({
         <div className="flex shrink-0 items-center gap-1 sm:gap-2 ml-auto">
           <WorkspacePdfControls viewerRef={viewerRef} pdfState={pdfState} />
 
+          {headerActions}
+
           {displayInstructors.length ? (
             <div className="hidden items-center sm:flex">
               {displayInstructors.map((inst) => {
@@ -202,7 +210,12 @@ export function WorkspaceHeader({
           {/* Instructor-only: edit mode and the public share link */}
           {role === "instructor" ? (
             <>
-              {onEdit ? (
+              {!canManageSyllabus ? (
+                <Badge variant="outline" size="sm">
+                  <Eye className="size-3.5" />
+                  <span>View only</span>
+                </Badge>
+              ) : onEdit ? (
                 <Button
                   variant="outline"
                   aria-label="Edit syllabus"
@@ -231,7 +244,7 @@ export function WorkspaceHeader({
                 </Tooltip>
               )}
 
-              {id ? (
+              {canManageSyllabus && id ? (
                 <PublicSharePopover
                   syllabusId={id}
                   status={status}
