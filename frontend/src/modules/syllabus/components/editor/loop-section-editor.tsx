@@ -16,6 +16,7 @@ import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
 import type { SyllabusChoiceCatalog } from "@/modules/syllabus/types/syllabus";
 import type { LoopEditorProps, SectionAiBindings, SetSyllabusValue, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
 import { SectionAiDiff } from "./section-ai-diff";
+import { isAiEditableTemplateField } from "@syllabus-system/shared";
 
 type LoopSectionEditorProps = LoopEditorProps & {
   setValue: SetSyllabusValue;
@@ -145,7 +146,7 @@ export function LoopSectionEditor({
               : undefined
           }
           loopPreviewColumns={section.fields
-            .filter((field) => !field.locked)
+            .filter((field) => isAiEditableTemplateField(field))
             .map((field) => ({
               name: field.name,
               label: field.label || toSafeHeaderCase(field.name),
@@ -153,7 +154,7 @@ export function LoopSectionEditor({
           anchorColumns={isGradingSection
             ? []
             : section.fields
-                .filter((field) => field.locked)
+                .filter((field) => !isAiEditableTemplateField(field))
                 .map((field) => ({
                   name: field.name,
                   label: field.label || toSafeHeaderCase(field.name),

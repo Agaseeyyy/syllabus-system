@@ -8,7 +8,7 @@ const { applyRubricStructureEdit } = require("./rubric-structure-edit");
 
 function contentNodes(value) {
   const sources = Array.isArray(value)
-    ? value.flatMap((row, rowIndex) => Object.entries(row).filter(([, text]) => typeof text === "string").map(([field, text]) => ({ rowIndex, field, text })))
+    ? value.flatMap((row, rowIndex) => Object.entries(row).filter(([field, text]) => !field.startsWith("_") && typeof text === "string").map(([field, text]) => ({ rowIndex, field, text })))
     : typeof value === "string" ? [{ rowIndex: null, field: null, text: value }] : [];
   return sources.flatMap(source => {
     const plainText = !parse5.parseFragment(source.text).childNodes.some(node => node.tagName);

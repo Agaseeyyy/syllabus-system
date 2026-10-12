@@ -11,6 +11,7 @@ export type EditableVariableSection = {
 };
 
 export type EditableLoopSection = {
+  topicContentField?: string;
   id: string;
   label: string;
   kind: "loop";

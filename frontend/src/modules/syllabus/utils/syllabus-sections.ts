@@ -1,5 +1,5 @@
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
-import { isEditableAutofillField } from "@syllabus-system/shared";
+import { isEditableAutofillField, getTopicContentField } from "@syllabus-system/shared";
 import type {
   SectionProgress,
   SyllabusContents,
@@ -93,6 +93,7 @@ export function getEditableSections(
           id: loop.name,
           label: loop.label || toSafeHeaderCase(loop.name),
           kind: "loop" as const,
+          topicContentField: getTopicContentField(loop)?.name,
           fields: allFields.map((field) => ({ ...field, locked: isLoopFieldReadOnly(loop, field) })),
           supportsCareWeek: supportsCareWeekRows(loop),
           sectionTitle: (loop.source as { sectionTitle?: string } | undefined)?.sectionTitle,

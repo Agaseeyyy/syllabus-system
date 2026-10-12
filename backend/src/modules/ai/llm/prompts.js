@@ -438,6 +438,12 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
 
 Generate a ${curriculumContext.weeks}-week syllabus with these rules:
 
+TOPIC SDG SCOPE:
+- The course's assigned SDG IDs are ${JSON.stringify(curriculumContext.courseSdgIds ?? [])}.
+- In a learning_content cell, use only an applicable subset of these IDs. Never add other SDGs or expand the course scope.
+- If the list is empty, do not invent SDG assignments. Course SDG recommendations are reviewed separately in Selections.
+- When relevant, place an SDG Focus annotation inside the existing Content Area cell. Do not create a new column or emit private row metadata.
+
 CRITICAL OUTPUT RULES:
 - Return only one raw JSON object.
 - Do not wrap the output in markdown.
@@ -579,20 +585,24 @@ function buildOutcomeAndRubricBlocks(structure, loops) {
     ((structure.variables ?? []).some(
       (v) =>
         isAiEnabledVariable(v) &&
-        /assessment|rubric/i.test(`${v.label ?? ""} ${v.aiConfig?.promptHint ?? ""}`),
+        v.semantic?.confirmed === true && v.semantic.role === "rubric",
     ) ||
     loops.some(
       (l) =>
         isAiEnabledLoop(l) &&
-        /assessment|rubric/i.test(`${l.label ?? ""} ${l.aiConfig?.promptHint ?? ""}`),
+        l.semantic?.confirmed === true && l.semantic.role === "rubric",
       ));
   const rubricBlock = hasRubricSignal
     ? ("\nASSESSMENT MEASURES / RUBRICS:\n" +
-        "- Produce rubrics ONLY for the major projects: one named rubric titled 'Midterm Project Rubric' and one titled 'Final Project Rubric' as their own sub-tables/sections. Do NOT produce rubrics for quizzes, assignments, exams, class standing, or minor tasks, unless the instructor instruction explicitly asks for more.\n" +
+        (structure.variables ?? []).filter(entry => entry.semantic?.confirmed === true && entry.semantic.role === "rubric" && Array.isArray(entry.source?.regionTables) && entry.source.regionTables.length)
+          .map(entry => `- Region "${entry.name}" contains ${entry.source.regionTables.length} rubric tables in the uploaded template. Preserve that number of titled rubric groups, using the course's corresponding assessment tasks.\n`).join("") +
+        "- Preserve the rubric groups in TEMPLATE EXAMPLE CONTENT when provided, including project or examination rubrics. Otherwise create named rubrics for the major assessment tasks in Course Requirements. Do not invent rubrics for unrelated minor activities.\n" +
+        "- Each rubric region contains ONLY its title heading followed by its rubric table. Do not add introductory descriptions, subtitles, summaries, grading formulas, passing thresholds, policy paragraphs, or trailing notes outside the tables.\n" +
+        "- The DOCX template already provides the outer section heading. Do not repeat it inside the generated rubric region.\n" +
         "- Follow the rubric style of the template's own assessment measures when TEMPLATE EXAMPLE ROWS or the template's locked content shows rubrics: the same number of performance levels, the same band shape (point values like 20 / 15 / 10 / 5 or ranges like 18-20 / 14-17 / 10-13 / 0-9), and the same descriptor style. Without template rubrics, use 4-5 criterion rows and descending point bands, highest band first.\n" +
         "- For a rubric with grouped rating headers, use a two-row <thead>: the Criteria <th> spans both header rows with rowspan=\"2\", and the Rating <th> spans exactly the number of performance levels with colspan. The second header row has one <th> per level; each body row has one criterion cell and one descriptor cell per level. Match the template's header shape when it differs.\n" +
         "- In addition to numbers, EVERY band cell MUST contain an observable behavior sentence describing what the learner does at that level. Match the descriptor length shown in the template's own rubrics. Without examples, write 15-30 words per descriptor. Never leave rubric cells empty or numeric-only.\n" +
-        "- Per-criterion band totals must sum to the task's own point value so each rubric total stays consistent with that task's weight share stated elsewhere in the syllabus.\n" +
+        "- Use the rating scales shown in the template rubric headers. Course grading percentages do not redefine those rating scales.\n" +
         "- Criteria must be observable and measurable; never leave rubric cells empty or numeric-only.\n" +
         "- Use only deliverable, milestone, and artifact terminology present in TEMPLATE EXAMPLE ROWS, the Course Title/Description, or template locked content. Do not invent new types.\n")
     : "";
@@ -603,14 +613,12 @@ function buildOutcomeAndRubricBlocks(structure, loops) {
 // contradictory weights across sections; numbered single-sentence measures
 // are machine-verifiable vs free-form prose.
 function buildGradingAndCqiBlocks(structure, loops) {
-  const gradingSignalText = (name, label) =>
-    /grading|assessment/i.test(`${name ?? ""} ${label ?? ""}`);
   const hasGradingSignal =
-    (structure.variables ?? []).some((v) => gradingSignalText(v.name, v.label)) ||
-    loops.some((l) => gradingSignalText(l.name, l.label));
+    [...(structure.variables ?? []), ...loops].some(entry =>
+      entry.binding === "grading_computation" || entry.semantic?.confirmed === true && entry.semantic.role === "grading_system");
   const gradeFormulaBlock = hasGradingSignal
     ? ("\nFINAL GRADE FORMULA (STRICT):\n" +
-        "- State the final-grade computation EXACTLY ONCE as an explicit formula built from the emitted component weights, pattern: FG = <Component1>(w1) + <Component2>(w2) + ... where the weights sum to exactly 100%.\n" +
+        "- Keep the final-grade computation in its mapped Grading System region. Generate formula text only when the dedicated grading-computation field is in the output schema; otherwise preserve its existing provided content. Never repeat formulas or passing-threshold notes in rubric, requirements, alignment, learning-plan, or other regions.\n" +
         "- Use ONLY the components and percentages present in the provided template context (including LOCKED TEMPLATE CONTENT); never invent or alter percentages that contradict the grading rows.\n" +
         "- State the institution's passing threshold ONLY IF it appears in the provided context (prompt hints or locked content); otherwise make no threshold claim.\n" +
         "- Every assessment-measures section MUST reuse THE SAME component taxonomy and weights as the grading distribution.\n")
@@ -1049,15 +1057,14 @@ ${buildOutcomeVocabularyGuide(selectedPO)}
 }
 
 // Grade-formula host selection: the formula can only live in an AI-editable,
-// unlocked section whose name/label signals assessment/grading content and that
+// unlocked section mapped to grading computation and that
 // is part of the keys the current call will emit. Structural priority follows
 // template document order (sectionOrder when enriched, else variables->loops).
-const FORMULA_HOST_KEY_RE = /assessment_measures|assessment|grading|requirement/i;
 
 function formulaHostCandidates(structure) {
   const entries = [
-    ...(structure?.variables ?? []).map((v) => ({ name: v.name, label: v.label, enabled: isAiEnabledVariable(v) })),
-    ...(structure?.loops ?? []).map((l) => ({ name: l.name, label: l.label, enabled: isAiEnabledLoop(l) })),
+    ...(structure?.variables ?? []).map((v) => ({ ...v, enabled: isAiEnabledVariable(v), canHostFormula: v.binding === "grading_computation" || v.semantic?.confirmed === true && v.semantic.role === "grading_system" })),
+    ...(structure?.loops ?? []).map((l) => ({ ...l, enabled: isAiEnabledLoop(l), canHostFormula: false })),
   ];
   const byName = new Map(entries.map((e) => [e.name, e]));
   const order = Array.isArray(structure?.sectionOrder)
@@ -1074,7 +1081,7 @@ function pickFormulaHostKey({ structure, includeKeys = null, lockedFields }) {
     (e) =>
       e.enabled &&
       !locked.has(e.name) &&
-      FORMULA_HOST_KEY_RE.test(`${e.name ?? ""} ${e.label ?? ""}`) &&
+      e.canHostFormula &&
       (!Array.isArray(includeKeys) || includeKeys.includes(e.name)),
   );
   return candidates[0]?.name ?? null;
@@ -1082,7 +1089,7 @@ function pickFormulaHostKey({ structure, includeKeys = null, lockedFields }) {
 
 function hasFormulaSignalKeys(structure) {
   return formulaHostCandidates(structure).some((e) =>
-    FORMULA_HOST_KEY_RE.test(`${e.name ?? ""} ${e.label ?? ""}`),
+    e.binding === "grading_computation" || e.semantic?.confirmed === true && e.semantic.role === "grading_system",
   );
 }
 

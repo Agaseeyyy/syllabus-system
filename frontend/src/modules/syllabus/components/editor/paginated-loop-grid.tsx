@@ -13,6 +13,7 @@ import { CARE_WEEK_FIELDS, CARE_WEEK_ROW_TYPE } from "@/modules/syllabus/lib/con
 import type { LoopRowsProps, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
 import { ChoiceListFieldEditor } from "./choice-list-field-editor";
 import { getChoiceCatalogKey, isEditableAutofillField } from "@syllabus-system/shared";
+import { TopicSdgField } from "./topic-sdg-field";
 
 type PaginatedLoopGridProps = LoopRowsProps & {
   fixed: boolean;
@@ -126,6 +127,10 @@ export function PaginatedLoopGrid({
                           control={control}
                           render={({ field }) => {
                             const val = String(field.value ?? "");
+                            if (section.topicContentField === col.name) return <TopicSdgField value={val} onChange={field.onChange}
+                              label={col.label || toSafeHeaderCase(col.name)} sectionId={section.id} rowIndex={rowIndex} control={control}
+                              catalog={choiceCatalogs.find(item => item.key === "sdg")}
+                              disabled={choiceDisabled || isColLocked && !isEditableAutofillField(col)} />;
                             const catalogKey = getChoiceCatalogKey(col) ?? "";
                             const choiceCatalog = col.valueSource === "choice"
                               ? choiceCatalogs.find((catalog) => catalog.key === catalogKey)

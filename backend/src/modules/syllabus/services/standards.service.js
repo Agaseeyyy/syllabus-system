@@ -3,6 +3,7 @@ const { AppError } = require("../../../shared/utils/AppError");
 const { getChoiceCatalogKey } = require("@syllabus-system/shared");
 const settings = require("../../settings");
 const { normalizeValueSources } = require("../../templates");
+const { resolveTopicSdgs, getCourseSdgIds } = require("../../sdg");
 const { hasManagedFields, applySnapshot, resolveStandardFields, creationContext } = settings;
 
 function isEditableStandards(syllabus) {
@@ -17,11 +18,15 @@ async function resolveSyllabusStandards(syllabus, options = {}) {
     : storedTemplate;
   const contents = options.contents ?? syllabus.contents ?? {};
   if (!hasManagedFields(template?.structure)) {
-    return { contents, snapshot: syllabus.standardsSnapshot ?? null, selectedProgramOutcomes: syllabus.selectedProgramOutcomes ?? [], context: null, readiness: [] };
+    const resolved = resolveTopicSdgs(contents, template?.structure ?? {}, getCourseSdgIds(template?.structure ?? {}, options.choiceSelections ?? syllabus.choiceSelections, contents), syllabus.id,
+      { strict: options.validateTopicSdgs !== false });
+    return { contents: resolved.contents,
+      snapshot: syllabus.standardsSnapshot ?? null, selectedProgramOutcomes: syllabus.selectedProgramOutcomes ?? [], context: null, readiness: resolved.issues };
   }
   if (!isEditableStandards(syllabus) && syllabus.standardsSnapshot) {
     return {
-      contents: applySnapshot(contents, template.structure, syllabus.standardsSnapshot),
+      contents: resolveTopicSdgs(applySnapshot(contents, template.structure, syllabus.standardsSnapshot), template.structure,
+        syllabus.standardsSnapshot.courseSdgIds ?? getCourseSdgIds(template.structure, syllabus.standardsSnapshot.choiceSelections, contents), syllabus.id).contents,
       snapshot: syllabus.standardsSnapshot,
       selectedProgramOutcomes: syllabus.standardsSnapshot.selectedProgramOutcomes ?? [], context: null, readiness: [],
     };
@@ -43,8 +48,9 @@ async function resolveSyllabusStandards(syllabus, options = {}) {
     throw new AppError("Select outcomes from this program's current catalog.", 400);
   }
   for (const [fieldName, ids] of Object.entries(options.choiceSelections ?? {})) {
-    const field = template.structure.variables?.find(variable => variable.name === fieldName && variable.valueSource === "choice");
-    const catalog = context.choiceCatalogs.find(entry => entry.key === getChoiceCatalogKey(field ?? { name: "" }));
+    const catalog = context.choiceCatalogs.find(entry => entry.fieldNames.includes(fieldName)) ?? context.choiceCatalogs.find(entry =>
+      entry.key === getChoiceCatalogKey(template.structure.variables?.find(variable => variable.name === fieldName) ?? { name: "" }));
+    const field = template.structure.variables?.find(variable => variable.name === fieldName);
     if (ids.some(id => !catalog?.options.some(option => option.id === id && !option.archived) && !syllabus.choiceSelections?.[fieldName]?.includes(id))) {
       throw new AppError(`Select current options for ${field?.label ?? fieldName}.`, 400);
     }
@@ -55,7 +61,7 @@ async function resolveSyllabusStandards(syllabus, options = {}) {
     include: { instructors: true, curriculum: { include: { program: true } } },
   });
   const resolved = resolveStandardFields({
-    contents, structure: template.structure, context, selectedIds,
+    contents, structure: template.structure, context, selectedIds, rowNamespace: syllabus.id, strictTopicSdgs: options.validateTopicSdgs !== false,
     choiceSelections: options.choiceSelections ?? syllabus.choiceSelections ?? {}, previousSnapshot: syllabus.standardsSnapshot,
     courseMetadata: {
       course, curriculum: { ...placement, program: placement.curriculum.program },

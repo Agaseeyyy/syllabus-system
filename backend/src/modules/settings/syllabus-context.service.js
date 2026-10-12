@@ -4,7 +4,7 @@ const { AppError } = require("../../shared/utils/AppError");
 const { assertCanCreateForPlacement } = require("../../shared/lib/program-scope");
 const settings = require("./standards.service");
 const { hasManagedFields } = require("./standard-fields");
-const { getChoiceCatalogKey } = require("@syllabus-system/shared");
+const { getChoiceCatalogKey, COURSE_SDG_SELECTION } = require("@syllabus-system/shared");
 
 async function creationContext(
   { courseId, curriculumId, actor, templateId, academicYear, semester },
@@ -37,10 +37,10 @@ async function creationContext(
   );
   const choiceCatalogs = catalogs.map((catalog) => ({
     ...catalog,
-    fieldNames: choiceFields
+    fieldNames: catalog.key === "sdg" ? [COURSE_SDG_SELECTION] : choiceFields
       .filter((field) => getChoiceCatalogKey(field) === catalog.key)
       .map((field) => field.name),
-    requiredFields: choiceFields
+    requiredFields: catalog.key === "sdg" ? [] : choiceFields
       .filter((field) => field.required && getChoiceCatalogKey(field) === catalog.key)
       .map((field) => field.name),
   }));
@@ -78,7 +78,7 @@ async function creationContext(
       readiness.push("Dean staff must configure the shared dean signatory.");
     }
     for (const field of choiceFields) {
-      const catalog = choiceCatalogs.find((entry) => entry.fieldNames.includes(field.name));
+      const catalog = choiceCatalogs.find((entry) => entry.key === getChoiceCatalogKey(field));
       const hasOptions = catalog?.options.some((option) => !option.archived);
       const hasTemplateFallback =
         field.choiceFallbackSource === "template" ||

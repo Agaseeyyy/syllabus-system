@@ -193,6 +193,34 @@ export default defineConfig([
               },
             },
             {
+              // SDG catalogs and scope constraints have one acyclic public owner.
+              from: { element: { type: 'module', captured: { moduleName: 'settings' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'sdg' } }, file: { categories: 'modulePublic' } },
+              },
+            },
+            {
+              // SDG catalogs and scope constraints have one acyclic public owner.
+              from: { element: { type: 'module', captured: { moduleName: 'templates' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'sdg' } }, file: { categories: 'modulePublic' } },
+              },
+            },
+            {
+              // SDG catalogs and scope constraints have one acyclic public owner.
+              from: { element: { type: 'module', captured: { moduleName: 'syllabus' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'sdg' } }, file: { categories: 'modulePublic' } },
+              },
+            },
+            {
+              // SDG catalogs and scope constraints have one acyclic public owner.
+              from: { element: { type: 'module', captured: { moduleName: 'ai' } } },
+              allow: {
+                to: { element: { types: { anyOf: ['module'] }, captured: { moduleName: 'sdg' } }, file: { categories: 'modulePublic' } },
+              },
+            },
+            {
               // AI generation composes dean-configurable academic settings
               // (semester/AY header, term weeks) and keys its cache on them.
               from: { element: { type: 'module', captured: { moduleName: 'ai' } } },

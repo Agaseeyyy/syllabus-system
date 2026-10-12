@@ -1,8 +1,59 @@
 // Labels and storage keys belong to the document. Roles describe behavior.
+export const COURSE_SDG_SELECTION = "_courseSdgs";
+export const COURSE_SDG_IDS = "_courseSdgIds";
+export const TOPIC_ROW_ID = "_rowId";
+export const TOPIC_SDG_IDS = "_sdgIds";
+export const SDG_FOCUS_ATTRIBUTE = "data-sdg-focus";
+
+export function formatSdgLabel(id: string, label: string) {
+  const number = id.slice(3);
+  const prefix = `SDG ${number}: `;
+  return `(${number}) ${label.startsWith(prefix) ? label.slice(prefix.length) : label}`;
+}
+
+export function renderTopicSdgAnnotation(labels: string[]) {
+  return labels.length ? `<p ${SDG_FOCUS_ATTRIBUTE}="true"><strong>SDG Focus:</strong><br>${labels.join("; ")}</p>` : "";
+}
+
+export function readSdgIds(value: unknown): string[] {
+  try {
+    const ids = typeof value === "string" ? JSON.parse(value) : value;
+    return Array.isArray(ids) && ids.every(id => typeof id === "string") ? ids : [];
+  } catch { return []; }
+}
+
+export function removeTopicSdgAnnotation(value: string) {
+  const marker = `<p ${SDG_FOCUS_ATTRIBUTE}="true">`;
+  const start = value.indexOf(marker);
+  if (start < 0) return value;
+  const end = value.indexOf("</p>", start);
+  return end < 0 ? value : value.slice(0, start) + value.slice(end + 4);
+}
+
+export function getTopicContentField<T extends { semantic?: { role?: string; id?: string } }>(
+  loop: { semantic?: { role?: string }; fields?: T[] },
+) {
+  return loop.semantic?.role === "learning_plan"
+    ? loop.fields?.find(field => field.semantic?.role === "learning_content") : undefined;
+}
+
 // Source ownership supplies defaults; it does not make syllabus content fixed.
 export function isEditableAutofillField(field: { valueSource?: string; binding?: string }) {
   return field.valueSource === "course" || field.valueSource === "program" ||
     field.valueSource === "grading" || field.valueSource === "calendar";
+}
+
+// Human editing of an autofill default does not authorize AI to replace it.
+export function isAiEditableTemplateField(
+  field: { name: string; locked?: boolean; valueSource?: string; binding?: string; aiConfig?: { enabled?: boolean } },
+  loop?: { valueSource?: string },
+) {
+  if (field.locked || field.aiConfig?.enabled === false || field.name.startsWith("_") ||
+    field.name.startsWith("show_") || field.binding === "care_week_flag") return false;
+  if (field.valueSource && field.valueSource !== "user") return false;
+  if (["template", "course", "grading", "choice"].includes(loop?.valueSource ?? "")) return false;
+  if (loop?.valueSource === "program" && ["program_outcomes", "program_indicators"].includes(field.binding ?? "")) return false;
+  return true;
 }
 
 export const TEMPLATE_SECTION_ROLES = [

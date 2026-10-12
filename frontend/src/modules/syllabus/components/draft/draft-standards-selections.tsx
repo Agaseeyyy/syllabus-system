@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { ListChecks } from "lucide-react";
+import { COURSE_SDG_SELECTION, COURSE_SDG_IDS, readSdgIds } from "@syllabus-system/shared";
+import { CourseSdgSuggestions } from "./course-sdg-suggestions";
 import { Button } from "@/shared/components/ui/button";
 import {
   Sheet,
@@ -27,6 +29,7 @@ import {
 } from "@/shared/components/ui/field";
 import { StandardChoiceFields } from "../create-syllabus/standard-choice-fields";
 import { updateSyllabusSelections } from "../../actions/update-syllabus.action";
+import { requestSdgSuggestions } from "../../actions/sdg-suggestions.action";
 import type { SyllabusDraft } from "../../types/syllabus";
 import type { SyllabusDraftFormValues } from "../../types/wizard";
 
@@ -45,6 +48,30 @@ export function DraftStandardsSelections({
   const [choices, setChoices] = useState(syllabi.choiceSelections ?? {});
   const [openedRevision, setOpenedRevision] = useState(syllabi.standardsRevision ?? undefined);
   const [pending, startTransition] = useTransition();
+  const [suggestionsPending, startSuggestion] = useTransition();
+  const [suggestions, setSuggestions] = useState<{ id: string; reason: string }[]>([]);
+  const [suggestionError, setSuggestionError] = useState<string>();
+  const [suggestionAttempted, setSuggestionAttempted] = useState(false);
+  const automaticAttempt = useRef(false);
+  const sdgCatalog = context?.choiceCatalogs.find(catalog => catalog.key === "sdg");
+  const courseSdgIds = choices[COURSE_SDG_SELECTION] ?? readSdgIds(syllabi.contents[COURSE_SDG_IDS]);
+  function suggest() {
+    setSuggestionAttempted(true);
+    startSuggestion(async () => {
+      setSuggestionError(undefined);
+      setSuggestions([]);
+      const result = await requestSdgSuggestions(syllabi.id, form.getValues("contents"));
+      if (result.ok) setSuggestions(result.suggestions);
+      else setSuggestionError(result.error);
+    });
+  }
+  useEffect(() => {
+    if (!sdgCatalog || courseSdgIds.length || disabled || automaticAttempt.current) return;
+    automaticAttempt.current = true;
+    suggest();
+    // One automatic request per editor session; manual retry uses current form values.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Boolean(sdgCatalog), courseSdgIds.length, disabled]);
   const router = useRouter();
   if (!context?.templateId) return null;
   const requiredChoicesSelected = context.choiceCatalogs.every((catalog) =>
@@ -128,6 +155,13 @@ export function DraftStandardsSelections({
             }
             disabled={pending}
           />
+          {sdgCatalog && (
+            <CourseSdgSuggestions catalog={sdgCatalog} selected={courseSdgIds}
+              suggestions={suggestions} error={suggestionError} pending={suggestionsPending}
+              attempted={suggestionAttempted} onSuggest={suggest}
+              onAccept={(fieldName, ids) => setChoices(current => ({ ...current, [fieldName]: ids }))}
+              disabled={disabled || pending} />
+          )}
           {outcomeIds.some((id) => !context.outcomes.some((outcome) => outcome.id === id)) && (
             <Alert variant="destructive">
               <AlertTitle>A selected outcome was removed</AlertTitle>
@@ -206,7 +240,7 @@ export function DraftStandardsSelections({
                   toast.error(result.error);
                   return;
                 }
-                form.reset(form.getValues());
+                form.reset({ ...form.getValues(), contents: result.contents ?? form.getValues("contents") });
                 toast.success("Syllabus selections updated.");
                 setOpen(false);
                 router.refresh();

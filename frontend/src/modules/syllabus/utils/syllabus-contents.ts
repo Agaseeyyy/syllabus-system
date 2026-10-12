@@ -137,6 +137,12 @@ function normalizeLoopRow(
     ]),
   ) as SyllabusLoopRow;
 
+  // Row identities and selections are metadata, not template columns. Keep
+  // them through editor normalization and save, as we do for root metadata.
+  for (const [key, value] of Object.entries(record)) {
+    if (key.startsWith("_") && typeof value === "string") normalized[key] = value;
+  }
+
   if (preserveRowType) {
     normalized[ROW_TYPE_FIELD] =
       record[ROW_TYPE_FIELD] === CARE_WEEK_ROW_TYPE

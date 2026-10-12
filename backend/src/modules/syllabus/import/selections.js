@@ -1,4 +1,4 @@
-const { Syllabus, getChoiceCatalogKey } = require("@syllabus-system/shared");
+const { Syllabus, getChoiceCatalogKey, COURSE_SDG_SELECTION } = require("@syllabus-system/shared");
 const { AppError } = require("../../../shared/utils/AppError");
 const { getDatabaseConfiguredModel } = require("../../../shared/lib/llm-client");
 const { DOC_LOOP_ROWS_PREFIX } = require("../../templates");
@@ -48,9 +48,11 @@ async function resolveImportedSelections({ evidence, context }) {
   evidence = validated.data;
   if (!evidence?.outcomes?.length && !evidence?.choices?.length) return empty;
   const choiceFields = (evidence.choices ?? []).flatMap(field => {
-    const catalog = context.choiceCatalogs.find(entry => entry.key === field.catalogKey && entry.fieldNames.includes(field.fieldName));
+    const catalog = context.choiceCatalogs.find(entry => entry.key === field.catalogKey &&
+      (entry.fieldNames.includes(field.fieldName) || field.binding === "sdg_focus" && entry.fieldNames.includes(COURSE_SDG_SELECTION)));
     if (!catalog) return [];
-    return [{ ...field, selectionMode: catalog.selectionMode, options: catalog.options.filter(option => !option.archived) }];
+    return [{ ...field, fieldName: field.binding === "sdg_focus" ? COURSE_SDG_SELECTION : field.fieldName,
+      selectionMode: catalog.selectionMode, options: catalog.options.filter(option => !option.archived) }];
   });
   if (!context.outcomes.length && !choiceFields.length) return empty;
   const { generateText } = require("ai");

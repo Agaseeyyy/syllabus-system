@@ -336,7 +336,7 @@ function decorateGroup(rawGroup, { baselineContents, constraints, structure }) {
 
   // Baseline fingerprints captured at proposal creation — the exact bytes
   // the delta was computed against.
-  const dependencies = dependencySectionsFor(targetSection, structure);
+  const dependencies = [...new Set(rawGroup.metadata?.contextReadKeys ?? dependencySectionsFor(targetSection, structure))].filter(key => key !== targetSection);
   group.baseline = {
     targetHash: hashValue(baseline[targetSection]),
     dependencyHashes: Object.fromEntries(

@@ -17,7 +17,7 @@
 const { getSystemPrompt, getSyllabusPrompt, getRevisionPrompt, pickFormulaHostKey, hasFormulaSignalKeys } = require("../llm/prompts");
 const { generateChunkWithRetry } = require("../llm/llm-call");
 const { CHUNK_NAMES, estimateTokensForChunk, classifyKeysToChunks, deriveTopicQueries, collectPlanTopics } = require("./chunk-planner");
-const { activeLoopsFor, findPartialRowDefects, buildQualityFeedback } = require("./output-quality");
+const { activeLoopsFor, findPartialRowDefects, findRubricStructureErrors, buildQualityFeedback } = require("./output-quality");
 const { buildZodSchema, buildJsonShapeGuide, editableVariableNames, editableLoops, lockedFieldNames } = require("../../templates");
 const { setTtfbTimeoutOverride } = require("../../../shared/lib/llm-client");
 const { AppError } = require("../../../shared/utils/AppError");
@@ -31,6 +31,7 @@ const { scrubInstructionBleed } = require("../guard/instruction-scrub");
 const { rebuildCategorizedReferenceGroups, clearUnverifiableReferencesOnOutage } = require("./reference-postprocess");
 const { alignPlanReferencesToCitedBooks } = require("../references/plan-reference-alignment");
 const { humanizeReferenceEntries } = require("../references/reference-humanizer");
+const { createDocumentContext } = require("./document-context");
 
 // Parallel attempts get a shorter TTFB deadline: a sibling-hang means the
 // relay queues concurrent requests, so degrade instead of waiting.
@@ -164,9 +165,15 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     if (seedTopics && chunk.name === CHUNK_NAMES.REFERENCES) {
       promptArgs.mandatoryBookQueries = seedTopics;
     }
+    const documentContext = createDocumentContext({
+      contents: { ...basePromptArgs.currentContents, ...contextSections, ...tierContext }, structure,
+      course: { title: basePromptArgs.courseTitle, courseCode: basePromptArgs.courseCode, description: basePromptArgs.courseDescription },
+      curriculumContext: basePromptArgs.curriculumContext,
+      llmModel, callModel: generateChunkWithRetry,
+    });
     const buildChunkPrompt = (extraFeedback) => {
       const base = basePromptArgs.isRevision ? getRevisionPrompt(promptArgs) : getSyllabusPrompt(promptArgs);
-      return extraFeedback ? base + extraFeedback : base;
+      return base + documentContext.prompt + (extraFeedback || "");
     };
     const syllabusPrompt = buildChunkPrompt(false);
     // Segment-mode schema keeps loop row counts stable — full-mode empty
@@ -184,14 +191,14 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       lockedFields,
       includeKeys: chunk.keys,
     });
-    const chunkTools = needsTools
+    const chunkTools = { ...documentContext.tools, ...(needsTools
       ? (subjectTopicLines && lookupSubject && tools.lookupBook
           // Rebuild the tool with the actual weekly topics (plan merged by
           // now) as extra gate lines. Max-over-lines similarity separates
           // on-course from off-course queries (measured 0.50 vs 0.25).
           ? { ...tools, lookupBook: createLookupBookTool(lookupBudget, { ...lookupSubject, topicLines: subjectTopicLines }) }
           : tools)
-      : {};
+      : {}) };
     // References chunk is a transcription task (copy Citation lines verbatim)
     // — greedy decoding; everything else keeps the creative default.
     const chunkTemperature = chunk.name === CHUNK_NAMES.REFERENCES ? 0 : 0.2;
@@ -233,6 +240,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       findPartialRowDefects(Object.fromEntries(chunk.keys.filter((key) => key in obj).map((key) => [key, obj[key]])), loops)
         .concat(chunk.keys.flatMap((key) => (hasEmptyRows(obj[key]) ? [{ key, rowIndex: -1 }] : [])));
     let defects = defectsIn(result);
+    const rubricErrors = findRubricStructureErrors(result, structure);
     // References chunk only: grounded-citation checks. Zero lookups means the
     // model wrote references from memory (measured live on a tolerant
     // provider); topic coverage + KOHA share are verified against the vector DB.
@@ -248,9 +256,9 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         toolTexts: chunkToolTexts,
       });
     }
-    if (defects.length > 0 || refFeedback) {
+    if (defects.length > 0 || refFeedback || rubricErrors.length > 0) {
       const retryPrompt = buildChunkPrompt(
-        (defects.length > 0 ? buildQualityFeedback({ partialDefects: defects }) : "") + refFeedback,
+        (defects.length > 0 ? buildQualityFeedback({ partialDefects: defects }) : "") + refFeedback + `\n${rubricErrors.join("\n")}`,
       );
       try {
         const retryResult = await generateChunkWithRetry({
@@ -272,7 +280,9 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           if (
             result[key] !== undefined &&
             retryResult[key] !== undefined &&
-            defectsIn({ [key]: retryResult[key] }).length < defectsIn({ [key]: result[key] }).length
+            (defectsIn({ [key]: retryResult[key] }).length < defectsIn({ [key]: result[key] }).length ||
+              findRubricStructureErrors({ [key]: result[key] }, structure).length > 0 &&
+              findRubricStructureErrors({ [key]: retryResult[key] }, structure).length === 0)
           ) {
             result[key] = retryResult[key];
           }
@@ -350,6 +360,9 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     if (remainingDefects.length > 0) {
       console.warn("[ai/generate-chunked] partial rows left as-is:", JSON.stringify(remainingDefects));
     }
+    const remainingRubricErrors = findRubricStructureErrors(result, structure);
+    if (remainingRubricErrors.length) throw new AppError(remainingRubricErrors.join(" "), 422);
+    documentContext.validate(result);
 
     console.warn(
       `[ai/generate-chunked] chunk ${chunk.name} (${chunk.keys.length} keys, cap ${chunkMaxTokens}tok) done in ${((Date.now() - chunkStartedAt) / 1000).toFixed(1)}s, book lookups used: ${chunkToolTexts.length}, tokens in/out: ${chunkUsage.map((u) => `${u?.inputTokens ?? "?"}→${u?.outputTokens ?? "?"}`).join("+") || "n/a"}`,
@@ -646,6 +659,8 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     .join(" ")
     .toLowerCase();
   scrubInstructionBleed(mergedResult, basePromptArgs.instruction, courseTextLower, "ai/generate-chunked");
+  createDocumentContext({ contents: { ...basePromptArgs.currentContents, ...contextSections }, structure,
+    curriculumContext: basePromptArgs.curriculumContext }).validate(mergedResult);
   return mergedResult;
 }
 

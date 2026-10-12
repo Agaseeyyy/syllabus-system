@@ -23,6 +23,7 @@ export interface ClickToEditFieldProps {
   onAcceptAi?: () => void;
   onRejectAi?: () => void;
   extraHeaderActions?: React.ReactNode;
+  extraFooter?: React.ReactNode;
   readOnly?: boolean;
   className?: string;
   onFocus?: () => void;
@@ -43,6 +44,7 @@ export function ClickToEditField({
   onAcceptAi,
   onRejectAi,
   extraHeaderActions,
+  extraFooter,
   readOnly = false,
   className,
   onFocus,
@@ -207,6 +209,7 @@ export function ClickToEditField({
           </div>
         )}
       </div>
+      {extraFooter}
     </div>
   );
 }

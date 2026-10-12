@@ -53,7 +53,7 @@ export function SectionAiDiff({
 }: SectionAiDiffProps) {
   const pendingRows = Array.isArray(pending) ? pending : [];
   const existingRows = Array.isArray(existing) ? existing : [];
-  const multiColumn = pendingRows.length > 0 && !isSingleColumn(pendingRows, loopPreviewColumns);
+  const multiColumn = pendingRows.length > 0 && (!isSingleColumn(pendingRows, loopPreviewColumns) || (anchorColumns?.length ?? 0) > 1);
   const [rowIndex, setRowIndex] = useState(0);
   const [internalViewMode, setInternalViewMode] = useState<"stepper" | "grid">("stepper");
   const activeViewMode = viewMode ?? internalViewMode;
@@ -204,7 +204,7 @@ export function SectionAiDiff({
       />
 
       {rowAnchorText && activeViewMode === "stepper" ? (
-        <AnchorContextBlock label="Outcome" text={rowAnchorText} />
+        <AnchorContextBlock label="Current values" text={rowAnchorText} />
       ) : null}
 
       {activeViewMode === "grid" ? (

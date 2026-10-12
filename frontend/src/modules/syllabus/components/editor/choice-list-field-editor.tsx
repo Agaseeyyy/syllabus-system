@@ -27,18 +27,22 @@ export function ChoiceListFieldEditor({
   catalog,
   label,
   onChange,
+  selectedIds,
+  onSelectedIdsChange,
   disabled = false,
 }: {
   value: string;
   catalog: SyllabusChoiceCatalog;
   label: string;
-  onChange: (value: string) => void;
+  onChange?: (value: string) => void;
+  selectedIds?: string[];
+  onSelectedIdsChange?: (ids: string[]) => void;
   disabled?: boolean;
 }) {
   const options = catalog.options.filter((option) => !option.archived);
   const currentLines = plainLines(value);
   const selectedLines = new Set(currentLines);
-  const selected = options.filter((option) => selectedLines.has(option.label));
+  const selected = options.filter((option) => selectedIds ? selectedIds.includes(option.id) : selectedLines.has(option.label));
   const unavailableLines = currentLines.filter((line) => !options.some((option) => option.label === line));
   const summary = selected.length === 0
     ? currentLines.length > 0 ? "Keep current template content" : `Choose ${catalog.label}`
@@ -83,26 +87,29 @@ export function ChoiceListFieldEditor({
         )}
         <div className="flex max-h-64 flex-col gap-1 overflow-y-auto">
           {options.map((option) => {
-            const checked = selectedLines.has(option.label);
+            const checked = selectedIds ? selectedIds.includes(option.id) : selectedLines.has(option.label);
             return (
-              <button
+              <Button
                 key={option.id}
                 type="button"
+                variant="ghost"
+                size="touch"
                 aria-pressed={checked}
                 disabled={disabled}
                 onClick={() => {
                   const next = catalog.selectionMode === "single"
                     ? checked ? [] : [option]
                     : checked ? selected.filter((entry) => entry.id !== option.id) : [...selected, option];
-                  onChange(next.map((entry) => entry.label).join("\n"));
+                  if (onSelectedIdsChange) onSelectedIdsChange(next.map(entry => entry.id));
+                  else onChange?.(next.map((entry) => entry.label).join("\n"));
                 }}
-                className="flex items-start gap-2 rounded-md px-2 py-2 text-left text-xs hover:bg-accent disabled:opacity-50"
+                className="w-full justify-start whitespace-normal text-left"
               >
                 <span className={cn("mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-sm border", checked && "border-primary bg-primary text-primary-foreground")}>
                   {checked && <Check className="size-3" />}
                 </span>
                 <span>{option.label}</span>
-              </button>
+              </Button>
             );
           })}
         </div>

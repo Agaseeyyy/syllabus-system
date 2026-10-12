@@ -27,7 +27,7 @@ export async function updateSyllabusSelections(id: string, contents: SyllabusCon
     const data = await response.json();
     if (!response.ok) return { ok: false as const, error: data.message ?? data.error ?? "Could not update syllabus selections." };
     updateTag("syllabus");
-    return { ok: true as const };
+    return { ok: true as const, contents: (data.resources?.contents ?? data.contents) as SyllabusContents | undefined };
   } catch {
     return { ok: false as const, error: "Could not save selections. Retry your changes." };
   }

@@ -6,6 +6,8 @@ const assert = require("node:assert/strict");
 const { applyAiUpdate } = require("../src/modules/syllabus/services/ai-update-apply.service");
 const { proposalService } = require("../src/modules/ai");
 const { prisma } = require("../src/shared/lib/db");
+const { resolveTopicSdgs } = require("../src/modules/sdg");
+const { COURSE_SDG_SELECTION, TOPIC_ROW_ID, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
 
 const BASE_UPDATED_AT = new Date("2026-10-11T10:00:00.000Z");
 const SAVED_UPDATED_AT = new Date("2026-10-11T10:05:00.000Z");
@@ -162,6 +164,35 @@ function appendProposal(state, overrides = {}) {
     ...overrides,
   });
 }
+
+for (const sdg of ["SDG4", "SDG17"]) test(`AI apply enforces topic scope for ${sdg} after canonical rendering`, async () => {
+  const syllabus = createMockSyllabus();
+  syllabus.template.structure.variables = [{ name: "courseScope", binding: "sdg_focus", valueSource: "user" }];
+  syllabus.template.structure.loops[0].fields[1].semantic = { id: "topic-content-id", role: "learning_content", confirmed: true };
+  syllabus.contents.courseScope = "SDG4";
+  syllabus.choiceSelections = { [COURSE_SDG_SELECTION]: ["SDG4"] };
+  const canonical = resolveTopicSdgs(syllabus.contents, syllabus.template.structure, ["SDG4"], syllabus.id).contents;
+  const db = withDb(syllabus);
+  try {
+    const proposal = await proposalService.persistProposal(appendProposal({ ...db.state, contents: canonical }, {
+      intent: { operation: "REFINE", targetSection: "learning_plan" },
+      groups: [{ id: "topic", operation: "REFINE", targetSection: "learning_plan", targetRowIndex: 0,
+        authorization: { mode: "cells", rowIndex: 0, cells: ["0:topic"] }, changes: { patch: { topic: `Orientation — ${sdg}` } } }],
+    }));
+    const request = { syllabusId: syllabus.id, proposalId: proposal.proposalId, groupIds: ["topic"],
+      user: { id: "user_instructor", name: "Dr. Instructor", role: "INSTRUCTOR" } };
+    if (sdg === "SDG17") {
+      await assert.rejects(db.apply(request), error => error.status === 422 && error.message.includes("must belong"));
+      assert.deepEqual(db.state.contents, syllabus.contents);
+    } else {
+      const result = await db.apply(request);
+      assert.equal(result.contents.learning_plan[0][TOPIC_SDG_IDS], '["SDG4"]');
+      assert.equal(result.contents.learning_plan[0][TOPIC_ROW_ID], canonical.learning_plan[0][TOPIC_ROW_ID]);
+      assert.equal(result.contents.notes, syllabus.contents.notes);
+      assert.deepEqual(result.contents.learning_plan.slice(1), canonical.learning_plan.slice(1));
+    }
+  } finally { db.restore(); }
+});
 
 test("applyAiUpdate: independent groups apply separately and replay without duplicate additions", async () => {
   const db = withDb(createMockSyllabus());

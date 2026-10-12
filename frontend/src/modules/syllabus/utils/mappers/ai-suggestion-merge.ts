@@ -11,7 +11,7 @@ import {
 } from "@/modules/syllabus/lib/constants";
 import { collapseCurriculumPoCoLoopRows } from "@/modules/syllabus/utils/curriculum-matrix";
 import type { AiSuggestionPayload } from "@/modules/syllabus/utils/mappers/ai-suggestion-pick";
-import { getEditableLoopFields } from "@/modules/syllabus/utils/syllabus-sections";
+import { isAiEditableTemplateField } from "@syllabus-system/shared";
 import {
   fieldNamesForLoop,
   getLoop,
@@ -22,11 +22,10 @@ import {
   existingHasContent,
   incomingHasContent,
 } from "@/modules/syllabus/utils/mappers/ai-suggestion-loop-normalizer";
-import { findAnchorField, isAnchorBasedLoop } from "@/modules/syllabus/utils/anchor-detection";
 
 export type ProtectedKeysInput = string[] | Record<string, unknown>;
 
-// WHY: preserves locked anchors (POs), fills unlocked cells; trimming handled at prefill (creation-aware).
+// Preserve managed and locked cells, and fill only AI-editable cells.
 // AI overflow rows (more indicators than selected POs) are kept with an EMPTY anchor so they
 // survive the accept and the backend prefill — never with the AI's repeated/wrapped PO text.
 function overlayPartiallyLockedLoop(
@@ -37,16 +36,16 @@ function overlayPartiallyLockedLoop(
 ): SyllabusLoopRow[] | undefined {
   if (!Array.isArray(incoming) || incoming.length === 0) return undefined;
   const loop = getLoop(structure, key);
-  if (!loop || !isAnchorBasedLoop(loop as unknown as import("@/modules/syllabus/types/syllabus").TemplateLoop)) return undefined;
-  const editableFields = getEditableLoopFields(loop);
+  if (!loop || !loop.fields?.some(field => !isAiEditableTemplateField(field, loop))) return undefined;
+  const editableFields = loop.fields.filter(field => isAiEditableTemplateField(field, loop));
   if (editableFields.length === 0) return undefined;
-  const allFieldNames = fieldNamesForLoop(structure, key, contents);
+  const allFieldNames = loop.fields.map(field => field.name);
   if (allFieldNames.length === 0) return undefined;
   const supportsCareWeek = loopSupportsCareWeek(structure, key);
   const normalizedIncoming = incoming.map((row) => normalizeLoopRowFromAi(row, allFieldNames, supportsCareWeek));
   const baseRows = Array.isArray(contents[key]) ? (contents[key] as SyllabusLoopRow[]) : [];
   if (baseRows.length === 0) return undefined;
-  const anchorField = findAnchorField(loop as unknown as import("@/modules/syllabus/types/syllabus").TemplateLoop);
+  const protectedFields = loop.fields.filter(field => !isAiEditableTemplateField(field, loop));
   const editableNames = new Set(editableFields.map((f) => f.name));
   const mergeEditable = (out: SyllabusLoopRow, inc: SyllabusLoopRow) => {
     for (const f of editableFields) {
@@ -65,7 +64,7 @@ function overlayPartiallyLockedLoop(
     const hasIncomingContent = [...editableNames].some((name) => String(inc[name] ?? "").trim() !== "");
     if (!hasIncomingContent) continue;
     const out: SyllabusLoopRow = { ...inc };
-    if (anchorField) out[anchorField.name] = "";
+    for (const field of protectedFields) out[field.name] = "";
     merged.push(out);
   }
   return merged;
@@ -83,6 +82,10 @@ export function mergeAiSuggestion(
 
   for (const [key, value] of Object.entries(suggestion)) {
     if (value === undefined) continue;
+    const variable = structure.variables?.find(field => field.name === key);
+    if (variable && !isAiEditableTemplateField(variable)) continue;
+    const loop = getLoop(structure, key);
+    if (loop && (loop.aiConfig?.enabled === false || !loop.fields?.some(field => isAiEditableTemplateField(field, loop)))) continue;
     if (protectedSet.has(key)) {
       const overlaid = lockedFieldsRecord ? overlayPartiallyLockedLoop(key, value, contents, structure) : undefined;
       if (overlaid !== undefined) next[key] = overlaid;
@@ -94,8 +97,7 @@ export function mergeAiSuggestion(
     }
     if (Array.isArray(value)) {
       if (value.length === 0) continue;
-      // WHY: PO/PI matrices are anchor-based regardless of protectedKeys — the
-      // AI must never overwrite locked PO cells (a wrapped "PO1" on row 8+).
+      // Field ownership applies even when the caller has no protected-key snapshot.
       const overlaid = overlayPartiallyLockedLoop(key, value, contents, structure);
       if (overlaid !== undefined) {
         next[key] = overlaid;
@@ -126,10 +128,26 @@ export function mergeAiSuggestion(
   return next;
 }
 
-export function hasExistingAiTargets(contents: SyllabusContents, suggestion: AiSuggestionPayload): boolean {
+export function hasAiAuthoredContent(
+  contents: SyllabusContents, key: string, structure: TemplateStructure,
+  protectedKeys: ProtectedKeysInput = [],
+): boolean {
+  const loop = getLoop(structure, key);
+  const value = contents[key];
+  if (loop) {
+    const fields = loop.fields?.filter(field => isAiEditableTemplateField(field, loop)) ?? [];
+    return Array.isArray(value) && value.some(row => fields.some(field => existingHasContent(row[field.name])));
+  }
+  const variable = structure.variables?.find(field => field.name === key);
+  const protectedSet = new Set(Array.isArray(protectedKeys) ? protectedKeys : Object.keys(protectedKeys ?? {}));
+  if (protectedSet.has(key) || variable && !isAiEditableTemplateField(variable)) return false;
+  return existingHasContent(value);
+}
+
+export function hasExistingAiTargets(contents: SyllabusContents, suggestion: AiSuggestionPayload, structure: TemplateStructure, protectedKeys: ProtectedKeysInput = []): boolean {
   for (const [key, incoming] of Object.entries(suggestion)) {
     if (incoming === undefined) continue;
-    if (!existingHasContent(contents[key])) continue;
+    if (!hasAiAuthoredContent(contents, key, structure, protectedKeys)) continue;
     if (!incomingHasContent(incoming)) continue;
     return true;
   }

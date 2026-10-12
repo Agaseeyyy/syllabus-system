@@ -21,11 +21,8 @@ import type {
 import { useSuggestedBooks } from "@/modules/syllabus/hooks/use-suggested-books";
 import {
   mergeAiSuggestion,
-  hasExistingAiTargets,
+  hasAiAuthoredContent,
 } from "@/modules/syllabus/utils/mappers/ai-suggestion-merge";
-import {
-  existingHasContent,
-} from "@/modules/syllabus/utils/mappers/ai-suggestion-loop-normalizer";
 import {
   filterSuggestionToAiCopilotEligibleSections,
   pickEditableSuggestionKeys,
@@ -525,7 +522,7 @@ export function useDraftSyllabusAi({
         // NO SERVER PROPOSAL FOUND:
         // "Retain fresh empty generation only when safe, never destructive legacy fallback on populated targets."
         const current = form.getValues("contents");
-        const targetHasContent = existingHasContent(current[sectionId]);
+        const targetHasContent = hasAiAuthoredContent(current, sectionId, syllabi.template.structure, protectedKeys);
 
         if (targetHasContent) {
           toast.error(
@@ -685,7 +682,7 @@ export function useDraftSyllabusAi({
 
       // Safe fresh empty generation fallback ONLY:
       const current = form.getValues("contents");
-      const hasPopulatedTarget = keys.some((k) => existingHasContent(current[k]));
+      const hasPopulatedTarget = keys.some((key) => hasAiAuthoredContent(current, key, syllabi.template.structure, protectedKeys));
       if (hasPopulatedTarget) {
         toast.error(
           "Cannot apply updates to populated sections without a valid server proposal.",

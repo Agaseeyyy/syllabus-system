@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useEffect, useRef } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import { getTopicContentField, TOPIC_ROW_ID, TOPIC_SDG_IDS } from "@syllabus-system/shared";
 
 import { normalizeDraftContents } from "@/modules/syllabus/utils/syllabus-contents";
 import { isLoopFieldReadOnly } from "@/modules/syllabus/utils/syllabus-sections";
@@ -41,13 +42,18 @@ export function useDraftSyllabusForm(syllabi: SyllabusDraft) {
       const oldIds = previousRows.current?.[loop.name];
       const newIds = syllabi.standardsSnapshot?.rowIdentities?.[loop.name];
       managedLoops[loop.name] = serverRows.map((row, index) => {
-        const oldIndex = newIds && oldIds ? oldIds.indexOf(newIds[index]) : index;
+        const oldIndex = row[TOPIC_ROW_ID] && Array.isArray(currentRows)
+          ? currentRows.findIndex(currentRow => currentRow[TOPIC_ROW_ID] === row[TOPIC_ROW_ID])
+          : newIds && oldIds ? oldIds.indexOf(newIds[index]) : index;
         const oldRow = Array.isArray(currentRows) ? currentRows[oldIndex] : undefined;
         if (!oldRow) return row;
         const merged = { ...row };
         for (const field of fields) {
           const managed = isLoopFieldReadOnly(loop, field);
           if (!managed && form.getFieldState(`contents.${loop.name}.${oldIndex}.${field.name}` as `contents.${string}`).isDirty) merged[field.name] = oldRow[field.name];
+        }
+        if (getTopicContentField(loop) && form.getFieldState(`contents.${loop.name}.${oldIndex}.${TOPIC_SDG_IDS}` as `contents.${string}`).isDirty) {
+          merged[TOPIC_SDG_IDS] = oldRow[TOPIC_SDG_IDS] ?? "[]";
         }
         return merged;
       });

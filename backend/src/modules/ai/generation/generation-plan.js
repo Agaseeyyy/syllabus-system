@@ -107,7 +107,9 @@ async function buildGenerationPlan(params) {
   let semesterContext = semesterLabel;
   if (academicYearLabel) semesterContext = semesterContext + ", AY " + academicYearLabel;
 
+  const { COURSE_SDG_IDS, readSdgIds } = require("@syllabus-system/shared");
   const curriculumContext = {
+    courseSdgIds: readSdgIds(context.contents?.[COURSE_SDG_IDS]),
     weeks: termWeeks,
     semester: semesterContext,
     programs: programs.map((program) => ({

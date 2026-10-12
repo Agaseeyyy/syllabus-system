@@ -30,6 +30,38 @@ const initial: SyllabusDraft = {
 };
 
 describe("useDraftSyllabusForm standards refresh", () => {
+  it.each([false, true])("retains dirty topic SDGs through repeated refreshes (reordered: %s)", (reordered) => {
+    const rows = [
+      { _rowId: "topic-a", _sdgIds: "[]", content: "A saved" },
+      { _rowId: "topic-b", _sdgIds: "[]", content: "B saved" },
+    ];
+    const draft: SyllabusDraft = {
+      ...initial, standardsSnapshot: { rowIdentities: {} }, contents: { topics: rows },
+      template: { ...initial.template, structure: { variables: [], loops: [{ name: "topics", valueSource: "user",
+        semantic: { id: "topic-loop", role: "learning_plan", confirmed: true },
+        fields: [{ name: "content", valueSource: "user", semantic: { id: "content", role: "learning_content", confirmed: true } }],
+      }] } },
+    };
+    const { result, rerender } = renderHook(value => {
+      const state = useDraftSyllabusForm(value);
+      void state.form.formState.isDirty;
+      return state;
+    }, { initialProps: draft });
+    act(() => {
+      result.current.form.register("contents.topics.1._sdgIds");
+      result.current.form.register("contents.topics.1.content");
+      result.current.form.setValue("contents.topics.1._sdgIds", '["SDG4"]', { shouldDirty: true });
+      result.current.form.setValue("contents.topics.1.content", "B edited", { shouldDirty: true });
+    });
+    const refreshed = { ...draft, contents: { topics: reordered ? [...rows].reverse() : rows.map(row => ({ ...row })) } };
+    rerender({ ...refreshed, standardsRevision: "revision-2" });
+    rerender({ ...refreshed, standardsRevision: "revision-3", contents: { topics: refreshed.contents.topics.map(row => ({ ...row })) } });
+    const index = reordered ? 0 : 1;
+    expect(result.current.form.getValues(`contents.topics.${index}._rowId`)).toBe("topic-b");
+    expect(result.current.form.getValues(`contents.topics.${index}._sdgIds`)).toBe('["SDG4"]');
+    expect(result.current.form.getValues(`contents.topics.${index}.content`)).toBe("B edited");
+  });
+
   it("preserves unmarked authored columns in a program loop and keeps them editable", () => {
     const loop = {
       name: "outcomes", valueSource: "program" as const,
