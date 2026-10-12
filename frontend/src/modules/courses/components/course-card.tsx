@@ -48,6 +48,11 @@ export function CourseCard({
   // Clicking the card body opens the edit drawer, so it is a pointer only for
   // viewers who can edit; roster buttons still fire from the footer for everyone.
   const canEditCourse = !readOnly && canEdit;
+  // Whether this viewer has any action for this course: an editor's Edit, or a
+  // roster move. An instructor on an unmapped course has neither — the disabled
+  // "assign to a curriculum first" placeholder is a mapper's hint, not theirs —
+  // so the card shows no footer button and no context menu.
+  const hasActions = canEdit || canManageRoster || course.curriculum.length > 0;
   const cardNode = (
     <InteractiveCard
       variants={cardItem}
@@ -100,7 +105,7 @@ export function CourseCard({
         </CardContent>
 
         {/* Actions Card Footer */}
-        {!readOnly && (
+        {!readOnly && hasActions && (
           <CardFooter className="gap-2">
             {canEdit ? (
               <Button
@@ -161,7 +166,7 @@ export function CourseCard({
     </InteractiveCard>
   );
 
-  if (readOnly) {
+  if (readOnly || !hasActions) {
     return cardNode;
   }
 

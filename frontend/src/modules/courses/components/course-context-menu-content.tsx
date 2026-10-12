@@ -49,13 +49,15 @@ export function CourseContextMenuContent({
         </ContextMenuItem>
       ) : null}
       {course.curriculum.length === 0 ? (
-        <ContextMenuItem
-          disabled
-          title="Add course to a curriculum first to assign instructors"
-        >
-          <UserPlus className="size-3.5" />
-          <span>Assign Instructors</span>
-        </ContextMenuItem>
+        canManageRoster ? (
+          <ContextMenuItem
+            disabled
+            title="Add course to a curriculum first to assign instructors"
+          >
+            <UserPlus className="size-3.5" />
+            <span>Assign Instructors</span>
+          </ContextMenuItem>
+        ) : null
       ) : isSelfJoinAction ? (
         onJoin && (
           <ContextMenuItem onClick={() => onJoin(course)}>

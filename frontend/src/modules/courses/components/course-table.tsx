@@ -136,24 +136,26 @@ export function CourseTable({
                 </Button>
               ) : null}
               {course.curriculum.length === 0 ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="inline-flex">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        disabled
-                        aria-label="Add course to a curriculum first to assign instructors" className="size-7"
-                      >
-                        <UserPlus className="size-3.5 text-muted-foreground" />
-                      </Button>
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent side="left" sideOffset={6}>
-                    Add course to a curriculum first to assign instructors
-                  </TooltipContent>
-                </Tooltip>
+                canManageRoster ? (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="inline-flex">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          disabled
+                          aria-label="Add course to a curriculum first to assign instructors" className="size-7"
+                        >
+                          <UserPlus className="size-3.5 text-muted-foreground" />
+                        </Button>
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent side="left" sideOffset={6}>
+                      Add course to a curriculum first to assign instructors
+                    </TooltipContent>
+                  </Tooltip>
+                ) : null
               ) : isSelfJoinAction ? (
                 <Button
                   type="button"
@@ -221,6 +223,8 @@ export function CourseTable({
           }}
           renderRowContextMenu={(row) => {
             if (readOnly) return null;
+            const course = row.original;
+            if (!(canEdit || canManageRoster || course.curriculum.length > 0)) return null;
             return (
               <CourseContextMenuContent
                 course={row.original}
