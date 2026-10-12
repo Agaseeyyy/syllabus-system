@@ -48,6 +48,33 @@ const context = {
   signatories: {}, grading: { classStanding: 50, examination: 30, project: 20 },
 };
 
+test("individual fields clean split-run delimiters and boundary padding but retain internal blank lines", async () => {
+  const mapped = await sanitizeMapped({
+    value: '<p><br></p><p><strong> </strong><span>:</span><span> </span>First</p><p></p><p>Second</p><p> </p>',
+    literal: '<p>: Preserve regional punctuation</p>',
+  }, { variables: [
+    { name: "value", source: { cellIndex: 1 } },
+    { name: "literal", richText: true },
+  ], loops: [] });
+  assert.match(mapped.value, /First<\/p><p><\/p><p>Second<\/p>$/);
+  assert.doesNotMatch(mapped.value, /:/);
+  assert.match(mapped.literal, /: Preserve/);
+});
+
+test("one destination cell combines names and designations across source cells and paragraphs", async () => {
+  const sourceBlocks = [
+    { id: "name", kind: "cell", html: "<p><strong>First faculty</strong></p>" },
+    { id: "role", kind: "cell", html: "<p>Professor</p>" },
+    { id: "other", kind: "paragraph", html: "<p><strong>Second faculty</strong></p>" },
+    { id: "other-role", kind: "paragraph", html: "<p>Instructor</p>" },
+  ];
+  await withModelResponse({ _sourceBlocks: { authors: sourceBlocks.map((block) => block.id) } }, async () => {
+    const mapped = await mapImportedTextToContents({ rawText: "Signature source", sourceBlocks,
+      structure: { variables: [{ name: "authors", source: { cellIndex: 0 } }], loops: [] } });
+    assert.match(mapped.contents.authors, /First faculty[\s\S]*Professor[\s\S]*Second faculty[\s\S]*Instructor/);
+  });
+});
+
 test("locked course fields remain importable and semantic outcome rows survive without PO prefixes", async () => {
   const mapped = await sanitizeMapped(sourceValues, structure);
   assert.equal(mapped.overview, sourceValues.overview);
