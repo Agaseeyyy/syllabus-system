@@ -219,7 +219,6 @@ async function runAuthorizedUpdatePath({
   standardsRevision,
   requestId,
   mode,
-  includeKeys,
   currentContents,
   structure,
   course,
@@ -231,13 +230,26 @@ async function runAuthorizedUpdatePath({
   deps = null,
 }) {
   const scopedKeys = (
-    Array.isArray(includeKeys) && includeKeys.length > 0
-      ? includeKeys
+    intent.includeKeys?.length
+      ? intent.includeKeys
       : [intent.targetSection]
   ).filter(
     (key) =>
       key && Object.prototype.hasOwnProperty.call(currentContents ?? {}, key),
   );
+  const inputHash = proposalService.computeHash({ mode, selectedSections: intent.includeKeys ?? [], currentContents });
+  if (requestId) {
+    const stored = await proposalService.findProposalByRequestId(requestId);
+    if (stored) {
+      const candidate = proposalService.createProposal({ syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, template: structure, course, baselineContents: currentContents,
+        groups: stored.groups.map(group => ({ ...group, metadata: { ...group.metadata, inputHash } })),
+      });
+      proposalService.matchStoredProposal(stored, candidate);
+      const check = proposalService.validateProposal(stored, currentContents, { structure });
+      const suggestion = Object.fromEntries(stored.groups.map(group => [group.targetSection, check.candidateContents[group.targetSection]]));
+      return { mode, targetSection: undefined, suggestion, contractVersion: 2, proposal: stored };
+    }
+  }
 
   try {
     onProgress?.({ steps: ["update"], done: [], current: "update", total: 1 });
@@ -274,7 +286,7 @@ async function runAuthorizedUpdatePath({
     course,
     baselineContents: currentContents,
     intent,
-    groups,
+    groups: groups.map(group => ({ ...group, metadata: { ...group.metadata, inputHash } })),
     changes: groups[0]?.changes ?? null,
   });
 
@@ -362,9 +374,8 @@ async function runSyllabusSuggestion({
     throw new AppError("At least one section is required for selected-section generation.", 400);
   }
 
-  // Resolve the selected section first. Structured rows keep their existing
-  // deterministic scope; rich-text rubrics resolve their internal targets with
-  // the LLM before replacement generation, then freeze that authorization.
+  // Resolve selected sections first. The shared update path then locates and
+  // verifies their internal targets before generating replacement wording.
   const llmModel = getVercelModel();
   let intent = null;
   if (instruction?.trim() || targetSection || (includeKeys && includeKeys.length > 0)) {
@@ -417,7 +428,7 @@ async function runSyllabusSuggestion({
     effectiveCourseDescription,
     instruction,
     anchoredTextEdit: intent?.authorization?.mode === "text_range" && typeof intent.authorization.replaceText === "string",
-    scopedRichtextEdit: intent?.authorization?.mode === "semantic_richtext",
+    scopedContentEdit: intent?.authorization?.mode === "semantic_update",
     gateTopicLines: await collectAnchoredOutlineTopicTexts(
       currentContents ?? oldSyllabusContents ?? contextSections ?? null,
       course,
@@ -627,11 +638,10 @@ async function runSyllabusSuggestion({
     // the rest at apply time. Row-scoped operations and instructions that name
     // a section stay bound to that single target.
     const rowScoped = ["APPEND", "REPLACE", "DELETE"].includes(intent.operation);
-    const namedByInstruction = Boolean(intentResolver.detectNamedSection(instruction ?? ""));
     const keysFromResult = Array.isArray(includeKeys)
       ? includeKeys.filter((key) => Object.prototype.hasOwnProperty.call(result ?? {}, key))
       : [];
-    const targets = rowScoped || namedByInstruction || keysFromResult.length <= 1
+    const targets = rowScoped || keysFromResult.length <= 1
       ? [effectiveTarget]
       : keysFromResult;
 

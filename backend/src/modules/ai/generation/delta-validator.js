@@ -4,6 +4,7 @@ const crypto = require("crypto");
 const { appendRubricCriterion, addRubricLevel, appendReferences } = require("./html-adapters");
 const { applyRichtextEdits } = require("./richtext-edit");
 const { applyRubricStructureEdit } = require("./rubric-structure-edit");
+const { applyContentEdits, applyContentTableEdit, applyContentListAppend } = require("./content-edit");
 
 /**
  * Canonical, deep serialization: sorted object keys, type-tagged leaves,
@@ -399,6 +400,14 @@ function verifyPreservationInvariants({
   const baseTarget = baselineContents[targetSection];
   const candTarget = candidateContents[targetSection];
 
+  if (["content_ranges", "content_table_rows", "content_table_columns"].includes(group?.authorization?.mode)) {
+    try {
+      const expected = group.authorization.mode === "content_ranges" ? applyContentEdits(baseTarget, group.authorization, group.changes) : applyContentTableEdit(baseTarget, group.authorization, group.changes);
+      if (!deepEquals(expected, candTarget)) violations.push(`Changes in "${targetSection}" exceed the authorized content targets.`);
+    } catch (error) { violations.push(error.message); }
+    return { preserved: violations.length === 0, violations };
+  }
+
   if (operation === "APPEND") {
     if (Array.isArray(baseTarget)) {
       if (!Array.isArray(candTarget)) {
@@ -420,7 +429,9 @@ function verifyPreservationInvariants({
       const changes = group?.changes;
       let expected;
       try {
-        if (["html_append_criteria", "html_append_levels"].includes(group?.authorization?.mode)) {
+        if (group?.authorization?.insertionNodeId) {
+          expected = applyContentListAppend(baseTarget, group.authorization, changes);
+        } else if (["html_append_criteria", "html_append_levels"].includes(group?.authorization?.mode)) {
           expected = applyRubricStructureEdit(baseTarget, group.authorization, changes);
         } else if (changes?.criteria || changes?.criterionName) {
           expected = baseTarget;

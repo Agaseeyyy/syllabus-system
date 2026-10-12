@@ -42,6 +42,7 @@ function createMockSyllabus(overrides = {}) {
         loops: [
           {
             name: "learning_plan",
+            semantic: { id: "learning-plan-id", role: "learning_plan", confirmed: true },
             binding: "table_instruction",
             fields: [
               { name: "week" },
@@ -51,6 +52,7 @@ function createMockSyllabus(overrides = {}) {
           },
           {
             name: "course_outcomes",
+            semantic: { id: "outcomes-id", role: "course_outcomes", confirmed: true },
             binding: "course_outcomes",
             fields: [{ name: "code" }, { name: "description" }],
           },

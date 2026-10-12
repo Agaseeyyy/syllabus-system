@@ -12,6 +12,7 @@ const { learningPlanColumnRoles } = require("../../templates");
 const { sectionRoleOf } = require("./intent-resolver");
 const { applyRichtextEdits } = require("./richtext-edit");
 const { applyRubricStructureEdit } = require("./rubric-structure-edit");
+const { applyContentEdits, applyContentTableEdit, applyContentListAppend } = require("./content-edit");
 
 /**
  * Keeps only true additions: rows whose exact content fingerprint is neither
@@ -113,7 +114,16 @@ function applyGroupToContents({ contents, group, structure }) {
 
   const targetCurrentValue = current[targetKey];
 
-  if (operation === "APPEND") {
+  if (group.authorization?.mode === "content_ranges") {
+    current[targetKey] = applyContentEdits(targetCurrentValue, group.authorization, changes);
+    diffSummary.modifiedCount = changes.edits.length;
+  } else if (["content_table_rows", "content_table_columns"].includes(group.authorization?.mode)) {
+    current[targetKey] = applyContentTableEdit(targetCurrentValue, group.authorization, changes);
+    diffSummary.addedCount = (changes.criteria ?? changes.levels).length;
+  } else if (operation === "APPEND" && group.authorization?.insertionNodeId) {
+    current[targetKey] = applyContentListAppend(targetCurrentValue, group.authorization, changes);
+    diffSummary.addedCount = changes.citations?.length ?? 1;
+  } else if (operation === "APPEND") {
     if (Array.isArray(targetCurrentValue)) {
       const loop = structure?.loops?.find((entry) => entry.name === targetKey);
       const isLearningPlan = sectionRoleOf(targetKey, structure) === "learning_plan";
@@ -169,7 +179,7 @@ function applyGroupToContents({ contents, group, structure }) {
         diffSummary.addedCount = Array.isArray(list) ? list.length : 1;
       } else if (typeof changes === "string") {
         // General text block
-        const isRef = /reference/i.test(targetKey);
+        const isRef = group.authorization?.mode === "append_references";
         if (isRef) {
           current[targetKey] = appendReferences(targetCurrentValue, changes);
         } else {
@@ -178,7 +188,7 @@ function applyGroupToContents({ contents, group, structure }) {
         diffSummary.addedCount = 1;
       } else if (Array.isArray(changes)) {
         // Array of citations/blocks appended to a text section
-        const isRef = /reference/i.test(targetKey);
+        const isRef = group.authorization?.mode === "append_references";
         if (isRef) {
           current[targetKey] = appendReferences(targetCurrentValue, changes);
         } else {
@@ -244,7 +254,7 @@ function applyGroupToContents({ contents, group, structure }) {
       const rowIndex = group.targetRowIndex ?? changes?.rowIndex;
       if (rowIndex !== undefined && targetCurrentValue[rowIndex] !== undefined) {
         current[targetKey] = [...targetCurrentValue];
-        current[targetKey][rowIndex] = changes?.replacement ?? changes;
+        current[targetKey][rowIndex] = { ...targetCurrentValue[rowIndex], ...(changes?.replacement ?? changes) };
         diffSummary.modifiedCount = 1;
       }
     } else {

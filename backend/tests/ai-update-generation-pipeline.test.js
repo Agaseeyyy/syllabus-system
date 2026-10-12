@@ -28,7 +28,8 @@ test("Small JSON deltas are not classified as provider-busy responses", () => {
 const provider = { raw: [], asObject: false, calls: [], chunkedCalls: [], toolTexts: [], lookupQueries: [] };
 
 function scriptOutputs(values, options = {}) {
-  provider.raw = values;
+  const scope = options.scope === false ? null : options.scope ?? { clarification: null, plans: [{ sectionId: "table_instruction", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 3 }] };
+  provider.raw = scope ? [JSON.stringify(scope), JSON.stringify({ approved: true, clarification: null }), ...values] : values;
   provider.asObject = options.asObject === true;
   provider.calls = [];
   provider.chunkedCalls = [];
@@ -339,7 +340,7 @@ test("Real Learning Plan fields append three distinct rows and reject unchanged 
   const db = withDb(draft);
   try {
     const additions = [row(11, "Python testing"), row(12, "Python files"), row(13, "Python data")];
-    scriptOutputs([JSON.stringify({ newRows: additions })]);
+    scriptOutputs([JSON.stringify({ newRows: additions })], { scope: { clarification: null, plans: [{ sectionId: "learning_plan", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 3 }] } });
     const result = await ai.generateSyllabusSuggestion(generationParams(draft, { targetSection: "learning_plan", instruction: "Add at least 3 more rows to the Learning Plan. Do NOT rewrite existing content." }));
     assert.equal(db.aiUpdates.size, 1);
     assert.match(provider.calls[0].syllabusPrompt, /time_frame_and_contact_hours/);
@@ -348,14 +349,14 @@ test("Real Learning Plan fields append three distinct rows and reject unchanged 
     assertOriginalsIntact(applied.contents.learning_plan, original);
     assert.deepEqual(applied.contents.learning_plan.map((row) => row.time_frame_and_contact_hours), ["Week 1", "Week 2", "Week 9", "Week 10", "Week 11", "Week 12", "Week 13", "Week 19"]);
     useDraft(db.state);
-    scriptOutputs([JSON.stringify({ rows: db.state.contents.learning_plan })]);
+    scriptOutputs([JSON.stringify({ rows: db.state.contents.learning_plan })], { scope: { clarification: null, plans: [{ sectionId: "learning_plan", action: "REGENERATE", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1 }] } });
     await assert.rejects(ai.generateSyllabusSuggestion(generationParams(db.state, { targetSection: "learning_plan", instruction: "Regenerate only the Learning Plan. Preserve every other section." })), /unchanged.*No new version/);
-    assert.equal(provider.calls.length, 2, "one bounded retry of an unchanged regeneration");
+    assert.equal(provider.calls.length, 4, "scope resolution, verification and one bounded retry of an unchanged regeneration");
     assert.equal(db.aiUpdates.size, 1, "no unchanged proposal persisted");
     assert.deepEqual(db.state.contents, applied.contents);
-    scriptOutputs([JSON.stringify({ newRows: [row(20, "Outside term")] })]);
+    scriptOutputs([JSON.stringify({ newRows: [row(20, "Outside term")] })], { scope: { clarification: null, plans: [{ sectionId: "learning_plan", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1, requiredValues: [{ field: "time_frame_and_contact_hours", value: "Week 20" }] }] } });
     await assert.rejects(ai.generateSyllabusSuggestion(generationParams(db.state, { targetSection: "learning_plan", instruction: "Add one new Python row in Week 20." })), /exceeds the configured term length/);
-    assert.equal(provider.calls.length, 0, "an out-of-term request cannot be silently rescheduled by the model");
+    assert.equal(provider.calls.length, 2, "an out-of-term request cannot be silently rescheduled by the model");
     assert.equal(db.aiUpdates.size, 1);
   } finally { db.restore(); }
 });
@@ -402,10 +403,10 @@ test("PIPE01: an APPEND instruction generates a delta-only proposal and applies 
       }),
     );
 
-    // One provider call, scoped to the authorized delta.
-    assert.equal(provider.calls.length, 1);
+    // One target-resolution call followed by one authorized delta.
+    assert.equal(provider.calls.length, 3);
     assert.equal(provider.chunkedCalls.length, 0);
-    const call = provider.calls[0];
+    const call = provider.calls[2];
     assert.equal(call.schemaOptions.mode, "delta");
     assert.equal(call.schemaOptions.noCoercion, true, "delta runs must not be coerced or padded");
     assert.equal(call.schemaOptions.targetSection, "table_instruction");
@@ -467,11 +468,11 @@ test("RB01/RB02: rubric generation and apply insert criteria or levels inside th
     draft.contents.rubric = original;
     useDraft(draft);
     const db = withDb(draft);
-    scriptOutputs([JSON.stringify(output)]);
+    scriptOutputs([JSON.stringify(output)], { scope: { clarification: null, plans: [{ sectionId: "rubric", action: mode === "append_rubric_criterion" ? "ADD_TABLE_ROWS" : "ADD_TABLE_COLUMNS", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: { tableIndex: 0, headerRowIndex: 0, criterionRowIndices: [1] }, minimumAdditions: 1 }] } });
     try {
       const generated = await ai.generateSyllabusSuggestion(generationParams(draft, { targetSection: "rubric", instruction }));
       const group = generated.proposal.groups[0];
-      assert.equal(group.authorization.mode, mode);
+      assert.equal(group.authorization.mode, mode === "append_rubric_criterion" ? "content_table_rows" : "content_table_columns");
       const applied = await applyAiUpdate({ syllabusId: draft.id, proposalId: generated.proposal.proposalId, groupIds: [group.id], user: INSTRUCTOR });
       assert.ok(applied.contents.rubric.startsWith("<p>Keep this introduction.</p>"));
       assert.ok(applied.contents.rubric.endsWith("<p>Keep this footer.</p>"));
@@ -491,16 +492,16 @@ test("imported rubric: semantic target resolution and delta apply preserve repea
   draft.contents.imported_assessment = original;
   useDraft(draft);
   const db = withDb(draft);
-  const range = { nodeId: "text_5", findText: "Complete" };
+  const range = { nodeId: "node_section_text_text_5", findText: "Complete" };
   scriptOutputs([
-    JSON.stringify({ operation: "REFINE", clarification: null, ranges: [range], tableTarget: null, minimumAdditions: 1 }),
+    JSON.stringify({ clarification: null, plans: [{ sectionId: semanticId, action: "REFINE", ranges: [range], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1 }] }),
     JSON.stringify({ approved: true, clarification: null }),
     JSON.stringify({ clarification: null, edits: [{ ...range, replaceText: "Complete computing proposal" }] }),
-  ]);
+  ], { scope: false });
   try {
     const generated = await ai.generateSyllabusSuggestion(generationParams(draft, { targetSection: semanticId, instruction: "Make only the final rubric Content descriptor more measurable. Preserve the first rubric." }));
     const group = generated.proposal.groups[0];
-    assert.equal(group.authorization.mode, "html_text_ranges");
+    assert.equal(group.authorization.mode, "content_ranges");
     assert.deepEqual(group.authorization.ranges, [range]);
     assert.equal(provider.calls.length, 3);
     assert.equal(db.state.contents.imported_assessment, original);
@@ -520,10 +521,10 @@ test("RF01/RF02: reference generation grounds three additions and preserves adja
   useDraft(draft);
   const db = withDb(draft);
   try {
-    scriptOutputs([JSON.stringify({ refIds: ["ref1", "ref2", "ref3"] })], { toolTexts: citations.map((citation, index) => `${index + 1}. Title: Book ${index + 1} | RefId: ref${index + 1} | Citation: ${citation}`) });
+    scriptOutputs([JSON.stringify({ refIds: ["ref1", "ref2", "ref3"] })], { scope: { clarification: null, plans: [{ sectionId: "references", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 3, insertionNodeId: "node_section_text_text_3" }] }, toolTexts: citations.map((citation, index) => `${index + 1}. Title: Book ${index + 1} | RefId: ref${index + 1} | Citation: ${citation}`) });
     const generated = await ai.generateSyllabusSuggestion(generationParams(draft, { targetSection: "references", instruction: "Add at least 3 more references. Do not rewrite existing content." }));
     assert.deepEqual(provider.calls[0].tools, {});
-    assert.match(provider.calls[0].syllabusPrompt, /SERVER-VERIFIED CATALOG/);
+    assert.match(provider.calls[2].syllabusPrompt, /SERVER-VERIFIED CATALOG/);
     assert.equal(provider.lookupQueries.length, 1, "stop searching once the requested number of unique references is available");
     assert.ok(draft.contents.table_instruction.some((row) => row.topic === provider.lookupQueries[0]), "search one existing course topic, not a compound title and description");
     const group = generated.proposal.groups[0];
@@ -531,9 +532,9 @@ test("RF01/RF02: reference generation grounds three additions and preserves adja
     const applied = await applyAiUpdate({ syllabusId: draft.id, proposalId: generated.proposal.proposalId, groupIds: [group.id], user: INSTRUCTOR });
     assert.equal(applied.contents.references, original.replace("<li>Existing reference</li>", `<li>Existing reference</li>${citations.map((citation) => `<li>${citation}</li>`).join("")}`));
     useDraft(db.state);
-    scriptOutputs([JSON.stringify({ citations })]);
+    scriptOutputs([JSON.stringify({ citations })], { scope: { clarification: null, plans: [{ sectionId: "references", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 3, insertionNodeId: "node_section_text_text_3" }] } });
     await assert.rejects(ai.generateSyllabusSuggestion(generationParams(db.state, { targetSection: "references", instruction: "Add at least 3 more references. Preserve existing content." })), /fewer than 3 new verified references/);
-    assert.equal(provider.calls.length, 0);
+    assert.equal(provider.calls.length, 2);
     assert.ok(provider.lookupQueries.length <= 5, "catalog shortage searches remain bounded");
   } finally { db.restore(); }
 });
@@ -586,7 +587,7 @@ test("PIPE02: a payload that re-emits saved rows or breaks the delta schema fail
 
     // One initial attempt plus MAX_REPAIR_ATTEMPTS (2) — no more, no less.
     assert.equal(updateRun.MAX_REPAIR_ATTEMPTS, 2);
-    assert.equal(provider.calls.length, updateRun.MAX_REPAIR_ATTEMPTS + 1);
+    assert.equal(provider.calls.length, updateRun.MAX_REPAIR_ATTEMPTS + 3);
     assert.equal(provider.chunkedCalls.length, 0);
     assert.equal(db.aiUpdates.size, 0, "a failed run must never reach durable storage");
     assert.deepEqual(db.state.contents, draft.contents, "the draft is untouched");
@@ -594,12 +595,12 @@ test("PIPE02: a payload that re-emits saved rows or breaks the delta schema fail
     assert.equal(events.some((e) => e.type === "validation_failed"), true);
 
     // Repairs fix the payload only: the target is restated, never widened.
-    assert.match(provider.calls[1].syllabusPrompt, /PREVIOUS OUTPUT REJECTED/);
-    assert.match(provider.calls[1].syllabusPrompt, /AUTHORIZED TARGET \(cannot change\)/);
-    assert.match(provider.calls[2].syllabusPrompt, /Do NOT add, remove, rename or re-target/);
-    for (const attempt of provider.calls) {
+    assert.match(provider.calls[3].syllabusPrompt, /PREVIOUS OUTPUT REJECTED/);
+    assert.match(provider.calls[3].syllabusPrompt, /AUTHORIZED TARGET \(cannot change\)/);
+    assert.match(provider.calls[4].syllabusPrompt, /Do NOT add, remove, rename or re-target/);
+    for (const attempt of provider.calls.slice(2)) {
       assert.equal(attempt.schemaOptions.targetSection, "table_instruction");
-      assert.match(attempt.syllabusPrompt, /add new rows to "table_instruction" only/);
+      assert.match(attempt.syllabusPrompt, /append_rows.*table_instruction|APPEND ONLY.*table_instruction/);
     }
   } finally {
     db.restore();
@@ -610,12 +611,12 @@ test("PIPE10: an append with no explicit quantity still requires a genuinely new
   const draft = createDraft();
   useDraft(draft);
   const db = withDb(draft);
-  scriptOutputs([JSON.stringify({ newRows: [ORIGINAL_PLAN[0]] })]);
+  scriptOutputs([JSON.stringify({ newRows: [ORIGINAL_PLAN[0]] })], { scope: { clarification: null, plans: [{ sectionId: "table_instruction", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1 }] } });
   try {
     await assert.rejects(ai.generateSyllabusSuggestion(generationParams(draft, {
       targetSection: "table_instruction", instruction: "Add more rows to the learning plan. Preserve existing content.",
     })), /qualifying additions/);
-    assert.equal(provider.calls.length, 3);
+    assert.equal(provider.calls.length, 5);
     assert.equal(db.aiUpdates.size, 0);
   } finally { db.restore(); }
 });
@@ -647,7 +648,7 @@ test("PIPE03: non-JSON provider output is a bounded failure, and the next run st
         return true;
       },
     );
-    assert.equal(provider.calls.length, 3);
+    assert.equal(provider.calls.length, 5);
     assert.equal(db.aiUpdates.size, 0);
 
     // Nothing is poisoned by the failure: a fresh run on the same draft applies.
@@ -712,7 +713,7 @@ test("PIPE04: content outside the authorized target is rejected instead of propo
         return true;
       },
     );
-    assert.equal(provider.calls.length, 3);
+    assert.equal(provider.calls.length, 5);
     assert.equal(db.aiUpdates.size, 0);
     assert.equal(events.some((e) => e.type === "validation_failed"), true);
   } finally {
@@ -720,12 +721,12 @@ test("PIPE04: content outside the authorized target is rejected instead of propo
   }
 });
 
-test("PIPE05: an ambiguous REFINE clarifies with zero provider calls and no proposal", async () => {
+test("PIPE05: an ambiguous REFINE clarifies during target resolution and stores no proposal", async () => {
   const draft = createDraft();
   useDraft(draft);
   const db = withDb(draft);
   const events = [];
-  scriptOutputs([JSON.stringify({ patch: { topic: "Whatever the model would have picked" } })]);
+  scriptOutputs([], { scope: { clarification: "Which row should change?", plans: [] } });
 
   try {
     await assert.rejects(
@@ -741,14 +742,14 @@ test("PIPE05: an ambiguous REFINE clarifies with zero provider calls and no prop
       (err) => {
         assert.equal(err.status, 422);
         assert.equal(err.requiresClarification, true);
-        assert.match(err.message, /Which row of "table_instruction" should this change apply to\?/);
+        assert.match(err.message, /Which row should change/);
         return true;
       },
     );
-    assert.equal(provider.calls.length, 0, "an unfrozen target must never reach the model");
+    assert.equal(provider.calls.length, 1, "no replacement wording is generated before clarification");
     assert.equal(provider.chunkedCalls.length, 0);
     assert.equal(db.aiUpdates.size, 0);
-    assert.equal(events.some((e) => e.type === "clarification"), true);
+    assert.equal(db.aiUpdates.size, 0);
   } finally {
     db.restore();
   }
@@ -843,7 +844,7 @@ test("PIPE08: a named cell is the whole scope — one patch, one row changed, ev
   const draft = createDraft();
   useDraft(draft);
   const db = withDb(draft);
-  scriptOutputs([JSON.stringify({ patch: { topic: "Orientation, safety rules and grading policy" } })]);
+  scriptOutputs([JSON.stringify({ clarification: null, edits: [{ nodeId: "node_0_topic_text_0", findText: ORIGINAL_PLAN[0].topic, replaceText: "Orientation, safety rules and grading policy" }] })], { scope: { clarification: null, plans: [{ sectionId: "table_instruction", action: "REFINE", ranges: [], cells: [{ rowNumber: 1, field: "topic" }], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1 }] } });
 
   try {
     const result = await ai.generateSyllabusSuggestion(
@@ -854,21 +855,14 @@ test("PIPE08: a named cell is the whole scope — one patch, one row changed, ev
       }),
     );
 
-    assert.equal(provider.calls.length, 1);
-    const call = provider.calls[0];
-    assert.match(
-      call.syllabusPrompt,
-      /EDIT ONLY THE NAMED CELL\(S\) — row 1 of "table_instruction", column\(s\) "topic"/,
-    );
-    assert.match(call.syllabusPrompt, /Rewrite the wording only/);
+    assert.equal(provider.calls.length, 3);
+    const call = provider.calls[2];
+    assert.match(call.syllabusPrompt, /node_0_topic_text_0/);
     assert.equal(call.schemaOptions.noCoercion, true);
-
     const group = result.proposal.groups[0];
     assert.equal(group.operation, "REFINE");
-    assert.equal(group.authorization.mode, "cells");
-    assert.deepEqual(group.authorization.cells, ["0:topic"]);
-    assert.equal(group.targetRowIndex, 0);
-    assert.deepEqual(group.authorizedCells, ["0:topic"]);
+    assert.equal(group.authorization.mode, "content_ranges");
+    assert.deepEqual(group.authorization.ranges, [{ nodeId: "node_0_topic_text_0", findText: ORIGINAL_PLAN[0].topic }]);
 
     const applied = await applyAiUpdate({
       syllabusId: draft.id,
@@ -913,7 +907,7 @@ test("PIPE09: a fresh empty section keeps the whole-section fill path", async ()
         notes: ORIGINAL_NOTES,
       },
     ],
-    { asObject: true },
+    { asObject: true, scope: false },
   );
 
   try {

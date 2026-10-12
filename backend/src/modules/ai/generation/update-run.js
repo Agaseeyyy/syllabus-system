@@ -3,7 +3,7 @@
 // Authorized update run.
 //
 // The instructor's instruction decides which rows, cells, ranges or sections
-// may change. Rich-text rubrics use the LLM to locate targets in the saved
+// may change. All content shapes use the shared resolver to locate targets in the saved
 // structure; that scope is frozen before replacement wording is generated.
 // This module then asks the model for that delta only, with a strict
 // schema that rejects anything else, and verifies the returned payload against
@@ -17,28 +17,24 @@ const { editableLoops, lockedFieldNames, learningPlanColumnRoles } = require("..
 const aiQueue = require("../queue");
 const { withRetry } = require("../llm/retry");
 const llmCall = require("../llm/llm-call");
-const { deriveAuthorization, describeAuthorization, sectionRoleOf } = require("./intent-resolver");
+const { describeAuthorization, sectionRoleOf } = require("./intent-resolver");
 const proposalService = require("./proposal-service");
 const deltaPrompts = require("./delta-prompts");
-const { deepEquals } = require("./delta-validator");
-const { resolveRichtextAuthorization, buildRichtextDeltaTask } = require("./richtext-edit");
+const { deepEquals, weekNumberFrom } = require("./delta-validator");
+const { buildContentDeltaTask, contentNodes } = require("./content-edit");
+const { resolveEditScopes } = require("./edit-scope");
 const { createLookupBookTool, parseCatalogEntries, anchoredTopicTexts, MAX_BOOK_SEARCHES } = require("../references");
 const {
   buildAppendDeltaSchema,
   buildAppendPrompt,
   buildAppendTextPrompt,
-  buildCellsDeltaSchema,
-  buildCellsPrompt,
-  buildTextRangePrompt,
   buildReplaceRowDeltaSchema,
   buildReplaceRowPrompt,
   buildRowsDeltaSchema,
   buildSectionRewritePrompt,
   buildTextDeltaSchema,
   buildRubricCriterionDeltaSchema,
-  buildRubricCriterionPrompt,
   buildRubricLevelDeltaSchema,
-  buildRubricLevelPrompt,
   buildReferencesDeltaSchema,
   buildReferencesPrompt,
   buildGroupRepairFeedback,
@@ -83,23 +79,31 @@ function buildDeltaTask({
   minimumAdditions,
   authorizationSummary,
 }) {
-  const isArrayTarget = Array.isArray(baseValue);
-
   switch (authorization.mode) {
-    case "html_text_ranges":
-      return buildRichtextDeltaTask({ authorization, instruction, baseValue, course });
-    case "html_append_criteria":
+    case "content_ranges":
+      return buildContentDeltaTask({ authorization, instruction, baseValue, course });
+    case "content_table_rows":
       return {
         operation: "APPEND", unit: "criterion",
         zodSchema: buildRubricCriterionDeltaSchema(authorization.levelNames, { minimumAdditions: authorization.minimumAdditions }),
-        prompt: buildRubricCriterionPrompt({ targetSection: key, levelNames: authorization.levelNames, minimumAdditions: authorization.minimumAdditions, instruction, existingText: baseValue, course, constraints, authorizationSummary }),
+        prompt: deltaPrompts.buildDeltaPrompt({
+          heading: "TASK: APPEND ROWS TO THE SELECTED TABLE ONLY",
+          outputShape: JSON.stringify({ criteria: [{ criterionName: "new first-column value", descriptors: Object.fromEntries(authorization.levelNames.map(name => [name, "new cell text"])) }] }),
+          hardRules: [`Return at least ${authorization.minimumAdditions} new rows. Copy descriptor keys exactly from the existing column headers.`, "Use the instructor's requested content, not a predefined assessment pattern. Return no existing cells or HTML."],
+          instruction, existingValue: baseValue, course, constraints, authorizationSummary,
+        }),
         changes: output => ({ criteria: output.criteria }),
       };
-    case "html_append_levels":
+    case "content_table_columns":
       return {
         operation: "APPEND", unit: "level",
         zodSchema: buildRubricLevelDeltaSchema(authorization.criterionNames, { minimumAdditions: authorization.minimumAdditions }),
-        prompt: buildRubricLevelPrompt({ targetSection: key, criterionNames: authorization.criterionNames, minimumAdditions: authorization.minimumAdditions, instruction, existingText: baseValue, course, constraints, authorizationSummary }),
+        prompt: deltaPrompts.buildDeltaPrompt({
+          heading: "TASK: APPEND COLUMNS TO THE SELECTED TABLE ONLY",
+          outputShape: JSON.stringify({ levels: [{ levelName: "new column header", levelDescriptors: Object.fromEntries(authorization.criterionNames.map(name => [name, "new cell text"])) }] }),
+          hardRules: [`Return at least ${authorization.minimumAdditions} new columns. Copy descriptor keys exactly from the existing row labels.`, "Use the instructor's requested content, not a predefined rating scale. Return no existing cells or HTML."],
+          instruction, existingValue: baseValue, course, constraints, authorizationSummary,
+        }),
         changes: output => ({ levels: output.levels }),
       };
     case "append_rows": {
@@ -117,9 +121,18 @@ function buildDeltaTask({
           authorizationSummary,
         }),
         changes: (output) => output.newRows,
+        ground: output => {
+          const missing = (authorization.requiredValues ?? []).filter(required => !output.newRows.some(row => contentNodes(String(row[required.field] ?? "")).map(node => node.text).join("").trim() === required.value.trim()));
+          return { changes: output.newRows, error: missing.length ? ["The proposed rows omitted an explicitly requested value. Preserve the requiredValues in the authorized scope."] : null };
+        },
       };
     }
     case "append_text": {
+      if (authorization.insertionNodeId) return {
+        zodSchema: buildTextDeltaSchema("newText"),
+        prompt: `Return only JSON {"newText":"one new plain-text list item"}. Do not return HTML or repeat an existing item.\n${JSON.stringify({ instruction, course, existingText: baseValue, insertionNodeId: authorization.insertionNodeId })}`,
+        changes: output => output.newText,
+      };
       return {
         zodSchema: buildTextDeltaSchema("newText"),
         prompt: buildAppendTextPrompt({
@@ -131,45 +144,6 @@ function buildDeltaTask({
           authorizationSummary,
         }),
         changes: (output) => output.newText,
-      };
-    }
-    case "append_rubric_criterion": {
-      return {
-        unit: "criterion",
-        zodSchema: buildRubricCriterionDeltaSchema(authorization.levelNames, {
-          minimumAdditions: authorization.minimumAdditions,
-        }),
-        prompt: buildRubricCriterionPrompt({
-          targetSection: key,
-          levelNames: authorization.levelNames,
-          criteriaHeader: authorization.criteriaHeader,
-          minimumAdditions: authorization.minimumAdditions,
-          instruction,
-          existingText: baseValue,
-          course,
-          constraints,
-          authorizationSummary,
-        }),
-        changes: (output) => ({ criteria: output.criteria }),
-      };
-    }
-    case "append_rubric_level": {
-      return {
-        unit: "level",
-        zodSchema: buildRubricLevelDeltaSchema(authorization.criterionNames, {
-          minimumAdditions: authorization.minimumAdditions,
-        }),
-        prompt: buildRubricLevelPrompt({
-          targetSection: key,
-          criterionNames: authorization.criterionNames,
-          minimumAdditions: authorization.minimumAdditions,
-          instruction,
-          existingText: baseValue,
-          course,
-          constraints,
-          authorizationSummary,
-        }),
-        changes: (output) => ({ levels: output.levels }),
       };
     }
     case "append_references": {
@@ -208,51 +182,11 @@ function buildDeltaTask({
         },
       };
     }
-    case "cells": {
-      return {
-        targetRowIndex: authorization.rowIndex,
-        zodSchema: buildCellsDeltaSchema(authorization.fields),
-        prompt: buildCellsPrompt({
-          targetSection: key,
-          rowIndex: authorization.rowIndex,
-          fields: authorization.fields,
-          instruction,
-          existingRow: baseValue?.[authorization.rowIndex] ?? null,
-          course,
-          constraints,
-          authorizationSummary,
-        }),
-        changes: (output) => ({ patch: output.patch }),
-      };
-    }
-    case "text_range": {
-      if (typeof authorization.replaceText === "string") {
-        return { deterministic: true, changes: { findText: authorization.findText, replaceText: authorization.replaceText } };
-      }
-      return {
-        zodSchema: buildTextDeltaSchema("newText"),
-        prompt: buildTextRangePrompt({
-          targetSection: key,
-          findText: authorization.findText,
-          instruction,
-          existingText: baseValue,
-          course,
-          constraints,
-          authorizationSummary,
-        }),
-        // The authorized range is server-owned; only the replacement wording is
-        // the model's. A claimed range of its own never reaches validation.
-        changes: (output) => ({
-          findText: authorization.findText,
-          replaceText: authorization.replaceText ?? output.newText,
-        }),
-      };
-    }
     case "replace_row": {
       if (!loop) return { error: `Section "${key}" has no AI-editable template fields.` };
       return {
         targetRowIndex: authorization.rowIndex,
-        zodSchema: buildReplaceRowDeltaSchema(loop),
+        zodSchema: buildReplaceRowDeltaSchema({ ...loop, fields: loop.fields.filter(field => authorization.fields.includes(field.name)) }),
         prompt: buildReplaceRowPrompt({
           targetSection: key,
           rowIndex: authorization.rowIndex,
@@ -287,21 +221,6 @@ function buildDeltaTask({
         changes: (output) => output.rows,
       };
     }
-    case "section_text": {
-      return {
-        zodSchema: buildTextDeltaSchema("text"),
-        prompt: buildSectionRewritePrompt({
-          targetSection: key,
-          isText: !isArrayTarget,
-          instruction,
-          existingValue: baseValue,
-          course,
-          constraints,
-          authorizationSummary,
-        }),
-        changes: (output) => output.text,
-      };
-    }
     default:
       return { error: `No update contract is defined for the authorized target "${authorization.mode}".` };
   }
@@ -327,7 +246,6 @@ function errorMessages(error) {
  */
 async function runAuthorizedUpdate({
   instruction,
-  operation,
   targetSection,
   includeKeys,
   currentContents = {},
@@ -345,41 +263,13 @@ async function runAuthorizedUpdate({
   const keys = (Array.isArray(includeKeys) && includeKeys.length > 0 ? includeKeys : [targetSection])
     .filter(Boolean);
 
-  // 1. Resolve and freeze each target before generating replacement wording.
+  // One shape-based resolver freezes targets before replacement generation.
+  const scopes = await resolveEditScopes({ instruction, keys, currentContents, structure, locked, course, callModel, llmModel });
   const tasks = [];
-  for (const key of keys) {
+  for (const { key, authorization, operation, loop } of scopes) {
     const baseValue = currentContents?.[key];
-    const derived = deriveAuthorization({
-      instruction,
-      operation,
-      targetSection: key,
-      currentContents,
-      structure,
-      minimumAdditions,
-    });
-    if (derived.clarification) {
-      const err = new AppError(derived.clarification, 422);
-      err.requiresClarification = true;
-      throw err;
-    }
-    // A blank or structurally-typed sibling key (only reachable when the run
-    // carries several selected sections) holds no content to protect: the scope
-    // stays that one section, filled from scratch. Anything the instruction did
-    // resolve is already pinned by `derived.authorization`.
-    let authorization =
-      derived.authorization ??
-      (typeof baseValue === "string" || baseValue === undefined || baseValue === null
-        ? { mode: "section_text", targetSection: key }
-        : { mode: "section_rows", targetSection: key });
-    if (authorization.mode === "semantic_richtext") {
-      onEvent?.("resolving", `Locating the requested edit within ${key}, preserving the saved document structure.`);
-      authorization = await resolveRichtextAuthorization({
-        html: baseValue, instruction, targetSection: key, course, callModel, llmModel, structure,
-      });
-    }
     const authorizationSummary = describeAuthorization(authorization);
-    const loop = loopForSection(structure, locked, key);
-    if (sectionRoleOf(key, structure) === "learning_plan" && !learningPlanColumnRoles(loop).weekField) {
+    if (sectionRoleOf(key, structure) === "learning_plan" && ["append_rows", "section_rows"].includes(authorization.mode) && !learningPlanColumnRoles(loop).weekField) {
       const error = new AppError(`The Learning Plan has no identifiable week column. Map its week or duration field before generating activities.`, 422);
       error.requiresClarification = true;
       throw error;
@@ -390,12 +280,9 @@ async function runAuthorizedUpdate({
       currentContents,
       structure,
     });
-    if (operation === "APPEND" && sectionRoleOf(key, structure) === "learning_plan" && Number.isInteger(constraints.termWeeks)) {
-      const requestedText = instruction.split(/\b(?:preserve|do not change|do not modify)\b/i)[0];
-      const requestedWeeks = [...requestedText.matchAll(/\bweeks?\s*(\d+)(?:\s*[-–]\s*(\d+))?/gi)];
-      const outsideTerm = requestedWeeks.find((match) => Number(match[2] ?? match[1]) > constraints.termWeeks);
-      if (outsideTerm) throw new AppError(`Week ${outsideTerm[2] ?? outsideTerm[1]} exceeds the configured term length of ${constraints.termWeeks} weeks. No rows were added.`, 422);
-    }
+    const weekField = loop && learningPlanColumnRoles(loop).weekField;
+    const outsideTerm = operation === "APPEND" && weekField && (authorization.requiredValues ?? []).find(value => value.field === weekField && weekNumberFrom(value.value) > constraints.termWeeks);
+    if (outsideTerm) throw new AppError(`The requested week exceeds the configured term length of ${constraints.termWeeks} weeks. No rows were added.`, 422);
     const task = buildDeltaTask({
       authorization,
       operation,
@@ -405,7 +292,7 @@ async function runAuthorizedUpdate({
       instruction,
       course,
       constraints,
-      minimumAdditions,
+      minimumAdditions: authorization.minimumAdditions ?? minimumAdditions,
       authorizationSummary,
     });
     if (task.error) throw new AppError(task.error, 400);
@@ -415,6 +302,7 @@ async function runAuthorizedUpdate({
         .filter(([, value]) => value !== undefined));
       task.prompt += `\n\nEXISTING SYLLABUS DEPENDENCIES — read-only facts; align the new content with these sections, never modify them:\n${JSON.stringify(dependencies)}`;
     }
+    task.operation = operation;
     tasks.push({ key, baseValue, authorization, authorizationSummary, constraints, task });
   }
 
@@ -422,6 +310,7 @@ async function runAuthorizedUpdate({
   const groups = [];
   for (let index = 0; index < tasks.length; index += 1) {
     const { key, authorization, authorizationSummary, constraints, task } = tasks[index];
+    const operation = task.operation;
     const id = `group_${index + 1}`;
     if (authorization.mode === "append_references") {
       const subject = {
@@ -469,7 +358,7 @@ async function runAuthorizedUpdate({
     if (task.deterministic) {
       groups.push({
         id,
-        operation,
+        operation: task.operation,
         targetSection: key,
         targetRowIndex: task.targetRowIndex,
         authorization,
@@ -500,6 +389,7 @@ async function runAuthorizedUpdate({
           zodSchema: task.zodSchema,
           structure,
           schemaOptions,
+          useThinking: authorization.mode === "content_ranges",
           tools: task.requiresTools ? {
             lookupBook: createLookupBookTool({ count: 0 }, {
               title: course?.title ?? null,
@@ -530,10 +420,10 @@ async function runAuthorizedUpdate({
       const grounded = task.ground?.(output, toolTexts);
       const group = {
         id,
-        operation: task.operation ?? operation,
+        operation: task.operation,
         targetSection: key,
         targetRowIndex: task.targetRowIndex ?? authorization.rowIndex,
-        minimumAdditions: task.unit ? authorization.minimumAdditions : authorization.mode === "append_rows" ? minimumAdditions : undefined,
+        minimumAdditions: task.unit || authorization.mode === "append_rows" ? authorization.minimumAdditions : undefined,
         authorization,
         authorizationSummary,
         constraints,

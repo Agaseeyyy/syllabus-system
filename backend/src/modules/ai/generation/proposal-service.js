@@ -42,28 +42,9 @@ function pruneExpiredProposals() {
   }
 }
 
-// Roles are decided by the template's bindings. Without a template the
-// section's own name is the only evidence available, so the historical name
-// patterns survive as a fallback rather than as the primary classifier.
-const NAME_ROLE_PATTERNS = [
-  [/learning_plan|schedule|instruction|table_instruction|weekly/i, "learning_plan"],
-  [/course_outcomes|outcomes/i, "course_outcomes"],
-  [/rubric/i, "rubric"],
-  [/reference/i, "references"],
-  [/alignment/i, "alignment"],
-  [/grading/i, "grading_system"],
-];
-
-function roleFromSectionName(section) {
-  const text = String(section ?? "");
-  for (const [pattern, role] of NAME_ROLE_PATTERNS) {
-    if (pattern.test(text)) return role;
-  }
-  return null;
-}
-
+// Policies use confirmed template roles; labels never infer a policy.
 function sectionRoleWithFallback(section, structure) {
-  return sectionRoleOf(section, structure) ?? roleFromSectionName(section);
+  return sectionRoleOf(section, structure);
 }
 
 function isLearningPlanSection(section, structure) {
@@ -83,6 +64,9 @@ const AUTHORIZED_OPERATIONS = {
   html_text_ranges: ["REFINE"],
   html_append_criteria: ["APPEND"],
   html_append_levels: ["APPEND"],
+  content_ranges: ["REFINE"],
+  content_table_rows: ["APPEND"],
+  content_table_columns: ["APPEND"],
   replace_row: ["REPLACE"],
   delete_row: ["DELETE"],
   section_rows: ["REGENERATE"],
@@ -264,6 +248,7 @@ function requestIdentity(proposal, instruction = "") {
       minimumAdditions: group?.minimumAdditions ?? null,
       authorization: group?.authorization ?? null,
       changes: group?.changes ?? null,
+      inputHash: group?.metadata?.inputHash ?? null,
     })),
   };
 }
@@ -505,7 +490,7 @@ function validateProposal(proposal, currentContents, options = {}) {
     if (group.operation === "APPEND") {
       const groupConstraints = options.constraints ?? group.constraints ?? {};
       const role = sectionRoleWithFallback(group.targetSection, structure);
-      if (role === "learning_plan") {
+      if (role === "learning_plan" && (!group.authorization || group.authorization.mode === "append_rows")) {
         const loop = findStructureEntry(structure, group.targetSection);
         const columns = learningPlanColumnRoles(loop);
         const existingRows = Array.isArray(baseline[group.targetSection])
@@ -532,7 +517,7 @@ function validateProposal(proposal, currentContents, options = {}) {
           } : {}),
         });
         if (!lpCheck.valid) errors.push(...lpCheck.errors);
-      } else if (role === "course_outcomes") {
+      } else if (role === "course_outcomes" && (!group.authorization || group.authorization.mode === "append_rows")) {
         const fields = findStructureEntry(structure, group.targetSection)?.fields ?? [];
         const codeField = fields.find((field) => /^(code|co_?code|outcome_?code)$/i.test(field.name))?.name;
         const descriptionField = fields.find((field) => field.binding === "course_outcomes" || /description|statement|outcome/i.test(field.name) && field.name !== codeField)?.name;

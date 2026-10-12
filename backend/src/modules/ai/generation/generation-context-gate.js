@@ -41,15 +41,14 @@ async function loadGenerationContext(params) {
     throw new AppError("Course not found.", 404);
   }
 
-  const selectedSection = mode === "section" ? targetSection : mode === "segment" && params.includeKeys?.length === 1 ? params.includeKeys[0] : null;
-  const selectedVariable = selectedSection && template?.structure?.variables?.find(entry => entry.name === selectedSection || entry.semantic?.id === selectedSection);
-  const savedRubric = selectedVariable && context.contents?.[selectedVariable.name];
-  // An imported rubric supplies context for its own scoped revision. Missing
-  // catalogue metadata must not turn a local wording edit into a fresh fill.
-  const isExistingRubricEdit = selectedSection && params.instruction?.trim() &&
-    selectedVariable?.semantic?.confirmed && selectedVariable.semantic.role === "rubric" &&
-    typeof savedRubric === "string" && savedRubric.trim();
-  if (!effectiveCourseDescription?.trim() && !isExistingRubricEdit) {
+  const entriesForEdit = [...(template?.structure?.variables ?? []), ...(template?.structure?.loops ?? [])];
+  const selected = mode === "section" ? [targetSection] : params.includeKeys?.length ? params.includeKeys : entriesForEdit.map(entry => entry.name);
+  const isExistingContentEdit = params.instruction?.trim() && selected.length > 0 && selected.every(key => {
+    const entry = entriesForEdit.find(entry => entry.name === key || entry.semantic?.id === key);
+    const value = entry && context.contents?.[entry.name];
+    return entry?.semantic?.confirmed && (Array.isArray(value) ? value.length > 0 : typeof value === "string" && value.trim());
+  });
+  if (!effectiveCourseDescription?.trim() && !isExistingContentEdit) {
     throw new AppError("Course description is required for AI generation.", 400);
   }
 

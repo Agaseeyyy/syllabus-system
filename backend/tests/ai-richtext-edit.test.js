@@ -2,7 +2,8 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { richtextNodes, applyRichtextEdits, resolveRichtextAuthorization, buildRichtextDeltaTask } = require("../src/modules/ai/generation/richtext-edit");
+const { richtextNodes, applyRichtextEdits } = require("../src/modules/ai/generation/richtext-edit");
+const { buildContentDeltaTask } = require("../src/modules/ai/generation/content-edit");
 const { resolveIntent } = require("../src/modules/ai/generation/intent-resolver");
 const { applyGroupToContents } = require("../src/modules/ai/generation/delta-merger");
 const { verifyPreservationInvariants } = require("../src/modules/ai/generation/delta-validator");
@@ -16,7 +17,7 @@ test("selected rubric defers natural wording, long quotes and reference terminol
     const intent = resolveIntent({ instruction, selectedTargetSection: structure.variables[0].semantic.id, structure, currentContents: { arbitrary_key: html } });
     assert.equal(intent.requiresClarification, false);
     assert.equal(intent.targetSection, "arbitrary_key");
-    assert.equal(intent.authorization.mode, "semantic_richtext");
+    assert.equal(intent.authorization.mode, "semantic_update");
   }
 });
 
@@ -46,22 +47,6 @@ test("ranges can span separate formatting runs through separate edits", () => {
   const source = '<p><strong>Keep bold</strong><span> original descriptor </span><em>Keep italic</em></p>';
   const ranges = [{ nodeId: "text_1", findText: "original descriptor" }];
   assert.equal(applyRichtextEdits(source, { ranges }, { edits: [{ ...ranges[0], replaceText: "revised descriptor" }] }), source.replace("original descriptor", "revised descriptor"));
-});
-
-test("target resolver validates real node IDs and freezes ranges before generating wording", async () => {
-  const target = richtextNodes(html).find(node => node.table === 1 && node.cell === 1);
-  const authorization = await resolveRichtextAuthorization({ html, targetSection: "rubric", instruction: "Revise final descriptor", callModel: async args => {
-    assert.ok(args.syllabusPrompt.includes('"table":1'));
-    if (args.systemPrompt.startsWith("You verify")) return { approved: true, clarification: null };
-    return { operation: "REFINE", tableTarget: null, minimumAdditions: 1, clarification: null, ranges: [{ nodeId: target.id, findText: target.text }] };
-  } });
-  const task = buildRichtextDeltaTask({ authorization, baseValue: html, instruction: "Revise final descriptor" });
-  assert.throws(() => task.zodSchema.parse({ edits: [{ nodeId: "text_0", findText: target.text, replaceText: "Wrong target" }] }));
-  await assert.rejects(resolveRichtextAuthorization({ html, targetSection: "rubric", callModel: async () => ({ operation: "REFINE", tableTarget: null, minimumAdditions: 1, clarification: null, ranges: [{ nodeId: "missing", findText: "Content" }] }) }), /does not exist/);
-});
-
-test("ambiguous, contradictory and structural requests clarify without authorizing a rewrite", async () => {
-  await assert.rejects(resolveRichtextAuthorization({ html, targetSection: "rubric", callModel: async () => ({ operation: "CLARIFY", tableTarget: null, minimumAdditions: 1, clarification: "Which rubric?", ranges: [] }) }), error => error.requiresClarification && error.message === "Which rubric?");
 });
 
 test("forged targets, overlapping ranges and markup injection cannot escape the selected text", () => {
@@ -100,33 +85,18 @@ test("rating additions expand merged headers and column definitions without chan
   assert.equal(verifyPreservationInvariants({ baselineContents: baseline, candidateContents: candidate, operation: "APPEND", targetSection: "rubric", group }).preserved, true);
 });
 
-test("structural target resolver uses actual rating and criterion labels, not template naming", async () => {
-  const result = await resolveRichtextAuthorization({ html: mergedRubric, targetSection: "rubric", callModel: async () => ({ operation: "APPEND_CRITERIA", clarification: null, ranges: [], tableTarget: { tableIndex: 0, headerRowIndex: 1, criterionRowIndices: [2] }, minimumAdditions: 1 }) });
-  assert.equal(result.mode, "html_append_criteria");
-  assert.deepEqual(result.levelNames, ["5", "1"]);
-  assert.deepEqual(result.criterionNames, ["Content"]);
-});
-
 test("a proposed edit must change wording, cannot echo unchanged context, and can request clarification", () => {
-  const range = { nodeId: "text_0", findText: "target" };
-  const task = buildRichtextDeltaTask({ authorization: { ranges: [range] }, baseValue: "<p>Preserved prefix: target</p>", instruction: "Revise target" });
+  const range = { nodeId: "node_section_text_text_0", findText: "target" };
+  const task = buildContentDeltaTask({ authorization: { ranges: [range] }, baseValue: "<p>Preserved prefix: target</p>", instruction: "Revise target" });
   assert.ok(task.ground({ clarification: null, edits: [{ ...range, replaceText: "target" }] }).error);
   assert.ok(task.ground({ clarification: null, edits: [{ ...range, replaceText: "Preserved prefix: new wording" }] }).error);
   assert.equal(task.ground({ clarification: null, edits: [{ ...range, replaceText: "new wording" }] }).error, null);
   assert.throws(() => task.ground({ clarification: "Which table?", edits: [] }), error => error.requiresClarification);
-  assert.throws(() => task.zodSchema.parse({ clarification: null, edits: [{ ...range, nodeId: "wrong", replaceText: "new" }] }), /copy the authorized/);
+  assert.throws(() => task.zodSchema.parse({ clarification: null, edits: [{ ...range, nodeId: "wrong", replaceText: "new" }] }), /Copy the authorized/);
 });
 
 test("Windows newlines map to original text positions without editing surrounding bytes", () => {
   const source = "<p>First line\r\nSecond &amp; final</p>";
   const ranges = [{ nodeId: "text_0", findText: "Second & final" }];
   assert.equal(applyRichtextEdits(source, { ranges }, { edits: [{ ...ranges[0], replaceText: "Revised" }] }), "<p>First line\r\nRevised</p>");
-});
-
-test("a separate ambiguity check can reject an editor's arbitrary choice among repeated descriptors", async () => {
-  const target = richtextNodes(html).find(node => node.table === 1 && node.cell === 1);
-  await assert.rejects(resolveRichtextAuthorization({ html, targetSection: "rubric", instruction: "Improve the Quality descriptor", callModel: async args => {
-    if (args.systemPrompt.startsWith("You verify")) return { approved: false, clarification: "Which rubric table should change?" };
-    return { operation: "REFINE", tableTarget: null, minimumAdditions: 1, clarification: null, ranges: [{ nodeId: target.id, findText: target.text }] };
-  } }), error => error.requiresClarification && error.message === "Which rubric table should change?");
 });
