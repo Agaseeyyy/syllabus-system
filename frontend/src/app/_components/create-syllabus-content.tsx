@@ -27,10 +27,12 @@ import {
  * metadata` and forwards the search-param preselections.
  */
 export async function CreateSyllabusContent({
+  courseId,
   curriculumId,
   templateId,
   importedDraftId,
 }: {
+  courseId?: string;
   curriculumId?: string;
   templateId?: string;
   importedDraftId?: string;
@@ -193,6 +195,7 @@ export async function CreateSyllabusContent({
       courses={courses}
       templates={templates}
       curricula={curricula}
+      courseId={courseId}
       curriculumId={curriculumId}
       templateId={templateId}
       sharedDefaultTemplateId={settingsResult.ok ? settingsResult.data.defaultTemplateId : undefined}

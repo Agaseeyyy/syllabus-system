@@ -4,7 +4,10 @@ import { useMemo } from "react";
 import { Pencil, UserPlus, GraduationCap } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 
-import type { AdminCourse } from "@/modules/courses/types/curriculum";
+import type {
+  AdminCourse,
+  CourseSyllabusActions as CourseSyllabusActionLinks,
+} from "@/modules/courses/types/curriculum";
 import { normalizeSemesterValue } from "@/modules/courses/lib/schemas";
 import { getOrdinalSuffix } from "@/shared/utils/utils";
 import { CourseCard } from "./course-card";
@@ -17,6 +20,7 @@ import { DataTableCard } from "@/shared/components/data-display/data-table-card"
 import { SortHeader } from "@/shared/components/data-display/sort-header";
 import { queuePaginationProps } from "@/shared/lib/queue-pagination";
 import { CourseContextMenuContent } from "./course-context-menu-content";
+import { CourseSyllabusActions } from "./course-syllabus-actions";
 
 /** Columns the courses endpoint accepts in `sort`. */
 export type CourseSortField = "courseCode" | "title" | "units";
@@ -36,6 +40,7 @@ type Props = {
   viewMode?: "grid" | "list";
   /** The viewer may manage course records and instructor assignments. */
   canEdit?: boolean;
+  syllabusActionsByCourseId?: Record<string, CourseSyllabusActionLinks>;
 };
 
 export function CourseTable({
@@ -51,6 +56,7 @@ export function CourseTable({
   readOnly,
   viewMode = "list",
   canEdit = true,
+  syllabusActionsByCourseId = {},
 }: Props) {
   // Column definitions with interactive sorting headers
   const columns = useMemo<ColumnDef<AdminCourse>[]>(() => {
@@ -102,57 +108,64 @@ export function CourseTable({
       },
     ];
 
-    if (!readOnly && canEdit) {
+    if (!readOnly && (canEdit || Object.keys(syllabusActionsByCourseId).length > 0)) {
       cols.push({
         id: "actions",
         header: () => <div className="text-right">Actions</div>,
         cell: ({ row }) => {
           const course = row.original;
+          const syllabusActions = syllabusActionsByCourseId[course.id];
           return (
             <div className="flex items-center justify-end gap-1.5">
-              <Button
-                type="button"
-                size="bare"
-                variant="ghost"
-                onClick={() => onEdit(course)}
-                className="size-7"
-                title="Edit Course"
-                aria-label="Edit Course"
-              >
-                <Pencil className="size-3.5 text-muted-foreground hover:text-foreground" />
-              </Button>
-              {course.curriculum.length === 0 ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="inline-flex">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        disabled
-                        aria-label="Add course to a curriculum first to assign instructors"
-                        className="size-7"
-                      >
-                        <UserPlus className="size-3.5 text-muted-foreground" />
-                      </Button>
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent side="left" sideOffset={6}>
-                    Add course to a curriculum first to assign instructors
-                  </TooltipContent>
-                </Tooltip>
+              {canEdit ? (
+                <>
+                  <Button
+                    type="button"
+                    size="bare"
+                    variant="ghost"
+                    onClick={() => onEdit(course)}
+                    className="size-7"
+                    title="Edit Course"
+                    aria-label="Edit Course"
+                  >
+                    <Pencil className="size-3.5 text-muted-foreground hover:text-foreground" />
+                  </Button>
+                  {course.curriculum.length === 0 ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="inline-flex">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled
+                            aria-label="Add course to a curriculum first to assign instructors"
+                            className="size-7"
+                          >
+                            <UserPlus className="size-3.5 text-muted-foreground" />
+                          </Button>
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent side="left" sideOffset={6}>
+                        Add course to a curriculum first to assign instructors
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="bare"
+                      variant="ghost"
+                      title="Assign Instructors"
+                      aria-label="Assign Instructors"
+                      onClick={() => onAssign?.(course)}
+                      className="size-7"
+                    >
+                      <UserPlus className="size-3.5 text-muted-foreground hover:text-foreground" />
+                    </Button>
+                  )}
+                </>
               ) : (
-                <Button
-                  type="button"
-                  size="bare"
-                  variant="ghost"
-                  title="Assign Instructors"
-                  aria-label="Assign Instructors"
-                  onClick={() => onAssign?.(course)}
-                  className="size-7"
-                >
-                  <UserPlus className="size-3.5 text-muted-foreground hover:text-foreground" />
-                </Button>
+                <CourseSyllabusActions actions={syllabusActions} compact />
               )}
             </div>
           );
@@ -161,7 +174,7 @@ export function CourseTable({
     }
 
     return cols;
-  }, [onEdit, onAssign, readOnly, canEdit, sort, onSort]);
+  }, [onEdit, onAssign, readOnly, canEdit, sort, onSort, syllabusActionsByCourseId]);
 
   if (courses.length === 0) {
     return (
@@ -226,6 +239,7 @@ export function CourseTable({
               onAssign={onAssign}
               readOnly={readOnly}
               canEdit={canEdit}
+              syllabusActions={syllabusActionsByCourseId[course.id]}
             />
           ))}
         </PaginatedCardGrid>

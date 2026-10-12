@@ -12,6 +12,7 @@ import type {
   AdminCourse,
   CurriculumOption,
   InstructorOption,
+  CourseSyllabusActions as CourseSyllabusActionLinks,
 } from "@/modules/courses/types/curriculum";
 import type { CourseOption } from "@/modules/courses/components/curriculum-course-picker";
 import { authClient } from "@/shared/lib/auth/auth-client";
@@ -49,6 +50,7 @@ type Props = {
   mine: boolean;
   showMineFilter: boolean;
   basePath: string;
+  syllabusActionsByCourseId?: Record<string, CourseSyllabusActionLinks>;
 };
 
 export function AdminCoursesView({
@@ -66,6 +68,7 @@ export function AdminCoursesView({
   mine,
   showMineFilter,
   basePath,
+  syllabusActionsByCourseId = {},
 }: Props) {
   const router = useRouter();
   const [createOpen, setCreateOpen] = useState(false);
@@ -229,6 +232,7 @@ export function AdminCoursesView({
         onAssign={setAssignTarget}
         viewMode={viewMode}
         canEdit={canEdit}
+        syllabusActionsByCourseId={syllabusActionsByCourseId}
       />
 
       {canEdit ? (

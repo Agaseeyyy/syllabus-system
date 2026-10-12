@@ -1,7 +1,10 @@
 "use client";
 
 import { Pencil, UserPlus } from "lucide-react";
-import type { AdminCourse } from "@/modules/courses/types/curriculum";
+import type {
+  AdminCourse,
+  CourseSyllabusActions as CourseSyllabusActionLinks,
+} from "@/modules/courses/types/curriculum";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
@@ -14,6 +17,7 @@ import {
   ContextMenuTrigger,
 } from "@/shared/components/ui/context-menu";
 import { CourseContextMenuContent } from "./course-context-menu-content";
+import { CourseSyllabusActions } from "./course-syllabus-actions";
 
 type CourseCardProps = {
   course: AdminCourse;
@@ -22,6 +26,7 @@ type CourseCardProps = {
   readOnly?: boolean;
   /** The viewer may manage course records and instructor assignments. */
   canEdit?: boolean;
+  syllabusActions?: CourseSyllabusActionLinks;
 };
 
 export function CourseCard({
@@ -30,11 +35,13 @@ export function CourseCard({
   onAssign,
   readOnly,
   canEdit = true,
+  syllabusActions,
 }: CourseCardProps) {
   // Clicking the card body opens the edit drawer, so it is a pointer only for
   // viewers who can edit.
   const canEditCourse = !readOnly && canEdit;
-  const hasActions = canEdit;
+  const hasSyllabusActions = Boolean(syllabusActions?.createHref || syllabusActions?.viewHref);
+  const hasActions = canEdit || hasSyllabusActions;
   const cardNode = (
     <InteractiveCard
       variants={cardItem}
@@ -50,8 +57,10 @@ export function CourseCard({
     >
       <Card className="h-fit">
         <CardHeader>
-          <CardDescription className="flex items-center gap-1.5">
-            <CourseCodeBadge code={course.courseCode} color="secondary" />
+          <CardDescription>
+            <div className="flex items-center gap-1.5">
+              <CourseCodeBadge code={course.courseCode} color="secondary" />
+            </div>
           </CardDescription>
 
           <CardTitle className="cursor-help" title={course.title}>
@@ -88,55 +97,61 @@ export function CourseCard({
 
         {/* Actions Card Footer */}
         {!readOnly && hasActions && (
-          <CardFooter className="gap-2">
-            {canEdit ? (
-              <Button
-                variant="muted"
-                size="sm"
-                className="flex-1 h-8"
-                onClick={() => onEdit(course)}
-              >
-                <Pencil className="size-3.5" />
-                <span className="text-xs font-semibold">Edit</span>
-              </Button>
-            ) : null}
-            {course.curriculum.length === 0 ? (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="flex-1 inline-flex">
+          <CardFooter>
+            <div className="flex w-full gap-2">
+              {canEdit ? (
+                <>
+                  <Button
+                    variant="muted"
+                    size="sm"
+                    className="h-8 flex-1"
+                    onClick={() => onEdit(course)}
+                  >
+                    <Pencil className="size-3.5" />
+                    <span className="text-xs font-semibold">Edit</span>
+                  </Button>
+                  {course.curriculum.length === 0 ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="flex-1 inline-flex">
+                          <Button
+                            variant="muted"
+                            size="sm"
+                            disabled
+                            className="h-8 w-full"
+                          >
+                            <UserPlus className="size-3.5" />
+                            <span className="text-xs font-semibold">Assign</span>
+                          </Button>
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent sideOffset={6}>
+                        Add course to a curriculum first to assign instructors
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : (
                     <Button
                       variant="muted"
                       size="sm"
-                      disabled
-                      className="w-full h-8"
+                      className="h-8 flex-1"
+                      onClick={() => onAssign?.(course)}
                     >
                       <UserPlus className="size-3.5" />
                       <span className="text-xs font-semibold">Assign</span>
                     </Button>
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent sideOffset={6}>
-                  Add course to a curriculum first to assign instructors
-                </TooltipContent>
-              </Tooltip>
-            ) : (
-              <Button
-                variant="muted"
-                size="sm"
-                className="flex-1 h-8"
-                onClick={() => onAssign?.(course)}
-              >
-                <UserPlus className="size-3.5" />
-                <span className="text-xs font-semibold">Assign</span>
-              </Button>
-            )}
+                  )}
+                </>
+              ) : (
+                <CourseSyllabusActions actions={syllabusActions} />
+              )}
+            </div>
           </CardFooter>
         )}
       </Card>
     </InteractiveCard>
   );
 
-  if (readOnly || !hasActions) {
+  if (readOnly || !canEdit) {
     return cardNode;
   }
 

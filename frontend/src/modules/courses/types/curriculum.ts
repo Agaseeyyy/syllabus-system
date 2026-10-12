@@ -60,3 +60,8 @@ export type AdminCourse = {
     instructors?: { id: string; name: string; email?: string }[];
   }[];
 };
+
+export type CourseSyllabusActions = {
+  createHref?: string;
+  viewHref?: string;
+};

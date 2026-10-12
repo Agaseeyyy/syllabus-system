@@ -7,6 +7,7 @@ import { COURSES_PAGE_SIZE, getCourses } from "@/modules/courses/data/get-course
 import { getCourseOptions } from "@/modules/courses/data/get-course-options";
 import { getCurricula } from "@/modules/courses/data/get-curricula";
 import { getInstructors } from "@/modules/courses/data/get-instructors";
+import type { CourseSyllabusActions as CourseSyllabusActionLinks } from "@/modules/courses/types/curriculum";
 import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 
@@ -26,6 +27,7 @@ type Props = {
   canManageCourses: boolean;
   /** True for roles that hold placements, so the My courses filter is useful. */
   showMineFilter?: boolean;
+  syllabusActionsByCourseId?: Record<string, CourseSyllabusActionLinks>;
 };
 
 export default function AdminCoursesPage({
@@ -33,6 +35,7 @@ export default function AdminCoursesPage({
   basePath,
   canManageCourses,
   showMineFilter = false,
+  syllabusActionsByCourseId = {},
 }: Props) {
   return (
     <AppPageShell>
@@ -42,6 +45,7 @@ export default function AdminCoursesPage({
           basePath={basePath}
           canManageCourses={canManageCourses}
           showMineFilter={showMineFilter}
+          syllabusActionsByCourseId={syllabusActionsByCourseId}
         />
       </Suspense>
     </AppPageShell>
@@ -53,11 +57,13 @@ async function CoursesCatalog({
   basePath,
   canManageCourses,
   showMineFilter,
+  syllabusActionsByCourseId,
 }: {
   searchParams: Promise<CoursesSearchParams>;
   basePath: string;
   canManageCourses: boolean;
   showMineFilter: boolean;
+  syllabusActionsByCourseId: Record<string, CourseSyllabusActionLinks>;
 }) {
   const { q, curriculumId, mine, sort, page } = await searchParams;
   const query = q?.trim() ?? "";
@@ -127,6 +133,7 @@ async function CoursesCatalog({
         sort={sortValue}
         mine={mineOn}
         showMineFilter={showMineFilter}
+        syllabusActionsByCourseId={syllabusActionsByCourseId}
         basePath={basePath}
       />
     </div>

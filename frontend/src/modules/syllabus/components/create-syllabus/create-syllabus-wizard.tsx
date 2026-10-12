@@ -59,6 +59,7 @@ export function CreateSyllabusWizard({
   courses,
   templates,
   curricula,
+  courseId,
   curriculumId,
   templateId,
   sharedDefaultTemplateId,
@@ -67,6 +68,7 @@ export function CreateSyllabusWizard({
   courses: Course[];
   templates: Template[];
   curricula: CurriculumOption[];
+  courseId?: string;
   curriculumId?: string;
   templateId?: string;
   sharedDefaultTemplateId?: string | null;
@@ -77,6 +79,7 @@ export function CreateSyllabusWizard({
   const [selectedCourseId, setSelectedCourseId] = useState(() => {
     if (importedDraft?.courseId) return importedDraft.courseId;
     const available = courses.filter((course) => !course.locked && !course.creationDisabledReason);
+    if (courseId && available.some((course) => course.id === courseId)) return courseId;
     return available.length === 1 ? available[0].id : "";
   });
   const [selectedOutcomeIds, setSelectedOutcomeIds] = useState<string[]>(importedDraft?.selectedProgramOutcomeIds?.length
