@@ -4,7 +4,7 @@ const { AppError } = require("../../../shared/utils/AppError");
 const { prisma } = require("../../../shared/lib/db");
 const syllabusLockService = require("./syllabus-lock.service");
 const { validateTemplateData } = require("../../templates");
-const { canViewSyllabus, isAssignedToSyllabus } = require("../syllabus.service");
+const { isSyllabusOwner } = require("../syllabus.service");
 const { resolveSyllabusStandards } = require("./standards.service");
 const aiModule = require("../../ai");
 const { proposalService, deltaMerger } = aiModule;
@@ -23,24 +23,10 @@ function iso(value) {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 }
 
-/**
- * Manual-save authorization, reused rather than re-invented: STAFF edit inside
- * the same program scope that gates viewing, and every other role — ADMIN and
- * PC included, exactly as updateDraft requires — must be the creator or an
- * assigned placement instructor. A new endpoint must not grant more than the
- * ordinary save does.
- */
-async function checkSyllabusEditorAuth(syllabus, user) {
-  if (user.role === "STAFF") {
-    if (!(await canViewSyllabus(syllabus, user))) {
-      throw new AppError("Not authorized to edit this syllabus.", 403);
-    }
-    return true;
-  }
-  const mayEdit =
-    syllabus.creatorId === user.id || (await isAssignedToSyllabus(syllabus, user.id));
-  if (!mayEdit) {
-    throw new AppError("Not authorized to edit this syllabus.", 403);
+/** Only the designated syllabus owner may apply content changes. */
+function checkSyllabusEditorAuth(syllabus, user) {
+  if (!isSyllabusOwner(syllabus, user)) {
+    throw new AppError("Only the syllabus owner can make changes.", 403);
   }
   return true;
 }

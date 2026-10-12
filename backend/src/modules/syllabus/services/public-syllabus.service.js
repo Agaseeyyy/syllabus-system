@@ -6,6 +6,7 @@ const crypto = require("node:crypto");
 const { prisma } = require("../../../shared/lib/db");
 const { AppError } = require("../../../shared/utils/AppError");
 const { templateService } = require("../../templates");
+const { assertSyllabusOwner } = require("../syllabus.service");
 
 // Cache directory for public PDFs
 const PDF_CACHE_DIR = path.join(os.tmpdir(), "sam-public-pdf-cache");
@@ -62,15 +63,16 @@ function publicRateLimiter(req, res, next) {
 /**
  * Toggle public share status for an approved syllabus.
  */
-async function togglePublicShare({ syllabusId, isPublic }) {
+async function togglePublicShare({ syllabusId, isPublic, userId }) {
   const syllabus = await prisma.syllabus.findUnique({
     where: { id: syllabusId },
-    select: { id: true, status: true, isPublic: true, publicShareToken: true },
+    select: { id: true, creatorId: true, status: true, isPublic: true, publicShareToken: true },
   });
 
   if (!syllabus) {
     throw new AppError("Syllabus not found.", 404);
   }
+  assertSyllabusOwner(syllabus, userId);
 
   if (isPublic && syllabus.status !== "APPROVED") {
     throw new AppError(

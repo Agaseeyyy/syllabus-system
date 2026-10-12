@@ -243,9 +243,25 @@ test("applyAiUpdate: rejects unauthorized actor with 403", async () => {
       },
       (err) => {
         assert.equal(err.status, 403);
-        assert.match(err.message, /Not authorized to edit this syllabus/);
+        assert.match(err.message, /syllabus owner/);
         return true;
       },
+    );
+  } finally {
+    db.restore();
+  }
+});
+
+test("applyAiUpdate: assigned co-instructor is view-only when not the syllabus owner", async () => {
+  const db = withDb(createMockSyllabus({ instructors: [{ id: "co_instructor", name: "Co Instructor" }] }));
+  try {
+    await assert.rejects(
+      db.apply({
+        syllabusId: "syl_test_1",
+        proposalId: "proposal_for_owner",
+        user: { id: "co_instructor", role: "INSTRUCTOR" },
+      }),
+      (err) => err.status === 403 && /owner/.test(err.message),
     );
   } finally {
     db.restore();
@@ -527,6 +543,42 @@ test("Manual save: version-checked updateDraft", async () => {
 
     assert.equal(saved.updatedAt.toISOString(), "2026-10-11T10:10:00.000Z");
     assert.deepEqual(saved.contents, db.state.contents);
+  } finally {
+    db.restore();
+  }
+});
+
+test("Manual save: assigned co-instructor cannot update another owner's syllabus", async () => {
+  const syllabusService = require("../src/modules/syllabus/syllabus.service");
+  const db = withDb(createMockSyllabus({ instructors: [{ id: "co_instructor", name: "Co Instructor" }] }));
+
+  try {
+    await assert.rejects(
+      syllabusService.updateDraft(
+        "syl_test_1",
+        { contents: db.state.contents, userId: "co_instructor" },
+        { user: { id: "co_instructor", role: "INSTRUCTOR" } },
+      ),
+      (err) => err.status === 403 && /owner/.test(err.message),
+    );
+  } finally {
+    db.restore();
+  }
+});
+
+test("Manual save: Dean Staff can finalize an approved print-queue syllabus", async () => {
+  const syllabusService = require("../src/modules/syllabus/syllabus.service");
+  const db = withDb(createMockSyllabus({ status: "APPROVED" }));
+  const contents = { ...db.state.contents, notes: "Print-ready notes." };
+
+  try {
+    const saved = await syllabusService.updateDraft(
+      "syl_test_1",
+      { contents, userId: "staff_user" },
+      { user: { id: "staff_user", role: "STAFF" } },
+    );
+
+    assert.equal(saved.contents.notes, "Print-ready notes.");
   } finally {
     db.restore();
   }

@@ -1,5 +1,7 @@
 const { prisma } = require("../../../shared/lib/db");
 const { AppError } = require("../../../shared/utils/AppError");
+const { ROLES } = require("../../../shared/constants/roles");
+const { assertSyllabusOwner } = require("../syllabus.service");
 
 // Map of active SSE client connections per syllabusId
 // syllabusId -> Set<Response>
@@ -10,6 +12,11 @@ const sseClients = new Map();
 const fieldLocks = new Map();
 
 const LOCK_TTL_MS = 45 * 1000; // 45 seconds lease
+
+function assertLockEditor(syllabus, userId, role) {
+  if (role === ROLES.STAFF && syllabus.status === "APPROVED" && syllabus.archived !== true) return;
+  assertSyllabusOwner(syllabus, userId);
+}
 
 function addSseClient(syllabusId, res) {
   if (!sseClients.has(syllabusId)) {
@@ -67,10 +74,16 @@ function getActiveFieldLocks(syllabusId) {
 /**
  * Acquire or renew a lock on a specific syllabus field/section.
  */
-function acquireOrRenewFieldLock({ syllabusId, fieldKey, userId, userName }) {
+async function acquireOrRenewFieldLock({ syllabusId, fieldKey, userId, userName, role }) {
   if (!syllabusId || !fieldKey || !userId) {
     throw new AppError("syllabusId, fieldKey, and userId are required.", 400);
   }
+  const syllabus = await prisma.syllabus.findUnique({
+    where: { id: syllabusId },
+    select: { creatorId: true, status: true, archived: true },
+  });
+  if (!syllabus) throw new AppError("Syllabus not found.", 404);
+  assertLockEditor(syllabus, userId, role);
 
   if (!fieldLocks.has(syllabusId)) {
     fieldLocks.set(syllabusId, new Map());
@@ -169,12 +182,13 @@ function verifyFieldLockForSave({ syllabusId, fieldKey, userId }) {
 // Document-level fallback lock (retained for backward compat)
 // -------------------------------------------------------------
 
-async function acquireOrRenewLock({ syllabusId, userId, userName }) {
+async function acquireOrRenewLock({ syllabusId, userId, userName, role }) {
   const syllabus = await prisma.syllabus.findUnique({
     where: { id: syllabusId },
-    select: { id: true, editLockUserId: true, editLockUserName: true, editLockExpiresAt: true },
+    select: { id: true, creatorId: true, status: true, archived: true, editLockUserId: true, editLockUserName: true, editLockExpiresAt: true },
   });
   if (!syllabus) throw new AppError("Syllabus not found.", 404);
+  assertLockEditor(syllabus, userId, role);
 
   const now = new Date();
   if (syllabus.editLockExpiresAt && syllabus.editLockExpiresAt > now && syllabus.editLockUserId !== userId) {

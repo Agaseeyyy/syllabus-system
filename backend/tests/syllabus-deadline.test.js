@@ -29,7 +29,7 @@ const FRESH_CACHE = [
   ["src", "modules", "syllabus", "services", "standards.service.js"],
 ];
 
-function makeStub({ settings = null, userRole = null } = {}) {
+function makeStub({ settings = null, userRole = null, syllabusCreatorId = INSTRUCTOR.id } = {}) {
   const calls = { updates: [], submits: [] };
   const prisma = {
     systemSettings: {
@@ -44,7 +44,7 @@ function makeStub({ settings = null, userRole = null } = {}) {
       findUnique: async () => (userRole ? { role: userRole } : null),
     },
     syllabus: {
-      findUnique: async ({ where }) => ({ id: where.id, status: "DRAFT", creatorId: INSTRUCTOR.id, template: { structure: { variables: [], loops: [] } } }),
+      findUnique: async ({ where }) => ({ id: where.id, status: "DRAFT", creatorId: syllabusCreatorId, template: { structure: { variables: [], loops: [] } } }),
       update: async (args) => {
         calls.submits.push(args);
         return { id: args.where.id, status: args.data.status };
@@ -184,8 +184,8 @@ test("a future deadline leaves the window open for every entry point", async () 
   });
 });
 
-test("admins bypass a passed deadline", async () => {
-  const stub = makeStub({ settings: rowWithDeadline(PAST), userRole: ROLES.ADMIN });
+test("owner admins bypass a passed deadline", async () => {
+  const stub = makeStub({ settings: rowWithDeadline(PAST), userRole: ROLES.ADMIN, syllabusCreatorId: ADMIN_ACTOR.id });
   await withStub(stub, async () => {
     const syllabusService = fresh(SYLLABUS_SERVICE);
     const approvalService = fresh(APPROVAL_SERVICE);

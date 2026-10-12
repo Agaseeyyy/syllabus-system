@@ -2,7 +2,7 @@ const { prisma } = require("../../../shared/lib/db");
 const { AppError } = require("../../../shared/utils/AppError");
 const { ROLES } = require("../../../shared/constants/roles");
 const settingsService = require("../../settings");
-const { canViewSyllabus } = require("../syllabus.service");
+const { isSyllabusOwner } = require("../syllabus.service");
 
 async function submitForReview({ syllabusId, actorId } = {}) {
   // The submit route hands this function only an actor id, so the ADMIN
@@ -21,7 +21,7 @@ async function submitForReview({ syllabusId, actorId } = {}) {
     if (!current || current.archived || !["DRAFT", "REVISION"].includes(current.status)) {
       throw new AppError("Only an editable draft can be submitted for review.", 400);
     }
-    if (!(await canViewSyllabus(current, { id: actorId, role: actor?.role }))) {
+    if (!isSyllabusOwner(current, { id: actorId, role: actor?.role })) {
       throw new AppError("You are not authorized to submit this syllabus.", 403);
     }
     await persistResolvedStandards(syllabusId, { client: tx, strict: true });
@@ -76,6 +76,14 @@ async function requestRevision({ syllabusId, actorId, notes } = {}) {
 }
 
 async function resolveRevisions({ syllabusId, activityLogId, actorId } = {}) {
+  const syllabus = await prisma.syllabus.findUnique({
+    where: { id: syllabusId },
+    select: { creatorId: true },
+  });
+  if (!syllabus) throw new AppError("Syllabus not found.", 404);
+  if (!isSyllabusOwner(syllabus, { id: actorId })) {
+    throw new AppError("Only the syllabus owner can resolve revision comments.", 403);
+  }
   return prisma.activityLogs.create({
     data: {
       syllabusId,
