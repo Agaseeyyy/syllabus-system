@@ -88,7 +88,9 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
   const managedValues = {};
   const rowIdentities = {};
   const courseFields = (structure.variables ?? []).filter(field => field.valueSource === "course");
-  const courseContents = applyCourseMetadataToContents({}, { ...structure, variables: courseFields }, courseMetadata, { overwrite: true, boldCourseTitle: true });
+  const courseContents = applyCourseMetadataToContents({ ...contents, ...previousSnapshot?.managedValues }, { ...structure, variables: courseFields }, courseMetadata, {
+    overwrite: true, boldCourseTitle: true, preserveDocumentContent: Boolean(contents._importMeta),
+  });
   const catalogs = new Map(context.choiceCatalogs.map(catalog => [catalog.key, catalog]));
   const knownChoiceFields = new Set((structure.variables ?? []).filter(field => field.valueSource === "choice").map(field => field.name));
   for (const key of Object.keys(choiceSelections)) {

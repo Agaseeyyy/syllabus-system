@@ -16,7 +16,7 @@ import {
 import { commitImportCourseSetupAction } from "@/modules/syllabus/actions/commit-import.action";
 import type { CurriculumOption } from "@/modules/syllabus/types/curriculum";
 
-type DetectedCourse = { courseCode?: string; title?: string; units?: number };
+type DetectedCourse = { courseCode?: string; title?: string; units?: number; lectureHours?: number; labHours?: number };
 
 type CourseSetupData = {
   templateId: string;
@@ -44,8 +44,8 @@ export function ImportCourseSetupForm({
   const [newCourseCode, setNewCourseCode] = useState(courseSetupData.detectedCourse?.courseCode ?? "");
   const [newCourseTitle, setNewCourseTitle] = useState(courseSetupData.detectedCourse?.title ?? "");
   const [newCourseUnits, setNewCourseUnits] = useState(courseSetupData.detectedCourse?.units ?? 3);
-  const [lectureHours, setLectureHours] = useState(0);
-  const [labHours, setLabHours] = useState(0);
+  const [lectureHours, setLectureHours] = useState(courseSetupData.detectedCourse?.lectureHours ?? 0);
+  const [labHours, setLabHours] = useState(courseSetupData.detectedCourse?.labHours ?? 0);
   const [newCurriculumId, setNewCurriculumId] = useState(() => curricula.some((curriculum) => curriculum.id === courseSetupData.suggestedCurriculumId) ? courseSetupData.suggestedCurriculumId! : curricula[0]?.id ?? "");
   const [newYearLevel, setNewYearLevel] = useState(1);
   const [newSemester, setNewSemester] = useState("1st Semester");

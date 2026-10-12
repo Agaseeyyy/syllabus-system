@@ -6,21 +6,20 @@ function fieldBindingKey(binding) {
     .replace(/[\s_-]/g, ".");
 }
 
-// The template "Pre/Co Requisite" cell combines both lists into one string:
-// prerequisites comma-joined, a slash, then co-requisites comma-joined
-// ("TEST-101,TEST-102/SAMPLE-Co"). Codes are stored as CSV, so re-splitting
-// normalizes stray spaces. A side with no codes drops the slash; both empty
-// reads "None".
+// Keep the prerequisite/co-requisite sides explicit. A missing side is NONE;
+// when both lists are empty, render a single NONE.
 function formatPreCorequisites(prerequisites, corequisites) {
   const toGroup = (value) =>
     String(value ?? "")
       .split(",")
       .map((code) => code.trim())
-      .filter(Boolean)
-      .join(",");
+      .filter((code) => code && code.toUpperCase() !== "NONE")
+      .join(", ");
 
-  const groups = [toGroup(prerequisites), toGroup(corequisites)].filter(Boolean);
-  return groups.length > 0 ? groups.join("/") : "None";
+  const prerequisiteCodes = toGroup(prerequisites);
+  const corequisiteCodes = toGroup(corequisites);
+  if (!prerequisiteCodes && !corequisiteCodes) return "NONE";
+  return `${prerequisiteCodes || "NONE"}/${corequisiteCodes || "NONE"}`;
 }
 
 // The template "Semester, Academic Year" cell combines the term and the year
@@ -69,26 +68,18 @@ const META_BY_BINDING = {
     const hours = (course?.classes ?? []).find(
       (c) => String(c?.type).toUpperCase() === "LECTURE",
     )?.hours;
-    return hours == null ? undefined : String(hours);
+    return hours == null ? "0" : String(hours);
   },
   contact_hours_lab: ({ course }) => {
     const hours = (course?.classes ?? []).find(
       (c) => String(c?.type).toUpperCase() === "LAB",
     )?.hours;
-    return hours == null ? undefined : String(hours);
+    return hours == null ? "0" : String(hours);
   },
 };
 
-// Bindings whose text the syllabus document itself carries: a description, a
-// prerequisite list, the author's contact email. On import these defer to the
-// uploaded document instead of the DB course record, which only fills them when
-// the document left them empty. Canonical identity fields (code, title, units,
-// hours) stay authoritative and are intentionally absent here.
-const DOC_CONTENT_BINDINGS = new Set([
-  "course_description",
-  "prerequisites",
-  "instructor_email",
-]);
+// Description and contact email prefer uploaded wording. Other bound academic
+// metadata comes from the course/curriculum records, even when those are empty.
 
 function valueForMetaBinding(binding, meta) {
   const resolver = binding ? META_BY_BINDING[String(binding).toLowerCase()] : undefined;
@@ -100,7 +91,7 @@ function valueForVariableBinding(binding, meta) {
   const instructors = meta.course?.instructors ?? meta.curriculum?.instructors;
 
   if (!Array.isArray(instructors) || instructors.length === 0) {
-    return undefined;
+    return ["course.instructors.names", "course.instructors.titles", "course.instructors.roles", "course.instructors.emails"].includes(key) ? "" : undefined;
   }
 
   if (key === "course.instructors.names") {
@@ -138,7 +129,7 @@ function formatCourseTitleAsBold(value) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/\"/g, "&quot;")
+    .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;")
     .replace(/\r\n?|\n/g, "<br>");
   return `<p><strong>${escaped}</strong></p>`;
@@ -161,12 +152,10 @@ function applyCourseMetadataToContents(contents, structure, meta, options = {}) 
     const isEmpty =
       cur === undefined ||
       cur === null ||
-      (typeof cur === "string" && cur.trim() === "");
+      (typeof cur === "string" && cur.replace(/<[^>]*>/g, "").replace(/&nbsp;|&#160;/gi, " ").trim() === "");
 
     const bound = resolveCourseMetadataForVariable(v, meta);
     if (bound !== undefined) {
-      // A blank bound means the DB record holds no value for this field, so it
-      // is not authoritative and must not erase text the import already captured.
       const isBlankBound = typeof bound === "string" && bound.trim() === "";
       const isCourseTitle = String(v.binding ?? "").toLowerCase() === "course_title";
       // On import, a document-content field the upload already filled keeps its
@@ -174,10 +163,12 @@ function applyCourseMetadataToContents(contents, structure, meta, options = {}) 
       const deferToDoc =
         preserveDocContent &&
         !isEmpty &&
-        DOC_CONTENT_BINDINGS.has(String(v.binding ?? "").toLowerCase());
-      if (boldCourseTitle && isCourseTitle && !isBlankBound) {
+        ["course_description", "instructor_email", "course.instructors.emails"].includes(String(v.binding ?? "").toLowerCase());
+      // Repeated title cells share the metadata binding, but only the cover
+      // paragraph receives the creation-time emphasis.
+      if (boldCourseTitle && isCourseTitle && !Number.isInteger(v.source?.cellIndex) && !isBlankBound) {
         next[v.name] = formatCourseTitleAsBold(bound);
-      } else if (isEmpty || (overwrite && !isBlankBound && !deferToDoc)) {
+      } else if (isEmpty || (overwrite && !deferToDoc)) {
         next[v.name] = bound;
       }
       continue;

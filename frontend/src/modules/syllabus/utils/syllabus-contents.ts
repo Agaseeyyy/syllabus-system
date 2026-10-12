@@ -8,7 +8,6 @@ import {
   ROW_TYPE_FIELD,
 } from "@/modules/syllabus/lib/constants";
 import { collapseCurriculumPoCoLoopRows } from "@/modules/syllabus/utils/curriculum-matrix";
-import { inferCourseMetadataByVariableName } from "@/modules/syllabus/utils/course-metadata";
 import { buildEmptyLoopRow, toStringValue } from "@/modules/syllabus/utils/loop-rows";
 
 export function supportsCareWeekRows(loop: TemplateLoop) {
@@ -198,58 +197,24 @@ function populateCourseMetadata({
 }): SyllabusContents {
   if (!course) return contents;
 
-  const metaCtx = { course, academicYear, semester, yearLevel };
-
-  const exactValues: Record<string, string> = {
+  const valuesByBinding: Record<string, string> = {
     course_title: course.title ?? "",
-    courseTitle: course.title ?? "",
-    title: course.title ?? "",
     course_code: course.courseCode ?? "",
-    courseCode: course.courseCode ?? "",
-    code: course.courseCode ?? "",
     course_description: course.courseDescription ?? "",
-    courseDescription: course.courseDescription ?? "",
-    description: course.courseDescription ?? "",
-    units:
-      course.units === undefined || course.units === null
-        ? ""
-        : String(course.units),
+    credit_units: course.units == null ? "" : String(course.units),
     semester: semester ?? "",
     academic_year: academicYear ?? "",
-    academicYear: academicYear ?? "",
-    year_level:
-      yearLevel === undefined || yearLevel === null ? "" : String(yearLevel),
-    yearLevel:
-      yearLevel === undefined || yearLevel === null ? "" : String(yearLevel),
-    program_name:
-      course.programs?.map((program) => program.name).join(", ") ?? "",
-    programName:
-      course.programs?.map((program) => program.name).join(", ") ?? "",
+    year_level: yearLevel == null ? "" : String(yearLevel),
+    degree_program: course.programs?.map((program) => program.name).join(", ") ?? "",
   };
-
-  const next = Object.fromEntries(
-    Object.entries(contents).map(([key, value]) => [
-      key,
-      typeof value === "string" &&
-      value.trim() === "" &&
-      Object.prototype.hasOwnProperty.call(exactValues, key)
-        ? exactValues[key]
-        : value,
-    ]),
-  ) as SyllabusContents;
-
+  const next = { ...contents };
   for (const variable of structure.variables ?? []) {
-    const cur = next[variable.name];
-    const empty =
-      cur === undefined ||
-      cur === null ||
-      (typeof cur === "string" && !cur.trim());
-    if (!empty) continue;
-    const inferred = inferCourseMetadataByVariableName(variable.name, metaCtx);
-    if (inferred !== undefined) {
-      next[variable.name] = inferred;
+    const current = next[variable.name];
+    if (typeof current === "string" && current.trim()) continue;
+    if (Array.isArray(current)) continue;
+    if (variable.binding && Object.hasOwn(valuesByBinding, variable.binding)) {
+      next[variable.name] = valuesByBinding[variable.binding];
     }
   }
-
   return next;
 }

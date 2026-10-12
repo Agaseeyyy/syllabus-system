@@ -64,6 +64,8 @@ export async function getSyllabus({ id }: { id: string }): Promise<SyllabusDraft
 
   return {
     id: json.id,
+    courseId: json.courseId,
+    curriculumId: json.curriculumId,
     status: json.status,
     updatedAt: json.updatedAt ? String(json.updatedAt) : null,
     checkedAt: json.checkedAt ? String(json.checkedAt) : null,

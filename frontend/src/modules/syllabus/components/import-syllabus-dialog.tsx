@@ -5,7 +5,7 @@ import { AlertCircle, FileUp } from "lucide-react";
 import { FileUploadDropzone5 } from "@/shared/components/forms/file-upload-dropzone";
 import { importSyllabusAction } from "@/modules/syllabus/actions/import-syllabus.action";
 import { Button } from "@/shared/components/ui/button";
-import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
+import { useSyllabusDetailBase } from "@/shared/hooks/use-syllabus-detail-href";
 import {
   Dialog,
   DialogContent,
@@ -17,8 +17,6 @@ import {
 import { ImportCourseSetupForm } from "./import-course-setup-form";
 import { ImportProcessingProgress } from "./import-processing-progress";
 import { ImportSubmitButton } from "./import-submit-button";
-import { ProgramOutcomesReviewPanel } from "./program-outcomes-review-panel";
-import type { ProgramOutcome } from "@/shared/types/template";
 import { Label } from "@/shared/components/ui/label";
 import {
   Select,
@@ -76,7 +74,7 @@ export function ImportSyllabusDialog({
   sharedTemplate?: boolean;
 }) {
   const router = useRouter();
-  const detailHref = useSyllabusDetailHref();
+  const detailBase = useSyllabusDetailBase();
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [pickedTemplateId, setPickedTemplateId] = useState(initialTemplateId || "");
@@ -99,52 +97,19 @@ export function ImportSyllabusDialog({
       courseCode?: string;
       title?: string;
       units?: number;
+      lectureHours?: number;
+      labHours?: number;
     };
     suggestedCurriculumId?: string;
   } | null>(null);
 
-  // Post-import PO review: the draft is created with the POs matched from the
-  // imported document pre-selected; the instructor adjusts before entering the
-  // edit workspace.
-  const [poReview, setPoReview] = useState<{
-    syllabusId: string;
-    contents: Record<string, unknown>;
-    availableOutcomes: ProgramOutcome[];
-    preselectedIds: string[];
-  } | null>(null);
-
   const finishNavigation = (syllabusId: string) => {
     setOpen(false);
-    setPoReview(null);
     setCourseSetupData(null);
     setFile(null);
     setError("");
     if (onSuccess) onSuccess(syllabusId);
-    else router.push(detailHref(syllabusId, { edit: true }));
-  };
-
-  // Route a freshly created draft into the PO review panel. Falls back to the
-  // old direct navigation when the template has no program outcomes.
-  const openPoReview = (
-    syllabusId: string,
-    usedTemplateId: string,
-    contents: Record<string, unknown>,
-    storedPos: { id: string; text: string }[] | undefined,
-  ) => {
-    const tpl = templates.find((t) => t.id === usedTemplateId);
-    const available = tpl?.programOutcomes ?? [];
-    if (available.length === 0) {
-      finishNavigation(syllabusId);
-      return;
-    }
-    const storedIds = new Set((storedPos ?? []).map((p) => p.id));
-    const preselectedIds = available.filter((o) => storedIds.has(o.id)).map((o) => o.id);
-    setPoReview({ syllabusId, contents, availableOutcomes: available, preselectedIds });
-  };
-
-  const handleSavePos = () => {
-    if (!poReview) return;
-    finishNavigation(poReview.syllabusId);
+    else router.push(`${detailBase}/create-syllabus?importedDraftId=${encodeURIComponent(syllabusId)}`);
   };
 
   const handleFile = (f: File | null) => {
@@ -191,7 +156,7 @@ export function ImportSyllabusDialog({
         if (cid) fd.append("courseId", cid);
         if (cur) fd.append("curriculumId", cur);
         if (selectedProgramOutcomeIds?.length) fd.append("selectedProgramOutcomeIds", JSON.stringify(selectedProgramOutcomeIds));
-        if (choiceSelections) fd.append("choiceSelections", JSON.stringify(choiceSelections));
+        if (choiceSelections && Object.keys(choiceSelections).length) fd.append("choiceSelections", JSON.stringify(choiceSelections));
         if (standardsRevision) fd.append("standardsRevision", standardsRevision);
 
         const result = await importSyllabusAction(fd);
@@ -204,7 +169,7 @@ export function ImportSyllabusDialog({
 
         if (r?.courseNotFound || data?.courseNotFound) {
           const analysis = (r?.analysis || r || data) as Record<string, unknown>;
-          const det = (analysis.detectedCourse || {}) as { courseCode?: string; title?: string; units?: number };
+          const det = (analysis.detectedCourse || {}) as { courseCode?: string; title?: string; units?: number; lectureHours?: number; labHours?: number };
           setCourseSetupData({
             templateId: (analysis.templateId as string) || templateId,
             contents: (analysis.contents as Record<string, unknown>) || {},
@@ -231,13 +196,7 @@ export function ImportSyllabusDialog({
         toast.success("Created syllabus draft.", {
           description: "Review the program outcomes matched from the import.",
         });
-        const usedTemplateId = (r?.templateId as string) || templateId;
-        openPoReview(
-          newId,
-          usedTemplateId,
-          (r?.contents as Record<string, unknown>) || {},
-          r?.selectedProgramOutcomes as { id: string; text: string }[] | undefined,
-        );
+        finishNavigation(newId);
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         setError(msg);
@@ -255,7 +214,6 @@ export function ImportSyllabusDialog({
           if (!v) {
             setFile(null);
             setError("");
-            setPoReview(null);
           }
         }}
     >
@@ -293,15 +251,6 @@ export function ImportSyllabusDialog({
 
         {isPending ? (
           <ImportProcessingProgress />
-        ) : poReview ? (
-          <ProgramOutcomesReviewPanel
-            syllabusId={poReview.syllabusId}
-            contents={poReview.contents}
-            availableOutcomes={poReview.availableOutcomes}
-            preselectedIds={poReview.preselectedIds}
-            hint="Outcomes matched from your imported syllabus are pre-selected. Adjust the selection, then continue to the syllabus workspace."
-            onFinish={finishNavigation}
-          />
         ) : courseSetupData ? (
           <ImportCourseSetupForm
             courseSetupData={courseSetupData}
@@ -311,16 +260,9 @@ export function ImportSyllabusDialog({
               setError("");
             }}
             onCreated={(created) => {
-              const stagedTemplateId = courseSetupData?.templateId || templateId;
-              const stagedContents = courseSetupData?.contents || {};
               setCourseSetupData(null);
               setError("");
-              openPoReview(
-                created.id,
-                stagedTemplateId,
-                stagedContents,
-                created.selectedProgramOutcomes,
-              );
+              finishNavigation(created.id);
             }}
           />
         ) : (

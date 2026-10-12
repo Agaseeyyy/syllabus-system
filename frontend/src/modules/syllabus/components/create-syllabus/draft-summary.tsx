@@ -17,6 +17,7 @@ interface DraftSummaryProps {
   selectedCourse?: Course;
   selectedOutcomeCount: number;
   onGoToStep: (s: number) => void;
+  canChangeCourse?: boolean;
 }
 
 // ─── DraftSummary ─────────────────────────────────────────────────────────────
@@ -26,6 +27,7 @@ export function DraftSummary({
   selectedCourse,
   selectedOutcomeCount,
   onGoToStep,
+  canChangeCourse = true,
 }: DraftSummaryProps) {
   return (
     <Sidebar
@@ -46,7 +48,7 @@ export function DraftSummary({
 
             <SummaryStepCard
               state={step === 1 ? "active" : step > 1 ? "completed" : "pending"}
-              onEdit={step > 1 ? () => onGoToStep(1) : undefined}
+              onEdit={step > 1 && canChangeCourse ? () => onGoToStep(1) : undefined}
               heading={
                 <div className="flex items-center gap-1.5">
                   {step > 1 && (

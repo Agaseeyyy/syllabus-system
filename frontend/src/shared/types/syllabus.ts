@@ -75,6 +75,8 @@ export type SyllabusCourseMetadata = {
 
 export type SyllabusDraft = {
   id: string;
+  courseId?: string;
+  curriculumId?: string;
   status: string;
   // Canonical concurrency baseline. Serialized from the record's `updatedAt`;
   // null only for the transient fallback draft, which carries no trusted version.

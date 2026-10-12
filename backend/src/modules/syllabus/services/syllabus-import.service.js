@@ -9,6 +9,7 @@ const { Syllabus } = require("@syllabus-system/shared");
 const { templateService } = require("../../templates");
 const {
   normalizeCurriculumPoCoContents,
+  normalizeValueSources,
 } = require("../../templates");
 const { convertDocxBufferToPdf } = require("../../../shared/lib/document-converter");
 const {
@@ -37,6 +38,7 @@ const {
   resolveLatestCourseMetadata,
   detectCourseAndCurriculum,
 } = require("../import/course-resolver");
+const { collectImportedSelectionEvidence, resolveImportedSelections } = require("../import/selections");
 
 // Temp-file helpers: multer may deliver memory buffers or disk paths depending
 // on upload size; both cases must land in tmpdir so extraction tools get a real
@@ -86,7 +88,7 @@ async function analyzeImportedFile({ file, body, user }) {
   const template = await prisma.template.findFirst({ where: { id: templateId } });
   if (!template) throw new AppError("Template not found.", 404);
   if (!template.structure) throw new AppError("Template has no extracted structure.", 400);
-  const structure = template.structure;
+  const structure = normalizeValueSources(template.structure);
 
   // --- temp file handling ---
   let tmpPath = null;
@@ -123,6 +125,7 @@ async function analyzeImportedFile({ file, body, user }) {
     // The file's PO matrix rows survive only in this sidecar; sanitizeMapped drops
     // them from contents because the loop is fully locked.
     const docPOs = collectDocLoopRows(sanitized);
+    const selectionEvidence = await collectImportedSelectionEvidence(sanitized, structure);
 
     // no DB writes yet — metadata sync happens against latest records
     let base = initializeSyllabusContent(structure);
@@ -133,8 +136,15 @@ async function analyzeImportedFile({ file, body, user }) {
     const { parseFragment } = await import("parse5");
     const textContent = (node) => node.nodeName === "#text" ? node.value
       : (node.childNodes || []).map(textContent).join("");
+    const importedHours = {};
+    for (const field of structure.variables ?? []) {
+      if (!["contact_hours_lec", "contact_hours_lab"].includes(field.binding)) continue;
+      const text = textContent(parseFragment(String(sanitized[field.name] ?? ""))).trim();
+      const hours = Number(text);
+      if (text && Number.isFinite(hours) && hours >= 0) importedHours[field.binding] = hours;
+    }
     for (const loop of structure.loops || []) {
-      for (const field of (loop.fields || []).filter((entry) => entry.locked)) {
+      for (const field of (loop.fields || []).filter((entry) => entry.locked && (!entry.valueSource || entry.valueSource === "template"))) {
         const changedRows = (sanitized[loop.name] || []).flatMap((row, index) => {
           const imported = textContent(parseFragment(String(row[field.name] || ""))).replace(/\s+/g, " ").trim();
           const retained = textContent(parseFragment(String(base[loop.name]?.[index]?.[field.name] || ""))).replace(/\s+/g, " ").trim();
@@ -144,17 +154,15 @@ async function analyzeImportedFile({ file, body, user }) {
       }
     }
 
-    // Reconcile and sequentially renumber imported POs against template choices.
-    // docPOs keeps the selection tied to the document, not the seeded template set.
-    try {
+    // Managed templates use the current program catalog at commit time.
+    // Legacy template choices must not filter those imported rows first.
+    if (!require("../../settings").hasManagedFields(structure)) {
       const reconciled = reconcileImportedProgramOutcomes({
-        contents: base,
-        templateLockedFields: template.lockedFields,
-        templateStructure: structure,
-        docPOs,
+        contents: base, templateLockedFields: template.lockedFields,
+        templateStructure: structure, docPOs,
       });
       base = reconciled.contents;
-    } catch (_) {}
+    }
 
     if (courseId) {
       const latestMeta = await resolveLatestCourseMetadata({ courseId, curriculumId, user });
@@ -170,16 +178,19 @@ async function analyzeImportedFile({ file, body, user }) {
 
     // Carry the document's PO rows into the returned contents so the two-phase
     // client round-trips them back on commit; phase 2 reads them from _importMeta.
-    const returnContents = docPOs
-      ? { ...base, _importMeta: { ...(base._importMeta || {}), documentProgramOutcomes: docPOs } }
-      : base;
+    const returnContents = { ...base, _importMeta: {
+      documentProgramOutcomes: docPOs, selectionEvidence,
+      unmapped, stats, warnings, filename: originalname, importedAt: new Date().toISOString(),
+    } };
 
     return {
       templateId,
       courseId: courseId || null,
       curriculumId: curriculumId || null,
       courseNotFound: Boolean(detected.courseNotFound),
-      detectedCourse: detected.detectedCourse || null,
+      detectedCourse: detected.detectedCourse ? { ...detected.detectedCourse,
+        lectureHours: importedHours.contact_hours_lec, labHours: importedHours.contact_hours_lab,
+      } : null,
       suggestedCurriculumId: detected.suggestedCurriculumId || null,
       contents: returnContents,
       unmapped,
@@ -196,8 +207,8 @@ async function analyzeImportedFile({ file, body, user }) {
  * Phase 2 of import: commit the user-reviewed contents into a new DRAFT
  * syllabus row. Canonical identity fields (code, title, units, hours) are
  * re-applied from the current DB records rather than trusting stale text from
- * the document; document-content fields (description, prerequisites, instructor
- * email) keep the imported text and only take the DB value when empty.
+ * the document. Only the description prefers imported text and takes the
+ * curriculum-course value when the import leaves it empty.
  *
  * @param {Object} payload
  * @param {string} payload.templateId
@@ -335,7 +346,7 @@ async function createImportedDraftFromContents(payload) {
   const template = await prisma.template.findFirst({ where: { id: templateId } });
   if (!template) throw new AppError("Template not found.", 404);
   if (!template.structure) throw new AppError("Template has no extracted structure.", 400);
-  const structure = template.structure;
+  const structure = normalizeValueSources(template.structure);
 
   const incoming = { ...contents };
   delete incoming._unmapped;
@@ -377,7 +388,7 @@ async function createImportedDraftFromContents(payload) {
   // renumbers them sequentially (PO1, PO2...) matching wizard behavior, and aligns matrix loops.
   let resolvedPOs = [];
   let contentsWithPo = base;
-  try {
+  if (!settingsService.hasManagedFields(structure)) {
     const reconciled = reconcileImportedProgramOutcomes({
       contents: base,
       templateLockedFields: template.lockedFields,
@@ -386,34 +397,33 @@ async function createImportedDraftFromContents(payload) {
     });
     resolvedPOs = reconciled.resolvedPOs;
     contentsWithPo = reconciled.contents;
-  } catch (err) {
-    console.warn("[import] PO reconciliation error, fallback to base:", err);
   }
 
-  let finalContents;
-  try {
-    finalContents = applyCourseMetadataToContents(
-      contentsWithPo,
-      structure,
-      latestMeta,
-      { overwriteMetadata: true, preserveDocumentContent: true, boldCourseTitle: true }
-    );
-  } catch (_) {
-    finalContents = contentsWithPo;
-  }
+  const finalContents = applyCourseMetadataToContents(
+    contentsWithPo, structure, latestMeta,
+    { overwriteMetadata: true, preserveDocumentContent: true, boldCourseTitle: true }
+  );
 
   const assignedInstructorIds = latestMeta.curriculum?.instructors?.map((i) => i.id) ?? [];
   const instructorIds = assignedInstructorIds.length ? assignedInstructorIds : (user?.id ? [user.id] : []);
 
-  const importMeta = contents._importMeta || null;
+  let importMeta = contents._importMeta || null;
   let storedContents = importMeta ? { ...finalContents, _importMeta: importMeta } : finalContents;
 
   const { resolveSyllabusStandards } = require("./standards.service");
+  let importedSelections = { selectedProgramOutcomeIds: [], choiceSelections: {} };
+  if (settingsService.hasManagedFields(structure)) {
+    const context = await settingsService.creationContext({ courseId, curriculumId, templateId, actor: user });
+    const evidence = importMeta?.selectionEvidence ?? await collectImportedSelectionEvidence(incoming, structure);
+    importedSelections = await resolveImportedSelections({ evidence, context });
+    importMeta = { ...importMeta, warnings: [...(importMeta?.warnings ?? []), ...(importedSelections.warnings ?? [])] };
+    storedContents = { ...storedContents, _importMeta: importMeta };
+  }
   const standards = await resolveSyllabusStandards({
     template, templateId, courseId, curriculumId, academicYear, semester, yearLevel,
     status: "DRAFT", contents: storedContents, selectedProgramOutcomes: [],
-    choiceSelections: selections.choiceSelections ?? {},
-  }, { selectedProgramOutcomeIds: selections.selectedProgramOutcomeIds ?? [], standardsRevision: selections.standardsRevision });
+    choiceSelections: { ...importedSelections.choiceSelections, ...selections.choiceSelections },
+  }, { selectedProgramOutcomeIds: selections.selectedProgramOutcomeIds ?? importedSelections.selectedProgramOutcomeIds, standardsRevision: selections.standardsRevision });
   if (standards.snapshot) storedContents = standards.contents;
 
   const syllabus = await prisma.syllabus.create({
@@ -465,6 +475,7 @@ async function importAndCreateDraft({ file, body, user }) {
     contents: {
       ...analysis.contents,
       _importMeta: {
+        ...analysis.contents._importMeta,
         unmapped: analysis.unmapped || [],
         stats: analysis.stats || null,
         warnings: analysis.warnings || [],

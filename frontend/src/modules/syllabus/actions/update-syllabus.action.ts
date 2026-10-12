@@ -18,12 +18,12 @@ async function patchSyllabus(id: string, body: Record<string, unknown>) {
   });
 }
 
-export async function updateSyllabusSelections(id: string, contents: SyllabusContents, selectedProgramOutcomeIds: string[], choiceSelections: Record<string, string[]>, standardsRevision?: string) {
+export async function updateSyllabusSelections(id: string, contents: SyllabusContents, selectedProgramOutcomeIds: string[], choiceSelections: Record<string, string[]>, standardsRevision?: string, expectedUpdatedAt?: string) {
   await requireUser();
   const validated = z.object({ selectedProgramOutcomeIds: z.array(z.string().min(1)).max(100), choiceSelections: ChoiceSelectionsSchema }).safeParse({ selectedProgramOutcomeIds, choiceSelections });
   if (!validated.success) return { ok: false as const, error: "Check program outcomes and selection lists." };
   try {
-    const response = await patchSyllabus(id, { contents, ...validated.data, ...(standardsRevision ? { standardsRevision } : {}) });
+    const response = await patchSyllabus(id, { contents, ...validated.data, ...(standardsRevision ? { standardsRevision } : {}), ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) });
     const data = await response.json();
     if (!response.ok) return { ok: false as const, error: data.message ?? data.error ?? "Could not update syllabus selections." };
     updateTag("syllabus");
@@ -194,10 +194,11 @@ export async function updateSyllabusProgramOutcomes(
   id: string,
   contents: Record<string, unknown>,
   selectedProgramOutcomes: { id: string; text: string }[],
+  expectedUpdatedAt?: string,
 ): Promise<{ ok: boolean; error?: string }> {
   await requireUser();
   try {
-    const res = await patchSyllabus(id, { contents, selectedProgramOutcomes });
+    const res = await patchSyllabus(id, { contents, selectedProgramOutcomes, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) });
 
     if (!res.ok) {
       const txt = await res.text().catch(() => res.statusText);

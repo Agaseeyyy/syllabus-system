@@ -25,11 +25,23 @@ export function plainTextToHtml(text: string): string {
 
 export function cleanHtmlForDisplay(value: string): string {
   if (!value) return "";
-  const html = plainTextToHtml(value);
+  const html = normalizeContentTypography(plainTextToHtml(value));
   const withoutBlankParagraphs = html.replace(/<p\b[^>]*>(?:\s|<br\s*\/?>|&nbsp;|&#160;|\u00a0)*<\/p>/gi, "");
   // Keep intentional blank paragraphs inside populated fields. Treat a field
   // containing only blank paragraphs as empty for preview layout.
   return withoutBlankParagraphs.trim() ? html.trim() : "";
+}
+
+/** Older imports contain fixed document colors and sizes. Inherit the editor
+ * font and theme while retaining paragraph spacing and structural formatting. */
+export function normalizeContentTypography(html: string): string {
+  return html.replace(/\bstyle\s*=\s*("[^"]*"|'[^']*')/gi, (_attribute, quoted: string) => {
+    const style = quoted.slice(1, -1).split(";").filter(declaration => {
+      const property = declaration.split(":", 1)[0].trim().toLowerCase();
+      return !["font-size", "font-family", "color"].includes(property);
+    }).join(";").trim();
+    return style ? `style=${quoted[0]}${style}${quoted[0]}` : "";
+  });
 }
 
 const TRACKED_MARKS = [

@@ -17,7 +17,7 @@ import { ImportedTextStyle, ImportedParagraphSpacing } from "./tiptap-imported-f
 import { useTemplateFont } from "./template-font-context";
 
 import { cn } from "@/shared/utils/utils";
-import { plainTextToHtml, getActiveMarks } from "@/shared/utils/rich-text";
+import { plainTextToHtml, getActiveMarks, normalizeContentTypography } from "@/shared/utils/rich-text";
 import { useActiveEditorOptional } from "./active-editor-context";
 import { RichTextToolbar } from "./rich-text-toolbar";
 import { normalizeEditorHtml } from "./rich-text-normalize";
@@ -112,7 +112,7 @@ export function RichTextEditor({
         placeholder,
       }),
     ],
-    content: plainTextToHtml(value) || EMPTY_HTML,
+    content: normalizeContentTypography(plainTextToHtml(value)) || EMPTY_HTML,
     editable: !disabled,
     immediatelyRender: false,
     autofocus: autofocus ?? false,
@@ -218,7 +218,7 @@ export function RichTextEditor({
   useEffect(() => {
     if (!editor) return;
     if (value === lastEmitted.current) return;
-    const next = plainTextToHtml(value) || EMPTY_HTML;
+    const next = normalizeContentTypography(plainTextToHtml(value)) || EMPTY_HTML;
     if (editor.getHTML() !== next) {
       editor.commands.setContent(next, { emitUpdate: false });
     }

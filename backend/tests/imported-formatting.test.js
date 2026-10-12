@@ -56,16 +56,16 @@ test("source cell paragraphs retain separate alignment and spacing", () => {
   assert.equal(paragraphs[1].jc, "right");
 });
 
-test("source typography and normalized bullet glyphs survive extraction and sanitization", async () => {
+test("imported typography inherits editor defaults while spacing and bullet glyphs survive", async () => {
   const sections = [{ id: "p_1", type: "paragraph", fullText: "\uf0b7\tReference", align: "both", spacing: { before: 0, after: 0, line: 1, lineRule: "auto" }, runs: [{ text: "\uf0b7\tReference", fontSize: 10, fontFamily: "Arial", color: "#123456" }] }];
   const html = serializeSectionsForLlm(sections);
   const contents = await sanitizeMapped({ references: html }, { variables: [{ name: "references", richText: true }], loops: [] });
-  assert.match(contents.references, /font-size:10pt/);
+  assert.doesNotMatch(contents.references, /font-size:|font-family:|color:/);
   assert.match(contents.references, /margin-bottom:0pt/);
   assert.match(contents.references, /line-height:1/);
   assert.match(contents.references, /•/);
   assert.doesNotMatch(contents.references, /\uf0b7/);
-  assert.equal(parseHtmlToRuns(contents.references)[0].fontSize, 10);
+  assert.equal(parseHtmlToRuns(contents.references)[0].fontSize, undefined);
 });
 
 test("loop cell references retain original formatting instead of generated plain text", async () => {
@@ -73,5 +73,5 @@ test("loop cell references retain original formatting instead of generated plain
   const sourceBlockMap = new Map(buildImportSourceBlocks(sections).map(block => [block.id, block]));
   const contents = await sanitizeMapped({ plan: [{ topic: { sourceCell: "tbl_1:r0:c0" } }] }, { variables: [], loops: [{ name: "plan", fields: [{ name: "topic", locked: false }] }] }, { sourceBlockMap });
   assert.match(contents.plan[0].topic, /<strong>Original<\/strong>/);
-  assert.match(contents.plan[0].topic, /font-size:9pt/);
+  assert.doesNotMatch(contents.plan[0].topic, /font-size:/);
 });

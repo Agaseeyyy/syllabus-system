@@ -491,6 +491,7 @@ async function findSyllabusById(id, user) {
     where: { id },
     select: {
       id: true,
+      updatedAt: true,
       status: true,
       checkedAt: true,
       isPublic: true,
@@ -556,6 +557,7 @@ async function findSyllabusById(id, user) {
   const standards = await resolveSyllabusStandards(syllabus);
   return {
     id: syllabus.id,
+    updatedAt: syllabus.updatedAt,
     courseId: syllabus.courseId,
     curriculumId: syllabus.curriculumId,
     choiceSelections: syllabus.choiceSelections ?? {},

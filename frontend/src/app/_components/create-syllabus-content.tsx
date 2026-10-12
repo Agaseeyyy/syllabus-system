@@ -9,6 +9,8 @@ import { getSettings } from "@/modules/settings/data/get-settings";
 import { isSyllabusWindowOpen } from "@/modules/settings/utils/is-syllabus-window-open";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { ROLES } from "@/shared/constants/roles";
+import { notFound } from "next/navigation";
+import { getSyllabus } from "@/modules/syllabus/data/get-syllabus";
 import {
   Card,
   CardDescription,
@@ -25,9 +27,11 @@ import {
 export async function CreateSyllabusContent({
   curriculumId,
   templateId,
+  importedDraftId,
 }: {
   curriculumId?: string;
   templateId?: string;
+  importedDraftId?: string;
 }) {
   // Templates and curricula don't depend on the academic-year
   // setting, so their fetches start now and overlap with `getSettings` instead
@@ -39,10 +43,16 @@ export async function CreateSyllabusContent({
     getSettings(),
     requireUser(),
   ]);
+  const importedDraft = importedDraftId ? await getSyllabus({ id: importedDraftId }) : undefined;
+  if (importedDraft && (importedDraft.status !== "DRAFT" || !importedDraft.updatedAt ||
+    !importedDraft.courseId || !importedDraft.curriculumId || !Object.hasOwn(importedDraft.contents, "_importMeta"))) {
+    notFound();
+  }
 
   // Admins are exempt from the deadline, mirroring the backend bypass.
   if (
     settingsResult.ok &&
+    !importedDraft &&
     session.user.role !== ROLES.ADMIN &&
     !isSyllabusWindowOpen(settingsResult.data)
   ) {
@@ -109,12 +119,14 @@ export async function CreateSyllabusContent({
 
   return (
     <CreateSyllabusWizard
+      key={importedDraft?.id ?? "create"}
       courses={courses}
       templates={templates}
       curricula={curricula}
       curriculumId={curriculumId}
       templateId={templateId}
       sharedDefaultTemplateId={settingsResult.ok ? settingsResult.data.defaultTemplateId : undefined}
+      importedDraft={importedDraft}
     />
   );
 }
