@@ -479,6 +479,11 @@ function describeAuthorization(authorization) {
       return `remove exactly row ${authorization.rowIndex} of ${section}; nothing else may change`;
     case "text_range":
       return `only the first occurrence of ${JSON.stringify(authorization.findText)} in ${section}; all other text stays byte-identical`;
+    case "html_text_ranges":
+      return `only ${authorization.ranges.map(range => `${range.nodeId}: ${JSON.stringify(range.findText)}`).join("; ")} in ${section}; all surrounding text and markup stay byte-identical`;
+    case "html_append_criteria":
+    case "html_append_levels":
+      return `add ${authorization.minimumAdditions} ${authorization.mode === "html_append_criteria" ? "criterion rows" : "rating columns"} to table ${authorization.tableIndex} in ${section}; preserve all existing descriptors and other tables`;
     case "section_rows":
     case "section_text":
       return `the whole ${section} section may be rewritten; every other section stays byte-identical`;
@@ -597,6 +602,9 @@ function deriveAuthorization({
   const summary = (text) => ({ clarification: text });
 
   if (isStringTarget) {
+    if (sectionRoleOf(targetSection, structure) === "rubric") {
+      return { authorization: { mode: "semantic_richtext", targetSection } };
+    }
     if (operation === "APPEND") {
       return richtextAppendAuthorization({
         instruction,
@@ -726,6 +734,15 @@ function resolveIntent({
 
   const explicitSelectedSection =
     selectedTargetSection || (Array.isArray(includeKeys) && includeKeys.length === 1 ? includeKeys[0] : null);
+  const selectedKey = normalizeSectionTarget(explicitSelectedSection, structure);
+  if (trimmed && sectionRoleOf(selectedKey, structure) === "rubric" && typeof currentContents[selectedKey] === "string" && currentContents[selectedKey].trim()) {
+    return {
+      operation: "REFINE", targetSection: selectedKey, minimumAdditions: 1,
+      isEmptySection: false, requiresClarification: false,
+      authorization: { mode: "semantic_richtext", targetSection: selectedKey },
+      authorizationSummary: `Resolve the requested text ranges within the selected section "${selectedKey}"; preserve all surrounding content and HTML.`,
+    };
+  }
   const explicitNamedSection = detectNamedSection(trimmed, structure, explicitSelectedSection);
 
   // Check contradiction: Selected section in UI contradicts explicit named section in instruction (CT02)

@@ -344,6 +344,8 @@ async function runSyllabusSuggestion({
     syllabusId,
     mode,
     targetSection,
+    instruction,
+    includeKeys,
     courseId,
     courseDescription,
     yearLevel,
@@ -360,10 +362,9 @@ async function runSyllabusSuggestion({
     throw new AppError("At least one section is required for selected-section generation.", 400);
   }
 
-  // --- Instruction-resolved intent, decided BEFORE any model call -----------
-  // What may change comes from the instructor's words, never from whatever the
-  // model ends up editing. An ambiguous target clarifies here (zero calls)
-  // instead of authorizing the model's own output.
+  // Resolve the selected section first. Structured rows keep their existing
+  // deterministic scope; rich-text rubrics resolve their internal targets with
+  // the LLM before replacement generation, then freeze that authorization.
   const llmModel = getVercelModel();
   let intent = null;
   if (instruction?.trim() || targetSection || (includeKeys && includeKeys.length > 0)) {
@@ -416,6 +417,7 @@ async function runSyllabusSuggestion({
     effectiveCourseDescription,
     instruction,
     anchoredTextEdit: intent?.authorization?.mode === "text_range" && typeof intent.authorization.replaceText === "string",
+    scopedRichtextEdit: intent?.authorization?.mode === "semantic_richtext",
     gateTopicLines: await collectAnchoredOutlineTopicTexts(
       currentContents ?? oldSyllabusContents ?? contextSections ?? null,
       course,

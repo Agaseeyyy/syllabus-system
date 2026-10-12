@@ -22,10 +22,12 @@ const { classifyPromptRelevance } = require("./prompt-relevance");
  * @returns {object|null} guardFlag — set when the course description itself
  *   carries off-course text (advisory; the prompt neutralizes it).
  */
-async function runGenerationGuards({ course, effectiveCourseDescription, instruction, gateTopicLines, onEvent, anchoredTextEdit = false }) {
+async function runGenerationGuards({ course, effectiveCourseDescription, instruction, gateTopicLines, onEvent, anchoredTextEdit = false, scopedRichtextEdit = false }) {
   let classification = null;
   try {
-    classification = await classifyInstruction(anchoredTextEdit ? null : instruction, {
+    // Editorial edits can have low topic similarity. They still pass the LLM
+    // relevance judge below; section targeting and preservation are separate.
+    classification = await classifyInstruction(anchoredTextEdit || scopedRichtextEdit ? null : instruction, {
       title: course?.title,
       code: course?.courseCode,
       description: effectiveCourseDescription,

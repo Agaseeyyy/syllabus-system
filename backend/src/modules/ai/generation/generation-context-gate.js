@@ -41,7 +41,15 @@ async function loadGenerationContext(params) {
     throw new AppError("Course not found.", 404);
   }
 
-  if (!effectiveCourseDescription?.trim()) {
+  const selectedSection = mode === "section" ? targetSection : mode === "segment" && params.includeKeys?.length === 1 ? params.includeKeys[0] : null;
+  const selectedVariable = selectedSection && template?.structure?.variables?.find(entry => entry.name === selectedSection || entry.semantic?.id === selectedSection);
+  const savedRubric = selectedVariable && context.contents?.[selectedVariable.name];
+  // An imported rubric supplies context for its own scoped revision. Missing
+  // catalogue metadata must not turn a local wording edit into a fresh fill.
+  const isExistingRubricEdit = selectedSection && params.instruction?.trim() &&
+    selectedVariable?.semantic?.confirmed && selectedVariable.semantic.role === "rubric" &&
+    typeof savedRubric === "string" && savedRubric.trim();
+  if (!effectiveCourseDescription?.trim() && !isExistingRubricEdit) {
     throw new AppError("Course description is required for AI generation.", 400);
   }
 

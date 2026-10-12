@@ -2,9 +2,10 @@
 
 // Authorized update run.
 //
-// The instructor's instruction decides, BEFORE any model call, exactly which
-// rows, cells, ranges or sections may change (intent-resolver.deriveAuthoriz-
-// ation). This module then asks the model for that delta only, with a strict
+// The instructor's instruction decides which rows, cells, ranges or sections
+// may change. Rich-text rubrics use the LLM to locate targets in the saved
+// structure; that scope is frozen before replacement wording is generated.
+// This module then asks the model for that delta only, with a strict
 // schema that rejects anything else, and verifies the returned payload against
 // the frozen authorization. Bounded retries: one initial attempt plus two
 // repairs per group. A repair attempt may fix the payload, never widen the
@@ -20,6 +21,7 @@ const { deriveAuthorization, describeAuthorization, sectionRoleOf } = require(".
 const proposalService = require("./proposal-service");
 const deltaPrompts = require("./delta-prompts");
 const { deepEquals } = require("./delta-validator");
+const { resolveRichtextAuthorization, buildRichtextDeltaTask } = require("./richtext-edit");
 const { createLookupBookTool, parseCatalogEntries, anchoredTopicTexts, MAX_BOOK_SEARCHES } = require("../references");
 const {
   buildAppendDeltaSchema,
@@ -84,6 +86,22 @@ function buildDeltaTask({
   const isArrayTarget = Array.isArray(baseValue);
 
   switch (authorization.mode) {
+    case "html_text_ranges":
+      return buildRichtextDeltaTask({ authorization, instruction, baseValue, course });
+    case "html_append_criteria":
+      return {
+        operation: "APPEND", unit: "criterion",
+        zodSchema: buildRubricCriterionDeltaSchema(authorization.levelNames, { minimumAdditions: authorization.minimumAdditions }),
+        prompt: buildRubricCriterionPrompt({ targetSection: key, levelNames: authorization.levelNames, minimumAdditions: authorization.minimumAdditions, instruction, existingText: baseValue, course, constraints, authorizationSummary }),
+        changes: output => ({ criteria: output.criteria }),
+      };
+    case "html_append_levels":
+      return {
+        operation: "APPEND", unit: "level",
+        zodSchema: buildRubricLevelDeltaSchema(authorization.criterionNames, { minimumAdditions: authorization.minimumAdditions }),
+        prompt: buildRubricLevelPrompt({ targetSection: key, criterionNames: authorization.criterionNames, minimumAdditions: authorization.minimumAdditions, instruction, existingText: baseValue, course, constraints, authorizationSummary }),
+        changes: output => ({ levels: output.levels }),
+      };
     case "append_rows": {
       if (!loop) return { error: `Section "${key}" has no AI-editable template fields.` };
       return {
@@ -327,7 +345,7 @@ async function runAuthorizedUpdate({
   const keys = (Array.isArray(includeKeys) && includeKeys.length > 0 ? includeKeys : [targetSection])
     .filter(Boolean);
 
-  // 1. Freeze the authorization for every target BEFORE any model call.
+  // 1. Resolve and freeze each target before generating replacement wording.
   const tasks = [];
   for (const key of keys) {
     const baseValue = currentContents?.[key];
@@ -348,11 +366,17 @@ async function runAuthorizedUpdate({
     // carries several selected sections) holds no content to protect: the scope
     // stays that one section, filled from scratch. Anything the instruction did
     // resolve is already pinned by `derived.authorization`.
-    const authorization =
+    let authorization =
       derived.authorization ??
       (typeof baseValue === "string" || baseValue === undefined || baseValue === null
         ? { mode: "section_text", targetSection: key }
         : { mode: "section_rows", targetSection: key });
+    if (authorization.mode === "semantic_richtext") {
+      onEvent?.("resolving", `Locating the requested edit within ${key}, preserving the saved document structure.`);
+      authorization = await resolveRichtextAuthorization({
+        html: baseValue, instruction, targetSection: key, course, callModel, llmModel, structure,
+      });
+    }
     const authorizationSummary = describeAuthorization(authorization);
     const loop = loopForSection(structure, locked, key);
     if (sectionRoleOf(key, structure) === "learning_plan" && !learningPlanColumnRoles(loop).weekField) {
@@ -506,7 +530,7 @@ async function runAuthorizedUpdate({
       const grounded = task.ground?.(output, toolTexts);
       const group = {
         id,
-        operation,
+        operation: task.operation ?? operation,
         targetSection: key,
         targetRowIndex: task.targetRowIndex ?? authorization.rowIndex,
         minimumAdditions: task.unit ? authorization.minimumAdditions : authorization.mode === "append_rows" ? minimumAdditions : undefined,

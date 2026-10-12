@@ -129,10 +129,10 @@ test("Real QA template: localized requests resolve actual fields without widenin
   assert.equal(replace.authorization.rowIndex, 0);
   const outcome = resolve("Refine only CO2 to clarify Python functions. Do not change CO1 or any indicators.", "constructive_alignment_matrix_course_outcomes");
   assert.deepEqual(outcome.authorization.cells, ["1:course_outcome"]);
-  for (const [instruction, mode] of [
-    ["Add one Efficiency criterion to the Final Project rubric, with descriptors for Excellent and Developing. Preserve existing criteria.", "append_rubric_criterion"],
-    ["Add a Proficient performance level to the Final Project rubric with a descriptor for every existing criterion. Preserve existing levels.", "append_rubric_level"],
-  ]) assert.equal(resolve(instruction, "course_assessment_measures_rubrics").authorization.mode, mode);
+  for (const instruction of [
+    "Add one Efficiency criterion to the Final Project rubric, with descriptors for Excellent and Developing. Preserve existing criteria.",
+    "Add a Proficient performance level to the Final Project rubric with a descriptor for every existing criterion. Preserve existing levels.",
+  ]) assert.equal(resolve(instruction, "course_assessment_measures_rubrics").authorization.mode, "semantic_richtext");
   const append = resolve("Append one paragraph saying Bring a laptop to Continuous Quality Improvement Measures. Preserve Attendance policy.", "continuous_quality_improvement_measures");
   assert.equal(append.authorization.mode, "append_text");
   const text = resolve("In Continuous Quality Improvement Measures, change only Friday to Monday in the Consultation paragraph. Preserve Attendance policy.", "continuous_quality_improvement_measures");

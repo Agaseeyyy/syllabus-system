@@ -10,6 +10,8 @@ const {
 const { itemFingerprint } = require("./delta-validator");
 const { learningPlanColumnRoles } = require("../../templates");
 const { sectionRoleOf } = require("./intent-resolver");
+const { applyRichtextEdits } = require("./richtext-edit");
+const { applyRubricStructureEdit } = require("./rubric-structure-edit");
 
 /**
  * Keeps only true additions: rows whose exact content fingerprint is neither
@@ -131,7 +133,10 @@ function applyGroupToContents({ contents, group, structure }) {
       diffSummary.addedCount = additions.length;
     } else if (typeof targetCurrentValue === "string") {
       // HTML or rich text section
-      if (Array.isArray(changes?.criteria)) {
+      if (["html_append_criteria", "html_append_levels"].includes(group.authorization?.mode)) {
+        current[targetKey] = applyRubricStructureEdit(targetCurrentValue, group.authorization, changes);
+        diffSummary.addedCount = (changes.criteria ?? changes.levels).length;
+      } else if (Array.isArray(changes?.criteria)) {
         for (const criterion of changes.criteria) {
           current[targetKey] = appendRubricCriterion(current[targetKey], criterion.criterionName, criterion.descriptors);
         }
@@ -218,7 +223,10 @@ function applyGroupToContents({ contents, group, structure }) {
         });
       }
     } else if (typeof targetCurrentValue === "string") {
-      if (changes?.findText && changes?.replaceText) {
+      if (group.authorization?.mode === "html_text_ranges") {
+        current[targetKey] = applyRichtextEdits(targetCurrentValue, group.authorization, changes);
+        diffSummary.modifiedCount = changes.edits.length;
+      } else if (changes?.findText && changes?.replaceText) {
         current[targetKey] = refineHtmlText(
           targetCurrentValue,
           changes.findText,

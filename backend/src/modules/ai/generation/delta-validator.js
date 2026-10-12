@@ -2,6 +2,8 @@
 
 const crypto = require("crypto");
 const { appendRubricCriterion, addRubricLevel, appendReferences } = require("./html-adapters");
+const { applyRichtextEdits } = require("./richtext-edit");
+const { applyRubricStructureEdit } = require("./rubric-structure-edit");
 
 /**
  * Canonical, deep serialization: sorted object keys, type-tagged leaves,
@@ -418,7 +420,9 @@ function verifyPreservationInvariants({
       const changes = group?.changes;
       let expected;
       try {
-        if (changes?.criteria || changes?.criterionName) {
+        if (["html_append_criteria", "html_append_levels"].includes(group?.authorization?.mode)) {
+          expected = applyRubricStructureEdit(baseTarget, group.authorization, changes);
+        } else if (changes?.criteria || changes?.criterionName) {
           expected = baseTarget;
           for (const criterion of changes.criteria ?? [changes]) {
             expected = appendRubricCriterion(expected, criterion.criterionName, criterion.descriptors);
@@ -460,6 +464,16 @@ function verifyPreservationInvariants({
         }
       }
     } else if (typeof baseTarget === "string") {
+      if (group?.authorization?.mode === "html_text_ranges") {
+        try {
+          if (candTarget !== applyRichtextEdits(baseTarget, group.authorization, group.changes)) {
+            violations.push(`Changes in "${targetSection}" exceed the authorized rich-text ranges.`);
+          }
+        } catch (error) {
+          violations.push(error.message);
+        }
+        return { preserved: violations.length === 0, violations };
+      }
       // The authorized range is the server-owned one. A model claim about which
       // text it edited never authorizes itself: a mismatch is a violation.
       const authorizedFindText = group?.authorization?.mode === "text_range"

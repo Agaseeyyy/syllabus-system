@@ -482,6 +482,34 @@ test("RB01/RB02: rubric generation and apply insert criteria or levels inside th
   }
 });
 
+test("imported rubric: semantic target resolution and delta apply preserve repeated text in other tables", async () => {
+  const original = '<p>First rubric</p><table><tr><td>Content</td><td><b>Complete</b></td></tr></table><p>Final rubric</p><table><tr><td>Content</td><td><span style="font:11pt Arial">Complete</span></td></tr></table>';
+  const draft = createDraft();
+  draft.template = structuredClone(draft.template);
+  const semanticId = "71846c1c-dec0-432b-a930-e03c2357edc1";
+  draft.template.structure.variables.push({ name: "imported_assessment", type: "richtext", semantic: { id: semanticId, role: "rubric", confirmed: true } });
+  draft.contents.imported_assessment = original;
+  useDraft(draft);
+  const db = withDb(draft);
+  const range = { nodeId: "text_5", findText: "Complete" };
+  scriptOutputs([
+    JSON.stringify({ operation: "REFINE", clarification: null, ranges: [range], tableTarget: null, minimumAdditions: 1 }),
+    JSON.stringify({ approved: true, clarification: null }),
+    JSON.stringify({ clarification: null, edits: [{ ...range, replaceText: "Complete computing proposal" }] }),
+  ]);
+  try {
+    const generated = await ai.generateSyllabusSuggestion(generationParams(draft, { targetSection: semanticId, instruction: "Make only the final rubric Content descriptor more measurable. Preserve the first rubric." }));
+    const group = generated.proposal.groups[0];
+    assert.equal(group.authorization.mode, "html_text_ranges");
+    assert.deepEqual(group.authorization.ranges, [range]);
+    assert.equal(provider.calls.length, 3);
+    assert.equal(db.state.contents.imported_assessment, original);
+    const applied = await applyAiUpdate({ syllabusId: draft.id, proposalId: generated.proposal.proposalId, groupIds: [group.id], user: INSTRUCTOR });
+    assert.equal(applied.contents.imported_assessment, original.replace('>Complete</span>', '>Complete computing proposal</span>'));
+    assert.deepEqual(applied.contents.table_instruction, ORIGINAL_PLAN);
+  } finally { db.restore(); }
+});
+
 test("RF01/RF02: reference generation grounds three additions and preserves adjacent lists; missing catalog evidence rejects", async () => {
   const original = '<p>Tools</p><ul><li>Python</li></ul><p>References</p><ul><li>Existing reference</li></ul><p>Keep footer</p>';
   const citations = ["Author. 2025. Graph Algorithms. Publisher.", "Author. 2025. Dynamic Programming. Publisher.", "Author. 2025. Data Structures. Publisher."];
