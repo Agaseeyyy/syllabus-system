@@ -34,6 +34,7 @@ import { cn, getOrdinalSuffix } from "@/shared/utils/utils";
 import type { SyllabusDraft, SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import type { ActivityLog } from "@/shared/types/approval";
 import { DraftStandardsSelections } from "./draft-standards-selections";
+import { CourseSdgSuggestions } from "./course-sdg-suggestions";
 import { refreshSyllabusStandards } from "../../actions/update-syllabus.action";
 import { useRouter } from "next/navigation";
 
@@ -65,6 +66,8 @@ export function DraftSyllabusLayout({
     return () => window.removeEventListener("focus", refresh);
   }, [readOnly, syllabi.standardsContext, router]);
   const { form, watchedContents, normalizeContentsForTemplate } = useDraftSyllabusForm(syllabi);
+  const [selectionsOpen, setSelectionsOpen] = useState(false);
+  const [suggestedSdgIds, setSuggestedSdgIds] = useState<string[]>();
 
   const {
     isSidebarOpen,
@@ -216,12 +219,13 @@ export function DraftSyllabusLayout({
     unlockField(fieldKey);
   };
 
-  const copilotProps = buildDraftCopilotProps({
-    ai,
-    sections,
-    activeSection,
-    syllabi,
-  });
+  const copilotProps = {
+    ...buildDraftCopilotProps({ ai, sections, activeSection, syllabi }),
+    courseSdgSuggestions: (
+      <CourseSdgSuggestions syllabi={syllabi} form={form} disabled={effectiveReadOnly}
+        onReview={(ids) => { setSuggestedSdgIds(ids); setSelectionsOpen(true); }} />
+    ),
+  };
 
   const poCount = syllabi.selectedProgramOutcomes.length;
   const currentContents = form.getValues("contents");
@@ -278,7 +282,9 @@ export function DraftSyllabusLayout({
             onToggleSidebar={() => setIsSidebarOpen((v) => !v)}
             entityType="SYLLABUS"
             extraActions={syllabi.standardsContext?.templateId ? (
-              <DraftStandardsSelections syllabi={syllabi} form={form} disabled={effectiveReadOnly} />
+              <DraftStandardsSelections syllabi={syllabi} form={form} disabled={effectiveReadOnly}
+                open={selectionsOpen} suggestedSdgIds={suggestedSdgIds}
+                onOpenChange={(open) => { setSelectionsOpen(open); if (!open) setSuggestedSdgIds(undefined); }} />
             ) : undefined}
             entityCode={syllabi.course?.courseCode}
             breadcrumbHref={breadcrumbHref ?? syllabiListHref}

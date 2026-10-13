@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ProgramOutcome } from "@/shared/types/template";
 
 import type { EditableSyllabusSection } from "./editor";
@@ -57,6 +58,7 @@ export type AiUpdateReceipt = {
 
 export type AICopilotPanelProps = {
   hideHeader?: boolean;
+  courseSdgSuggestions?: ReactNode;
   activeSection?: EditableSyllabusSection;
   selectedProgramOutcomes: ProgramOutcome[];
   fullDraftInstruction: string;
