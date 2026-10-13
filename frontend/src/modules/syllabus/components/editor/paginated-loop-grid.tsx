@@ -4,6 +4,7 @@ import { Lock, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
+import { TableRow } from "@/shared/components/ui/table";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import { useTemplateFont } from "@/shared/components/forms/template-font-context";
 import { cleanHtmlForDisplay } from "@/shared/utils/rich-text";
@@ -21,6 +22,7 @@ type PaginatedLoopGridProps = LoopRowsProps & {
   onRemoveRow: (rowIndex: number) => void;
   atRowCap: boolean;
   visibleFieldNames?: string[];
+  activeRowIndex?: number;
 };
 
 // The all-rows table view of a loop section. It owns its own cell-editing state
@@ -35,6 +37,7 @@ export function PaginatedLoopGrid({
   onRemoveRow,
   atRowCap,
   visibleFieldNames,
+  activeRowIndex,
   choiceCatalogs = [],
   choiceDisabled = false,
 }: PaginatedLoopGridProps) {
@@ -87,9 +90,11 @@ export function PaginatedLoopGrid({
               const rowIsCareWeek = section.supportsCareWeek && rType === CARE_WEEK_ROW_TYPE;
 
               return (
-                <tr
+                <TableRow
                   key={`row-${rowIndex}`}
-                  className="group/row hover:bg-muted/25 transition-colors"
+                  data-state={rowIndex === activeRowIndex ? "selected" : undefined}
+                  aria-current={rowIndex === activeRowIndex ? "true" : undefined}
+                  className="group/row"
                 >
                   <td className="w-10 px-2.5 py-2 text-center font-mono text-xs text-muted-foreground/60 align-top pt-2.5">
                     {rowIndex + 1}
@@ -253,7 +258,7 @@ export function PaginatedLoopGrid({
                       </Button>
                     </td>
                   )}
-                </tr>
+                </TableRow>
               );
             })}
           </tbody>

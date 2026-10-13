@@ -119,6 +119,7 @@ export function PaginatedLoopFields({
 
       {showAll ? (
         <PaginatedLoopGrid
+          activeRowIndex={safeIndex}
           section={section}
           control={control}
           rows={rows}

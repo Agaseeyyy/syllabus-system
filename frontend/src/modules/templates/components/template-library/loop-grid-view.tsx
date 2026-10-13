@@ -2,6 +2,7 @@
 
 import { Table as TableIcon, Trash2 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
+import { TableRow } from "@/shared/components/ui/table";
 import { toHeaderCase } from "js-convert-case";
 import {
   AddFixedRowAction,
@@ -21,6 +22,7 @@ export function LoopGridView({
   items,
   nonSpecialCols,
   lockedColumns,
+  activeRowIndex,
   activeCellKey,
   fontFamily,
   onActivateCell,
@@ -67,9 +69,11 @@ export function LoopGridView({
             {lockedColumns.length > 0 || cellPlaceholder ? (
               <>
                 {items.map((rowItem, rowIndex) => (
-                  <tr
+                  <TableRow
                     key={`row-${rowIndex}`}
-                    className="group/row hover:bg-muted/25 transition-colors"
+                    data-state={rowIndex === activeRowIndex ? "selected" : undefined}
+                    aria-current={rowIndex === activeRowIndex ? "true" : undefined}
+                    className="group/row"
                   >
                     <td className="w-10 px-2.5 py-2 text-center font-mono text-xs text-muted-foreground/60 align-top pt-2.5">
                       {rowIndex + 1}
@@ -138,7 +142,7 @@ export function LoopGridView({
                         <Trash2 className="size-3.5" />
                       </Button>
                     </td>}
-                  </tr>
+                  </TableRow>
                 ))}
                 {items.length === 0 && (
                   <tr>
