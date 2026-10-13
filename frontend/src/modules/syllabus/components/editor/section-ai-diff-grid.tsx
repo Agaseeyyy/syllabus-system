@@ -6,7 +6,7 @@ import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
 import {
   anchorCellText,
   deriveIndicatorCode,
-  DiffRowBlock,
+  AiFieldDiff,
   FieldText,
 } from "@/modules/syllabus/components/editor/section-ai-diff-parts";
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
@@ -20,6 +20,10 @@ type SectionAiDiffGridProps = {
   rowCount: number;
   safeIndex: number;
   onRowSelect: (index: number) => void;
+  onReviewField?: (rowIndex: number, field: string, decision: "accept" | "reject") => void;
+  disabled?: boolean;
+  fieldReviewDisabledHint?: string;
+  reviewedFields?: Record<string, "accept" | "reject">;
 };
 
 export function SectionAiDiffGrid({
@@ -30,6 +34,10 @@ export function SectionAiDiffGrid({
   rowCount,
   safeIndex,
   onRowSelect,
+  onReviewField,
+  disabled,
+  fieldReviewDisabledHint,
+  reviewedFields,
 }: SectionAiDiffGridProps) {
   return (
     <div className="flex flex-col gap-2.5 pt-1">
@@ -83,8 +91,8 @@ export function SectionAiDiffGrid({
                     </td>
                   )}
                   {(loopPreviewColumns ?? []).map((col) => {
-                    const sVal = String(sRow?.[col.name] ?? "").trim();
                     const eVal = String(eRow?.[col.name] ?? "").trim();
+                    const sVal = sRow && !Object.hasOwn(sRow, col.name) ? eVal : String(sRow?.[col.name] ?? "").trim();
                     if (!sVal && !eVal) {
                       return (
                         <td key={col.name} className="px-3 py-2 align-top text-muted-foreground/40 italic text-xs">
@@ -93,25 +101,23 @@ export function SectionAiDiffGrid({
                       );
                     }
 
-                    const hasChanges = sVal !== eVal;
-
                     return (
                       <td key={col.name} className="px-3 py-2 align-top min-w-55">
                         <div className="flex flex-col gap-1.5">
-                          {eVal && hasChanges ? (
-                            <DiffRowBlock tone="current" text={eVal} />
-                          ) : null}
-                          {sVal ? (
-                            <DiffRowBlock
-                              tone="suggested"
-                              text={sVal}
+                            <AiFieldDiff
+                              current={eVal}
+                              suggested={sVal}
+                              disabled={disabled}
+                              disabledHint={fieldReviewDisabledHint}
+                              reviewed={reviewedFields?.[JSON.stringify([idx, col.name])]}
+                              onAccept={onReviewField ? () => onReviewField(idx, col.name, "accept") : undefined}
+                              onReject={onReviewField ? () => onReviewField(idx, col.name, "reject") : undefined}
                               code={
                                 /indicator|evidence/i.test(col.name)
                                   ? deriveIndicatorCode(anchor)
                                   : undefined
                               }
                             />
-                          ) : null}
                         </div>
                       </td>
                     );

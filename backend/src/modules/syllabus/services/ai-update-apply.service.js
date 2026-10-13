@@ -9,6 +9,7 @@ const { resolveSyllabusStandards } = require("./standards.service");
 const aiModule = require("../../ai");
 const { proposalService, deltaMerger } = aiModule;
 const { hashValue, verifyPreservationInvariants } = aiModule.deltaValidator;
+const { reviewGroupFields } = require("./ai-update-field-review");
 
 // Serializable-conflict retries: re-read preconditions, never regenerate.
 const MAX_SERIALIZATION_RETRIES = 2;
@@ -93,7 +94,7 @@ function sharesStateWith(a, b, structure) {
   return false;
 }
 
-async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, user }) {
+async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fieldDecisions, user }) {
   const syllabus = await tx.syllabus.findUnique({
     where: { id: syllabusId },
     include: {
@@ -139,6 +140,12 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, us
   const allGroups = proposal.groups ?? [];
   const knownIds = allGroups.map((g) => g.id);
   const requestedIds = Array.isArray(groupIds) && groupIds.length > 0 ? groupIds : knownIds;
+  if (fieldDecisions && (!groupIds?.length || requestedIds.some(id => !fieldDecisions.some(decision => decision.groupId === id)))) {
+    throw new AppError("Select the proposal groups for these field decisions explicitly.", 400);
+  }
+  if (fieldDecisions?.some(decision => !requestedIds.includes(decision.groupId))) {
+    throw new AppError("Field decisions must belong to the selected proposal groups.", 400);
+  }
 
   // Selection is validated, never silently narrowed: an unknown or repeated id
   // means the caller and the proposal disagree about what is being accepted.
@@ -155,6 +162,13 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, us
       `Group id(s) listed more than once: ${[...new Set(duplicateIds)].join(", ")}.`,
       400,
     );
+  }
+  for (const decision of fieldDecisions ?? []) {
+    const group = allGroups.find(entry => entry.id === decision.groupId);
+    const reviewed = group?.metadata?.fieldReview?.[JSON.stringify([decision.rowIndex, decision.field])];
+    if (reviewed && reviewed !== decision.decision) {
+      throw new AppError("This field has already been reviewed. Generate a new suggestion to change it.", 409);
+    }
   }
 
   // Applied groups accumulate across receipts: a second acceptance of the
@@ -199,7 +213,7 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, us
   }
 
   const pendingIds = requestedIds.filter((id) => !alreadyApplied.has(id));
-  const pendingGroups = allGroups.filter((g) => pendingIds.includes(g.id));
+  let pendingGroups = allGroups.filter((g) => pendingIds.includes(g.id));
 
   // Dependent groups are atomic. Two groups that write the same section, or
   // whose fingerprints cover each other's section, were validated against the
@@ -213,10 +227,14 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, us
     ),
   );
   if (blocked.length > 0) {
-    throw new AppError(
-      `Groups ${blocked.map((g) => `"${g.id}"`).join(", ")} target content this selection also changes; accept them together.`,
-      400,
-    );
+    // Rejecting cells changes the review record, not the section a dependent
+    // proposal fingerprints. Actual writes still require atomic acceptance.
+    if (!fieldDecisions?.length) {
+      throw new AppError(
+        `Groups ${blocked.map((g) => `"${g.id}"`).join(", ")} target content this selection also changes; accept them together.`,
+        400,
+      );
+    }
   }
 
   // Compared only when both sides resolve: an absent structure/course record
@@ -284,6 +302,24 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, us
       409,
     );
   }
+
+  const fieldReviews = new Map();
+  for (const group of pendingGroups) {
+    const decisions = fieldDecisions?.filter(decision => decision.groupId === group.id);
+    if (decisions?.length || group.metadata?.fieldReview) {
+      const originalIntegrity = proposalService.validateProposal(
+        { requiresClarification: false, groups: [group] }, baselineContents,
+        { structure: syllabus.template?.structure },
+      );
+      if (!originalIntegrity.valid) throw new AppError(`AI proposal is no longer valid: ${originalIntegrity.errors.join(" ")}`, 422);
+      fieldReviews.set(group.id, reviewGroupFields({
+        group, contents: baselineContents, structure: syllabus.template?.structure,
+        decisions: decisions?.length ? decisions : undefined,
+        stage: Boolean(fieldDecisions?.length && blocked.length),
+      }));
+    }
+  }
+  pendingGroups = pendingGroups.map(group => fieldReviews.get(group.id)?.group ?? group);
 
   // Existing field locks per target section.
   for (const group of pendingGroups) {
@@ -369,7 +405,8 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, us
     validateTemplateData(syllabus.template.structure, candidateContents);
   }
 
-  const cumulativeApplied = [...alreadyApplied, ...pendingIds];
+  const completedIds = pendingIds.filter(id => !fieldReviews.has(id) || fieldReviews.get(id).complete);
+  const cumulativeApplied = [...alreadyApplied, ...completedIds];
   const priorReceipts = Array.isArray(proposal.receipt?.receipts)
     ? proposal.receipt.receipts
     : [];
@@ -382,7 +419,8 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, us
     receipts: [
       ...priorReceipts,
       {
-        appliedGroupIds: pendingIds,
+        appliedGroupIds: completedIds,
+        fieldDecisions: fieldDecisions ?? [],
         appliedAt: now.toISOString(),
         appliedBy: user.name || user.id,
         diffSummary: aggregatedDiff,
@@ -422,12 +460,18 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, us
     );
   }
 
+  const updatedGroups = allGroups.map(group => {
+    const review = fieldReviews.get(group.id);
+    return review ? { ...review.storedGroup, baseline: { ...group.baseline,
+      targetHash: hashValue(candidateContents[group.targetSection]) } } : group;
+  });
   await tx.syllabusAiUpdate.update({
     where: { id: proposal.proposalId },
     data: {
       status: appliedStatus,
       appliedGroupIds: receipt.appliedGroupIds,
       receipt,
+      groups: updatedGroups,
     },
   });
 
@@ -437,6 +481,7 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, us
   proposal.status = appliedStatus;
   proposal.appliedGroupIds = receipt.appliedGroupIds;
   proposal.receipt = receipt;
+  proposal.groups = updatedGroups;
   proposalService.saveProposal(proposal);
 
   return {
@@ -453,6 +498,8 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, us
       contents: updatedSyllabus.contents,
       diffSummary: aggregatedDiff,
       receipt,
+      proposal: { ...proposal, groups: proposal.groups.filter(group => !cumulativeApplied.includes(group.id)) },
+      fieldReviewStaged: [...fieldReviews.values()].some(review => review.staged),
     },
     broadcast: {
       contents: updatedSyllabus.contents,
@@ -462,7 +509,7 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, us
   };
 }
 
-async function applyAiUpdate({ syllabusId, proposalId, groupIds, user }) {
+async function applyAiUpdate({ syllabusId, proposalId, groupIds, fieldDecisions, user }) {
   // Authorization precedes every database touch.
   if (!user || !user.id) throw new AppError("Authentication required.", 401);
 
@@ -470,7 +517,7 @@ async function applyAiUpdate({ syllabusId, proposalId, groupIds, user }) {
   for (;;) {
     try {
       const outcome = await prisma.$transaction(
-        async (tx) => applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, user }),
+        async (tx) => applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fieldDecisions, user }),
         { isolationLevel: "Serializable" },
       );
 

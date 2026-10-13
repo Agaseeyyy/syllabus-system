@@ -10,6 +10,7 @@ const proposalService = require("./generation/proposal-service");
 const deltaValidator = require("./generation/delta-validator");
 const intentResolver = require("./generation/intent-resolver");
 const deltaMerger = require("./generation/delta-merger");
+const { contentNodes } = require("./generation/content-edit");
 
 module.exports = {
   generateSyllabusSuggestion,
@@ -17,4 +18,5 @@ module.exports = {
   deltaValidator,
   intentResolver,
   deltaMerger,
+  contentNodes,
 };

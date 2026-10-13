@@ -430,7 +430,7 @@ export function useDraftSyllabusAi({
   );
 
   const acceptPendingKey = useCallback(
-    async (sectionId: string) => {
+    async (sectionId: string, fieldDecision?: { rowIndex: number; field: string; decision: "accept" | "reject" }) => {
       const slice = pendingByKey[sectionId];
       if (slice === undefined) return;
 
@@ -475,6 +475,10 @@ export function useDraftSyllabusAi({
           proposal?.groups?.filter((g) => g.targetSection === sectionId) ?? [];
 
         if (proposal && matchedGroups.length > 0) {
+          if (fieldDecision && matchedGroups.length !== 1) {
+            toast.error("These changes are linked. Review and accept them as a section.");
+            return;
+          }
           // SERVER PROPOSAL GROUP ACCEPTANCE:
           // POST /v1/syllabus/:id/ai-updates/:proposalId/apply
           // Body: groupIds only! No browser contents replacement!
@@ -483,6 +487,7 @@ export function useDraftSyllabusAi({
             syllabusId: syllabi.id,
             proposalId: proposal.proposalId,
             groupIds: groupIdsToApply,
+            fieldDecisions: fieldDecision ? [{ ...fieldDecision, groupId: matchedGroups[0].id }] : undefined,
           });
 
           if (!result.ok) {
@@ -505,6 +510,28 @@ export function useDraftSyllabusAi({
 
           form.reset({ contents: result.contents });
 
+          if (result.proposal) {
+            proposalRef.current = result.proposal;
+            setCurrentProposal(result.proposal);
+          }
+
+          if (fieldDecision && result.proposal?.groups.some(group => group.targetSection === sectionId)) {
+            if (result.fieldReviewStaged && fieldDecision.decision === "accept") {
+              toast.success("Field selected. Apply the section or linked suggestions when review is complete.");
+              return;
+            }
+            setPendingByKey(previous => {
+              const pendingRows = previous[sectionId];
+              const currentRows = result.contents[sectionId];
+              if (!Array.isArray(pendingRows)) return previous;
+              const rows = pendingRows.map((row, index) => index === fieldDecision.rowIndex
+                ? { ...row, [fieldDecision.field]: Array.isArray(currentRows) ? currentRows[index]?.[fieldDecision.field] ?? "" : "" } : row);
+              return { ...previous, [sectionId]: rows };
+            });
+            toast.success(fieldDecision.decision === "accept" ? "Applied and saved field change." : "Rejected field change.");
+            return;
+          }
+
           // Record as accepted so no resurrection occurs
           acceptedSectionKeys.current.add(sectionId);
           for (const gid of groupIdsToApply) acceptedGroupIds.current.add(gid);
@@ -515,11 +542,15 @@ export function useDraftSyllabusAi({
             return next;
           });
 
-          toast.success("Applied and saved suggestion.");
+          toast.success(fieldDecision?.decision === "reject" ? "Rejected field change." : "Applied and saved suggestion.");
           return;
         }
 
         // NO SERVER PROPOSAL FOUND:
+        if (fieldDecision) {
+          toast.error("Wait for the completed server proposal before reviewing individual fields.");
+          return;
+        }
         // "Retain fresh empty generation only when safe, never destructive legacy fallback on populated targets."
         const current = form.getValues("contents");
         const targetHasContent = hasAiAuthoredContent(current, sectionId, syllabi.template.structure, protectedKeys);
@@ -636,7 +667,7 @@ export function useDraftSyllabusAi({
 
       const proposal = proposalRef.current;
       const unappliedGroups =
-        proposal?.groups?.filter((g) => !acceptedGroupIds.current.has(g.id)) ?? [];
+        proposal?.groups?.filter((g) => keys.includes(g.targetSection) && !rejectedSectionKeys.current.has(g.targetSection) && !acceptedGroupIds.current.has(g.id)) ?? [];
 
       if (proposal && unappliedGroups.length > 0) {
         // SERVER PROPOSAL GROUP ACCEPTANCE:

@@ -31,6 +31,7 @@ import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import type { SyllabusChoiceCatalog } from "@/modules/syllabus/types/syllabus";
 import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
 import type { ActivityLog } from "@/shared/types/approval";
+import type { AiUpdateProposal } from "@/modules/syllabus/types/ai";
 
 export function DraftSyllabusLayoutContent({
   documentSection,
@@ -41,6 +42,8 @@ export function DraftSyllabusLayoutContent({
   poCount,
   onAcceptPendingKey,
   onRejectPendingKey,
+  isApplyingSuggestion,
+  proposal,
   assistantTrigger,
   canGoPrevious,
   canGoNext,
@@ -67,8 +70,10 @@ export function DraftSyllabusLayoutContent({
   pendingAiByKey?: Record<string, unknown>;
   currentContents?: SyllabusContents;
   poCount?: number;
-  onAcceptPendingKey?: (key: string) => void;
+  onAcceptPendingKey?: (key: string, fieldDecision?: { rowIndex: number; field: string; decision: "accept" | "reject" }) => void;
   onRejectPendingKey?: (key: string) => void;
+  isApplyingSuggestion?: boolean;
+  proposal?: AiUpdateProposal | null;
   assistantTrigger?: React.ReactNode;
   canGoPrevious: boolean;
   canGoNext: boolean;
@@ -129,6 +134,8 @@ export function DraftSyllabusLayoutContent({
     poCount,
     onAcceptPendingKey,
     onRejectPendingKey,
+    isApplyingSuggestion,
+    proposal,
   };
 
   if (!documentSection) {

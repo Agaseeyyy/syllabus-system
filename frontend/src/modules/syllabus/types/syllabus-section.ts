@@ -16,6 +16,10 @@ export type SectionAiBindings = {
   sectionAiDisabledHint?: string;
   onAcceptSectionPending: () => void;
   onRejectSectionPending: () => void;
+  onReviewFieldPending?: (rowIndex: number, field: string, decision: "accept" | "reject") => void;
+  isApplyingSuggestion?: boolean;
+  fieldReviewDisabledHint?: string;
+  reviewedFields?: Record<string, "accept" | "reject">;
 };
 
 export type SectionControl = Control<SyllabusDraftFormValues>;

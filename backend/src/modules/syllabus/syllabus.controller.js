@@ -536,16 +536,16 @@ const importSyllabus = importSyllabusDraft;
 async function applyAiUpdate(req, res, next) {
   try {
     const { id, proposalId } = req.params;
-    // Contract: the client authorizes group ids and nothing else. Contents,
-    // actor and baselines are all resolved server-side from the durable
-    // proposal, so any other body key is stripped rather than trusted.
+    // The client selects saved groups/cells, never replacement values.
+    // Contents, actor and baselines come from the durable server proposal.
     const { AiUpdateApplyRequestSchema } = require("@syllabus-system/shared");
-    const { groupIds } = AiUpdateApplyRequestSchema.parse(req.body || {});
+    const { groupIds, fieldDecisions } = AiUpdateApplyRequestSchema.parse(req.body || {});
     const { applyAiUpdate: applyService } = require("./services/ai-update-apply.service");
     const result = await applyService({
       syllabusId: id,
       proposalId,
       groupIds,
+      fieldDecisions,
       user: req.user,
     });
     return res.status(200).json(result);

@@ -373,6 +373,8 @@ export function DraftSyllabusLayout({
                 poCount={poCount}
                 onAcceptPendingKey={ai.acceptPendingKey}
                 onRejectPendingKey={ai.rejectPendingKey}
+                isApplyingSuggestion={ai.isApplyingSuggestion}
+                proposal={ai.currentProposal}
                 assistantTrigger={aiEnabled ? mobileAssistantTrigger : undefined}
                 canGoPrevious={canGoPrevious}
                 canGoNext={canGoNext}

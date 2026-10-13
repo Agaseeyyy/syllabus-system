@@ -8,11 +8,13 @@ import { requireUser } from "@/shared/lib/auth/require-user";
 import { readApiError } from "@/modules/syllabus/utils/api-error";
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import type { AiUpdateReceipt } from "@/modules/syllabus/types/ai";
+import type { AiUpdateProposal, AiFieldDecision } from "@/modules/syllabus/types/ai";
 
 export type ApplyAiUpdateProposalParams = {
   syllabusId: string;
   proposalId: string;
   groupIds?: string[];
+  fieldDecisions?: AiFieldDecision[];
 };
 
 export type ApplyAiUpdateProposalResult =
@@ -24,6 +26,8 @@ export type ApplyAiUpdateProposalResult =
       contents: SyllabusContents;
       diffSummary?: Record<string, unknown>;
       receipt?: AiUpdateReceipt;
+      proposal?: AiUpdateProposal;
+      fieldReviewStaged?: boolean;
     }
   | {
       ok: false;
@@ -36,6 +40,7 @@ export async function applyAiUpdateProposal({
   syllabusId,
   proposalId,
   groupIds,
+  fieldDecisions,
 }: ApplyAiUpdateProposalParams): Promise<ApplyAiUpdateProposalResult> {
   await requireUser();
   try {
@@ -44,7 +49,7 @@ export async function applyAiUpdateProposal({
       {
         method: "POST",
         headers: await authHeaders(),
-        body: JSON.stringify(groupIds ? { groupIds } : {}),
+        body: JSON.stringify({ groupIds, fieldDecisions }),
       },
     );
 
@@ -66,6 +71,8 @@ export async function applyAiUpdateProposal({
       contents: (data.contents as SyllabusContents | undefined) ?? {},
       diffSummary: data.diffSummary as Record<string, unknown> | undefined,
       receipt: data.receipt as AiUpdateReceipt | undefined,
+      proposal: data.proposal as AiUpdateProposal | undefined,
+      fieldReviewStaged: data.fieldReviewStaged === true,
     };
   } catch (error) {
     return {

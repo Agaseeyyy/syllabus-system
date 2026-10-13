@@ -12,7 +12,7 @@ import {
   anchorCellText,
   AnchorContextBlock,
   deriveIndicatorCode,
-  DiffRowBlock,
+  AiFieldDiff,
   FieldText,
 } from "@/modules/syllabus/components/editor/section-ai-diff-parts";
 import { SectionAiDiffGrid } from "@/modules/syllabus/components/editor/section-ai-diff-grid";
@@ -36,6 +36,10 @@ export type SectionAiDiffProps = {
   anchorColumns?: LoopPreviewColumn[];
   onAccept: () => void;
   onReject: () => void;
+  onReviewField?: (rowIndex: number, field: string, decision: "accept" | "reject") => void;
+  disabled?: boolean;
+  fieldReviewDisabledHint?: string;
+  reviewedFields?: Record<string, "accept" | "reject">;
   viewMode?: "stepper" | "grid";
   onViewModeChange?: (mode: "stepper" | "grid") => void;
 };
@@ -48,6 +52,10 @@ export function SectionAiDiff({
   anchorColumns,
   onAccept,
   onReject,
+  onReviewField,
+  disabled,
+  fieldReviewDisabledHint,
+  reviewedFields,
   viewMode,
   onViewModeChange,
 }: SectionAiDiffProps) {
@@ -61,14 +69,15 @@ export function SectionAiDiff({
 
   const rowCount = Math.max(pendingRows.length, existingRows.length);
   const safeIndex = rowCount > 0 ? Math.min(rowIndex, rowCount - 1) : 0;
+  const reviewFieldHint = fieldReviewDisabledHint;
+  const reviewField = onReviewField;
 
   // 1. Generic variable richText diff: wrapped inside FieldCard by parent
   if (typeof pending === "string") {
     const hasExistingString = typeof existing === "string" && existing.trim().length > 0;
     return (
       <div className="flex flex-col gap-2 pt-0.5">
-        {hasExistingString ? <DiffRowBlock tone="current" text={existing as string} /> : null}
-        <DiffRowBlock tone="suggested" text={pending} />
+        <AiFieldDiff current={hasExistingString ? existing as string : ""} suggested={pending} />
       </div>
     );
   }
@@ -90,22 +99,24 @@ export function SectionAiDiff({
               size="sm"
               variant="soft-success"
               onClick={onAccept}
+              disabled={disabled}
               className="cursor-pointer"
               title="Accept suggestion"
             >
               <Check className="size-3.5" />
-              <span>Accept</span>
+              <span>Accept section</span>
             </Button>
             <Button
               type="button"
               size="sm"
               variant="quiet-destructive"
               onClick={onReject}
+              disabled={disabled}
               className="cursor-pointer"
               title="Reject suggestion"
             >
               <X className="size-3.5" />
-              <span>Reject</span>
+              <span>Reject section</span>
             </Button>
           </div>
         </div>
@@ -131,10 +142,14 @@ export function SectionAiDiff({
                   ) : null}
                 </div>
                 <div className="flex flex-col gap-2 pt-0.5">
-                  {existingText ? <DiffRowBlock tone="current" text={existingText} /> : null}
-                  <DiffRowBlock
-                    tone="suggested"
-                    text={suggestedText}
+                  <AiFieldDiff
+                    current={existingText ?? ""}
+                    suggested={suggestedText}
+                    disabled={disabled}
+                    disabledHint={reviewFieldHint}
+                    reviewed={loopPreviewColumns?.[0] ? reviewedFields?.[JSON.stringify([index, loopPreviewColumns[0].name])] : undefined}
+                    onAccept={reviewField && loopPreviewColumns?.[0] ? () => reviewField(index, loopPreviewColumns[0].name, "accept") : undefined}
+                    onReject={reviewField && loopPreviewColumns?.[0] ? () => reviewField(index, loopPreviewColumns[0].name, "reject") : undefined}
                     code={deriveIndicatorCode(anchorText)}
                   />
                 </div>
@@ -182,22 +197,24 @@ export function SectionAiDiff({
               size="sm"
               variant="soft-success"
               onClick={onAccept}
+              disabled={disabled}
               className="cursor-pointer"
               title="Accept suggestions for this section"
             >
               <Check className="size-3.5" />
-              <span>Accept</span>
+              <span>Accept section</span>
             </Button>
             <Button
               type="button"
               size="sm"
               variant="quiet-destructive"
               onClick={onReject}
+              disabled={disabled}
               className="cursor-pointer"
               title="Reject suggestions for this section"
             >
               <X className="size-3.5" />
-              <span>Reject</span>
+              <span>Reject section</span>
             </Button>
           </div>
         }
@@ -216,13 +233,18 @@ export function SectionAiDiff({
           rowCount={rowCount}
           safeIndex={safeIndex}
           onRowSelect={setRowIndex}
+          onReviewField={reviewField}
+          disabled={disabled}
+          fieldReviewDisabledHint={reviewFieldHint}
+          reviewedFields={reviewedFields}
         />
       ) : (
         <div className="@container w-full">
           <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-3.5">
             {(loopPreviewColumns ?? []).map((column) => {
-            const suggestedValue = String(suggestedRow?.[column.name] ?? "").trim();
             const existingValue = String(existingRow?.[column.name] ?? "").trim();
+            const suggestedValue = suggestedRow && !Object.hasOwn(suggestedRow, column.name)
+              ? existingValue : String(suggestedRow?.[column.name] ?? "").trim();
             if (!suggestedValue && !existingValue) return null;
             const hasTable = suggestedValue.includes("<table") || existingValue.includes("<table");
 
@@ -243,10 +265,14 @@ export function SectionAiDiff({
 
                 {/* Diff Content */}
                 <div className="flex flex-col gap-2 pt-0.5">
-                  {existingValue ? <DiffRowBlock tone="current" text={existingValue} /> : null}
-                  <DiffRowBlock
-                    tone="suggested"
-                    text={suggestedValue}
+                  <AiFieldDiff
+                    current={existingValue}
+                    suggested={suggestedValue}
+                    disabled={disabled}
+                    disabledHint={reviewFieldHint}
+                    reviewed={reviewedFields?.[JSON.stringify([safeIndex, column.name])]}
+                    onAccept={reviewField ? () => reviewField(safeIndex, column.name, "accept") : undefined}
+                    onReject={reviewField ? () => reviewField(safeIndex, column.name, "reject") : undefined}
                     code={
                       /indicator|evidence/i.test(column.name)
                         ? deriveIndicatorCode(rowAnchorText)

@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const { applyAiUpdate } = require("../src/modules/syllabus/services/ai-update-apply.service");
-const { proposalService } = require("../src/modules/ai");
+const { proposalService, contentNodes } = require("../src/modules/ai");
 const { prisma } = require("../src/shared/lib/db");
 const { resolveTopicSdgs } = require("../src/modules/sdg");
 const { COURSE_SDG_SELECTION, TOPIC_ROW_ID, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
@@ -143,6 +143,200 @@ function withDb(initialSyllabus, options = {}) {
 
   return { state, aiUpdates, apply: applyAiUpdate, restore };
 }
+
+test("cell review accepts one field, rejects another, then accepts only remaining changes", async () => {
+  const syllabus = createMockSyllabus();
+  syllabus.template.structure.loops.push({ name: "review_table", fields: [
+    { name: "a" }, { name: "b" }, { name: "fixed", locked: true },
+  ] });
+  syllabus.contents.review_table = [
+    { a: "A", b: "B", fixed: "Institutional value", [TOPIC_ROW_ID]: "stable-a" },
+    { a: "C", b: "D", fixed: "Institutional value", [TOPIC_ROW_ID]: "stable-b" },
+  ];
+  const db = withDb(syllabus);
+  try {
+    const proposal = await proposalService.persistProposal(proposalService.createProposal({
+      syllabusId: syllabus.id, actorId: "user_instructor", baseUpdatedAt: BASE_UPDATED_AT.toISOString(),
+      standardsRevision: "rev_1", template: syllabus.template.structure, course: syllabus.courses,
+      baselineContents: syllabus.contents,
+      groups: [{ id: "cells", operation: "REFINE", targetSection: "review_table",
+        authorization: { mode: "cells", cells: ["0:a", "0:b", "1:b"] },
+        changes: { 0: { a: "New A", b: "New B" }, 1: { b: "New D" } } }],
+    }));
+    const request = { syllabusId: syllabus.id, proposalId: proposal.proposalId, groupIds: ["cells"],
+      user: { id: "user_instructor", role: "INSTRUCTOR" } };
+    const decide = (field, decision, rowIndex = 0) => db.apply({ ...request,
+      fieldDecisions: [{ groupId: "cells", rowIndex, field, decision }] });
+    await decide("a", "accept");
+    assert.equal(db.state.contents.review_table[0].a, "New A");
+    assert.equal(db.state.contents.review_table[0].b, "B");
+    assert.equal(db.state.contents.review_table[1].b, "D");
+    await decide("a", "accept"); // replay never expands the selection
+    await decide("b", "reject");
+    assert.equal(db.state.contents.review_table[0].b, "B");
+    const beforeInvalid = structuredClone(db.state.contents);
+    await assert.rejects(decide("fixed", "accept"), error => error.status === 400);
+    assert.deepEqual(db.state.contents, beforeInvalid);
+    await assert.rejects(decide("a", "reject"), error => error.status === 409);
+    const result = await db.apply(request);
+    assert.deepEqual(result.contents.review_table, [
+      { ...syllabus.contents.review_table[0], a: "New A" },
+      { ...syllabus.contents.review_table[1], b: "New D" },
+    ]);
+    assert.equal(result.contents.notes, syllabus.contents.notes);
+    assert.equal(db.aiUpdates.get(proposal.proposalId).status, "APPLIED");
+    await db.apply(request);
+    assert.deepEqual(db.state.contents, result.contents);
+  } finally { db.restore(); }
+});
+
+test("content-range field review supports sequential decisions and retains original rich-text formatting", async () => {
+  const syllabus = createMockSyllabus();
+  syllabus.template.structure.loops.push({ name: "opaque_richtext_table", fields: [{ name: "a" }, { name: "b" }] });
+  syllabus.contents.opaque_richtext_table = [
+    { a: '<p style="text-align:justify"><strong>Original A</strong></p>', b: '<p><em>Original B</em></p>' },
+    { a: '<p>Original C</p>', b: '<p>Unchanged D</p>' },
+  ];
+  const nodes = contentNodes(syllabus.contents.opaque_richtext_table);
+  const targets = [[0, "a", "Selected A"], [0, "b", "Rejected B"], [1, "a", "Selected C"]].map(([rowIndex, field, replaceText]) => {
+    const node = nodes.find(entry => entry.rowIndex === rowIndex && entry.field === field);
+    return { nodeId: node.id, findText: node.text, replaceText };
+  });
+  const db = withDb(syllabus);
+  try {
+    const proposal = await proposalService.persistProposal(proposalService.createProposal({
+      syllabusId: syllabus.id, actorId: "user_instructor", baseUpdatedAt: BASE_UPDATED_AT.toISOString(),
+      standardsRevision: "rev_1", template: syllabus.template.structure, course: syllabus.courses,
+      baselineContents: syllabus.contents,
+      groups: [{ id: "ranges", operation: "REFINE", targetSection: "opaque_richtext_table",
+        authorization: { mode: "content_ranges", ranges: targets.map(({ nodeId, findText }) => ({ nodeId, findText })) },
+        changes: { edits: targets } }],
+    }));
+    const request = { syllabusId: syllabus.id, proposalId: proposal.proposalId, groupIds: ["ranges"],
+      user: { id: "user_instructor", role: "INSTRUCTOR" } };
+    await db.apply({ ...request, fieldDecisions: [{ groupId: "ranges", rowIndex: 0, field: "a", decision: "accept" }] });
+    assert.equal(db.state.contents.opaque_richtext_table[0].a, '<p style="text-align:justify"><strong>Selected A</strong></p>');
+    assert.equal(db.aiUpdates.get(proposal.proposalId).groups[0].authorization.ranges.length, 2);
+    await db.apply({ ...request, fieldDecisions: [{ groupId: "ranges", rowIndex: 0, field: "b", decision: "reject" }] });
+    assert.equal(db.state.contents.opaque_richtext_table[0].b, syllabus.contents.opaque_richtext_table[0].b);
+    assert.equal(db.aiUpdates.get(proposal.proposalId).groups[0].authorization.ranges.length, 1);
+    const result = await db.apply(request);
+    assert.equal(result.contents.opaque_richtext_table[1].a, '<p>Selected C</p>');
+    assert.equal(result.contents.opaque_richtext_table[1].b, '<p>Unchanged D</p>');
+    assert.equal(result.contents.notes, syllabus.contents.notes);
+  } finally { db.restore(); }
+});
+
+test("cell review rejects stale targets and invalid selections without modifying content", async () => {
+  for (const scenario of ["stale", "unknown", "duplicate"]) {
+    const syllabus = createMockSyllabus();
+    const db = withDb(syllabus);
+    try {
+      const proposal = await proposalService.persistProposal(proposalService.createProposal({
+        syllabusId: syllabus.id, actorId: "user_instructor", baseUpdatedAt: BASE_UPDATED_AT.toISOString(),
+        standardsRevision: "rev_1", template: syllabus.template.structure, course: syllabus.courses,
+        baselineContents: syllabus.contents,
+        groups: [{ id: "cells", targetSection: "course_outcomes",
+          operation: scenario === "structural" ? "REGENERATE" : "REFINE",
+          authorization: scenario === "structural" ? { mode: "section_rows" }
+            : { mode: "cells", rowIndex: 0, cells: ["0:description"] },
+          targetRowIndex: scenario === "structural" ? undefined : 0,
+          changes: scenario === "structural" ? [
+            { code: "CO1", description: "Changed" }, { code: "CO2", description: "Added" },
+          ] : { patch: { description: "Changed" } },
+        }],
+      }));
+      if (scenario === "stale") db.state.contents.course_outcomes[0].description = "Concurrent manual edit";
+      const before = structuredClone(db.state.contents);
+      const decision = { groupId: "cells", rowIndex: 0, field: scenario === "unknown" ? "not_a_field" : "description", decision: "accept" };
+      await assert.rejects(db.apply({ syllabusId: syllabus.id, proposalId: proposal.proposalId,
+        groupIds: ["cells"], fieldDecisions: scenario === "duplicate" ? [decision, decision] : [decision],
+        user: { id: "user_instructor", role: "INSTRUCTOR" },
+      }), error => error.status === (scenario === "stale" ? 409 : 400));
+      assert.deepEqual(db.state.contents, before);
+    } finally { db.restore(); }
+  }
+});
+
+test("new-row field choices are staged and section acceptance preserves rejected fields", async () => {
+  const syllabus = createMockSyllabus();
+  const db = withDb(syllabus);
+  try {
+    const rows = [{ code: "CO1", description: "Changed first outcome" }, { code: "CO2", description: "Added second outcome" }];
+    const proposal = await proposalService.persistProposal(proposalService.createProposal({
+      syllabusId: syllabus.id, actorId: "user_instructor", baseUpdatedAt: BASE_UPDATED_AT.toISOString(),
+      standardsRevision: "rev_1", template: syllabus.template.structure, course: syllabus.courses,
+      baselineContents: syllabus.contents,
+      groups: [{ id: "new-rows", operation: "REGENERATE", targetSection: "course_outcomes",
+        authorization: { mode: "section_rows" }, changes: rows }],
+    }));
+    const request = { syllabusId: syllabus.id, proposalId: proposal.proposalId, groupIds: ["new-rows"],
+      user: { id: "user_instructor", role: "INSTRUCTOR" } };
+    const before = structuredClone(db.state.contents);
+    const accepted = await db.apply({ ...request, fieldDecisions: [{ groupId: "new-rows", rowIndex: 0, field: "description", decision: "accept" }] });
+    assert.equal(accepted.fieldReviewStaged, true);
+    assert.deepEqual(db.state.contents, before);
+    await db.apply({ ...request, fieldDecisions: [{ groupId: "new-rows", rowIndex: 1, field: "description", decision: "reject" }] });
+    assert.deepEqual(db.state.contents, before);
+    const result = await db.apply(request);
+    assert.equal(result.contents.course_outcomes[0].description, "Changed first outcome");
+    assert.equal(result.contents.course_outcomes[1].description, "");
+    assert.equal(result.contents.course_outcomes[1].code, "CO2");
+    assert.equal(result.contents.notes, before.notes);
+  } finally { db.restore(); }
+});
+
+test("empty generation supports staged field rejection before applying new rows", async () => {
+  const syllabus = createMockSyllabus();
+  syllabus.contents.course_outcomes = [];
+  const db = withDb(syllabus);
+  try {
+    const proposal = await proposalService.persistProposal(proposalService.createProposal({
+      syllabusId: syllabus.id, actorId: "user_instructor", baseUpdatedAt: BASE_UPDATED_AT.toISOString(),
+      standardsRevision: "rev_1", template: syllabus.template.structure, course: syllabus.courses,
+      baselineContents: syllabus.contents,
+      groups: [{ id: "empty-generation", operation: "REGENERATE", targetSection: "course_outcomes",
+        authorization: { mode: "section_rows" }, changes: [{ code: "CO1", description: "Generated outcome" }] }],
+    }));
+    const request = { syllabusId: syllabus.id, proposalId: proposal.proposalId, groupIds: ["empty-generation"],
+      user: { id: "user_instructor", role: "INSTRUCTOR" } };
+    const decision = await db.apply({ ...request, fieldDecisions: [{ groupId: "empty-generation", rowIndex: 0, field: "description", decision: "reject" }] });
+    assert.equal(decision.fieldReviewStaged, true);
+    assert.deepEqual(db.state.contents.course_outcomes, []);
+    const result = await db.apply(request);
+    assert.deepEqual(result.contents.course_outcomes, [{ code: "CO1", description: "" }]);
+  } finally { db.restore(); }
+});
+
+test("linked proposals stage field choices and apply together without restoring rejected cells", async () => {
+  const syllabus = createMockSyllabus();
+  const db = withDb(syllabus);
+  try {
+    const proposal = await proposalService.persistProposal(proposalService.createProposal({
+      syllabusId: syllabus.id, actorId: "user_instructor", baseUpdatedAt: BASE_UPDATED_AT.toISOString(),
+      standardsRevision: "rev_1", template: syllabus.template.structure, course: syllabus.courses,
+      baselineContents: syllabus.contents,
+      groups: [
+        { id: "outcome", operation: "REFINE", targetSection: "course_outcomes", targetRowIndex: 0,
+          authorization: { mode: "cells", rowIndex: 0, cells: ["0:description", "0:code"] },
+          changes: { patch: { code: "Wrong code", description: "Selected description" } } },
+        { id: "notes", operation: "APPEND", targetSection: "notes", changes: "<p>Related note.</p>",
+          metadata: { contextReadKeys: ["course_outcomes"] } },
+      ],
+    }));
+    const request = { syllabusId: syllabus.id, proposalId: proposal.proposalId,
+      user: { id: "user_instructor", role: "INSTRUCTOR" } };
+    for (const [field, decision] of [["description", "accept"], ["code", "reject"]]) {
+      const result = await db.apply({ ...request, groupIds: ["outcome"],
+        fieldDecisions: [{ groupId: "outcome", rowIndex: 0, field, decision }] });
+      assert.equal(result.fieldReviewStaged, true);
+      assert.deepEqual(db.state.contents, syllabus.contents);
+    }
+    const result = await db.apply({ ...request, groupIds: ["outcome", "notes"] });
+    assert.deepEqual(result.contents.course_outcomes, [{ code: "CO1", description: "Selected description" }]);
+    assert.equal(result.contents.notes, "<p>Original notes.</p><p>Related note.</p>");
+  } finally { db.restore(); }
+});
 
 function appendProposal(state, overrides = {}) {
   return proposalService.createProposal({

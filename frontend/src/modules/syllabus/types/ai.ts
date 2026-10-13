@@ -30,6 +30,13 @@ export type AiUpdateGroup = {
   metadata?: Record<string, unknown>;
 };
 
+export type AiFieldDecision = {
+  groupId: string;
+  rowIndex: number;
+  field: string;
+  decision: "accept" | "reject";
+};
+
 export type AiUpdateProposal = {
   proposalId: string;
   syllabusId: string;

@@ -2,6 +2,9 @@ import { cleanHtmlForDisplay, isHtml } from "@/shared/utils/rich-text";
 import { cn } from "@/shared/utils/utils";
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
 import type { LoopPreviewColumn } from "@/modules/syllabus/utils/ai-suggestion-preview";
+import { Check, X } from "lucide-react";
+import { Button } from "@/shared/components/ui/button";
+import { Badge } from "@/shared/components/ui/badge";
 
 // Derive an indicator code label from a row's outcome anchor text
 // ("PO1: Understand…" -> "PI 1:", "CO2: Analyze…" -> "CI 2:") using the same
@@ -40,6 +43,38 @@ export function FieldText({ value }: { value: string }) {
   }
   return (
     <p className="text-xs leading-relaxed whitespace-pre-wrap">{value}</p>
+  );
+}
+
+export function AiFieldDiff({ current, suggested, onAccept, onReject, disabled, disabledHint, reviewed, code }: {
+  current: string;
+  suggested: string;
+  onAccept?: () => void;
+  onReject?: () => void;
+  disabled?: boolean;
+  disabledHint?: string;
+  reviewed?: "accept" | "reject";
+  code?: string;
+}) {
+  const hasChanges = cleanHtmlForDisplay(current).trim() !== cleanHtmlForDisplay(suggested).trim();
+  if (!hasChanges) return <FieldText value={current || "—"} />;
+  return (
+    <div className="flex flex-col gap-2">
+      {current ? <DiffRowBlock tone="current" text={current} /> : null}
+      <DiffRowBlock tone="suggested" text={suggested || "(Removed)"} code={code} />
+      {reviewed === "accept" ? <Badge variant="outline">Selected · apply section to save</Badge> : null}
+      {onAccept && onReject && !reviewed ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button type="button" size="sm" variant="soft-success" disabled={disabled || Boolean(disabledHint)} onClick={onAccept} title={disabledHint}>
+            <Check data-icon="inline-start" />Accept field
+          </Button>
+          <Button type="button" size="sm" variant="quiet-destructive" disabled={disabled || Boolean(disabledHint)} onClick={onReject} title={disabledHint}>
+            <X data-icon="inline-start" />Reject field
+          </Button>
+        </div>
+      ) : null}
+      {disabledHint && onAccept && !reviewed ? <p className="text-xs text-muted-foreground">{disabledHint}</p> : null}
+    </div>
   );
 }
 

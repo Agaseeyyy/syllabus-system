@@ -5,6 +5,7 @@ import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import type { ActivityLog } from "@/shared/types/approval";
+import type { AiUpdateProposal } from "@/modules/syllabus/types/ai";
 
 export function collectOpenRevisionLogs(comments?: ActivityLog[]): ActivityLog[] {
   if (!comments) return [];
@@ -37,8 +38,10 @@ export interface SectionAiSource {
   pendingAiByKey?: Record<string, unknown>;
   currentContents?: SyllabusContents;
   poCount?: number;
-  onAcceptPendingKey?: (key: string) => void;
+  onAcceptPendingKey?: (key: string, fieldDecision?: { rowIndex: number; field: string; decision: "accept" | "reject" }) => void;
   onRejectPendingKey?: (key: string) => void;
+  isApplyingSuggestion?: boolean;
+  proposal?: AiUpdateProposal | null;
 }
 
 export function buildSectionAiBindings(
@@ -57,6 +60,8 @@ export function buildSectionAiBindings(
   const pending = pendingAiByKey[section.id] as unknown;
   const existing = currentContents[section.id];
   const hasExisting = existingHasContent(existing as never) ? (existing as never) : undefined;
+  const groups = source.proposal?.groups.filter(group => group.targetSection === section.id) ?? [];
+  const canReviewFields = groups.length === 1 && ["REFINE", "REGENERATE"].includes(groups[0].operation);
   return {
     pendingForSection: pending as unknown as string & never[],
     existingForSection: hasExisting as unknown as string & never[],
@@ -71,5 +76,10 @@ export function buildSectionAiBindings(
           : undefined,
     onAcceptSectionPending: () => onAcceptPendingKey?.(section.id),
     onRejectSectionPending: () => onRejectPendingKey?.(section.id),
+    onReviewFieldPending: (rowIndex, field, decision) => onAcceptPendingKey?.(section.id, { rowIndex, field, decision }),
+    fieldReviewDisabledHint: !source.proposal ? "Field review is available when generation finishes."
+      : !canReviewFields ? "These changes must be reviewed together as a section." : undefined,
+    reviewedFields: groups[0]?.metadata?.fieldReview as Record<string, "accept" | "reject"> | undefined,
+    isApplyingSuggestion: source.isApplyingSuggestion,
   } as SectionAiBindings;
 }

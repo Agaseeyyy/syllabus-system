@@ -116,11 +116,17 @@ function authorizationMismatches(group) {
     );
   }
   if (authorization.mode === "cells" && Array.isArray(authorization.cells)) {
-    const patch = group.changes?.patch ?? group.changes;
-    if (patch && typeof patch === "object" && !Array.isArray(patch)) {
+    const patches = Number.isInteger(group.targetRowIndex ?? authorization.rowIndex)
+      ? [[group.targetRowIndex ?? authorization.rowIndex, group.changes?.patch ?? group.changes]]
+      : Object.entries(group.changes ?? {});
+    for (const [rowIndex, patch] of patches) {
+      if (!patch || typeof patch !== "object" || Array.isArray(patch)) {
+        errors.push(`Group "${group.id}" has an invalid cell patch.`);
+        continue;
+      }
       for (const field of Object.keys(patch)) {
         if (field === "rowIndex") continue;
-        const cell = `${authorization.rowIndex}:${field}`;
+        const cell = `${rowIndex}:${field}`;
         if (!authorization.cells.includes(cell)) {
           errors.push(`Group "${group.id}" changes cell "${cell}", which the instruction did not authorize.`);
         }

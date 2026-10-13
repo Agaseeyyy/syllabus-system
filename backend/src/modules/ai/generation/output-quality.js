@@ -66,16 +66,54 @@ function stripAllEmptyRows(result, loops) {
 function findRubricStructureErrors(contents, structure) {
   const errors = [];
   const headingTags = new Set(["h1", "h2", "h3", "h4", "h5", "h6"]);
+  const wrappers = new Set(["div", "section", "article"]);
+  function isBlank(node) {
+    if (node.nodeName === "#comment") return true;
+    if (node.nodeName === "#text") return !node.value.trim();
+    if (node.tagName === "br") return true;
+    return ["p", "span", "b", "strong"].includes(node.tagName) && (node.childNodes ?? []).every(isBlank);
+  }
+  function blocks(nodes) {
+    return nodes.flatMap(node => isBlank(node) ? [] : wrappers.has(node.tagName) ? blocks(node.childNodes ?? []) : [node]);
+  }
+  function titleText(node, bold = false) {
+    if (node.nodeName === "#comment" || isBlank(node)) return true;
+    if (node.nodeName === "#text") return bold;
+    if (!["p", "span", "b", "strong", "em", "i", "u"].includes(node.tagName)) return false;
+    const style = node.attrs?.find(attribute => attribute.name === "style")?.value ?? "";
+    const hasBoldStyle = style.split(";").some(declaration => {
+      const [property, value] = declaration.split(":").map(part => part.trim().toLowerCase());
+      return property === "font-weight" && (value === "bold" || Number(value) >= 600);
+    });
+    return (node.childNodes ?? []).every(child => titleText(child, bold || hasBoldStyle || ["b", "strong"].includes(node.tagName)));
+  }
+  function isTitle(node) {
+    return (node.childNodes ?? []).some(child => !isBlank(child)) &&
+      (headingTags.has(node.tagName) || ["p", "b", "strong"].includes(node.tagName) && titleText(node));
+  }
   for (const entry of structure?.variables ?? []) {
     if (entry.semantic?.confirmed !== true || entry.semantic.role !== "rubric" || typeof contents?.[entry.name] !== "string") continue;
-    const nodes = parseFragment(contents[entry.name]).childNodes.filter(node =>
-      node.nodeName !== "#comment" && !(node.nodeName === "#text" && !node.value.trim()));
+    const nodes = blocks(parseFragment(contents[entry.name]).childNodes);
     const expectedTables = entry.source?.regionTables?.length;
     const tables = nodes.filter(node => node.tagName === "table");
-    if (!tables.length || expectedTables && tables.length !== expectedTables || nodes.some((node, index) =>
-      index % 2 === 0 ? !headingTags.has(node.tagName) : node.tagName !== "table") || nodes.length !== tables.length * 2) {
-      errors.push(`Rubric region "${entry.name}" must contain ${expectedTables || "one or more"} title-heading/table pairs only. Return a heading followed by its table for every rubric; omit descriptions, formulas, passing notes and all other outside text.`);
+    let problem;
+    for (let index = 0; index < nodes.length; index += 2) {
+      const rubric = Math.floor(index / 2) + 1;
+      if (!isTitle(nodes[index])) {
+        problem = nodes[index].tagName === "table"
+          ? `Table ${rubric} has no preceding title. Use a heading or a standalone bold paragraph.`
+          : `Outside content appears before rubric ${rubric}. Keep only rubric titles and tables; move descriptions, formulas and passing notes to their mapped fields.`;
+        break;
+      }
+      if (nodes[index + 1]?.tagName !== "table") {
+        problem = `Rubric ${rubric} has a title without its following table. Remove outside text between the title and table.`;
+        break;
+      }
     }
+    if (!problem && (!tables.length || expectedTables && tables.length !== expectedTables)) {
+      problem = `Found ${tables.length} rubric tables; ${expectedTables ? `the template expects ${expectedTables}` : "at least one is required"}. Return the missing titled rubric tables without unrelated outside text.`;
+    }
+    if (problem) errors.push(`Rubric region "${entry.name}": ${problem}`);
   }
   return errors;
 }
