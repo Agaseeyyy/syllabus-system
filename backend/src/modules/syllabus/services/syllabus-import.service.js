@@ -82,9 +82,9 @@ async function analyzeImportedFile({ file, body, user }) {
   let courseId = (body.courseId || "").toString().trim() || null;
   let curriculumId = (body.curriculumId || "").toString().trim() || null;
   const sharedSettings = await require("../../settings").getSettings();
-  const templateId = sharedSettings.defaultTemplateId || (body.templateId || "").toString().trim() || null;
+  const templateId = sharedSettings.defaultTemplateId;
 
-  if (!templateId) throw new AppError("templateId is required.", 400);
+  if (!templateId) throw new AppError("Ask Dean Staff to select the shared syllabus template in Settings before importing.", 400);
 
   const template = await prisma.template.findFirst({ where: { id: templateId } });
   if (!template) throw new AppError("Template not found.", 404);

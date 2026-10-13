@@ -673,7 +673,8 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
   const curriculumId = data.curriculumId || source.curriculumId;
   const settings = await settingsService.getSettings();
   const academicYear = data.academicYear || settings.academicYear || `${new Date().getFullYear()}-${new Date().getFullYear() + 1}`;
-  const templateId = settings.defaultTemplateId || data.templateId || source.templateId;
+  const templateId = settings.defaultTemplateId;
+  if (!templateId) throw new AppError("Ask Dean Staff to select the shared syllabus template in Settings before revising.", 400);
 
   if (!courseId || !curriculumId) {
     throw new AppError("courseId and curriculumId are required.", 400);

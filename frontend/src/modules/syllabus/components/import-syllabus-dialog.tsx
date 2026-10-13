@@ -18,29 +18,12 @@ import { ImportCourseSelectionForm, type ImportCourseOption } from "./import-cou
 import { ImportProcessingProgress } from "./import-processing-progress";
 import { ImportSubmitButton } from "./import-submit-button";
 import { Label } from "@/shared/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/components/ui/select";
-import { Badge } from "@/shared/components/ui/badge";
 import { toast } from "sonner";
 import { cn } from "@/shared/utils/utils";
 import type { Template } from "@/shared/types/template";
 import type { CurriculumOption } from "@/modules/syllabus/types/curriculum";
 
 export type TemplateOpt = Template & { version?: string | number };
-
-function sortByLatest<T extends { updatedAt?: string; createdAt?: string }>(arr: T[]): T[] {
-  return [...arr].sort(
-    (a, b) =>
-      new Date(b.updatedAt || b.createdAt || 0).getTime() -
-      new Date(a.updatedAt || a.createdAt || 0).getTime(),
-  );
-}
 
 export function ImportSyllabusDialog({
   triggerLabel = "Import from File",
@@ -50,12 +33,10 @@ export function ImportSyllabusDialog({
   courseId: initialCourseId,
   curriculumId: initialCurriculumId,
   templateId: initialTemplateId,
-  templates: templatesProp,
   onSuccess,
   selectedProgramOutcomeIds,
   choiceSelections,
   standardsRevision,
-  sharedTemplate = false,
 }: {
   triggerLabel?: string;
   hideLabelOnMobile?: boolean;
@@ -76,17 +57,10 @@ export function ImportSyllabusDialog({
   const detailBase = useSyllabusDetailBase();
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
-  const [pickedTemplateId, setPickedTemplateId] = useState(initialTemplateId || "");
   const courseId = initialCourseId ?? "";
   const curriculumId = initialCurriculumId ?? "";
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
-
-  // Effective template: user pick, else the active (or newest) template, resolved at render.
-  const templates = sortByLatest(templatesProp);
-  const defaultTemplate =
-    templates.find((t) => t.status?.toLowerCase() === "active") ?? templates[0];
-  const templateId = (sharedTemplate ? initialTemplateId : pickedTemplateId) || defaultTemplate?.id || "";
 
   // Ask the user to select an assigned placement when the uploaded code is outdated.
   const [courseSetupData, setCourseSetupData] = useState<{
@@ -139,11 +113,6 @@ export function ImportSyllabusDialog({
       setError("Select a file to import.");
       return;
     }
-    if (!templateId) {
-      toast.error("Select a template first.");
-      setError("Select a template first.");
-      return;
-    }
     const cid = courseId || initialCourseId || "";
     const cur = curriculumId || initialCurriculumId || "";
     setError("");
@@ -151,7 +120,6 @@ export function ImportSyllabusDialog({
       try {
         const fd = new FormData();
         fd.append("file", file);
-        fd.append("templateId", templateId);
         if (cid) fd.append("courseId", cid);
         if (cur) fd.append("curriculumId", cur);
         if (selectedProgramOutcomeIds?.length) fd.append("selectedProgramOutcomeIds", JSON.stringify(selectedProgramOutcomeIds));
@@ -170,7 +138,7 @@ export function ImportSyllabusDialog({
           const analysis = (r?.analysis || r || data) as Record<string, unknown>;
           const det = (analysis.detectedCourse || {}) as { courseCode?: string; title?: string; units?: number; lectureHours?: number; labHours?: number };
           setCourseSetupData({
-            templateId: (analysis.templateId as string) || templateId,
+            templateId: (analysis.templateId as string) || initialTemplateId || "",
             contents: (analysis.contents as Record<string, unknown>) || {},
             detectedCourse: det,
             availableCourses: (analysis.availableCourses as ImportCourseOption[]) || [],
@@ -266,45 +234,6 @@ export function ImportSyllabusDialog({
           />
         ) : (
           <div className="space-y-4 py-2">
-            <div className="space-y-2">
-              <Label>Template</Label>
-              {sharedTemplate ? <p className="text-sm text-muted-foreground">Shared CCS template. Program settings and course grading are supplied automatically.</p> : <Select value={templateId} onValueChange={setPickedTemplateId}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select template" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {templates.length === 0 ? (
-                      <div className="px-2 py-2 text-sm text-muted-foreground">No templates available.</div>
-                    ) : (
-                      templates.map((t) => (
-                        <SelectItem key={t.id} value={t.id}>
-                          <span className="flex items-center gap-2">
-                            {t.name}
-                            {(t as { version?: string | number }).version
-                              ? ` — v${(t as { version?: string | number }).version}`
-                              : ""}
-                            {t.status ? (
-                              <Badge
-                                variant={
-                                  (t.status.toLowerCase() === "active" ? "default" : "secondary") as
-                                    | "default"
-                                    | "secondary"
-                                }
-                                size="sm" className="ml-1"
-                              >
-                                {t.status}
-                              </Badge>
-                            ) : null}
-                          </span>
-                        </SelectItem>
-                      ))
-                    )}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>}
-            </div>
-
             <div className="space-y-2 min-w-0 [&_[data-slot=file-upload-metadata]_span]:whitespace-normal [&_[data-slot=file-upload-metadata]_span]:break-all">
               <Label>File (DOCX, max 15MB)</Label>
               <FileUploadDropzone5
@@ -333,7 +262,6 @@ export function ImportSyllabusDialog({
             </p>
             <ImportSubmitButton
               hasFile={Boolean(file)}
-              hasTemplate={Boolean(templateId)}
               onImport={handleImport}
             />
           </div>

@@ -5,14 +5,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/
 
 export function ImportSubmitButton({
   hasFile,
-  hasTemplate,
   onImport,
 }: {
   hasFile: boolean;
-  hasTemplate: boolean;
   onImport: () => void;
 }) {
-  if (!hasFile || !hasTemplate) {
+  if (!hasFile) {
     return (
       <Tooltip>
         <TooltipTrigger asChild>
@@ -24,11 +22,7 @@ export function ImportSubmitButton({
           </span>
         </TooltipTrigger>
         <TooltipContent side="top" sideOffset={6}>
-          {!hasFile && !hasTemplate
-            ? "Upload a syllabus file and select a template to continue."
-            : !hasFile
-              ? "Upload a syllabus file to continue."
-              : "Select a template to continue."}
+          Upload a syllabus file to continue.
         </TooltipContent>
       </Tooltip>
     );

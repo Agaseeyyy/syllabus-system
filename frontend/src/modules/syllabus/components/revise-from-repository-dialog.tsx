@@ -23,14 +23,6 @@ import {
 } from "@/shared/components/ui/input-group";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { Label } from "@/shared/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/components/ui/select";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { Badge } from "@/shared/components/ui/badge";
 import { Spinner } from "@/shared/components/ui/spinner";
@@ -52,9 +44,7 @@ export function ReviseFromRepositoryDialog({
   className,
   courseId,
   curriculumId,
-  templates,
   onSuccess,
-  sharedTemplateId,
 }: {
   triggerLabel?: string;
   hideLabelOnMobile?: boolean;
@@ -73,16 +63,6 @@ export function ReviseFromRepositoryDialog({
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [instruction, setInstruction] = useState("");
   const [isPending, startTransition] = useTransition();
-
-  // Target template for the revision (like the import flow): defaults to the
-  // active template; the PO catalog and document structure come from it.
-  const templates_ = templates ?? [];
-  const defaultTemplateId =
-    templates_.find((t) => t.status?.toLowerCase() === "active")?.id ??
-    templates_[0]?.id ??
-    "";
-  const [pickedTemplateId, setPickedTemplateId] = useState("");
-  const templateId = sharedTemplateId || pickedTemplateId || defaultTemplateId;
 
   const finishNavigation = (syllabusId: string) => {
     setOpen(false);
@@ -151,7 +131,6 @@ export function ReviseFromRepositoryDialog({
           sourceRepositoryId: selectedId,
           ...(courseId ? { courseId } : {}),
           ...(curriculumId ? { curriculumId } : {}),
-          ...(templateId ? { templateId } : {}),
           ...(instruction.trim() ? { instruction: instruction.trim() } : {}),
         });
 
@@ -185,7 +164,6 @@ export function ReviseFromRepositoryDialog({
         if (!next) {
           setPickedId(null);
           setInstruction("");
-          setPickedTemplateId("");
         }
       }}
     >
@@ -341,26 +319,6 @@ export function ReviseFromRepositoryDialog({
 
         {/* Footer */}
         <DialogFooter className="shrink-0">
-          <div className="mr-auto flex min-w-0 items-center gap-2">
-            <Label htmlFor="revision-template" className="shrink-0">
-              Template
-            </Label>
-            {sharedTemplateId ? <p className="text-sm text-muted-foreground">Shared CCS template</p> : <Select value={templateId} onValueChange={setPickedTemplateId}>
-              <SelectTrigger id="revision-template" className="h-8 w-56">
-                <SelectValue placeholder="Select template" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {templates_.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>
-                      {t.name}
-                      {t.status?.toLowerCase() === "active" ? "" : ` (${t.status})`}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>}
-          </div>
           <Button variant="outline" size="sm" onClick={() => setOpen(false)} disabled={isPending}>
             Cancel
           </Button>
