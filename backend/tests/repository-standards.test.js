@@ -1,100 +1,94 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const modelPath = require.resolve("../src/shared/lib/llm-client");
+const model = require(modelPath);
+require.cache[modelPath].exports = { ...model, getDatabaseConfiguredModel: async () => ({}) };
 const { prepareRepositoryStandards } = require("../src/modules/syllabus/utils/repository-standards");
-const { resolveStandardFields } = require("../src/modules/settings/standard-fields");
+require.cache[modelPath].exports = model;
+const context = { outcomes: [{ id: "a", text: "Outcome a", indicators: [] }], choiceCatalogs: [] };
+async function withResponses(responses, callback) {
+  const aiPath = require.resolve("ai");
+  const original = require(aiPath);
+  require.cache[aiPath].exports = { ...original, generateText: async options => {
+    const next = responses.shift();
+    assert.ok(next, "Unexpected model call");
+    return { text: JSON.stringify(typeof next === "function" ? next(options) : next), finishReason: "stop" };
+  } };
+  try { await callback(); assert.equal(responses.length, 0); }
+  finally { require.cache[aiPath].exports = original; }
+}
 
-const structure = {
-  variables: [{ name: "summary", binding: "course_description", valueSource: "user" }],
-  loops: [{ name: "outcomes", binding: "program_outcomes", fields: [
-    { name: "po", binding: "program_outcomes", valueSource: "program", locked: true },
-    { name: "pi", binding: "program_indicators", valueSource: "program", locked: true },
-    { name: "activity", binding: "learning_activities", valueSource: "user" },
-  ] }],
-};
-const context = {
-  programId: "program", revision: "current", readiness: [],
-  outcomes: ["a", "b"].map(id => ({ id, code: `PO-${id}`, text: `Outcome ${id}`,
-    indicators: [{ id: `pi-${id}`, code: `PI-${id}`, text: `Current indicator ${id}` }] })),
-  grading: { classStanding: 50, examination: 30, project: 20 }, signatories: {}, choiceCatalogs: [],
-};
-const source = {
-  standardsSnapshot: null,
-  selectedProgramOutcomes: [{ id: "PO1", text: "Outcome b" }, { id: "PO2", text: "Outcome a" }],
-  template: { structure: {
-    variables: [{ name: "description", binding: "course_description" }],
-    loops: [{ name: "old_outcomes", binding: "program_outcomes", fields: [
-      { name: "old_po", binding: "program_outcomes", locked: true },
-      { name: "old_pi", binding: "program_indicators", locked: true },
-      { name: "exercise", binding: "learning_activities" },
-    ] }],
-  } },
-  contents: { description: "Keep the authored description", old_outcomes: [
-    { old_po: "<p><strong>PO1:</strong> Outcome b</p>", old_pi: "Obsolete indicator", exercise: "B exercise" },
-    { old_po: "PO2: Outcome a", old_pi: "Obsolete indicator", exercise: "A exercise" },
-  ] },
-};
+test("repository import maps renamed fields with repeated bindings using source references", async () => {
+  const source = { id: "approved", template: { structure: { variables: [
+    { name: "cover", binding: "course_title", source: { blockId: "p1" } },
+    { name: "course_name", binding: "course_title", source: { cellIndex: 2 } },
+  ] } }, contents: { cover: "<p><strong>Computing</strong></p>", course_name: "Computing" } };
+  const destination = { variables: [
+    { name: "heading", binding: "course_title", valueSource: "course" },
+    { name: "catalog_title", binding: "course_title", valueSource: "course", source: { cellIndex: 2 } },
+  ], loops: [] };
+  const before = structuredClone(source);
+  await withResponses([options => {
+    assert.ok(options.prompt.includes("course_name"));
+    assert.ok(options.prompt.includes('data-import-block-id="repository_1"'));
+    return { _sourceBlocks: { heading: ["repository_0"], catalog_title: ["repository_1"] }, _unmapped: [] };
+  }], async () => {
+    const result = await prepareRepositoryStandards(source, destination, context);
+    assert.equal(result.contents.heading, source.contents.cover);
+    assert.equal(result.contents.catalog_title, "Computing");
+    assert.deepEqual(result.contents._importMeta.unmapped, []);
+    assert.deepEqual(source, before);
+  });
+});
 
-test("PO and PI codes alone are bold in scalar and stacked values even without a richText flag", () => {
-  const richContext = { ...context, outcomes: [{ ...context.outcomes[0], text: "Use <tools> & evidence", indicators: [{ ...context.outcomes[0].indicators[0], text: "Explain <results> & limitations" }] }] };
-  const mapped = { variables: [{ name: "scalar", binding: "program_outcomes", valueSource: "program" }], loops: [{ ...structure.loops[0], outcomeLayout: "stacked_cell" }] };
-  const result = resolveStandardFields({ contents: {}, structure: mapped, context: richContext, selectedIds: ["a"] });
+test("repository table cells retain HTML and PO rows use import catalog associations", async () => {
+  const source = { id: "approved", template: { structure: { variables: [], loops: [{ name: "old_table", fields: [
+    { name: "old_po", binding: "program_outcomes" }, { name: "note" },
+  ] }] } }, contents: { old_table: [{ old_po: "Outcome a", note: "<p><em>Keep this</em></p>", _rowId: "private-row" }] } };
+  const destination = { variables: [], loops: [{ name: "matrix", fields: [
+    { name: "outcome", binding: "program_outcomes", valueSource: "program", locked: true },
+    { name: "activity", valueSource: "user" },
+  ] }] };
+  await withResponses([options => {
+    assert.equal(options.prompt.includes("private-row"), false);
+    return { matrix: [{ outcome: { sourceCell: "repository_table_0_0_0" }, activity: { sourceCell: "repository_table_0_0_1" } }] };
+  }, { selectedProgramOutcomeIds: ["a"], outcomeMatches: [{ evidenceIndex: 0, catalogId: "a" }], choiceSelections: {} }], async () => {
+    const result = await prepareRepositoryStandards(source, destination, context);
+    assert.equal(result.contents.matrix[0].activity, "<p><em>Keep this</em></p>");
+    assert.deepEqual(result.importedRowIdentities, { matrix: ["a"] });
+    assert.deepEqual(result.selectedProgramOutcomeIds, ["a"]);
+  });
+});
+
+test("unmapped repository content is recorded for review", async () => {
+  const source = { id: "approved", template: { structure: { variables: [{ name: "extra" }], loops: [] } }, contents: { extra: "Keep the unsupported note" } };
+  const note = { heading: "Extra note", excerpt: "Keep the unsupported note" };
+  await withResponses([{ _unmapped: [note] }], async () => {
+    const result = await prepareRepositoryStandards(source, { variables: [], loops: [] }, context);
+    assert.deepEqual(result.contents._importMeta.unmapped, [note]);
+    assert.equal(result.contents._importMeta.sourceRepositoryId, "approved");
+  });
+});
+
+test("invalid source references reject repository mapping", async () => {
+  const source = { id: "approved", template: { structure: { variables: [], loops: [{ name: "old", fields: [{ name: "text" }] }] } }, contents: { old: [{ text: "Keep" }] } };
+  await withResponses([{ table: [{ cell: { sourceBlocks: ["missing-source"] } }] }], async () => {
+    await assert.rejects(prepareRepositoryStandards(source, { variables: [], loops: [{ name: "table", fields: [{ name: "cell" }] }] }, context), /invalid source paragraph/);
+  });
+});
+
+test("PO and PI codes stay bold in scalar and stacked values", () => {
+  const { resolveStandardFields } = require("../src/modules/settings/standard-fields");
+  const structure = { variables: [{ name: "scalar", binding: "program_outcomes", valueSource: "program" }], loops: [
+    { name: "outcomes", outcomeLayout: "stacked_cell", fields: [
+      { name: "po", binding: "program_outcomes", valueSource: "program", locked: true },
+      { name: "pi", binding: "program_indicators", valueSource: "program", locked: true },
+    ] },
+  ] };
+  const context = { programId: "program", revision: "current", readiness: [], choiceCatalogs: [], signatories: {},
+    grading: { classStanding: 50, examination: 30, project: 20 },
+    outcomes: [{ id: "a", text: "Use <tools> & evidence", indicators: [{ id: "pi-a", text: "Explain <results> & limitations" }] }] };
+  const result = resolveStandardFields({ contents: {}, structure, context, selectedIds: ["a"] });
   assert.equal(result.contents.scalar, "<p><strong>PO1:</strong> Use &lt;tools&gt; &amp; evidence</p>");
   assert.equal(result.contents.outcomes[0].pi, "<p><strong>PI1:</strong> Explain &lt;results&gt; &amp; limitations</p>");
-});
-
-test("legacy repository adoption preserves renamed authored fields by exact bindings and PO identity", async () => {
-  const prepared = await prepareRepositoryStandards(source, structure, context);
-  assert.deepEqual(prepared.snapshot.rowIdentities.outcomes, ["b", "a"]);
-  assert.deepEqual(prepared.selectedProgramOutcomeIds, ["b", "a"]);
-  const resolved = resolveStandardFields({
-    contents: prepared.contents, structure, context, selectedIds: ["a", "b"], previousSnapshot: prepared.snapshot,
-  });
-  assert.equal(resolved.contents.summary, "Keep the authored description");
-  assert.deepEqual(resolved.contents.outcomes.map(row => row.activity), ["A exercise", "B exercise"]);
-  assert.equal(resolved.contents.outcomes[0].pi, "<p><strong>PI1:</strong> Current indicator a</p>");
-  assert.deepEqual(source.contents.old_outcomes.map(row => row.exercise), ["B exercise", "A exercise"]);
-});
-
-test("null legacy snapshots cannot silently clear authored PO cells", () => {
-  assert.throws(() => resolveStandardFields({
-    contents: { outcomes: [{ po: "PO1: Outcome a", activity: "Authored exercise" }] },
-    structure, context, selectedIds: ["a"], previousSnapshot: null,
-  }), error => error.status === 409 && /row associations/.test(error.message));
-});
-
-test("unmatched or ambiguous legacy outcome rows require review rather than positional mapping", async () => {
-  const changed = structuredClone(source);
-  changed.contents.old_outcomes[0].old_po = "PO1: A different outcome";
-  await assert.rejects(prepareRepositoryStandards(changed, structure, context), error => error.status === 409 && /row 1/.test(error.message));
-  const duplicate = { ...context, outcomes: [...context.outcomes, { ...context.outcomes[1], id: "another-b" }] };
-  await assert.rejects(prepareRepositoryStandards(source, structure, duplicate), /row associations/);
-  assert.equal(changed.contents.old_outcomes[0].exercise, "B exercise");
-});
-
-test("a source field with authored content cannot disappear during template adoption", async () => {
-  const changed = structuredClone(source);
-  changed.template.structure.loops[0].fields.push({ name: "assessment" });
-  changed.contents.old_outcomes[0].assessment = "Keep this assessment";
-  await assert.rejects(prepareRepositoryStandards(changed, structure, context), /old_outcomes.assessment/);
-});
-
-test("managed repository copies retain stable identities when catalog wording changes", async () => {
-  const changed = structuredClone(source);
-  changed.standardsSnapshot = { programId: "program", rowIdentities: { old_outcomes: ["b", "a"] } };
-  const revisedContext = { ...context, outcomes: context.outcomes.map(outcome => ({ ...outcome, text: `Revised ${outcome.text}` })) };
-  const prepared = await prepareRepositoryStandards(changed, structure, revisedContext);
-  const resolved = resolveStandardFields({ contents: prepared.contents, structure, context: revisedContext,
-    selectedIds: prepared.selectedProgramOutcomeIds, previousSnapshot: prepared.snapshot });
-  assert.equal(resolved.contents.outcomes[0].activity, "B exercise");
-  assert.equal(resolved.contents.outcomes[0].po, "<p><strong>PO1:</strong> Revised Outcome b</p>");
-});
-
-test("choice option identities follow a renamed field with the same catalog binding", async () => {
-  const choiceSource = { ...source,
-    template: { structure: { variables: [{ name: "old_sdgs", binding: "sdg_focus", valueSource: "choice" }] } },
-    contents: { old_sdgs: "SDG 4: Quality Education" }, choiceSelections: { old_sdgs: ["SDG4"] },
-  };
-  const prepared = await prepareRepositoryStandards(choiceSource,
-    { variables: [{ name: "sdgs", binding: "sdg_focus", valueSource: "choice" }], loops: [] }, context);
-  assert.deepEqual(prepared.choiceSelections, { sdgs: ["SDG4"] });
 });

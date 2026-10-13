@@ -84,8 +84,28 @@ test("independent ambiguity validation protects text, cells, replacement and del
       calls++;
       return args.systemPrompt.startsWith("Verify") ? { approved: false, clarification: "Which entry should change?" } : { clarification: null, plans: [plan("grid", action, action === "REFINE" ? { cells: [{ rowNumber: 1, field: "value" }] } : { rowIndex: 0 })] };
     } }), error => error.requiresClarification);
-    assert.equal(calls, action === "REFINE" ? 2 : 1);
+    assert.equal(calls, 2);
   }
+});
+
+test("an invalid cell append plan is repaired against the same scope before wording generation", async () => {
+  const structure = { loops: [{ name: "opaque_table", fields: [{ name: "opaque_cell" }] }] };
+  const currentContents = { opaque_table: [{ opaque_cell: "Keep this topic." }, { opaque_cell: "Keep the other row." }] };
+  let plans = 0;
+  const scopes = await resolveEditScopes({ instruction: "Add one sentence inside the first cell; preserve everything else.",
+    keys: ["opaque_table"], currentContents, structure, locked: new Set(), callModel: async args => {
+      if (args.systemPrompt.startsWith("Verify")) return { approved: true, clarification: null };
+      plans++;
+      if (plans === 1) return { clarification: null, plans: [plan("opaque_table", "APPEND", { rowIndex: 0, field: "opaque_cell" })] };
+      assert.ok(args.syllabusPrompt.includes("rejectedPlans"));
+      assert.ok(args.syllabusPrompt.includes("Row operations must use a row address"));
+      return { clarification: null, plans: [plan("opaque_table", "REFINE", { cells: [{ rowNumber: 1, field: "opaque_cell" }] })] };
+    } });
+  assert.equal(plans, 2);
+  assert.equal(scopes[0].authorization.mode, "content_ranges");
+  assert.equal(scopes[0].authorization.ranges.length, 1);
+  assert.equal(scopes[0].authorization.ranges[0].findText, "Keep this topic.");
+  assert.deepEqual(currentContents.opaque_table, [{ opaque_cell: "Keep this topic." }, { opaque_cell: "Keep the other row." }]);
 });
 
 test("row replacement selects an opaque content address instead of confusing Week 1 with row index 1", async () => {

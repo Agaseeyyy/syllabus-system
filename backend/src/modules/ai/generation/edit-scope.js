@@ -63,6 +63,7 @@ async function resolveEditScopes({ instruction, keys, currentContents, structure
         "Read surrounding headings, row values, field labels and rating headers to resolve a target. Never guess the first match among repeated content. If equally plausible targets remain, ask a clarification and return no plans.",
         "For cells, use rowNumber: 1 means first data row, 2 means second data row. Headers are never counted as data rows. Node IDs are opaque; copy them from the matching rowNumber, not from digits embedded in the ID.",
         "APPEND adds rows for a rows-shaped section or new paragraphs/list entries for text. REPLACE and DELETE require rowId copied from the uniquely matching catalogue rows entry; return rowIndex null. Never calculate or infer a row index from a week number. REGENERATE requires an explicit request to rewrite the complete selected section. Its preservation constraints must be compatible.",
+        "Adding a sentence or wording inside an existing row cell is REFINE using cells or ranges, not APPEND. APPEND never targets an existing cell. Set rowIndex and field to null for REFINE; identify the cell with its one-based rowNumber and field in cells.",
         "The confirmed semantic role explains a section's meaning even when its display label uses different wording. Resolve the request using that role and its actual contents. Different titles alone are not ambiguity.",
         "For a table embedded in any text field, ADD_TABLE_ROWS or ADD_TABLE_COLUMNS identify its tableTarget, rating header row and data row indices. Set rowIndex and field only if the table belongs to a row cell. Exclude totals and header rows from criterionRowIndices.",
         "The same rules apply regardless of section names, roles or spelling. Managed fields and rows are read-only. Do not plan changes to editable:false nodes or unsupported structuralRows:false sections.",
@@ -84,58 +85,66 @@ async function resolveEditScopes({ instruction, keys, currentContents, structure
   if (output.clarification || !output.plans.length) throw clarification(output.clarification || "Specify which content should change.");
   if (new Set(output.plans.map(plan => normalizeSectionTarget(plan.sectionId, structure))).size !== output.plans.length) throw clarification("Submit one reviewable operation per section; combine its requested text ranges into one plan.");
   const scopes = [];
-  for (const plan of output.plans) {
-    const section = catalogue.find(section => section.id === plan.sectionId || section.key === plan.sectionId);
-    if (!section) throw clarification("The proposed section is outside the selected editable content.");
-    const base = currentContents[section.key];
-    if (["REPLACE", "DELETE"].includes(plan.action)) {
-      if (!section.structuralRows) throw clarification("The row structure is managed. Revise editable cells while retaining its existing rows and anchors.");
-      const matches = section.rows.filter(row => row.id === plan.rowId);
-      if (matches.length !== 1) throw clarification("Select one unique row address from the current content before replacing or removing it.");
-      plan.rowIndex = matches[0].rowNumber - 1;
-    }
-    const authorization = { targetSection: section.key };
-    const validField = field => section.editableFields.includes(field);
-    if (plan.action === "REFINE" || (plan.action === "REGENERATE" && section.shape === "text")) {
-      if (plan.tableTarget || plan.rowIndex !== null || plan.field !== null) throw clarification("Text revisions must identify ranges or cells, without moving the section structure.");
-      let ranges = [...plan.ranges];
-      for (const cell of plan.cells) {
-        if (!base[cell.rowNumber - 1] || !validField(cell.field)) throw clarification("The requested cell is missing or managed.");
-        ranges.push(...section.nodes.filter(node => node.rowNumber === cell.rowNumber && node.field === cell.field).map(node => ({ nodeId: node.id, findText: node.text })));
+  try {
+    for (const plan of output.plans) {
+      const section = catalogue.find(section => section.id === plan.sectionId || section.key === plan.sectionId);
+      if (!section) throw clarification("The proposed section is outside the selected editable content.");
+      const base = currentContents[section.key];
+      if (["REPLACE", "DELETE"].includes(plan.action)) {
+        if (!section.structuralRows) throw clarification("The row structure is managed. Revise editable cells while retaining its existing rows and anchors.");
+        const matches = section.rows.filter(row => row.id === plan.rowId);
+        if (matches.length !== 1) throw clarification("Select one unique row address from the current content before replacing or removing it.");
+        plan.rowIndex = matches[0].rowNumber - 1;
       }
-      if (plan.action === "REGENERATE") ranges = section.nodes.map(node => ({ nodeId: node.id, findText: node.text }));
-      if (!ranges.length || ranges.some(range => !section.nodes.some(node => node.id === range.nodeId && node.editable))) throw clarification("Identify editable content ranges before revising them.");
-      Object.assign(authorization, { mode: "content_ranges", ranges });
-      applyContentEdits(base, authorization, { edits: ranges.map(range => ({ ...range, replaceText: range.findText })) });
-    } else if (plan.action === "ADD_TABLE_ROWS" || plan.action === "ADD_TABLE_COLUMNS") {
-      if (!plan.tableTarget || plan.ranges.length || plan.cells.length) throw clarification("Identify one table for the structural addition without modifying existing content.");
-      if (section.shape === "rows" && (!base[plan.rowIndex] || !validField(plan.field))) throw clarification("The selected table belongs to a missing or managed cell.");
-      const source = section.shape === "rows" ? base[plan.rowIndex][plan.field] : base;
-      const table = inspectRubricTarget(source, plan.tableTarget);
-      Object.assign(authorization, { mode: plan.action === "ADD_TABLE_ROWS" ? "content_table_rows" : "content_table_columns", ...plan.tableTarget, rowIndex: plan.rowIndex, field: plan.field, minimumAdditions: plan.minimumAdditions, levelNames: table.levelNames, criterionNames: table.criterionNames });
-    } else if (section.shape === "text") {
-      if (plan.action !== "APPEND" || plan.ranges.length || plan.cells.length || plan.tableTarget || plan.rowIndex !== null || plan.field !== null) throw clarification("Revise text with scoped ranges, or request a separate paragraph/list addition.");
-      const anchor = plan.insertionNodeId && section.nodes.find(node => node.id === plan.insertionNodeId && node.editable);
-      if (plan.insertionNodeId && (!anchor || anchor.list === null)) throw clarification("Choose an editable node inside the intended list.");
-      if (!anchor && section.role === "references") {
-        const lists = new Set(section.nodes.filter(node => node.list !== null).map(node => node.list));
-        if (lists.size > 1) throw clarification("Identify the list where the new references should be added.");
-        const singleList = section.nodes.find(node => node.list !== null);
-        if (singleList) plan.insertionNodeId = singleList.id;
+      const authorization = { targetSection: section.key };
+      const validField = field => section.editableFields.includes(field);
+      if (plan.action === "REFINE" || (plan.action === "REGENERATE" && section.shape === "text")) {
+        if (plan.tableTarget || plan.rowIndex !== null || plan.field !== null) throw clarification("Text revisions must identify ranges or cells, without moving the section structure.");
+        let ranges = [...plan.ranges];
+        for (const cell of plan.cells) {
+          if (!base[cell.rowNumber - 1] || !validField(cell.field)) throw clarification("The requested cell is missing or managed.");
+          ranges.push(...section.nodes.filter(node => node.rowNumber === cell.rowNumber && node.field === cell.field).map(node => ({ nodeId: node.id, findText: node.text })));
+        }
+        if (plan.action === "REGENERATE") ranges = section.nodes.map(node => ({ nodeId: node.id, findText: node.text }));
+        if (!ranges.length || ranges.some(range => !section.nodes.some(node => node.id === range.nodeId && node.editable))) throw clarification("Identify editable content ranges before revising them.");
+        Object.assign(authorization, { mode: "content_ranges", ranges });
+        applyContentEdits(base, authorization, { edits: ranges.map(range => ({ ...range, replaceText: range.findText })) });
+      } else if (plan.action === "ADD_TABLE_ROWS" || plan.action === "ADD_TABLE_COLUMNS") {
+        if (!plan.tableTarget || plan.ranges.length || plan.cells.length) throw clarification("Identify one table for the structural addition without modifying existing content.");
+        if (section.shape === "rows" && (!base[plan.rowIndex] || !validField(plan.field))) throw clarification("The selected table belongs to a missing or managed cell.");
+        const source = section.shape === "rows" ? base[plan.rowIndex][plan.field] : base;
+        const table = inspectRubricTarget(source, plan.tableTarget);
+        Object.assign(authorization, { mode: plan.action === "ADD_TABLE_ROWS" ? "content_table_rows" : "content_table_columns", ...plan.tableTarget, rowIndex: plan.rowIndex, field: plan.field, minimumAdditions: plan.minimumAdditions, levelNames: table.levelNames, criterionNames: table.criterionNames });
+      } else if (section.shape === "text") {
+        if (plan.action !== "APPEND" || plan.ranges.length || plan.cells.length || plan.tableTarget || plan.rowIndex !== null || plan.field !== null) throw clarification("Revise text with scoped ranges, or request a separate paragraph/list addition.");
+        const anchor = plan.insertionNodeId && section.nodes.find(node => node.id === plan.insertionNodeId && node.editable);
+        if (plan.insertionNodeId && (!anchor || anchor.list === null)) throw clarification("Choose an editable node inside the intended list.");
+        if (!anchor && section.role === "references") {
+          const lists = new Set(section.nodes.filter(node => node.list !== null).map(node => node.list));
+          if (lists.size > 1) throw clarification("Identify the list where the new references should be added.");
+          const singleList = section.nodes.find(node => node.list !== null);
+          if (singleList) plan.insertionNodeId = singleList.id;
+        }
+        Object.assign(authorization, { mode: section.role === "references" ? "append_references" : "append_text", minimumAdditions: plan.minimumAdditions, insertionNodeId: plan.insertionNodeId });
+      } else {
+        if (plan.ranges.length || plan.cells.length || plan.tableTarget || plan.field !== null) throw clarification("Row operations must use a row address or request a section-wide addition or regeneration.");
+        if (!section.structuralRows) throw clarification("The row structure is managed. Revise editable cells while retaining its existing rows and anchors.");
+        if (["REPLACE", "DELETE"].includes(plan.action) && !base[plan.rowIndex]) throw clarification("Identify one existing row for replacement or removal.");
+        if (["APPEND", "REGENERATE"].includes(plan.action) && plan.rowIndex !== null) throw clarification("Row additions or complete regeneration must not claim an existing row target.");
+        if (plan.requiredValues.some(value => !validField(value.field))) throw clarification("A requested row value belongs to a managed or unknown field.");
+        Object.assign(authorization, { mode: { APPEND: "append_rows", REPLACE: "replace_row", DELETE: "delete_row", REGENERATE: "section_rows" }[plan.action], rowIndex: plan.rowIndex, fields: section.editableFields, minimumAdditions: plan.minimumAdditions, requiredValues: plan.requiredValues });
+        if (["REPLACE", "DELETE"].includes(plan.action)) Object.assign(authorization, { rowId: plan.rowId, expectedRow: structuredClone(base[plan.rowIndex]) });
       }
-      Object.assign(authorization, { mode: section.role === "references" ? "append_references" : "append_text", minimumAdditions: plan.minimumAdditions, insertionNodeId: plan.insertionNodeId });
-    } else {
-      if (plan.ranges.length || plan.cells.length || plan.tableTarget || plan.field !== null) throw clarification("Row operations must use a row address or request a section-wide addition or regeneration.");
-      if (!section.structuralRows) throw clarification("The row structure is managed. Revise editable cells while retaining its existing rows and anchors.");
-      if (["REPLACE", "DELETE"].includes(plan.action) && !base[plan.rowIndex]) throw clarification("Identify one existing row for replacement or removal.");
-      if (["APPEND", "REGENERATE"].includes(plan.action) && plan.rowIndex !== null) throw clarification("Row additions or complete regeneration must not claim an existing row target.");
-      if (plan.requiredValues.some(value => !validField(value.field))) throw clarification("A requested row value belongs to a managed or unknown field.");
-      Object.assign(authorization, { mode: { APPEND: "append_rows", REPLACE: "replace_row", DELETE: "delete_row", REGENERATE: "section_rows" }[plan.action], rowIndex: plan.rowIndex, fields: section.editableFields, minimumAdditions: plan.minimumAdditions, requiredValues: plan.requiredValues });
-      if (["REPLACE", "DELETE"].includes(plan.action)) Object.assign(authorization, { rowId: plan.rowId, expectedRow: structuredClone(base[plan.rowIndex]) });
+      const operation = ["append_rows", "append_text", "append_references", "content_table_rows", "content_table_columns"].includes(authorization.mode) ? "APPEND" : authorization.mode === "replace_row" ? "REPLACE" : authorization.mode === "delete_row" ? "DELETE" : authorization.mode === "section_rows" ? "REGENERATE" : "REFINE";
+      const loop = loops.find(loop => loop.name === section.key);
+      scopes.push({ key: section.key, authorization, operation, loop: loop && { ...loop, fields: loop.fields.filter(field => section.editableFields.includes(field.name) || field.name === ROW_TYPE_FIELD) } });
     }
-    const operation = ["append_rows", "append_text", "append_references", "content_table_rows", "content_table_columns"].includes(authorization.mode) ? "APPEND" : authorization.mode === "replace_row" ? "REPLACE" : authorization.mode === "delete_row" ? "DELETE" : authorization.mode === "section_rows" ? "REGENERATE" : "REFINE";
-    const loop = loops.find(loop => loop.name === section.key);
-    scopes.push({ key: section.key, authorization, operation, loop: loop && { ...loop, fields: loop.fields.filter(field => section.editableFields.includes(field.name) || field.name === ROW_TYPE_FIELD) } });
+  } catch (error) {
+    if (!error.requiresClarification || repairAttempt > 0) throw error;
+    // A malformed model plan is not yet evidence of an ambiguous user request.
+    // Repair once against the same catalogue; all scope checks still run.
+    return resolveEditScopes({ instruction, keys, currentContents, structure, locked, course, callModel, llmModel,
+      repairAttempt: 1, scopeFeedback: { error: error.message, rejectedPlans: output.plans } });
   }
   // One independent scope check applies to every operation and content shape.
   // A proposed address is not evidence that the instructor selected it.

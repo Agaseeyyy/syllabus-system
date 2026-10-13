@@ -421,6 +421,7 @@ async function mapImportedTextToContents({ rawText, structure, sourceBlocks = []
     name: v.name,
     label: v.label || v.name,
     binding: v.binding,
+    semantic: v.semantic,
     valueSource: v.valueSource,
     sourceKind: variableSourceKind(v),
     sectionTitle: v.source?.sectionTitle,
@@ -429,11 +430,12 @@ async function mapImportedTextToContents({ rawText, structure, sourceBlocks = []
     name: l.name,
     label: l.label || l.name,
     binding: l.binding,
+    semantic: l.semantic,
     sectionTitle: l.source?.sectionTitle,
     exampleRows: (l.exampleRows || []).slice(0, 5),
     maxRows: l.maxRows,
     referenceOnly: (l.fields || []).every((field) => field.locked),
-    fields: (l.fields || []).map((f) => ({ name: f.name, label: f.label || f.name, binding: f.binding, valueSource: f.valueSource, locked: !!f.locked })),
+    fields: (l.fields || []).map((f) => ({ name: f.name, label: f.label || f.name, binding: f.binding, semantic: f.semantic, valueSource: f.valueSource, locked: !!f.locked })),
   }));
 
   const systemPrompt =

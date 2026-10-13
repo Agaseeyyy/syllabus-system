@@ -816,6 +816,26 @@ test("Manual save: version-checked updateDraft", async () => {
   }
 });
 
+test("Manual save: consumed repository revision metadata cannot be restored by a stale form", async () => {
+  const syllabusService = require("../src/modules/syllabus/syllabus.service");
+  const syllabus = createMockSyllabus();
+  syllabus.contents._revisionMeta = { instruction: "Revise a topic", sourceRepositoryId: "approved" };
+  const staleContents = structuredClone(syllabus.contents);
+  const db = withDb(syllabus);
+  try {
+    const contents = structuredClone(staleContents);
+    delete contents._revisionMeta;
+    const consumed = await syllabusService.updateDraft("syl_test_1",
+      { contents, expectedUpdatedAt: db.state.updatedAt.toISOString() },
+      { user: { id: "user_instructor", role: "INSTRUCTOR" } });
+    assert.equal(consumed.contents._revisionMeta, undefined);
+    const saved = await syllabusService.updateDraft("syl_test_1",
+      { contents: staleContents, expectedUpdatedAt: db.state.updatedAt.toISOString() },
+      { user: { id: "user_instructor", role: "INSTRUCTOR" } });
+    assert.equal(saved.contents._revisionMeta, undefined);
+  } finally { db.restore(); }
+});
+
 test("Manual save: assigned co-instructor cannot update another owner's syllabus", async () => {
   const syllabusService = require("../src/modules/syllabus/syllabus.service");
   const db = withDb(createMockSyllabus({ instructors: [{ id: "co_instructor", name: "Co Instructor" }] }));

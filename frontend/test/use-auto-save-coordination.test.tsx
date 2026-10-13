@@ -72,6 +72,14 @@ beforeEach(() => {
 });
 
 describe("useAutoSave — save coordination", () => {
+  it("persists a forced whole-draft save even when authored fields are clean", async () => {
+    const ctx = setup();
+    mocks.update.mockResolvedValue({ ok: true, contents: { notes: "clean" }, updatedAt: "2026-10-11T06:00:00.000Z" });
+    await act(async () => { await ctx.result.current.flushSave(null, undefined, true); });
+    expect(mocks.update).toHaveBeenCalledWith("syl-1", { notes: "clean" }, expect.objectContaining({ expectedUpdatedAt: "2026-10-11T00:00:00.000Z" }));
+    expect(ctx.onSaveSuccess).toHaveBeenCalledWith(expect.objectContaining({ updatedAt: "2026-10-11T06:00:00.000Z" }));
+  });
+
   it("flushes a version-checked whole-draft save and resets to canonical contents", async () => {
     const ctx = setup();
     act(() => {

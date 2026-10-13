@@ -211,7 +211,7 @@ export function CreateSyllabusWizard({
         ? await updateSyllabusSelections(importedDraft.id, importedDraft.contents, selectedOutcomeIds,
           choiceSelections, context?.revision, importedDraft.updatedAt ?? undefined)
         : await updateSyllabusProgramOutcomes(importedDraft.id, importedDraft.contents, selectedProgramOutcomes, importedDraft.updatedAt ?? undefined);
-      if (!result.ok) { setReviewError(result.error ?? "Could not save imported selections. Retry your changes."); return; }
+      if (!result.ok) { setReviewError(result.error ?? "Could not save selections. Retry your changes."); return; }
       router.push(detailHref(importedDraft.id, { edit: true }));
     });
   }
@@ -225,7 +225,7 @@ export function CreateSyllabusWizard({
       animate={{ opacity: 1 }}
       transition={{ duration: 0.3 }}
     >
-      <h1 className="sr-only">{importedDraft ? "Review Imported Syllabus" : "Create Syllabus"}</h1>
+      <h1 className="sr-only">{importedDraft ? "Review Syllabus" : "Create Syllabus"}</h1>
       <motion.div
         initial={{ x: -40, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
@@ -251,11 +251,11 @@ export function CreateSyllabusWizard({
           <Button
             variant="ghost"
             onClick={handleBack}
-            aria-label={importedDraft ? "Open imported draft" : "Create Syllabus"}
+            aria-label={importedDraft ? "Open reviewed draft" : "Create Syllabus"}
             className="shrink-0"
           >
             <ArrowLeft data-icon="inline-start" className="size-4 sm:size-5" />
-            <span className="hidden sm:inline">{importedDraft ? "Review Imported Syllabus" : "Create Syllabus"}</span>
+            <span className="hidden sm:inline">{importedDraft ? "Review Syllabus" : "Create Syllabus"}</span>
           </Button>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -288,7 +288,7 @@ export function CreateSyllabusWizard({
 
         <div className="flex min-h-0 flex-1 flex-col gap-3 sm:gap-4 px-4 sm:px-8 py-3 sm:py-4 overflow-hidden">
           <Stepper step={step} />
-          {importedDraft && <p className="text-sm text-muted-foreground">Review the outcomes and choices matched from your imported document, then continue to the draft.</p>}
+          {importedDraft && <p className="text-sm text-muted-foreground">Review the outcomes and choices matched from the source syllabus, then continue to the draft.</p>}
           {reviewError && <Alert variant="destructive"><AlertTitle>Could not save selections</AlertTitle><AlertDescription>{reviewError}</AlertDescription></Alert>}
           {step === 1 && selectedCourse && placementIds.length > 1 && <Field><FieldLabel>Program and curriculum placement</FieldLabel><Select value={placementId} onValueChange={handlePlacementChange}><SelectTrigger aria-label="Program and curriculum placement"><SelectValue placeholder="Select the program for this syllabus" /></SelectTrigger><SelectContent><SelectGroup>{placementIds.map((id) => { const placement = curricula.find((item) => item.id === id); return <SelectItem key={id} value={id}>{placement?.program?.name ? `${placement.program.name} · ` : ""}{placement?.name ?? id}</SelectItem>; })}</SelectGroup></SelectContent></Select></Field>}
           {loadingContext && <p role="status" className="text-sm text-muted-foreground">Loading program standards and grading…</p>}

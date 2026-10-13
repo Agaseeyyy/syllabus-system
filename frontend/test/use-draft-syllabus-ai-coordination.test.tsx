@@ -150,6 +150,26 @@ beforeEach(() => {
 });
 
 describe("useDraftSyllabusAi — save/apply coordination", () => {
+  it("flushes a clean repository revision before generation and uses its saved version", async () => {
+    const ctx = setup();
+    mocks.drain.mockImplementation(async () => {
+      ctx.formRef().setValue("contents", { learning_plan: [{ topic: "Original" }], _revisionMeta: { instruction: "Revise" } } as unknown as SyllabusDraftFormValues["contents"]);
+      return "2026-10-11T04:00:00.000Z";
+    });
+    mocks.flush.mockImplementation(async () => {
+      expect(ctx.formRef().getValues("contents")).not.toHaveProperty("_revisionMeta");
+      mocks.order.push("update");
+      return { ok: true, updatedAt: "2026-10-11T05:00:00.000Z" };
+    });
+    mocks.start.mockResolvedValue({ ok: false, error: "Stop after verifying the request" });
+    await act(async () => {
+      await ctx.result.current.runGenerate("Revise the draft", { isRevision: true, revisionSourceId: "approved" });
+    });
+    expect(mocks.flush).toHaveBeenCalledWith(null, expect.any(String), true);
+    expect(mocks.order).toEqual(["update", "start"]);
+    expect(mocks.start.mock.calls[0][0].baseUpdatedAt).toBe("2026-10-11T05:00:00.000Z");
+  });
+
   it("drains, then flushes authored edits through the shared autosave before starting generation", async () => {
     const ctx = setup();
     dirtyForm(ctx, "My authored edit");

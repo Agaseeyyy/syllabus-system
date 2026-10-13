@@ -87,7 +87,9 @@ export function useAutoSave(
       // No trusted baseline (e.g. the transient fallback draft): refuse to write
       // rather than issue an unchecked save that could clobber a newer revision.
       if (!expectedUpdatedAt) return null;
-      if (!form.formState.isDirty) return null;
+      // Explicit whole-draft saves also persist server metadata removal when
+      // the normalized authored form is otherwise clean (repository revisions).
+      if (!form.formState.isDirty && !(force && fieldKeyToSave === null)) return null;
 
       // null → explicit whole-draft flush; undefined → fall back to the active field.
       const targetField =

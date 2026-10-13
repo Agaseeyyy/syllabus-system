@@ -213,7 +213,12 @@ export function useDraftSyllabusAi({
         if (savedVersion) currentUpdatedAtRef.current = savedVersion;
       }
 
-      if (flushSave && form.formState.isDirty) {
+      if (runOptions?.isRevision) {
+        const { _revisionMeta: _consumed, ...contents } = form.getValues("contents") ?? {};
+        form.setValue("contents", contents as SyllabusContents, { shouldDirty: true });
+      }
+
+      if (flushSave && (form.formState.isDirty || runOptions?.isRevision)) {
         const flushed = await flushSave(null, currentUpdatedAtRef.current || undefined, true);
 
         if (flushed && !flushed.ok) {

@@ -334,6 +334,12 @@ async function updateDraft(id, data, options = {}) {
     }
   }
 
+  // Pending revision requests are created by the repository workflow. Once
+  // consumed, stale form snapshots must not recreate them on a later save.
+  if (parsedData.data.contents && !existing.contents?._revisionMeta) {
+    delete parsedData.data.contents._revisionMeta;
+  }
+
   if (parsedData.data.contents && !hasManagedFields(existing.template.structure)) {
     // A patch that also changes the PO selection must re-prefill the contents
     // PO section from the incoming selection, not the stored one.
@@ -720,18 +726,12 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
   const instructorIds = assignedInstructorIds.length ? assignedInstructorIds : [creatorId];
   const yearLevel = curriculumCourse?.yearLevel?.[0] || data.yearLevel || source.yearLevel || 1;
 
-  let baseContents = source.contents || {};
-  if (typeof baseContents !== "object" || Array.isArray(baseContents)) {
-    baseContents = {};
-  }
-
-  let repositoryStandards;
-  if (hasManagedFields(template.structure)) {
-    const context = await settingsService.creationContext({ courseId, curriculumId, templateId, academicYear, semester });
-    const { prepareRepositoryStandards } = require("./utils/repository-standards");
-    repositoryStandards = await prepareRepositoryStandards(source, template.structure, context);
-    baseContents = repositoryStandards.contents;
-  }
+  const context = hasManagedFields(template.structure)
+    ? await settingsService.creationContext({ courseId, curriculumId, templateId, academicYear, semester })
+    : { outcomes: [], choiceCatalogs: [] };
+  const { prepareRepositoryStandards } = require("./utils/repository-standards");
+  const repositoryStandards = await prepareRepositoryStandards(source, template.structure, context);
+  const baseContents = repositoryStandards.contents;
 
   const templateDefaults = applyStoredDefaultsToContents(
     initializeSyllabusContent(template.structure),
@@ -755,7 +755,7 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
       ? resolveSelectedProgramOutcomes(data.selectedProgramOutcomes, undefined, availablePOs)
       : matchSourcePosToCatalog(source.selectedProgramOutcomes, availablePOs);
 
-  const contentsWithPo = repositoryStandards ? prefilledContents : prefillSelectedProgramOutcomesInContents(
+  const contentsWithPo = hasManagedFields(template.structure) ? prefilledContents : prefillSelectedProgramOutcomesInContents(
     prefilledContents,
     template.structure,
     resolvedPOs,
@@ -807,9 +807,10 @@ async function createDraftFromRepository({ sourceRepositoryId, ...data }, option
   const standards = await resolveSyllabusStandards({
     template, templateId, courseId, curriculumId, academicYear, semester, yearLevel,
     contents: revisedContents, status: "DRAFT", selectedProgramOutcomes: source.selectedProgramOutcomes,
-    standardsSnapshot: repositoryStandards?.snapshot ?? source.standardsSnapshot,
-    choiceSelections: data.choiceSelections ?? repositoryStandards?.choiceSelections ?? source.choiceSelections,
-  }, { selectedProgramOutcomeIds: data.selectedProgramOutcomeIds ?? repositoryStandards?.selectedProgramOutcomeIds });
+    standardsSnapshot: null,
+    choiceSelections: data.choiceSelections ?? repositoryStandards.choiceSelections,
+  }, { selectedProgramOutcomeIds: data.selectedProgramOutcomeIds ?? repositoryStandards.selectedProgramOutcomeIds,
+    importedRowIdentities: repositoryStandards.importedRowIdentities });
   if (standards.snapshot) revisedContents = standards.contents;
 
   const syllabus = await prisma.syllabus.create({

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { FileText, Loader2, RefreshCw, Eye, Search, ExternalLink } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
-import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
+import { useSyllabusDetailBase } from "@/shared/hooks/use-syllabus-detail-href";
 import {
   Dialog,
   DialogContent,
@@ -43,8 +43,7 @@ import {
   type RepositoryItem,
 } from "@/modules/syllabus/components/repository-syllabus-list-item";
 import { createRevisionDraft } from "@/modules/syllabus/actions/create-revision-draft.action";
-import { ProgramOutcomesReviewPanel } from "./program-outcomes-review-panel";
-import type { ProgramOutcome, Template } from "@/shared/types/template";
+import type { Template } from "@/shared/types/template";
 
 export function ReviseFromRepositoryDialog({
   triggerLabel = "Revise from Repository",
@@ -68,7 +67,7 @@ export function ReviseFromRepositoryDialog({
   sharedTemplateId?: string | null;
 }) {
   const router = useRouter();
-  const detailHref = useSyllabusDetailHref();
+  const detailBase = useSyllabusDetailBase();
 
   const [open, setOpen] = useState(false);
   const [pickedId, setPickedId] = useState<string | null>(null);
@@ -85,22 +84,12 @@ export function ReviseFromRepositoryDialog({
   const [pickedTemplateId, setPickedTemplateId] = useState("");
   const templateId = sharedTemplateId || pickedTemplateId || defaultTemplateId;
 
-  // Post-creation PO review, same pattern as the import flow: the revision
-  // draft inherits the source's POs; the instructor adjusts before navigating.
-  const [poReview, setPoReview] = useState<{
-    syllabusId: string;
-    contents: Record<string, unknown>;
-    availableOutcomes: ProgramOutcome[];
-    preselectedIds: string[];
-  } | null>(null);
-
   const finishNavigation = (syllabusId: string) => {
     setOpen(false);
-    setPoReview(null);
     setPickedId(null);
     setInstruction("");
     if (onSuccess) onSuccess(syllabusId);
-    else if (syllabusId) router.push(detailHref(syllabusId, { edit: true }));
+    else if (syllabusId) router.push(`${detailBase}/create-syllabus?importedDraftId=${encodeURIComponent(syllabusId)}`);
     else router.refresh();
   };
 
@@ -180,21 +169,6 @@ export function ReviseFromRepositoryDialog({
           description: "Review the program outcomes before continuing.",
         });
 
-        // The checkbox list is always the selected template's PO catalog; the
-        // repo source's POs only determine which ones come pre-checked
-        // (matched by text server-side, since ids differ across templates).
-        const available = result.programOutcomes ?? [];
-        const storedIds = new Set((result.selectedProgramOutcomes ?? []).map((p) => p.id));
-        if (available.length > 0) {
-          setPoReview({
-            syllabusId: newId,
-            contents: result.contents ?? {},
-            availableOutcomes: available,
-            preselectedIds: available.filter((o) => storedIds.has(o.id)).map((o) => o.id),
-          });
-          return;
-        }
-
         finishNavigation(newId);
       } catch (e: unknown) {
         const msg = e instanceof Error ? e.message : String(e);
@@ -211,7 +185,6 @@ export function ReviseFromRepositoryDialog({
         if (!next) {
           setPickedId(null);
           setInstruction("");
-          setPoReview(null);
           setPickedTemplateId("");
         }
       }}
@@ -241,20 +214,6 @@ export function ReviseFromRepositoryDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {poReview ? (
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 pb-1">
-            <ProgramOutcomesReviewPanel
-              syllabusId={poReview.syllabusId}
-              contents={poReview.contents}
-              availableOutcomes={poReview.availableOutcomes}
-              preselectedIds={poReview.preselectedIds}
-              keepLabel="Keep source POs"
-              hint="The revision inherited the source syllabus's program outcomes. Adjust the selection, then continue to the syllabus workspace."
-              onFinish={finishNavigation}
-            />
-          </div>
-        ) : (
-          <>
             {/* Body (Split View) — fixed-height grid; each column owns its scroller */}
             <div className="flex min-h-0 flex-1 flex-col divide-y overflow-hidden bg-background sm:grid sm:grid-cols-12 sm:grid-rows-1 sm:divide-x sm:divide-y-0">
           {/* Left Column: Repository Syllabi List */}
@@ -418,8 +377,6 @@ export function ReviseFromRepositoryDialog({
             {isPending ? "Generating revision…" : "Generate Revision"}
           </Button>
         </DialogFooter>
-          </>
-        )}
       </DialogContent>
     </Dialog>
   );

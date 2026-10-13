@@ -14,7 +14,6 @@ import { useDraftDocSectionNavigation } from "@/modules/syllabus/hooks/use-draft
 import { useDraftSyllabusNavigation } from "@/modules/syllabus/hooks/use-draft-syllabus-navigation";
 import { useDraftPanelLayout } from "@/modules/syllabus/hooks/use-draft-panel-layout";
 import { useSubmitSyllabus } from "@/modules/syllabus/hooks/use-submit-syllabus";
-import { updateSyllabus } from "@/modules/syllabus/actions/update-syllabus.action";
 import type { SubmitConfirm } from "@/modules/syllabus/hooks/use-submit-syllabus";
 import { ImportUnmappedNotice } from "./import-unmapped-notice";
 import { useSyllabusDetailBase } from "@/shared/hooks/use-syllabus-detail-href";
@@ -32,7 +31,7 @@ import { DraftSyllabusPreviewPanels } from "./draft-syllabus-layout-preview";
 import { DownloadMenu } from "@/shared/components/download/download-menu";
 import { ActiveEditorProvider } from "@/shared/components/forms/active-editor-context";
 import { cn, getOrdinalSuffix } from "@/shared/utils/utils";
-import type { SyllabusDraft, SyllabusContents } from "@/modules/syllabus/types/syllabus";
+import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 import type { ActivityLog } from "@/shared/types/approval";
 import { DraftStandardsSelections } from "./draft-standards-selections";
 import { CourseSdgSuggestions } from "./course-sdg-suggestions";
@@ -168,12 +167,8 @@ export function DraftSyllabusLayout({
     revisionStartedRef.current = true;
     ai.setFullDraftInstruction(revisionMeta.instruction);
     setIsAiPanelOpen(true);
-    const { _revisionMeta: _stripped, ...rest } = (form.getValues("contents") ??
-      {}) as Record<string, unknown>;
-    form.setValue("contents", rest as SyllabusContents, { shouldDirty: false });
-    void updateSyllabus(syllabi.id, rest as SyllabusContents, {
-      expectedUpdatedAt: currentUpdatedAt || undefined,
-    });
+    // runGenerate removes revision metadata after draining previous saves,
+    // then flushes it and uses the returned version before generation.
     void ai.runGenerate(revisionMeta.instruction, {
       isRevision: true,
       revisionSourceId: revisionMeta.sourceRepositoryId,
