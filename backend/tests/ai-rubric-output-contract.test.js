@@ -1,10 +1,15 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { findRubricStructureErrors } = require("../src/modules/ai/generation/output-quality");
+const { findRubricStructureErrors, findPartialRowDefects } = require("../src/modules/ai/generation/output-quality");
 const { pickFormulaHostKey } = require("../src/modules/ai/llm/prompts");
 const { validateProposal } = require("../src/modules/ai/generation/proposal-service");
 const table = "<table><thead><tr><th>Criterion</th><th>Rating</th></tr></thead><tbody><tr><td>Evidence</td><td>Measurable descriptor</td></tr></tbody></table>";
 const structure = { variables: [{ name: "renamed_region", label: "A completely different title", semantic: { id: "rubric-id", role: "rubric", confirmed: true }, source: { regionTables: ["table-a", "table-b"] } }], loops: [] };
+
+test("empty generated tables trigger quality retry regardless of table name", () => {
+  assert.deepEqual(findPartialRowDefects({ opaque_table: [] }, [{ name: "opaque_table", minRows: 1, fields: ["opaque_column"] }]),
+    [{ key: "opaque_table", rowIndex: -1 }]);
+});
 
 test("rubric structure follows semantic metadata and the uploaded table count", () => {
   const contents = { renamed_region: `<h3>Assessment A</h3>${table}<h3>Assessment B</h3>${table}` };

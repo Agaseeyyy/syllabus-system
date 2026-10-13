@@ -43,6 +43,7 @@ export function DraftSyllabusLayoutContent({
   onAcceptPendingKey,
   onRejectPendingKey,
   isApplyingSuggestion,
+  isGenerating,
   proposal,
   assistantTrigger,
   canGoPrevious,
@@ -73,6 +74,7 @@ export function DraftSyllabusLayoutContent({
   onAcceptPendingKey?: (key: string, fieldDecision?: { rowIndex: number; field: string; decision: "accept" | "reject" }) => void;
   onRejectPendingKey?: (key: string) => void;
   isApplyingSuggestion?: boolean;
+  isGenerating?: boolean;
   proposal?: AiUpdateProposal | null;
   assistantTrigger?: React.ReactNode;
   canGoPrevious: boolean;
@@ -135,6 +137,7 @@ export function DraftSyllabusLayoutContent({
     onAcceptPendingKey,
     onRejectPendingKey,
     isApplyingSuggestion,
+    isGenerating,
     proposal,
   };
 

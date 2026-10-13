@@ -18,6 +18,7 @@ function activeLoopsFor(structure, schemaOptions) {
     .filter((loop) => isAiEnabledLoop(loop) && include(loop.name))
     .map((loop) => ({
       name: loop.name,
+      minRows: Math.max(1, loop.minRows ?? 1),
       fields: [
         ...new Set(
           (loop.fields ?? [])
@@ -39,6 +40,9 @@ function findPartialRowDefects(parsedResult, loops) {
   for (const loop of loops ?? []) {
     const rows = parsedResult?.[loop.name];
     if (!Array.isArray(rows)) continue;
+    if (rows.length < (loop.minRows ?? 1)) {
+      defects.push({ key: loop.name, rowIndex: -1 });
+    }
     rows.forEach((row, rowIndex) => {
       const fieldNames = Object.keys(row ?? {});
       const scope = fieldNames.length ? fieldNames : loop.fields;

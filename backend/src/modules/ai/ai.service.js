@@ -22,6 +22,7 @@ const { createDocumentContext } = require("./generation/document-context");
 const updateRun = require("./generation/update-run");
 const intentResolver = require("./generation/intent-resolver");
 const proposalService = require("./generation/proposal-service");
+const { persistFreshGenerationProposal } = require("./generation/fresh-generation-proposal");
 const { buildGenerationPlan } = require("./generation/generation-plan");
 const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
 const { postProcessSectionReferences } = require("./generation/section-reference-postprocess");
@@ -554,8 +555,7 @@ async function runSyllabusSuggestion({
   // Full drafts over a multi-section template: generate chunk by chunk with
   // the tier DAG instead of one giant call. An instruction on a populated
   // target never takes this route — chunked generation rewrites the whole
-  // draft and returns no proposal, which is exactly the destructive fallback
-  // an update instruction must not produce.
+  // draft, which an instruction targeting existing content must not do.
   const enabledCount =
     (structure?.variables?.length || 0) + (structure?.loops?.length || 0);
   const isPopulatedUpdateRun = Boolean(instruction?.trim()) && intent && !intent.isEmptySection;
@@ -591,7 +591,13 @@ async function runSyllabusSuggestion({
     // The generateSyllabusSuggestion wrapper owns caching with one key. The
     // inner key once desynced from it when academicYear or semester was
     // null, storing results twice (QA finding).
-    return { mode, targetSection: undefined, suggestion: chunkedResult };
+    const proposal = syllabusId ? await persistFreshGenerationProposal({
+      suggestion: chunkedResult, structure, currentContents, syllabusId, actorId,
+      baseUpdatedAt, standardsRevision, requestId, instruction, course,
+    }) : null;
+    const suggestion = proposal ? { ...chunkedResult,
+      ...Object.fromEntries(proposal.groups.map(group => [group.targetSection, group.changes])) } : chunkedResult;
+    return { mode, targetSection: undefined, suggestion, contractVersion: 2, proposal };
   }
 
   // Single-call path (section / segment / small templates).
@@ -736,6 +742,12 @@ async function runSyllabusSuggestion({
     }
   }
 
+  if (!proposal && syllabusId && !intent) {
+    proposal = await persistFreshGenerationProposal({ suggestion: result, structure, currentContents,
+      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course });
+    for (const group of proposal.groups) result[group.targetSection] = group.changes;
+  }
+
   try {
     onProgress?.({ steps: ["section"], done: ["section"], current: null, total: 1 });
   } catch (_) {}
@@ -808,7 +820,7 @@ async function resolveCacheKeyInputs(params) {
 // selected-section set. Such runs are bound to one actor, one draft version and
 // a proposal TTL, so their output must never come from or go into the
 // final-suggestion cache — a hit would hand back a foreign, expired or
-// already-applied proposal. Fresh full-draft generation keeps its cache.
+// already-applied proposal. Only previews without a saved draft can be cached.
 function hasUpdateIntent(params) {
   return Boolean(
     params?.instruction?.trim() ||
@@ -818,7 +830,7 @@ function hasUpdateIntent(params) {
 }
 
 async function generateSyllabusSuggestion(params) {
-  const cacheable = !hasUpdateIntent(params);
+  const cacheable = !params?.syllabusId && !hasUpdateIntent(params);
   let cacheKey = null;
   if (cacheable) {
     const { settings, courseTitle, templateId, curriculumId } = await resolveCacheKeyInputs(params);

@@ -490,6 +490,11 @@ function validateProposal(proposal, currentContents, options = {}) {
 
   for (const group of groups) {
     errors.push(...authorizationMismatches(group));
+    const targetEntry = findStructureEntry(structure, group.targetSection);
+    if (group.operation === "REGENERATE" && Array.isArray(targetEntry?.fields) &&
+      Array.isArray(group.changes) && group.changes.length < (targetEntry.minRows ?? 1)) {
+      errors.push(`Table "${group.targetSection}" needs at least ${targetEntry.minRows ?? 1} row(s). Generate a new suggestion; the saved table must not be replaced with an incomplete result.`);
+    }
 
     // Domain validation of the delta BEFORE merging (raw delta first —
     // coercion must not hide omissions).

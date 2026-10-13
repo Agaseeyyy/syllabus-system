@@ -42,6 +42,7 @@ export interface SectionAiSource {
   onRejectPendingKey?: (key: string) => void;
   isApplyingSuggestion?: boolean;
   proposal?: AiUpdateProposal | null;
+  isGenerating?: boolean;
 }
 
 export function buildSectionAiBindings(
@@ -77,7 +78,9 @@ export function buildSectionAiBindings(
     onAcceptSectionPending: () => onAcceptPendingKey?.(section.id),
     onRejectSectionPending: () => onRejectPendingKey?.(section.id),
     onReviewFieldPending: (rowIndex, field, decision) => onAcceptPendingKey?.(section.id, { rowIndex, field, decision }),
-    fieldReviewDisabledHint: !source.proposal ? "Field review is available when generation finishes."
+    fieldReviewDisabledHint: !source.proposal ? source.isGenerating
+      ? "Field review is available when generation finishes."
+      : "This result has no saved review proposal. Generate it again to review fields."
       : !canReviewFields ? "These changes must be reviewed together as a section." : undefined,
     reviewedFields: groups[0]?.metadata?.fieldReview as Record<string, "accept" | "reject"> | undefined,
     isApplyingSuggestion: source.isApplyingSuggestion,

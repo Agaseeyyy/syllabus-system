@@ -356,6 +356,12 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       );
     }
     stripAllEmptyRowsFrom(result);
+    const missingRows = loops.filter(loop => chunk.keys.includes(loop.name) &&
+      (!Array.isArray(result[loop.name]) || result[loop.name].length < (loop.minRows ?? 1)));
+    if (missingRows.length) {
+      throw new AppError(`Generated tables are incomplete: ${missingRows.map(loop =>
+        `"${loop.name}" needs at least ${loop.minRows ?? 1} populated row(s)`).join("; ")}. Retry generation. Your saved tables have not changed.`, 422);
+    }
     const remainingDefects = defectsIn(result).filter((d) => d.rowIndex >= 0);
     if (remainingDefects.length > 0) {
       console.warn("[ai/generate-chunked] partial rows left as-is:", JSON.stringify(remainingDefects));

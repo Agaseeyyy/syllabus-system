@@ -5,6 +5,7 @@ import type { LoopPreviewColumn } from "@/modules/syllabus/utils/ai-suggestion-p
 import { Check, X } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Badge } from "@/shared/components/ui/badge";
+import { comparableAiFieldContent } from "@/modules/syllabus/utils/ai-field-content";
 
 // Derive an indicator code label from a row's outcome anchor text
 // ("PO1: Understand…" -> "PI 1:", "CO2: Analyze…" -> "CI 2:") using the same
@@ -56,7 +57,7 @@ export function AiFieldDiff({ current, suggested, onAccept, onReject, disabled, 
   reviewed?: "accept" | "reject";
   code?: string;
 }) {
-  const hasChanges = cleanHtmlForDisplay(current).trim() !== cleanHtmlForDisplay(suggested).trim();
+  const hasChanges = comparableAiFieldContent(current) !== comparableAiFieldContent(suggested);
   if (!hasChanges) return <FieldText value={current || "—"} />;
   return (
     <div className="flex flex-col gap-2">

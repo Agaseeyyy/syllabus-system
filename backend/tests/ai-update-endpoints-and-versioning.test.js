@@ -8,9 +8,48 @@ const { proposalService, contentNodes } = require("../src/modules/ai");
 const { prisma } = require("../src/shared/lib/db");
 const { resolveTopicSdgs } = require("../src/modules/sdg");
 const { COURSE_SDG_SELECTION, TOPIC_ROW_ID, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
+const { persistFreshGenerationProposal } = require("../src/modules/ai/generation/fresh-generation-proposal");
 
 const BASE_UPDATED_AT = new Date("2026-10-11T10:00:00.000Z");
 const SAVED_UPDATED_AT = new Date("2026-10-11T10:05:00.000Z");
+
+test("full generation creates durable field-review proposals and preserves fixed cells", async () => {
+  const syllabus = createMockSyllabus();
+  syllabus.template.structure.loops[1].fields[0].locked = true;
+  const db = withDb(syllabus);
+  try {
+    const proposal = await persistFreshGenerationProposal({
+      suggestion: { course_outcomes: [{ code: "WRONG", description: "Generated outcome" }] },
+      structure: syllabus.template.structure, currentContents: syllabus.contents,
+      syllabusId: syllabus.id, actorId: "user_instructor", baseUpdatedAt: BASE_UPDATED_AT.toISOString(),
+      standardsRevision: "rev_1", course: syllabus.courses,
+    });
+    assert.ok(db.aiUpdates.has(proposal.proposalId));
+    assert.equal(proposal.groups[0].authorization.mode, "section_rows");
+    assert.equal(proposal.groups[0].changes[0].code, "CO1");
+    const result = await db.apply({ syllabusId: syllabus.id, proposalId: proposal.proposalId,
+      groupIds: [proposal.groups[0].id], fieldDecisions: [{ groupId: proposal.groups[0].id,
+        rowIndex: 0, field: "description", decision: "accept" }],
+      user: { id: "user_instructor", role: "INSTRUCTOR" } });
+    assert.equal(result.contents.course_outcomes[0].description, "Generated outcome");
+    assert.equal(result.contents.course_outcomes[0].code, "CO1");
+    assert.deepEqual(result.contents.learning_plan, syllabus.contents.learning_plan);
+  } finally { db.restore(); }
+});
+
+test("full generation refuses an empty required table without storing a destructive proposal", async () => {
+  const syllabus = createMockSyllabus();
+  const db = withDb(syllabus);
+  try {
+    await assert.rejects(persistFreshGenerationProposal({
+      suggestion: { course_outcomes: [] }, structure: syllabus.template.structure,
+      currentContents: syllabus.contents, syllabusId: syllabus.id,
+      actorId: "user_instructor", course: syllabus.courses,
+    }), error => error.status === 422 && error.message.includes("empty or incomplete"));
+    assert.equal(db.aiUpdates.size, 0);
+    assert.deepEqual(db.state.contents, syllabus.contents);
+  } finally { db.restore(); }
+});
 
 // Mock syllabus data, Prisma-shaped: the row persists `standardsSnapshot`
 // (there is no standardsRevision column) and the template declares the actual

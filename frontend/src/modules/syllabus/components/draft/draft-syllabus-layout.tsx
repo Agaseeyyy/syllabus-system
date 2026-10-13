@@ -374,6 +374,7 @@ export function DraftSyllabusLayout({
                 onAcceptPendingKey={ai.acceptPendingKey}
                 onRejectPendingKey={ai.rejectPendingKey}
                 isApplyingSuggestion={ai.isApplyingSuggestion}
+                isGenerating={ai.isGenerating}
                 proposal={ai.currentProposal}
                 assistantTrigger={aiEnabled ? mobileAssistantTrigger : undefined}
                 canGoPrevious={canGoPrevious}
