@@ -1,6 +1,6 @@
 "use client";
 
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, SetStateAction, ReactNode } from "react";
 import { BotIcon } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
@@ -80,7 +80,7 @@ export function buildDraftCopilotProps({
   };
 }
 
-export type DraftCopilotProps = ReturnType<typeof buildDraftCopilotProps>;
+export type DraftCopilotProps = ReturnType<typeof buildDraftCopilotProps> & { courseSdgSuggestions?: ReactNode };
 
 /**
  * The AI assistant panel in its two placements: a docked aside on wide

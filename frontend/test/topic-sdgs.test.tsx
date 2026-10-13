@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { vi, test, expect, beforeEach } from "vitest";
 import { COURSE_SDG_IDS, COURSE_SDG_SELECTION, TOPIC_SDG_IDS } from "@syllabus-system/shared";
 import { TopicSdgField } from "@/modules/syllabus/components/editor/topic-sdg-field";
-import { DraftStandardsSelections } from "@/modules/syllabus/components/draft/draft-standards-selections";
+import { CourseSdgSuggestions } from "@/modules/syllabus/components/draft/course-sdg-suggestions";
 import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
 import type { SyllabusChoiceCatalog, SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 
@@ -47,24 +47,24 @@ test("a topic with no course scope cannot choose catalog goals", () => {
   expect(screen.queryByRole("button", { name: "Content topic SDGs choices" })).toBeNull();
 });
 
-for (const assigned of [false, true]) test(`automatic recommendations ${assigned ? "skip assigned courses" : "start before Selections opens"}`, async () => {
+for (const assigned of [false, true]) test(`SAM recommendations ${assigned ? "skip assigned courses" : "start automatically"}`, async () => {
+  const review = vi.fn();
   function Editor() {
     const contents = { [COURSE_SDG_IDS]: assigned ? '["SDG4"]' : "[]", description: "Accessible learning." };
     const form = useForm<SyllabusDraftFormValues>({ defaultValues: { contents } });
     const syllabi = { id: "draft", contents, choiceSelections: { [COURSE_SDG_SELECTION]: assigned ? ["SDG4"] : [] },
       standardsContext: { templateId: "template", choiceCatalogs: [catalog], outcomes: [] },
+      template: { structure: { variables: [{ name: "description", binding: "course_description" }], loops: [] } },
     } as unknown as SyllabusDraft;
-    return <DraftStandardsSelections syllabi={syllabi} form={form} disabled={false} />;
+    return <CourseSdgSuggestions syllabi={syllabi} form={form} disabled={false} onReview={review} />;
   }
   render(<Editor />);
   if (assigned) expect(request).not.toHaveBeenCalled();
   else {
     await waitFor(() => expect(request).toHaveBeenCalledOnce());
-    expect(screen.queryByText("Suggested course SDGs")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Selections" }));
     await waitFor(() => expect(screen.getByText("Accessible education.")).toBeTruthy());
-    fireEvent.click(screen.getByRole("button", { name: "Use suggested SDGs" }));
-    await waitFor(() => expect(screen.queryByText("Suggested course SDGs")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Review suggested SDGs" }));
+    expect(review).toHaveBeenCalledWith(["SDG4"]);
     expect(request).toHaveBeenCalledOnce();
   }
 });

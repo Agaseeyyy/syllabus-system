@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BotIcon, Send } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
@@ -66,6 +66,7 @@ const FULL_DRAFT_PROMPTS = [
 
 export function AICopilotPanel({
   hideHeader = false,
+  courseSdgSuggestions,
   activeSection,
   selectedProgramOutcomes,
   fullDraftInstruction,
@@ -92,6 +93,14 @@ export function AICopilotPanel({
   onAddBookToReferences,
 }: AICopilotPanelProps) {
   const [tab, setTab] = useState<"assist" | "reference">("assist");
+  const assistScrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const hasResult = Boolean(clarificationPrompt) || generationEvents.some(event =>
+      ["done", "failed", "guard_rejected"].includes(event.type));
+    if (tab !== "assist" || isGeneratingFull || !hasResult) return;
+    const viewport = assistScrollRef.current?.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
+    if (viewport) viewport.scrollTop = viewport.scrollHeight;
+  }, [tab, isGeneratingFull, generationEvents, clarificationPrompt]);
   const quickPrompts = FULL_DRAFT_PROMPTS;
   const canUseAi = selectedProgramOutcomes.length > 0;
   const busy = isGeneratingFull;
@@ -145,8 +154,9 @@ export function AICopilotPanel({
           </TabsList>
 
           <TabsContent value="assist" className="flex min-h-0 flex-1 flex-col">
-            <ScrollArea className="min-h-0 flex-1">
+            <ScrollArea ref={assistScrollRef} className="min-h-0 flex-1">
               <div className="flex flex-col gap-4 pb-4 pr-3">
+                {courseSdgSuggestions}
                 <p className="text-muted-foreground text-xs leading-relaxed">
                   Generate a full draft for the complete syllabus, or select specific sections
                   below. Suggestions appear in each section for your review.

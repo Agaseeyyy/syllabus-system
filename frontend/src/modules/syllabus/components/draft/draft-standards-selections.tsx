@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { ListChecks } from "lucide-react";
-import { COURSE_SDG_SELECTION, COURSE_SDG_IDS, readSdgIds } from "@syllabus-system/shared";
-import { CourseSdgSuggestions } from "./course-sdg-suggestions";
+import { COURSE_SDG_SELECTION } from "@syllabus-system/shared";
 import { Button } from "@/shared/components/ui/button";
 import {
   Sheet,
@@ -29,7 +28,6 @@ import {
 } from "@/shared/components/ui/field";
 import { StandardChoiceFields } from "../create-syllabus/standard-choice-fields";
 import { updateSyllabusSelections } from "../../actions/update-syllabus.action";
-import { requestSdgSuggestions } from "../../actions/sdg-suggestions.action";
 import type { SyllabusDraft } from "../../types/syllabus";
 import type { SyllabusDraftFormValues } from "../../types/wizard";
 
@@ -37,41 +35,31 @@ export function DraftStandardsSelections({
   syllabi,
   form,
   disabled,
+  open,
+  onOpenChange,
+  suggestedSdgIds,
 }: {
   syllabi: SyllabusDraft;
   form: UseFormReturn<SyllabusDraftFormValues>;
   disabled: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  suggestedSdgIds?: string[];
 }) {
   const context = syllabi.standardsContext;
-  const [open, setOpen] = useState(false);
   const [outcomeIds, setOutcomeIds] = useState(syllabi.selectedProgramOutcomeIds ?? []);
   const [choices, setChoices] = useState(syllabi.choiceSelections ?? {});
   const [openedRevision, setOpenedRevision] = useState(syllabi.standardsRevision ?? undefined);
   const [pending, startTransition] = useTransition();
-  const [suggestionsPending, startSuggestion] = useTransition();
-  const [suggestions, setSuggestions] = useState<{ id: string; reason: string }[]>([]);
-  const [suggestionError, setSuggestionError] = useState<string>();
-  const [suggestionAttempted, setSuggestionAttempted] = useState(false);
-  const automaticAttempt = useRef(false);
-  const sdgCatalog = context?.choiceCatalogs.find(catalog => catalog.key === "sdg");
-  const courseSdgIds = choices[COURSE_SDG_SELECTION] ?? readSdgIds(syllabi.contents[COURSE_SDG_IDS]);
-  function suggest() {
-    setSuggestionAttempted(true);
-    startSuggestion(async () => {
-      setSuggestionError(undefined);
-      setSuggestions([]);
-      const result = await requestSdgSuggestions(syllabi.id, form.getValues("contents"));
-      if (result.ok) setSuggestions(result.suggestions);
-      else setSuggestionError(result.error);
-    });
-  }
   useEffect(() => {
-    if (!sdgCatalog || courseSdgIds.length || disabled || automaticAttempt.current) return;
-    automaticAttempt.current = true;
-    suggest();
-    // One automatic request per editor session; manual retry uses current form values.
+    if (!open) return;
+    setOutcomeIds(syllabi.selectedProgramOutcomeIds ?? []);
+    setChoices({ ...syllabi.choiceSelections,
+      ...(suggestedSdgIds ? { [COURSE_SDG_SELECTION]: suggestedSdgIds } : {}) });
+    setOpenedRevision(syllabi.standardsRevision ?? undefined);
+    // Capture a fresh review snapshot on opening; background refreshes must not reset unsaved choices.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [Boolean(sdgCatalog), courseSdgIds.length, disabled]);
+  }, [open, suggestedSdgIds]);
   const router = useRouter();
   if (!context?.templateId) return null;
   const requiredChoicesSelected = context.choiceCatalogs.every((catalog) =>
@@ -80,14 +68,7 @@ export function DraftStandardsSelections({
   return (
     <Sheet
       open={open}
-      onOpenChange={(nextOpen) => {
-        if (nextOpen) {
-          setOutcomeIds(syllabi.selectedProgramOutcomeIds ?? []);
-          setChoices(syllabi.choiceSelections ?? {});
-          setOpenedRevision(syllabi.standardsRevision ?? undefined);
-        }
-        setOpen(nextOpen);
-      }}
+      onOpenChange={onOpenChange}
     >
       <SheetTrigger asChild>
         <Button variant="outline" size="sm" disabled={disabled} title="Program outcomes and selection lists">
@@ -155,13 +136,6 @@ export function DraftStandardsSelections({
             }
             disabled={pending}
           />
-          {sdgCatalog && (
-            <CourseSdgSuggestions catalog={sdgCatalog} selected={courseSdgIds}
-              suggestions={suggestions} error={suggestionError} pending={suggestionsPending}
-              attempted={suggestionAttempted} onSuggest={suggest}
-              onAccept={(fieldName, ids) => setChoices(current => ({ ...current, [fieldName]: ids }))}
-              disabled={disabled || pending} />
-          )}
           {outcomeIds.some((id) => !context.outcomes.some((outcome) => outcome.id === id)) && (
             <Alert variant="destructive">
               <AlertTitle>A selected outcome was removed</AlertTitle>
@@ -222,7 +196,7 @@ export function DraftStandardsSelections({
           )}
         </div>
         <div className="flex justify-end gap-3 border-t p-4">
-          <Button variant="outline" disabled={pending} onClick={() => setOpen(false)}>
+          <Button variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button
@@ -242,7 +216,7 @@ export function DraftStandardsSelections({
                 }
                 form.reset({ ...form.getValues(), contents: result.contents ?? form.getValues("contents") });
                 toast.success("Syllabus selections updated.");
-                setOpen(false);
+                onOpenChange(false);
                 router.refresh();
               })
             }
