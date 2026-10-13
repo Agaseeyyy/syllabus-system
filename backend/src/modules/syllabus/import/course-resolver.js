@@ -7,6 +7,8 @@
 // copied from the uploaded document, which is often outdated.
 const { prisma } = require("../../../shared/lib/db");
 const settingsService = require("../../settings");
+const { ROLES } = require("../../../shared/constants/roles");
+const { AppError } = require("../../../shared/utils/AppError");
 
 /**
  * Resolve the authoritative course/curriculum metadata used to overwrite
@@ -185,9 +187,9 @@ function programMatchScore(programName, degreeText) {
   return score;
 }
 
-async function pickCurriculumForCourse(courseId, degreeProgram) {
+async function pickCurriculumForCourse(courseId, degreeProgram, user) {
   const placements = await prisma.curriculumCourse.findMany({
-    where: { courseId },
+    where: { courseId, ...(user?.role === ROLES.INSTRUCTOR ? { instructors: { some: { id: user.id } } } : {}) },
     select: { curriculumId: true, curriculum: { select: { program: { select: { name: true } } } } },
   });
   if (placements.length === 0) return null;
@@ -251,7 +253,7 @@ function extractCandidateCourseDetails(extractedText) {
  * Resolve the import target from the document's own course code. Returns
  * courseNotFound when no DB course matches, so the user is prompted.
  */
-async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId, user: _user }) {
+async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId, user }) {
   if (courseId && curriculumId) return { courseId, curriculumId, courseNotFound: false };
 
   let detectedCourseId = courseId;
@@ -275,7 +277,7 @@ async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId
   }
 
   // If no course exists in the database matching the syllabus document,
-  // report it so the user can be prompted to create/assign the course.
+  // report it so the user can select an existing assigned course.
   if (!detectedCourseId) {
     const candidate = extractCandidateCourseDetails(extractedText);
     let suggestedCurriculumId = null;
@@ -293,13 +295,16 @@ async function detectCourseAndCurriculum({ extractedText, courseId, curriculumId
 
   if (detectedCourseId && !detectedCurriculumId) {
     try {
-      detectedCurriculumId = await pickCurriculumForCourse(detectedCourseId, degreeProgram);
+      detectedCurriculumId = await pickCurriculumForCourse(detectedCourseId, degreeProgram, user);
     } catch (_) {}
   }
 
   // If the course exists in the database but is not assigned to any curriculum yet,
   // we prompt the user to configure its placement so curriculumId is never null.
   if (detectedCourseId && !detectedCurriculumId) {
+    if (user?.role === ROLES.INSTRUCTOR) {
+      throw new AppError("You are not assigned to the course identified in this syllabus. Ask your Program Chair to update your teaching assignment before importing.", 403);
+    }
     const existingCourse = await prisma.courses.findUnique({
       where: { id: detectedCourseId },
       select: { courseCode: true, title: true, units: true },

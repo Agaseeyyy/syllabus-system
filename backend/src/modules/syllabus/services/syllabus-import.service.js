@@ -5,6 +5,7 @@ const path = require("node:path");
 const { AppError } = require("../../../shared/utils/AppError");
 const { prisma } = require("../../../shared/lib/db");
 const { ROLES } = require("../../../shared/constants/roles");
+const { getPlacementTermBlockMessage } = require("../../../shared/utils/academic-term");
 const { Syllabus } = require("@syllabus-system/shared");
 const { templateService } = require("../../templates");
 const {
@@ -33,7 +34,7 @@ const {
 const {
   fillEmptyWithPlaceholders,
 } = require("../../templates");
-const { assertCanCreateForPlacement, assertCanWriteProgram } = require("../../../shared/lib/program-scope");
+const { assertCanCreateForPlacement } = require("../../../shared/lib/program-scope");
 const {
   resolveLatestCourseMetadata,
   detectCourseAndCurriculum,
@@ -117,6 +118,16 @@ async function analyzeImportedFile({ file, body, user }) {
     courseId = detected.courseId;
     curriculumId = detected.curriculumId;
 
+    if (courseId && curriculumId && user.role === ROLES.INSTRUCTOR) {
+      const assignedPlacement = await prisma.curriculumCourse.findFirst({
+        where: { courseId, curriculumId, instructors: { some: { id: user.id } } },
+        select: { courseId: true },
+      });
+      if (!assignedPlacement) {
+        throw new AppError("You are not assigned to this course in the selected curriculum. Ask your Program Chair to update your teaching assignment before importing.", 403);
+      }
+    }
+
     const { contents: sanitized, unmapped } = await mapImportedTextToContents({
       rawText: mappingText,
       structure,
@@ -183,6 +194,12 @@ async function analyzeImportedFile({ file, body, user }) {
       unmapped, stats, warnings, filename: originalname, importedAt: new Date().toISOString(),
     } };
 
+    const availablePlacements = detected.courseNotFound ? await prisma.curriculumCourse.findMany({
+      where: { instructors: { some: { id: user.id } } },
+      select: { courseId: true, curriculumId: true, semester: true,
+        course: { select: { courseCode: true, title: true } }, curriculum: { select: { name: true } } },
+      orderBy: { course: { title: "asc" } },
+    }) : [];
     return {
       templateId,
       courseId: courseId || null,
@@ -192,6 +209,9 @@ async function analyzeImportedFile({ file, body, user }) {
         lectureHours: importedHours.contact_hours_lec, labHours: importedHours.contact_hours_lab,
       } : null,
       suggestedCurriculumId: detected.suggestedCurriculumId || null,
+      availableCourses: availablePlacements.map(placement => ({ courseId: placement.courseId, curriculumId: placement.curriculumId,
+        code: placement.course.courseCode, title: placement.course.title, curriculumName: placement.curriculum.name,
+        unavailableReason: getPlacementTermBlockMessage(placement.semester, sharedSettings.semester) })),
       contents: returnContents,
       unmapped,
       stats,
@@ -216,14 +236,13 @@ async function analyzeImportedFile({ file, body, user }) {
  * @param {string} [payload.curriculumId]
  * @param {Object} payload.contents - reviewed contents from phase 1
  * @param {Object} payload.user - req.user (actor)
- * @param {Object} [payload.newCourse] - if course wasn't in DB yet
  * @returns {Promise<Syllabus>} created DRAFT syllabus
  */
 async function createImportedDraftFromContents(payload) {
   let { templateId, courseId, curriculumId, contents, user, newCourse } = payload;
   const selections = Syllabus.pick({ selectedProgramOutcomeIds: true, choiceSelections: true, standardsRevision: true }).parse(payload);
-  if (newCourse && [newCourse.lectureHours ?? 3, newCourse.labHours ?? 0].some(hours => !Number.isFinite(Number(hours)) || Number(hours) < 0)) {
-    throw new AppError("Lecture and lab hours must be non-negative numbers.", 400);
+  if (newCourse) {
+    throw new AppError("Course creation is not available during import. Select an assigned course or ask your Program Chair to update the catalog.", 403);
   }
 
   // Import writes its draft directly (not through syllabus.createDraft), so the
@@ -235,74 +254,6 @@ async function createImportedDraftFromContents(payload) {
   const sharedSettings = await settingsService.getSettings();
   templateId = sharedSettings.defaultTemplateId || templateId;
 
-  if (newCourse) {
-    const courseService = require("../../courses");
-    let existingCourse = null;
-    if (courseId) {
-      existingCourse = await prisma.courses.findUnique({ where: { id: courseId } });
-    } else if (newCourse.courseCode) {
-      existingCourse = await prisma.courses.findFirst({
-        where: { courseCode: { equals: newCourse.courseCode.trim(), mode: "insensitive" } },
-      });
-    }
-
-    if (existingCourse) {
-      courseId = existingCourse.id;
-      curriculumId = newCourse.curriculumId || curriculumId;
-
-      if (curriculumId) {
-        const existingCc = await prisma.curriculumCourse.findUnique({
-          where: {
-            curriculumId_courseId: {
-              curriculumId,
-              courseId: existingCourse.id,
-            },
-          },
-        });
-
-        if (!existingCc) {
-          // Seeding this row writes into a curriculum the client named, so it
-          // needs the same program check the draft below gets. Instructors are
-          // not program-scoped, so this only binds a reviewer to their program.
-          const targetCurriculum = await prisma.curriculum.findUnique({
-            where: { id: curriculumId },
-            select: { programId: true },
-          });
-          await assertCanWriteProgram({ actor: user, programId: targetCurriculum?.programId ?? null });
-
-          await prisma.curriculumCourse.create({
-            data: {
-              curriculumId,
-              courseId: existingCourse.id,
-              yearLevel: newCourse.yearLevel || [1],
-              semester: newCourse.semester || "1st Semester",
-              instructors: user?.id ? { connect: [{ id: user.id }] } : undefined,
-            },
-          });
-        }
-      }
-    } else {
-      const createdCourse = await courseService.createCourse({
-        courseCode: newCourse.courseCode,
-        title: newCourse.title,
-        units: newCourse.units || 3,
-        classes: [
-          { type: "LECTURE", hours: Number(newCourse.lectureHours ?? 3) },
-          { type: "LAB", hours: Number(newCourse.labHours ?? 0) },
-        ].filter(component => component.hours > 0),
-        curriculumEntries: [
-          {
-            curriculumId: newCourse.curriculumId,
-            yearLevel: newCourse.yearLevel || [1],
-            semester: newCourse.semester || "1st Semester",
-            instructorIds: user?.id ? [user.id] : [],
-          },
-        ],
-      }, user);
-      courseId = createdCourse.id;
-      curriculumId = newCourse.curriculumId;
-    }
-  }
 
   if (!templateId || !courseId) throw new AppError("templateId and courseId are required.", 400);
 
@@ -334,12 +285,15 @@ async function createImportedDraftFromContents(payload) {
     ? await prisma.curriculumCourse.findUnique({
         where: { curriculumId_courseId: { curriculumId, courseId } },
         select: {
+          semester: true,
           instructors: { select: { id: true } },
           curriculum: { select: { programId: true } },
         },
       })
     : null;
   await assertCanCreateForPlacement({ actor: user, placement });
+  const termBlockMessage = getPlacementTermBlockMessage(placement?.semester, sharedSettings.semester);
+  if (termBlockMessage) throw new AppError(termBlockMessage, 400);
 
   if (!contents || typeof contents !== "object" || Array.isArray(contents)) throw new AppError("A contents object is required.", 400);
 

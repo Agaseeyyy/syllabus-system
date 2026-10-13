@@ -14,7 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/shared/components/ui/dialog";
-import { ImportCourseSetupForm } from "./import-course-setup-form";
+import { ImportCourseSelectionForm, type ImportCourseOption } from "./import-course-selection-form";
 import { ImportProcessingProgress } from "./import-processing-progress";
 import { ImportSubmitButton } from "./import-submit-button";
 import { Label } from "@/shared/components/ui/label";
@@ -51,7 +51,6 @@ export function ImportSyllabusDialog({
   curriculumId: initialCurriculumId,
   templateId: initialTemplateId,
   templates: templatesProp,
-  curricula,
   onSuccess,
   selectedProgramOutcomeIds,
   choiceSelections,
@@ -89,7 +88,7 @@ export function ImportSyllabusDialog({
     templates.find((t) => t.status?.toLowerCase() === "active") ?? templates[0];
   const templateId = (sharedTemplate ? initialTemplateId : pickedTemplateId) || defaultTemplate?.id || "";
 
-  // Course setup state if course is not found in DB
+  // Ask the user to select an assigned placement when the uploaded code is outdated.
   const [courseSetupData, setCourseSetupData] = useState<{
     templateId: string;
     contents: Record<string, unknown>;
@@ -100,7 +99,7 @@ export function ImportSyllabusDialog({
       lectureHours?: number;
       labHours?: number;
     };
-    suggestedCurriculumId?: string;
+    availableCourses: ImportCourseOption[];
   } | null>(null);
 
   const finishNavigation = (syllabusId: string) => {
@@ -174,11 +173,11 @@ export function ImportSyllabusDialog({
             templateId: (analysis.templateId as string) || templateId,
             contents: (analysis.contents as Record<string, unknown>) || {},
             detectedCourse: det,
-            suggestedCurriculumId: (analysis.suggestedCurriculumId as string) || undefined,
+            availableCourses: (analysis.availableCourses as ImportCourseOption[]) || [],
           });
 
           toast.info("Course not found in database", {
-            description: "Verify curriculum placement and course details to create the course.",
+            description: "Select an assigned course or ask your Program Chair to update the catalog.",
           });
           return;
         }
@@ -213,6 +212,7 @@ export function ImportSyllabusDialog({
           setOpen(v);
           if (!v) {
             setFile(null);
+            setCourseSetupData(null);
             setError("");
           }
         }}
@@ -252,9 +252,8 @@ export function ImportSyllabusDialog({
         {isPending ? (
           <ImportProcessingProgress />
         ) : courseSetupData ? (
-          <ImportCourseSetupForm
+          <ImportCourseSelectionForm
             courseSetupData={courseSetupData}
-            curricula={curricula}
             onCancel={() => {
               setCourseSetupData(null);
               setError("");
