@@ -6,6 +6,7 @@ const path = require("path");
 const AdmZip = require("adm-zip");
 const { AppError } = require("../utils/AppError");
 const { applyKeepTogetherPagination } = require("../utils/docx-pagination");
+const { normalizeDocxTableBorders } = require("../utils/docx-table-borders");
 
 /**
  * Strip <w:numPr> from paragraphs with synthetic list prefixes.
@@ -89,7 +90,7 @@ async function convertDocxBufferToPdf(buffer) {
   try {
     // Keep-together pagination: the properties are standard OOXML and x2t
     // honors them.
-    const paginated = applyKeepTogetherPagination(buffer);
+    const paginated = applyKeepTogetherPagination(normalizeDocxTableBorders(buffer));
     const cleaned = stripNumPr(paginated);
     return await convertViaX2t(cleaned);
   } catch (err) {
