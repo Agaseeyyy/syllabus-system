@@ -871,3 +871,37 @@ test("Manual save: Dean Staff can finalize an approved print-queue syllabus", as
     db.restore();
   }
 });
+
+test("embedded rich-text cells accept and reject independently without rewriting other tables", async () => {
+  const { richTextReviewUnits } = require("@syllabus-system/shared");
+  const syllabus = createMockSyllabus();
+  syllabus.template.structure.variables = [{ name: "opaque_rubrics", richText: true }];
+  const html = '<h4>First rubric</h4><table><tr><th>Criterion</th><th>Rating</th></tr><tr><td>Accuracy</td><td><strong>Original A</strong></td></tr><tr><td>Organization</td><td><em>Original B</em></td></tr></table><h4>Second rubric</h4><table><tr><td>Original C</td></tr></table><p>Keep the note.</p>';
+  syllabus.contents.opaque_rubrics = html;
+  const nodes = contentNodes(html);
+  const targets = ["Original A", "Original B", "Original C"].map((findText, index) => ({ nodeId: nodes.find(node => node.text === findText).id, findText, replaceText: `New ${index}` }));
+  const units = richTextReviewUnits(html);
+  const db = withDb(syllabus);
+  try {
+    const proposal = await proposalService.persistProposal(proposalService.createProposal({
+      syllabusId: syllabus.id, actorId: "user_instructor", baseUpdatedAt: BASE_UPDATED_AT.toISOString(),
+      standardsRevision: "rev_1", template: syllabus.template.structure, course: syllabus.courses, baselineContents: syllabus.contents,
+      groups: [{ id: "embedded", operation: "REFINE", targetSection: "opaque_rubrics",
+        authorization: { mode: "content_ranges", ranges: targets.map(({ nodeId, findText }) => ({ nodeId, findText })) }, changes: { edits: targets } }],
+    }));
+    const request = { syllabusId: syllabus.id, proposalId: proposal.proposalId, groupIds: ["embedded"], user: { id: "user_instructor", role: "INSTRUCTOR" } };
+    const decide = (index, decision) => {
+      const unit = units.find(unit => unit.nodeIds.includes(targets[index].nodeId));
+      return db.apply({ ...request, fieldDecisions: [{ groupId: "embedded", rowIndex: 0, field: unit.key, nodeIds: [targets[index].nodeId], decision }] });
+    };
+    await assert.rejects(db.apply({ ...request, fieldDecisions: [{ groupId: "embedded", rowIndex: 0, field: "forged", nodeIds: [targets[0].nodeId], decision: "accept" }] }), error => error.status === 400);
+    assert.equal(db.state.contents.opaque_rubrics, html);
+    await decide(0, "accept");
+    assert.equal(db.state.contents.opaque_rubrics, html.replace("Original A", "New 0"));
+    await decide(1, "reject");
+    assert.equal(db.state.contents.opaque_rubrics, html.replace("Original A", "New 0"));
+    const result = await db.apply(request);
+    assert.equal(result.contents.opaque_rubrics, html.replace("Original A", "New 0").replace("Original C", "New 2"));
+    assert.deepEqual(result.contents.learning_plan, syllabus.contents.learning_plan);
+  } finally { db.restore(); }
+});

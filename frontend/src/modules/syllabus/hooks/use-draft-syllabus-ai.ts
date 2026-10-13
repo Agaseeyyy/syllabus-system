@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState, useRef, useEffect } from "react";
 import { type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
+import { restoreRichTextReviewUnit } from "@syllabus-system/shared";
 
 import {
   startSyllabusGeneration,
@@ -435,7 +436,7 @@ export function useDraftSyllabusAi({
   );
 
   const acceptPendingKey = useCallback(
-    async (sectionId: string, fieldDecision?: { rowIndex: number; field: string; decision: "accept" | "reject" }) => {
+    async (sectionId: string, fieldDecision?: { rowIndex: number; field: string; nodeIds?: string[]; decision: "accept" | "reject" }) => {
       const slice = pendingByKey[sectionId];
       if (slice === undefined) return;
 
@@ -528,6 +529,9 @@ export function useDraftSyllabusAi({
             setPendingByKey(previous => {
               const pendingRows = previous[sectionId];
               const currentRows = result.contents[sectionId];
+              if (typeof pendingRows === "string" && typeof currentRows === "string") {
+                return { ...previous, [sectionId]: restoreRichTextReviewUnit(pendingRows, currentRows, fieldDecision.field) };
+              }
               if (!Array.isArray(pendingRows)) return previous;
               const rows = pendingRows.map((row, index) => index === fieldDecision.rowIndex
                 ? { ...row, [fieldDecision.field]: Array.isArray(currentRows) ? currentRows[index]?.[fieldDecision.field] ?? "" : "" } : row);

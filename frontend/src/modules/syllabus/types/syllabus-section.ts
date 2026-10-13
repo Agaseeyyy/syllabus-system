@@ -16,7 +16,8 @@ export type SectionAiBindings = {
   sectionAiDisabledHint?: string;
   onAcceptSectionPending: () => void;
   onRejectSectionPending: () => void;
-  onReviewFieldPending?: (rowIndex: number, field: string, decision: "accept" | "reject") => void;
+  onReviewFieldPending?: (rowIndex: number, field: string, decision: "accept" | "reject", nodeIds?: string[]) => void;
+  authorizedNodeIds?: string[];
   isApplyingSuggestion?: boolean;
   fieldReviewDisabledHint?: string;
   reviewedFields?: Record<string, "accept" | "reject">;

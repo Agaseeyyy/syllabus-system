@@ -8,6 +8,7 @@ const { isAiEditableTemplateField, TOPIC_ROW_ID } = require("@syllabus-system/sh
 // keep field choices in the proposal until the original atomic group is applied.
 function reviewGroupFields({ group, contents, structure, decisions, stage = false }) {
   const baseline = contents[group.targetSection] ?? [];
+  if (typeof baseline === "string") return require("./ai-update-content-review").reviewContentFields({ group, contents, decisions, stage });
   const proposed = deltaMerger.applyGroupToContents({ contents, group, structure }).updatedContents[group.targetSection];
   if (!Array.isArray(baseline) || !Array.isArray(proposed) ||
     !["REFINE", "REGENERATE"].includes(group.operation) ||

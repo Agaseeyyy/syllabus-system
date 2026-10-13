@@ -16,6 +16,7 @@ import {
   FieldText,
 } from "@/modules/syllabus/components/editor/section-ai-diff-parts";
 import { SectionAiDiffGrid } from "@/modules/syllabus/components/editor/section-ai-diff-grid";
+import { RichTextAiDiff } from "./rich-text-ai-diff";
 import {
   nonEmptyValues,
   primaryLoopCellText,
@@ -36,10 +37,11 @@ export type SectionAiDiffProps = {
   anchorColumns?: LoopPreviewColumn[];
   onAccept: () => void;
   onReject: () => void;
-  onReviewField?: (rowIndex: number, field: string, decision: "accept" | "reject") => void;
+  onReviewField?: (rowIndex: number, field: string, decision: "accept" | "reject", nodeIds?: string[]) => void;
   disabled?: boolean;
   fieldReviewDisabledHint?: string;
   reviewedFields?: Record<string, "accept" | "reject">;
+  authorizedNodeIds?: string[];
   viewMode?: "stepper" | "grid";
   onViewModeChange?: (mode: "stepper" | "grid") => void;
 };
@@ -56,6 +58,7 @@ export function SectionAiDiff({
   disabled,
   fieldReviewDisabledHint,
   reviewedFields,
+  authorizedNodeIds,
   viewMode,
   onViewModeChange,
 }: SectionAiDiffProps) {
@@ -77,7 +80,10 @@ export function SectionAiDiff({
     const hasExistingString = typeof existing === "string" && existing.trim().length > 0;
     return (
       <div className="flex flex-col gap-2 pt-0.5">
-        <AiFieldDiff current={hasExistingString ? existing as string : ""} suggested={pending} />
+        <RichTextAiDiff current={hasExistingString ? existing as string : ""} suggested={pending}
+          disabled={disabled} disabledHint={fieldReviewDisabledHint} reviewedFields={reviewedFields}
+          authorizedNodeIds={authorizedNodeIds}
+          onReview={onReviewField ? (key, nodeIds, decision) => onReviewField(0, key, decision, nodeIds) : undefined} />
       </div>
     );
   }

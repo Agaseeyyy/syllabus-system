@@ -38,7 +38,7 @@ export interface SectionAiSource {
   pendingAiByKey?: Record<string, unknown>;
   currentContents?: SyllabusContents;
   poCount?: number;
-  onAcceptPendingKey?: (key: string, fieldDecision?: { rowIndex: number; field: string; decision: "accept" | "reject" }) => void;
+  onAcceptPendingKey?: (key: string, fieldDecision?: { rowIndex: number; field: string; nodeIds?: string[]; decision: "accept" | "reject" }) => void;
   onRejectPendingKey?: (key: string) => void;
   isApplyingSuggestion?: boolean;
   proposal?: AiUpdateProposal | null;
@@ -77,11 +77,12 @@ export function buildSectionAiBindings(
           : undefined,
     onAcceptSectionPending: () => onAcceptPendingKey?.(section.id),
     onRejectSectionPending: () => onRejectPendingKey?.(section.id),
-    onReviewFieldPending: (rowIndex, field, decision) => onAcceptPendingKey?.(section.id, { rowIndex, field, decision }),
+    onReviewFieldPending: (rowIndex, field, decision, nodeIds) => onAcceptPendingKey?.(section.id, { rowIndex, field, decision, nodeIds }),
     fieldReviewDisabledHint: !source.proposal ? source.isGenerating
       ? "Field review is available when generation finishes."
       : "This result has no saved review proposal. Generate it again to review fields."
       : !canReviewFields ? "These changes must be reviewed together as a section." : undefined,
+    authorizedNodeIds: ((groups[0]?.changes as { edits?: { nodeId: string }[] } | undefined)?.edits ?? []).map(edit => edit.nodeId),
     reviewedFields: groups[0]?.metadata?.fieldReview as Record<string, "accept" | "reject"> | undefined,
     isApplyingSuggestion: source.isApplyingSuggestion,
   } as SectionAiBindings;

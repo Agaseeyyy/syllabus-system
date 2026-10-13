@@ -49,6 +49,7 @@ export const AiUpdateApplyRequestSchema = z.object({
     groupId: z.string().min(1),
     rowIndex: z.number().int().min(0),
     field: z.string().min(1),
+    nodeIds: z.array(z.string().min(1)).min(1).max(1000).optional(),
     decision: z.enum(["accept", "reject"]),
   })).min(1).optional(),
 });

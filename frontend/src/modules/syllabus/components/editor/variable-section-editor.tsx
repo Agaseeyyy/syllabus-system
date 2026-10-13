@@ -63,6 +63,11 @@ export function VariableSectionEditor({
                 }
                 onAccept={sectionAi.onAcceptSectionPending}
                 onReject={sectionAi.onRejectSectionPending}
+                onReviewField={sectionAi.onReviewFieldPending}
+                disabled={sectionAi.isApplyingSuggestion}
+                fieldReviewDisabledHint={sectionAi.fieldReviewDisabledHint}
+                reviewedFields={sectionAi.reviewedFields}
+                authorizedNodeIds={sectionAi.authorizedNodeIds}
               />
             </FieldCard>
           );

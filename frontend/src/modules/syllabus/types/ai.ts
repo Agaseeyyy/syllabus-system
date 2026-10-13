@@ -34,6 +34,7 @@ export type AiFieldDecision = {
   groupId: string;
   rowIndex: number;
   field: string;
+  nodeIds?: string[];
   decision: "accept" | "reject";
 };
 
