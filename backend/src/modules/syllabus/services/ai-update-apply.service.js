@@ -357,11 +357,22 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fi
   // below compares the model mutation against the same canonical baseline.
   // Server-generated annotations and metadata are rendering results, not edits
   // requested from the model, and must not broaden its authorized cell set.
+  const renderingContents = structuredClone(mergedContents);
+  for (const group of pendingGroups) {
+    for (const mapping of group.metadata?.sdgMappings ?? []) {
+      if (mapping.section !== group.targetSection || !Number.isInteger(mapping.rowIndex)) continue;
+      const row = renderingContents[mapping.section]?.[mapping.rowIndex];
+      if (!row || row[mapping.field] !== mapping.sourceText) continue;
+      row[mapping.field] = mapping.content;
+      row._sdgIds = JSON.stringify(mapping.ids);
+      row._sdgMapping = mapping.metadata;
+    }
+  }
   let resolvedCandidate;
   try {
     resolvedCandidate = await resolveSyllabusStandards(syllabus, {
       client: tx,
-      contents: mergedContents,
+      contents: renderingContents,
       standardsRevision: proposal.standardsRevision,
     });
   } catch (err) {

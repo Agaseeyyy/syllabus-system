@@ -1,9 +1,10 @@
 const { randomUUID, createHash } = require("node:crypto");
-const { parseFragment, serialize } = require("parse5");
+const { parseFragment } = require("parse5");
 const { z } = require("zod");
 const { AppError } = require("../../shared/utils/AppError");
 const { COURSE_SDG_SELECTION, COURSE_SDG_IDS, TOPIC_ROW_ID, TOPIC_SDG_IDS, SDG_FOCUS_ATTRIBUTE, getTopicContentField, removeTopicSdgAnnotation, formatSdgLabel, renderTopicSdgAnnotation } = require("@syllabus-system/shared");
 const { SDG_CATALOG } = require("./catalog");
+const { TOPIC_SDG_MAPPING, COURSE_SDG_MAPPING, readSdgMapping } = require("@syllabus-system/shared");
 
 const validIds = new Set(SDG_CATALOG.options.map(option => option.id));
 const idsSchema = z.array(z.string()).max(17);
@@ -21,52 +22,36 @@ function getCourseSdgIds(structure, choices = {}, contents = {}) {
   if (Object.hasOwn(choices, COURSE_SDG_SELECTION)) return parseSdgIds(choices[COURSE_SDG_SELECTION]);
   const fields = (structure.variables ?? []).filter(field => field.binding === "sdg_focus");
   const hasChoices = fields.some(field => Object.hasOwn(choices, field.name));
-  return parseSdgIds(fields.flatMap(field => hasChoices ? choices[field.name] ?? [] : mentionedSdgIds(contents[field.name])));
+  return parseSdgIds(fields.flatMap(field => hasChoices ? choices[field.name] ?? [] :
+    readSdgMapping(contents[COURSE_SDG_MAPPING])?.ids ?? []));
 }
 
 function textOf(node) {
   return node.nodeName === "#text" ? node.value : (node.childNodes ?? []).map(textOf).join(" ");
 }
 
-// Recognize official catalog codes, independent of template labels or keys.
-// Structured IDs remain authoritative; this also catches pasted legacy annotations.
+// Defense-in-depth for explicit official codes, not annotation detection or
+// selection inference. Semantic mappings own interpretation of authored text.
 function mentionedSdgIds(value) {
   const text = textOf(parseFragment(String(value ?? "")));
   const tokens = [...new Intl.Segmenter("en", { granularity: "word" }).segment(text)]
-    .filter(segment => segment.isWordLike).map(segment => segment.segment.toUpperCase());
+    .filter(part => part.isWordLike).map(part => part.segment.toUpperCase());
   const ids = [];
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index];
     const prefix = token.startsWith("SDGS") ? "SDGS" : "SDG";
-    const suffix = token.startsWith(prefix) ? token.slice(prefix.length) : null;
-    const numbers = suffix ? [Number(suffix)] : [];
+    const suffix = token.startsWith(prefix) ? token.slice(prefix.length) : "";
+    if (suffix && Number.isInteger(Number(suffix))) ids.push(`SDG${Number(suffix)}`);
     if (token === "SDG" || token === "SDGS") {
-      for (let next = index + 1; Number.isInteger(Number(tokens[next])); next++) numbers.push(Number(tokens[next]));
-    }
-    for (const number of numbers.filter(Number.isInteger)) {
-      const id = `SDG${number}`;
-      if (!validIds.has(id)) throw new AppError(`Unknown SDG code ${number}. Select an official SDG.`, 422);
-      ids.push(id);
+      for (let next = index + 1; next < tokens.length && Number.isInteger(Number(tokens[next])); next++) ids.push(`SDG${Number(tokens[next])}`);
     }
   }
-  for (const option of SDG_CATALOG.options) {
-    if (text.includes(option.label) || text.includes(formatSdgLabel(option.id, option.label))) ids.push(option.id);
-  }
-  return [...new Set(ids)];
+  return parseSdgIds(ids);
 }
 
 function removeSdgAnnotation(value) {
   value = String(value ?? "");
-  const withoutGenerated = removeTopicSdgAnnotation(value);
-  if (withoutGenerated !== value || !value.includes(SDG_FOCUS_ATTRIBUTE)) return withoutGenerated;
-  const fragment = parseFragment(String(value ?? ""));
-  const visit = node => {
-    node.childNodes = (node.childNodes ?? []).filter(child =>
-      !child.attrs?.some(attr => attr.name === SDG_FOCUS_ATTRIBUTE));
-    for (const child of node.childNodes) visit(child);
-  };
-  visit(fragment);
-  return serialize(fragment);
+  return removeTopicSdgAnnotation(value);
 }
 
 function resolveTopicSdgs(contents, structure, courseIds, namespace, { strict = true } = {}) {
@@ -101,14 +86,12 @@ function resolveTopicSdgs(contents, structure, courseIds, namespace, { strict = 
       seen.add(id);
       const body = removeSdgAnnotation(row[field.name]);
       const mentioned = mentionedSdgIds(body);
-      // Pasted text and AI revisions can add a catalog reference without using
-      // the picker. Normalize both representations through the same scope guard.
-      const selected = [...new Set([...parseSdgIds(row[TOPIC_SDG_IDS]), ...mentioned])];
+      const original = String(row[field.name] ?? "");
+      const selected = parseSdgIds(row[TOPIC_SDG_IDS]);
       if ([...selected, ...mentioned].some(sdg => !allowed.has(sdg))) {
         reject(`Topic SDGs in ${loop.label ?? loop.name} must belong to the course SDG selection. Update Selections or remove the out-of-scope reference.`);
       }
       const labels = selected.map(sdg => formatSdgLabel(sdg, SDG_CATALOG.options.find(option => option.id === sdg).label));
-      const original = String(row[field.name] ?? "");
       const oldLabels = selected.map(sdg => SDG_CATALOG.options.find(option => option.id === sdg).label);
       const oldAnnotation = `<p ${SDG_FOCUS_ATTRIBUTE}="true"><strong>SDG Focus:</strong> ${oldLabels.join("; ")}</p>`;
       const annotation = labels.length && mentioned.length === 0 ? renderTopicSdgAnnotation(labels) : "";
@@ -119,7 +102,10 @@ function resolveTopicSdgs(contents, structure, courseIds, namespace, { strict = 
         reject("Topic SDGs must belong to the course SDG selection. Remove the out-of-scope reference.");
       }
       topics[id] = { loopId: loop.semantic.id, fieldId: field.semantic.id, ids: selected, labels };
-      return { ...row, [TOPIC_ROW_ID]: id, [TOPIC_SDG_IDS]: JSON.stringify(selected), [field.name]: customized ? original : body + annotation };
+      const content = customized ? original : body + annotation;
+      const mapping = readSdgMapping(row[TOPIC_SDG_MAPPING]);
+      return { ...row, [TOPIC_ROW_ID]: id, [TOPIC_SDG_IDS]: JSON.stringify(selected), [field.name]: content,
+        ...(mapping?.content === original ? { [TOPIC_SDG_MAPPING]: JSON.stringify({ ...mapping, content, ids: selected }) } : {}) };
     });
   }
   return { contents: next, topics, issues: [...new Set(issues)] };
@@ -127,7 +113,9 @@ function resolveTopicSdgs(contents, structure, courseIds, namespace, { strict = 
 
 function validateSdgContents(contents, structure) {
   const scopeFields = (structure.variables ?? []).filter(field => field.binding === "sdg_focus");
-  const headerIds = parseSdgIds(scopeFields.flatMap(field => mentionedSdgIds(contents[field.name])));
+  const mapping = readSdgMapping(contents[COURSE_SDG_MAPPING]);
+  const headerIds = mapping && scopeFields.some(field => contents[field.name] === mapping.content)
+    ? parseSdgIds(mapping.ids) : parseSdgIds(scopeFields.flatMap(field => mentionedSdgIds(contents[field.name])));
   const courseIds = Object.hasOwn(contents, COURSE_SDG_IDS)
     ? parseSdgIds(contents[COURSE_SDG_IDS])
     : headerIds;

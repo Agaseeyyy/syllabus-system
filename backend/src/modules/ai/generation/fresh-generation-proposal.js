@@ -1,7 +1,7 @@
 "use strict";
 
 const proposalService = require("./proposal-service");
-const { isAiEditableTemplateField } = require("@syllabus-system/shared");
+const { isAiEditableTemplateField, TOPIC_SDG_IDS, TOPIC_SDG_MAPPING } = require("@syllabus-system/shared");
 const { AppError } = require("../../../shared/utils/AppError");
 
 // Full-generation review uses the same durable baseline and apply path as edits.
@@ -18,7 +18,9 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
     }
     const changes = isLoop && Array.isArray(generated) ? generated.map((row, index) => {
       const baseline = currentContents?.[entry.name]?.[index] ?? {};
-      return { ...baseline, ...Object.fromEntries(fields.filter(field => Object.hasOwn(row, field.name))
+      return { ...baseline, ...Object.fromEntries([TOPIC_SDG_IDS, TOPIC_SDG_MAPPING]
+        .filter(key => Object.hasOwn(row, key)).map(key => [key, row[key]])),
+        ...Object.fromEntries(fields.filter(field => Object.hasOwn(row, field.name))
         .map(field => [field.name, row[field.name]])) };
     }) : generated;
     groups.push({

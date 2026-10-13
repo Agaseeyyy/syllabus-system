@@ -99,13 +99,13 @@ const STRUCTURE = {
   variables: [{ name: "notes", semantic: { id: "0e9011e6-c258-5ce9-8f9f-3c01164e0720", role: "generic", confirmed: true }, binding: "course_policies" }],
 };
 
-const ORIGINAL_PLAN = [
-  { week: "Week 1", topic: "Orientation and course policy", row_type: "normal" },
-  { week: "Weeks 2-8", topic: "Algorithms and problem solving", row_type: "normal" },
-  { week: "Week 9", topic: "CARE Week", row_type: "care_week" },
-  { week: "Weeks 10-17", topic: "Data management", row_type: "normal" },
-  { week: "Week 18", topic: "CARE Week", row_type: "care_week" },
-];
+const ORIGINAL_PLAN = require("../src/modules/sdg").resolveTopicSdgs({ table_instruction: [
+  { week: "Week 1", topic: "Orientation and course policy", row_type: "normal", _sdgIds: "[]" },
+  { week: "Weeks 2-8", topic: "Algorithms and problem solving", row_type: "normal", _sdgIds: "[]" },
+  { week: "Week 9", topic: "CARE Week", row_type: "care_week", _sdgIds: "[]" },
+  { week: "Weeks 10-17", topic: "Data management", row_type: "normal", _sdgIds: "[]" },
+  { week: "Week 18", topic: "CARE Week", row_type: "care_week", _sdgIds: "[]" },
+] }, STRUCTURE, [], "syl_test_1").contents.table_instruction;
 
 const ORIGINAL_OUTCOMES = [
   { code: "CO1", description: "Apply algorithms to solve computing problems" },
@@ -232,6 +232,16 @@ stubModule("../src/modules/ai/generation/generate-chunked", {
   },
 });
 
+const realSdgMapping = require("../src/modules/sdg/semantic-mapping").mapDocumentSdgs;
+stubModule("../src/modules/sdg/semantic-mapping", {
+  mapDocumentSdgs: (contents, structure, options = {}) => realSdgMapping(contents, structure, { ...options,
+    callModel: async fields => ({ fields: fields.map(field => ({ id: field.id, status: "none", ids: [], ranges: [], reason: "Synthetic rows carry no SDG annotations" })) }),
+  }),
+});
+// Re-export the stub through the public module boundary captured by ai.service.
+const sdgPublic = require("../src/modules/sdg");
+stubModule("../src/modules/sdg", { ...sdgPublic, ...require("../src/modules/sdg/semantic-mapping") });
+
 const ai = require("../src/modules/ai/ai.service");
 const updateRun = require("../src/modules/ai/generation/update-run");
 const { applyAiUpdate } = require("../src/modules/syllabus/services/ai-update-apply.service");
@@ -329,13 +339,14 @@ function appendInstruction(quantity, topics) {
 
 test("Real Learning Plan fields append three distinct rows and reject unchanged regeneration without persistence", async () => {
   const names = ["desired_learning_outcomes", "content_area", "resources_materials", "teaching_and_learning_activities", "assessment_tasks", "references", "time_frame_and_contact_hours"];
-  const row = (week, topic) => Object.fromEntries(names.map((name) => [name, name === "time_frame_and_contact_hours" ? `Week ${week}` : name === "content_area" ? topic : "Python practice"]));
+  const row = (week, topic) => ({ ...Object.fromEntries(names.map((name) => [name, name === "time_frame_and_contact_hours" ? `Week ${week}` : name === "content_area" ? topic : "Python practice"])), _sdgIds: "[]" });
   const original = [row(1, "Orientation"), row(2, "Algorithms"), row(9, "CARE"), row(10, "Functions"), row(19, "Legacy material")];
   const draft = createDraft();
   draft.template = structuredClone(draft.template);
   draft.template.structure.loops[0] = { name: "learning_plan", semantic: { id: "6c88509c-d6f9-5f5e-91e6-8fa44b40d790", role: "learning_plan", confirmed: true }, fields: names.map((name, index) => ({ name, semantic: { id: `33444444-1111-4111-8111-11111111111${index}`, role: ["learning_outcome", "learning_content", "resources", "learning_activity", "assessment", "references", "week_range"][index], confirmed: true } })) };
   delete draft.contents.table_instruction;
-  draft.contents.learning_plan = original;
+  draft.contents.learning_plan = require("../src/modules/sdg").resolveTopicSdgs({ learning_plan: original }, draft.template.structure, [], draft.id).contents.learning_plan;
+  original.splice(0, original.length, ...structuredClone(draft.contents.learning_plan));
   useDraft(draft);
   const db = withDb(draft);
   try {
@@ -349,7 +360,7 @@ test("Real Learning Plan fields append three distinct rows and reject unchanged 
     assertOriginalsIntact(applied.contents.learning_plan, original);
     assert.deepEqual(applied.contents.learning_plan.map((row) => row.time_frame_and_contact_hours), ["Week 1", "Week 2", "Week 9", "Week 10", "Week 11", "Week 12", "Week 13", "Week 19"]);
     useDraft(db.state);
-    scriptOutputs([JSON.stringify({ rows: db.state.contents.learning_plan })], { scope: { clarification: null, plans: [{ sectionId: "learning_plan", action: "REGENERATE", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1 }] } });
+    scriptOutputs([JSON.stringify({ rows: db.state.contents.learning_plan.map(row => Object.fromEntries(Object.entries(row).filter(([key]) => !key.startsWith("_") || key === "_sdgIds"))) })], { scope: { clarification: null, plans: [{ sectionId: "learning_plan", action: "REGENERATE", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1 }] } });
     await assert.rejects(ai.generateSyllabusSuggestion(generationParams(db.state, { targetSection: "learning_plan", instruction: "Regenerate only the Learning Plan. Preserve every other section." })), /unchanged.*No new version/);
     assert.equal(provider.calls.length, 4, "scope resolution, verification and one bounded retry of an unchanged regeneration");
     assert.equal(db.aiUpdates.size, 1, "no unchanged proposal persisted");
@@ -363,7 +374,7 @@ test("Real Learning Plan fields append three distinct rows and reject unchanged 
 
 function sameRow(a, b) {
   try {
-    assert.deepEqual(a, b);
+    assert.deepEqual(Object.fromEntries(Object.entries(a).filter(([key]) => !key.startsWith("_"))), Object.fromEntries(Object.entries(b).filter(([key]) => !key.startsWith("_"))));
     return true;
   } catch (_) {
     return false;
@@ -375,7 +386,10 @@ function sameRow(a, b) {
 function assertOriginalsIntact(rows, originals) {
   let cursor = 0;
   for (const row of rows) {
-    if (cursor < originals.length && sameRow(row, originals[cursor])) cursor += 1;
+    if (cursor < originals.length && sameRow(row, originals[cursor])) {
+      for (const [key, value] of Object.entries(originals[cursor])) assert.deepEqual(row[key], value, `original ${key} is preserved`);
+      cursor += 1;
+    }
   }
   assert.equal(cursor, originals.length, "every original row must survive in order");
 }
@@ -388,9 +402,9 @@ test("PIPE01: an APPEND instruction generates a delta-only proposal and applies 
   const db = withDb(draft);
   const events = [];
   const newRows = [
-    { week: "Week 10", topic: "Graph traversal", row_type: "normal" },
-    { week: "Week 11", topic: "Shortest paths", row_type: "normal" },
-    { week: "Week 12", topic: "Dynamic programming", row_type: "normal" },
+    { week: "Week 10", topic: "Graph traversal", row_type: "normal", _sdgIds: "[]" },
+    { week: "Week 11", topic: "Shortest paths", row_type: "normal", _sdgIds: "[]" },
+    { week: "Week 12", topic: "Dynamic programming", row_type: "normal", _sdgIds: "[]" },
   ];
   scriptOutputs([JSON.stringify({ newRows })]);
 
@@ -417,7 +431,8 @@ test("PIPE01: an APPEND instruction generates a delta-only proposal and applies 
     assert.match(call.syllabusPrompt, /Never return the existing rows/);
     assert.match(call.syllabusPrompt, /AUTHORIZED TARGET \(fixed before generation/);
     assert.match(call.syllabusPrompt, /Course code: CS101/, "canonical course context is stated");
-    assert.ok(call.syllabusPrompt.includes(JSON.stringify(ORIGINAL_OUTCOMES)), "the saved outcomes are read-only generation context");
+    const outcomesContext = await call.tools.readSyllabusSection.execute({ sectionId: STRUCTURE.loops[1].semantic.id });
+    assert.deepEqual(outcomesContext.content, ORIGINAL_OUTCOMES, "the saved outcomes are available through read-only context tools");
     assert.match(call.syllabusPrompt, /Week 1 to Week 18/, "term length comes from the course context");
 
     // The proposal is durable and carries the server-frozen authorization.
@@ -548,20 +563,20 @@ test("PIPE02: a payload that re-emits saved rows or breaks the delta schema fail
     // Attempt 1: echoes the saved section next to the delta — an unknown key.
     JSON.stringify({
       newRows: [
-        { week: "Week 10", topic: "Graph traversal", row_type: "normal" },
-        { week: "Week 11", topic: "Shortest paths", row_type: "normal" },
-        { week: "Week 12", topic: "Dynamic programming", row_type: "normal" },
+        { week: "Week 10", topic: "Graph traversal", row_type: "normal", _sdgIds: "[]" },
+        { week: "Week 11", topic: "Shortest paths", row_type: "normal", _sdgIds: "[]" },
+        { week: "Week 12", topic: "Dynamic programming", row_type: "normal", _sdgIds: "[]" },
       ],
       table_instruction: structuredClone(ORIGINAL_PLAN),
     }),
     // Attempt 2: below the quantity the instructor stated.
-    JSON.stringify({ newRows: [{ week: "Week 10", topic: "Graph traversal", row_type: "normal" }] }),
+    JSON.stringify({ newRows: [{ week: "Week 10", topic: "Graph traversal", row_type: "normal", _sdgIds: "[]" }] }),
     // Attempt 3: a blank authorized cell.
     JSON.stringify({
       newRows: [
-        { week: "Week 10", topic: "Graph traversal", row_type: "normal" },
-        { week: "Week 11", topic: "", row_type: "normal" },
-        { week: "Week 12", topic: "Dynamic programming", row_type: "normal" },
+        { week: "Week 10", topic: "Graph traversal", row_type: "normal", _sdgIds: "[]" },
+        { week: "Week 11", topic: "", row_type: "normal", _sdgIds: "[]" },
+        { week: "Week 12", topic: "Dynamic programming", row_type: "normal", _sdgIds: "[]" },
       ],
     }),
   ]);
@@ -611,7 +626,7 @@ test("PIPE10: an append with no explicit quantity still requires a genuinely new
   const draft = createDraft();
   useDraft(draft);
   const db = withDb(draft);
-  scriptOutputs([JSON.stringify({ newRows: [ORIGINAL_PLAN[0]] })], { scope: { clarification: null, plans: [{ sectionId: "table_instruction", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1 }] } });
+  scriptOutputs([JSON.stringify({ newRows: [Object.fromEntries(Object.entries(ORIGINAL_PLAN[0]).filter(([key]) => key !== "_rowId"))] })], { scope: { clarification: null, plans: [{ sectionId: "table_instruction", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1 }] } });
   try {
     await assert.rejects(ai.generateSyllabusSuggestion(generationParams(draft, {
       targetSection: "table_instruction", instruction: "Add more rows to the learning plan. Preserve existing content.",
@@ -655,9 +670,9 @@ test("PIPE03: non-JSON provider output is a bounded failure, and the next run st
     scriptOutputs([
       JSON.stringify({
         newRows: [
-          { week: "Week 13", topic: "Hash tables", row_type: "normal" },
-          { week: "Week 14", topic: "Balanced trees", row_type: "normal" },
-          { week: "Week 15", topic: "Graph cuts", row_type: "normal" },
+          { week: "Week 13", topic: "Hash tables", row_type: "normal", _sdgIds: "[]" },
+          { week: "Week 14", topic: "Balanced trees", row_type: "normal", _sdgIds: "[]" },
+          { week: "Week 15", topic: "Graph cuts", row_type: "normal", _sdgIds: "[]" },
         ],
       }),
     ]);
@@ -689,9 +704,9 @@ test("PIPE04: content outside the authorized target is rejected instead of propo
   // week, so the domain check rejects it and no attempt may widen the scope.
   const careWeekPayload = JSON.stringify({
     newRows: [
-      { week: "Week 9", topic: "Midterm coaching drill", row_type: "normal" },
-      { week: "Week 10", topic: "Graph traversal", row_type: "normal" },
-      { week: "Week 11", topic: "Shortest paths", row_type: "normal" },
+      { week: "Week 9", topic: "Midterm coaching drill", row_type: "normal", _sdgIds: "[]" },
+      { week: "Week 10", topic: "Graph traversal", row_type: "normal", _sdgIds: "[]" },
+      { week: "Week 11", topic: "Shortest paths", row_type: "normal", _sdgIds: "[]" },
     ],
   });
   scriptOutputs([careWeekPayload, careWeekPayload, careWeekPayload]);
@@ -760,9 +775,9 @@ test("PIPE06: apply is idempotent and a repeated requestId reuses the stored pro
   useDraft(draft);
   const db = withDb(draft);
   const newRows = [
-    { week: "Week 10", topic: "Graph traversal", row_type: "normal" },
-    { week: "Week 11", topic: "Shortest paths", row_type: "normal" },
-    { week: "Week 12", topic: "Dynamic programming", row_type: "normal" },
+    { week: "Week 10", topic: "Graph traversal", row_type: "normal", _sdgIds: "[]" },
+    { week: "Week 11", topic: "Shortest paths", row_type: "normal", _sdgIds: "[]" },
+    { week: "Week 12", topic: "Dynamic programming", row_type: "normal", _sdgIds: "[]" },
   ];
   scriptOutputs([JSON.stringify({ newRows })]);
   const params = generationParams(draft, {
@@ -818,9 +833,9 @@ test("PIPE07: a populated full-mode instruction yields a proposal, never whole-d
   scriptOutputs([
     JSON.stringify({
       newRows: [
-        { week: "Week 10", topic: "Graph traversal", row_type: "normal" },
-        { week: "Week 11", topic: "Shortest paths", row_type: "normal" },
-        { week: "Week 12", topic: "Dynamic programming", row_type: "normal" },
+        { week: "Week 10", topic: "Graph traversal", row_type: "normal", _sdgIds: "[]" },
+        { week: "Week 11", topic: "Shortest paths", row_type: "normal", _sdgIds: "[]" },
+        { week: "Week 12", topic: "Dynamic programming", row_type: "normal", _sdgIds: "[]" },
       ],
     }),
   ]);
@@ -872,9 +887,9 @@ test("PIPE08: a named cell is the whole scope — one patch, one row changed, ev
     const rows = applied.contents.table_instruction;
     assert.equal(rows.length, ORIGINAL_PLAN.length);
     assert.deepEqual(rows[0], {
-      week: "Week 1",
+      ...ORIGINAL_PLAN[0],
       topic: "Orientation, safety rules and grading policy",
-      row_type: "normal",
+      _sdgMapping: JSON.stringify({ version: 1, status: "none", content: "Orientation, safety rules and grading policy", ids: [] }),
     });
     // Only the authorized cell moved; the rest of the plan is byte-identical.
     assert.deepEqual(rows.slice(1), ORIGINAL_PLAN.slice(1));
@@ -899,9 +914,9 @@ test("PIPE09: a fresh empty section keeps the whole-section fill path", async ()
     [
       {
         table_instruction: [
-          { week: "Week 1", topic: "Orientation", row_type: "normal" },
-          { week: "Weeks 2-8", topic: "Algorithms", row_type: "normal" },
-          { week: "Weeks 9-18", topic: "Data management", row_type: "normal" },
+          { week: "Week 1", topic: "Orientation", row_type: "normal", _sdgIds: "[]" },
+          { week: "Weeks 2-8", topic: "Algorithms", row_type: "normal", _sdgIds: "[]" },
+          { week: "Weeks 9-18", topic: "Data management", row_type: "normal", _sdgIds: "[]" },
         ],
         course_outcomes: structuredClone(ORIGINAL_OUTCOMES),
         notes: ORIGINAL_NOTES,

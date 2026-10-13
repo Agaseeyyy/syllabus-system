@@ -30,7 +30,7 @@ async function resolveEditScopes({ instruction, keys, currentContents, structure
     })) : [];
     const nodes = contentNodes(value).map(({ rowIndex: _rowIndex, ...node }) => ({ ...node, editable: !Array.isArray(value) || fields.includes(node.field) }));
     const structuralRows = Array.isArray(value) && !["program", "calendar", "course", "grading", "template", "choice"].includes(entry.valueSource) &&
-      Object.keys(value[0] ?? {}).every(field => fields.includes(field) || field === ROW_TYPE_FIELD);
+      Object.keys(value[0] ?? {}).every(field => field.startsWith("_") || fields.includes(field) || field === ROW_TYPE_FIELD);
     return [{ key, id: entry.semantic?.id ?? key, label: entry.label ?? key, role: sectionRoleOf(key, structure),
       shape: Array.isArray(value) ? "rows" : "text", fields: loop?.fields ?? [], editableFields: fields,
       structuralRows, rows, nodes,

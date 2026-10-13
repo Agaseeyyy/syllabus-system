@@ -227,10 +227,10 @@ test("prerequisite formatting preserves missing sides and uses uppercase NONE", 
 
 test("catalog matching uses stable IDs and rejects unknown or archived options", async () => {
   const evidence = await collectImportedSelectionEvidence(await sanitizeMapped(sourceValues, structure), structure);
-  const valid = { selectedProgramOutcomeIds: ["catalog-b"], choiceSelections: { _courseSdgs: ["SDG4"] } };
+  const valid = { selectedProgramOutcomeIds: ["catalog-b"], choiceSelections: {} };
   const result = await withModelResponse(valid, () => resolveImportedSelections({ evidence, context }));
   assert.deepEqual(result.selectedProgramOutcomeIds, ["catalog-b"]);
-  assert.deepEqual(result.choiceSelections, { _courseSdgs: ["SDG4"] });
+  assert.deepEqual(result.choiceSelections, {}, "SDGs are supplied by semantic source mappings, not the outcome matcher");
   for (const invalid of [
     { ...valid, selectedProgramOutcomeIds: ["PO1"] },
     { ...valid, choiceSelections: { global_priorities: ["retired"] } },

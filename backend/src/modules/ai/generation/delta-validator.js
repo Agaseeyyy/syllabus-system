@@ -38,6 +38,13 @@ function itemFingerprint(item) {
   return crypto.createHash("sha256").update(canonicalSerialize(item)).digest("hex").slice(0, 16);
 }
 
+// A server-issued identity or cached interpretation is not a new teaching row.
+// Keep nonempty SDG selections meaningful while treating absent and [] equally.
+function rowContentFingerprint(row) {
+  return itemFingerprint(Object.fromEntries(Object.entries(row ?? {}).filter(([key, value]) =>
+    !key.startsWith("_") || key === "_sdgIds" && value !== "[]")));
+}
+
 function deepEquals(a, b) {
   return canonicalSerialize(a) === canonicalSerialize(b);
 }
@@ -75,7 +82,7 @@ function validateLearningPlanDelta({
   }
 
   const errors = [];
-  const existingFingerprints = new Set(existingRows.map(itemFingerprint));
+  const existingFingerprints = new Set(existingRows.map(rowContentFingerprint));
   const seenNewFingerprints = new Set();
   const qualifyingRows = [];
 
@@ -119,7 +126,7 @@ function validateLearningPlanDelta({
       }
     }
 
-    const fp = itemFingerprint(row);
+    const fp = rowContentFingerprint(row);
     if (existingFingerprints.has(fp) || seenNewFingerprints.has(fp)) {
       continue;
     }
@@ -557,6 +564,7 @@ module.exports = {
   weekNumberFrom,
   normalizeText,
   itemFingerprint,
+  rowContentFingerprint,
   collectAuthorizedCells,
   replaceFirstOccurrence,
   validateLearningPlanDelta,

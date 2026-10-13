@@ -1,5 +1,5 @@
 const { z } = require("zod");
-const { isAiEditableTemplateField } = require("@syllabus-system/shared");
+const { isAiEditableTemplateField, getTopicContentField, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
 const {
   TEMPLATE_DEFAULT_MAX_ROWS,
   TEMPLATE_DEFAULT_MIN_ROWS,
@@ -297,6 +297,7 @@ function buildJsonShapeGuide(structure, options) {
         if (field.semantic?.confirmed) lines.push(`  "${field.name}": ${field.semantic.role} (${field.label || field.name})`);
       }
     }
+    if (getTopicContentField(loop)) lines.push(`  Also return "${TOPIC_SDG_IDS}" as a JSON string containing only applicable allowedCourseSdgs IDs; use [] when none apply. Do not write SDG names, codes, headings or footers in the topic content: the server renders the structured IDs.`);
   }
 
   return lines.join("\n");
@@ -327,7 +328,7 @@ function buildGeminiResponseSchema(structure, options) {
 
   for (const loop of editableLoops(structure, locked)) {
     if (!include(loop.name)) continue;
-    const unique = loopFieldNames(loop);
+    const unique = [...loopFieldNames(loop), ...(getTopicContentField(loop) ? [TOPIC_SDG_IDS] : [])];
     properties[loop.name] = {
       type: "array",
       items: {
@@ -383,6 +384,7 @@ function buildZodSchema(structure, options) {
           : z.string().describe(loop.fields.find(field => field.name === fieldName)?.semantic?.role || fieldName),
       ]),
     );
+    if (getTopicContentField(loop)) rowShape[TOPIC_SDG_IDS] = z.string().describe("JSON array of relevant allowedCourseSdgs catalog IDs; use [] when none apply. Do not include SDG annotations in topic text.");
     let arr = z.array(z.object(rowShape));
     if (minItems === maxItems) {
       arr = arr.length(minItems);
@@ -442,7 +444,7 @@ function coerceAiStringsFromStructure(parsed, structure, options) {
 
   for (const loop of editableLoops(structure, locked)) {
     if (!include(loop.name)) continue;
-    const uniqueFields = loopFieldNames(loop);
+    const uniqueFields = [...loopFieldNames(loop), ...(getTopicContentField(loop) ? [TOPIC_SDG_IDS] : [])];
     const rawRows = Array.isArray(src[loop.name]) ? src[loop.name] : [];
 
     out[loop.name] = rawRows.map((row) => {

@@ -23,6 +23,7 @@ const updateRun = require("./generation/update-run");
 const intentResolver = require("./generation/intent-resolver");
 const proposalService = require("./generation/proposal-service");
 const { persistFreshGenerationProposal } = require("./generation/fresh-generation-proposal");
+const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
 const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
 const { postProcessSectionReferences } = require("./generation/section-reference-postprocess");
@@ -316,6 +317,27 @@ async function runAuthorizedUpdatePath({
     );
   }
 
+  const includeSdgFields = [];
+  for (const loop of structure?.loops ?? []) {
+    const field = require("@syllabus-system/shared").getTopicContentField(loop);
+    if (!field || !Array.isArray(val.candidateContents[loop.name])) continue;
+    for (const [rowIndex, row] of val.candidateContents[loop.name].entries()) {
+      const originals = currentContents?.[loop.name];
+      const original = row._rowId && Array.isArray(originals)
+        ? originals.find(original => original._rowId === row._rowId) : originals?.[rowIndex];
+      if (row[field.name] !== original?.[field.name]) {
+        includeSdgFields.push({ section: loop.name, rowIndex, field: field.name });
+      }
+    }
+  }
+  const mappedTopics = await mapDocumentSdgs(Object.fromEntries(groups.map(group =>
+    [group.targetSection, val.candidateContents[group.targetSection]])), structure,
+    { include: includeSdgFields, structured: groups.every(group => ["APPEND", "REPLACE", "REGENERATE"].includes(group.operation)) });
+  if (mappedTopics.issues.length) throw new AppError(`SDG annotations need review: ${mappedTopics.issues.join(" ")}`, 422);
+  resolveTopicSdgs(mappedTopics.contents, structure, currentContents?._courseSdgIds ?? curriculumContext?.courseSdgIds ?? [], syllabusId);
+  for (const group of proposal.groups) group.metadata = { ...group.metadata,
+    sdgMappings: mappedTopics.mappings.filter(mapping => mapping.section === group.targetSection) };
+
   const persisted = await proposalService.persistProposal(proposal);
 
   const preview = {};
@@ -574,7 +596,7 @@ async function runSyllabusSuggestion({
       guardConflict: !!guardFlag?.offCourse,
     };
     const chunkedModel = getVercelModel({});
-    const chunkedResult = await generateFullChunked({
+    let chunkedResult = await generateFullChunked({
       llmModel: chunkedModel,
       basePromptArgs,
       structure,
@@ -588,6 +610,9 @@ async function runSyllabusSuggestion({
       onEvent,
       onPartial,
     });
+    const mapping = await mapDocumentSdgs(chunkedResult, structure, { structured: true });
+    if (mapping.issues.length) throw new AppError(`SDG annotations need review: ${mapping.issues.join(" ")}`, 422);
+    chunkedResult = mapping.contents;
     // The generateSyllabusSuggestion wrapper owns caching with one key. The
     // inner key once desynced from it when academicYear or semester was
     // null, storing results twice (QA finding).
@@ -657,6 +682,9 @@ async function runSyllabusSuggestion({
   }
 
   let proposal = null;
+  const mapped = await mapDocumentSdgs(result, structure, { structured: true });
+  if (mapped.issues.length) throw new AppError(`SDG annotations need review: ${mapped.issues.join(" ")}`, 422);
+  result = mapped.contents;
   documentContext.validate(result);
   if (intent) {
     const effectiveTarget = intent.targetSection || targetSection || (includeKeys && includeKeys[0]);

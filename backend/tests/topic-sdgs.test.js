@@ -4,7 +4,6 @@ const { randomUUID } = require("node:crypto");
 const { resolveTopicSdgs, validateSdgContents, getCourseSdgIds, parseSdgIds } = require("../src/modules/sdg");
 const { applyGroupToContents } = require("../src/modules/ai/generation/delta-merger");
 const { COURSE_SDG_IDS, COURSE_SDG_SELECTION, TOPIC_ROW_ID, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
-
 const structure = {
   variables: [{ name: "anything", binding: "sdg_focus" }],
   loops: [{ name: "arbitraryRows", label: "Any renamed heading", semantic: { id: randomUUID(), role: "learning_plan" },
@@ -58,7 +57,7 @@ test("persisted topic identities and selections travel with reordered rows", () 
 test("the export gate rejects out-of-course references and normalizes valid legacy content", () => {
   assert.throws(() => validateSdgContents({ ...contents(row(["SDG17"])), anything: "SDG4", [COURSE_SDG_IDS]: '["SDG4"]' }, structure), /must belong/);
   assert.throws(() => validateSdgContents({ ...contents(row(["SDG17"])), anything: "SDG4", [COURSE_SDG_IDS]: '["SDG17"]' }, structure), /header must match/);
-  const resolved = validateSdgContents({ ...contents({ arbitraryCell: "Research — SDG 4: Quality Education" }), anything: "SDG 4: Quality Education" }, structure);
+  const resolved = validateSdgContents({ ...contents({ arbitraryCell: "Research — SDG 4: Quality Education", [TOPIC_SDG_IDS]: '["SDG4"]' }), anything: "SDG 4: Quality Education" }, structure);
   assert.equal(resolved.arbitraryRows[0][TOPIC_SDG_IDS], '["SDG4"]');
 });
 
@@ -70,11 +69,13 @@ test("legacy drafts remain readable for correction while the same data fails wri
   assert.throws(() => resolveTopicSdgs(readable.contents, structure, ["SDG4"]), /must belong/);
 });
 
-test("AI edits retain row identity, infer supported inline goals, and reject unsupported goals", () => {
+test("AI edits retain row identity, retain structured goals, and reject unsupported goals", () => {
   const baseline = resolveTopicSdgs(contents(row([])), structure, ["SDG4"], "draft").contents;
   const revise = text => applyGroupToContents({ contents: baseline, structure,
     group: { targetSection: "arbitraryRows", operation: "REFINE", targetRowIndex: 0, changes: { patch: { arbitraryCell: text } } } }).updatedContents;
-  const valid = resolveTopicSdgs(revise("<p>Research — SDG4</p>"), structure, ["SDG4"]).contents;
+  const proposed = revise("<p>Research — SDG4</p>");
+  proposed.arbitraryRows[0][TOPIC_SDG_IDS] = '["SDG4"]';
+  const valid = resolveTopicSdgs(proposed, structure, ["SDG4"]).contents;
   assert.equal(valid.arbitraryRows[0][TOPIC_ROW_ID], baseline.arbitraryRows[0][TOPIC_ROW_ID]);
   assert.equal(valid.arbitraryRows[0][TOPIC_SDG_IDS], '["SDG4"]');
   assert.throws(() => resolveTopicSdgs(revise("<p>Research — SDG17</p>"), structure, ["SDG4"]), /must belong/);

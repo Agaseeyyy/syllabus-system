@@ -442,7 +442,7 @@ TOPIC SDG SCOPE:
 - The course's assigned SDG IDs are ${JSON.stringify(curriculumContext.courseSdgIds ?? [])}.
 - In a learning_content cell, use only an applicable subset of these IDs. Never add other SDGs or expand the course scope.
 - If the list is empty, do not invent SDG assignments. Course SDG recommendations are reviewed separately in Selections.
-- When relevant, place an SDG Focus annotation inside the existing Content Area cell. Do not create a new column or emit private row metadata.
+- When relevant, return applicable course SDG catalog IDs in _sdgIds when that field is present in the output schema. Do not write an SDG footer in the topic text: the server renders those IDs inside the existing Content Area cell. Do not create a new column or invent other private metadata.
 
 CRITICAL OUTPUT RULES:
 - Return only one raw JSON object.

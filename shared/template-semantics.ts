@@ -1,9 +1,12 @@
+import { removeMarkedSdgAnnotation } from "./sdg-annotations.js";
 // Labels and storage keys belong to the document. Roles describe behavior.
 export const COURSE_SDG_SELECTION = "_courseSdgs";
 export const COURSE_SDG_IDS = "_courseSdgIds";
 export const TOPIC_ROW_ID = "_rowId";
 export const TOPIC_SDG_IDS = "_sdgIds";
 export const SDG_FOCUS_ATTRIBUTE = "data-sdg-focus";
+export const TOPIC_SDG_MAPPING = "_sdgMapping";
+export const COURSE_SDG_MAPPING = "_courseSdgMapping";
 
 export function formatSdgLabel(id: string, label: string) {
   const number = id.slice(3);
@@ -23,11 +26,7 @@ export function readSdgIds(value: unknown): string[] {
 }
 
 export function removeTopicSdgAnnotation(value: string) {
-  const marker = `<p ${SDG_FOCUS_ATTRIBUTE}="true">`;
-  const start = value.indexOf(marker);
-  if (start < 0) return value;
-  const end = value.indexOf("</p>", start);
-  return end < 0 ? value : value.slice(0, start) + value.slice(end + 4);
+  return removeMarkedSdgAnnotation(value);
 }
 
 export function getTopicContentField<T extends { semantic?: { role?: string; id?: string } }>(

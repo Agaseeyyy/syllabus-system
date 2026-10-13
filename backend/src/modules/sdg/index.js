@@ -1,1 +1,1 @@
-module.exports = { ...require("./catalog"), ...require("./policy"), ...require("./recommendations") };
+module.exports = { ...require("./catalog"), ...require("./policy"), ...require("./recommendations"), ...require("./semantic-mapping") };

@@ -1,6 +1,7 @@
 "use strict";
 
 const { z } = require("zod");
+const { getTopicContentField, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
 const {
   ROW_TYPE_FIELD,
   NORMAL_WEEK_ROW_TYPE,
@@ -31,6 +32,7 @@ function deltaFieldNames(loop) {
         .map((f) => (typeof f === "string" ? f : f?.name))
         .filter(Boolean),
     ),
+    ...(getTopicContentField(loop) ? [TOPIC_SDG_IDS] : []),
   ];
 }
 

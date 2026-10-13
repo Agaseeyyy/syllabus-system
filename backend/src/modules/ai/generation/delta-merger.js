@@ -7,7 +7,7 @@ const {
   addRubricLevel,
   appendReferences,
 } = require("./html-adapters");
-const { itemFingerprint } = require("./delta-validator");
+const { itemFingerprint, rowContentFingerprint } = require("./delta-validator");
 const { learningPlanColumnRoles } = require("../../templates");
 const { sectionRoleOf } = require("./intent-resolver");
 const { applyRichtextEdits } = require("./richtext-edit");
@@ -20,10 +20,10 @@ const { applyContentEdits, applyContentTableEdit, applyContentListAppend } = req
  * duplicated new row) contributes nothing beyond its novel entries.
  */
 function dedupeAdditions(existingRows, additions) {
-  const seen = new Set(existingRows.map(itemFingerprint));
+  const seen = new Set(existingRows.map(rowContentFingerprint));
   const result = [];
   for (const item of additions) {
-    const fp = itemFingerprint(item);
+    const fp = rowContentFingerprint(item);
     if (seen.has(fp)) continue;
     seen.add(fp);
     result.push(item);

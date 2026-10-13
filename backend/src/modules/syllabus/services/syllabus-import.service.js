@@ -128,11 +128,14 @@ async function analyzeImportedFile({ file, body, user }) {
       }
     }
 
-    const { contents: sanitized, unmapped } = await mapImportedTextToContents({
+    let { contents: sanitized, unmapped } = await mapImportedTextToContents({
       rawText: mappingText,
       structure,
       sourceBlocks,
     });
+    const sdgMapping = await require("../../sdg").mapDocumentSdgs(sanitized, structure);
+    sanitized = sdgMapping.contents;
+    warnings.push(...sdgMapping.issues);
     // The file's PO matrix rows survive only in this sidecar; sanitizeMapped drops
     // them from contents because the loop is fully locked.
     const docPOs = collectDocLoopRows(sanitized);
@@ -363,6 +366,8 @@ async function createImportedDraftFromContents(payload) {
 
   let importMeta = contents._importMeta || null;
   let storedContents = importMeta ? { ...finalContents, _importMeta: importMeta } : finalContents;
+  const sdgMapping = await require("../../sdg").mapDocumentSdgs(storedContents, structure);
+  storedContents = sdgMapping.contents;
 
   const { resolveSyllabusStandards } = require("./standards.service");
   let importedSelections = { selectedProgramOutcomeIds: [], choiceSelections: {} };
@@ -381,7 +386,9 @@ async function createImportedDraftFromContents(payload) {
   const standards = await resolveSyllabusStandards({
     template, templateId, courseId, curriculumId, academicYear, semester, yearLevel,
     status: "DRAFT", contents: storedContents, selectedProgramOutcomes: [],
-    choiceSelections: { ...importedSelections.choiceSelections, ...selections.choiceSelections },
+    choiceSelections: { ...importedSelections.choiceSelections,
+      ...(sdgMapping.courseIds.length ? { [require("@syllabus-system/shared").COURSE_SDG_SELECTION]: sdgMapping.courseIds } : {}),
+      ...selections.choiceSelections },
   }, { selectedProgramOutcomeIds: selections.selectedProgramOutcomeIds ?? importedSelections.selectedProgramOutcomeIds,
     importedRowIdentities: importedSelections.importedRowIdentities, standardsRevision: selections.standardsRevision });
   if (standards.snapshot) storedContents = standards.contents;
@@ -461,6 +468,11 @@ async function previewImportedContentsPdf({ templateId, contents, courseId, curr
   }
   const template = await prisma.template.findFirst({ where: { id: templateId }, select: { id: true, structure: true, name: true } });
   if (!template) throw new AppError("Template not found.", 404);
+  const sdgMapping = await require("../../sdg").mapDocumentSdgs(contents, template.structure);
+  contents = sdgMapping.contents;
+  choiceSelections = { ...(sdgMapping.courseIds.length ? {
+    [require("@syllabus-system/shared").COURSE_SDG_SELECTION]: sdgMapping.courseIds,
+  } : {}), ...choiceSelections };
 
   if (require("../../settings").hasManagedFields(template.structure)) {
     const context = await require("../../settings").creationContext({ courseId, curriculumId, actor: user, templateId });

@@ -410,7 +410,11 @@ for (const sdg of ["SDG4", "SDG17"]) test(`AI apply enforces topic scope for ${s
     const proposal = await proposalService.persistProposal(appendProposal({ ...db.state, contents: canonical }, {
       intent: { operation: "REFINE", targetSection: "learning_plan" },
       groups: [{ id: "topic", operation: "REFINE", targetSection: "learning_plan", targetRowIndex: 0,
-        authorization: { mode: "cells", rowIndex: 0, cells: ["0:topic"] }, changes: { patch: { topic: `Orientation — ${sdg}` } } }],
+        authorization: { mode: "cells", rowIndex: 0, cells: ["0:topic"] }, changes: { patch: { topic: `Orientation — ${sdg}` } },
+        metadata: { sdgMappings: [{ section: "learning_plan", rowIndex: 0, field: "topic", sourceText: `Orientation — ${sdg}`,
+          content: '<p>Orientation</p>' + require("@syllabus-system/shared").renderTopicSdgAnnotation([sdg]), ids: [sdg],
+          metadata: JSON.stringify({ version: 1, status: "mapped", content: '<p>Orientation</p>' + require("@syllabus-system/shared").renderTopicSdgAnnotation([sdg]), ids: [sdg] }),
+        }] } }],
     }));
     const request = { syllabusId: syllabus.id, proposalId: proposal.proposalId, groupIds: ["topic"],
       user: { id: "user_instructor", name: "Dr. Instructor", role: "INSTRUCTOR" } };

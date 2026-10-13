@@ -1,6 +1,7 @@
 const { AppError } = require("../../../shared/utils/AppError");
 const { getTopicContentField } = require("@syllabus-system/shared");
 const { suggestCourseSdgs } = require("../../sdg");
+const { mapDocumentSdgs } = require("../../sdg");
 
 async function suggestSyllabusSdgs(id, user, suppliedContents) {
   const syllabus = await require("../syllabus.service").findSyllabusById(id, user);
@@ -16,4 +17,10 @@ async function suggestSyllabusSdgs(id, user, suppliedContents) {
   return suggestCourseSdgs({ title: syllabus.courses?.title, description, topics });
 }
 
-module.exports = { suggestSyllabusSdgs };
+async function mapSyllabusSdgs(id, user, suppliedContents) {
+  const syllabus = await require("../syllabus.service").findSyllabusById(id, user);
+  if (!["DRAFT", "REVISION"].includes(syllabus.status)) throw new AppError("SDG mapping is available for editable drafts.", 400);
+  return mapDocumentSdgs(suppliedContents ?? syllabus.contents, syllabus.template.structure);
+}
+
+module.exports = { suggestSyllabusSdgs, mapSyllabusSdgs };

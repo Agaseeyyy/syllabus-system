@@ -44,7 +44,7 @@ function findPartialRowDefects(parsedResult, loops) {
       defects.push({ key: loop.name, rowIndex: -1 });
     }
     rows.forEach((row, rowIndex) => {
-      const fieldNames = Object.keys(row ?? {});
+      const fieldNames = Object.keys(row ?? {}).filter(key => !key.startsWith("_"));
       const scope = fieldNames.length ? fieldNames : loop.fields;
       const empty = scope.filter((f) => isEmptyStr(row?.[f])).length;
       if (scope.length > 0 && empty > scope.length / 2) {
@@ -60,7 +60,7 @@ function stripAllEmptyRows(result, loops) {
     const rows = result?.[loop.name];
     if (!Array.isArray(rows)) continue;
     result[loop.name] = rows.filter(
-      (row) => !Object.values(row ?? {}).every((v) => isEmptyStr(v)),
+      (row) => !Object.entries(row ?? {}).filter(([key]) => !key.startsWith("_")).every(([, v]) => isEmptyStr(v)),
     );
   }
 }

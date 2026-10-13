@@ -6,6 +6,7 @@ import { buildSidebarSections } from "./draft-sidebar-sections";
 import { useAutoSave } from "@/modules/syllabus/hooks/use-auto-save";
 import { useSyllabusLock } from "@/modules/syllabus/hooks/use-syllabus-lock";
 import { useDraftSyllabusAi } from "@/modules/syllabus/hooks/use-draft-syllabus-ai";
+import { useSemanticSdgMapping } from "@/modules/syllabus/hooks/use-semantic-sdg-mapping";
 import { useDraftSyllabusRemoteSync } from "@/modules/syllabus/hooks/use-draft-syllabus-remote-sync";
 import { useDraftSyllabusDraftActions } from "@/modules/syllabus/hooks/use-draft-syllabus-draft-actions";
 import { useDraftSyllabusForm } from "@/modules/syllabus/hooks/use-draft-syllabus-form";
@@ -150,6 +151,8 @@ export function DraftSyllabusLayout({
     currentUpdatedAt,
     onUpdatedAtChange: setCurrentUpdatedAt,
   });
+  useSemanticSdgMapping(syllabi.id, syllabi.template?.structure, form,
+    readOnly || !canPersist || isCurrentSectionLocked || ai.isGenerating || ai.isApplyingSuggestion || Object.keys(ai.pendingAiByKey).length > 0);
 
   // A revise-from-repository draft carries a pending AI revision. Seed the
   // copilot instruction, open the AI panel, strip the flag server-side (so a

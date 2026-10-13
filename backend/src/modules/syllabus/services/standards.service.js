@@ -1,6 +1,6 @@
 const { prisma } = require("../../../shared/lib/db");
 const { AppError } = require("../../../shared/utils/AppError");
-const { getChoiceCatalogKey } = require("@syllabus-system/shared");
+const { getChoiceCatalogKey, COURSE_SDG_MAPPING } = require("@syllabus-system/shared");
 const settings = require("../../settings");
 const { normalizeValueSources } = require("../../templates");
 const { resolveTopicSdgs, getCourseSdgIds } = require("../../sdg");
@@ -24,9 +24,17 @@ async function resolveSyllabusStandards(syllabus, options = {}) {
       snapshot: syllabus.standardsSnapshot ?? null, selectedProgramOutcomes: syllabus.selectedProgramOutcomes ?? [], context: null, readiness: resolved.issues };
   }
   if (!isEditableStandards(syllabus) && syllabus.standardsSnapshot) {
+    const frozen = applySnapshot(contents, template.structure, syllabus.standardsSnapshot);
+    const courseSdgIds = syllabus.standardsSnapshot.courseSdgIds ?? getCourseSdgIds(template.structure, syllabus.standardsSnapshot.choiceSelections, contents);
+    const header = template.structure.variables?.find(field => field.binding === "sdg_focus");
+    // Historical managed headers already have authoritative snapshot IDs.
+    // Record that association without reinterpreting or editing frozen text.
+    if (header && Object.hasOwn(syllabus.standardsSnapshot.managedValues ?? {}, header.name)) {
+      frozen[COURSE_SDG_MAPPING] = JSON.stringify({ version: 1, status: courseSdgIds.length ? "mapped" : "none",
+        content: String(frozen[header.name] ?? ""), ids: courseSdgIds });
+    }
     return {
-      contents: resolveTopicSdgs(applySnapshot(contents, template.structure, syllabus.standardsSnapshot), template.structure,
-        syllabus.standardsSnapshot.courseSdgIds ?? getCourseSdgIds(template.structure, syllabus.standardsSnapshot.choiceSelections, contents), syllabus.id).contents,
+      contents: resolveTopicSdgs(frozen, template.structure, courseSdgIds, syllabus.id).contents,
       snapshot: syllabus.standardsSnapshot,
       selectedProgramOutcomes: syllabus.standardsSnapshot.selectedProgramOutcomes ?? [], context: null, readiness: [],
     };

@@ -57,13 +57,15 @@ async function resolveImportedSelections({ evidence, context }) {
   evidence = validated.data;
   if (!evidence?.outcomes?.length && !evidence?.choices?.length) return empty;
   const choiceFields = (evidence.choices ?? []).flatMap(field => {
+    // SDGs are resolved by the source-span mapper, not a second catalog guess.
+    if (field.binding === "sdg_focus" || field.catalogKey === "sdg") return [];
     const catalog = context.choiceCatalogs.find(entry => entry.key === field.catalogKey &&
       (entry.fieldNames.includes(field.fieldName) || field.binding === "sdg_focus" && entry.fieldNames.includes(COURSE_SDG_SELECTION)));
     if (!catalog) return [];
     return [{ ...field, fieldName: field.binding === "sdg_focus" ? COURSE_SDG_SELECTION : field.fieldName,
       selectionMode: catalog.selectionMode, options: catalog.options.filter(option => !option.archived) }];
   });
-  if (!context.outcomes.length && !choiceFields.length) return empty;
+  if (!evidence.outcomes.length && !choiceFields.length) return empty;
   const { generateText } = require("ai");
   try {
     const result = await generateText({
