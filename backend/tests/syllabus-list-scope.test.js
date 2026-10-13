@@ -39,10 +39,24 @@ function makeStub(chairProgramId = null) {
     },
     syllabus: {
       findMany: async (args) => {
+        if (args.where?.id?.in) {
+          return args.where.id.in
+            .map((id) => syllabi.get(id))
+            .filter(Boolean)
+            .map((row) => ({ creatorId: row.creatorId }));
+        }
         const rows = [...syllabi.values()].filter((row) => matches(row, args.where));
         if (args.orderBy) rows.sort((a, b) => sortCompare(a, b, args.orderBy));
         const { skip = 0, take = rows.length } = args;
         return rows.slice(skip, Math.abs(take) || rows.length);
+      },
+      deleteMany: async ({ where }) => {
+        const ids = where.id.in.filter((id) => {
+          const row = syllabi.get(id);
+          return row && (!where.creatorId || row.creatorId === where.creatorId);
+        });
+        ids.forEach((id) => syllabi.delete(id));
+        return { count: ids.length };
       },
     },
   };
@@ -275,4 +289,34 @@ test("syllabus access still requires an authenticated user", async () => {
   const { canViewSyllabus } = loadServiceWithStub(seededStub("BLIS"));
 
   assert.equal(await canViewSyllabus(viewableSyllabus(BSIT), null), false);
+});
+
+test("admin and dean staff can delete any repository syllabus", async () => {
+  for (const role of ["ADMIN", "STAFF"]) {
+    const stub = seededStub();
+    const { deleteSyllabus } = loadServiceWithStub(stub);
+
+    const result = await deleteSyllabus({
+      ids: ["co-assigned"],
+      userId: `${role.toLowerCase()}-1`,
+      actor: { id: `${role.toLowerCase()}-1`, role },
+    });
+
+    assert.equal(result.count, 1);
+    assert.equal(stub.syllabi.has("co-assigned"), false);
+  }
+});
+
+test("instructors and program chairs cannot delete another owner's syllabus", async () => {
+  for (const role of ["INSTRUCTOR", "PC"]) {
+    const stub = seededStub();
+    const { deleteSyllabus } = loadServiceWithStub(stub);
+    const actor = { id: `${role.toLowerCase()}-1`, role };
+
+    await assert.rejects(
+      deleteSyllabus({ ids: ["co-assigned"], userId: actor.id, actor }),
+      (error) => error.status === 403,
+    );
+    assert.equal(stub.syllabi.has("co-assigned"), true);
+  }
 });

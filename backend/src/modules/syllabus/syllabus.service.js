@@ -603,17 +603,20 @@ async function generateSyllabusPdfPreview(id, contents, user) {
   };
 }
 
-async function deleteSyllabus({ ids, userId }) {
+async function deleteSyllabus({ ids, userId, actor }) {
   if (!Array.isArray(ids) || ids.length === 0) {
     throw new AppError("Syllabus IDs must be a non-empty array.", 400);
   }
-  if (!userId) throw new AppError("Authentication required.", 401);
+  const actorId = actor?.id ?? userId;
+  if (!actorId) throw new AppError("Authentication required.", 401);
+
+  const canDeleteAnySyllabus = [ROLES.ADMIN, ROLES.STAFF].includes(actor?.role);
 
   const syllabi = await prisma.syllabus.findMany({
     where: { id: { in: ids } },
     select: { creatorId: true },
   });
-  if (syllabi.some((syllabus) => !isSyllabusOwner(syllabus, { id: userId }))) {
+  if (!canDeleteAnySyllabus && syllabi.some((syllabus) => !isSyllabusOwner(syllabus, { id: actorId }))) {
     throw new AppError("Only the syllabus owner can delete this syllabus.", 403);
   }
 
@@ -624,7 +627,7 @@ async function deleteSyllabus({ ids, userId }) {
       id: {
         in: ids,
       },
-      creatorId: userId,
+      ...(!canDeleteAnySyllabus ? { creatorId: actorId } : {}),
     },
   });
 

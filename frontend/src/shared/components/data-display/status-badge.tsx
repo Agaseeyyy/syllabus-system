@@ -29,7 +29,8 @@ export type StatusVariant =
   | "Revision Req."
   | "Revision Needed"
   | "Draft"
-  // ── Archive statuses ──
+  // ── Repository statuses ──
+  | "In Repository"
   | "Checked"
   // ── Template lifecycle ──
   | "Active"
@@ -51,6 +52,11 @@ type BadgeConfig = {
 };
 
 const variantConfig: Record<StatusVariant, BadgeConfig> = {
+  "In Repository": {
+    icon: <IconArchive className="size-3 shrink-0" />,
+    tint: "chart-3",
+    label: "In Repository",
+  },
   Checked: {
     icon: <IconCircleCheckFilled className="size-3 shrink-0" />,
     tint: "chart-2",

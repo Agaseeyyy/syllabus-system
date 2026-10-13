@@ -19,6 +19,7 @@ type Props = {
   academicYears: string[];
   programs: string[];
   instructors: string[];
+  canDelete: boolean;
 };
 
 export function RepositoryGrid({
@@ -27,6 +28,7 @@ export function RepositoryGrid({
   academicYears,
   programs,
   instructors,
+  canDelete,
 }: Props) {
   const initialItems = initialPagination?.items ?? fallbackItems;
   const initialTotal = initialPagination?.total ?? initialItems.length;
@@ -207,6 +209,7 @@ export function RepositoryGrid({
                   key={item.id}
                   item={item}
                   candidates={items}
+                  canDelete={canDelete}
                   onDeleted={handleItemDeleted}
                 />
               ))}
@@ -239,7 +242,7 @@ export function RepositoryGrid({
               </div>
             ) : items.length > 0 && total > 12 ? (
               <p className="text-center text-xs text-muted-foreground py-4">
-                Showing all {total} archived syllabi
+                Showing all {total} repository syllabi
               </p>
             ) : null}
           </div>

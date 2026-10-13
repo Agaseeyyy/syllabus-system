@@ -2,11 +2,17 @@ import { AppPageShell } from "@/shared/components/layouts/app-page-shell";
 
 import { RepositoryGrid } from "./repository-grid";
 import { getRepositoryItems } from "../data/get-repository-items";
+import { requireUser } from "@/shared/lib/auth/require-user";
+import { ROLES } from "@/shared/constants/roles";
 
 // Presentation shared by every role's (main)/repository route. The record grid
 // and its first-page fetch are identical across roles.
 export async function RepositoryListView() {
-  const result = await getRepositoryItems({ page: 1, limit: 12 });
+  const [result, user] = await Promise.all([
+    getRepositoryItems({ page: 1, limit: 12 }),
+    requireUser(),
+  ]);
+  const canDelete = user.user.role === ROLES.ADMIN || user.user.role === ROLES.STAFF;
   const pagination = result.ok
     ? result.data.pagination
     : {
@@ -34,6 +40,7 @@ export async function RepositoryListView() {
         academicYears={academicYears}
         programs={programs}
         instructors={instructors}
+        canDelete={canDelete}
       />
     </AppPageShell>
   );

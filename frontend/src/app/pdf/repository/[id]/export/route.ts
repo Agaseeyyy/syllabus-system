@@ -18,7 +18,7 @@ export async function GET(
     `${API_BASE_URL}/v1/repository/${id}/export?format=${format}`,
     {},
     (status, text) =>
-      `Failed to download archived syllabus (${status}) ${text}`,
+      `Failed to download repository syllabus (${status}) ${text}`,
   );
   if (!proxied.ok) return proxied.error;
 

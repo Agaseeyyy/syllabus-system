@@ -30,10 +30,11 @@ import {
 type RepositoryCardProps = {
   item: RepositoryItem;
   candidates: RepositoryItem[];
+  canDelete: boolean;
   onDeleted?: (id: string) => void;
 };
 
-export function RepositoryCard({ item, candidates, onDeleted }: RepositoryCardProps) {
+export function RepositoryCard({ item, candidates, canDelete, onDeleted }: RepositoryCardProps) {
   const router = useRouter();
   const pathname = usePathname();
 
@@ -46,7 +47,7 @@ export function RepositoryCard({ item, candidates, onDeleted }: RepositoryCardPr
     deleteOpen,
     setDeleteOpen,
     formAction,
-  } = useRepositoryCardActions(item, basePrefix, onDeleted);
+  } = useRepositoryCardActions(item, basePrefix, canDelete, onDeleted);
 
   return (
     <>
@@ -58,13 +59,15 @@ export function RepositoryCard({ item, candidates, onDeleted }: RepositoryCardPr
         open={compareOpen}
         onOpenChange={setCompareOpen}
       />
-      <ConfirmDeleteDialog
-        title="Delete Repository"
-        description="Are you sure you want to delete this repository?"
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        formAction={formAction}
-      />
+      {canDelete && (
+        <ConfirmDeleteDialog
+          title="Delete Repository"
+          description="Are you sure you want to delete this repository?"
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          formAction={formAction}
+        />
+      )}
       <ContextMenu>
         <ContextMenuTrigger asChild>
           <InteractiveCard
@@ -125,14 +128,18 @@ export function RepositoryCard({ item, candidates, onDeleted }: RepositoryCardPr
             <GitCompare className="size-3.5" />
             <span>Compare</span>
           </ContextMenuItem>
-          <ContextMenuSeparator />
-          <ContextMenuItem
-            variant="destructive"
-            onClick={() => setDeleteOpen(true)}
-          >
-            <Trash2 className="size-3.5" />
-            <span>Delete</span>
-          </ContextMenuItem>
+          {canDelete && (
+            <>
+              <ContextMenuSeparator />
+              <ContextMenuItem
+                variant="destructive"
+                onClick={() => setDeleteOpen(true)}
+              >
+                <Trash2 className="size-3.5" />
+                <span>Delete</span>
+              </ContextMenuItem>
+            </>
+          )}
         </ContextMenuContent>
       </ContextMenu>
     </>

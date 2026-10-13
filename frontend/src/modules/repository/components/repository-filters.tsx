@@ -93,7 +93,7 @@ export function RepositoryFilters({
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                     onSearchChange(e.target.value)
                   }
-                  placeholder="Search archived syllabi..."
+                  placeholder="Search repository syllabi..."
                 />
               </InputGroup>
             </div>

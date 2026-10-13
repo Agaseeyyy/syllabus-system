@@ -11,7 +11,7 @@ export function RepositoryGridSort({ count, sortBy, onSortToggle }: RepositoryGr
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 py-3">
       <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-        {count} {count === 1 ? "Archived Record" : "Archived Records"} Found
+        {count} {count === 1 ? "Repository Syllabus" : "Repository Syllabi"} Found
       </span>
       <div className="flex items-center gap-2 self-start sm:self-auto text-xs text-muted-foreground">
         <span className="shrink-0">Sort By:</span>

@@ -12,6 +12,7 @@ import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 export function useRepositoryCardActions(
   item: RepositoryItem,
   basePrefix: string,
+  canDelete: boolean,
   onDeleted?: (id: string) => void,
 ) {
   const router = useRouter();
@@ -47,18 +48,20 @@ export function useRepositoryCardActions(
         icon: GitCompare,
         onClick: () => setCompareOpen(true),
       },
-      { type: "separator" },
-      {
-        type: "item",
-        label: "Delete",
-        icon: Trash2,
-        variant: "destructive",
-        onClick: () => {
-          setDeleteOpen(true);
-        },
-      },
+      ...(canDelete
+        ? [
+            { type: "separator" as const },
+            {
+              type: "item" as const,
+              label: "Delete",
+              icon: Trash2,
+              variant: "destructive" as const,
+              onClick: () => setDeleteOpen(true),
+            },
+          ]
+        : []),
     ],
-    [item.id, router, basePrefix],
+    [item.id, router, basePrefix, canDelete],
   );
 
   return {

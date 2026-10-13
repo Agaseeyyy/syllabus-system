@@ -35,7 +35,7 @@ export type RepositoryItem = {
   semester: string;
   academicYear: string;
   archived: boolean | null;
-  status: "Archived" | "Checked";
+  status: "In Repository" | "Checked";
   programs: Repository["programs"];
   instructors: {
     id: string;

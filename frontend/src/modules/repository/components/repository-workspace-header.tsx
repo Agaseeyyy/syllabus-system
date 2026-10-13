@@ -87,7 +87,7 @@ export function RepositoryWorkspaceHeader({
           if (!res.ok) {
             const body = await res.json().catch(() => null);
             throw new Error(
-              body?.error ?? "Failed to download archived syllabus",
+              body?.error ?? "Failed to download repository syllabus",
             );
           }
 
@@ -104,7 +104,7 @@ export function RepositoryWorkspaceHeader({
       toast.error(
         error instanceof Error
           ? error.message
-          : "Failed to download archived syllabus",
+          : "Failed to download repository syllabus",
       );
     } finally {
       setDownloadingFormat(null);
@@ -143,7 +143,7 @@ export function RepositoryWorkspaceHeader({
             {title ?? "Syllabus"}
           </p>
           <p className="hidden truncate text-xs text-muted-foreground sm:block">
-            {metaParts.join(" · ") || "Archived syllabus"}
+            {metaParts.join(" · ") || "Repository syllabus"}
           </p>
         </div>
       </div>

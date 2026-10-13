@@ -15,7 +15,7 @@ export function RepositoryGridEmpty() {
           <EmptyMedia variant="icon">
             <Package className="size-4" />
           </EmptyMedia>
-          <EmptyTitle>No archived records found</EmptyTitle>
+          <EmptyTitle>No repository syllabi found</EmptyTitle>
           <EmptyDescription>
             Try adjusting your filters or search term.
           </EmptyDescription>

@@ -190,10 +190,10 @@ export function RepositoryCompareDialog({
   const emptyDescription = search.trim()
     ? source === "current"
       ? "No current syllabi matched your search query."
-      : "No archived syllabi matched your search query."
+      : "No repository syllabi matched your search query."
     : source === "current"
       ? "There are no other current syllabi to compare."
-      : "There are no archived syllabi available to compare.";
+      : "There are no repository syllabi available to compare.";
 
   return (
     <Dialog
@@ -212,8 +212,8 @@ export function RepositoryCompareDialog({
           <DialogTitle>Compare syllabus</DialogTitle>
           <DialogDescription>
             {currentCandidates !== undefined
-              ? "Choose a current syllabus or an archived repository syllabus to compare side by side."
-              : "Search and select another archived syllabus record to compare side by side."}
+              ? "Choose a current syllabus or a repository syllabus to compare side by side."
+              : "Search and select another repository syllabus to compare side by side."}
           </DialogDescription>
         </DialogHeader>
 

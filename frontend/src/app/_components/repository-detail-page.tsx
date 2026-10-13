@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { RepositoryDetailView } from "@/modules/repository/components/repository-detail-view";
 
-const DESCRIPTION = "View an archived syllabus record.";
+const DESCRIPTION = "View a syllabus saved in the repository.";
 
 /**
  * Title metadata for the repository detail routes. They are identical apart from

@@ -13,7 +13,7 @@ const placeholderItems: RepositoryItem[] = Array.from({ length: 8 }, (_, i) => (
   semester: "1st Semester",
   academicYear: "2025-2026",
   archived: false,
-  status: "Archived",
+  status: "In Repository",
   programs: [{ id: "p-1", name: "BSIT" }],
   instructors: [
     {
@@ -35,6 +35,7 @@ export function RepositoryListLoading() {
           academicYears={["All Years"]}
           programs={["All Programs"]}
           instructors={["All Instructors"]}
+          canDelete={false}
         />
       </PhantomSkeleton>
     </AppPageShell>

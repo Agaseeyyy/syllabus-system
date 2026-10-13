@@ -48,7 +48,7 @@ async function preview(req, res, next) {
 
 async function destroy(req, res, next) {
   try {
-    const deleted = await repositoryService.deleteRepository(req.params.id, req.user.id);
+    const deleted = await repositoryService.deleteRepository(req.params.id, req.user);
     res.json({ message: "Repository deleted successfully", resource: deleted });
   } catch (err) {
     next(err);
