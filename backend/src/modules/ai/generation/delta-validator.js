@@ -407,6 +407,14 @@ function verifyPreservationInvariants({
   const baseTarget = baselineContents[targetSection];
   const candTarget = candidateContents[targetSection];
 
+  if (group?.authorization?.mode === "document_operations") {
+    try {
+      const expected = require("./operation-executor").applyOperationGroup(baseTarget, group.authorization, group.changes);
+      if (!deepEquals(expected, candTarget)) violations.push(`Changes in "${targetSection}" exceed the authorized operations.`);
+    } catch (error) { violations.push(error.message); }
+    return { preserved: violations.length === 0, violations };
+  }
+
   if (["content_ranges", "content_table_rows", "content_table_columns"].includes(group?.authorization?.mode)) {
     try {
       const expected = group.authorization.mode === "content_ranges" ? applyContentEdits(baseTarget, group.authorization, group.changes) : applyContentTableEdit(baseTarget, group.authorization, group.changes);

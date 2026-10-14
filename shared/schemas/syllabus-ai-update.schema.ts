@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DocumentOperationDecisionSchema } from "./document-operation.schema.js";
 
 export const AiUpdateOperationSchema = z.enum([
   "APPEND",
@@ -33,7 +34,7 @@ export const AiUpdateProposalSchema = z.object({
   courseHash: z.string().optional(),
   contextHash: z.string().optional(),
   promptVersion: z.string().default("2.0"),
-  contractVersion: z.literal(2).default(2),
+  contractVersion: z.union([z.literal(2), z.literal(3)]).default(2),
   requiresClarification: z.boolean().default(false),
   clarificationPrompt: z.string().nullable().optional(),
   groups: z.array(AiUpdateGroupSchema),
@@ -45,6 +46,7 @@ export type AiUpdateProposal = z.infer<typeof AiUpdateProposalSchema>;
 
 export const AiUpdateApplyRequestSchema = z.object({
   groupIds: z.array(z.string().min(1)).optional(),
+  operationDecisions: z.array(DocumentOperationDecisionSchema).min(1).optional(),
   fieldDecisions: z.array(z.object({
     groupId: z.string().min(1),
     rowIndex: z.number().int().min(0),

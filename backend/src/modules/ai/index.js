@@ -19,4 +19,6 @@ module.exports = {
   intentResolver,
   deltaMerger,
   contentNodes,
+  reviewDocumentOperations: require("./generation/operation-review").reviewDocumentOperations,
+  operationReviewMetadata: require("./generation/operation-executor").operationReviewMetadata,
 };

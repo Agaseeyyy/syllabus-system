@@ -188,7 +188,7 @@ export function useDraftSyllabusAi({
   const runGenerate = useCallback(
     async (
       instructionOverride?: string,
-      runOptions?: { isRevision?: boolean; revisionSourceId?: string },
+      runOptions?: { isRevision?: boolean; revisionSourceId?: string; resumeJobId?: string },
     ): Promise<boolean> => {
       if (syllabi.selectedProgramOutcomes.length === 0) {
         toast.error("Select at least one program outcome first.");
@@ -209,7 +209,7 @@ export function useDraftSyllabusAi({
       // Route through the shared autosave flush (single-flight) so background
       // autosaves cannot race it; flushSave reconciles edits typed during the
       // save onto the canonical baseline instead of clobbering them.
-      if (drainInflightSaves) {
+      if (drainInflightSaves && !runOptions?.resumeJobId) {
         const savedVersion = await drainInflightSaves();
         if (savedVersion) currentUpdatedAtRef.current = savedVersion;
       }
@@ -219,7 +219,7 @@ export function useDraftSyllabusAi({
         form.setValue("contents", contents as SyllabusContents, { shouldDirty: true });
       }
 
-      if (flushSave && (form.formState.isDirty || runOptions?.isRevision)) {
+      if (flushSave && !runOptions?.resumeJobId && (form.formState.isDirty || runOptions?.isRevision)) {
         const flushed = await flushSave(null, currentUpdatedAtRef.current || undefined, true);
 
         if (flushed && !flushed.ok) {
@@ -257,7 +257,7 @@ export function useDraftSyllabusAi({
           : `req-${Date.now()}`;
       const baseUpdatedAt = currentUpdatedAtRef.current || undefined;
 
-      const started = await startSyllabusGeneration({
+      const started = runOptions?.resumeJobId ? { ok: true as const, jobId: runOptions.resumeJobId } : await startSyllabusGeneration({
         syllabusId: syllabi.id,
         mode,
         includeKeys: mode === "segment" ? scoped : undefined,
@@ -279,15 +279,24 @@ export function useDraftSyllabusAi({
         return false;
       }
 
+      const storageKey = `sam-generation:${syllabi.id}`;
+      try { sessionStorage.setItem(storageKey, JSON.stringify({ jobId: started.jobId, instruction: instructionOverride ?? fullDraftInstruction })); } catch { /* Storage can be unavailable in private browsing. */ }
+
       // Poll client-side so chunk progress streams into the UI.
       let data: SyllabusAiSuggestion | null = null;
       let failed: string | null = null;
+      let authNoticeShown = false;
 
       while (!data && !failed) {
         await new Promise((r) => setTimeout(r, 2000));
         const polled = await getSyllabusGenerationJob(started.jobId);
         if (polled.events.length > 0) setGenerationEvents(polled.events);
         if (!polled.ok) {
+          if (polled.unauthenticated) {
+            if (!authNoticeShown) toast.error("Sign in again in another tab. SAM will resume this request without generating again.");
+            authNoticeShown = true;
+            continue;
+          }
           failed = polled.error;
           if (polled.requiresClarification && polled.clarificationPrompt) {
             setClarificationPrompt(polled.clarificationPrompt);
@@ -347,6 +356,7 @@ export function useDraftSyllabusAi({
       }
 
       setIsGenerating(false);
+      try { sessionStorage.removeItem(storageKey); } catch { /* Optional recovery storage. */ }
 
       if (!data) {
         setGenerationEvents((events) => events.some((event) => event.type === "failed") ? events : [...events, { at: new Date().toISOString(), type: "failed", message: failed ?? "Generation failed." }]);
@@ -435,8 +445,18 @@ export function useDraftSyllabusAi({
     ],
   );
 
+  const resumeChecked = useRef(false);
+  useEffect(() => {
+    if (resumeChecked.current) return;
+    resumeChecked.current = true;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(`sam-generation:${syllabi.id}`) ?? "null") as { jobId?: string; instruction?: string } | null;
+      if (saved?.jobId) void runGenerate(saved.instruction, { resumeJobId: saved.jobId });
+    } catch { /* Ignore unavailable or invalid recovery storage. */ }
+  }, [runGenerate, syllabi.id]);
+
   const acceptPendingKey = useCallback(
-    async (sectionId: string, fieldDecision?: { rowIndex: number; field: string; nodeIds?: string[]; decision: "accept" | "reject" }) => {
+    async (sectionId: string, fieldDecision?: { rowIndex: number; field: string; nodeIds?: string[]; operationIds?: string[]; decision: "accept" | "reject" }) => {
       const slice = pendingByKey[sectionId];
       if (slice === undefined) return;
 
@@ -493,7 +513,9 @@ export function useDraftSyllabusAi({
             syllabusId: syllabi.id,
             proposalId: proposal.proposalId,
             groupIds: groupIdsToApply,
-            fieldDecisions: fieldDecision ? [{ ...fieldDecision, groupId: matchedGroups[0].id }] : undefined,
+            ...(fieldDecision ? proposal.contractVersion === 3
+              ? { operationDecisions: (fieldDecision.operationIds ?? [fieldDecision.field]).map(operationId => ({ groupId: matchedGroups[0].id, operationId, decision: fieldDecision.decision })) }
+              : { fieldDecisions: [{ ...fieldDecision, groupId: matchedGroups[0].id }] } : {}),
           });
 
           if (!result.ok) {
@@ -522,6 +544,11 @@ export function useDraftSyllabusAi({
           }
 
           if (fieldDecision && result.proposal?.groups.some(group => group.targetSection === sectionId)) {
+            if (proposal.contractVersion === 3) {
+              if (result.suggestion?.[sectionId] !== undefined) setPendingByKey(previous => ({ ...previous, [sectionId]: result.suggestion![sectionId]! }));
+              toast.success(result.fieldReviewStaged ? "Edit reviewed. Linked changes will apply together." : fieldDecision.decision === "accept" ? "Applied and saved edit." : "Rejected edit.");
+              return;
+            }
             if (result.fieldReviewStaged && fieldDecision.decision === "accept") {
               toast.success("Field selected. Apply the section or linked suggestions when review is complete.");
               return;

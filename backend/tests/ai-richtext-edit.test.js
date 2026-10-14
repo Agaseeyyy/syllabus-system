@@ -100,3 +100,17 @@ test("Windows newlines map to original text positions without editing surroundin
   const ranges = [{ nodeId: "text_0", findText: "Second & final" }];
   assert.equal(applyRichtextEdits(source, { ranges }, { edits: [{ ...ranges[0], replaceText: "Revised" }] }), "<p>First line\r\nRevised</p>");
 });
+
+test("criterion additions align merged rating headers and preserve a separate score column", () => {
+  const source = '<h4>Project rubric</h4><table><tbody><tr><th rowspan="2">Criteria</th><th colspan="4">Rating</th><th rowspan="2">Score</th></tr><tr><th>20</th><th>15</th><th>10</th><th>5</th></tr><tr><td>Research</td><td>Complete</td><td>Relevant</td><td>Partial</td><td>Incomplete</td><td>____ / 20</td></tr><tr><td>Ethics</td><td>Complete ethics</td><td>Relevant ethics</td><td>Partial ethics</td><td>Incomplete ethics</td><td>____ / 20</td></tr><tr><td colspan="5">Total</td><td>____ / 100</td></tr></tbody></table><p>Keep the note.</p>';
+  const target = { tableIndex: 0, headerRowIndex: 1, criterionRowIndices: [2, 3] };
+  const inspected = inspectRubricTarget(source, target);
+  assert.deepEqual(inspected.levelNames, ['20', '15', '10', '5']);
+  assert.deepEqual(inspected.levelColumns, [1, 2, 3, 4]);
+  const output = applyRubricStructureEdit(source, { ...target, mode: 'html_append_criteria', minimumAdditions: 1 }, {
+    criteria: [{ criterionName: 'Timeliness', descriptors: { 20: 'On time', 15: 'One day late', 10: 'Two days late', 5: 'More than two days late' } }],
+  });
+  const added = '<tr><td>Timeliness</td><td>On time</td><td>One day late</td><td>Two days late</td><td>More than two days late</td><td>____ / 20</td></tr>';
+  assert.equal(output, source.replace('<tr><td colspan="5">Total', added + '<tr><td colspan="5">Total'));
+  assert.throws(() => inspectRubricTarget(source, { ...target, headerRowIndex: 0 }), /unmerged rating-level header/);
+});

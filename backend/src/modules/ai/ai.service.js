@@ -223,6 +223,7 @@ async function generateSingleCallWithQualityRetry({
 // proposal: nothing outside the authorized target can be reached, and a run that
 // cannot fill its authorization ends as an error rather than a rewrite.
 async function runAuthorizedUpdatePath({
+  signal,
   intent,
   instruction,
   syllabusId,
@@ -244,7 +245,7 @@ async function runAuthorizedUpdatePath({
   const scopedKeys = (
     intent.includeKeys?.length
       ? intent.includeKeys
-      : [intent.targetSection]
+      : intent.targetSection ? [intent.targetSection] : [...(structure.variables ?? []), ...(structure.loops ?? [])].map(entry => entry.name)
   ).filter(
     (key) =>
       key && Object.prototype.hasOwnProperty.call(currentContents ?? {}, key),
@@ -259,7 +260,7 @@ async function runAuthorizedUpdatePath({
       proposalService.matchStoredProposal(stored, candidate);
       const check = proposalService.validateProposal(stored, currentContents, { structure });
       const suggestion = Object.fromEntries(stored.groups.map(group => [group.targetSection, check.candidateContents[group.targetSection]]));
-      return { mode, targetSection: undefined, suggestion, contractVersion: 2, proposal: stored };
+      return { mode, targetSection: undefined, suggestion, contractVersion: stored.contractVersion, proposal: stored };
     }
   }
 
@@ -272,6 +273,8 @@ async function runAuthorizedUpdatePath({
   );
 
   const { groups } = await updateRun.runAuthorizedUpdate({
+    operationVersion: deps?.operationVersion ?? 3,
+    signal,
     instruction,
     operation: intent.operation,
     targetSection: intent.targetSection,
@@ -338,6 +341,7 @@ async function runAuthorizedUpdatePath({
   for (const group of proposal.groups) group.metadata = { ...group.metadata,
     sdgMappings: mappedTopics.mappings.filter(mapping => mapping.section === group.targetSection) };
 
+  signal?.throwIfAborted();
   const persisted = await proposalService.persistProposal(proposal);
 
   const preview = {};
@@ -354,12 +358,13 @@ async function runAuthorizedUpdatePath({
     mode,
     targetSection: undefined,
     suggestion: preview,
-    contractVersion: 2,
+    contractVersion: proposal.contractVersion,
     proposal: persisted,
   };
 }
 
 async function runSyllabusSuggestion({
+  signal,
   syllabusId,
   actorId,
   baseUpdatedAt,
@@ -462,6 +467,7 @@ async function runSyllabusSuggestion({
   } = plan;
 
   const guardFlag = await runGenerationGuards({
+    signal,
     course,
     effectiveCourseDescription,
     instruction,
@@ -483,6 +489,7 @@ async function runSyllabusSuggestion({
   // about). Fresh or empty targets keep the existing generation paths.
   if (instruction?.trim() && intent && !intent.isEmptySection && intent.authorization) {
     return await runAuthorizedUpdatePath({
+      signal,
       intent,
       instruction,
       syllabusId,
@@ -616,6 +623,7 @@ async function runSyllabusSuggestion({
     // The generateSyllabusSuggestion wrapper owns caching with one key. The
     // inner key once desynced from it when academicYear or semester was
     // null, storing results twice (QA finding).
+    signal?.throwIfAborted();
     const proposal = syllabusId ? await persistFreshGenerationProposal({
       suggestion: chunkedResult, structure, currentContents, syllabusId, actorId,
       baseUpdatedAt, standardsRevision, requestId, instruction, course,
@@ -766,11 +774,13 @@ async function runSyllabusSuggestion({
       }
       // Durable storage is mandatory: in-memory jobs cannot serve as replay
       // receipts. A persistence failure must not masquerade as success.
+      signal?.throwIfAborted();
       proposal = await proposalService.persistProposal(proposal);
     }
   }
 
   if (!proposal && syllabusId && !intent) {
+    signal?.throwIfAborted();
     proposal = await persistFreshGenerationProposal({ suggestion: result, structure, currentContents,
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course });
     for (const group of proposal.groups) result[group.targetSection] = group.changes;
@@ -876,6 +886,7 @@ async function generateSyllabusSuggestion(params) {
   let lastErr;
   let busyRunRetries = 0; // provider rate-limit gets exactly ONE whole-run retry after a cool-down
   for (let attempt = 0; attempt <= MAX_RATE_LIMIT_RETRIES; attempt++) {
+    params.signal?.throwIfAborted();
     try {
       const result = await runSyllabusSuggestion(params);
       // result is validated object (parseAndValidate → JSON.parse + Zod), never a
@@ -891,6 +902,7 @@ async function generateSyllabusSuggestion(params) {
       if (degraded) delete result.__referencesClearedByOutage;
       return result;
     } catch (err) {
+      params.signal?.throwIfAborted();
       lastErr = err;
       const msg = String(err?.message ?? "").toLowerCase();
       const isBusy =

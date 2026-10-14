@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Check, X } from "lucide-react";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -24,10 +24,13 @@ import {
 } from "@/modules/syllabus/utils/ai-suggestion-preview";
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
+import type { AiOperationReview, AiReviewAddress } from "@/modules/syllabus/types/ai";
 
 export type { LoopPreviewColumn };
 
 export type SectionAiDiffProps = {
+  operations?: AiOperationReview[];
+  renderOperationReview?: (before: AiReviewAddress | null, after: AiReviewAddress | null) => ReactNode;
   section: EditableSyllabusSection;
   pending: string | SyllabusLoopRow[];
   existing?: string | SyllabusLoopRow[];
@@ -37,7 +40,7 @@ export type SectionAiDiffProps = {
   anchorColumns?: LoopPreviewColumn[];
   onAccept: () => void;
   onReject: () => void;
-  onReviewField?: (rowIndex: number, field: string, decision: "accept" | "reject", nodeIds?: string[]) => void;
+  onReviewField?: (rowIndex: number, field: string, decision: "accept" | "reject", nodeIds?: string[], operationIds?: string[]) => void;
   disabled?: boolean;
   fieldReviewDisabledHint?: string;
   reviewedFields?: Record<string, "accept" | "reject">;
@@ -46,7 +49,46 @@ export type SectionAiDiffProps = {
   onViewModeChange?: (mode: "stepper" | "grid") => void;
 };
 
-export function SectionAiDiff({
+export function SectionAiDiff(props: SectionAiDiffProps) {
+  if (!props.operations?.length) return <SectionContentDiff {...props} />;
+  let existing = props.existing;
+  let pending = props.pending;
+  if (Array.isArray(existing) && Array.isArray(pending) && existing.every(row => row._rowId) && pending.every(row => row._rowId)) {
+    const originals = new Map(existing.map(row => [row._rowId, row]));
+    const retained = new Set(pending.map(row => row._rowId));
+    const removed = existing.filter(row => !retained.has(row._rowId));
+    existing = [...pending.map(row => originals.get(row._rowId) ?? {}), ...removed];
+    pending = [...pending, ...removed.map(() => ({}))];
+  }
+  const renderReview = (before: AiReviewAddress | null, after: AiReviewAddress | null) => {
+    const operations = props.operations!.filter(operation => {
+      const location = operation.location;
+      const target = location?.after ?? location?.before;
+      const rendered = location?.after ? after : before;
+      return target && rendered && JSON.stringify(target) === JSON.stringify(rendered);
+    });
+    if (!operations.length) return null;
+    const pendingOperations = operations.filter(operation => !props.reviewedFields?.[JSON.stringify([0, operation.id])]);
+    const review = (decision: "accept" | "reject") => {
+      if (pendingOperations.length === 1) props.onReviewField?.(0, pendingOperations[0].id, decision);
+      else if (pendingOperations.length) props.onReviewField?.(0, pendingOperations[0].id, decision, undefined, pendingOperations.map(operation => operation.id));
+    };
+    return <div className="flex flex-col gap-2 pt-2" data-operation-review>
+      {operations.map(operation => {
+        const decision = props.reviewedFields?.[JSON.stringify([0, operation.id])];
+        return decision ? <Badge key={operation.id} variant="outline">{decision === "accept" ? "Accepted" : "Rejected"}</Badge> : null;
+      })}
+      {pendingOperations.length > 0 && <div className="flex flex-wrap gap-1">
+        <Button size="sm" variant="soft-success" disabled={props.disabled || !!props.fieldReviewDisabledHint} onClick={() => review("accept")}><Check data-icon="inline-start" />{pendingOperations.length > 1 ? "Accept edits" : "Accept edit"}</Button>
+        <Button size="sm" variant="quiet-destructive" disabled={props.disabled || !!props.fieldReviewDisabledHint} onClick={() => review("reject")}><X data-icon="inline-start" />{pendingOperations.length > 1 ? "Reject edits" : "Reject edit"}</Button>
+      </div>}
+    </div>;
+  };
+  return <SectionContentDiff {...props} existing={existing} pending={pending} onReviewField={undefined} renderOperationReview={renderReview} />;
+}
+
+function SectionContentDiff({
+  renderOperationReview,
   section,
   pending,
   existing,
@@ -74,6 +116,12 @@ export function SectionAiDiff({
   const safeIndex = rowCount > 0 ? Math.min(rowIndex, rowCount - 1) : 0;
   const reviewFieldHint = fieldReviewDisabledHint;
   const reviewField = onReviewField;
+  const reviewCell = (index: number, field: string, includeRow = false) => {
+    const before = typeof existingRows[index]?._rowId === "string" ? existingRows[index]._rowId as string : null;
+    const after = typeof pendingRows[index]?._rowId === "string" ? pendingRows[index]._rowId as string : null;
+    return <>{renderOperationReview?.(before ? { rowId: before, field, path: [] } : null, after ? { rowId: after, field, path: [] } : null)}
+      {includeRow && renderOperationReview?.(before ? { rowId: before, field: null, path: null } : null, after ? { rowId: after, field: null, path: null } : null)}</>;
+  };
 
   // 1. Generic variable richText diff: wrapped inside FieldCard by parent
   if (typeof pending === "string") {
@@ -82,6 +130,7 @@ export function SectionAiDiff({
       <div className="flex flex-col gap-2 pt-0.5">
         <RichTextAiDiff current={hasExistingString ? existing as string : ""} suggested={pending}
           disabled={disabled} disabledHint={fieldReviewDisabledHint} reviewedFields={reviewedFields}
+          renderReview={renderOperationReview ? (before, after) => renderOperationReview(before ? { rowId: null, field: null, path: before } : null, after ? { rowId: null, field: null, path: after } : null) : undefined}
           authorizedNodeIds={authorizedNodeIds}
           onReview={onReviewField ? (key, nodeIds, decision) => onReviewField(0, key, decision, nodeIds) : undefined} />
       </div>
@@ -158,6 +207,7 @@ export function SectionAiDiff({
                     onReject={reviewField && loopPreviewColumns?.[0] ? () => reviewField(index, loopPreviewColumns[0].name, "reject") : undefined}
                     code={deriveIndicatorCode(anchorText)}
                   />
+                  {reviewCell(index, loopPreviewColumns?.[0]?.name ?? "", true)}
                 </div>
               </div>
             );
@@ -232,6 +282,7 @@ export function SectionAiDiff({
 
       {activeViewMode === "grid" ? (
         <SectionAiDiffGrid
+          renderOperationReview={reviewCell}
           pendingRows={pendingRows}
           existingRows={existingRows}
           loopPreviewColumns={loopPreviewColumns}
@@ -285,6 +336,7 @@ export function SectionAiDiff({
                         : undefined
                     }
                   />
+                  {reviewCell(safeIndex, column.name, column === loopPreviewColumns?.[0])}
                 </div>
               </div>
             );

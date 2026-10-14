@@ -4,6 +4,12 @@ import type { ProgramOutcome } from "@/shared/types/template";
 import type { EditableSyllabusSection } from "./editor";
 import type { SyllabusContents } from "./syllabus";
 import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
+import type { DocumentOperation } from "@syllabus-system/shared";
+
+export type AiReviewAddress = { rowId: string | null; field: string | null; path: number[] | null };
+export type AiOperationReview = Pick<DocumentOperation, "id" | "kind" | "instruction" | "dependsOn"> & {
+  location?: { before: AiReviewAddress | null; after: AiReviewAddress | null };
+};
 
 export type CopilotContext =
   | "framework"
@@ -48,7 +54,7 @@ export type AiUpdateProposal = {
   courseHash?: string;
   contextHash?: string;
   promptVersion?: string;
-  contractVersion: 2;
+  contractVersion: 2 | 3;
   requiresClarification: boolean;
   clarificationPrompt?: string | null;
   groups: AiUpdateGroup[];

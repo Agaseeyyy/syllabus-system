@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, cleanup } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { richTextReviewUnits } from "@syllabus-system/shared";
 import { RichTextAiDiff } from "@/modules/syllabus/components/editor/rich-text-ai-diff";
@@ -6,6 +7,16 @@ import { RichTextAiDiff } from "@/modules/syllabus/components/editor/rich-text-a
 afterEach(cleanup);
 const html = '<h4>Rubric</h4><table><tr><th>Criterion</th><th>Rating</th></tr><tr><td>Accuracy</td><td><strong>Original A</strong></td></tr><tr><td>Organization</td><td>Keep B</td></tr></table><p>Keep note.</p>';
 describe("embedded table AI review", () => {
+  it("preserves native column groups during a same-shape cell edit", () => {
+    const current = '<table><caption>Rubric</caption><colgroup><col style="width: 30%"><col style="width: 70%"></colgroup><tr><td>Keep</td><td>Original</td></tr></table>';
+    const suggested = current.replace("Original", "Revised");
+    render(<RichTextAiDiff current={current} suggested={suggested} />);
+    expect(document.querySelector("table > div")).toBeNull();
+    expect(document.querySelectorAll("table > colgroup > col")).toHaveLength(2);
+    expect(document.querySelector("col")?.style.width).toBe("30%");
+    expect(document.querySelector("table > caption")?.textContent).toBe("Rubric");
+    expect(screen.getAllByText("Current")).toHaveLength(1);
+  });
   it("shows only the changed cell as a diff and submits its authorized node IDs", () => {
     const unit = richTextReviewUnits(html).find(unit => unit.html.includes("Original A"))!;
     const review = vi.fn();
@@ -26,8 +37,25 @@ describe("embedded table AI review", () => {
   });
   it("keeps structural changes at section level", () => {
     render(<RichTextAiDiff current={html} suggested={html.replace('</table>', '<tr><td>New row</td><td>New value</td></tr></table>')} onReview={vi.fn()} />);
-    expect(screen.getByText("Suggested")).toBeTruthy();
+    expect(screen.getAllByText("Suggested").length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Accept field" })).toBeNull();
+  });
+  it("keeps an appended rubric row scoped to its table in a multi-table field", () => {
+    const current = '<p>Class standing</p><table><tr><th>Criteria</th><th>Rating</th></tr><tr><td>Participation</td><td>Class only</td></tr></table><p>Midterm</p><table><tr><th>Criteria</th><th>Rating</th></tr><tr><td>Methodology</td><td>Midterm only</td></tr></table><p>Project</p><table class="table-fixed"><colgroup><col style="width: 16%"><col style="width: 16%"><col style="width: 16%"><col style="width: 16%"><col style="width: 16%"><col style="width: 20%"></colgroup><tr><th rowspan="2">Criteria</th><th colspan="4">Rating</th><th rowspan="2">Score</th></tr><tr><th>20</th><th>15</th><th>10</th><th>5</th></tr><tr><td>Literature review</td><td>Project level one</td><td>Project level one</td><td>Project level one</td><td>Project level one</td><td>____ / 20</td></tr><tr><td>Research design</td><td>Project level two</td><td>Project level two</td><td>Project level two</td><td>Project level two</td><td>____ / 20</td></tr></table><p>Finals</p><table><tr><th>Criteria</th><th>Rating</th></tr><tr><td>Presentation</td><td>Final only</td></tr></table>';
+    const suggested = current.replace('<tr><td>Research design</td><td>Project level two</td><td>Project level two</td><td>Project level two</td><td>Project level two</td><td>____ / 20</td></tr>', '<tr><td>Research design</td><td>Project level two</td><td>Project level two</td><td>Project level two</td><td>Project level two</td><td>____ / 20</td></tr><tr><td>Timeliness</td><td>On time</td><td>One day late</td><td>Two days late</td><td>More than two days late</td><td>____ / 20</td></tr>');
+    render(<RichTextAiDiff current={current} suggested={suggested} />);
+    expect(screen.queryAllByText("Current")).toHaveLength(0);
+    expect(screen.getAllByText("Suggested").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Project level one")).toHaveLength(4);
+    expect(screen.getByText("Midterm only")).toBeTruthy();
+    expect(screen.getByText("Final only")).toBeTruthy();
+    expect(screen.getByText("Timeliness")).toBeTruthy();
+    expect(screen.getByText("On time")).toBeTruthy();
+    expect(screen.queryByText("(Removed)")).toBeNull();
+    expect(document.querySelector("table > div")).toBeNull();
+    expect(document.querySelectorAll("table > colgroup > col")).toHaveLength(6);
+    const markup = renderToStaticMarkup(<RichTextAiDiff current={current} suggested={suggested} />);
+    expect(markup).not.toMatch(/<table\b[^>]*>\s*<div/);
   });
   it("keeps wrapper containers neutral while diffing only their changed table cell", () => {
     const wrapped = `<div>${html}</div>`;

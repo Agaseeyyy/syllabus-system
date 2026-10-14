@@ -3,36 +3,49 @@ const aiService = require("./ai.service");
 const jobStore = require("./jobStore");
 
 function runJob(job) {
+  const controller = new AbortController();
+  const deadline = job.params.instruction?.trim() ? setTimeout(() => {
+    const error = new Error("This editing request exceeded eight minutes. No late proposal will be applied. Try fewer operations.");
+    error.reasonCode = "DEADLINE_EXCEEDED";
+    controller.abort(error);
+    jobStore.addJobEvent(job.id, "failed", error.message);
+    jobStore.updateJob(job.id, { status: "failed", error: error.message, reasonCode: error.reasonCode });
+  }, 8 * 60 * 1000) : null;
   jobStore.updateJob(job.id, { status: "running" });
   aiService
     .generateSyllabusSuggestion({
       ...job.params,
+      signal: controller.signal,
       onProgress: (progress) => jobStore.updateJob(job.id, { progress }),
       // Record pipeline decisions for the AI status panel.
       // Users view guard rejections, grounding gaps, and repairs in a persistent history.
-      onEvent: (type, message) => jobStore.addJobEvent(job.id, type, message),
+      onEvent: (type, message) => !controller.signal.aborted && jobStore.addJobEvent(job.id, type, message),
       // Deliver completed sections early so users can review content during generation.
       onPartial: (partial) => jobStore.updateJob(job.id, { partialResult: partial }),
     })
     .then((result) => {
+      controller.signal.throwIfAborted();
       // result is a parsed object. res.json escapes strings through JSON.stringify.
       jobStore.addJobEvent(job.id, "done", "Draft completed.");
       jobStore.updateJob(job.id, { status: "done", result, standardsRevision: job.params.standardsRevision });
     })
     .catch((error) => {
+      if (job.status === "failed") return;
       jobStore.addJobEvent(job.id, "failed", error?.message || "Generation failed.");
       jobStore.updateJob(job.id, {
         status: "failed",
         error: error?.message || "Generation failed. Please try again.",
+        reasonCode: error?.reasonCode ?? "GENERATION_FAILED",
         requiresClarification: Boolean(error?.requiresClarification),
         clarificationPrompt: error?.requiresClarification ? error.message : null,
       });
-    });
+    }).finally(() => clearTimeout(deadline));
 }
 
 async function generateSyllabusSuggestion(req, res, next) {
   try {
     const params = { ...(req.body ?? {}) };
+    delete params.deps;
     params.actorId = req.user?.id;
     // The client echo of the draft version is checked, not trusted and not
     // silently overwritten: a submitted baseline that no longer matches the row

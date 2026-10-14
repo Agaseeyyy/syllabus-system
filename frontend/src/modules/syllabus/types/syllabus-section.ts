@@ -1,6 +1,7 @@
 import type { Control, Path, UseFormSetValue } from "react-hook-form";
 
 import type { EditableLoopSection } from "./editor";
+import type { AiOperationReview } from "./ai";
 import type {
   SyllabusContents,
   SyllabusChoiceCatalog,
@@ -16,8 +17,9 @@ export type SectionAiBindings = {
   sectionAiDisabledHint?: string;
   onAcceptSectionPending: () => void;
   onRejectSectionPending: () => void;
-  onReviewFieldPending?: (rowIndex: number, field: string, decision: "accept" | "reject", nodeIds?: string[]) => void;
+  onReviewFieldPending?: (rowIndex: number, field: string, decision: "accept" | "reject", nodeIds?: string[], operationIds?: string[]) => void;
   authorizedNodeIds?: string[];
+  operations?: AiOperationReview[];
   isApplyingSuggestion?: boolean;
   fieldReviewDisabledHint?: string;
   reviewedFields?: Record<string, "accept" | "reject">;

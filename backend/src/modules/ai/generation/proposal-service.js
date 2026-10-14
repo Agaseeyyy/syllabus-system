@@ -54,6 +54,7 @@ function isLearningPlanSection(section, structure) {
 // The operations an authorized target shape may be executed as. A group cannot
 // carry an authorization for one operation and be recorded as another.
 const AUTHORIZED_OPERATIONS = {
+  document_operations: ["REFINE"],
   append_rows: ["APPEND"],
   append_text: ["APPEND"],
   append_rubric_criterion: ["APPEND"],
@@ -350,7 +351,7 @@ function decorateGroup(rawGroup, { baselineContents, constraints, structure }) {
     ),
   };
 
-  if (group.operation === "APPEND") {
+  if (group.operation === "APPEND" || group.authorization?.mode === "document_operations") {
     // A segment run regenerates several sections at once, so constraints are
     // resolved per target: CARE weeks only exist on the learning plan.
     const groupConstraints = rawGroup.constraints ?? constraints;
@@ -419,7 +420,7 @@ function createProposal({
     contextHash: undefined,
     promptVersion,
     model: model || undefined,
-    contractVersion: 2,
+    contractVersion: proposalGroups.some(group => group.authorization?.mode === "document_operations") ? 3 : 2,
     requiresClarification: Boolean(intent?.requiresClarification),
     clarificationPrompt: intent?.clarificationPrompt || null,
     groups: proposalGroups,

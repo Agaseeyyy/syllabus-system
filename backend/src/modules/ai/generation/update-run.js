@@ -256,6 +256,8 @@ async function runAuthorizedUpdate({
   lockedFields = {},
   llmModel = null,
   minimumAdditions = 1,
+  operationVersion = 2,
+  signal,
   onEvent = null,
   deps = null,
 }) {
@@ -263,6 +265,11 @@ async function runAuthorizedUpdate({
   const locked = lockedFieldNames({ lockedFields });
   const keys = (Array.isArray(includeKeys) && includeKeys.length > 0 ? includeKeys : [targetSection])
     .filter(Boolean);
+
+  if (operationVersion === 3) {
+    const executeModel = deps?.callModel ?? (args => aiQueue.enqueue({ signal, fn: () => llmCall.generateOnce({ ...args, signal }) }));
+    return require("./operation-run").runOperationUpdate({ instruction, keys, currentContents, structure, locked, course, curriculumContext, callModel: executeModel, llmModel, onEvent, signal });
+  }
 
   // One shape-based resolver freezes targets before replacement generation.
   const scopes = await resolveEditScopes({ instruction, keys, currentContents, structure, locked, course, callModel, llmModel });

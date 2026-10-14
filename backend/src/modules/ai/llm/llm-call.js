@@ -49,7 +49,7 @@ const THINKING_BUDGET_MULTIPLIER = 4;
  * @param {number} [options.temperature=0.2] - 0 for transcription tasks (references)
  * @returns {Promise<object>} validated suggestion object
  */
-async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens = 16000, toolCollector, toolContextCollector, usageCollector, temperature = 0.2, useThinking = false }) {
+async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens = 16000, toolCollector, toolContextCollector, usageCollector, temperature = 0.2, useThinking = false, signal }) {
   const hasTools = Object.keys(tools ?? {}).length > 0;
   // Reasoning control priority: per-call useThinking flag > AI_THINKING=on > default OFF.
   // Default is OFF: upstream relays charge reasoning tokens against maxOutputTokens.
@@ -62,6 +62,7 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
     isThinkingEnabled ? {} : { extraBody: { thinking: { type: "disabled" } } },
   );
   const result = streamText({
+    abortSignal: signal,
     model,
     system: systemPrompt,
     prompt: schemaOptions?.noCoercion && zodSchema

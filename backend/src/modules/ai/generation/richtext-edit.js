@@ -122,4 +122,4 @@ function appendListItemsAtNode(html, textNodeId, items) {
   return html.slice(0, offset) + inserted + html.slice(offset);
 }
 
-module.exports = { richtextNodes, applyRichtextEdits, appendListItemsAtNode };
+module.exports = { richtextNodes, applyRichtextEdits, appendListItemsAtNode, rawTextOffset };

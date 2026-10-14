@@ -119,7 +119,10 @@ function applyGroupToContents({ contents, group, structure }) {
     if (itemFingerprint(targetCurrentValue?.[index]) !== itemFingerprint(group.authorization.expectedRow)) throw new Error("The selected row changed after authorization. Generate the edit again.");
   }
 
-  if (group.authorization?.mode === "content_ranges") {
+  if (group.authorization?.mode === "document_operations") {
+    current[targetKey] = require("./operation-executor").applyOperationGroup(targetCurrentValue, group.authorization, changes, structure);
+    diffSummary.modifiedCount = group.authorization.operations.length;
+  } else if (group.authorization?.mode === "content_ranges") {
     current[targetKey] = applyContentEdits(targetCurrentValue, group.authorization, changes);
     diffSummary.modifiedCount = changes.edits.length;
   } else if (["content_table_rows", "content_table_columns"].includes(group.authorization?.mode)) {

@@ -7,6 +7,7 @@ const { isAiEditableTemplateField, TOPIC_ROW_ID } = require("@syllabus-system/sh
 // Existing independent cells can apply immediately. Structural/dependent edits
 // keep field choices in the proposal until the original atomic group is applied.
 function reviewGroupFields({ group, contents, structure, decisions, stage = false }) {
+  if (group.authorization?.mode === "document_operations") return require("../../ai").reviewDocumentOperations({ group, decisions, stage });
   const baseline = contents[group.targetSection] ?? [];
   if (typeof baseline === "string") return require("./ai-update-content-review").reviewContentFields({ group, contents, decisions, stage });
   const proposed = deltaMerger.applyGroupToContents({ contents, group, structure }).updatedContents[group.targetSection];

@@ -465,8 +465,14 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fi
 
   const updatedGroups = allGroups.map(group => {
     const review = fieldReviews.get(group.id);
-    return review ? { ...review.storedGroup, baseline: { ...group.baseline,
-      targetHash: hashValue(candidateContents[group.targetSection]) } } : group;
+    if (!review) return group;
+    const updated = { ...review.storedGroup, baseline: { ...group.baseline,
+      targetHash: hashValue(candidateContents[group.targetSection]) } };
+    if (updated.authorization?.mode === "document_operations" && !review.complete) {
+      const previewGroup = require("../../ai").reviewDocumentOperations({ group: updated }).group;
+      updated.metadata = { ...updated.metadata, operations: require("../../ai").operationReviewMetadata(previewGroup, candidateContents[group.targetSection], syllabus.template?.structure) };
+    }
+    return updated;
   });
   await tx.syllabusAiUpdate.update({
     where: { id: proposal.proposalId },
@@ -487,6 +493,12 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fi
   proposal.groups = updatedGroups;
   proposalService.saveProposal(proposal);
 
+  const remainingGroups = proposal.groups.filter(group => !cumulativeApplied.includes(group.id));
+  const previewGroups = remainingGroups.map(group => group.authorization?.mode === "document_operations"
+    ? require("../../ai").reviewDocumentOperations({ group }).group : group);
+  const preview = previewGroups.length ? proposalService.validateProposal({ groups: previewGroups }, candidateContents,
+    { structure: syllabus.template?.structure }) : null;
+
   return {
     response: {
       message:
@@ -499,9 +511,10 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fi
         standardsSnapshot: resolvedCandidate.snapshot ?? syllabus.standardsSnapshot,
       }),
       contents: updatedSyllabus.contents,
+      suggestion: preview?.valid ? Object.fromEntries(remainingGroups.map(group => [group.targetSection, preview.candidateContents[group.targetSection]])) : undefined,
       diffSummary: aggregatedDiff,
       receipt,
-      proposal: { ...proposal, groups: proposal.groups.filter(group => !cumulativeApplied.includes(group.id)) },
+      proposal: { ...proposal, groups: remainingGroups },
       fieldReviewStaged: [...fieldReviews.values()].some(review => review.staged),
     },
     broadcast: {
@@ -512,7 +525,11 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fi
   };
 }
 
-async function applyAiUpdate({ syllabusId, proposalId, groupIds, fieldDecisions, user }) {
+async function applyAiUpdate({ syllabusId, proposalId, groupIds, fieldDecisions, operationDecisions, user }) {
+  if (operationDecisions?.length) {
+    if (fieldDecisions?.length) throw new AppError("Review fields or operations in one request, not both.", 400);
+    fieldDecisions = operationDecisions.map(({ groupId, operationId, decision }) => ({ groupId, rowIndex: 0, field: operationId, decision }));
+  }
   // Authorization precedes every database touch.
   if (!user || !user.id) throw new AppError("Authentication required.", 401);
 

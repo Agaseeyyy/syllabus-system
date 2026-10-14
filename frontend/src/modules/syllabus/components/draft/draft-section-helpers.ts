@@ -5,7 +5,7 @@ import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import type { ActivityLog } from "@/shared/types/approval";
-import type { AiUpdateProposal } from "@/modules/syllabus/types/ai";
+import type { AiUpdateProposal, AiOperationReview } from "@/modules/syllabus/types/ai";
 
 export function collectOpenRevisionLogs(comments?: ActivityLog[]): ActivityLog[] {
   if (!comments) return [];
@@ -38,7 +38,7 @@ export interface SectionAiSource {
   pendingAiByKey?: Record<string, unknown>;
   currentContents?: SyllabusContents;
   poCount?: number;
-  onAcceptPendingKey?: (key: string, fieldDecision?: { rowIndex: number; field: string; nodeIds?: string[]; decision: "accept" | "reject" }) => void;
+  onAcceptPendingKey?: (key: string, fieldDecision?: { rowIndex: number; field: string; nodeIds?: string[]; operationIds?: string[]; decision: "accept" | "reject" }) => void;
   onRejectPendingKey?: (key: string) => void;
   isApplyingSuggestion?: boolean;
   proposal?: AiUpdateProposal | null;
@@ -77,12 +77,13 @@ export function buildSectionAiBindings(
           : undefined,
     onAcceptSectionPending: () => onAcceptPendingKey?.(section.id),
     onRejectSectionPending: () => onRejectPendingKey?.(section.id),
-    onReviewFieldPending: (rowIndex, field, decision, nodeIds) => onAcceptPendingKey?.(section.id, { rowIndex, field, decision, nodeIds }),
+    onReviewFieldPending: (rowIndex, field, decision, nodeIds, operationIds) => onAcceptPendingKey?.(section.id, { rowIndex, field, decision, nodeIds, operationIds }),
     fieldReviewDisabledHint: !source.proposal ? source.isGenerating
       ? "Field review is available when generation finishes."
       : "This result has no saved review proposal. Generate it again to review fields."
       : !canReviewFields ? "These changes must be reviewed together as a section." : undefined,
     authorizedNodeIds: ((groups[0]?.changes as { edits?: { nodeId: string }[] } | undefined)?.edits ?? []).map(edit => edit.nodeId),
+    operations: groups[0]?.metadata?.operations as AiOperationReview[] | undefined,
     reviewedFields: groups[0]?.metadata?.fieldReview as Record<string, "accept" | "reject"> | undefined,
     isApplyingSuggestion: source.isApplyingSuggestion,
   } as SectionAiBindings;

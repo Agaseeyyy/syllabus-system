@@ -1,6 +1,7 @@
 "use client";
 
 import { Lock } from "lucide-react";
+import type { ReactNode } from "react";
 import { Badge } from "@/shared/components/ui/badge";
 import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
 import {
@@ -13,6 +14,7 @@ import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
 import type { LoopPreviewColumn } from "@/modules/syllabus/utils/ai-suggestion-preview";
 
 type SectionAiDiffGridProps = {
+  renderOperationReview?: (index: number, field: string, includeRow?: boolean) => ReactNode;
   pendingRows: SyllabusLoopRow[];
   existingRows: SyllabusLoopRow[];
   loopPreviewColumns?: LoopPreviewColumn[];
@@ -27,6 +29,7 @@ type SectionAiDiffGridProps = {
 };
 
 export function SectionAiDiffGrid({
+  renderOperationReview,
   pendingRows,
   existingRows,
   loopPreviewColumns,
@@ -118,6 +121,7 @@ export function SectionAiDiffGrid({
                                   : undefined
                               }
                             />
+                            {renderOperationReview?.(idx, col.name, col === loopPreviewColumns?.[0])}
                         </div>
                       </td>
                     );

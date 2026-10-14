@@ -1,0 +1,166 @@
+"use strict";
+
+const { DocumentOperationSchema, getTopicContentField } = require("@syllabus-system/shared");
+const { buildOperationDocument, tableGrid } = require("./operation-document");
+const { applyTextOperation } = require("./operation-text");
+const { applyTableOperation } = require("./operation-tables");
+
+function operationError(message, reasonCode = "INVALID_PLAN") {
+  const error = new Error(message);
+  error.reasonCode = reasonCode;
+  return error;
+}
+
+function validateOperationTarget(document, operation) {
+  const target = document.targets.get(operation.targetId);
+  if (!target) throw operationError("The selected target does not exist in this document version.", "STALE_TARGET");
+  if (!target.actions.includes(operation.kind)) {
+    const fixed = target.kind === "regular_table" && ["insert_columns", "delete_columns", "move_columns", "merge_cells", "split_cell"].includes(operation.kind);
+    throw operationError(fixed ? "This table's columns and cell layout are defined by the template. Edit its permitted cells or rows instead." : "The selected target does not permit this operation. Use an editable target and one of its listed actions.", "UNSUPPORTED_OPERATION");
+  }
+  if (new Set(operation.selectionIds).size !== operation.selectionIds.length) throw operationError("A structural selection contains duplicate targets.");
+  const selected = operation.selectionIds.map(id => document.targets.get(id));
+  if (selected.some(entry => !entry || entry.key !== target.key)) throw operationError("Selections must belong to the operation's section.");
+  if (operation.anchorId && (!document.targets.has(operation.anchorId) || document.targets.get(operation.anchorId).key !== target.key)) throw operationError("The insertion anchor must belong to the operation's section.");
+  if (["replace_text", "delete_text", "format_text"].includes(operation.kind) && operation.findText === "") throw operationError("Use a nonempty exact range, or null for the complete selected text target.");
+  if (operation.kind === "format_text" && !operation.mark) throw operationError("Specify the requested text mark.");
+  if (operation.kind === "set_list" && !operation.listType) throw operationError("Specify an ordered or unordered list.");
+  if (["delete_rows", "move_rows", "delete_columns", "move_columns", "merge_cells"].includes(operation.kind) && !selected.length) throw operationError("Select the existing rows, columns or cells to change.");
+  return target;
+}
+
+function generationSchemaFor(operation, target, z) {
+  if (["replace_text", "insert_text"].includes(operation.kind)) return z.string();
+  if (operation.kind === "insert_rows" && target.kind === "regular_table") {
+    return z.array(z.object(Object.fromEntries(target.fields.map(field => [field.name, z.string()]))).strict()).length(operation.count);
+  }
+  if (operation.kind === "insert_rows") return z.array(z.array(z.string()).length(tableGrid(target.node).width)).length(operation.count);
+  if (operation.kind === "insert_columns") return z.array(z.array(z.string()).length(tableGrid(target.node).rows.length)).length(operation.count);
+  return null;
+}
+
+function applyRegularRows(document, table, operation, payload) {
+  const rows = document.contents[table.key];
+  const selected = operation.selectionIds.map(id => document.targets.get(id));
+  if (selected.some(target => target.kind !== "regular_row" || target.section !== table || !rows.includes(target.row))) throw operationError("Select existing rows from this regular table.");
+  const anchor = operation.anchorId && document.targets.get(operation.anchorId);
+  if (anchor && (anchor.kind !== "regular_row" || anchor.section !== table || !rows.includes(anchor.row))) throw operationError("Choose an existing row from this table as the insertion anchor.");
+  if (operation.kind === "insert_rows") {
+    if (!Array.isArray(payload?.value) || payload.value.length !== operation.count || payload.newRowIds?.length !== operation.count || payload.newRowIds.some(id => typeof id !== "string" || !id) || new Set(payload.newRowIds).size !== operation.count) throw operationError("The inserted rows need server-issued unique identities and the requested row count.");
+    const fields = new Set(table.fields.map(field => field.name));
+    const existingIds = new Set(rows.map(row => row._rowId));
+    const added = payload.value.map((row, index) => {
+      if (!row || Array.isArray(row) || Object.keys(row).some(field => !fields.has(field)) || table.fields.some(field => typeof row[field.name] !== "string")) throw operationError("New rows must contain exactly the editable template fields.");
+      if (existingIds.has(payload.newRowIds[index])) throw operationError("A new row cannot reuse an existing row identity.");
+      const result = { ...row, _rowId: payload.newRowIds[index] };
+      if (getTopicContentField(table.entry)) result._sdgIds = "[]";
+      return result;
+    });
+    const at = anchor ? rows.indexOf(anchor.row) + (operation.position === "after" ? 1 : 0) : rows.length;
+    rows.splice(at, 0, ...added);
+  } else if (operation.kind === "delete_rows") {
+    if (rows.length - selected.length < (table.entry.minRows ?? 1)) throw operationError("The table must retain its required minimum row count.", "CONSTRAINT_VIOLATION");
+    selected.forEach(target => rows.splice(rows.indexOf(target.row), 1));
+  } else if (operation.kind === "move_rows") {
+    if (anchor && selected.includes(anchor)) throw operationError("Choose a destination outside the moved rows.");
+    const moving = rows.filter(row => selected.some(target => target.row === row));
+    moving.forEach(row => rows.splice(rows.indexOf(row), 1));
+    const at = anchor ? rows.indexOf(anchor.row) + (operation.position === "after" ? 1 : 0) : rows.length;
+    rows.splice(at, 0, ...moving);
+  }
+}
+
+function applyOperationGroup(value, authorization, changes, structure, reviewLocations) {
+  const operations = authorization.operations.map(operation => DocumentOperationSchema.parse(operation));
+  const key = authorization.targetSection;
+  const definition = authorization.definition;
+  const effectiveStructure = structure ?? (Array.isArray(value) ? { loops: [definition], variables: [] } : { variables: [definition], loops: [] });
+  const document = buildOperationDocument({ contents: { [key]: value }, structure: effectiveStructure, keys: [key] });
+  if (new Set(operations.map(operation => operation.id)).size !== operations.length) throw operationError("Operation identities must be unique.");
+  const payloads = new Map((changes?.values ?? []).map(payload => [payload.operationId, payload]));
+  if (payloads.size !== (changes?.values ?? []).length || [...payloads.keys()].some(id => !operations.some(operation => operation.id === id))) throw operationError("The proposed values contain unknown or duplicated operation identities.");
+  const completed = new Set(authorization.completedOperationIds ?? []);
+  const locations = [];
+  const address = (target, node) => {
+    const owner = target.owner ?? target;
+    const path = [];
+    let current = node;
+    while (current && current !== owner.root) {
+      const index = current.parentNode?.childNodes.indexOf(current) ?? -1;
+      if (index < 0) return null;
+      path.unshift(index);
+      current = current.parentNode;
+    }
+    if (node && !current) return null;
+    return { rowId: owner.rowId ?? null, field: owner.field ?? null, path: node ? path : null };
+  };
+  for (const operation of operations) {
+    if (operation.dependsOn.some(id => !completed.has(id))) throw operationError("Review dependent operations together in their original order.", "DEPENDENCY_REQUIRED");
+    const target = validateOperationTarget(document, operation);
+    const owner = target.owner ?? target;
+    if (owner.row && !document.contents[owner.key].includes(owner.row)) throw operationError("The selected row was removed by an earlier operation.", "STALE_TARGET");
+    if (target.node) {
+      let node = target.node;
+      while (node && node !== owner.root) node = node.parentNode?.childNodes.includes(node) ? node.parentNode : null;
+      if (!node) throw operationError("The selected content was removed or replaced by an earlier operation.", "STALE_TARGET");
+    }
+    const payload = payloads.get(operation.id);
+    const selected = operation.selectionIds.map(id => document.targets.get(id));
+    const locationTarget = target.kind === "embedded_table" ? selected[0] ?? target : target;
+    const locationOwner = locationTarget.owner ?? locationTarget.table?.owner ?? locationTarget;
+    let locationNode = locationTarget.node ?? locationTarget.root;
+    if (locationTarget.kind === "embedded_row") locationNode = locationNode.childNodes.find(node => ["td", "th"].includes(node.nodeName));
+    if (locationTarget.kind === "embedded_table" || locationTarget.kind === "embedded_column") {
+      const table = locationTarget.table ?? locationTarget;
+      locationNode = tableGrid(table.node).cells[0]?.node;
+    }
+    const location = { id: operation.id, target: { ...locationOwner, root: locationOwner.root }, node: locationNode,
+      before: address(locationOwner, locationNode) };
+    if (target.kind === "regular_table") {
+      const row = selected[0]?.row;
+      location.before = row ? { rowId: row._rowId ?? selected[0].id, field: null, path: null } : null;
+      location.regularRow = row;
+    }
+    const previousRows = operation.kind === "insert_rows" && target.kind === "embedded_table" ? new Set(tableGrid(target.node).rows) : null;
+    if (["replace_text", "insert_text", "insert_rows", "insert_columns"].includes(operation.kind) && !payload) throw operationError("The proposed values are missing an authorized operation.");
+    if (target.kind === "regular_table") applyRegularRows(document, target, operation, payload);
+    else if (["insert_rows", "delete_rows", "move_rows", "insert_columns", "delete_columns", "move_columns", "merge_cells", "split_cell"].includes(operation.kind)) {
+      const table = target.kind === "embedded_table" ? target : target.table;
+      applyTableOperation(table, operation, payload?.value, document.targets);
+    } else applyTextOperation(target, operation, payload?.value);
+    if (previousRows) {
+      location.node = tableGrid(target.node).rows.find(row => !previousRows.has(row))?.childNodes.find(node => ["td", "th"].includes(node.nodeName));
+    }
+    if (target.kind === "regular_table" && operation.kind === "insert_rows") location.regularRow = document.contents[key].find(row => row._rowId === payload.newRowIds[0]);
+    locations.push(location);
+    completed.add(operation.id);
+  }
+  const candidate = document.finish()[key];
+  if (reviewLocations) for (const location of locations) {
+    const after = location.regularRow
+      ? document.contents[key].includes(location.regularRow) ? { rowId: location.regularRow._rowId ?? location.before?.rowId, field: null, path: null } : null
+      : address(location.target, location.node);
+    reviewLocations.push({ id: location.id, before: location.before, after });
+  }
+  if (Array.isArray(candidate)) {
+    const week = definition.fields?.find(field => field.semantic?.role === "week_range" || field.binding === "week_range");
+    const originalRows = new Set((Array.isArray(value) ? value : []).map(row => JSON.stringify(row)));
+    for (const row of candidate) {
+      if (originalRows.has(JSON.stringify(row)) || !week || !Number.isInteger(authorization.constraints?.termWeeks)) continue;
+      const numbers = String(row[week.name] ?? "").match(/\d+/gu)?.map(Number) ?? [];
+      if (numbers.some(number => number < 1 || number > authorization.constraints.termWeeks)) throw operationError(`Requested weeks must fall between 1 and ${authorization.constraints.termWeeks}.`, "CONSTRAINT_VIOLATION");
+      if (numbers.some(number => authorization.constraints.careWeeks?.includes(number))) throw operationError("Instructional rows cannot be inserted into an institutional CARE week.", "CONSTRAINT_VIOLATION");
+    }
+  }
+  return candidate;
+}
+
+function operationReviewMetadata(group, value, structure) {
+  const locations = [];
+  applyOperationGroup(value, group.authorization, group.changes, structure, locations);
+  return group.authorization.operations.map(operation => ({ id: operation.id, kind: operation.kind,
+    instruction: operation.instruction, dependsOn: operation.dependsOn,
+    location: locations.find(location => location.id === operation.id) }));
+}
+
+module.exports = { applyOperationGroup, generationSchemaFor, validateOperationTarget, operationError, operationReviewMetadata };

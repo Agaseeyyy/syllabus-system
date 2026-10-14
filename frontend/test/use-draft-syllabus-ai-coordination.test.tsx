@@ -150,6 +150,18 @@ beforeEach(() => {
 });
 
 describe("useDraftSyllabusAi — save/apply coordination", () => {
+  it("resumes polling the same job after authentication expires without regenerating", async () => {
+    const ctx = setup();
+    mocks.start.mockResolvedValue({ ok: true, jobId: "existing-job" });
+    mocks.poll.mockResolvedValueOnce({ ok: false, unauthenticated: true, error: "Sign in", events: [], partialSuggestion: null })
+      .mockResolvedValueOnce({ ok: true, status: "done", events: [], partialSuggestion: null,
+        result: { mode: "full", suggestion: { learning_plan: [{ topic: "Resumed result" }] } } });
+    await act(async () => { await ctx.result.current.runGenerate("Revise the topic"); });
+    expect(mocks.start).toHaveBeenCalledTimes(1);
+    expect(mocks.poll.mock.calls.map(call => call[0])).toEqual(["existing-job", "existing-job"]);
+    expect(ctx.result.current.pendingAiByKey.learning_plan).toEqual([{ topic: "Resumed result" }]);
+  });
+
   it("flushes a clean repository revision before generation and uses its saved version", async () => {
     const ctx = setup();
     mocks.drain.mockImplementation(async () => {

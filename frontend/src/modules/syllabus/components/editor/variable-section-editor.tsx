@@ -68,6 +68,7 @@ export function VariableSectionEditor({
                 fieldReviewDisabledHint={sectionAi.fieldReviewDisabledHint}
                 reviewedFields={sectionAi.reviewedFields}
                 authorizedNodeIds={sectionAi.authorizedNodeIds}
+                operations={sectionAi.operations}
               />
             </FieldCard>
           );

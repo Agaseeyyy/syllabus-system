@@ -167,6 +167,7 @@ export function LoopSectionEditor({
           disabled={sectionAi.isApplyingSuggestion}
           fieldReviewDisabledHint={sectionAi.fieldReviewDisabledHint}
           reviewedFields={sectionAi.reviewedFields}
+          operations={sectionAi.operations}
         />
       ) : isSingleFieldLoop ? (
         <ListLoopFields

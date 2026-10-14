@@ -9,12 +9,14 @@ import { readApiError } from "@/modules/syllabus/utils/api-error";
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import type { AiUpdateReceipt } from "@/modules/syllabus/types/ai";
 import type { AiUpdateProposal, AiFieldDecision } from "@/modules/syllabus/types/ai";
+import type { DocumentOperationDecision } from "@syllabus-system/shared";
 
 export type ApplyAiUpdateProposalParams = {
   syllabusId: string;
   proposalId: string;
   groupIds?: string[];
   fieldDecisions?: AiFieldDecision[];
+  operationDecisions?: DocumentOperationDecision[];
 };
 
 export type ApplyAiUpdateProposalResult =
@@ -24,6 +26,7 @@ export type ApplyAiUpdateProposalResult =
       updatedAt: string;
       standardsRevision?: string;
       contents: SyllabusContents;
+      suggestion?: Partial<SyllabusContents>;
       diffSummary?: Record<string, unknown>;
       receipt?: AiUpdateReceipt;
       proposal?: AiUpdateProposal;
@@ -41,6 +44,7 @@ export async function applyAiUpdateProposal({
   proposalId,
   groupIds,
   fieldDecisions,
+  operationDecisions,
 }: ApplyAiUpdateProposalParams): Promise<ApplyAiUpdateProposalResult> {
   await requireUser();
   try {
@@ -49,7 +53,7 @@ export async function applyAiUpdateProposal({
       {
         method: "POST",
         headers: await authHeaders(),
-        body: JSON.stringify({ groupIds, fieldDecisions }),
+        body: JSON.stringify({ groupIds, fieldDecisions, operationDecisions }),
       },
     );
 
@@ -69,6 +73,7 @@ export async function applyAiUpdateProposal({
       updatedAt: (data.updatedAt as string | undefined) ?? new Date().toISOString(),
       standardsRevision: data.standardsRevision as string | undefined,
       contents: (data.contents as SyllabusContents | undefined) ?? {},
+      suggestion: data.suggestion as Partial<SyllabusContents> | undefined,
       diffSummary: data.diffSummary as Record<string, unknown> | undefined,
       receipt: data.receipt as AiUpdateReceipt | undefined,
       proposal: data.proposal as AiUpdateProposal | undefined,

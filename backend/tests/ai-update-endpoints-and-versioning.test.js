@@ -949,3 +949,35 @@ test("embedded rich-text cells accept and reject independently without rewriting
     assert.deepEqual(result.contents.learning_plan, syllabus.contents.learning_plan);
   } finally { db.restore(); }
 });
+
+test("v3 operations accept independent edits, reject another, and replay safely", async () => {
+  const { buildOperationDocument } = require("../src/modules/ai/generation/operation-document");
+  const syllabus = createMockSyllabus();
+  const definition = { name: "opaque_rubrics", richText: true, semantic: { id: "opaque-uuid", role: "generic", confirmed: true } };
+  syllabus.template.structure.variables = [definition];
+  const html = '<h4>Keep heading</h4><table><tr><td>Original A</td><td>Original B</td></tr><tr><td>Original C</td><td>Unchanged</td></tr></table>';
+  syllabus.contents.opaque_rubrics = html;
+  const doc = buildOperationDocument({ contents: syllabus.contents, structure: syllabus.template.structure, keys: [definition.name] });
+  const cells = [...doc.targets.values()].filter(target => target.kind === "embedded_cell");
+  const operations = cells.slice(0, 3).map((cell, index) => ({ id: `op-${index}`, kind: "replace_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null, mark: null, listType: null, count: 1, instruction: "Change the selected cell", dependsOn: [] }));
+  const db = withDb(syllabus);
+  try {
+    const proposal = await proposalService.persistProposal(proposalService.createProposal({
+      syllabusId: syllabus.id, actorId: "user_instructor", baseUpdatedAt: BASE_UPDATED_AT.toISOString(), standardsRevision: "rev_1",
+      template: syllabus.template.structure, course: syllabus.courses, baselineContents: syllabus.contents,
+      groups: [{ id: "ops", operation: "REFINE", targetSection: definition.name,
+        authorization: { mode: "document_operations", targetSection: definition.name, definition, operations },
+        changes: { values: operations.map(operation => ({ operationId: operation.id, value: `New ${operation.id}` })) } }],
+    }));
+    assert.equal(proposal.contractVersion, 3);
+    const request = { syllabusId: syllabus.id, proposalId: proposal.proposalId, groupIds: ["ops"], user: { id: "user_instructor", role: "INSTRUCTOR" } };
+    await db.apply({ ...request, operationDecisions: [{ groupId: "ops", operationId: "op-0", decision: "accept" }] });
+    assert.equal(db.state.contents.opaque_rubrics, html.replace("Original A", "New op-0"));
+    const rejected = await db.apply({ ...request, operationDecisions: [{ groupId: "ops", operationId: "op-1", decision: "reject" }] });
+    assert.equal(rejected.suggestion.opaque_rubrics, html.replace("Original A", "New op-0").replace("Original C", "New op-2"));
+    const accepted = await db.apply(request);
+    assert.equal(accepted.contents.opaque_rubrics, rejected.suggestion.opaque_rubrics);
+    const replay = await db.apply(request);
+    assert.equal(replay.message, "AI update already applied.");
+  } finally { db.restore(); }
+});

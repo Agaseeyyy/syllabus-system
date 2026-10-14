@@ -4,25 +4,31 @@ import { richTextReviewUnits, richTextReviewShape } from "@syllabus-system/share
 import { cleanHtmlForDisplay } from "@/shared/utils/rich-text";
 import { comparableAiFieldContent } from "@/modules/syllabus/utils/ai-field-content";
 import { AiFieldDiff, FieldText } from "./section-ai-diff-parts";
+import { hasShiftedRichTextRows, richTextTableAttributes, RichTextStructureDiff } from "./rich-text-structure-diff";
 
 type Node = DefaultTreeAdapterMap["node"];
-export function RichTextAiDiff({ current, suggested, disabled, disabledHint, reviewedFields, onReview, authorizedNodeIds }: {
+export function RichTextAiDiff({ current, suggested, disabled, disabledHint, reviewedFields, onReview, authorizedNodeIds, renderReview }: {
+  renderReview?: (before: number[] | null, after: number[] | null) => ReactNode;
   current: string; suggested: string; disabled?: boolean; disabledHint?: string;
   reviewedFields?: Record<string, "accept" | "reject">;
   authorizedNodeIds?: string[];
   onReview?: (key: string, nodeIds: string[], decision: "accept" | "reject") => void;
 }) {
-  if (richTextReviewShape(current) !== richTextReviewShape(suggested)) return <AiFieldDiff current={current} suggested={suggested} />;
+  if (richTextReviewShape(current) !== richTextReviewShape(suggested) || hasShiftedRichTextRows(current, suggested)) return <RichTextStructureDiff current={current} suggested={suggested} renderReview={renderReview} />;
   const before = richTextReviewUnits(current);
   const after = richTextReviewUnits(suggested);
   if (!before.length || !after.length || JSON.stringify(before.map(unit => unit.key)) !== JSON.stringify(after.map(unit => unit.key))) {
-    return <AiFieldDiff current={current} suggested={suggested} />;
+    return <RichTextStructureDiff current={current} suggested={suggested} renderReview={renderReview} />;
   }
   const root = parseFragment(suggested);
   function render(node: Node, path: number[]): ReactNode {
     const key = JSON.stringify(path);
     if (node.nodeName === "#text") return (node as DefaultTreeAdapterMap["textNode"]).value;
     if (!("tagName" in node)) return null;
+    const attrs = { key, ...richTextTableAttributes(node) };
+    if (node.tagName === "col") return createElement("col", attrs);
+    if (["colgroup", "caption"].includes(node.tagName)) return createElement(node.tagName, attrs,
+      node.childNodes.map((child, index) => render(child, [...path, index])));
     const oldUnit = before.find(unit => unit.key === key);
     const newUnit = after.find(unit => unit.key === key);
     const nodeIds = oldUnit?.nodeIds.filter(id => authorizedNodeIds?.includes(id)) ?? [];
@@ -33,18 +39,18 @@ export function RichTextAiDiff({ current, suggested, disabled, disabledHint, rev
       onAccept={onReview && nodeIds.length ? () => onReview(key, nodeIds, "accept") : undefined}
       onReject={onReview && nodeIds.length ? () => onReview(key, nodeIds, "reject") : undefined} /> : null;
     if ((oldUnit && newUnit && !changed) || reviewed) {
-      const inner = <FieldText value={reviewed === "reject" ? oldUnit?.html ?? "" : newUnit?.html ?? ""} />;
+      const inner = <><FieldText value={reviewed === "reject" ? oldUnit?.html ?? "" : newUnit?.html ?? ""} />{renderReview?.(path, path)}</>;
       if (!["td", "th"].includes(node.tagName)) return <div key={key}>{inner}</div>;
-      return createElement(node.tagName, { key, colSpan: Number(node.attrs.find(attr => attr.name === "colspan")?.value) || undefined,
-        rowSpan: Number(node.attrs.find(attr => attr.name === "rowspan")?.value) || undefined }, inner);
+      return createElement(node.tagName, attrs, inner);
     }
-    const attrs = { key, colSpan: Number(node.attrs.find(attr => attr.name === "colspan")?.value) || undefined,
-      rowSpan: Number(node.attrs.find(attr => attr.name === "rowspan")?.value) || undefined };
-    if (content) return ["td", "th"].includes(node.tagName) ? createElement(node.tagName, attrs, content) : <div key={key}>{content}</div>;
+    if (content) {
+      const inner = <>{content}{renderReview?.(path, path)}</>;
+      return ["td", "th"].includes(node.tagName) ? createElement(node.tagName, attrs, inner) : <div key={key}>{inner}</div>;
+    }
     if (!["table", "thead", "tbody", "tfoot", "tr", "td", "th", "div"].includes(node.tagName)) {
-      return <FieldText key={key} value={cleanHtmlForDisplay(serialize({ nodeName: "#document-fragment", childNodes: [node] } as DefaultTreeAdapterMap["documentFragment"]))} />;
+      return <div key={key}><FieldText value={cleanHtmlForDisplay(serialize({ nodeName: "#document-fragment", childNodes: [node] } as DefaultTreeAdapterMap["documentFragment"]))} />{renderReview?.(path, path)}</div>;
     }
     return createElement(node.tagName, attrs, node.childNodes.map((child, index) => render(child, [...path, index])));
   }
-  return <div className="rich-text-content overflow-x-auto [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-border [&_td]:p-2 [&_th]:border [&_th]:border-border [&_th]:p-2">{root.childNodes.map((node, index) => render(node, [index]))}</div>;
+  return <div className="rich-text-content overflow-x-auto [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-border [&_td]:p-2 [&_th]:border [&_th]:border-border [&_th]:p-2">{root.childNodes.map((node, index) => render(node, [index]))}{renderReview?.([], [])}</div>;
 }

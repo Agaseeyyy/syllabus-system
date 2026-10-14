@@ -527,13 +527,14 @@ async function applyAiUpdate(req, res, next) {
     // The client selects saved groups/cells, never replacement values.
     // Contents, actor and baselines come from the durable server proposal.
     const { AiUpdateApplyRequestSchema } = require("@syllabus-system/shared");
-    const { groupIds, fieldDecisions } = AiUpdateApplyRequestSchema.parse(req.body || {});
+    const { groupIds, fieldDecisions, operationDecisions } = AiUpdateApplyRequestSchema.parse(req.body || {});
     const { applyAiUpdate: applyService } = require("./services/ai-update-apply.service");
     const result = await applyService({
       syllabusId: id,
       proposalId,
       groupIds,
       fieldDecisions,
+      operationDecisions,
       user: req.user,
     });
     return res.status(200).json(result);

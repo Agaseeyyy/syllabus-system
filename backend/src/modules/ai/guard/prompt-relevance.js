@@ -61,7 +61,8 @@ const RELEVANCE_SYSTEM_PROMPT = [
  * @param {{instruction: string, course: {title?: string|null, code?: string|null, description?: string|null}}} params
  * @returns {Promise<{evaluated: boolean, verdict: string, offSubject: boolean, reason: string}>}
  */
-async function classifyPromptRelevance({ instruction, course, selectedContent = null }) {
+async function classifyPromptRelevance({ instruction, course, selectedContent = null, signal }) {
+  signal?.throwIfAborted();
   const text = String(instruction ?? "").trim();
   if (text.length < 3) {
     return { evaluated: false, verdict: "relevant", offSubject: false, reason: "empty instruction" };
@@ -96,7 +97,7 @@ async function classifyPromptRelevance({ instruction, course, selectedContent = 
         prompt,
         temperature: 0.0,
         maxTokens: 300,
-        abortSignal: AbortSignal.timeout(RELEVANCE_TIMEOUT_MS),
+        abortSignal: signal ? AbortSignal.any([signal, AbortSignal.timeout(RELEVANCE_TIMEOUT_MS)]) : AbortSignal.timeout(RELEVANCE_TIMEOUT_MS),
       });
       const raw = result.text || "";
       const firstBrace = raw.indexOf("{");
@@ -121,6 +122,7 @@ async function classifyPromptRelevance({ instruction, course, selectedContent = 
         reason: String(parsed?.reason ?? "").slice(0, 200),
       };
     } catch (err) {
+      signal?.throwIfAborted();
       lastError = err;
       const isAbort = err?.name === "AbortError" || /abort/i.test(String(err?.message ?? ""));
       // Retry only fast transient relay rejections (busy/unavailable/5xx).

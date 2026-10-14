@@ -321,6 +321,8 @@ const INSTRUCTOR = { id: "user_instructor", name: "Dr. Instructor", role: "INSTR
 
 function generationParams(draft, extra) {
   return {
+    // Keep the stored v2 contract coverage; v3 has its own operation tests.
+    deps: { operationVersion: 2 },
     syllabusId: draft.id,
     actorId: "user_instructor",
     baseUpdatedAt: draft.updatedAt.toISOString(),

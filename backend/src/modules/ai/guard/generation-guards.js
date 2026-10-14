@@ -22,7 +22,8 @@ const { classifyPromptRelevance } = require("./prompt-relevance");
  * @returns {object|null} guardFlag — set when the course description itself
  *   carries off-course text (advisory; the prompt neutralizes it).
  */
-async function runGenerationGuards({ course, effectiveCourseDescription, instruction, gateTopicLines, onEvent, anchoredTextEdit = false, scopedContentEdit = false, selectedContent = null }) {
+async function runGenerationGuards({ course, effectiveCourseDescription, instruction, gateTopicLines, onEvent, anchoredTextEdit = false, scopedContentEdit = false, selectedContent = null, signal }) {
+  signal?.throwIfAborted();
   let classification = null;
   try {
     // Editorial edits can have low topic similarity. They still pass the LLM
@@ -36,6 +37,7 @@ async function runGenerationGuards({ course, effectiveCourseDescription, instruc
       topicLines: gateTopicLines,
     });
   } catch (guardError) {
+    signal?.throwIfAborted();
     console.warn("[ai/instruction-guard] classification failed:", guardError?.message);
   }
   if (classification?.offCourse) {
@@ -53,6 +55,7 @@ async function runGenerationGuards({ course, effectiveCourseDescription, instruc
   // them first. Fail-open: relay errors never block faculty.
   if (!anchoredTextEdit && String(instruction ?? "").trim()) {
     const relevance = await classifyPromptRelevance({
+      ...(signal ? { signal } : {}),
       instruction,
       selectedContent: scopedContentEdit ? selectedContent : null,
       course: {
@@ -95,8 +98,10 @@ async function runGenerationGuards({ course, effectiveCourseDescription, instruc
       console.warn(`[ai/instruction-guard] flagged (tier ${descriptionClassification.tier}) off-course text in course description`);
     }
   } catch (descriptionGuardError) {
+    signal?.throwIfAborted();
     console.warn("[ai/instruction-guard] description classification failed:", descriptionGuardError?.message);
   }
+  signal?.throwIfAborted();
   return guardFlag;
 }
 

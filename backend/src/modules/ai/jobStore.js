@@ -83,6 +83,7 @@ function getJob(id) {
 function updateJob(id, patch) {
   const job = jobs.get(id);
   if (!job) return null;
+  if (["done", "failed"].includes(job.status)) return job;
   // Store objects, not pre-stringified JSON. If a caller accidentally passes
   // a JSON string containing literal control chars, parse it so the object is
   // stored — res.json's JSON.stringify will then correctly escape \n as \\n.
@@ -103,6 +104,10 @@ function updateJob(id, patch) {
 
 function publicView(job) {
   if (!job) return null;
+  for (const group of job.result?.proposal?.groups ?? []) {
+    if (group.authorization?.mode !== "document_operations" || group.metadata?.operations?.every(operation => operation.location)) continue;
+    group.metadata = { ...group.metadata, operations: require("./generation/operation-executor").operationReviewMetadata(group, job.params.currentContents[group.targetSection]) };
+  }
   // Return plain object for res.json; Express will JSON.stringify it, which
   // escapes \n, \r, \t and other control chars as \\n etc. — never build JSON
   // via string concatenation/template literals.
@@ -117,6 +122,7 @@ function publicView(job) {
     events: job.events ?? undefined,
     partialResult: job.status === "running" ? (job.partialResult ?? undefined) : undefined,
     error: job.status === "failed" ? job.error : undefined,
+    reasonCode: job.status === "failed" ? job.reasonCode : undefined,
     requiresClarification: job.status === "failed" ? Boolean(job.requiresClarification) : undefined,
     clarificationPrompt: job.status === "failed" ? job.clarificationPrompt ?? null : undefined,
     retryable: job.status === "failed" ? Boolean(job.retryable) : undefined,

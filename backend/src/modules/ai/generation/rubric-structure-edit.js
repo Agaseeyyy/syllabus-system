@@ -14,6 +14,26 @@ function cellsOf(row) {
   return row.childNodes.filter(node => node.nodeName === "td" || node.nodeName === "th");
 }
 
+function headerColumns(rows) {
+  const occupied = [];
+  return rows.map((row, rowIndex) => {
+    let column = 0;
+    return cellsOf(row).map(cell => {
+      while ((occupied[column] ?? 0) > rowIndex) column++;
+      const colspan = Number(cell.attrs.find(attr => attr.name === "colspan")?.value ?? 1);
+      const rowspan = Number(cell.attrs.find(attr => attr.name === "rowspan")?.value ?? 1);
+      if (!Number.isInteger(colspan) || colspan < 1 || !Number.isInteger(rowspan) || rowspan < 1) throw new Error("The rubric has an invalid merged cell span.");
+      const start = column;
+      for (let offset = 0; offset < colspan; offset++) {
+        if ((occupied[column + offset] ?? 0) > rowIndex) throw new Error("The rubric has overlapping merged cells.");
+        occupied[column + offset] = rowIndex + rowspan;
+      }
+      column += colspan;
+      return { cell, column: start, colspan, rowspan };
+    });
+  });
+}
+
 function rubricTables(html) {
   return descendants(parse5.parseFragment(html, { sourceCodeLocationInfo: true }), "table");
 }
@@ -37,13 +57,19 @@ function inspectRubricTarget(html, target) {
   const width = cellsOf(criteria[0]).length;
   const hasSpan = cell => cell.attrs.some(attr => ["rowspan", "colspan"].includes(attr.name) && Number(attr.value) !== 1);
   if (width < 2 || criteria.some(row => cellsOf(row).length !== width || cellsOf(row).some(hasSpan))) throw new Error("Criterion rows must have one criterion cell and one unmerged cell per rating.");
-  const headerCells = cellsOf(header);
-  const levelCells = headerCells.length === width ? headerCells.slice(1) : headerCells;
-  if (levelCells.length !== width - 1 || levelCells.some(hasSpan)) throw new Error("The selected rating header does not align with the criterion rows.");
+  const grid = headerColumns(rows);
+  const headerCells = grid[target.headerRowIndex];
+  // A lower header row can contain only rating cells: criterion and score
+  // headings may span from an earlier row. Resolve columns from the grid.
+  const levelEntries = headerCells.filter(entry => entry.column > 0);
+  const levelCells = levelEntries.map(entry => entry.cell);
+  if (!levelCells.length || levelCells.some(hasSpan) || levelEntries.some(entry => entry.column >= width) ||
+    target.criterionRowIndices.some(index => index <= target.headerRowIndex)) throw new Error("Select the unmerged rating-level header row above the criterion rows.");
+  const levelColumns = levelEntries.map(entry => entry.column);
   const levelNames = levelCells.map(cell => textOf(cell).trim());
   const criterionNames = criteria.map(row => textOf(cellsOf(row)[0]).trim());
   if (levelNames.some(name => !name) || new Set(levelNames).size !== levelNames.length || criterionNames.some(name => !name) || new Set(criterionNames).size !== criterionNames.length) throw new Error("Rubric rating and criterion labels must be non-empty and unique within the selected table.");
-  return { table, rows, header, criteria, width, levelNames, criterionNames };
+  return { table, rows, header, criteria, width, levelNames, criterionNames, levelColumns, grid };
 }
 
 function escaped(text) {
@@ -78,10 +104,13 @@ function applyRubricStructureEdit(html, authorization, changes) {
     const rowLoc = template.sourceCodeLocation;
     const inserted = changes.criteria.map(criterion => {
       if (target.criterionNames.includes(criterion.criterionName)) throw new Error("A new criterion duplicates an existing criterion.");
-      const values = [criterion.criterionName, ...target.levelNames.map(name => criterion.descriptors[name])];
-      if (values.some(value => typeof value !== "string" || !value.trim())) throw new Error("Every new rubric rating needs a descriptor.");
+      const values = cells.map(cell => textOf(cell));
+      values[0] = criterion.criterionName;
+      target.levelColumns.forEach((column, index) => { values[column] = criterion.descriptors[target.levelNames[index]]; });
+      if ([0, ...target.levelColumns].some(index => typeof values[index] !== "string" || !values[index].trim())) throw new Error("Every new rubric rating needs a descriptor.");
       let row = html.slice(rowLoc.startOffset, rowLoc.endOffset);
       for (let index = cells.length - 1; index >= 0; index--) {
+        if (index !== 0 && !target.levelColumns.includes(index)) continue;
         const loc = cells[index].sourceCodeLocation;
         row = row.slice(0, loc.startOffset - rowLoc.startOffset) + cloneCell(html, cells[index], values[index]) + row.slice(loc.endOffset - rowLoc.startOffset);
       }
@@ -89,6 +118,7 @@ function applyRubricStructureEdit(html, authorization, changes) {
     }).join("");
     splices.push({ start: rowLoc.endOffset, end: rowLoc.endOffset, content: inserted });
   } else if (authorization.mode === "html_append_levels") {
+    if (target.levelColumns.length !== target.width - 1) throw new Error("Adding rating columns alongside auxiliary columns requires a separate table structure review. Existing columns were retained.");
     if (!Array.isArray(changes.levels) || changes.levels.length < authorization.minimumAdditions) throw new Error("Return the requested new rating levels.");
     const added = changes.levels.length;
     for (const level of changes.levels) {

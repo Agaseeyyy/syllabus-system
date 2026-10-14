@@ -10,7 +10,7 @@ import type {
   GenerationProgress,
   SyllabusAiSuggestion,
 } from "@/modules/syllabus/types/ai";
-import { requireUser } from "@/shared/lib/auth/require-user";
+import { getSession, requireUser } from "@/shared/lib/auth/require-user";
 import type {
   SyllabusContents,
 } from "@/modules/syllabus/types/syllabus";
@@ -115,6 +115,7 @@ export type GetSyllabusGenerationJobResult =
     }
   | {
       ok: false;
+      unauthenticated?: boolean;
       error: string;
       events: GenerationEvent[];
       partialSuggestion: Partial<SyllabusContents> | null;
@@ -126,7 +127,7 @@ export type GetSyllabusGenerationJobResult =
 export async function getSyllabusGenerationJob(
   jobId: string,
 ): Promise<GetSyllabusGenerationJobResult> {
-  await requireUser();
+  if (!await getSession()) return { ok: false, unauthenticated: true, error: "Sign in again to resume this generation request.", events: [], partialSuggestion: null };
   try {
     const poll = await fetch(
       `${API_BASE_URL}/v1/ai/generate-syllabus/${encodeURIComponent(jobId)}`,
@@ -134,7 +135,7 @@ export async function getSyllabusGenerationJob(
     );
     if (!poll.ok) {
       const error = await readApiError(poll);
-      return { ok: false, error, events: [], partialSuggestion: null };
+      return { ok: false, unauthenticated: poll.status === 401, error, events: [], partialSuggestion: null };
     }
     const body = await poll.json();
     // Decision history travels on every poll state — the panel accumulates
