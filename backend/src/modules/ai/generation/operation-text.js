@@ -2,6 +2,12 @@
 
 const { parse, render, textOf, descendants, escape } = require("./operation-document");
 const { rawTextOffset } = require("./richtext-edit");
+const { z } = require("zod");
+
+const ReplacementTextSchema = z.union([z.string(), z.object({
+  text: z.string(),
+  marks: z.array(z.object({ findText: z.string().min(1), mark: z.enum(["bold", "italic", "underline", "strike"]) }).strict()).max(100),
+}).strict()]);
 
 function setChildren(node, html) {
   node.childNodes = parse(html).childNodes;
@@ -10,13 +16,28 @@ function setChildren(node, html) {
   delete node._innerHtml;
 }
 
-function applyTextOperation(target, operation, value) {
+function applyTextOperation(target, operation, value, selected = []) {
   const node = target.node ?? target.root;
   if (!node) throw new Error("The selected text target is unavailable.");
   if (node._operationTextChanged) setChildren(node, (node.childNodes ?? []).map(render).join(""));
   node._operationTextChanged = true;
   const tags = { bold: "strong", italic: "em", underline: "u", strike: "s" };
   if (operation.kind === "set_list") {
+    if (selected.length) {
+      const blocks = selected.map(target => target.node);
+      const parent = blocks[0]?.parentNode;
+      if (!parent || blocks.some(block => !block || block.parentNode !== parent || !parent.childNodes.includes(block) || !["p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol"].includes(block.nodeName) || descendants(block, "table").length)) throw new Error("Select sibling text blocks to convert to a list.");
+      blocks.sort((a, b) => parent.childNodes.indexOf(a) - parent.childNodes.indexOf(b));
+      const between = parent.childNodes.slice(parent.childNodes.indexOf(blocks[0]), parent.childNodes.indexOf(blocks.at(-1)) + 1);
+      if (between.some(block => !blocks.includes(block) && (block.nodeName !== "#text" || block.value.trim()))) throw new Error("Select consecutive blocks for a single list.");
+      const html = blocks.map(block => ["ul", "ol"].includes(block.nodeName)
+        ? block.childNodes.filter(child => child.nodeName === "li").map(render).join("")
+        : `<li>${block.childNodes.map(render).join("")}</li>`).join("");
+      blocks[0]._tagNameOverride = operation.listType === "ordered" ? "ol" : "ul";
+      setChildren(blocks[0], html);
+      for (const block of blocks.slice(1)) parent.childNodes.splice(parent.childNodes.indexOf(block), 1);
+      return;
+    }
     if (descendants(node, "table").length) throw new Error("Select the text block or cell to convert to a list; tables must retain their structure.");
     const tag = operation.listType === "ordered" ? "ol" : "ul";
     const isList = ["ul", "ol"].includes(node.nodeName);
@@ -38,12 +59,12 @@ function applyTextOperation(target, operation, value) {
     } else setChildren(node, `<${tag}>${html}</${tag}>`);
     return;
   }
-  if (operation.kind === "delete_text" && operation.findText === null && target.kind === "block") {
+  if (operation.kind === "delete_text" && operation.findText === null && ["block", "list_item"].includes(target.kind)) {
     const parent = node.parentNode;
     parent.childNodes.splice(parent.childNodes.indexOf(node), 1);
     return;
   }
-  if (operation.kind === "format_text" && !(node.childNodes ?? []).some(child => child.tagName)) {
+  if (operation.kind === "format_text" && node.nodeName === "#document-fragment" && !(node.childNodes ?? []).some(child => child.tagName)) {
     setChildren(node, `<p>${escape(textOf(node)).replaceAll("\n", "<br>")}</p>`);
   }
   const currentText = textOf(node);
@@ -51,6 +72,13 @@ function applyTextOperation(target, operation, value) {
   if (find && (currentText.indexOf(find) < 0 || currentText.indexOf(find) !== currentText.lastIndexOf(find))) throw new Error("The selected text range is missing or repeated within its target. Select a smaller unique target.");
   if (operation.kind === "insert_text" && !find) {
     if (typeof value !== "string" || !value.trim()) throw new Error("Inserted text must not be empty.");
+    if (target.kind === "block") {
+      const parent = node.parentNode;
+      const added = parse(`<p>${escape(value).replaceAll("\n", "<br>")}</p>`).childNodes;
+      for (const child of added) child.parentNode = parent;
+      parent.childNodes.splice(parent.childNodes.indexOf(node) + (operation.position === "before" ? 0 : 1), 0, ...added);
+      return added[0];
+    }
     const isRich = (node.childNodes ?? []).some(child => child.tagName);
     const added = isRich ? `<p>${escape(value).replaceAll("\n", "<br>")}</p>` : escape(value);
     const old = (node.childNodes ?? []).map(render).join("");
@@ -64,6 +92,20 @@ function applyTextOperation(target, operation, value) {
   const replacement = operation.kind === "delete_text" ? "" : value;
   if (operation.kind !== "format_text" && typeof replacement !== "string") throw new Error("Return plain replacement text for the selected operation.");
   if (operation.kind !== "format_text" && parse(String(replacement)).childNodes.some(child => child.tagName)) throw new Error("Text operations cannot introduce markup. Use a formatting or list operation.");
+  if (operation.kind === "replace_text" && operation.findText === null) {
+    const hasBlocks = node.childNodes?.some(child => ["p", "div", "ul", "ol", "table"].includes(child.nodeName));
+    const paragraphs = replacement.split(/\n\s*\n/u);
+    if (["ul", "ol"].includes(node.nodeName)) {
+      const items = node.childNodes.filter(child => child.nodeName === "li");
+      if (items.length !== paragraphs.length || items.some(item => item.childNodes.some(child => ["ul", "ol", "table"].includes(child.nodeName)))) throw new Error("Whole-list text replacement must preserve its item count and nested structure. Edit individual list items instead.");
+      items.forEach((item, index) => setChildren(item, escape(paragraphs[index]).replaceAll("\n", "<br>")));
+      return;
+    }
+    setChildren(node, (hasBlocks || paragraphs.length > 1) && !["p", "h1", "h2", "h3", "h4", "h5", "h6"].includes(node.nodeName)
+      ? paragraphs.map(paragraph => `<p>${escape(paragraph).replaceAll("\n", "<br>")}</p>`).join("")
+      : escape(replacement).replaceAll("\n", "<br>"));
+    return;
+  }
   const leaves = descendants(node, "#text");
   let offset = 0;
   let inserted = false;
@@ -97,4 +139,4 @@ function applyTextOperation(target, operation, value) {
   }
 }
 
-module.exports = { applyTextOperation, setChildren };
+module.exports = { applyTextOperation, setChildren, ReplacementTextSchema };

@@ -722,6 +722,23 @@ test("applyAiUpdate (CC01): target section edited after generation rejects with 
   }
 });
 
+test("proposal fingerprints ignore only derived SDG cache writes, preserving actual concurrency protection", async () => {
+  const { hashSectionContent } = proposalService;
+  const rows = [{ _rowId: "row-a", topic: "Computing", _sdgIds: "[4]" }];
+  assert.equal(hashSectionContent(rows), hashSectionContent([{ ...rows[0], _sdgMapping: '{"status":"resolved"}' }]));
+  for (const change of [{ topic: "Changed" }, { _rowId: "row-b" }, { _sdgIds: "[9]" }]) {
+    assert.notEqual(hashSectionContent(rows), hashSectionContent([{ ...rows[0], ...change }]));
+  }
+  const db = withDb(createMockSyllabus());
+  try {
+    const proposal = await proposalService.persistProposal(appendProposal(db.state));
+    db.state.contents.learning_plan[0]._sdgMapping = '{"status":"none","ids":[]}';
+    const result = await db.apply({ syllabusId: "syl_test_1", proposalId: proposal.proposalId, user: { id: "user_instructor", role: "INSTRUCTOR" } });
+    assert.equal(result.contents.learning_plan[0]._sdgMapping, '{"status":"none","ids":[]}');
+    assert.ok(result.contents.learning_plan.length > 1);
+  } finally { db.restore(); }
+});
+
 test("applyAiUpdate: successful application returns canonical response and receipt", async () => {
   const db = withDb(createMockSyllabus());
   try {
@@ -979,5 +996,69 @@ test("v3 operations accept independent edits, reject another, and replay safely"
     assert.equal(accepted.contents.opaque_rubrics, rejected.suggestion.opaque_rubrics);
     const replay = await db.apply(request);
     assert.equal(replay.message, "AI update already applied.");
+  } finally { db.restore(); }
+});
+
+test("v3 saves an independent cell while another cell's linked edits remain pending", async () => {
+  const { buildOperationDocument } = require("../src/modules/ai/generation/operation-document");
+  const syllabus = createMockSyllabus();
+  const definition = { name: "opaque_rubrics", richText: true, semantic: { id: "opaque-uuid", role: "generic", confirmed: true } };
+  syllabus.template.structure.variables = [definition];
+  const html = '<table><tr><td>Original A</td><td>Original B</td></tr></table>';
+  syllabus.contents.opaque_rubrics = html;
+  const doc = buildOperationDocument({ contents: syllabus.contents, structure: syllabus.template.structure, keys: [definition.name] });
+  const cells = [...doc.targets.values()].filter(target => target.kind === "embedded_cell");
+  const base = { selectionIds: [], anchorId: null, position: "end", findText: null, mark: null, listType: null, count: 1, instruction: "Requested edit", dependsOn: [] };
+  const operations = [
+    { ...base, id: "replace-a", kind: "replace_text", targetId: cells[0].id },
+    { ...base, id: "format-a", kind: "format_text", targetId: cells[0].id, findText: "New A", mark: "bold", dependsOn: ["replace-a"] },
+    { ...base, id: "replace-b", kind: "replace_text", targetId: cells[1].id },
+  ];
+  const db = withDb(syllabus);
+  try {
+    const proposal = await proposalService.persistProposal(proposalService.createProposal({
+      syllabusId: syllabus.id, actorId: "user_instructor", baseUpdatedAt: BASE_UPDATED_AT.toISOString(), standardsRevision: "rev_1",
+      template: syllabus.template.structure, course: syllabus.courses, baselineContents: syllabus.contents,
+      groups: [{ id: "ops", operation: "REFINE", targetSection: definition.name,
+        authorization: { mode: "document_operations", targetSection: definition.name, definition, operations },
+        changes: { values: [{ operationId: "replace-a", value: "New A" }, { operationId: "replace-b", value: "New B" }] } }],
+    }));
+    const request = { syllabusId: syllabus.id, proposalId: proposal.proposalId, groupIds: ["ops"], user: { id: "user_instructor", role: "INSTRUCTOR" } };
+    const decide = (operationId, decision) => db.apply({ ...request, operationDecisions: [{ groupId: "ops", operationId, decision }] });
+    await decide("replace-b", "accept");
+    assert.equal(db.state.contents.opaque_rubrics, html.replace("Original B", "New B"));
+    const staged = await decide("replace-a", "accept");
+    assert.equal(staged.fieldReviewStaged, true);
+    assert.equal(db.state.contents.opaque_rubrics, html.replace("Original B", "New B"));
+    await decide("format-a", "reject");
+    assert.equal(db.state.contents.opaque_rubrics, html.replace("Original A", "New A").replace("Original B", "New B"));
+    assert.ok(!db.state.contents.opaque_rubrics.includes("<strong>"));
+  } finally { db.restore(); }
+});
+
+test("v3 formatted list replacements accept one entry and reject another without widening scope", async () => {
+  const { buildOperationDocument } = require("../src/modules/ai/generation/operation-document");
+  const syllabus = createMockSyllabus();
+  const definition = { name: "opaque_sources", richText: true, semantic: { id: "sources-uuid", role: "generic", confirmed: true } };
+  syllabus.template.structure.variables = [definition];
+  const html = '<h4>Keep title</h4><ul><li>Original A</li><li>Original B</li></ul>';
+  syllabus.contents.opaque_sources = html;
+  const doc = buildOperationDocument({ contents: syllabus.contents, structure: syllabus.template.structure, keys: [definition.name] });
+  const items = [...doc.targets.values()].filter(target => target.kind === "list_item");
+  const operations = items.map((item, index) => ({ id: `citation-${index}`, kind: "replace_text", targetId: item.id, selectionIds: [], anchorId: null, position: "end", findText: null, mark: null, listType: null, count: 1, instruction: "Restyle the selected entry", dependsOn: [] }));
+  const db = withDb(syllabus);
+  try {
+    const proposal = await proposalService.persistProposal(proposalService.createProposal({
+      syllabusId: syllabus.id, actorId: "user_instructor", baseUpdatedAt: BASE_UPDATED_AT.toISOString(), standardsRevision: "rev_1",
+      template: syllabus.template.structure, course: syllabus.courses, baselineContents: syllabus.contents,
+      groups: [{ id: "sources", operation: "REFINE", targetSection: definition.name,
+        authorization: { mode: "document_operations", targetSection: definition.name, definition, operations },
+        changes: { values: operations.map((operation, index) => ({ operationId: operation.id, value: { text: `Title ${index}.`, marks: [{ findText: `Title ${index}`, mark: "italic" }] } })) } }],
+    }));
+    const request = { syllabusId: syllabus.id, proposalId: proposal.proposalId, groupIds: ["sources"], user: { id: "user_instructor", role: "INSTRUCTOR" } };
+    await db.apply({ ...request, operationDecisions: [{ groupId: "sources", operationId: "citation-0", decision: "accept" }] });
+    assert.equal(db.state.contents.opaque_sources, html.replace("Original A", "<em>Title 0</em>."));
+    await db.apply({ ...request, operationDecisions: [{ groupId: "sources", operationId: "citation-1", decision: "reject" }] });
+    assert.equal(db.state.contents.opaque_sources, html.replace("Original A", "<em>Title 0</em>."));
   } finally { db.restore(); }
 });

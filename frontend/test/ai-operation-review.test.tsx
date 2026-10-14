@@ -80,3 +80,66 @@ it("groups linked operations at the same affected cell into one review action", 
   fireEvent.click(button);
   expect(review).toHaveBeenCalledWith(0, "move", "accept", undefined, ["move", "rename"]);
 });
+
+it.each(["format_text", "replace_text"] as const)("shows requested formatting as a diff while untouched paragraphs stay neutral (%s)", kind => {
+  const section = { id: "opaque", kind: "variable", label: "Any section" } as EditableSyllabusSection;
+  const review = vi.fn();
+  render(<SectionAiDiff section={section} existing='<p>Keep this.</p><p>Anonymous feedback.</p>' pending='<p>Keep this.</p><p><strong>Anonymous</strong> feedback.</p>'
+    operations={[{ id: "bold", kind, instruction: "Bold Anonymous", dependsOn: [],
+      location: { before: { rowId: null, field: null, path: [1] }, after: { rowId: null, field: null, path: [1] } } }]}
+    onReviewField={review} onAccept={vi.fn()} onReject={vi.fn()} />);
+  expect(screen.getAllByText("Current")).toHaveLength(1);
+  expect(screen.getAllByText("Suggested")).toHaveLength(1);
+  expect(screen.getAllByText("Keep this.")).toHaveLength(1);
+  expect(document.querySelector("strong")?.textContent).toBe("Anonymous");
+  fireEvent.click(screen.getByRole("button", { name: "Accept edit" }));
+  expect(review).toHaveBeenCalledWith(0, "bold", "accept");
+});
+
+it.each(["grid", "stepper"] as const)("regular cell block targets have individual controls in %s view", viewMode => {
+  const section = { id: "rows", kind: "loop", label: "Any table", fields: [{ name: "topic", label: "Topic" }, { name: "week", label: "Week" }] } as EditableSyllabusSection;
+  const before = [{ _rowId: "a", topic: "<p>Original.</p>", week: "Week 1" }, { _rowId: "b", topic: "Keep.", week: "Week 2" }];
+  const after = [{ ...before[0], topic: "<p><em>Original.</em></p>" }, before[1]];
+  const review = vi.fn();
+  render(<SectionAiDiff section={section} existing={before} pending={after} viewMode={viewMode}
+    loopPreviewColumns={[{ name: "topic", label: "Topic" }, { name: "week", label: "Week" }]}
+    operations={[{ id: "italic", kind: "format_text", instruction: "Italicize first topic", dependsOn: [],
+      location: { before: { rowId: "a", field: "topic", path: [0] }, after: { rowId: "a", field: "topic", path: [0] } } }]}
+    onReviewField={review} onAccept={vi.fn()} onReject={vi.fn()} />);
+  expect(screen.getAllByText("Current")).toHaveLength(1);
+  expect(screen.getAllByRole("button", { name: "Accept edit" })).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Reject edit" }));
+  expect(review).toHaveBeenCalledWith(0, "italic", "reject");
+});
+
+it("keeps independent paragraph review controls separate", () => {
+  const section = { id: "opaque", kind: "variable", label: "Any section" } as EditableSyllabusSection;
+  const review = vi.fn();
+  render(<SectionAiDiff section={section} existing='<p>Old A.</p><p>Keep.</p><p>Old B.</p>' pending='<p>New A.</p><p>Keep.</p><p>New B.</p>'
+    operations={[0, 2].map((index, i) => ({ id: `op-${i}`, kind: "replace_text", instruction: "Edit one paragraph", dependsOn: [],
+      location: { before: { rowId: null, field: null, path: [index] }, after: { rowId: null, field: null, path: [index] } } }))}
+    onReviewField={review} onAccept={vi.fn()} onReject={vi.fn()} />);
+  expect(screen.getAllByText("Keep.")).toHaveLength(1);
+  expect(screen.getAllByRole("button", { name: "Accept edit" })).toHaveLength(2);
+  fireEvent.click(screen.getAllByRole("button", { name: "Accept edit" })[1]);
+  expect(review).toHaveBeenCalledWith(0, "op-1", "accept");
+});
+
+it("reviews changed list entries independently with native list structure", () => {
+  const section = { id: "opaque", kind: "variable", label: "Any section" } as EditableSyllabusSection;
+  const review = vi.fn();
+  render(<SectionAiDiff section={section} existing='<h4>References</h4><ul><li>Old A</li><li>Keep B</li><li>Old C</li></ul>'
+    pending='<h4>References</h4><ul><li><em>New A</em></li><li>Keep B</li><li>New C</li></ul>'
+    operations={[{ id: "rewrite", kind: "replace_text", instruction: "Rewrite first entry", dependsOn: [], location: { before: { rowId: null, field: null, path: [1, 0] }, after: { rowId: null, field: null, path: [1, 0] } } },
+      { id: "italic", kind: "format_text", instruction: "Italicize new title", dependsOn: ["rewrite"], location: { before: { rowId: null, field: null, path: [1, 0] }, after: { rowId: null, field: null, path: [1, 0] } } },
+      { id: "other", kind: "replace_text", instruction: "Rewrite third entry", dependsOn: [], location: { before: { rowId: null, field: null, path: [1, 2] }, after: { rowId: null, field: null, path: [1, 2] } } }]}
+    onReviewField={review} onAccept={vi.fn()} onReject={vi.fn()} />);
+  expect(document.querySelectorAll("ul > li")).toHaveLength(3);
+  expect(document.querySelector("ul > div")).toBeNull();
+  expect(screen.getAllByText("Current")).toHaveLength(2);
+  expect(screen.getAllByText("Keep B")).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Accept edits" }));
+  expect(review).toHaveBeenCalledWith(0, "rewrite", "accept", undefined, ["rewrite", "italic"]);
+  fireEvent.click(screen.getByRole("button", { name: "Reject edit" }));
+  expect(review).toHaveBeenCalledWith(0, "other", "reject");
+});

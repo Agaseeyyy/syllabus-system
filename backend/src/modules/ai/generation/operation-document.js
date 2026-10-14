@@ -51,6 +51,17 @@ function descendants(node, tag) {
   return [node.nodeName === tag ? node : null, ...(node.childNodes ?? []).flatMap(child => descendants(child, tag))].filter(Boolean);
 }
 
+function assertValidDocumentStructure(node) {
+  const children = node.childNodes ?? [];
+  const tag = node._tagNameOverride ?? node.nodeName;
+  if (["ul", "ol"].includes(tag) && children.some(child => (child._tagNameOverride ?? child.nodeName) !== "li" && child.nodeName !== "#comment" && (child.nodeName !== "#text" || child.value.trim()))) {
+    throw new Error("A list must contain list items, not paragraphs or unwrapped text. Edit its individual items or convert its structure explicitly.");
+  }
+  if (tag === "li" && !["ul", "ol", "menu"].includes(node.parentNode?._tagNameOverride ?? node.parentNode?.nodeName)) throw new Error("A list item must remain inside its list.");
+  if (tag === "p" && children.some(child => ["p", "div", "ul", "ol", "table", "blockquote", "section", "h1", "h2", "h3", "h4", "h5", "h6"].includes(child._tagNameOverride ?? child.nodeName))) throw new Error("Paragraphs cannot contain other document blocks.");
+  for (const child of children) assertValidDocumentStructure(child);
+}
+
 function tableRows(table) {
   return descendants(table, "tr").filter(row => {
     let parent = row.parentNode;
@@ -153,6 +164,12 @@ function buildOperationDocument({ contents, structure, keys, locked = new Set() 
         if (!["p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol"].includes(node.nodeName) || descendants(node, "table").length) continue;
         add({ id: idFor(owner.id, "block", blockIndex++), kind: "block", key, owner, node, actions: canEdit ? TEXT_ACTIONS : [] }, { containerId: owner.id, text: textOf(node) });
       }
+      descendants(owner.root, "ul").concat(descendants(owner.root, "ol")).sort((a, b) => a.sourceCodeLocation.startOffset - b.sourceCodeLocation.startOffset).forEach((list, listIndex) => {
+        list.childNodes.filter(node => node.nodeName === "li").forEach((node, index) => {
+          add({ id: idFor(owner.id, "list_item", listIndex, index), kind: "list_item", key, owner, node, actions: canEdit ? TEXT_ACTIONS : [] },
+            { containerId: owner.id, listNumber: listIndex + 1, itemNumber: index + 1, text: textOf(node) });
+        });
+      });
       return owner;
     }
     if (Array.isArray(value)) {
@@ -167,6 +184,7 @@ function buildOperationDocument({ contents, structure, keys, locked = new Set() 
   function finish() {
     for (const owner of containers) {
       const html = render(owner.root);
+      if (html !== owner.html) assertValidDocumentStructure(owner.root);
       if (owner.row) owner.row[owner.field] = html;
       else next[owner.key] = html;
     }
@@ -174,7 +192,7 @@ function buildOperationDocument({ contents, structure, keys, locked = new Set() 
   }
   return { contents: next, targets, sections, containers, finish,
     catalogue: sections.map(section => ({ ...section.public, actions: section.actions, targets: [...targets.values()].filter(target => target.key === section.key && target !== section &&
-      ["embedded_table", "block", "text"].includes(target.kind)).map(target => target.public) })) };
+      ["embedded_table", "block", "text", "list_item"].includes(target.kind)).map(target => target.public) })) };
 }
 
-module.exports = { buildOperationDocument, idFor, parse, render, textOf, descendants, tableRows, tableGrid, setAttribute, cloneNode, escape };
+module.exports = { buildOperationDocument, idFor, parse, render, textOf, descendants, tableRows, tableGrid, setAttribute, cloneNode, escape, assertValidDocumentStructure };

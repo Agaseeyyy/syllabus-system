@@ -25,6 +25,13 @@ const PROPOSAL_TTL_MS = 30 * 60 * 1000; // unapplied proposals expire after 30 m
 const PRUNE_BATCH_LIMIT = 200; // bounded removal per insertion pass
 const proposalsMemoryStore = new Map();
 
+function hashSectionContent(value) {
+  // SDG interpretation is a derived cache. Row identity, selections and visible
+  // content remain part of the optimistic concurrency check.
+  return hashValue(Array.isArray(value) ? value.map(row => row && typeof row === "object"
+    ? Object.fromEntries(Object.entries(row).filter(([key]) => key !== "_sdgMapping")) : row) : value);
+}
+
 function pruneExpiredProposals() {
   let removed = 0;
   for (const [id, proposal] of proposalsMemoryStore) {
@@ -345,9 +352,10 @@ function decorateGroup(rawGroup, { baselineContents, constraints, structure }) {
   // the delta was computed against.
   const dependencies = [...new Set(rawGroup.metadata?.contextReadKeys ?? dependencySectionsFor(targetSection, structure))].filter(key => key !== targetSection);
   group.baseline = {
-    targetHash: hashValue(baseline[targetSection]),
+    hashVersion: 2,
+    targetHash: hashSectionContent(baseline[targetSection]),
     dependencyHashes: Object.fromEntries(
-      dependencies.map((dep) => [dep, hashValue(baseline[dep])]),
+      dependencies.map((dep) => [dep, hashSectionContent(baseline[dep])]),
     ),
   };
 
@@ -739,6 +747,7 @@ async function markProposalApplied({ proposalId, appliedGroupIds, receipt }) {
 }
 
 module.exports = {
+  hashSectionContent,
   PROPOSAL_TTL_MS,
   createProposal,
   getProposal,

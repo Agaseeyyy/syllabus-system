@@ -29,14 +29,15 @@ function verifyBaselines({ groups, currentContents }) {
   for (const group of groups) {
     const baseline = group.baseline;
     if (!baseline) continue;
+    const fingerprint = baseline.hashVersion === 2 ? proposalService.hashSectionContent : hashValue;
     if (
       baseline.targetHash != null &&
-      hashValue(currentContents?.[group.targetSection]) !== baseline.targetHash
+      fingerprint(currentContents?.[group.targetSection]) !== baseline.targetHash
     ) {
       stale.push(group.targetSection);
     }
     for (const [dep, hash] of Object.entries(baseline.dependencyHashes ?? {})) {
-      if (hash != null && hashValue(currentContents?.[dep]) !== hash) {
+      if (hash != null && fingerprint(currentContents?.[dep]) !== hash) {
         stale.push(dep);
       }
     }
@@ -467,7 +468,7 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fi
     const review = fieldReviews.get(group.id);
     if (!review) return group;
     const updated = { ...review.storedGroup, baseline: { ...group.baseline,
-      targetHash: hashValue(candidateContents[group.targetSection]) } };
+      targetHash: (group.baseline?.hashVersion === 2 ? proposalService.hashSectionContent : hashValue)(candidateContents[group.targetSection]) } };
     if (updated.authorization?.mode === "document_operations" && !review.complete) {
       const previewGroup = require("../../ai").reviewDocumentOperations({ group: updated }).group;
       updated.metadata = { ...updated.metadata, operations: require("../../ai").operationReviewMetadata(previewGroup, candidateContents[group.targetSection], syllabus.template?.structure) };

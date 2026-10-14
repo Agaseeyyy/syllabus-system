@@ -4,7 +4,7 @@ import { comparableAiFieldContent } from "@/modules/syllabus/utils/ai-field-cont
 import { AiFieldDiff, FieldText } from "./section-ai-diff-parts";
 
 type Node = DefaultTreeAdapterMap["node"];
-const tableTags = ["table", "caption", "colgroup", "col", "thead", "tbody", "tfoot", "tr", "td", "th"];
+const containerTags = ["table", "caption", "colgroup", "col", "thead", "tbody", "tfoot", "tr", "td", "th", "ul", "ol", "li"];
 
 export function richTextTableAttributes(node: DefaultTreeAdapterMap["element"]) {
   const style = node.attrs.find(attr => attr.name === "style")?.value ?? "";
@@ -31,7 +31,8 @@ export function hasShiftedRichTextRows(current: string, suggested: string) {
 }
 
 /** Align equal siblings before comparing gaps, so inserted rows do not shift every cell. */
-export function RichTextStructureDiff({ current, suggested, renderReview }: { current: string; suggested: string;
+export function RichTextStructureDiff({ current, suggested, renderReview, reviewFormatting }: { current: string; suggested: string;
+  reviewFormatting?: boolean;
   renderReview?: (before: number[] | null, after: number[] | null) => ReactNode;
 }) {
   const pathOf = (node: Node | undefined): number[] | null => {
@@ -48,7 +49,7 @@ export function RichTextStructureDiff({ current, suggested, renderReview }: { cu
     ? (node as DefaultTreeAdapterMap["textNode"]).value : serializeOuter(node);
   const children = (node: Node) => "childNodes" in node
     ? node.childNodes.filter(child => child.nodeName !== "#text" || html(child).trim()) : [];
-  const signature = (node: Node) => comparableAiFieldContent(html(node));
+  const signature = (node: Node) => comparableAiFieldContent(html(node), reviewFormatting);
 
   function render(before: Node | undefined, after: Node | undefined, key: string): ReactNode {
     const node = after ?? before;
@@ -56,29 +57,32 @@ export function RichTextStructureDiff({ current, suggested, renderReview }: { cu
     const oldHtml = before ? html(before) : "";
     const newHtml = after ? html(after) : "";
     const equal = before && after && signature(before) === signature(after);
-    if ("tagName" in node && tableTags.includes(node.tagName)) {
+    if ("tagName" in node && containerTags.includes(node.tagName)) {
       const attrs = { key, ...richTextTableAttributes(node) };
       if (node.tagName === "col") return createElement("col", attrs);
       // Keep real table elements around changed content, including added/removed rows.
       const span = (cell: Node | undefined, name: string) => cell && "attrs" in cell
         ? Number(cell.attrs.find(attr => attr.name === name)?.value ?? 1) : 1;
       const spanChanged = before && after && ["colspan", "rowspan"].some(name => span(before, name) !== span(after, name));
-      const content = ["td", "th"].includes(node.tagName)
+      const content = ["td", "th", "li"].includes(node.tagName)
         ? spanChanged ? <div className="flex flex-col gap-2"><div className="text-xs text-muted-foreground"><span>Current</span>: {span(before, "colspan")} columns × {span(before, "rowspan")} rows<br /><span>Suggested</span>: {span(after, "colspan")} columns × {span(after, "rowspan")} rows</div>
           <FieldText value={serialize(node)} /></div>
           : equal ? <FieldText value={serialize(node)} />
           : <AiFieldDiff current={before && "childNodes" in before ? serialize(before) : ""}
+            reviewFormatting={reviewFormatting}
             suggested={after && "childNodes" in after ? serialize(after) : ""} />
         : align(before ? children(before) : [], after ? children(after) : [], key);
-      return createElement(node.tagName, attrs, ["td", "th"].includes(node.tagName)
+      const element = createElement(node.tagName, attrs, ["td", "th", "li"].includes(node.tagName)
         ? <>{content}{renderReview?.(pathOf(before), pathOf(after))}</> : content);
+      return ["ul", "ol"].includes(node.tagName)
+        ? <div key={key}>{element}{renderReview?.(pathOf(before), pathOf(after))}</div> : element;
     }
     if (equal) return <div key={key}><FieldText value={newHtml} />{renderReview?.(pathOf(before), pathOf(after))}</div>;
     if (before && after && "tagName" in before && "tagName" in after &&
       before.tagName === after.tagName && children(node).some(child => child.nodeName === "table")) {
       return <div key={key}>{align(children(before), children(after), key)}</div>;
     }
-    return <div key={key}><AiFieldDiff current={oldHtml} suggested={newHtml} />{renderReview?.(pathOf(before), pathOf(after))}</div>;
+    return <div key={key}><AiFieldDiff current={oldHtml} suggested={newHtml} reviewFormatting={reviewFormatting} />{renderReview?.(pathOf(before), pathOf(after))}</div>;
   }
 
   function align(before: Node[], after: Node[], parent: string): ReactNode[] {

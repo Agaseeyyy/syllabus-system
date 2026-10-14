@@ -47,7 +47,8 @@ export function FieldText({ value }: { value: string }) {
   );
 }
 
-export function AiFieldDiff({ current, suggested, onAccept, onReject, disabled, disabledHint, reviewed, code }: {
+export function AiFieldDiff({ current, suggested, onAccept, onReject, disabled, disabledHint, reviewed, code, reviewFormatting }: {
+  reviewFormatting?: boolean;
   current: string;
   suggested: string;
   onAccept?: () => void;
@@ -57,7 +58,7 @@ export function AiFieldDiff({ current, suggested, onAccept, onReject, disabled, 
   reviewed?: "accept" | "reject";
   code?: string;
 }) {
-  const hasChanges = comparableAiFieldContent(current) !== comparableAiFieldContent(suggested);
+  const hasChanges = comparableAiFieldContent(current, reviewFormatting) !== comparableAiFieldContent(suggested, reviewFormatting);
   if (!hasChanges) return <FieldText value={current || "—"} />;
   return (
     <div className="flex flex-col gap-2">

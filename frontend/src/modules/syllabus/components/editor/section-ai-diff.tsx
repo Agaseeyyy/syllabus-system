@@ -29,6 +29,7 @@ import type { AiOperationReview, AiReviewAddress } from "@/modules/syllabus/type
 export type { LoopPreviewColumn };
 
 export type SectionAiDiffProps = {
+  reviewFormatting?: boolean;
   operations?: AiOperationReview[];
   renderOperationReview?: (before: AiReviewAddress | null, after: AiReviewAddress | null) => ReactNode;
   section: EditableSyllabusSection;
@@ -65,7 +66,9 @@ export function SectionAiDiff(props: SectionAiDiffProps) {
       const location = operation.location;
       const target = location?.after ?? location?.before;
       const rendered = location?.after ? after : before;
-      return target && rendered && JSON.stringify(target) === JSON.stringify(rendered);
+      return target && rendered && (target.rowId && rendered.rowId
+        ? target.rowId === rendered.rowId && target.field === rendered.field
+        : JSON.stringify(target) === JSON.stringify(rendered));
     });
     if (!operations.length) return null;
     const pendingOperations = operations.filter(operation => !props.reviewedFields?.[JSON.stringify([0, operation.id])]);
@@ -84,10 +87,11 @@ export function SectionAiDiff(props: SectionAiDiffProps) {
       </div>}
     </div>;
   };
-  return <SectionContentDiff {...props} existing={existing} pending={pending} onReviewField={undefined} renderOperationReview={renderReview} />;
+  return <SectionContentDiff {...props} reviewFormatting existing={existing} pending={pending} onReviewField={undefined} renderOperationReview={renderReview} />;
 }
 
 function SectionContentDiff({
+  reviewFormatting,
   renderOperationReview,
   section,
   pending,
@@ -129,6 +133,7 @@ function SectionContentDiff({
     return (
       <div className="flex flex-col gap-2 pt-0.5">
         <RichTextAiDiff current={hasExistingString ? existing as string : ""} suggested={pending}
+          reviewFormatting={reviewFormatting}
           disabled={disabled} disabledHint={fieldReviewDisabledHint} reviewedFields={reviewedFields}
           renderReview={renderOperationReview ? (before, after) => renderOperationReview(before ? { rowId: null, field: null, path: before } : null, after ? { rowId: null, field: null, path: after } : null) : undefined}
           authorizedNodeIds={authorizedNodeIds}
@@ -198,6 +203,7 @@ function SectionContentDiff({
                 </div>
                 <div className="flex flex-col gap-2 pt-0.5">
                   <AiFieldDiff
+                    reviewFormatting={reviewFormatting}
                     current={existingText ?? ""}
                     suggested={suggestedText}
                     disabled={disabled}
@@ -282,6 +288,7 @@ function SectionContentDiff({
 
       {activeViewMode === "grid" ? (
         <SectionAiDiffGrid
+          reviewFormatting={reviewFormatting}
           renderOperationReview={reviewCell}
           pendingRows={pendingRows}
           existingRows={existingRows}
@@ -323,6 +330,7 @@ function SectionContentDiff({
                 {/* Diff Content */}
                 <div className="flex flex-col gap-2 pt-0.5">
                   <AiFieldDiff
+                    reviewFormatting={reviewFormatting}
                     current={existingValue}
                     suggested={suggestedValue}
                     disabled={disabled}

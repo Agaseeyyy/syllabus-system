@@ -1,8 +1,8 @@
 "use strict";
 
 const { DocumentOperationSchema, getTopicContentField } = require("@syllabus-system/shared");
-const { buildOperationDocument, tableGrid } = require("./operation-document");
-const { applyTextOperation } = require("./operation-text");
+const { buildOperationDocument, tableGrid, render, parse, textOf } = require("./operation-document");
+const { applyTextOperation, ReplacementTextSchema } = require("./operation-text");
 const { applyTableOperation } = require("./operation-tables");
 
 function operationError(message, reasonCode = "INVALID_PLAN") {
@@ -23,14 +23,16 @@ function validateOperationTarget(document, operation) {
   if (selected.some(entry => !entry || entry.key !== target.key)) throw operationError("Selections must belong to the operation's section.");
   if (operation.anchorId && (!document.targets.has(operation.anchorId) || document.targets.get(operation.anchorId).key !== target.key)) throw operationError("The insertion anchor must belong to the operation's section.");
   if (["replace_text", "delete_text", "format_text"].includes(operation.kind) && operation.findText === "") throw operationError("Use a nonempty exact range, or null for the complete selected text target.");
-  if (operation.kind === "format_text" && !operation.mark) throw operationError("Specify the requested text mark.");
+  if (operation.kind === "format_text" && !operation.mark) throw operationError("AI formatting supports bold, italic, underline and strikethrough. Use the editor toolbar for other styles.", "UNSUPPORTED_OPERATION");
   if (operation.kind === "set_list" && !operation.listType) throw operationError("Specify an ordered or unordered list.");
+  if (operation.kind === "set_list" && selected.some(entry => entry.kind !== "block" || (entry.owner ?? entry) !== (target.owner ?? target))) throw operationError("Select text blocks from the same field for list conversion.");
   if (["delete_rows", "move_rows", "delete_columns", "move_columns", "merge_cells"].includes(operation.kind) && !selected.length) throw operationError("Select the existing rows, columns or cells to change.");
   return target;
 }
 
 function generationSchemaFor(operation, target, z) {
-  if (["replace_text", "insert_text"].includes(operation.kind)) return z.string();
+  if (operation.kind === "replace_text") return ReplacementTextSchema;
+  if (operation.kind === "insert_text") return z.string();
   if (operation.kind === "insert_rows" && target.kind === "regular_table") {
     return z.array(z.object(Object.fromEntries(target.fields.map(field => [field.name, z.string()]))).strict()).length(operation.count);
   }
@@ -106,7 +108,7 @@ function applyOperationGroup(value, authorization, changes, structure, reviewLoc
     }
     const payload = payloads.get(operation.id);
     const selected = operation.selectionIds.map(id => document.targets.get(id));
-    const locationTarget = target.kind === "embedded_table" ? selected[0] ?? target : target;
+    const locationTarget = target.kind === "embedded_table" || operation.kind === "set_list" ? selected[0] ?? target : target;
     const locationOwner = locationTarget.owner ?? locationTarget.table?.owner ?? locationTarget;
     let locationNode = locationTarget.node ?? locationTarget.root;
     if (locationTarget.kind === "embedded_row") locationNode = locationNode.childNodes.find(node => ["td", "th"].includes(node.nodeName));
@@ -127,7 +129,27 @@ function applyOperationGroup(value, authorization, changes, structure, reviewLoc
     else if (["insert_rows", "delete_rows", "move_rows", "insert_columns", "delete_columns", "move_columns", "merge_cells", "split_cell"].includes(operation.kind)) {
       const table = target.kind === "embedded_table" ? target : target.table;
       applyTableOperation(table, operation, payload?.value, document.targets);
-    } else applyTextOperation(target, operation, payload?.value);
+    } else {
+      let original = operation.kind === "format_text" ? render(owner.root) : null;
+      const replacement = operation.kind === "replace_text" ? ReplacementTextSchema.parse(payload.value) : payload?.value;
+      const formatted = replacement && typeof replacement === "object" ? replacement : null;
+      const added = applyTextOperation(target, operation, formatted ? formatted.text : replacement, selected);
+      if (added) location.node = added;
+      if (formatted?.marks.length) {
+        original = render(owner.root);
+        for (const mark of formatted.marks) applyTextOperation(target, { ...operation, kind: "format_text", findText: mark.findText, mark: mark.mark });
+      }
+      if (original !== null) {
+        const candidate = render(owner.root);
+        const shape = node => {
+          const children = (node.childNodes ?? []).flatMap(shape);
+          return ["#document-fragment", "#text", "#comment", "strong", "b", "em", "i", "u", "s", "strike"].includes(node.nodeName) ? children : [{ tag: node.nodeName, children }];
+        };
+        const before = parse(original);
+        const after = parse(candidate);
+        if (textOf(before) !== textOf(after) || shape(before).length && JSON.stringify(shape(before)) !== JSON.stringify(shape(after))) throw operationError("Formatting changed the document text or block structure. No changes were applied.", "INVALID_GENERATION");
+      }
+    }
     if (previousRows) {
       location.node = tableGrid(target.node).rows.find(row => !previousRows.has(row))?.childNodes.find(node => ["td", "th"].includes(node.nodeName));
     }

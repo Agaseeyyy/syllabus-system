@@ -20,22 +20,33 @@ function reviewDocumentOperations({ group, decisions, stage = false }) {
   for (const operation of operations) {
     if (operation.dependsOn.some(id => reviewed[keyFor(id)] === "reject")) reviewed[keyFor(operation.id)] = "reject";
   }
-  const staged = Boolean(stage || operations.some(operation => operation.dependsOn.length) || group.metadata?.fieldReviewStaged);
-  const complete = !stage && (!decisions || operations.every(operation => reviewed[keyFor(operation.id)]));
-  const selected = operations.filter(operation => reviewed[keyFor(operation.id)] !== "reject" &&
-    (!decisions || reviewed[keyFor(operation.id)] === "accept"));
-  const execute = staged && !complete ? [] : selected;
+  // Only an operation's connected dependency component must be reviewed together.
+  // Unrelated cells/blocks can be saved while another component is still pending.
+  const pendingIds = new Set(operations.filter(operation => decisions && !reviewed[keyFor(operation.id)]).map(operation => operation.id));
+  let expanded;
+  do {
+    expanded = false;
+    for (const operation of operations) for (const prerequisite of operation.dependsOn) {
+      if (!operations.some(candidate => candidate.id === prerequisite)) continue;
+      if (pendingIds.has(operation.id) !== pendingIds.has(prerequisite)) {
+        pendingIds.add(operation.id); pendingIds.add(prerequisite); expanded = true;
+      }
+    }
+  } while (expanded);
+  const selected = operations.filter(operation => reviewed[keyFor(operation.id)] !== "reject");
+  const execute = stage ? [] : selected.filter(operation => !pendingIds.has(operation.id));
   const chosenIds = new Set(execute.map(operation => operation.id));
   const subset = selectedOperations => ({ ...group,
     authorization: { ...group.authorization, operations: selectedOperations },
     changes: { ...group.changes, values: (group.changes.values ?? []).filter(value => selectedOperations.some(operation => operation.id === value.operationId)) },
   });
   const applied = subset(execute);
-  const remaining = staged && !complete ? operations : operations.filter(operation => !chosenIds.has(operation.id) && !reviewed[keyFor(operation.id)]);
+  const remaining = stage ? operations : operations.filter(operation => pendingIds.has(operation.id));
+  const staged = Boolean(stage || remaining.some(operation => reviewed[keyFor(operation.id)] === "accept"));
   const storedGroup = { ...subset(remaining), metadata: { ...group.metadata, fieldReview: reviewed, fieldReviewStaged: staged },
     authorization: { ...group.authorization, operations: remaining,
       completedOperationIds: [...(group.authorization.completedOperationIds ?? []), ...chosenIds] } };
-  return { group: applied, storedGroup, complete: complete || !remaining.length, staged: staged && !complete };
+  return { group: applied, storedGroup, complete: !remaining.length, staged };
 }
 
 module.exports = { reviewDocumentOperations };

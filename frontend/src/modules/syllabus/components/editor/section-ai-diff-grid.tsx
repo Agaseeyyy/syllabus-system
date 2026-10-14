@@ -14,6 +14,7 @@ import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
 import type { LoopPreviewColumn } from "@/modules/syllabus/utils/ai-suggestion-preview";
 
 type SectionAiDiffGridProps = {
+  reviewFormatting?: boolean;
   renderOperationReview?: (index: number, field: string, includeRow?: boolean) => ReactNode;
   pendingRows: SyllabusLoopRow[];
   existingRows: SyllabusLoopRow[];
@@ -29,6 +30,7 @@ type SectionAiDiffGridProps = {
 };
 
 export function SectionAiDiffGrid({
+  reviewFormatting,
   renderOperationReview,
   pendingRows,
   existingRows,
@@ -108,6 +110,7 @@ export function SectionAiDiffGrid({
                       <td key={col.name} className="px-3 py-2 align-top min-w-55">
                         <div className="flex flex-col gap-1.5">
                             <AiFieldDiff
+                              reviewFormatting={reviewFormatting}
                               current={eVal}
                               suggested={sVal}
                               disabled={disabled}

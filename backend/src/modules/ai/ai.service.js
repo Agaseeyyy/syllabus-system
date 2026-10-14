@@ -432,7 +432,9 @@ async function runSyllabusSuggestion({
     });
     if (intent.rejected) {
       onEvent?.("rejected", intent.reason ?? "Instruction rejected before generation.");
-      throw new AppError(intent.reason ?? "Instruction rejected.", 422);
+      const error = new AppError(intent.reason ?? "Instruction rejected.", 422);
+      error.reasonCode = "UNSUPPORTED_OPERATION";
+      throw error;
     }
     if (intent.requiresClarification) {
       onEvent?.("clarification", intent.clarificationPrompt ?? "Instruction requires clarification.");

@@ -154,3 +154,128 @@ test("review locations follow moved rows and anchor deleted rows to their old ce
   assert.deepEqual(removed.before.path, [1, 0, 0, 0]);
   assert.equal(removed.after, null);
 });
+
+test("formatting existing paragraphs never adds block wrappers", () => {
+  for (const mark of ["bold", "italic", "underline", "strike"]) {
+    const a = setup('<p class="keep">Use anonymous feedback.</p><p>Unchanged.</p>');
+    const target = a.targets.find(target => target.kind === "block");
+    const result = a.apply([a.operation("format_text", target, { mark, findText: "anonymous feedback" })]);
+    assert.equal(descendants(parse(result), "p").length, 2);
+    assert.ok(result.endsWith('<p>Unchanged.</p>'));
+    assert.ok(!result.includes("<p><p>"));
+  }
+});
+
+test("formatting twice preserves valid markup and all original characters", () => {
+  const a = setup('<p>Computing foundations and ethical practice.</p>');
+  const target = a.targets.find(target => target.kind === "block");
+  const bold = a.operation("format_text", target, { mark: "bold", findText: "ethical practice" });
+  const italic = a.operation("format_text", target, { id: "op-2", mark: "italic", findText: "ethical practice", dependsOn: [bold.id] });
+  assert.equal(a.apply([bold, italic]), '<p>Computing foundations and <strong><em>ethical practice</em></strong>.</p>');
+});
+
+test("list conversion uses only selected sibling blocks", () => {
+  const source = '<p>First.</p><p>Second.</p><p>Third.</p><ul><li>Keep one.</li><li>Keep two.</li></ul>';
+  const a = setup(source);
+  const blocks = a.targets.filter(target => target.kind === "block");
+  const list = a.operation("set_list", a.document.sections[0], { listType: "unordered", selectionIds: blocks.slice(0, 3).map(block => block.id) });
+  assert.equal(a.apply([list]), '<ul><li>First.</li><li>Second.</li><li>Third.</li></ul><ul><li>Keep one.</li><li>Keep two.</li></ul>');
+  assert.throws(() => a.apply([{ ...list, selectionIds: [blocks[0].id, blocks[2].id] }]), /consecutive/);
+});
+
+test("paragraph insertion is a sibling and its review follows the inserted block", () => {
+  const { operationReviewMetadata } = require("../src/modules/ai/generation/operation-executor");
+  const source = '<p>Existing.</p><ul><li>Keep.</li></ul>';
+  const a = setup(source);
+  const insert = a.operation("insert_text", a.targets.find(target => target.kind === "block"), { position: "before" });
+  const values = [{ operationId: insert.id, value: "New paragraph." }];
+  assert.equal(a.apply([insert], values), '<p>New paragraph.</p>'+source);
+  const group = { authorization: { targetSection: "renamed", definition, operations: [insert] }, changes: { values } };
+  const location = operationReviewMetadata(group, source, structure)[0].location;
+  assert.deepEqual(location.after.path, [0]);
+});
+
+test("whole-field replacement removes obsolete structure and creates requested paragraphs", () => {
+  const a = setup('<p>Old.</p><ul><li>Obsolete.</li></ul>');
+  const replace = a.operation("replace_text", a.document.sections[0]);
+  assert.equal(a.apply([replace], [{ operationId: replace.id, value: "First.\n\nSecond." }]), '<p>First.</p><p>Second.</p>');
+});
+
+test("list conversion accepts a selected existing list without collapsing its items", () => {
+  const a = setup('<p>Keep.</p><ul><li>First.</li><li><strong>Second.</strong></li></ul>');
+  const list = a.targets.find(target => target.kind === "block" && target.node.nodeName === "ul");
+  const convert = a.operation("set_list", a.document.sections[0], { listType: "ordered", selectionIds: [list.id] });
+  assert.equal(a.apply([convert]), '<p>Keep.</p><ol><li>First.</li><li><strong>Second.</strong></li></ol>');
+});
+
+test("unrelated paragraphs and embedded cells do not become dependencies", () => {
+  const { operationsOverlap } = require("../src/modules/ai/generation/operation-planner");
+  const a = setup('<p>One.</p><p>Two.</p><table><tr><td>A</td><td>B</td></tr></table>');
+  const blocks = a.targets.filter(target => target.kind === "block");
+  const cells = a.targets.filter(target => target.kind === "embedded_cell");
+  const first = a.operation("replace_text", blocks[0], { findText: "One." });
+  const second = a.operation("replace_text", blocks[1], { findText: "Two." });
+  assert.equal(operationsOverlap(a.document, first, second), false);
+  assert.equal(operationsOverlap(a.document, a.operation("format_text", cells[0]), a.operation("format_text", cells[1])), false);
+  assert.equal(operationsOverlap(a.document, { ...first, kind: "insert_text", findText: null }, second), true);
+  assert.equal(operationsOverlap(a.document, a.operation("move_rows", a.targets.find(target => target.kind === "embedded_table")), a.operation("format_text", cells[0])), true);
+});
+
+test("independent edits save immediately even while a linked component is pending", () => {
+  const { reviewDocumentOperations } = require("../src/modules/ai/generation/operation-review");
+  const operations = [{ id: "a", dependsOn: [] }, { id: "b", dependsOn: ["a"] }, { id: "c", dependsOn: [] }];
+  const group = { authorization: { operations }, changes: { values: [] } };
+  const first = reviewDocumentOperations({ group, decisions: [{ rowIndex: 0, field: "c", decision: "accept" }] });
+  assert.deepEqual(first.group.authorization.operations.map(operation => operation.id), ["c"]);
+  assert.deepEqual(first.storedGroup.authorization.operations.map(operation => operation.id), ["a", "b"]);
+  assert.equal(first.staged, false);
+  const pending = reviewDocumentOperations({ group: first.storedGroup, decisions: [{ rowIndex: 0, field: "a", decision: "accept" }] });
+  assert.equal(pending.staged, true);
+  assert.deepEqual(pending.group.authorization.operations, []);
+  const last = reviewDocumentOperations({ group: pending.storedGroup, decisions: [{ rowIndex: 0, field: "b", decision: "reject" }] });
+  assert.deepEqual(last.group.authorization.operations.map(operation => operation.id), ["a"]);
+  assert.equal(last.complete, true);
+});
+
+test("whole-list replacement retains list and item wrappers, attributes and count", () => {
+  const a = setup('<h4>Keep heading</h4><ul class="sources"><li data-key="a">Old A</li><li>Old B</li></ul>');
+  const list = a.targets.find(target => target.kind === "block" && target.node.nodeName === "ul");
+  const replace = a.operation("replace_text", list);
+  assert.equal(a.apply([replace], [{ operationId: replace.id, value: "New A\n\nNew B" }]), '<h4>Keep heading</h4><ul class="sources"><li data-key="a">New A</li><li>New B</li></ul>');
+  assert.throws(() => a.apply([replace], [{ operationId: replace.id, value: "Only one source" }]), /preserve its item count/);
+});
+
+test("invalid list children, orphan items and nested paragraph blocks fail validation", () => {
+  const { assertValidDocumentStructure } = require("../src/modules/ai/generation/operation-document");
+  assert.throws(() => assertValidDocumentStructure(parse('<ul><p>Invalid</p></ul>')), /must contain list items/);
+  assert.throws(() => assertValidDocumentStructure(parse('<li>Orphan</li>')), /inside its list/);
+  const paragraph = parse('<p>First</p>').childNodes[0];
+  const nested = parse('<ul><li>Nested</li></ul>').childNodes[0];
+  paragraph.childNodes.push(nested);
+  nested.parentNode = paragraph;
+  assert.throws(() => assertValidDocumentStructure(paragraph), /cannot contain/);
+});
+
+test("individual list items have stable targets, independent review and linked formatting", () => {
+  const { operationsOverlap } = require("../src/modules/ai/generation/operation-planner");
+  const source = '<h4>Any heading</h4><ul><li>Old A</li><li>Keep B</li></ul>';
+  const a = setup(source);
+  const items = a.targets.filter(target => target.kind === "list_item");
+  const renamed = setup(source.replace('Any heading', 'Renamed'));
+  assert.deepEqual(items.map(target => target.id), renamed.targets.filter(target => target.kind === "list_item").map(target => target.id));
+  const replace = a.operation("replace_text", items[0]);
+  const format = a.operation("format_text", items[0], { id: "op-2", mark: "italic", findText: "New A", dependsOn: [replace.id] });
+  assert.equal(operationsOverlap(a.document, replace, format), true);
+  assert.equal(operationsOverlap(a.document, replace, a.operation("replace_text", items[1])), false);
+  assert.equal(a.apply([replace, format], [{ operationId: replace.id, value: "New A" }]), '<h4>Any heading</h4><ul><li><em>New A</em></li><li>Keep B</li></ul>');
+});
+
+test("formatted text replacement is atomic and preserves list geometry and unrelated entries", () => {
+  const a = setup('<h4>Any heading</h4><ul><li>Original source</li><li>Keep source</li></ul>');
+  const target = a.targets.find(target => target.kind === "list_item");
+  const replace = a.operation("replace_text", target);
+  const payload = { text: "Author, A. (2024). Computing foundations. Publisher.", marks: [{ findText: "Computing foundations", mark: "italic" }] };
+  assert.equal(a.apply([replace], [{ operationId: replace.id, value: payload }]), '<h4>Any heading</h4><ul><li>Author, A. (2024). <em>Computing foundations</em>. Publisher.</li><li>Keep source</li></ul>');
+  assert.throws(() => a.apply([replace], [{ operationId: replace.id, value: { ...payload, marks: [{ findText: "Missing title", mark: "italic" }] } }]), /missing or repeated/);
+  assert.throws(() => a.apply([replace], [{ operationId: replace.id, value: { ...payload, marks: [{ findText: "Computing foundations", mark: "red" }] } }]), /Invalid/);
+});
