@@ -10,6 +10,7 @@ const api = process.env.QA_API_ROOT || "http://localhost:5000";
 const output = process.env.QA_OUTPUT || path.join(repo, "test-results", "ai-archived-prompts-" + new Date().toISOString().replaceAll(":", "-"));
 const concurrency = Number(process.env.QA_CONCURRENCY || 12);
 const sourceId = "cmv71gjm70000odseln26thpy";
+const replayFrom = process.env.QA_REPLAY_FROM;
 const cqi = "continuous_quality_improvement_measures";
 const rubric = "course_assessment_measures";
 const aliases = { opaque_matrix: "learning_plan", course_assessment_measures_rubrics: rubric };
@@ -52,7 +53,7 @@ async function request(endpoint, body, method = body === undefined ? "GET" : "PO
 }
 
 function save() {
-  const report = { startedAt, recordedAt: new Date().toISOString(), endpoint: api + "/api/v1/ai/generate-syllabus", executionType: "Live model", concurrency, peakActive, total: cases.length, completed: results.length, proposalsApplied: 0, results: [...results].sort((a, b) => a.id.localeCompare(b.id)), limitations: ["Prompt text is unchanged. Historical input fixtures are reused where available; reconstructed fixtures and context differences are disclosed per case.", "Generated proposals are not automatically a pass: generic checks verify proposal scope and preservation, not every natural-language requirement.", "No browser acceptance/rejection or document export is exercised by this API replay."] };
+  const report = { startedAt, recordedAt: new Date().toISOString(), replayOf: replayFrom || null, endpoint: api + "/api/v1/ai/generate-syllabus", executionType: "Live model", concurrency, peakActive, total: cases.length, completed: results.length, proposalsApplied: 0, results: [...results].sort((a, b) => a.id.localeCompare(b.id)), limitations: ["Prompt text is unchanged. Historical input fixtures are reused where available; reconstructed fixtures and context differences are disclosed per case.", "Generated proposals are not automatically a pass: generic checks verify proposal scope and preservation, not every natural-language requirement.", "No browser acceptance/rejection or document export is exercised by this API replay."] };
   fs.writeFileSync(path.join(output, "results.json"), JSON.stringify(report, null, 2));
   const counts = results.reduce((all, row) => (all[row.outcome] = (all[row.outcome] || 0) + 1, all), {});
   const cards = report.results.map(row => '<details><summary><strong>' + escape(row.id + " · " + row.originalId) + '</strong> · ' + escape(row.outcome) + '</summary><h3>Original prompt</h3><p class="message">' + escape(row.instruction) + '</p><p>Fixture: ' + escape(row.fixtureNote) + '</p><p>' + escape(row.message) + '</p><h3>Checks and actual model output</h3><pre>' + escape(JSON.stringify(row, null, 2)) + '</pre></details>').join("");
@@ -83,9 +84,15 @@ function legacyFixture(item, contents) {
 async function prepare() {
   const seen = new Map();
   const selectedIds = process.env.QA_ORIGINAL_IDS?.split(",");
-  for (const item of catalog.cases) {
+  const replay = replayFrom ? JSON.parse(fs.readFileSync(path.resolve(repo, replayFrom))) : null;
+  const replayIds = process.env.QA_REPLAY_IDS?.split(",");
+  const input = replay ? replay.results.filter(row => !replayIds || replayIds.includes(row.id)).map(row => ({
+    id: row.originalId, prompt: row.instruction, evidence: row.historicalEvidence, outcome: row.outcome, expected: row.expected,
+    raw: row, origin: "main", run: row.sourceRun, replayCaseId: row.id,
+  })) : catalog.cases;
+  for (const item of input) {
     // Rebuild the replay from original evidence, not from an earlier replay's fixtures.
-    if (item.raw.historicalEvidence) continue;
+    if (!replay && item.raw.historicalEvidence) continue;
     if (selectedIds && !selectedIds.includes(item.id)) continue;
     const prompt = item.prompt?.trim();
     if (!prompt) continue;
@@ -96,14 +103,22 @@ async function prepare() {
     const previousKeys = previous && explicitKeys(previous.raw)?.map(key => aliases[key] || key).sort();
     if (previousKeys && currentKeys && !same(previousKeys, currentKeys)) identity += "\nTARGETS:" + JSON.stringify(currentKeys);
     if (seen.has(identity)) { seen.get(identity).historicalEvidence.push(...item.evidence); continue; }
-    const entry = { id: "P" + String(seen.size + 1).padStart(3, "0"), originalId: item.id, instruction: prompt, historicalEvidence: [...item.evidence], previousRecordedOutcome: item.outcome, previousExpected: item.expected, raw: item.raw, origin: item.origin, run: item.run };
+    const entry = { id: item.replayCaseId || "P" + String(seen.size + 1).padStart(3, "0"), originalId: item.id, instruction: prompt, historicalEvidence: [...item.evidence], previousRecordedOutcome: item.outcome, previousExpected: item.expected, raw: item.raw, origin: item.origin, run: item.run };
     seen.set(identity, entry);
   }
   const imported = JSON.parse(fs.readFileSync(path.join(repo, ".worktrees/program-standard-fields/test-results/imported-rubric-experiments/scenario-results.json"))).original;
   for (const item of seen.values()) {
     let contents = structuredClone(source.contents);
     const archive = path.join(repo, "test-results/ai-testing/archive", item.origin, item.run, "baseline.json");
-    if (fs.existsSync(archive)) {
+    if (replay) {
+      const directory = path.join(repo, "test-results", item.run);
+      const fixtureFile = fs.readdirSync(directory).filter(name => name.startsWith("fixture-") && name.endsWith(".json"))
+        .map(name => JSON.parse(fs.readFileSync(path.join(directory, name))))
+        .find(fixture => fixture.id === item.raw.fixtureId);
+      if (!fixtureFile) throw new Error("Original fixture is missing for " + item.id);
+      contents = structuredClone(fixtureFile.contents);
+      item.fixtureNote = "Same archived fixture content as " + item.id + ", seeded into a new QA draft. " + item.raw.fixtureNote;
+    } else if (fs.existsSync(archive)) {
       const before = JSON.parse(fs.readFileSync(archive)).contents;
       for (const [key, value] of Object.entries(before)) if (key in contents && !key.startsWith("_")) contents[key] = structuredClone(value);
       item.fixtureNote = "Archived baseline content on a fresh draft using the current CCS template and current settings.";
@@ -131,6 +146,7 @@ async function prepare() {
     item.fixture = fixtures.get(fingerprint);
     cases.push(item);
   }
+  if (!cases.length || replayIds && cases.length !== replayIds.length) throw new Error("The requested replay cases were not all found; inspect QA_REPLAY_IDS.");
   fs.writeFileSync(path.join(output, "manifest.json"), JSON.stringify(cases.map(({ raw, fixture, ...item }) => ({ ...item, fixtureId: fixture.id })), null, 2));
 }
 

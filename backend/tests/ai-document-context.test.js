@@ -9,6 +9,80 @@ const structure = {
 };
 const contents = { _courseSdgIds: '["SDG4","SDG16"]', renamed_information: "Current unsaved description", arbitrary_matrix: [{ _rowId: "row-id", _sdgIds: "[]", renamed_cell: "Current unsaved topic" }] };
 
+test("partial managed snapshots preserve authored cells across arbitrary table keys", async () => {
+  const { runAuthorizedUpdate } = require("../src/modules/ai/generation/update-run");
+  const { applyOperationGroup } = require("../src/modules/ai/generation/operation-executor");
+  const loop = { name: "arbitrary_schedule", valueSource: "calendar", fields: [{ name: "pinned", valueSource: "calendar" }, { name: "authored", valueSource: "user" }] };
+  const schema = { variables: [], loops: [loop] };
+  const value = [{ _rowId: "stable-row", pinned: "Fixed.", authored: "Old task." }];
+  let operationId;
+  const result = await runAuthorizedUpdate({ operationVersion: 3, instruction: "Revise the authored cell.", includeKeys: [loop.name], currentContents: { [loop.name]: value }, structure: schema, lockedFields: { [loop.name]: [{ pinned: "Fixed." }] }, deps: { callModel: async args => {
+    if (args.systemPrompt.startsWith("Resolve an instructor")) {
+      const section = JSON.parse(args.syllabusPrompt).catalogue[0];
+      assert.deepEqual(section.actions, [], "partially managed rows remain structurally fixed");
+      const cell = section.rows[0].cells[0];
+      assert.ok(cell.actions.includes("replace_text"));
+      return { outcome: "plan", message: null, operations: [{ kind: "replace_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: "Old task.", mark: null, listType: null, count: 1, instruction: "Use Observable task." }] };
+    }
+    if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+    operationId = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]).tasks[0].operation.id;
+    return { values: [{ operationId, value: "Observable task." }] };
+  } } });
+  const group = result.groups[0];
+  assert.deepEqual(applyOperationGroup(value, group.authorization, group.changes, schema), [{ ...value[0], authored: "Observable task." }]);
+  await assert.rejects(runAuthorizedUpdate({ operationVersion: 3, instruction: "Revise the authored cell.", includeKeys: [loop.name], currentContents: { [loop.name]: value }, structure: schema, lockedFields: { [loop.name]: value }, deps: { callModel: async args => {
+    assert.deepEqual(JSON.parse(args.syllabusPrompt).catalogue[0].rows[0].cells[0].actions, []);
+    return { outcome: "unsupported", message: "This entire table is explicitly fixed.", operations: [] };
+  } } }), error => error.reasonCode === "UNSUPPORTED_OPERATION");
+});
+
+test("semantic context tools inherit cancellation and a small selector budget", async () => {
+  const controller = new AbortController();
+  let calls = 0;
+  const context = createDocumentContext({ structure, contents, signal: controller.signal, callModel: async args => {
+    calls++;
+    assert.equal(args.signal, controller.signal);
+    assert.equal(args.maxTokens, 1000);
+    return { sectionIds: ["plan-id"] };
+  } });
+  await context.tools.searchSyllabusSections.execute({ query: "Topic content" });
+  controller.abort(new Error("Cancelled"));
+  await assert.rejects(context.tools.searchSyllabusSections.execute({ query: "Topic content" }), /Cancelled/);
+  await assert.rejects(context.tools.readSyllabusSection.execute({ sectionId: "plan-id" }), /Cancelled/);
+  assert.equal(calls, 1);
+});
+
+test("nested semantic search reuses the outer generation slot instead of deadlocking", async context => {
+  const queue = require("../src/modules/ai/queue");
+  const llm = require("../src/modules/ai/llm/llm-call");
+  const { runAuthorizedUpdate } = require("../src/modules/ai/generation/update-run");
+  const limiter = new queue.ConcurrencyLimiter(1);
+  context.mock.method(queue, "enqueue", ({ fn, signal }) => limiter.run(fn, signal));
+  let operationId, nestedReads = 0;
+  context.mock.method(llm, "generateOnce", async args => {
+    if (args.systemPrompt.startsWith("Resolve an instructor")) {
+      const catalogue = JSON.parse(args.syllabusPrompt).catalogue;
+      const block = catalogue[0].targets.find(target => target.kind === "block");
+      return { outcome: "plan", message: null, operations: [{ kind: "insert_text", targetId: block.id, selectionIds: [], anchorId: null, position: "after", findText: null, mark: null, listType: null, count: 1, instruction: "Append a paragraph: Added." }] };
+    }
+    if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+    if (args.systemPrompt.startsWith("Select the section IDs")) {
+      nestedReads++;
+      assert.equal(limiter.active, 1);
+      assert.equal(args.signal.aborted, false);
+      return { sectionIds: ["context-id"] };
+    }
+    operationId = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]).tasks[0].operation.id;
+    const found = await args.tools.searchSyllabusSections.execute({ query: "Existing section" });
+    assert.equal(found.sections[0].id, "context-id");
+    return { values: [{ operationId, value: "Added." }] };
+  });
+  const result = await runAuthorizedUpdate({ operationVersion: 3, instruction: "Append a paragraph.", includeKeys: ["any_key"], currentContents: { any_key: "<p>Keep.</p>" }, structure: { variables: [{ name: "any_key", semantic: { id: "context-id", role: "generic", confirmed: true } }], loops: [] }, signal: AbortSignal.timeout(2000) });
+  assert.equal(nestedReads, 1);
+  assert.equal(result.groups.length, 1);
+  assert.equal(limiter.active, 0);
+});
+
 test("mandatory context contains authoritative course scope and semantic fields despite renamed keys", () => {
   const context = createDocumentContext({ structure, contents });
   assert.ok(context.prompt.includes('"id":"SDG4"'));

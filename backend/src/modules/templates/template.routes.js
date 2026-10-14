@@ -78,11 +78,11 @@ router
     templateController.previewTemplate,
   );
 
-// Export (Dean Staff, Program Chair)
+// Export (same authenticated roles as preview and download)
 router
   .route("/:id/export")
   .post(
-    requireRole(ROLES.STAFF, ROLES.PC, ROLES.ADMIN),
+    requireRole(ROLES.STAFF, ROLES.INSTRUCTOR, ROLES.PC, ROLES.ADMIN),
     templateController.exportSyllabus,
   );
 

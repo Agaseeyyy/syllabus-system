@@ -19,11 +19,110 @@ test("text ranges preserve source markup and entity spelling", () => {
   assert.equal(apply([op], [{ operationId: op.id, value: "C" }]), source.replace(">B<", ">C<"));
 });
 
+test("complete descriptor replacement retains its paragraph and inline styling", () => {
+  const source = '<table><tr><td><p style="font-size:11pt"><span style="font-family:Arial"><strong>Old descriptor.</strong></span></p></td><td>Keep.</td></tr></table>';
+  const a = setup(source);
+  const cell = a.targets.find(target => target.kind === "embedded_cell");
+  const replace = a.operation("replace_text", cell);
+  assert.equal(a.apply([replace], [{ operationId: replace.id, value: "Observable descriptor." }]), source.replace("Old descriptor.", "Observable descriptor."));
+});
+
+test("inserted criteria inherit the anchor styling instead of the following total row", () => {
+  const a = setup('<table><tr><td><p style="font-size:11pt">Existing</p></td><td><p><span style="font-family:Arial">Descriptor</span></p></td></tr><tr><td colspan="2"><p><strong>Total</strong></p></td></tr></table>');
+  const insert = a.operation("insert_rows", a.targets.find(target => target.kind === "embedded_table"), { anchorId: a.targets.find(target => target.kind === "embedded_row").id, position: "after" });
+  const output = a.apply([insert], [{ operationId: insert.id, value: [["New criterion", "New descriptor"]] }]);
+  assert.match(output, /<p style="font-size:11pt">New criterion<\/p>/);
+  assert.match(output, /<span style="font-family:Arial">New descriptor<\/span>/);
+  assert.match(output, /<td colspan="2"><p><strong>Total<\/strong><\/p><\/td>/);
+});
+
+test("column insertion at a grouped-header boundary extends the anchored group", () => {
+  const a = setup('<table><tr><th rowspan="2">Category</th><th colspan="2">Levels</th><th rowspan="2">Score</th></tr><tr><th>2</th><th>1</th></tr><tr><td>Evidence</td><td>Complete</td><td>Partial</td><td>___</td></tr></table>');
+  const insert = a.operation("insert_columns", a.targets.find(target => target.kind === "embedded_table"), { anchorId: a.targets.find(target => target.kind === "embedded_column" && target.index === 2).id, position: "after" });
+  const output = a.apply([insert], [{ operationId: insert.id, value: [["", "0", "Missing"]] }]);
+  const grid = tableGrid(descendants(parse(output), "table")[0]);
+  assert.equal(grid.width, 5);
+  assert.equal(grid.grid[0][3].colspan, 3);
+  assert.equal(grid.grid[0][3].node, grid.grid[0][1].node);
+  assert.equal(grid.grid[1][3].node.childNodes[0].value, "0");
+  assert.match(output, />Missing</);
+  assert.match(output, /<th rowspan="2">Score<\/th>/);
+});
+
 test("format and list operations produce actual document elements", () => {
   const a = setup("First\nSecond");
   assert.equal(a.apply([a.operation("set_list", a.document.sections[0], { listType: "unordered" })]), "<ul><li>First</li><li>Second</li></ul>");
   const b = setup("Preserve these words");
-  assert.equal(b.apply([b.operation("format_text", b.document.sections[0], { findText: "these", mark: "bold" })]), "<p>Preserve <strong>these</strong> words</p>");
+  assert.equal(b.apply([b.operation("format_text", b.document.sections[0], { findText: "these", mark: "bold" })]), "Preserve <strong>these</strong> words");
+});
+
+test("plain-text formatting retains line breaks, entities and block structure", () => {
+  const a = setup("First line.\nPreserve anonymous feedback &amp; evidence.\nLast line.");
+  const format = a.operation("format_text", a.document.sections[0], { findText: "anonymous feedback", mark: "bold" });
+  assert.equal(a.apply([format]), "First line.\nPreserve <strong>anonymous feedback</strong> &amp; evidence.\nLast line.");
+});
+
+test("planning repairs a repeated range before generating replacement values", async () => {
+  const { resolveOperationScopes } = require("../src/modules/ai/generation/operation-planner");
+  const a = setup('<p>Repeated descriptor</p><p>Repeated descriptor</p>');
+  const blocks = a.targets.filter(target => target.kind === "block");
+  let calls = 0;
+  const result = await resolveOperationScopes({ instruction: "Rephrase the second paragraph only.", keys: ["renamed"], currentContents: { renamed: a.document.contents.renamed }, structure, callModel: async args => {
+    calls++;
+    if (calls === 3) return { approved: true, reason: "valid", message: null };
+    if (calls === 2) {
+      const feedback = JSON.parse(args.syllabusPrompt).feedback;
+      assert.ok(feedback.error.includes("exactly once"));
+      assert.ok(feedback.details.matchingTargets.some(target => target.id === blocks[1].id));
+    }
+    const plan = a.operation("replace_text", calls === 1 ? a.document.sections[0] : blocks[1], { findText: "Repeated descriptor" });
+    delete plan.id;
+    delete plan.dependsOn;
+    return { outcome: "plan", message: null, operations: [plan] };
+  } });
+  assert.equal(calls, 3);
+  assert.equal(result.scopes[0].operations[0].targetId, blocks[1].id);
+});
+
+test("an incorrect model action is repaired using the editable cell catalogue", async () => {
+  const { resolveOperationScopes } = require("../src/modules/ai/generation/operation-planner");
+  const loop = { ...definition, fields: [{ name: "editable", label: "Any editable column" }, { name: "managed", valueSource: "calendar" }] };
+  const schema = { variables: [], loops: [loop] };
+  const value = [{ _rowId: "row-one", editable: "Original.", managed: "Fixed." }];
+  const a = setup(value, schema);
+  let calls = 0;
+  const resolved = await resolveOperationScopes({ instruction: "Revise the first row editable cell.", keys: ["renamed"], currentContents: { renamed: value }, structure: schema, callModel: async args => {
+    calls++;
+    if (calls === 3) return { approved: true, reason: "valid", message: null };
+    if (calls === 2) assert.ok(args.syllabusPrompt.includes("does not permit"));
+    const target = calls === 1 ? a.targets.find(target => target.kind === "regular_row") : a.targets.find(target => target.kind === "cell");
+    const plan = a.operation("replace_text", target, { findText: "Original." });
+    delete plan.id;
+    delete plan.dependsOn;
+    return { outcome: "plan", message: null, operations: [plan] };
+  } });
+  assert.equal(resolved.scopes[0].operations[0].targetId, a.targets.find(target => target.kind === "cell").id);
+});
+
+test("planning permits text introduced by a prerequisite replacement", async () => {
+  const { resolveOperationScopes } = require("../src/modules/ai/generation/operation-planner");
+  const a = setup("Old wording.");
+  let calls = 0;
+  const result = await resolveOperationScopes({ instruction: "Replace the wording and make the new wording bold.", keys: ["renamed"], currentContents: { renamed: "Old wording." }, structure, callModel: async () => {
+    if (++calls === 2) return { approved: true, reason: "valid", message: null };
+    return { outcome: "plan", message: null, operations: [
+      a.operation("replace_text", a.document.sections[0], { findText: "Old wording." }),
+      a.operation("format_text", a.document.sections[0], { findText: "New wording.", mark: "bold" }),
+    ].map(plan => { delete plan.id; delete plan.dependsOn; return plan; }) };
+  } });
+  const operations = result.scopes[0].operations;
+  assert.deepEqual(operations[1].dependsOn, [operations[0].id]);
+  assert.equal(a.apply(operations, [{ operationId: operations[0].id, value: "New wording." }]), "<strong>New wording.</strong>");
+});
+
+test("contradictory requirements ask for clarification without weakening term constraints", async () => {
+  const { resolveOperationScopes } = require("../src/modules/ai/generation/operation-planner");
+  await assert.rejects(resolveOperationScopes({ instruction: "Add rows but retain the exact row count and all existing rows.", keys: ["renamed"], currentContents: { renamed: "Original." }, structure, callModel: async () => ({ outcome: "constraint", message: "Should I add rows or preserve the row count?", operations: [] }) }), error => error.requiresClarification === true && error.reasonCode === "CONSTRAINT_VIOLATION");
 });
 
 test("embedded insert retains auxiliary empty cells and all original rows", () => {

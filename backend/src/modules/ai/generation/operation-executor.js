@@ -11,7 +11,7 @@ function operationError(message, reasonCode = "INVALID_PLAN") {
   return error;
 }
 
-function validateOperationTarget(document, operation) {
+function validateOperationTarget(document, operation, { validateTextRange = true } = {}) {
   const target = document.targets.get(operation.targetId);
   if (!target) throw operationError("The selected target does not exist in this document version.", "STALE_TARGET");
   if (!target.actions.includes(operation.kind)) {
@@ -23,6 +23,21 @@ function validateOperationTarget(document, operation) {
   if (selected.some(entry => !entry || entry.key !== target.key)) throw operationError("Selections must belong to the operation's section.");
   if (operation.anchorId && (!document.targets.has(operation.anchorId) || document.targets.get(operation.anchorId).key !== target.key)) throw operationError("The insertion anchor must belong to the operation's section.");
   if (["replace_text", "delete_text", "format_text"].includes(operation.kind) && operation.findText === "") throw operationError("Use a nonempty exact range, or null for the complete selected text target.");
+  if (validateTextRange && ["replace_text", "insert_text", "delete_text", "format_text"].includes(operation.kind) && operation.findText) {
+    const text = textOf(target.node ?? target.root);
+    const index = text.indexOf(operation.findText);
+    if (index < 0 || index !== text.lastIndexOf(operation.findText)) {
+      const error = operationError("The text range must occur exactly once inside its target. Copy it from the catalogue and select a smaller unique cell or block when necessary.");
+      error.planFeedback = { targetId: target.id, findText: operation.findText, selectedText: text.slice(0, 2000),
+        matchingTargets: [...document.targets.values()].filter(candidate => {
+          if (candidate.key !== target.key || !candidate.actions.includes(operation.kind)) return false;
+          const candidateText = textOf(candidate.node ?? candidate.root);
+          const at = candidateText.indexOf(operation.findText);
+          return at >= 0 && at === candidateText.lastIndexOf(operation.findText);
+        }).map(candidate => ({ id: candidate.id, kind: candidate.kind })) };
+      throw error;
+    }
+  }
   if (operation.kind === "format_text" && !operation.mark) throw operationError("AI formatting supports bold, italic, underline and strikethrough. Use the editor toolbar for other styles.", "UNSUPPORTED_OPERATION");
   if (operation.kind === "set_list" && !operation.listType) throw operationError("Specify an ordered or unordered list.");
   if (operation.kind === "set_list" && selected.some(entry => entry.kind !== "block" || (entry.owner ?? entry) !== (target.owner ?? target))) throw operationError("Select text blocks from the same field for list conversion.");

@@ -13,6 +13,7 @@
 // proposal, so nothing destructive can be applied.
 
 const { AppError } = require("../../../shared/utils/AppError");
+const { isAiEditableTemplateField } = require("@syllabus-system/shared");
 const { editableLoops, lockedFieldNames, learningPlanColumnRoles } = require("../../templates");
 const aiQueue = require("../queue");
 const { withRetry } = require("../llm/retry");
@@ -267,8 +268,18 @@ async function runAuthorizedUpdate({
     .filter(Boolean);
 
   if (operationVersion === 3) {
+    for (const loop of structure.loops ?? []) {
+      const pinnedRows = lockedFields[loop.name];
+      if (!Array.isArray(pinnedRows) || !pinnedRows.length || loop.locked || loop.aiConfig?.enabled === false) continue;
+      const editable = new Set((loop.fields ?? []).filter(field => isAiEditableTemplateField(field, loop)).map(field => field.name));
+      const managed = new Set((loop.fields ?? []).filter(field => !isAiEditableTemplateField(field, loop)).map(field => field.name));
+      // A partial managed-value snapshot pins columns, not the whole table.
+      // Full snapshots containing authored fields remain locked.
+      if (editable.size && pinnedRows.every(row => row && typeof row === "object" && !Array.isArray(row) && Object.keys(row).every(field => managed.has(field)))) locked.delete(loop.name);
+    }
     const executeModel = deps?.callModel ?? (args => aiQueue.enqueue({ signal, fn: () => llmCall.generateOnce({ ...args, signal }) }));
-    return require("./operation-run").runOperationUpdate({ instruction, keys, currentContents, structure, locked, course, curriculumContext, callModel: executeModel, llmModel, onEvent, signal });
+    return require("./operation-run").runOperationUpdate({ instruction, keys, currentContents, structure, locked, course, curriculumContext, callModel: executeModel,
+      contextCallModel: deps?.callModel ?? llmCall.generateOnce, llmModel, onEvent, signal });
   }
 
   // One shape-based resolver freezes targets before replacement generation.

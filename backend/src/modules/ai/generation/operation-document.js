@@ -136,7 +136,7 @@ function buildOperationDocument({ contents, structure, keys, locked = new Set() 
     const value = next[key];
     if (typeof value !== "string" && !Array.isArray(value)) continue;
     const sectionId = entry.semantic?.id ?? key;
-    const editable = !locked.has(key) && (Array.isArray(value) || isAiEditableTemplateField(entry));
+    const editable = !locked.has(key) && !entry.locked && entry.aiConfig?.enabled !== false && (Array.isArray(value) || isAiEditableTemplateField(entry));
     const fields = (entry.fields ?? []).filter(field => isAiEditableTemplateField(field, entry));
     const fieldsByName = new Map(fields.map(field => [field.name, field]));
     const structural = Array.isArray(value) && editable && !["program", "calendar", "course", "grading", "template", "choice"].includes(entry.valueSource) && Object.keys(value[0] ?? {}).every(name => name.startsWith("_") || fieldsByName.has(name));

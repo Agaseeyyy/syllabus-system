@@ -8,14 +8,14 @@
 <details><summary>How to compare results</summary><ul id="notes"></ul></details>
 <details><summary>Rerun these scenarios</summary><div class="body"><p>From the repository root, with the backend and QA database running:</p><pre>QA_CONCURRENCY=12 node backend/scripts/test-ai-archived-prompts.cjs</pre><p>Calls the configured model and seeds isolated QA drafts. Proposals are not applied. Keep each new run's results for comparison.</p><a href="README.md">Rerun notes</a></div></details>
 <section class="panel"><h2>Scenario records</h2><div class="filters"><label>Search prompts, cases and results<input id="search" type="search" placeholder="APA, rubric, F09…"></label><label>Latest outcome<select id="status"><option value="">All outcomes</option></select></label><label>Earlier attempts<select id="history"><option value="">All scenarios</option><option value="failed">Has earlier failure</option><option value="any">Has history</option><option value="none">No earlier attempt</option></select></label></div><button id="export">Download filtered records</button><p id="count" class="muted" aria-live="polite"></p><div id="list"></div><button id="more" hidden>Show 50 more</button></section>
-<footer>Latest-run totals exclude earlier attempts. Previous failures remain attached to their scenario for comparison.</footer>
+<footer>Current scenario totals exclude earlier attempts. Previous failures remain attached to their scenario for comparison.</footer>
 </main><script>
 const DATA = /* REPORT_DATA */ null;
 const $=id=>document.getElementById(id);let limit=50,filtered=[];
 function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
 function statusClass(s){return /fail|error|unexpected/.test(s)?'fail':/pass|generated-and-checked|checks-matched|expected-/.test(s)?'pass':''}
-function latestStatus(item){return item.raw.regressionContentResult==='matched-existing-predicates'?'checks-matched':item.outcome}
-function earlierFailure(item){return item.history.some(h=>h.recordedOutcomes.some(s=>statusClass(s)==='fail'))}
+function latestStatus(item){return item.raw.regressionContentResult==='existing-predicate-failed'?'content-check-failed':item.raw.regressionContentResult==='matched-existing-predicates'?'checks-matched':item.outcome}
+function earlierFailure(item){return item.history.some(h=>statusClass(latestStatus(h))==='fail'||h.recordedOutcomes.some(s=>statusClass(s)==='fail'))}
 function resultBody(item,latest=false){const body=node('div',undefined,'body'),raw=item.raw;
 body.append(node('p',(item.date||'Date not recorded')+' · '+item.run,'source'));
 if(latest)body.append(node('h3','Prompt'),node('div',item.prompt,'message'));
@@ -25,12 +25,15 @@ const targets=raw.keys||[raw.key||raw.section||'Not recorded'];body.append(node(
 const message=raw.message||raw.error||raw.job?.error||raw.actual?.error;
 if(message)body.append(node('h3','Response'),node('div',typeof message==='string'?message:JSON.stringify(message),'message'));
 if(raw.regressionContentResult)body.append(node('p','Content check: '+raw.regressionContentResult));
+if(raw.contentAuditFailure)body.append(node('h3','Content check failure'),node('pre',raw.contentAuditFailure));
+if(raw.contentAuditNote)body.append(node('p',raw.contentAuditNote,'muted'));
 if(raw.checks||raw.regressionContentChecks)body.append(node('h3','Checks'),node('pre',JSON.stringify({scope:raw.checks,content:raw.regressionContentChecks},null,2)));
 for(const evidence of item.evidence){const a=node('a','Recorded evidence · '+evidence.path);a.href=evidence.href;a.target='_blank';a.rel='noopener';const p=node('p',undefined,'source');p.append(a);body.append(p)}
 const details=node('details');details.append(node('summary','Actual output and full proposal'),node('pre',JSON.stringify(raw,null,2)));body.append(details);return body}
-$('stamp').textContent='Latest replay completed '+new Date(DATA.completedAt).toLocaleString();
+$('stamp').textContent='Latest results updated '+new Date(DATA.completedAt).toLocaleString();
 [[DATA.cases.length,'latest scenario results'],[new Set(DATA.cases.map(c=>c.prompt)).size,'distinct prompts'],[DATA.cases.filter(earlierFailure).length,'scenarios with earlier failures']].forEach(([n,label])=>{const d=node('div',undefined,'stat');d.append(node('strong',n),node('span',label));$('stats').append(d)});
 DATA.notes.forEach(t=>$('notes').append(node('li',t)));
+if(DATA.browserVerification){const li=node('li'),a=node('a',DATA.browserVerification.summary);a.href=DATA.browserVerification.href;li.append(a);$('notes').append(li)}
 [...new Set(DATA.cases.map(latestStatus))].sort().forEach(s=>{const o=node('option',s);o.value=s;$('status').append(o)});
 function render(){const query=$('search').value.toLowerCase(),status=$('status').value,history=$('history').value;
 filtered=DATA.cases.filter(x=>(!status||latestStatus(x)===status)&&(!history||history==='failed'&&earlierFailure(x)||history==='any'&&x.history.length||history==='none'&&!x.history.length)&&(!query||JSON.stringify(x).toLowerCase().includes(query)));
@@ -40,7 +43,7 @@ if(earlierFailure(item))s.append(node('span','Earlier failure','badge fail'));
 s.append(node('span',item.history.length+' earlier attempts','badge'));d.append(s);let populated=false;
 d.addEventListener('toggle',()=>{if(!d.open||populated)return;populated=true;const body=resultBody(item,true);const history=node('details'),summary=node('summary','Earlier attempts ('+item.history.length+')');history.append(summary);let historyLoaded=false;
 history.addEventListener('toggle',()=>{if(!history.open||historyLoaded)return;historyLoaded=true;if(!item.history.length)history.append(node('p','No earlier recorded attempt matches this prompt.'));
-for(const attempt of item.history){const previous=node('details'),title=node('summary');title.append(node('strong',attempt.id),node('span',attempt.outcome,'badge '+statusClass(attempt.outcome)),node('span',attempt.date||attempt.run,'source'));previous.append(title);let loaded=false;previous.addEventListener('toggle',()=>{if(previous.open&&!loaded){loaded=true;previous.append(resultBody(attempt))}});history.append(previous)}});body.append(history);d.append(body)});$('list').append(d)}$('more').hidden=limit>=filtered.length;}
+for(const attempt of item.history){const previous=node('details'),title=node('summary');title.append(node('strong',attempt.id),node('span',latestStatus(attempt),'badge '+statusClass(latestStatus(attempt))),node('span',attempt.date||attempt.run,'source'));previous.append(title);let loaded=false;previous.addEventListener('toggle',()=>{if(previous.open&&!loaded){loaded=true;previous.append(resultBody(attempt))}});history.append(previous)}});body.append(history);d.append(body)});$('list').append(d)}$('more').hidden=limit>=filtered.length;}
 for(const id of ['search','status','history'])$(id).addEventListener(id==='search'?'input':'change',()=>{limit=50;render()});
 $('more').addEventListener('click',()=>{limit+=50;render()});$('export').addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(filtered,null,2)],{type:'application/json'}));const a=node('a');a.href=url;a.download='sam-scenarios-with-history.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});render();
 </script></body></html>

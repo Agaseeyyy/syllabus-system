@@ -20,7 +20,7 @@ function cellWithValue(template, value) {
   const cell = cloneNode(template);
   setAttribute(cell, "colspan", 1);
   setAttribute(cell, "rowspan", 1);
-  applyTextOperation({ node: cell }, { kind: "replace_text", findText: null }, value);
+  applyTextOperation({ node: cell, kind: "embedded_cell" }, { kind: "replace_text", findText: null }, value);
   return cell;
 }
 function cellsOf(row) { return row.childNodes.filter(node => ["td", "th"].includes(node.nodeName)); }
@@ -43,7 +43,8 @@ function applyTableOperation(table, operation, value, targets) {
     assertValues(value, operation.count, state.width);
     const crossing = state.cells.filter(cell => cell.row < index && cell.row + cell.rowspan > index);
     for (const cell of crossing) setAttribute(cell.node, "rowspan", cell.rowspan + operation.count);
-    const template = rows[Math.min(index, rows.length - 1)];
+    const template = anchor?.node ?? rows.at(-1);
+    const templateIndex = rows.indexOf(template);
     const parent = (rows[index] ?? rows.at(-1)).parentNode;
     for (const values of value) {
       const row = cloneNode(template);
@@ -53,7 +54,7 @@ function applyTableOperation(table, operation, value, targets) {
           if (values[column]) throw new Error("New values cannot overwrite a merged cell crossing the insertion row.");
           continue;
         }
-        const cell = cellWithValue(state.grid[Math.min(index, rows.length - 1)][column].node, values[column]);
+        const cell = cellWithValue(state.grid[templateIndex][column].node, values[column]);
         insertBefore(row, cell, null);
       }
       insertBefore(parent, row, rows[index]);
@@ -93,7 +94,12 @@ function applyTableOperation(table, operation, value, targets) {
     if (columnNodes.length && (columnNodes.length !== state.width || columnNodes.some(node => Number(node.attrs.find(attr => attr.name === "span")?.value ?? 1) !== 1))) throw new Error("Expand grouped column definitions before changing these columns.");
     if (operation.kind === "insert_columns") {
       assertValues(value, operation.count, rows.length);
-      const crossing = state.cells.filter(cell => cell.column < destination && cell.column + cell.colspan > destination);
+      // A blank value in a grouped header keeps the inserted column in its
+      // anchor's group, including insertion at the group's outer boundary.
+      const crossing = state.cells.filter(cell => cell.column < destination && cell.column + cell.colspan > destination
+        || anchor && cell.colspan > 1 && anchorIndex >= cell.column && anchorIndex < cell.column + cell.colspan
+          && (destination === cell.column || destination === cell.column + cell.colspan)
+          && value.every(column => column.slice(cell.row, cell.row + cell.rowspan).every(text => !text)));
       crossing.forEach(cell => setAttribute(cell.node, "colspan", cell.colspan + operation.count));
       rows.forEach((row, rowIndex) => {
         const cover = crossing.find(cell => rowIndex >= cell.row && rowIndex < cell.row + cell.rowspan);

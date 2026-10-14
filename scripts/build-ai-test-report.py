@@ -86,7 +86,7 @@ def outcome(row):
 
 def build():
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    reports, evidence, cases, executions = [], [], [], {}
+    reports, evidence, cases, executions, replays = [], [], [], {}, []
     for origin, source in SOURCES.items():
         if not source.exists():
             continue
@@ -112,6 +112,8 @@ def build():
             except (ValueError, UnicodeError):
                 continue
             metadata = document if isinstance(document, dict) else {}
+            if 'replayOf' in metadata and metadata.get('completed') == metadata.get('total'):
+                replays.append(metadata)
             date = metadata.get('startedAt') or metadata.get('date') or metadata.get('metadata', {}).get('generatedAt') or ''
             for route, row in case_rows(document):
                 prompt = row.get('instruction') or row.get('prompt') or ''
@@ -125,6 +127,8 @@ def build():
                 if key in executions:
                     executions[key]['evidence'].append(link)
                     executions[key]['recordedOutcomes'].append(outcome(row))
+                    if row.get('regressionContentResult'):
+                        executions[key]['raw'] = row
                     continue
                 kind = row.get('kind') or ('Live model' if prompt or metadata.get('realModelCall') else 'Browser / verification')
                 if 'browser' in str(relative) and not row.get('jobId'):
@@ -148,6 +152,16 @@ def build():
     (OUTPUT / 'catalog.json').write_text(json.dumps(data, ensure_ascii=False, indent=2))
     # Keep the full catalog for future replays; present the latest run with its history.
     latest = json.loads((ROOT / 'test-results/ai-archived-prompts-complete/results.json').read_text())
+    latest_rows = {row['id']: row for row in latest['results']}
+    scenario_ids = {(row['instruction'], tuple(sorted(row['keys']))): row['id'] for row in latest['results']}
+    completed_at = latest['finishedAt']
+    for replay in sorted(replays, key=lambda replay: replay['startedAt']):
+        for row in replay['results']:
+            scenario_id = scenario_ids.get((row['instruction'], tuple(sorted(row['keys']))))
+            if scenario_id and row.get('jobId'):
+                latest_rows[scenario_id] = {**row, 'id': scenario_id}
+                completed_at = max(completed_at, replay.get('recordedAt', replay['startedAt']))
+    latest['results'] = list(latest_rows.values())
     latest_ids = {row['jobId'] for row in latest['results']}
     current_cases = []
     for row in latest['results']:
@@ -160,14 +174,23 @@ def build():
             'id': row['id'], 'category': row['originalId'], 'raw': row,
             'history': history,
         })
-    report_data = {'generatedAt': data['generatedAt'], 'cases': current_cases, 'completedAt': latest['finishedAt'],
+    checked = sum(row.get('regressionContentResult') == 'matched-existing-predicates' for row in latest['results'])
+    unreviewed = sum(row['outcome'] == 'generated-needs-content-review' and row.get('regressionContentResult') != 'matched-existing-predicates' for row in latest['results'])
+    report_data = {'generatedAt': data['generatedAt'], 'cases': current_cases, 'completedAt': completed_at,
                    'notes': [
-                       'The 121 scenario records are the latest live replay of 120 distinct prompts and one additional field target.',
+                       'The 121 scenario records show the latest available result for 120 distinct prompts and one additional field target, including completed targeted retests.',
                        'Earlier attempts are nested under their matching prompt. Their failures do not increase the latest-run counts.',
                        'Check fixture and target differences before comparing attempts. Prompt matches do not guarantee identical input context.',
-                       'A returned proposal is not automatically a pass. Existing content predicates matched for 52 outputs; 35 other generated outputs require review.',
-                       'No AI proposals were applied. Browser acceptance/rejection and document export were not exercised in this replay.',
+                       f'A returned proposal is not automatically a pass. Content predicates matched for {checked} outputs; {unreviewed} other generated outputs require review.',
+                       'The API replays did not apply proposals. Separate browser/export verification is linked below when available.',
                    ]}
+    browser_evidence = ROOT / 'test-results/ai-browser-export-verification/verification.json'
+    if browser_evidence.exists():
+        verification = json.loads(browser_evidence.read_text())
+        report_data['browserVerification'] = {
+            'href': 'archive/main/ai-browser-export-verification/report.html',
+            'summary': f"Browser/export verification: {verification['browserScenariosPassed']} scenarios and {len(verification['verificationChecks'])} assertions passed. Remaining PDF pagination issue recorded.",
+        }
     payload = json.dumps(report_data, ensure_ascii=False).replace('<', '\\u003c')
     template = Path(__file__).with_name('ai-test-report.html').read_text()
     (OUTPUT / 'report.html').write_text(template.replace('/* REPORT_DATA */ null', payload))
@@ -179,6 +202,11 @@ Replay every distinct historical prompt against current fixtures, concurrently:
     QA_CONCURRENCY=12 node backend/scripts/test-ai-archived-prompts.cjs
 
 The replay preserves separate explicit field targets. It records fixture adaptations and actual outputs. A returned proposal still requires checking against the prompt; generic scope checks are not a complete intent verifier.
+
+Retest selected scenarios with the same saved fixture contents:
+    QA_REPLAY_FROM=test-results/ai-archived-prompts-complete/results.json QA_REPLAY_IDS=P011,P087 QA_CONCURRENCY=2 node backend/scripts/test-ai-archived-prompts.cjs
+
+After rebuilding, completed retests replace matching latest scenario records. Their superseded results remain under Earlier attempts.
 
 Rebuild from the repository root:
     python3 scripts/build-ai-test-report.py

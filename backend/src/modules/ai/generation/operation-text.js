@@ -64,9 +64,6 @@ function applyTextOperation(target, operation, value, selected = []) {
     parent.childNodes.splice(parent.childNodes.indexOf(node), 1);
     return;
   }
-  if (operation.kind === "format_text" && node.nodeName === "#document-fragment" && !(node.childNodes ?? []).some(child => child.tagName)) {
-    setChildren(node, `<p>${escape(textOf(node)).replaceAll("\n", "<br>")}</p>`);
-  }
   const currentText = textOf(node);
   const find = operation.findText ?? (operation.kind === "insert_text" ? "" : currentText);
   if (find && (currentText.indexOf(find) < 0 || currentText.indexOf(find) !== currentText.lastIndexOf(find))) throw new Error("The selected text range is missing or repeated within its target. Select a smaller unique target.");
@@ -92,7 +89,8 @@ function applyTextOperation(target, operation, value, selected = []) {
   const replacement = operation.kind === "delete_text" ? "" : value;
   if (operation.kind !== "format_text" && typeof replacement !== "string") throw new Error("Return plain replacement text for the selected operation.");
   if (operation.kind !== "format_text" && parse(String(replacement)).childNodes.some(child => child.tagName)) throw new Error("Text operations cannot introduce markup. Use a formatting or list operation.");
-  if (operation.kind === "replace_text" && operation.findText === null) {
+  if (operation.kind === "replace_text" && operation.findText === null
+    && (!["block", "embedded_cell", "list_item"].includes(target.kind) || ["ul", "ol"].includes(node.nodeName))) {
     const hasBlocks = node.childNodes?.some(child => ["p", "div", "ul", "ol", "table"].includes(child.nodeName));
     const paragraphs = replacement.split(/\n\s*\n/u);
     if (["ul", "ol"].includes(node.nodeName)) {

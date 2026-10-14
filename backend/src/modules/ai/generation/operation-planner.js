@@ -61,6 +61,7 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
           "Font family, font size, text color and alignment are not supported AI operations. Return outcome unsupported and explain the available styles; never approximate or silently omit an unsupported style.",
           "For set_list on only some paragraphs, target their container and put exactly those sibling block IDs in selectionIds. An empty selection converts the entire target. Preserve all unselected blocks.",
           "For a separate paragraph before/after an existing block, use insert_text on that block with findText null and position before/after. To insert words within a sentence use its exact findText anchor instead.",
+          "Appending wording to an existing descriptor must use its exact existing text as findText with position after, so the wording remains in the same paragraph. Do not create a separate paragraph unless requested.",
           "For explicitly replacing an entire field, target the text container with findText null. Include requested paragraph breaks in the replacement instruction; existing obsolete blocks will be removed.",
           "For insert_rows, target the regular_table or embedded_table ID; use an existing row anchorId and before/after to insert at a requested position. End uses null anchorId. count is the exact requested number, otherwise 1.",
           "delete_rows and move_rows target a table and select existing row IDs. Moving rows preserves all their content and identity. For a move, anchorId is a separate destination row, or null for end.",
@@ -68,6 +69,10 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
           "For column insertion/deletion/movement use the embedded_table ID and existing column IDs. merge_cells selects all cells of a rectangular region; split_cell targets the merged cell's own ID.",
           "merge_cells preserves every selected cell's existing content. If the user also requests a new merged label, return a subsequent replace_text operation on the original top-left cell ID with findText null and the requested label in instruction. A merge alone cannot change wording.",
           "For embedded tables identify headers, criteria and footers from their actual cells. A new last criterion belongs after the last existing criterion, before any total/footer; select that row as anchor instead of blindly appending after a total.",
+          "A new rubric criterion needs descriptors for every existing rating level unless the instructor explicitly asks for blank descriptors. A blank Score cell does not mean blank rating descriptors.",
+          "Adding a named criterion authorizes drafting its descriptors from the existing rubric context. Do not ask the instructor to supply those descriptors when the criterion and rating levels are clear.",
+          "For inserted columns, blank values in a merged header extend its anchor column's group, including at the group's boundary. Supply blank values for grouped headers and the new label in the individual column-label row.",
+          "If a requested new code already exists, or the request refers to absent labels as EXISTING rating levels, ask clarification. Never renumber preserved rows or map absent existing labels to numeric ratings without authorization. Adding a NEW named rating level is supported: use its requested label and draft descriptors without requiring a numeric point value or changing existing levels.",
           "Text findText must be copied verbatim and match exactly once inside the selected target. Choose a smaller cell/block when wording repeats. Use null for insertion at a target's end.",
           "Do not target a complete field when a specific cell or surrounding block is available. Keep requests inside permitted actions. Read-only/default values and unselected sections cannot be changed.",
           "For each operation, instruction contains only that operation's requested content and preservation requirements. Copy explicitly supplied replacement wording exactly. Include all requested actions; do not silently omit one.",
@@ -76,14 +81,28 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
         ] }),
       }));
       if (result.outcome === "ambiguous") throw failure(result.message || "Identify the intended content to change.", "AMBIGUOUS_TARGET");
-      if (result.outcome === "constraint") throw failure(result.message || "The requested edits conflict with document constraints.", "CONSTRAINT_VIOLATION");
+      if (result.outcome === "constraint") {
+        const error = failure(result.message || "Which conflicting requirement should take priority?", "CONSTRAINT_VIOLATION");
+        error.requiresClarification = true;
+        throw error;
+      }
       if (result.outcome === "unsupported") throw failure(result.message || "This edit is not supported. Use the editor toolbar or select an editable target.", "UNSUPPORTED_OPERATION");
       if (!result.operations.length) throw new Error(result.message || "The plan omitted the requested operations.");
       const operations = result.operations.map(plan => ({ ...plan, id: `op_${randomUUID()}`, dependsOn: [] }));
       const groups = new Map();
       for (const operation of operations) {
-        const target = validateOperationTarget(document, operation);
-        operation.dependsOn = operations.slice(0, operations.indexOf(operation)).filter(previous => operationsOverlap(document, previous, operation)).map(previous => previous.id);
+        let target;
+        try {
+          target = validateOperationTarget(document, operation, { validateTextRange: false });
+          operation.dependsOn = operations.slice(0, operations.indexOf(operation)).filter(previous => operationsOverlap(document, previous, operation)).map(previous => previous.id);
+          const changesEarlierText = operations.some(previous => operation.dependsOn.includes(previous.id) && ["replace_text", "insert_text", "delete_text"].includes(previous.kind));
+          if (!changesEarlierText) validateOperationTarget(document, operation);
+        } catch (error) {
+          // A model-selected forbidden target is a bad plan, not proof that the
+          // instructor's request is unsupported. Repair against the same actions.
+          if (error.reasonCode === "UNSUPPORTED_OPERATION") error.reasonCode = "INVALID_PLAN";
+          throw error;
+        }
         const entry = document.sections.find(section => section.key === target.key).entry;
         if (!groups.has(target.key)) groups.set(target.key, { key: target.key, definition: entry, operations: [] });
         groups.get(target.key).operations.push(operation);
@@ -97,6 +116,8 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
           "Reject omitted requested actions, wrong tables/rows/cells, or incorrect structural operations as incorrect_plan. The resolver can repair them; do not ask the user to clarify a clear instruction.",
           "Several operations in one section are supported. Cell text insertion, row insertion/deletion/movement, formatting, lists, and permitted embedded-table structure changes are supported.",
           "Approve only the narrowest scope actually requested. Use ambiguous_target only when equally plausible targets remain. Use conflicting_request only when the user's requirements contradict each other.",
+          "Check the actual existing codes and rating labels. A request to add an already-used code while preserving all other rows needs clarification; do not approve unrequested renumbering. Do not assume absent existing named levels correspond to numeric columns. However, adding a NEW named performance level is clear and supported even when the old levels are numeric: its requested name is the new column label, and no numeric score is required unless requested.",
+          "For a new criterion require meaningful descriptors at each existing rating level unless the user explicitly requests blanks. A request for an empty score does not authorize empty descriptors.",
           "A merge_cells operation preserves existing wording. A requested new merged label requires a following replace_text operation on the retained top-left cell. Reject a merge-only plan that omits that label change.",
           "A replace_text instruction can request text and marks together atomically. When rewriting citations into a named citation style, require the complete style (such as italic book titles and alphabetized APA reference lists); do not require extra format_text operations. An atomic whole-list replacement is valid for reordering, with all sources and item count preserved.",
           "For converting an existing list between bullets and numbers, set_list on its list block is correct. Do not demand separate operations or targets for its items.",
@@ -104,7 +125,11 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
       }));
       if (!review.approved) {
         if (review.reason === "ambiguous_target") throw failure(review.message, "AMBIGUOUS_TARGET");
-        if (review.reason === "conflicting_request") throw failure(review.message, "CONSTRAINT_VIOLATION");
+        if (review.reason === "conflicting_request") {
+          const error = failure(review.message, "CONSTRAINT_VIOLATION");
+          error.requiresClarification = true;
+          throw error;
+        }
         throw new Error(review.message || "The proposed scope does not match the requested change.");
       }
       return { document, scopes: [...groups.values()] };
@@ -112,7 +137,8 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
       if (["AMBIGUOUS_TARGET", "CONSTRAINT_VIOLATION", "UNSUPPORTED_OPERATION"].includes(error.reasonCode)) throw error;
       if (signal?.aborted) throw signal.reason;
       if (attempt) throw failure(`The edit plan could not be validated. No content changed. ${error.message}`, "INVALID_PLAN");
-      feedback = { error: error.message, requirement: "Repair the targets or actions against the same catalogue without widening authorization." };
+      feedback = { error: error.message, details: error.planFeedback,
+        requirement: "Repair the targets or actions against the same catalogue without widening authorization. Use the exact stored text and a matching target ID; do not keep an invalid target or findText." };
     }
   }
 }
