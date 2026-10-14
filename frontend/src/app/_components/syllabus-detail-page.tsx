@@ -67,7 +67,11 @@ export async function SyllabusDetailPage({
   const isEditableStatus =
     syllabi.status === "DRAFT" || syllabi.status === "REVISION";
 
-  const canEdit = syllabi.creator?.id === session.user.id;
+  const isOwner = syllabi.creator?.id === session.user.id;
+  const isAssigned =
+    syllabi.instructors?.some((instructor) => instructor.id === session.user.id) ??
+    false;
+  const canEdit = isOwner || isAssigned;
   const isEditorOpen = canEdit && isEditableStatus && mode === "edit";
 
   return (
@@ -91,6 +95,7 @@ export async function SyllabusDetailPage({
             syllabi={syllabi}
             initialComments={initialComments}
             canEdit={canEdit}
+            canManageSyllabus={isOwner}
             compareWith={compareWith}
             compareSource={compareSource}
             currentCandidates={currentCandidates}

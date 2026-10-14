@@ -2,7 +2,7 @@ const { prisma } = require("../../../shared/lib/db");
 const { AppError } = require("../../../shared/utils/AppError");
 const { ROLES } = require("../../../shared/constants/roles");
 const settingsService = require("../../settings");
-const { isSyllabusOwner } = require("../syllabus.service");
+const { assertSyllabusEditor, canViewSyllabus } = require("../syllabus.service");
 
 async function submitForReview({ syllabusId, actorId } = {}) {
   // The submit route hands this function only an actor id, so the ADMIN
@@ -17,13 +17,14 @@ async function submitForReview({ syllabusId, actorId } = {}) {
 
   const { persistResolvedStandards } = require("./standards.service");
   const syllabus = await prisma.$transaction(async tx => {
-    const current = await tx.syllabus.findUnique({ where: { id: syllabusId } });
+    const current = await tx.syllabus.findUnique({
+      where: { id: syllabusId },
+      include: { instructors: { select: { id: true } } },
+    });
     if (!current || current.archived || !["DRAFT", "REVISION"].includes(current.status)) {
       throw new AppError("Only an editable draft can be submitted for review.", 400);
     }
-    if (!isSyllabusOwner(current, { id: actorId, role: actor?.role })) {
-      throw new AppError("You are not authorized to submit this syllabus.", 403);
-    }
+    await assertSyllabusEditor(current, { id: actorId, role: actor?.role }, tx);
     await persistResolvedStandards(syllabusId, { client: tx, strict: true });
     const submitted = await tx.syllabus.update({ where: { id: syllabusId }, data: { status: "PENDING" } });
     await tx.activityLogs.create({ data: { syllabusId, actorId, action: "SUBMITTED" } });
@@ -78,12 +79,15 @@ async function requestRevision({ syllabusId, actorId, notes } = {}) {
 async function resolveRevisions({ syllabusId, activityLogId, actorId } = {}) {
   const syllabus = await prisma.syllabus.findUnique({
     where: { id: syllabusId },
-    select: { creatorId: true },
+    select: {
+      creatorId: true,
+      courseId: true,
+      curriculumId: true,
+      instructors: { select: { id: true } },
+    },
   });
   if (!syllabus) throw new AppError("Syllabus not found.", 404);
-  if (!isSyllabusOwner(syllabus, { id: actorId })) {
-    throw new AppError("Only the syllabus owner can resolve revision comments.", 403);
-  }
+  await assertSyllabusEditor(syllabus, { id: actorId });
   return prisma.activityLogs.create({
     data: {
       syllabusId,

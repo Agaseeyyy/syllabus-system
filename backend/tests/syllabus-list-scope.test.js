@@ -1,10 +1,10 @@
 "use strict";
 
-// Regression tests for cross-term syllabus reading and owner-only writes.
+// Regression tests for cross-term syllabus reading and owner/assignment access.
 // Run: node --test tests/
 //
 // Every authenticated role may browse all syllabus records, including older
-// terms. The creator remains the only designated owner.
+// terms. Creators and assigned instructors can edit; other readers are view-only.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -261,8 +261,8 @@ test("academic-year filters retain all semesters and owners in that year", async
 
 // --- row view scope ----------------------------------------------------------
 
-// canViewSyllabus allows any authenticated application role to read. Write
-// paths use the creator as the owner and apply separate authorization checks.
+// canViewSyllabus allows any authenticated application role to read. Edit paths
+// separately require ownership or an instructor assignment.
 function viewableSyllabus(programId) {
   return {
     creatorId: OTHER_INSTRUCTOR,

@@ -57,7 +57,8 @@ export function getSyllabusActionItems(
 ): import("@/shared/components/ui/action-menu").ActionMenuItem[] {
   const uiStatus = toUiSyllabusStatus(item.status);
   const isOwner = item.creatorId === currentUserId;
-  const editable = isOwner && (uiStatus === "Draft" || uiStatus === "Revision Needed");
+  const isAssigned = item.instructors.some((instructor) => instructor.id === currentUserId);
+  const editable = (isOwner || isAssigned) && (uiStatus === "Draft" || uiStatus === "Revision Needed");
   const editLabel = uiStatus === "Revision Needed" ? "Revise" : "Edit";
   const isApproved = item.status === "APPROVED";
 

@@ -28,8 +28,7 @@ async function listSyllabus({
   academicYear,
   includeArchived = false,
 }) {
-  // Syllabi are readable across owners and academic terms. The list stays
-  // useful for historical reference while its write actions remain owner-only.
+  // Syllabi are readable across owners and academic terms for reference.
   const filters = [];
   if (!includeArchived) filters.push({ OR: [{ archived: null }, { archived: false }] });
   if (courseId) filters.push({ courseId });
@@ -301,15 +300,18 @@ async function updateDraft(id, data, options = {}) {
   }
 
   const userId = options.userId ?? data.userId;
+  const client = options.client ?? prisma;
 
-  const existing = await prisma.syllabus.findUnique({
+  const existing = await client.syllabus.findUnique({
     where: { id },
-    include: { template: true },
+    include: {
+      template: true,
+      instructors: { select: { id: true } },
+    },
   });
 
   if (!existing) throw new AppError("Syllabus not found.", 404);
   // Dean Staff has a separate approved-syllabus print-finalization workflow.
-  // The syllabi-list UI still grants write controls only to the creator.
   const isStaffFinalizer = options.user?.role === ROLES.STAFF &&
     existing.status === SyllabusStatus.APPROVED && existing.archived !== true;
   if (isStaffFinalizer) {
@@ -317,7 +319,7 @@ async function updateDraft(id, data, options = {}) {
       throw new AppError("Not authorized to edit this syllabus.", 403);
     }
   } else {
-    assertSyllabusOwner(existing, options.user?.id ?? userId);
+    await assertSyllabusEditor(existing, options.user ?? userId, client);
   }
 
   if (!isStaffFinalizer && existing.status !== SyllabusStatus.DRAFT &&
@@ -371,6 +373,7 @@ async function updateDraft(id, data, options = {}) {
     selectedProgramOutcomeIds: parsedData.data.selectedProgramOutcomeIds,
     choiceSelections: parsedData.data.choiceSelections,
     standardsRevision: parsedData.data.standardsRevision,
+    client,
   });
   if (providedKeys.has("contents")) updateData.contents = standards.contents;
   if (standards.snapshot) {
@@ -382,7 +385,7 @@ async function updateDraft(id, data, options = {}) {
   if (updateData.contents) validateTemplateData(existing.template.structure, updateData.contents);
 
   try {
-    return await prisma.syllabus.update({
+    return await client.syllabus.update({
       // A submission or another save must not be overwritten by an in-flight draft save.
       where: { id, status: existing.status, archived: existing.archived, updatedAt: existing.updatedAt },
       data: updateData,
@@ -401,32 +404,66 @@ async function updateDraft(id, data, options = {}) {
   }
 }
 
-/**
- * Checks placement assignment for a syllabus. The syllabus instructor snapshot can go stale.
- * The curriculum placement instructor set is the source of truth, for any academic year.
- */
-async function isAssignedToSyllabus(syllabus, userId) {
-  if (syllabus.instructors?.some((i) => i.id === userId)) return true;
-  if (!syllabus.courseId || !syllabus.curriculumId) return false;
-  const placement = await prisma.curriculumCourse.findFirst({
-    where: {
-      courseId: syllabus.courseId,
-      curriculumId: syllabus.curriculumId,
-      instructors: { some: { id: userId } },
-    },
-    select: { id: true },
+async function updateDraftField(id, { fieldKey, value, standardsRevision }, options = {}) {
+  return prisma.$transaction(async (tx) => {
+    // Serialize section patches, then merge against the latest row so saves to
+    // different sections cannot overwrite each other's contents snapshots.
+    await tx.$queryRaw`SELECT "id" FROM "syllabus" WHERE "id" = ${id} FOR UPDATE`;
+
+    const current = await tx.syllabus.findUnique({
+      where: { id },
+      select: { contents: true, updatedAt: true },
+    });
+    if (!current) throw new AppError("Syllabus not found.", 404);
+
+    return updateDraft(id, {
+      contents: { ...(current.contents ?? {}), [fieldKey]: value },
+      expectedUpdatedAt: current.updatedAt.toISOString(),
+      standardsRevision,
+      userId: options.userId ?? options.user?.id,
+    }, { ...options, client: tx });
   });
-  return Boolean(placement);
+}
+
+/**
+ * The live curriculum placement is authoritative. Fall back to the syllabus
+ * roster only when a legacy syllabus no longer has a placement row.
+ */
+async function isAssignedToSyllabus(syllabus, userId, client = prisma) {
+  if (syllabus.courseId && syllabus.curriculumId) {
+    const placement = await client.curriculumCourse.findFirst({
+      where: { courseId: syllabus.courseId, curriculumId: syllabus.curriculumId },
+      select: { instructors: { select: { id: true } } },
+    });
+    if (placement) return placement.instructors.some((instructor) => instructor.id === userId);
+  }
+  return Boolean(syllabus.instructors?.some((instructor) => instructor.id === userId));
 }
 
 function canViewSyllabus(_syllabus, user) {
   // Callers already require an authenticated application role. All roles can
-  // read syllabi for cross-semester reference; mutation handlers enforce owner.
+  // read syllabi for cross-semester reference; edit handlers check ownership or assignment.
   return Boolean(user?.id);
 }
 
 function isSyllabusOwner(syllabus, user) {
   return Boolean(user?.id && syllabus?.creatorId === user.id);
+}
+
+async function isSyllabusEditor(syllabus, user, client = prisma) {
+  const actor = typeof user === "string" ? { id: user } : user;
+  if (!actor?.id) return false;
+  if (isSyllabusOwner(syllabus, actor)) return true;
+  return isAssignedToSyllabus(syllabus, actor.id, client);
+}
+
+async function assertSyllabusEditor(syllabus, user, client = prisma) {
+  if (!(await isSyllabusEditor(syllabus, user, client))) {
+    throw new AppError(
+      "Only the syllabus owner or an assigned instructor can make changes.",
+      403,
+    );
+  }
 }
 
 function assertSyllabusOwner(syllabus, user) {
@@ -868,10 +905,13 @@ module.exports = {
   createDraft,
   createDraftFromRepository,
   updateDraft,
+  updateDraftField,
   findSyllabusById,
   generateSyllabusPdfPreview,
   deleteSyllabus,
   canViewSyllabus,
+  isSyllabusEditor,
+  assertSyllabusEditor,
   isSyllabusOwner,
   assertSyllabusOwner,
   isAssignedToSyllabus,

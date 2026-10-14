@@ -126,6 +126,7 @@ function withDb(initialSyllabus, options = {}) {
   };
   const aiUpdates = new Map();
   const patches = [];
+  let rowLockCount = 0;
   const assign = (target, key, value) => {
     patches.push([target, key, Object.prototype.hasOwnProperty.call(target, key), target[key]]);
     target[key] = value;
@@ -139,6 +140,10 @@ function withDb(initialSyllabus, options = {}) {
   };
 
   assign(prisma, "$transaction", async (fn) => fn(prisma));
+  assign(prisma, "$queryRaw", async (query) => {
+    if (query.join("").includes("FOR UPDATE")) rowLockCount += 1;
+    return [];
+  });
   assign(prisma.syllabus, "findUnique", async () => ({
     ...state,
     contents: structuredClone(state.contents),
@@ -180,7 +185,7 @@ function withDb(initialSyllabus, options = {}) {
     },
   });
 
-  return { state, aiUpdates, apply: applyAiUpdate, restore };
+  return { state, aiUpdates, apply: applyAiUpdate, restore, getRowLockCount: () => rowLockCount };
 }
 
 test("cell review accepts one field, rejects another, then accepts only remaining changes", async () => {
@@ -520,17 +525,19 @@ test("applyAiUpdate: rejects unauthorized actor with 403", async () => {
   }
 });
 
-test("applyAiUpdate: assigned co-instructor is view-only when not the syllabus owner", async () => {
+test("applyAiUpdate: assigned co-instructor can edit another owner's syllabus", async () => {
   const db = withDb(createMockSyllabus({ instructors: [{ id: "co_instructor", name: "Co Instructor" }] }));
   try {
-    await assert.rejects(
-      db.apply({
-        syllabusId: "syl_test_1",
-        proposalId: "proposal_for_owner",
-        user: { id: "co_instructor", role: "INSTRUCTOR" },
-      }),
-      (err) => err.status === 403 && /owner/.test(err.message),
+    const proposal = await proposalService.persistProposal(
+      appendProposal(db.state, { actorId: "co_instructor" }),
     );
+    const result = await db.apply({
+      syllabusId: "syl_test_1",
+      proposalId: proposal.proposalId,
+      user: { id: "co_instructor", role: "INSTRUCTOR" },
+    });
+
+    assert.equal(result.contents.learning_plan.at(-1).topic, "Graph Traversal");
   } finally {
     db.restore();
   }
@@ -816,6 +823,26 @@ test("Manual save: version-checked updateDraft", async () => {
   }
 });
 
+test("section save locks the row and merges into the latest contents", async () => {
+  const syllabusService = require("../src/modules/syllabus/syllabus.service");
+  const db = withDb(createMockSyllabus());
+  db.state.contents.learning_plan[0].topic = "Updated in another section save";
+  db.state.updatedAt = SAVED_UPDATED_AT;
+
+  try {
+    const saved = await syllabusService.updateDraftField("syl_test_1", {
+      fieldKey: "notes",
+      value: "Saved section content.",
+    }, { user: { id: "user_instructor", role: "INSTRUCTOR" } });
+
+    assert.equal(db.getRowLockCount(), 1);
+    assert.equal(saved.contents.notes, "Saved section content.");
+    assert.equal(saved.contents.learning_plan[0].topic, "Updated in another section save");
+  } finally {
+    db.restore();
+  }
+});
+
 test("Manual save: consumed repository revision metadata cannot be restored by a stale form", async () => {
   const syllabusService = require("../src/modules/syllabus/syllabus.service");
   const syllabus = createMockSyllabus();
@@ -836,18 +863,35 @@ test("Manual save: consumed repository revision metadata cannot be restored by a
   } finally { db.restore(); }
 });
 
-test("Manual save: assigned co-instructor cannot update another owner's syllabus", async () => {
+test("Manual save: assigned co-instructor can update another owner's syllabus", async () => {
   const syllabusService = require("../src/modules/syllabus/syllabus.service");
   const db = withDb(createMockSyllabus({ instructors: [{ id: "co_instructor", name: "Co Instructor" }] }));
+
+  try {
+    const saved = await syllabusService.updateDraft(
+      "syl_test_1",
+      { contents: { ...db.state.contents, notes: "Updated by co-instructor." }, userId: "co_instructor" },
+      { user: { id: "co_instructor", role: "INSTRUCTOR" } },
+    );
+
+    assert.equal(saved.contents.notes, "Updated by co-instructor.");
+  } finally {
+    db.restore();
+  }
+});
+
+test("Manual save: unassigned instructor cannot update another owner's syllabus", async () => {
+  const syllabusService = require("../src/modules/syllabus/syllabus.service");
+  const db = withDb(createMockSyllabus());
 
   try {
     await assert.rejects(
       syllabusService.updateDraft(
         "syl_test_1",
-        { contents: db.state.contents, userId: "co_instructor" },
-        { user: { id: "co_instructor", role: "INSTRUCTOR" } },
+        { contents: db.state.contents, userId: "unassigned_instructor" },
+        { user: { id: "unassigned_instructor", role: "INSTRUCTOR" } },
       ),
-      (err) => err.status === 403 && /owner/.test(err.message),
+      (err) => err.status === 403 && /assigned instructor/.test(err.message),
     );
   } finally {
     db.restore();

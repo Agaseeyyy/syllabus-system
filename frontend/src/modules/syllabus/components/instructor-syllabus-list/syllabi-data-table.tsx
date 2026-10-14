@@ -92,7 +92,11 @@ export function SyllabiDataTable({
     let result = initialData;
 
     if (mySyllabiOnly) {
-      result = result.filter((item) => item.creatorId === currentUserId);
+      result = result.filter(
+        (item) =>
+          item.creatorId === currentUserId ||
+          item.instructors.some((instructor) => instructor.id === currentUserId),
+      );
     }
 
     if (deferredSearch.trim()) {

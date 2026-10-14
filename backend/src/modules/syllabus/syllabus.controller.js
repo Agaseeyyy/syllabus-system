@@ -118,23 +118,11 @@ async function updateDraft(req, res, next) {
         userId: req.user.id,
       });
 
-      const { prisma } = require("../../shared/lib/db");
-      const existing = await prisma.syllabus.findUnique({
-        where: { id },
-        select: { contents: true },
-      });
-
-      const merged = {
-        ...(existing?.contents || {}),
-        [fieldKey]: value,
-      };
-
-      const updated = await syllabusService.updateDraft(id, {
-        contents: merged,
-        userId: req.user.id,
+      const updated = await syllabusService.updateDraftField(id, {
+        fieldKey,
+        value,
         standardsRevision: req.body.standardsRevision,
-        expectedUpdatedAt: req.body.expectedUpdatedAt || req.body.baseUpdatedAt,
-      }, { user: req.user });
+      }, { user: req.user, userId: req.user.id });
       const savedValue = updated.contents?.[fieldKey];
 
       syllabusLockService.broadcastToSyllabus(id, "FIELD_SAVED", {

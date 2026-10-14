@@ -4,7 +4,7 @@ const { AppError } = require("../../../shared/utils/AppError");
 const { prisma } = require("../../../shared/lib/db");
 const syllabusLockService = require("./syllabus-lock.service");
 const { validateTemplateData } = require("../../templates");
-const { isSyllabusOwner } = require("../syllabus.service");
+const { assertSyllabusEditor } = require("../syllabus.service");
 const { resolveSyllabusStandards } = require("./standards.service");
 const aiModule = require("../../ai");
 const { proposalService, deltaMerger } = aiModule;
@@ -22,14 +22,6 @@ function isSerializationConflict(err) {
 function iso(value) {
   if (!value) return undefined;
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
-}
-
-/** Only the designated syllabus owner may apply content changes. */
-function checkSyllabusEditorAuth(syllabus, user) {
-  if (!isSyllabusOwner(syllabus, user)) {
-    throw new AppError("Only the syllabus owner can make changes.", 403);
-  }
-  return true;
 }
 
 function verifyBaselines({ groups, currentContents }) {
@@ -107,7 +99,7 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fi
 
   // Existing authorization semantics first (CC04, CC06): the same rules a
   // manual draft save enforces, read through this transaction.
-  await checkSyllabusEditorAuth(syllabus, user);
+  await assertSyllabusEditor(syllabus, user, tx);
   if (syllabus.archived || !["DRAFT", "REVISION"].includes(syllabus.status)) {
     throw new AppError("AI updates can only be applied to editable drafts.", 400);
   }
