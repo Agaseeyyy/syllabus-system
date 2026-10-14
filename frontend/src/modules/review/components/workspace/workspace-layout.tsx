@@ -52,6 +52,7 @@ interface WorkspaceLayoutProps {
   /** Owner-only controls or comparison actions added to the workspace header. */
   headerActions?: React.ReactNode;
   canManageSyllabus?: boolean;
+  canEdit?: boolean;
   compareBufferData?: PdfBuffer;
   compareLoading?: boolean;
   compareError?: string;
@@ -87,6 +88,7 @@ export function WorkspaceLayout({
   editHref,
   headerActions,
   canManageSyllabus = true,
+  canEdit = canManageSyllabus,
   compareBufferData,
   compareLoading = false,
   compareError,
@@ -218,6 +220,7 @@ export function WorkspaceLayout({
           editHref={editHref}
           headerActions={headerActions}
           canManageSyllabus={canManageSyllabus}
+          canEdit={canEdit}
         />
       </div>
 

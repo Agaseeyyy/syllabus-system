@@ -14,12 +14,13 @@ import type { PdfBuffer } from "@/shared/utils/pdf-helpers";
 
 /**
  * The full syllabus document. Rendered from every role tree's own detail route;
- * `canEdit` is true only for the designated syllabus owner.
+ * `canEdit` is true for the owner or an instructor assigned to this syllabus.
  */
 export function SyllabusDocumentView({
   syllabi,
   initialComments,
   canEdit = true,
+  canManageSyllabus = canEdit,
   headerActions,
   compareBufferData,
   compareLoading,
@@ -29,6 +30,7 @@ export function SyllabusDocumentView({
   syllabi: SyllabusDraft;
   initialComments: ActivityLog[];
   canEdit?: boolean;
+  canManageSyllabus?: boolean;
   headerActions?: ReactNode;
   compareBufferData?: PdfBuffer;
   compareLoading?: boolean;
@@ -54,7 +56,8 @@ export function SyllabusDocumentView({
       comments={initialComments}
       activity={initialComments}
       onEdit={isEditable ? handleEdit : undefined}
-      canManageSyllabus={canEdit}
+      canManageSyllabus={canManageSyllabus}
+      canEdit={canEdit}
       headerActions={headerActions}
       compareBufferData={compareBufferData}
       compareLoading={compareLoading}

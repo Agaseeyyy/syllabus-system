@@ -20,6 +20,7 @@ export function SyllabusRepositoryComparison({
   syllabi,
   initialComments,
   canEdit,
+  canManageSyllabus,
   compareWith,
   compareSource,
   currentCandidates,
@@ -27,6 +28,7 @@ export function SyllabusRepositoryComparison({
   syllabi: SyllabusDraft;
   initialComments: ActivityLog[];
   canEdit: boolean;
+  canManageSyllabus: boolean;
   compareWith?: string;
   compareSource?: CompareSource;
   currentCandidates: CompareCandidate[];
@@ -87,6 +89,7 @@ export function SyllabusRepositoryComparison({
       syllabi={syllabi}
       initialComments={initialComments}
       canEdit={canEdit}
+      canManageSyllabus={canManageSyllabus}
       headerActions={headerActions}
       compareBufferData={compareWith ? comparison.buffer : undefined}
       compareLoading={Boolean(compareWith && comparison.loading)}

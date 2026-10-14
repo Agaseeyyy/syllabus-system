@@ -47,6 +47,7 @@ interface WorkspaceHeaderProps extends PanelContentProps {
   editHref?: string;
   headerActions?: React.ReactNode;
   canManageSyllabus?: boolean;
+  canEdit?: boolean;
   compareMode?: boolean;
 }
 
@@ -82,6 +83,7 @@ export function WorkspaceHeader({
   editHref,
   headerActions,
   canManageSyllabus = true,
+  canEdit = canManageSyllabus,
   compareMode = false,
 }: WorkspaceHeaderProps) {
   const courseStatus = getCourseCodeStatus(status);
@@ -210,7 +212,7 @@ export function WorkspaceHeader({
           {/* Instructor-only: edit mode and the public share link */}
           {role === "instructor" ? (
             <>
-              {!canManageSyllabus ? (
+              {!canEdit ? (
                 <Badge variant="outline" size="sm">
                   <Eye className="size-3.5" />
                   <span>View only</span>
