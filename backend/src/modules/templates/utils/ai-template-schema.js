@@ -453,6 +453,13 @@ function coerceAiStringsFromStructure(parsed, structure, options) {
       const o = {};
       for (const f of uniqueFields) {
         const v = r[f];
+        // These are structured IDs, not prose: String([]) becomes an invalid
+        // empty string and String([id, id]) loses the JSON array boundaries.
+        if (f === TOPIC_SDG_IDS) {
+          o[f] = v === undefined || v === null || v === "" ? "[]"
+            : Array.isArray(v) ? JSON.stringify(v) : String(v);
+          continue;
+        }
         o[f] =
           f === ROW_TYPE_FIELD
             ? v === CARE_WEEK_ROW_TYPE

@@ -13,7 +13,7 @@
 const DATA = /* REPORT_DATA */ null;
 const $=id=>document.getElementById(id);let limit=50,filtered=[];
 function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
-function statusClass(s){return /fail|error|unexpected/.test(s)?'fail':/pass|generated-and-checked|checks-matched|expected-/.test(s)?'pass':''}
+function statusClass(s){return /fail|error|unexpected/.test(s)?'fail':/pass|generated-and-(?:applied-)?checked|checks-matched|expected-/.test(s)?'pass':''}
 function latestStatus(item){return item.raw.regressionContentResult==='existing-predicate-failed'?'content-check-failed':item.raw.regressionContentResult==='matched-existing-predicates'?'checks-matched':item.outcome}
 function earlierFailure(item){return item.history.some(h=>statusClass(latestStatus(h))==='fail'||h.recordedOutcomes.some(s=>statusClass(s)==='fail'))}
 function resultBody(item,latest=false){const body=node('div',undefined,'body'),raw=item.raw;

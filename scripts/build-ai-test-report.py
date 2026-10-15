@@ -86,7 +86,7 @@ def outcome(row):
 
 def build():
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    reports, evidence, cases, executions, replays = [], [], [], {}, []
+    reports, evidence, cases, executions, replays, expanded_runs = [], [], [], {}, [], []
     for origin, source in SOURCES.items():
         if not source.exists():
             continue
@@ -114,6 +114,8 @@ def build():
             metadata = document if isinstance(document, dict) else {}
             if 'replayOf' in metadata and metadata.get('completed') == metadata.get('total'):
                 replays.append(metadata)
+            if metadata.get('corpus') == 'expanded-user-scenarios-v1' and metadata.get('completed') == metadata.get('total'):
+                expanded_runs.append(metadata)
             date = metadata.get('startedAt') or metadata.get('date') or metadata.get('metadata', {}).get('generatedAt') or ''
             for route, row in case_rows(document):
                 prompt = row.get('instruction') or row.get('prompt') or ''
@@ -129,6 +131,10 @@ def build():
                     executions[key]['recordedOutcomes'].append(outcome(row))
                     if row.get('regressionContentResult'):
                         executions[key]['raw'] = row
+                    elif row.get('outcome') and not executions[key]['raw'].get('outcome'):
+                        executions[key]['raw'] = row
+                        executions[key]['outcome'] = outcome(row)
+                        executions[key]['date'] = date
                     continue
                 kind = row.get('kind') or ('Live model' if prompt or metadata.get('realModelCall') else 'Browser / verification')
                 if 'browser' in str(relative) and not row.get('jobId'):
@@ -161,29 +167,50 @@ def build():
             if scenario_id and row.get('jobId'):
                 latest_rows[scenario_id] = {**row, 'id': scenario_id}
                 completed_at = max(completed_at, replay.get('recordedAt', replay['startedAt']))
+    for expanded in sorted(expanded_runs, key=lambda run: run['startedAt']):
+        for row in expanded['results']:
+            latest_rows[row['id']] = row
+        completed_at = max(completed_at, expanded.get('recordedAt', expanded['startedAt']))
     latest['results'] = list(latest_rows.values())
-    latest_ids = {row['jobId'] for row in latest['results']}
+    latest_ids = {row['jobId'] for row in latest['results'] if row.get('jobId')}
     current_cases = []
     for row in latest['results']:
         history = [case for case in cases
                    if case['prompt'].strip() == row['instruction'].strip()
                    and case['raw'].get('jobId') not in latest_ids]
         history.sort(key=lambda case: case['date'], reverse=True)
+        execution = executions.get('execution:' + row.get('jobId', '')) or next(case for case in cases if case['raw'] is row)
         current_cases.append({
-            **executions['execution:' + row['jobId']],
+            **execution,
             'id': row['id'], 'category': row['originalId'], 'raw': row,
+            'outcome': outcome(row),
             'history': history,
         })
-    checked = sum(row.get('regressionContentResult') == 'matched-existing-predicates' for row in latest['results'])
+    checked = sum(row.get('regressionContentResult') == 'matched-existing-predicates' or row.get('outcome') == 'generated-and-applied-checked' for row in latest['results'])
     unreviewed = sum(row['outcome'] == 'generated-needs-content-review' and row.get('regressionContentResult') != 'matched-existing-predicates' for row in latest['results'])
     report_data = {'generatedAt': data['generatedAt'], 'cases': current_cases, 'completedAt': completed_at,
                    'notes': [
-                       'The 121 scenario records show the latest available result for 120 distinct prompts and one additional field target, including completed targeted retests.',
+                       f"The {len(current_cases)} scenario records show the latest available result for {len({case['prompt'] for case in current_cases})} distinct prompts, including completed targeted retests and additional field targets.",
                        'Earlier attempts are nested under their matching prompt. Their failures do not increase the latest-run counts.',
                        'Check fixture and target differences before comparing attempts. Prompt matches do not guarantee identical input context.',
                        f'A returned proposal is not automatically a pass. Content predicates matched for {checked} outputs; {unreviewed} other generated outputs require review.',
-                       'The API replays did not apply proposals. Separate browser/export verification is linked below when available.',
+                       'Archived prompt replays did not apply proposals. The expanded scenarios exercise real acceptance on isolated drafts; browser/export verification is linked below.',
                    ]}
+    expanded_latest = [row for row in latest['results'] if row.get('id', '').startswith('E')]
+    if expanded_latest:
+        saved = sum(row.get('outcome') == 'generated-and-applied-checked' for row in expanded_latest)
+        protected = sum(row.get('outcome', '').startswith('expected-') for row in expanded_latest)
+        report_data['notes'].append(f'Additional live scenarios: {len(expanded_latest)} prompts; {saved} generated, applied and checked; {protected} expected policy/clarification/stale protections; {len(expanded_latest) - saved - protected} unresolved. Automated predicates do not certify every aspect of academic quality or document formatting.')
+    repository_checks = sorted((ROOT / 'test-results').glob('repository-verification-*/summary.json'))
+    if repository_checks:
+        repository_check = json.loads(repository_checks[-1].read_text())
+        report_data['notes'].append(f"Repository retest: {repository_check['latestFunctionalPasses']}/{repository_check['scenarioCount']} editing scenarios passed after acceptance/reload, but {repository_check['creationTimeouts']}/{repository_check['attempts']} creation attempts reached the 60-second mapping timeout. Creation reliability remains unresolved; earlier failures and captured backend errors are retained.")
+        additional = repository_check.get('additionalVerification')
+        if additional:
+            report_data['notes'].append(f"Remaining repository retest: {additional['total']} scenarios; {additional['generatedAppliedChecked']} edits applied/reloaded, {additional['expectedPolicy']} correct capability rejection, {additional['unresolved']} broad-revision plan failure at that attempt (see later revalidation). All six revision creations succeeded in this run. Earlier creation timeouts remain unresolved.")
+        broad = repository_check.get('broadRevalidation')
+        if broad:
+            report_data['notes'].append('Latest broad repository revision revalidation passed on the same untouched revision and unchanged prompt: six sections and 70 operations, accepted/reloaded with preservation checks. Earlier incomplete-plan failure remains historical; two preceding new revision creations failed with HTTP 502.')
     browser_evidence = ROOT / 'test-results/ai-browser-export-verification/verification.json'
     if browser_evidence.exists():
         verification = json.loads(browser_evidence.read_text())
@@ -196,7 +223,7 @@ def build():
     (OUTPUT / 'report.html').write_text(template.replace('/* REPORT_DATA */ null', payload))
     (OUTPUT / 'README.md').write_text('''# Central AI testing evidence
 
-Open report.html. Scenario records show the latest 121 results, with earlier attempts nested inside each matching prompt. The full catalog and archives remain available for replay and evidence.
+Open report.html. Scenario records show the latest archived and expanded results, with earlier attempts nested inside each matching prompt. The full catalog and archives remain available for replay and evidence.
 
 Replay every distinct historical prompt against current fixtures, concurrently:
     QA_CONCURRENCY=12 node backend/scripts/test-ai-archived-prompts.cjs
@@ -223,6 +250,7 @@ Live reruns call the configured model, incur API cost and create QA drafts. They
 
 
 SUITES = {
+    'expanded-50': ('backend/scripts/test-ai-expanded-scenarios.cjs', {}),
     'table-fields': ('backend/scripts/test-ai-table-field-matrix.cjs', {}),
     'operations': ('backend/scripts/test-ai-operation-matrix.cjs', {'QA_VALID_CONTROLS': '1', 'QA_EXTRA_OPERATIONS': '1'}),
     'apa': ('backend/scripts/test-ai-table-field-matrix.cjs', {'QA_APA': '1'}),

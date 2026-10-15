@@ -69,24 +69,25 @@ function applyTextOperation(target, operation, value, selected = []) {
   if (find && (currentText.indexOf(find) < 0 || currentText.indexOf(find) !== currentText.lastIndexOf(find))) throw new Error("The selected text range is missing or repeated within its target. Select a smaller unique target.");
   if (operation.kind === "insert_text" && !find) {
     if (typeof value !== "string" || !value.trim()) throw new Error("Inserted text must not be empty.");
-    if (target.kind === "block") {
+    const paragraphs = value.split(/\n\s*\n/u).map(paragraph => `<p>${escape(paragraph).replaceAll("\n", "<br>")}</p>`).join("");
+    if (target.kind === "block" || target.kind === "list_item") {
       const parent = node.parentNode;
-      const added = parse(`<p>${escape(value).replaceAll("\n", "<br>")}</p>`).childNodes;
+      const added = parse(target.kind === "list_item" ? `<li>${escape(value).replaceAll("\n", "<br>")}</li>` : paragraphs).childNodes;
       for (const child of added) child.parentNode = parent;
       parent.childNodes.splice(parent.childNodes.indexOf(node) + (operation.position === "before" ? 0 : 1), 0, ...added);
       return added[0];
     }
     const isRich = (node.childNodes ?? []).some(child => child.tagName);
-    const added = isRich ? `<p>${escape(value).replaceAll("\n", "<br>")}</p>` : escape(value);
+    const added = isRich ? paragraphs : escape(value);
     const old = (node.childNodes ?? []).map(render).join("");
-    const separator = old && !isRich ? "\n" : "";
+    const separator = old && !isRich ? "\n\n" : "";
     setChildren(node, operation.position === "before" ? added + separator + old : old + separator + added);
     return;
   }
   let start = find ? currentText.indexOf(find) : 0;
   let end = start + find.length;
   if (operation.kind === "insert_text") start = end = operation.position === "before" ? start : end;
-  const replacement = operation.kind === "delete_text" ? "" : value;
+  let replacement = operation.kind === "delete_text" ? "" : value;
   if (operation.kind !== "format_text" && typeof replacement !== "string") throw new Error("Return plain replacement text for the selected operation.");
   if (operation.kind !== "format_text" && parse(String(replacement)).childNodes.some(child => child.tagName)) throw new Error("Text operations cannot introduce markup. Use a formatting or list operation.");
   if (operation.kind === "replace_text" && operation.findText === null
@@ -104,6 +105,18 @@ function applyTextOperation(target, operation, value, selected = []) {
       : escape(replacement).replaceAll("\n", "<br>"));
     return;
   }
+  if (operation.kind === "replace_text" && operation.findText !== null) {
+    // Keep unchanged inline runs in place instead of deleting their text and
+    // recreating it inside a different run (which leaves empty mark wrappers).
+    let prefix = 0;
+    while (prefix < find.length && prefix < replacement.length && find[prefix] === replacement[prefix]) prefix++;
+    let suffix = 0;
+    while (suffix < find.length - prefix && suffix < replacement.length - prefix && find[find.length - suffix - 1] === replacement[replacement.length - suffix - 1]) suffix++;
+    start += prefix;
+    end -= suffix;
+    replacement = replacement.slice(prefix, replacement.length - suffix);
+    if (start === end && !replacement) return;
+  }
   const leaves = descendants(node, "#text");
   let offset = 0;
   let inserted = false;
@@ -118,6 +131,12 @@ function applyTextOperation(target, operation, value, selected = []) {
     if (operation.kind === "format_text") {
       const tag = tags[operation.mark];
       if (!tag) throw new Error("Select a supported text mark.");
+      const equivalentTags = { bold: ["strong", "b"], italic: ["em", "i"], underline: ["u"], strike: ["s", "strike", "del"] };
+      let alreadyMarked = false;
+      for (let ancestor = leaf.parentNode; ancestor; ancestor = ancestor.parentNode) {
+        if (equivalentTags[operation.mark].includes(ancestor.nodeName)) { alreadyMarked = true; break; }
+      }
+      if (alreadyMarked) { inserted = true; continue; }
       const raw = render(leaf);
       const rawStart = rawTextOffset(raw, from);
       const rawEnd = rawTextOffset(raw, to);

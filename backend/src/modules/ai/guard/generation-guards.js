@@ -40,13 +40,7 @@ async function runGenerationGuards({ course, effectiveCourseDescription, instruc
     signal?.throwIfAborted();
     console.warn("[ai/instruction-guard] classification failed:", guardError?.message);
   }
-  if (classification?.offCourse) {
-    try {
-      onEvent?.("guard_rejected", classification.message);
-    } catch (_) {}
-    console.warn(`[ai/instruction-guard] rejected (tier ${classification.tier}) off-course instruction: "${String(instruction).slice(0, 120)}"`);
-    throw new AppError(classification.message, 400);
-  }
+  let semanticallyRelevant = false;
 
   // LLM pre-classification closes the remaining gap: short (<12 words)
   // off-course prompts with no lexicon term (measured: "create the
@@ -64,6 +58,7 @@ async function runGenerationGuards({ course, effectiveCourseDescription, instruc
         description: effectiveCourseDescription,
       },
     });
+    semanticallyRelevant = relevance.evaluated && relevance.verdict === "relevant";
     if (relevance.evaluated && relevance.verdict !== "relevant") {
       // Fixed template per verdict. The judge's reason stays in the server
       // log only.
@@ -76,6 +71,14 @@ async function runGenerationGuards({ course, effectiveCourseDescription, instruc
       console.warn(`[ai/prompt-relevance] rejected (verdict ${relevance.verdict}) instruction: "${String(instruction).slice(0, 120)}" (judge reason: ${relevance.reason})`);
       throw new AppError(message, 400);
     }
+  }
+
+  if (classification?.offCourse && !semanticallyRelevant) {
+    try {
+      onEvent?.("guard_rejected", classification.message);
+    } catch (_) {}
+    console.warn(`[ai/instruction-guard] rejected (tier ${classification.tier}) off-course instruction: "${String(instruction).slice(0, 120)}"`);
+    throw new AppError(classification.message, 400);
   }
 
   // Instructors can edit the course description; unchecked text once let

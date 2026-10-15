@@ -92,3 +92,18 @@ test("exact unique quotes locate spans without model-computed character offsets"
     { callModel: async fields => ({ fields: [{ id: fields[0].id, status: "mapped", reason: "Ambiguous duplicate", ids: ["SDG4"],
       ranges: [{ nodeId: fields[0].nodes[0].id, text: "SDG 4" }] }] }) }), /invalid SDG source range/);
 });
+
+test("fresh generated SDG metadata keeps JSON arrays through string coercion", async () => {
+  const options = { mode: "full", lockedFields: {} };
+  for (const value of [undefined, null, "", [], "[]", ["SDG4", "SDG9"]]) {
+    const input = { opaque_rows: [{ opaque_content: "Research ethics", [TOPIC_SDG_IDS]: value }] };
+    const generated = coerceAiStringsFromStructure(input, structure, options);
+    const expected = Array.isArray(value) ? JSON.stringify(value) : "[]";
+    assert.equal(generated.opaque_rows[0][TOPIC_SDG_IDS], expected);
+    const mapped = await mapDocumentSdgs(generated, structure, { structured: true,
+      callModel: async () => { throw new Error("Structured IDs must not trigger inference"); } });
+    assert.doesNotThrow(() => resolveTopicSdgs(mapped.contents, structure, ["SDG4", "SDG9"]));
+  }
+  const invalid = coerceAiStringsFromStructure({ opaque_rows: [{ opaque_content: "Topic", [TOPIC_SDG_IDS]: '["SDG99"]' }] }, structure, options);
+  assert.throws(() => resolveTopicSdgs(invalid, structure, ["SDG4"]), /official catalog/);
+});

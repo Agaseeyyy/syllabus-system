@@ -898,12 +898,9 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
   const offsitePct = curriculumContext.offsitePct ?? 30;
   const instructionConflictBlock = buildInstructionConflictBlock(guardConflict);
   const passingThresholdSentence = buildPassingThresholdSentence({ lockedFields, structure });
-  // A refine request (scoped keys + an instruction) is an EDIT of existing
-  // text, not a fresh generation. Those target sections must not be labelled
-  // authoritative, and must not be echoed back as canonical CO/grading content —
-  // either lock made the model return the section unchanged.
+  // Chunked fresh generation also supplies scoped keys and an instruction.
+  // Only authored content makes it an edit; empty rows are scaffolding.
   const editKeys = new Set(includeKeys ?? []);
-  const isEditRun = Boolean(instruction?.trim()) && editKeys.size > 0;
   const intentResolver = require("../generation/intent-resolver");
   // Resolve through the actual template structure so a named "Learning Plan"
   // maps to the loop really present (e.g. "table_instruction"), never a
@@ -919,6 +916,7 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
       title: curriculumContext?.courseTitle ?? curriculumContext?.title,
     },
   }) : null;
+  const isEditRun = editKeys.size > 0 && parsedIntent?.isEmptySection === false;
   const isAppendOperation = parsedIntent?.operation === "APPEND";
 
   const alignmentEditKeys = isEditRun && !isAppendOperation ? editKeys : null;
@@ -933,14 +931,16 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
   });
   const isPlainObjectContents =
     currentContents && typeof currentContents === "object" && !Array.isArray(currentContents);
-  const preservedContents = (isEditRun && !isAppendOperation) && isPlainObjectContents
+  const preservedContents = editKeys.size > 0 && !isAppendOperation && isPlainObjectContents
     ? Object.fromEntries(Object.entries(currentContents).filter(([key]) => !editKeys.has(key)))
     : currentContents;
   const draftContext = preservedContents
     && (!isPlainObjectContents || Object.keys(preservedContents).length > 0)
     ? `\n\nEXISTING SYLLABUS (AUTHORITATIVE when present — your output MUST stay consistent with its already-final sections: follow its course-outcome structure, weekly outline topics, assessment labels, TLA format, and tone. When generating the learning plan, derive each row's topic from the existing weekly outline instead of inventing a new one):\n${JSON.stringify(preservedContents)}`
     : "";
-  const editContext = isEditRun
+  const editContext = parsedIntent?.isEmptySection
+    ? `\n\nFRESH GENERATION TASK — generate complete content for the sections named in Focus. Empty editor rows are scaffolding, not a required row count. Create distinct topic rows across the configured academic term; do not compress the entire term into one row. Keep the outline and learning plan aligned by topic and timeframe. Preserve managed values and follow template constraints. Completed sections supplied as context remain authoritative.`
+    : isEditRun
     ? isAppendOperation
       ? `\n\nAPPEND TASK — the sections named in Focus are the target of this addition. Add NEW items following the instructor instruction without rewriting existing items. Existing content is read-only baseline.`
       : `\n\nREWRITE TASK — the sections named in Focus are the target of this edit, NOT locked content. Rewrite them in place. Preserve the structure exactly: keep the same number of rows, in the same order, and keep every numeric value unchanged (assessment weights/percentages, weeks, credit units, counts) — do NOT merge, split, reorder, add, or drop rows, and do NOT recompute or "consolidate" any number, even if the instruction seems to invite it. Preserve outcome numbering and PO/CO mapping. Only the wording may change: rewrite the text fields to follow the instructor instruction. Do not return a row unchanged unless it already satisfies the instruction.`

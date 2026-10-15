@@ -685,7 +685,7 @@ async function runSyllabusSuggestion({
   // Refine is an in-place edit: the model may consolidate rows or recompute
   // weights despite the prompt guard. Restore the source row count and pin
   // numeric fields (same edit-run condition as the REWRITE TASK).
-  if (instruction?.trim() && Array.isArray(includeKeys) && includeKeys.length > 0) {
+  if (instruction?.trim() && !intent?.isEmptySection && Array.isArray(includeKeys) && includeKeys.length > 0) {
     if (intent?.operation !== "APPEND") {
       enforceEditRunStructure(result, currentContents, includeKeys);
     }
