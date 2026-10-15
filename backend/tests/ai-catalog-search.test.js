@@ -1,0 +1,100 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const lookup = require("../src/modules/book-lookup");
+const db = require("../src/shared/lib/db");
+const { formatCatalogBooks } = require("../src/modules/ai/references/catalog-format");
+const { parseCatalogEntries } = require("../src/modules/ai/references/citation-matching");
+const { resolveRefIdSelection, limitCatalogCitations } = require("../src/modules/ai/references/reference-repair");
+
+let createLookupBookTool;
+let booksRepository;
+test.beforeEach(context => {
+  context.mock.method(lookup, "embedOne", async () => [1, 0]);
+  booksRepository = { findMany: async () => [] };
+  const savedPrisma = db.prisma;
+  db.prisma = { book: booksRepository };
+  context.after(() => { db.prisma = savedPrisma; });
+  const modulePath = require.resolve("../src/modules/ai/references/catalog-search-tool");
+  const savedModule = require.cache[modulePath];
+  delete require.cache[modulePath];
+  context.after(() => { if (savedModule) require.cache[modulePath] = savedModule; else delete require.cache[modulePath]; });
+  // Bind after each test installs its repository mocks below.
+  createLookupBookTool = () => require(modulePath).createLookupBookTool({ count: 0 });
+});
+
+test("ten Koha results do not crowd supplementary sources out of the tool", async context => {
+  const books = [
+    ...Array.from({ length: 10 }, (_, index) => ({ id: `campus-${index}`, title: `Computing textbook ${index}`, sourceTags: ["CSPC_LIBRARY"] })),
+    { id: "openalex", title: "Computer architecture essentials", sourceTags: ["OPEN_ALEX"] },
+    { id: "oapen", title: "Foundations of computing systems", sourceTags: ["OAPEN"] },
+  ];
+  const calls = [];
+  context.mock.method(lookup, "findBooksByVectorSimilarity", async (_vector, options) => {
+    calls.push(options);
+    return books.filter(book => book.sourceTags.includes(options.sourceTag)).map(book => ({ id: book.id, similarity: .7 }));
+  });
+  context.mock.method(booksRepository, "findMany", async () => books);
+  const output = await createLookupBookTool().execute({ query: "computing" });
+  const entries = parseCatalogEntries([output]);
+  assert.equal(entries.length, 12);
+  assert.deepEqual(calls.map(call => call.sourceTag), ["CSPC_LIBRARY", "OPEN_ALEX", "OAPEN"]);
+  assert.ok(calls.every(call => call.requireChunks && call.minSimilarity === .45 && call.limit === 10));
+  assert.ok(entries.some(entry => entry.sourceTags.includes("OPEN_ALEX")));
+  assert.ok(entries.some(entry => entry.sourceTags.includes("OAPEN")));
+});
+
+test("explicit sources constrain repository searches and never fall back to Koha", async context => {
+  const calls = [];
+  context.mock.method(lookup, "findBooksByVectorSimilarity", async (_vector, options) => { calls.push(options); return []; });
+  const output = await createLookupBookTool().execute({ query: "computing", sourceTags: ["OAPEN", "OAPEN"] });
+  assert.deepEqual(calls.map(call => call.sourceTag), ["OAPEN"]);
+  assert.match(output, /OAPEN: 0 matching records/);
+  assert.match(output, /do not substitute/i);
+  assert.equal(parseCatalogEntries([output]).length, 0);
+});
+
+test("source failures remain distinguishable from empty matching results", async context => {
+  context.mock.method(lookup, "findBooksByVectorSimilarity", async (_vector, { sourceTag }) => {
+    if (sourceTag === "OPEN_ALEX") throw Error("lookup unavailable");
+    return [];
+  });
+  const output = await createLookupBookTool().execute({ query: "computing" });
+  assert.match(output, /OPEN_ALEX: search unavailable/);
+  assert.match(output, /OAPEN: 0 matching records/);
+});
+
+test("overlapping source records appear once and retain their strongest relevance", async context => {
+  const book = { id: "shared", title: "Shared computing textbook", sourceTags: ["CSPC_LIBRARY", "OPEN_ALEX"] };
+  context.mock.method(lookup, "findBooksByVectorSimilarity", async (_vector, { sourceTag }) => sourceTag === "OAPEN" ? [] : [{ id: book.id, similarity: sourceTag === "OPEN_ALEX" ? .8 : .6 }]);
+  context.mock.method(booksRepository, "findMany", async ({ where }) => { assert.deepEqual(where.id.in, [book.id]); return [book]; });
+  const output = await createLookupBookTool().execute({ query: "computing" });
+  assert.equal(parseCatalogEntries([output]).length, 1);
+});
+
+test("supplementary RefIds survive reordered searches without collisions", () => {
+  const books = [
+    { id: "book-a", title: "Computer architecture essentials", authors: ["Author A"], sourceTags: ["OPEN_ALEX"] },
+    { id: "book-b", title: "Foundations of computing systems", authors: ["Author B"], sourceTags: ["OAPEN"] },
+  ];
+  const first = parseCatalogEntries([formatCatalogBooks(books)]);
+  const second = parseCatalogEntries([formatCatalogBooks([...books].reverse())]);
+  assert.equal(first[0].refId, second[1].refId);
+  assert.equal(first[1].refId, second[0].refId);
+  assert.notEqual(first[0].refId, first[1].refId);
+  assert.equal(resolveRefIdSelection(`[RefId:${first[0].refId}]`, [...first, ...second]), first[0].citation);
+});
+
+test("coverage backfill respects a selected 13-book list without losing the Koha minimum", () => {
+  const books = [
+    ...Array.from({ length: 10 }, (_, index) => ({ id: `campus-${index}`, title: `Computing textbook ${index}`, sourceTags: ["CSPC_LIBRARY"], sourceUrls: [`https://library.example/?biblionumber=${index}`] })),
+    ...Array.from({ length: 4 }, (_, index) => ({ id: `supplement-${index}`, title: `Architecture supplement ${index}`, sourceTags: ["OPEN_ALEX"], rawData: { doi: `10.1234/book-${index}` } })),
+  ];
+  const entries = parseCatalogEntries([formatCatalogBooks(books)]);
+  const citations = [...entries.slice(0, 9), ...entries.slice(10), entries[9]].map(entry => entry.citation);
+  const limited = limitCatalogCitations(citations, entries, 13);
+  assert.equal(limited.length, 13);
+  assert.equal(limited.filter(line => line.includes("biblionumber=")).length, 10);
+  assert.equal(limited.filter(line => line.includes("doi.org/")).length, 3);
+});

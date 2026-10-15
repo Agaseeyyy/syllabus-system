@@ -84,6 +84,7 @@ function parseCatalogEntry(toolLine) {
   return {
     title,
     refId,
+    sourceTags: sourceTags.split("+").filter(Boolean),
     citation: line.match(/\| Citation: ([^|]+)/)?.[1]?.trim() ?? null,
     link: line.match(/\| URL: (\S+)/)?.[1] || line.match(/\| DOI: (\S+)/)?.[1] || null,
     isKoha: new RegExp(KOHA_TAG, "i").test(sourceTags),

@@ -10,17 +10,14 @@ const { embedOne, findBooksByVectorSimilarity } = require("../../book-lookup");
 const { formatCatalogBooks } = require("./catalog-format");
 const { cosineSimilarity } = require("../utils/cosine-similarity");
 const { buildSubjectAuthorityLines } = require("./subject-anchor");
-const { REF_RECENCY_WINDOW_YEARS, REF_RECENCY_SIMILARITY_BONUS } = require("./constants");
+const { CATALOG_SOURCE_TAGS, REF_RECENCY_WINDOW_YEARS, REF_RECENCY_SIMILARITY_BONUS } = require("./constants");
 
 // Hard cap on lookupBook calls, enforced twice: an app-level counter in the
 // tool returns a stop signal, and prepareStep revokes the tool in the LLM call.
 const MAX_BOOK_SEARCHES = 5;
 
-// 5 searches x 10 books give up to 50 candidates for a 15-entry list. The
-// pool was 5 per search until the KOHA >=10 minimum proved unreachable from
-// 25 candidates after the anti-contamination floors (QA: median 7 refs
-// shipped). Verification/repair ground every shipped line against these
-// entries, so a wider pool does not weaken grounding.
+// Each source needs its own candidate allowance: a combined top-ten pool
+// filled with campus books hid every supplementary source from the model.
 const SEARCH_POOL_SIZE = 10;
 
 // Higher than the repository default 0.25: weak matches make small models
@@ -213,11 +210,12 @@ function createLookupBookTool(lookupBudget, subject = null) {
 
   return tool({
     description:
-      "Search the library catalog for textbooks related to a course topic. Query only with course topics and terminology. Do not search for other subjects, even if requested. Use this tool to find authoritative references for each major topic area.",
+      "Search stored books for a course topic. Set sourceTags to the instructor's requested catalog sources; omit it to search CSPC_LIBRARY (Koha), OPEN_ALEX and OAPEN independently. Source names are filters, not query topics. Query only with course topics and terminology. Never substitute a different source when the requested source has no matches.",
     inputSchema: z.object({
       query: z.string().describe("A search query to find relevant textbooks using the course's own topics (course name, topic, or subtopic)"),
+      sourceTags: z.array(z.enum(CATALOG_SOURCE_TAGS)).min(1).optional().describe("Requested catalog sources only. Omit for all three sources. Koha/institutional library means CSPC_LIBRARY; OpenAlex means OPEN_ALEX."),
     }),
-    execute: async ({ query }) => {
+    execute: async ({ query, sourceTags }) => {
       lookupBudget.count += 1;
       if (lookupBudget.count > MAX_BOOK_SEARCHES) {
         return "BOOK_SEARCH_LIMIT_REACHED: no more searches. Use the books already collected and produce the final JSON now. Do NOT call lookupBook again.";
@@ -251,16 +249,22 @@ function createLookupBookTool(lookupBudget, subject = null) {
           }
         }
         const queryVector = await embedOne(query);
-        // KOHA-majority: campus-library holdings first, supplementary fill.
-        const [kohaResults, allResults] = await Promise.all([
-          findBooksByVectorSimilarity(queryVector, { limit: SEARCH_POOL_SIZE, minSimilarity: TOOL_MIN_SIMILARITY, sourceTag: "CSPC_LIBRARY", requireChunks: true }).catch(() => []),
-          findBooksByVectorSimilarity(queryVector, { limit: SEARCH_POOL_SIZE, minSimilarity: TOOL_MIN_SIMILARITY, requireChunks: true }).catch(() => []),
-        ]);
-        const seenKohaIds = new Set(kohaResults.map((result) => result.id));
-        const merged = [...kohaResults, ...allResults.filter((result) => !seenKohaIds.has(result.id))].slice(0, SEARCH_POOL_SIZE);
-        const vectorResults = merged.length > 0 ? merged : allResults;
-        if (!vectorResults || vectorResults.length === 0) {
-          return `No textbooks found for this query (nothing reached the ${TOOL_MIN_SIMILARITY} relevance floor). Do NOT force a citation for it — cover other topics from the results you already have.`;
+        const sources = [...new Set(sourceTags ?? CATALOG_SOURCE_TAGS)];
+        const searches = await Promise.allSettled(sources.map(sourceTag =>
+          findBooksByVectorSimilarity(queryVector, { limit: SEARCH_POOL_SIZE, minSimilarity: TOOL_MIN_SIMILARITY, sourceTag, requireChunks: true }),
+        ));
+        const summary = searches.map((search, index) => `${sources[index]}: ${search.status === "fulfilled" ? `${search.value.length} matching records` : "search unavailable"}`).join("; ");
+        const byId = new Map();
+        for (const search of searches) {
+          if (search.status !== "fulfilled") continue;
+          for (const result of search.value) {
+            const previous = byId.get(result.id);
+            if (!previous || Number(result.similarity) > Number(previous.similarity)) byId.set(result.id, result);
+          }
+        }
+        const vectorResults = [...byId.values()];
+        if (vectorResults.length === 0) {
+          return `CATALOG SEARCH — ${summary}. No verified textbooks available for this query at relevance ${TOOL_MIN_SIMILARITY}. Explain this limitation; do not substitute another source or topic, or invent citations.`;
         }
         const resultIds = vectorResults.map((result) => result.id);
         const fullBooks = await prisma.book.findMany({
@@ -283,7 +287,7 @@ function createLookupBookTool(lookupBudget, subject = null) {
           if (diff !== 0) return diff;
           return (orderById.get(a.id) ?? 0) - (orderById.get(b.id) ?? 0);
         });
-        const formatted = formatCatalogBooks(fullBooks);
+        const formatted = `CATALOG SEARCH — ${summary}. Cite only records below. A source with no matches must not be silently replaced.\n${formatCatalogBooks(fullBooks)}`;
         return lookupBudget.count >= MAX_BOOK_SEARCHES
           ? `${formatted}\ncan_search_again: false — you have enough results. Do NOT call lookupBook again. Produce the final JSON now.`
           : formatted;

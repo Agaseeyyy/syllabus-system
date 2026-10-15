@@ -72,7 +72,7 @@ function applyTextOperation(target, operation, value, selected = []) {
     const paragraphs = value.split(/\n\s*\n/u).map(paragraph => `<p>${escape(paragraph).replaceAll("\n", "<br>")}</p>`).join("");
     if (target.kind === "block" || target.kind === "list_item") {
       const parent = node.parentNode;
-      const added = parse(target.kind === "list_item" ? `<li>${escape(value).replaceAll("\n", "<br>")}</li>` : paragraphs).childNodes;
+      const added = parse(target.kind === "list_item" ? value.split(/\n\s*\n/u).map(item => `<li>${escape(item).replaceAll("\n", "<br>")}</li>`).join("") : paragraphs).childNodes;
       for (const child of added) child.parentNode = parent;
       parent.childNodes.splice(parent.childNodes.indexOf(node) + (operation.position === "before" ? 0 : 1), 0, ...added);
       return added[0];

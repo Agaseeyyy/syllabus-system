@@ -17,6 +17,11 @@ test('plain field paragraph insertion uses a paragraph separator',()=>{
  applyTextOperation({kind:'text',root},{kind:'insert_text',findText:null,position:'after'},'Added.');
  assert.equal(render(root),'Retain.\n\nAdded.');
 });
+test('multiple inserted list entries remain separate siblings',()=>{
+ const root=parse('<ul><li>Retain.</li></ul>');
+ applyTextOperation({kind:'list_item',node:descendants(root,'li')[0]},{kind:'insert_text',findText:null,position:'after'},'First citation.\n\nSecond citation.');
+ assert.equal(render(root),'<ul><li>Retain.</li><li>First citation.</li><li>Second citation.</li></ul>');
+});
 test('adding existing inline marks is idempotent',()=>{
  const html='<p>Research <strong>evidence</strong> &amp; <em>practice</em>.</p>';const root=parse(html);
  for(let i=0;i<2;i++)for(const [findText,mark] of [['evidence','bold'],['practice','italic']])applyTextOperation({kind:'block',node:root.childNodes[0]},{kind:'format_text',findText,mark},null);

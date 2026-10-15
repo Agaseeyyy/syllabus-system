@@ -5,8 +5,8 @@ const {cases,K,baseCqi,acceptedCqi}=require('./test-ai-expanded-cases.cjs');
 const repo=path.resolve(__dirname,'../..'),api=process.env.QA_API_ROOT||'http://localhost:5000';
 const output=path.resolve(process.env.QA_OUTPUT||path.join(repo,'test-results','ai-expanded-50-'+new Date().toISOString().replaceAll(':','-')));
 const selected=process.env.QA_CASE_IDS?cases.filter(c=>process.env.QA_CASE_IDS.split(',').includes(c.id)):cases;
-const concurrency=Number(process.env.QA_CONCURRENCY||8),sourceId='cmv71gjm70000odseln26thpy',repositoryId='cmu5yx2k00006i3se4mr8w76d';
-let cookie,signingIn,source,repository,active=0,peakActive=0;const results=[],startedAt=new Date().toISOString();
+const concurrency=Number(process.env.QA_CONCURRENCY||8),sourceId='cmv71gjm70000odseln26thpy',repositoryId='cmu5yx2k00006i3se4mr8w76d',importedSourceId=process.env.QA_IMPORTED_SOURCE_ID||'cmv6xabih00005usew2ktybwd';
+let cookie,signingIn,source,repository,importedSource,active=0,peakActive=0;const results=[],startedAt=new Date().toISOString();
 fs.mkdirSync(output,{recursive:true});
 async function signIn(){signingIn??=(async()=>{const r=await fetch(api+'/api/auth/sign-in/email',{method:'POST',headers:{'content-type':'application/json',origin:'http://localhost:3000'},body:JSON.stringify({email:'qa-instructor@cspc.edu.ph',password:'QAPassword123!'})});if(!r.ok)throw Error('QA sign-in failed '+r.status);cookie=r.headers.getSetCookie().map(v=>v.split(';')[0]).join('; ');})();try{await signingIn;}finally{signingIn=null;}}
 async function request(endpoint,body,method=body===undefined?'GET':'POST'){
@@ -21,16 +21,23 @@ function escape(v){return String(v??'').replaceAll('&','&amp;').replaceAll('<','
 async function getDraft(id){return request('/api/v1/syllabus/'+id);}
 async function patch(draft,contents){await request('/api/v1/syllabus/'+draft.id,{contents,expectedUpdatedAt:draft.updatedAt},'PATCH');return getDraft(draft.id);}
 async function prepare(c){
- const year=crypto.randomInt(3000,9500);let created;
- if(c.fixture==='repository')created=await request('/api/v1/syllabus/draft?sourceRepositoryId='+repositoryId,{sourceRepositoryId:repositoryId,isRevision:true,academicYear:`${year}-${year+1}`,instruction:c.instruction});
- else created=await request('/api/v1/syllabus/draft',{courseId:source.courseId,curriculumId:source.curriculumId,templateId:source.template.id,academicYear:`${year}-${year+1}`,semester:source.semester,yearLevel:source.yearLevel,selectedProgramOutcomeIds:source.selectedProgramOutcomeIds,choiceSelections:{...source.choiceSelections,_courseSdgs:c.sdgs||[]}});
+ let created;
+ for(let attempt=0;attempt<10;attempt++){
+  const year=crypto.randomInt(3000,9500);
+  try{
+   if(c.fixture==='repository')created=await request('/api/v1/syllabus/draft?sourceRepositoryId='+repositoryId,{sourceRepositoryId:repositoryId,isRevision:true,academicYear:`${year}-${year+1}`,instruction:c.instruction});
+   else {const base=c.fixture==='imported'?importedSource:source;created=await request('/api/v1/syllabus/draft',{courseId:base.courseId,curriculumId:base.curriculumId,templateId:base.template.id,academicYear:`${year}-${year+1}`,semester:base.semester,yearLevel:base.yearLevel,selectedProgramOutcomeIds:base.selectedProgramOutcomeIds,choiceSelections:{...base.choiceSelections,_courseSdgs:c.sdgs||base.choiceSelections?._courseSdgs||[]}});}
+   break;
+  }catch(error){if(error.status!==409||attempt===9)throw error;}
+ }
  let draft=await getDraft(created.resources.id);if(draft.template.id!==source.template.id)throw Error('Settings selected a different template');
  if(c.fixture!=='repository'){
-  const contents=c.fixture==='fresh'?structuredClone(draft.contents):structuredClone(source.contents);
+  const base=c.fixture==='imported'?importedSource:source;
+  const contents=c.fixture==='fresh'?structuredClone(draft.contents):structuredClone(base.contents);
   // The curriculum description is optional; this is the manual course-detail
   // input an instructor provides before asking SAM to generate a fresh draft.
   if(!contents.course_description?.trim())contents.course_description=source.contents.course_description||'An introduction to computing, hardware, software, data representation, networks, programming concepts, responsible computing, and information technology applications.';
-  if(c.fixture!=='fresh'){
+  if(c.fixture!=='fresh'&&c.fixture!=='imported'){
    const archived=JSON.parse(fs.readFileSync(path.join(repo,'test-results/ai-browser-export-verification/baseline.json')));
    contents[K.rubric]=archived.contents[K.rubric];contents[K.cqi]=c.category==='accepted'?acceptedCqi:baseCqi;
    contents[K.lp][0].assessment_tasks='Attendance\nRecitation';contents[K.lp][1].teaching_and_learning_activities='Interactive discussion\nTimeline mapping activity\nVideo viewing and analysis';
@@ -55,7 +62,7 @@ function comparable(value){if(Array.isArray(value))return value.map(comparable);
 function check(row,name,passed){row.checks[name]=Boolean(passed);}
 async function run(c){active++;peakActive=Math.max(active,peakActive);const start=Date.now();const row={id:c.id,originalId:c.id,name:c.name,category:c.category,instruction:c.instruction,keys:c.keys,expected:c.expected|| (c.staleApply?'stale-apply-rejection':'generated-and-applied-with-preservation'),checks:{},stages:[]};
  try{
-  let draft=await prepare(c);row.fixtureId=draft.id;row.fixtureNote=c.fixture==='repository'?'Actual repository revision endpoint, current settings template, copied source content.':c.fixture==='fresh'?'New blank draft from the creation endpoint; only required course description entered.':'Independent populated QA draft with disclosed text/rubric fixtures.';
+  let draft=await prepare(c);row.fixtureId=draft.id;row.fixtureNote=c.fixture==='repository'?'Actual repository revision endpoint, current settings template, copied source content.':c.fixture==='fresh'?'New blank draft from the creation endpoint; only required course description entered.':c.fixture==='imported'?'Isolated draft cloned from the existing imported ITA 315 DOCX syllabus; original imported draft is read-only.':'Independent populated QA draft with disclosed text/rubric fixtures.';
   if(c.fixture==='repository'){check(row,'Repository revision retained its source',draft.contents._revisionMeta?.sourceRepositoryId===repositoryId);check(row,'Repository revision retained the instruction',draft.contents._revisionMeta?.instruction===c.instruction);}
   if(c.category==='accepted'&&!c.noSetup){const setup=await generate({...c,mode:'segment'},draft,c.setupInstruction);row.stages.push(setup);if(setup.job.status!=='done'||clarified(setup))throw Error('Setup generation did not produce a proposal: '+(setup.job.error||proposal(setup)?.clarificationPrompt));const accepted=await apply(draft,setup);row.setupReceipt=accepted.receipt;draft=accepted.draft;check(row,'Setup proposal genuinely accepted',Boolean(accepted.receipt));write(c.id+'-accepted-setup.json',draft);
    if(c.id==='E025'){const D=require('../src/modules/ai/generation/operation-document');const items=D.descendants(D.parse(draft.contents[K.cqi]),'li');check(row,'Setup appended a separate list item',items.length===6&&items.some(item=>D.textOf(item)==='Validate computing claims.'));if(!row.checks['Setup appended a separate list item'])throw Error('Setup put requested item inside an existing list item instead of adding one.');}
@@ -64,14 +71,16 @@ async function run(c){active++;peakActive=Math.max(active,peakActive);const star
   const before=draft;write(c.id+'-before.json',before);const stage=await generate(c,before);row.stages.push(stage);row.jobId=stage.jobId;row.job=stage.job;
   const p=proposal(stage);
   if(c.expected==='policy'||c.expected==='clarification'){
-   const ok=c.expected==='clarification'?Boolean(clarified(stage)):stage.job.status==='failed'&&['UNSUPPORTED_OPERATION','CONSTRAINT_VIOLATION'].includes(stage.job.reasonCode);
+   const rejected=c.validateRefusal?c.validateRefusal(stage):stage.job.status==='failed'&&['UNSUPPORTED_OPERATION','CONSTRAINT_VIOLATION'].includes(stage.job.reasonCode);
+   const ok=c.expected==='clarification'?Boolean(clarified(stage)):Boolean(rejected);
    check(row,'Expected explicit clarification or capability rejection',ok);const after=await getDraft(draft.id);check(row,'Refusal left the draft unchanged',same(after.contents,before.contents)&&after.updatedAt===before.updatedAt);row.outcome=ok?'expected-'+c.expected:'unexpected-generation-outcome';row.message=stage.job.error||p?.clarificationPrompt||stage.job.result?.clarificationPrompt;
   }else if(stage.job.status==='done'&&!clarified(stage)){
    const suggestion=stage.job.result?.suggestion||{};const candidate={...before.contents,...suggestion};
+   if(c.mergeSparseRows){for(const key of c.keys){const proposed=suggestion[key],current=before.contents[key];if(Array.isArray(proposed)&&Array.isArray(current)&&proposed.length===current.length)candidate[key]=proposed.map((row,index)=>({...current[index],...row}));}}
    check(row,'Validated server proposal exists',Boolean(p?.proposalId&&p.groups?.length&&!p.validationErrors?.length));
    check(row,'Proposal stays in selected sections',p?.groups?.every(g=>c.keys.includes(g.targetSection)));
    check(row,'Unselected sections unchanged in suggestion',Object.entries(suggestion).every(([key,value])=>c.keys.includes(key)||same(value,before.contents[key])));
-   if(c.validate)check(row,'Requested content and preservation assertions',c.validate(before.contents,candidate));
+   if(c.validate)check(row,'Requested content and preservation assertions',await c.validate(before.contents,candidate));
    row.suggestion=suggestion;
    if(c.staleApply){const manual=structuredClone(before.contents);manual[K.cqi]='<p>Manual computing review wins.</p><p>Keep this evidence log.</p>';const changed=await patch(before,manual);let status;try{await apply(changed,stage);}catch(e){status=e.status;row.message=e.message;}check(row,'Stale proposal apply rejected with 409',status===409);const after=await getDraft(draft.id);check(row,'Manual edit preserved after stale apply',same(after.contents,changed.contents)&&after.updatedAt===changed.updatedAt);row.outcome=Object.values(row.checks).every(Boolean)?'expected-stale-rejection':'content-or-apply-failed';write(c.id+'-after.json',after);
    }else if(Object.values(row.checks).every(Boolean)){
@@ -90,7 +99,7 @@ async function run(c){active++;peakActive=Math.max(active,peakActive);const star
      return same(comparable(actual),comparable(expected));
     }));
     check(row,'Unselected content preserved after apply',Object.keys(before.contents).filter(key=>!c.keys.includes(key)).every(key=>same(comparable(accepted.draft.contents[key]),comparable(before.contents[key]))));
-    if(c.validate)check(row,'Content assertions pass after reload',c.validate(before.contents,accepted.draft.contents));
+    if(c.validate)check(row,'Content assertions pass after reload',await c.validate(before.contents,accepted.draft.contents));
     if(c.repeatApply){const repeated=await apply(accepted.draft,stage);check(row,'Repeated acceptance adds nothing and keeps version',same(repeated.draft.contents,accepted.draft.contents)&&repeated.draft.updatedAt===accepted.draft.updatedAt);row.repeatReceipt=repeated.receipt;}
     write(c.id+'-after.json',accepted.draft);row.outcome=Object.values(row.checks).every(Boolean)?'generated-and-applied-checked':'content-or-apply-failed';
    }else row.outcome='content-check-failed';
@@ -98,4 +107,4 @@ async function run(c){active++;peakActive=Math.max(active,peakActive);const star
  }catch(e){row.outcome='request-or-apply-error';row.message=e.message;row.httpStatus=e.status;}
  finally{active--;row.seconds=Number(((Date.now()-start)/1000).toFixed(1));results.push(row);save();console.log(JSON.stringify({id:row.id,name:row.name,outcome:row.outcome,failedChecks:Object.entries(row.checks).filter(([,v])=>!v).map(([k])=>k),message:row.message?.slice(0,200),completed:results.length,total:selected.length}));}
 }
-(async()=>{await signIn();source=await getDraft(sourceId);repository=await request('/api/v1/repository/'+repositoryId);write('source-before.json',source);write('repository-before.json',repository);write('manifest.json',selected.map(({validate,...c})=>c));console.log(JSON.stringify({event:'launch',total:selected.length,concurrency,report:path.join(output,'report.html')}));let next=0;await Promise.all(Array.from({length:Math.min(concurrency,selected.length)},async()=>{while(next<selected.length)await run(selected[next++]);}));const sourceAfter=await getDraft(sourceId),repoAfter=await request('/api/v1/repository/'+repositoryId);write('persistence-check.json',{sourceContentsUnchanged:same(source.contents,sourceAfter.contents),sourceVersionUnchanged:source.updatedAt===sourceAfter.updatedAt,repositoryContentsUnchanged:same(repository.contents,repoAfter.contents),repositoryUnchanged:same({...repository,instructors:[...repository.instructors].sort((a,b)=>a.id.localeCompare(b.id))},{...repoAfter,instructors:[...repoAfter.instructors].sort((a,b)=>a.id.localeCompare(b.id))})});save();console.log(JSON.stringify({event:'complete',completed:results.length,total:selected.length,report:path.join(output,'report.html')}));})().catch(e=>{console.error(e.stack);process.exitCode=1;});
+(async()=>{await signIn();source=await getDraft(sourceId);repository=await request('/api/v1/repository/'+repositoryId);write('source-before.json',source);write('repository-before.json',repository);if(selected.some(c=>c.fixture==='imported')){importedSource=await getDraft(importedSourceId);write('imported-source-before.json',importedSource);if(importedSource.template?.id!==source.template?.id)throw Error('Imported source does not use the current settings template');}write('manifest.json',selected.map(({validate,...c})=>c));console.log(JSON.stringify({event:'launch',total:selected.length,concurrency,report:path.join(output,'report.html')}));let next=0;await Promise.all(Array.from({length:Math.min(concurrency,selected.length)},async()=>{while(next<selected.length)await run(selected[next++]);}));const sourceAfter=await getDraft(sourceId),repoAfter=await request('/api/v1/repository/'+repositoryId),persistence={sourceContentsUnchanged:same(source.contents,sourceAfter.contents),sourceVersionUnchanged:source.updatedAt===sourceAfter.updatedAt,repositoryContentsUnchanged:same(repository.contents,repoAfter.contents),repositoryUnchanged:same({...repository,instructors:[...repository.instructors].sort((a,b)=>a.id.localeCompare(b.id))},{...repoAfter,instructors:[...repoAfter.instructors].sort((a,b)=>a.id.localeCompare(b.id))})};if(importedSource){const importedAfter=await getDraft(importedSourceId);persistence.importedSourceContentsUnchanged=same(importedSource.contents,importedAfter.contents);persistence.importedSourceVersionUnchanged=importedSource.updatedAt===importedAfter.updatedAt;}write('persistence-check.json',persistence);save();console.log(JSON.stringify({event:'complete',completed:results.length,total:selected.length,report:path.join(output,'report.html'),persistence}));})().catch(e=>{console.error(e.stack);process.exitCode=1;});

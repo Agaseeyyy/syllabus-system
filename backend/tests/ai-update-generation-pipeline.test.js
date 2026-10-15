@@ -25,7 +25,7 @@ test("Small JSON deltas are not classified as provider-busy responses", () => {
 // Provider + context doubles
 // ---------------------------------------------------------------------------
 
-const provider = { raw: [], asObject: false, calls: [], chunkedCalls: [], toolTexts: [], lookupQueries: [] };
+const provider = { raw: [], asObject: false, calls: [], chunkedCalls: [], toolTexts: [], lookupQueries: [], sdgMapping: null };
 
 function scriptOutputs(values, options = {}) {
   const scope = options.scope === false ? null : options.scope ?? { clarification: null, plans: [{ sectionId: "table_instruction", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 3 }] };
@@ -235,7 +235,9 @@ stubModule("../src/modules/ai/generation/generate-chunked", {
 const realSdgMapping = require("../src/modules/sdg/semantic-mapping").mapDocumentSdgs;
 stubModule("../src/modules/sdg/semantic-mapping", {
   mapDocumentSdgs: (contents, structure, options = {}) => realSdgMapping(contents, structure, { ...options,
-    callModel: async fields => ({ fields: fields.map(field => ({ id: field.id, status: "none", ids: [], ranges: [], reason: "Synthetic rows carry no SDG annotations" })) }),
+    callModel: async fields => provider.sdgMapping
+      ? provider.sdgMapping(fields)
+      : ({ fields: fields.map(field => ({ id: field.id, status: "none", ids: [], ranges: [], reason: "Synthetic rows carry no SDG annotations" })) }),
   }),
 });
 // Re-export the stub through the public module boundary captured by ai.service.
@@ -958,6 +960,74 @@ test("PIPE09: a fresh empty section keeps the whole-section fill path", async ()
     assert.deepEqual(applied.contents.course_outcomes, ORIGINAL_OUTCOMES);
     assert.equal(events.some((e) => e.type === "authorized"), false);
   } finally {
+    db.restore();
+  }
+});
+
+test("PIPE11: the SDG preview uses mapped IDs instead of stale candidate IDs", async () => {
+  const sdgStructure = {
+    ...STRUCTURE,
+    variables: [...STRUCTURE.variables, { name: "sdg_focus", binding: "sdg_focus" }],
+  };
+  const courseSdgText = "(4) Quality Education; (9) Industry, Innovation and Infrastructure";
+  const topic = "Ethical computing research.";
+  const oldTopic = `<p>${topic}</p><p data-sdg-focus="true"><strong>SDG Focus:</strong><br>${courseSdgText}</p>`;
+  const rows = structuredClone(ORIGINAL_PLAN.slice(0, 1));
+  rows[0].topic = oldTopic;
+  rows[0]._sdgIds = '["SDG4","SDG9"]';
+  rows[0]._sdgMapping = JSON.stringify({ version: 1, status: "mapped", content: oldTopic, ids: ["SDG4", "SDG9"] });
+  const { contentNodes } = require("../src/modules/ai/generation/content-edit");
+  const editableRanges = contentNodes(rows).filter(node => node.field === "topic").map(node => ({ nodeId: node.id, findText: node.text }));
+  const edits = editableRanges.map(range => ({ ...range, replaceText: range.findText }));
+  edits[0].replaceText = "Ethical computing research and informed consent.";
+  const draft = createDraft({
+    contents: {
+      table_instruction: rows,
+      course_outcomes: structuredClone(ORIGINAL_OUTCOMES),
+      notes: ORIGINAL_NOTES,
+      sdg_focus: courseSdgText,
+      _courseSdgIds: '["SDG4","SDG9"]',
+      _courseSdgMapping: JSON.stringify({ version: 1, status: "mapped", content: courseSdgText, ids: ["SDG4", "SDG9"] }),
+    },
+    template: { id: "template_1", structure: sdgStructure, lockedFields: {} },
+  });
+  useDraft(draft);
+  const db = withDb(draft);
+  provider.sdgMapping = fields => ({ fields: fields.map(field => {
+    const annotationNodes = field.nodes.filter(item => item.text.includes("SDG Focus:") || item.text.includes("(4) Quality Education; (9) Industry, Innovation and Infrastructure"));
+    return { id: field.id, status: "mapped", ids: ["SDG4"], reason: "The revised topic explicitly selects SDG 4.",
+      ranges: annotationNodes.map(node => ({ nodeId: node.id, text: node.text })) };
+  }) });
+  scriptOutputs([JSON.stringify({ clarification: null, edits })], {
+    scope: { clarification: null, plans: [{ sectionId: "table_instruction", action: "REFINE", ranges: [], cells: [{ rowNumber: 1, field: "topic" }], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1 }] },
+  });
+
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "section",
+      targetSection: STRUCTURE.loops[0].semantic.id,
+      instruction: "Revise only the first Learning Plan Content Area to cover informed consent and set its selected SDG to SDG 4 only.",
+    }));
+
+    const previewRow = result.suggestion.table_instruction[0];
+    const mapping = result.proposal.groups[0].metadata.sdgMappings.find(item => item.rowIndex === 0);
+    assert.ok(previewRow);
+    assert.match(previewRow.topic, /\(4\) Quality Education/);
+    assert.doesNotMatch(previewRow.topic, /\(9\) Industry/);
+    assert.equal(previewRow._sdgIds, '["SDG4"]');
+    assert.deepEqual(mapping.ids, ["SDG4"]);
+    assert.equal(mapping.content, previewRow.topic);
+
+    const applied = await applyAiUpdate({
+      syllabusId: draft.id,
+      proposalId: result.proposal.proposalId,
+      user: INSTRUCTOR,
+    });
+    const appliedRow = applied.contents.table_instruction[0];
+    assert.equal(appliedRow.topic, previewRow.topic);
+    assert.equal(appliedRow._sdgIds, previewRow._sdgIds);
+  } finally {
+    provider.sdgMapping = null;
     db.restore();
   }
 });

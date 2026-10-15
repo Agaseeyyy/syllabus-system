@@ -1,5 +1,7 @@
 "use strict";
 
+const { createHash } = require("node:crypto");
+
 // Formats catalog search results for the lookupBook tool output. The format
 // is a contract: the AI prompt orders the model to copy the pre-composed
 // "Citation:" line verbatim into the reference list, and the grounding
@@ -42,11 +44,11 @@ function formatCatalogBooks(books) {
         `SOURCE: ${tags.length > 0 ? tags.join("+") : "UNKNOWN"}`,
         `${index + 1}. Title: ${book.title || "(untitled)"}`,
       ];
-      // RefId: the stable KOHA link id when one exists, else a per-call
-      // running id. The selection flow keys chosen books on this value so
-      // the model never has to transcribe citation text.
+      // Supplementary IDs must survive reordering and multiple tool calls.
+      // Per-call B1/B2 IDs resolved to whichever search happened last.
       const linkId = url ? url.match(/biblionumber=(\d+)/)?.[1] : null;
-      const refId = linkId ? `K${linkId}` : `B${index + 1}`;
+      const identity = book.id || doi || url || JSON.stringify([book.title, authors, year, book.publisher]);
+      const refId = linkId ? `K${linkId}` : `B${createHash("sha256").update(String(identity)).digest("hex")}`;
       parts.push(`RefId: ${refId}`);
       if (authors) parts.push(`Authors: ${authors}`);
       parts.push(`Year: ${year ?? "(unknown)"}`);

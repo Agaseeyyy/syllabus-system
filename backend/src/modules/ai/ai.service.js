@@ -337,7 +337,8 @@ async function runAuthorizedUpdatePath({
     [group.targetSection, val.candidateContents[group.targetSection]])), structure,
     { include: includeSdgFields, structured: groups.every(group => ["APPEND", "REPLACE", "REGENERATE"].includes(group.operation)) });
   if (mappedTopics.issues.length) throw new AppError(`SDG annotations need review: ${mappedTopics.issues.join(" ")}`, 422);
-  resolveTopicSdgs(mappedTopics.contents, structure, currentContents?._courseSdgIds ?? curriculumContext?.courseSdgIds ?? [], syllabusId);
+  const resolvedTopicContents = resolveTopicSdgs(mappedTopics.contents, structure,
+    currentContents?._courseSdgIds ?? curriculumContext?.courseSdgIds ?? [], syllabusId).contents;
   for (const group of proposal.groups) group.metadata = { ...group.metadata,
     sdgMappings: mappedTopics.mappings.filter(mapping => mapping.section === group.targetSection) };
 
@@ -346,8 +347,8 @@ async function runAuthorizedUpdatePath({
 
   const preview = {};
   for (const group of groups) {
-    if (Object.prototype.hasOwnProperty.call(val.candidateContents ?? {}, group.targetSection)) {
-      preview[group.targetSection] = val.candidateContents[group.targetSection];
+    if (Object.prototype.hasOwnProperty.call(resolvedTopicContents ?? {}, group.targetSection)) {
+      preview[group.targetSection] = resolvedTopicContents[group.targetSection];
     }
   }
   try {

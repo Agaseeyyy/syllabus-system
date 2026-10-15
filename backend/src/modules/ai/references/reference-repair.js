@@ -231,6 +231,12 @@ function findGroundedCatalogEntry(line, catalogEntries) {
   );
 }
 
+function limitCatalogCitations(lines, entries, limit) {
+  const requiredKoha = lines.filter(line => findGroundedCatalogEntry(line, entries)?.isKoha).slice(0, KOHA_MIN_CITES);
+  const selected = new Set([...new Set([...requiredKoha, ...lines])].slice(0, limit));
+  return lines.filter(line => selected.has(line));
+}
+
 /**
  * Repair a references key in place: keep only citation lines that ground in
  * tool results AND match the course's plan topics (when provided), then
@@ -375,6 +381,14 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     const lines = (htmlLines ?? result[key].split("\n"))
       .map((line) => (htmlLines ? line : line.trim()))
       .filter((line) => line.length > (htmlLines ? 1 : 20));
+    const selectedBooks = new Set(lines.map(line => findGroundedCatalogEntry(line, catalogEntries)).filter(Boolean));
+    const selectedSupplements = [...selectedBooks].filter(entry => !entry.isKoha).length;
+    // Preserve a model-selected list size once it contains enough books to
+    // express a complete list. Coverage repair may replace entries or add
+    // missing Koha books, but must not silently grow a requested 10+3 list.
+    const bookLimit = selectedBooks.size >= KOHA_MIN_CITES
+      ? Math.min(REFERENCE_TOTAL_ENTRIES, Math.max(selectedBooks.size, KOHA_MIN_CITES + selectedSupplements))
+      : REFERENCE_TOTAL_ENTRIES;
     const groundedLines = [];
     const matchedEntries = new Set();
     let droppedOffTopic = 0;
@@ -673,13 +687,16 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
       const toolsHtml = cleanedToolLines.length > 0
         ? `<h4>Tools</h4><ul>${cleanedToolLines.map((l) => `<li>${l}</li>`).join("")}</ul>`
         : "";
-      const booksHtml = bookLines.length > 0
-        ? `<h4>References</h4><ul>${bookLines.map((l) => `<li>${humanizeReferenceEntries(l)}</li>`).join("")}</ul>`
+      // Reserve the campus minimum before applying the total limit so an
+      // added coverage citation cannot squeeze a required Koha book out.
+      const limitedBookLines = limitCatalogCitations(bookLines, [...catalogEntries, ...kohaPool], bookLimit);
+      const booksHtml = limitedBookLines.length > 0
+        ? `<h4>References</h4><ul>${limitedBookLines.map((l) => `<li>${humanizeReferenceEntries(l)}</li>`).join("")}</ul>`
         : "";
       result[key] = [toolsHtml, booksHtml].filter(Boolean).join("");
       return { kept: cappedGroundedLines.length, restored: restoredLines.length };
     }
-    result[key] = [...cappedGroundedLines, ...restoredLines].join("\n");
+    result[key] = limitCatalogCitations([...cappedGroundedLines, ...restoredLines], [...catalogEntries, ...kohaPool], bookLimit).join("\n");
     return { kept: cappedGroundedLines.length, restored: restoredLines.length };
   }
   return null;
@@ -688,4 +705,5 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
 module.exports = {
   repairReferencesFromCatalog,
   resolveRefIdSelection,
+  limitCatalogCitations,
 };

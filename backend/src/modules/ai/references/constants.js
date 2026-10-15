@@ -5,6 +5,7 @@
 // Shared policy — the same thresholds drive the AI prompt, output
 // verification, and deterministic repair, so they must never diverge.
 const KOHA_TAG = "CSPC_LIBRARY";
+const CATALOG_SOURCE_TAGS = [KOHA_TAG, "OPEN_ALEX", "OAPEN"];
 const KOHA_MIN_CITES = 10;
 const SUPP_MAX_CITES = 5;
 const REFERENCE_TOTAL_ENTRIES = 15;
@@ -27,6 +28,7 @@ const TOPIC_MATCH_MIN_SIMILARITY = 0.3;
 
 module.exports = {
   KOHA_TAG,
+  CATALOG_SOURCE_TAGS,
   KOHA_MIN_CITES,
   SUPP_MAX_CITES,
   REFERENCE_TOTAL_ENTRIES,

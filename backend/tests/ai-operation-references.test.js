@@ -37,3 +37,47 @@ test("reference insertion searches the requested topic and rejects unverified su
   fabricated = true;
   await assert.rejects(runOperationUpdate(params), /match server-verified catalog citations/);
 });
+
+test("mapped reference cells retrieve verified books without changing other rows", async context => {
+  const references = require("../src/modules/ai/references");
+  const citation = "Author, A. (2024). Computer architecture. Publisher.";
+  let searches = 0;
+  context.mock.method(references, "createLookupBookTool", () => ({ execute: async args => {
+    assert.deepEqual(args.sourceTags, ["OPEN_ALEX"]);
+    searches++;
+    return "verified evidence";
+  } }));
+  context.mock.method(references, "parseCatalogEntries", () => [{ citation }]);
+  const modulePath = require.resolve("../src/modules/ai/generation/operation-run");
+  const savedModule = require.cache[modulePath];
+  delete require.cache[modulePath];
+  context.after(() => { if (savedModule) require.cache[modulePath] = savedModule; else delete require.cache[modulePath]; });
+  const { runOperationUpdate } = require(modulePath);
+  const { applyOperationGroup } = require("../src/modules/ai/generation/operation-executor");
+  const structure = { variables: [], loops: [{ name: "renamed_table", semantic: { id: "plan-id", role: "learning_plan", confirmed: true }, fields: [
+    { name: "renamed_sources", semantic: { id: "refs-id", role: "references", confirmed: true } },
+    { name: "topic", semantic: { id: "topic-id", role: "learning_content", confirmed: true } },
+  ] }] };
+  const original = [
+    { _rowId: "39619531-8425-46cc-8326-431ee7072f44", renamed_sources: "Existing reference.", topic: "Computing", _sdgIds: "[]" },
+    { _rowId: "b29d6046-3d53-443b-9d77-eb602d8756d3", renamed_sources: citation, topic: "Computer architecture", _sdgIds: "[]" },
+  ];
+  const instruction = "Append one OpenAlex book to the first reference cell only.";
+  const result = await runOperationUpdate({ instruction, keys: ["renamed_table"], currentContents: { renamed_table: original }, structure, course: { title: "Computing" }, curriculumContext: {}, callModel: async args => {
+    if (args.systemPrompt.startsWith("Resolve an instructor")) {
+      const cell = JSON.parse(args.syllabusPrompt).catalogue[0].rows[0].cells[0];
+      return { outcome: "plan", message: null, operations: [{ kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null, mark: null, listType: null, count: 1, instruction }] };
+    }
+    if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+    await args.tools.lookupBook.execute({ query: "computer architecture", sourceTags: ["OPEN_ALEX"] });
+    const prompt = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+    assert.equal(prompt.instruction, instruction);
+    return { values: [{ operationId: prompt.tasks[0].operation.id, value: citation }] };
+  } });
+  const group = result.groups[0];
+  const next = applyOperationGroup(original, group.authorization, group.changes, structure);
+  assert.equal(searches, 1);
+  assert.match(next[0].renamed_sources, /Computer architecture/);
+  assert.equal(next[0].topic, original[0].topic);
+  assert.deepEqual(next[1], original[1], "a citation in another topic row is not a duplicate in this cell");
+});

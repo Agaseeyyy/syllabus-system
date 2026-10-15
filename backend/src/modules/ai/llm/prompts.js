@@ -193,7 +193,7 @@ function buildReferenceEntryRules(structure) {
     );
   }
   if (lines.length === 0) return "";
-  return `\nREFERENCE ENTRIES (STRICT):\n${lines.join("\n")}`;
+  return `\nREFERENCE ENTRIES (STRICT):\n${lines.join("\n")}\n- CATALOG REQUESTS: lookupBook supports sourceTags CSPC_LIBRARY (Koha), OPEN_ALEX and OAPEN. Search each explicitly requested source and topic; use sourceTags rather than putting source names into the topic query. Choose relevant verified entries from requested supplementary sources within the five-supplement allowance, while retaining at least ten Koha books for a fresh list. Do not fill all slots with Koha when the instructor requested available supplementary sources. Never invent missing records or silently substitute an unavailable source. Existing-reference additions must preserve the old list and follow the requested addition count, sources and exclusions; the fresh-list quotas do not require padding an edit.`;
 }
 
 // WHY: prompt-only guardrails — no regex fallback; strength comes from wording alone.
