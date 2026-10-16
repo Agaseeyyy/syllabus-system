@@ -132,6 +132,7 @@ async function analyzeImportedFile({ file, body, user }) {
       rawText: mappingText,
       structure,
       sourceBlocks,
+      stream: true,
     });
     const sdgMapping = await require("../../sdg").mapDocumentSdgs(sanitized, structure);
     sanitized = sdgMapping.contents;
