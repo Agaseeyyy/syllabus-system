@@ -7,6 +7,7 @@
 // against cited book chunks using vector similarity.
 // The matching cited book replaces the weekly reference cell without additional LLM calls.
 
+const { TOPIC_SEARCH_CONCURRENCY } = require("./constants");
 const { searchChunks } = require("../../book-lookup");
 const { prisma } = require("../../../shared/lib/db");
 const { Prisma } = require("../../../shared/lib/db/generated/prisma");
@@ -113,19 +114,23 @@ async function alignPlanReferencesToCitedBooks(planRows, referenceText, { topicF
   const pairForBookTitle = (bookTitle) =>
     citedPairs.find((pair) => isCitationForTitle(pair.book.title, bookTitle));
 
+  const matchesByRow = new Map();
+  for (let offset = 0; offset < planRows.length; offset += TOPIC_SEARCH_CONCURRENCY) {
+    await Promise.all(planRows.slice(offset, offset + TOPIC_SEARCH_CONCURRENCY).map(async row => {
+      const topic = row?.[topicField];
+      if (typeof topic !== "string" || !topic.trim() || !isAcademicTopic(topic)) return;
+      try {
+        matchesByRow.set(row, await searchChunks(topic, { limit: 5, minSimilarity: MATCH_MIN_SIMILARITY, bookIds: citedBookIds }));
+      } catch (err) {
+        console.warn(`[ai/references] plan-alignment search failed for "${topic.slice(0, 50)}":`, err?.message);
+      }
+    }));
+  }
+  // Apply in document order so evidence and summaries remain deterministic.
   for (const row of planRows) {
-    if (!row || typeof row !== "object") continue;
+    const matches = matchesByRow.get(row);
+    if (!matches) continue;
     const topic = row[topicField];
-    if (typeof topic !== "string" || !topic.trim()) continue;
-    if (!isAcademicTopic(topic)) continue; // CARE weeks etc. keep their text
-
-    let matches;
-    try {
-      matches = await searchChunks(topic, { limit: 5, minSimilarity: MATCH_MIN_SIMILARITY, bookIds: citedBookIds });
-    } catch (err) {
-      console.warn(`[ai/references] plan-alignment search failed for "${topic.slice(0, 50)}":`, err?.message);
-      continue;
-    }
     // Vector matches must clear the similarity floor; keyword hits carry
     // exact-term lexical evidence (no similarity score) and pass on their rank.
     const citedMatch = matches.find((match) => pairForBookTitle(match.bookTitle) != null);

@@ -24,6 +24,7 @@ const REF_RECENCY_SIMILARITY_BONUS = 0.05;
 
 // Top-matching KOHA books to suggest per uncovered topic in retry feedback.
 const TOPIC_MATCH_LIMIT = 5;
+const TOPIC_SEARCH_CONCURRENCY = 4;
 const TOPIC_MATCH_MIN_SIMILARITY = 0.3;
 
 module.exports = {
@@ -36,5 +37,6 @@ module.exports = {
   REF_RECENCY_WINDOW_YEARS,
   REF_RECENCY_SIMILARITY_BONUS,
   TOPIC_MATCH_LIMIT,
+  TOPIC_SEARCH_CONCURRENCY,
   TOPIC_MATCH_MIN_SIMILARITY,
 };

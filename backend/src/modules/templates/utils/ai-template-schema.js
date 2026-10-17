@@ -273,10 +273,12 @@ function editableLoops(structure, locked) {
 
 function buildJsonShapeGuide(structure, options) {
   const lines = [];
+  const include = name => options?.mode === "section" ? name === options.targetSection
+    : options?.mode === "segment" ? options.includeKeys?.includes(name) : true;
   const locked = lockedFieldNames(options);
   const richText = richTextVariableNames(structure);
 
-  for (const name of editableVariableNames(structure, locked)) {
+  for (const name of editableVariableNames(structure, locked).filter(include)) {
     const variable = (structure.variables ?? []).find((v) => v.name === name);
     const aiHint = variable?.aiConfig?.promptHint ? ` — ${variable.aiConfig.promptHint}` : "";
     const htmlHint = richText.has(name)
@@ -285,7 +287,7 @@ function buildJsonShapeGuide(structure, options) {
     lines.push(`- "${name}"${htmlHint}${aiHint}${variable?.semantic?.confirmed ? `; saved role: ${variable.semantic.role}` : ""}`);
   }
 
-  for (const loop of editableLoops(structure, locked)) {
+  for (const loop of editableLoops(structure, locked).filter(loop => include(loop.name))) {
     const { minItems, maxItems } = getLoopArrayBounds(loop, options);
     const careWeekHint = loop.supportsCareWeek
       ? `; "${ROW_TYPE_FIELD}" must be "${NORMAL_ROW_TYPE}" or "${CARE_WEEK_ROW_TYPE}"`

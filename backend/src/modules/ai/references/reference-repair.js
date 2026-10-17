@@ -15,6 +15,7 @@ const {
   KOHA_MIN_CITES,
   REFERENCE_TOTAL_ENTRIES,
   TOPIC_MATCH_LIMIT,
+  TOPIC_SEARCH_CONCURRENCY,
   TOPIC_MATCH_MIN_SIMILARITY,
 } = require("./constants");
 const {
@@ -149,35 +150,33 @@ async function fetchBooksInIdsOrder(bookIds) {
 async function findTopicDrivenEntries(uncoveredTopics) {
   const entries = [];
   const seenIds = new Set();
-  for (const topic of uncoveredTopics ?? []) {
-    const topicMatches = [];
-    try {
-      const matches = await searchChunks(topic, {
-        limit: TOPIC_MATCH_LIMIT,
-        minSimilarity: TOPIC_MATCH_MIN_SIMILARITY,
-        sourceTag: KOHA_TAG,
-      });
-      const bookIds = matches.map((match) => match.bookId).filter(Boolean);
-      if (bookIds.length === 0) continue;
-      const books = await fetchBooksInIdsOrder(bookIds);
+  const topics = uncoveredTopics ?? [];
+  for (let offset = 0; offset < topics.length; offset += TOPIC_SEARCH_CONCURRENCY) {
+    const results = await Promise.all(topics.slice(offset, offset + TOPIC_SEARCH_CONCURRENCY).map(async topic => {
+      try {
+        const matches = await searchChunks(topic, {
+          limit: TOPIC_MATCH_LIMIT,
+          minSimilarity: TOPIC_MATCH_MIN_SIMILARITY,
+          sourceTag: KOHA_TAG,
+        });
+        const bookIds = matches.map(match => match.bookId).filter(Boolean);
+        return { topic, books: bookIds.length ? await fetchBooksInIdsOrder(bookIds) : [] };
+      } catch (err) {
+        console.warn(`[ai/references] topic-driven repair search failed for "${topic}":`, err?.message);
+        return { topic, books: [] };
+      }
+    }));
+    // Deduplicate in topic order, independent of search completion order.
+    for (const { topic, books } of results) {
       for (const book of books) {
         if (seenIds.has(book.id)) continue;
         seenIds.add(book.id);
         const { title, authors } = splitTitleAuthors(book);
         const url = Array.isArray(book.sourceUrls) ? book.sourceUrls.find(Boolean) : undefined;
-        const citation = buildCitationLine({
-          authors,
-          publisher: book.publisher,
-          year: book.publishYear,
-          title,
-          url,
-        });
-        topicMatches.push({ title, citation, link: url ?? null, isKoha: true, topic });
+        const citation = buildCitationLine({ authors, publisher: book.publisher, year: book.publishYear, title, url });
+        entries.push({ title, citation, link: url ?? null, isKoha: true, topic });
       }
-    } catch (err) {
-      console.warn(`[ai/references] topic-driven repair search failed for "${topic}":`, err?.message);
     }
-    entries.push(...topicMatches);
   }
   return entries;
 }
@@ -187,18 +186,20 @@ async function findTopicDrivenEntries(uncoveredTopics) {
 // return unrelated books, and this filter keeps them out of the restore set.
 async function findRelevantCatalogTitles(planTopics) {
   const titles = [];
-  for (const topicEntry of planTopics ?? []) {
-    // collectPlanTopics entries carry { text, rowType }; plain strings are
-    // older callers. Same handling as the verifier's findUncoveredTopics.
-    const topicText = typeof topicEntry === "string" ? topicEntry : topicEntry?.text;
-    if (!topicText) continue;
-    try {
-      const matches = await searchChunks(topicText, {
-        limit: TOPIC_MATCH_LIMIT,
-        minSimilarity: TOPIC_MATCH_MIN_SIMILARITY,
-      });
-      titles.push(...matches.map((match) => match.bookTitle).filter(Boolean));
-    } catch (_) {}
+  const topics = planTopics ?? [];
+  for (let offset = 0; offset < topics.length; offset += TOPIC_SEARCH_CONCURRENCY) {
+    const results = await Promise.all(topics.slice(offset, offset + TOPIC_SEARCH_CONCURRENCY).map(async topicEntry => {
+      const topicText = typeof topicEntry === "string" ? topicEntry : topicEntry?.text;
+      if (!topicText) return [];
+      try {
+        const matches = await searchChunks(topicText, {
+          limit: TOPIC_MATCH_LIMIT,
+          minSimilarity: TOPIC_MATCH_MIN_SIMILARITY,
+        });
+        return matches.map(match => match.bookTitle).filter(Boolean);
+      } catch (_) { return []; }
+    }));
+    titles.push(...results.flat());
   }
   return titles;
 }

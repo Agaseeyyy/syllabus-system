@@ -58,8 +58,11 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
   const effectiveMaxTokens = isThinkingEnabled
     ? Math.max(maxTokens, THINKING_BUDGET_MULTIPLIER * maxTokens)
     : maxTokens;
+  const reasoningEffort = process.env.AI_REASONING_EFFORT?.trim();
   const model = getVercelModel(
-    isThinkingEnabled ? {} : { extraBody: { thinking: { type: "disabled" } } },
+    isThinkingEnabled
+      ? reasoningEffort ? { extraBody: { reasoning_effort: reasoningEffort } } : {}
+      : { extraBody: { thinking: { type: "disabled" } } },
   );
   const result = streamText({
     abortSignal: signal,

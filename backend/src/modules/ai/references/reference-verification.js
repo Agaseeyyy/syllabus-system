@@ -6,6 +6,7 @@
 // Returns feedback text for retries or an empty string when verification passes.
 // The final mode reports status without requesting retries.
 
+const { parseFragment } = require("parse5");
 const { searchChunks } = require("../../book-lookup");
 const {
   KOHA_TAG,
@@ -14,6 +15,7 @@ const {
   REF_MIN_RECENT_ENTRIES,
   REF_RECENCY_WINDOW_YEARS,
   TOPIC_MATCH_LIMIT,
+  TOPIC_SEARCH_CONCURRENCY,
   TOPIC_MATCH_MIN_SIMILARITY,
 } = require("./constants");
 const {
@@ -29,11 +31,25 @@ function citationLinesFrom(result, chunk) {
   const texts = chunk.keys.map((key) =>
     typeof result[key] === "string" ? result[key] : JSON.stringify(result[key] ?? ""),
   );
-  return texts
-    .join("\n")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line.length > 20);
+  return texts.flatMap(text => {
+    const lines = [];
+    let line = "";
+    const flush = () => { if (line.trim()) lines.push(line.trim()); line = ""; };
+    const visit = node => {
+      const block = ["li", "p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "br"].includes(node.tagName);
+      if (block) flush();
+      if (node.nodeName === "#text") line += node.value;
+      for (const child of node.childNodes ?? []) visit(child);
+      if (node.tagName === "a") {
+        const href = node.attrs?.find(attribute => attribute.name === "href")?.value;
+        if (href && !line.includes(href)) line += ` ${href}`;
+      }
+      if (block) flush();
+    };
+    visit(parseFragment(text));
+    flush();
+    return lines.flatMap(value => value.split("\n")).map(value => value.trim()).filter(value => value.length > 20);
+  });
 }
 
 // Map returned catalog books by link ID (authoritative) and normalized title (fallback).
@@ -136,37 +152,44 @@ function isAcademicTopic(topic, rowType = null) {
 async function findUncoveredTopics(seedTopics, citationLines) {
   const uncovered = [];
   const supplementaryFilled = [];
-  for (const topicEntry of seedTopics) {
-    // Entries carry { text, rowType } from collectPlanTopics; plain strings
-    // (older call sites) are treated as text-only.
-    const topicText = typeof topicEntry === "string" ? topicEntry : topicEntry?.text;
-    const rowType = typeof topicEntry === "string" ? null : topicEntry?.rowType;
-    // CARE weeks, orientations, and exam-prep rows are administrative —
-    // no catalog book will match them and that is correct. row_type is the
-    // template's own marker and survives display-name renames.
-    if (!isAcademicTopic(topicText, rowType)) continue;
-    try {
-      const kohaMatches = await searchChunks(topicText, {
-        limit: TOPIC_MATCH_LIMIT,
-        minSimilarity: TOPIC_MATCH_MIN_SIMILARITY,
-        sourceTag: KOHA_TAG,
-      });
-      const isCoveredBy = (matches) =>
-        matches.some((match) => citationLines.some((line) => isCitationForTitle(line, match.bookTitle)));
-      if (isCoveredBy(kohaMatches)) continue;
-      const allMatches = await searchChunks(topicText, {
-        limit: TOPIC_MATCH_LIMIT,
-        minSimilarity: TOPIC_MATCH_MIN_SIMILARITY,
-      });
-      if (isCoveredBy(allMatches)) supplementaryFilled.push(topicText);
-      else {
-        uncovered.push({
-          topic: topicText,
-          kohaSuggestions: kohaMatches.slice(0, 3).map((match) => match.bookTitle),
+  for (let offset = 0; offset < seedTopics.length; offset += TOPIC_SEARCH_CONCURRENCY) {
+    const results = await Promise.all(seedTopics.slice(offset, offset + TOPIC_SEARCH_CONCURRENCY).map(async topicEntry => {
+      // Entries carry { text, rowType } from collectPlanTopics; plain strings
+      // (older call sites) are treated as text-only.
+      const topicText = typeof topicEntry === "string" ? topicEntry : topicEntry?.text;
+      const rowType = typeof topicEntry === "string" ? null : topicEntry?.rowType;
+      // CARE weeks, orientations, and exam-prep rows are administrative —
+      // no catalog book will match them and that is correct. row_type is the
+      // template's own marker and survives display-name renames.
+      if (!isAcademicTopic(topicText, rowType)) return null;
+      try {
+        const kohaMatches = await searchChunks(topicText, {
+          limit: TOPIC_MATCH_LIMIT,
+          minSimilarity: TOPIC_MATCH_MIN_SIMILARITY,
+          sourceTag: KOHA_TAG,
         });
+        const isCoveredBy = (matches) =>
+          matches.some((match) => citationLines.some((line) => isCitationForTitle(line, match.bookTitle)));
+        if (isCoveredBy(kohaMatches)) return null;
+        const allMatches = await searchChunks(topicText, {
+          limit: TOPIC_MATCH_LIMIT,
+          minSimilarity: TOPIC_MATCH_MIN_SIMILARITY,
+        });
+        if (isCoveredBy(allMatches)) return { supplementary: topicText };
+        else {
+          return { uncovered: {
+            topic: topicText,
+            kohaSuggestions: kohaMatches.slice(0, 3).map((match) => match.bookTitle),
+          } };
+        }
+      } catch (err) {
+        console.warn(`[ai/references] topic coverage check failed for "${topicText}":`, err?.message);
       }
-    } catch (err) {
-      console.warn(`[ai/references] topic coverage check failed for "${topicText}":`, err?.message);
+      return null;
+    }));
+    for (const result of results) {
+      if (result?.supplementary) supplementaryFilled.push(result.supplementary);
+      if (result?.uncovered) uncovered.push(result.uncovered);
     }
   }
   return { uncovered, supplementaryFilled };

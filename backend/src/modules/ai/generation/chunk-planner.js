@@ -136,9 +136,9 @@ function isInstitutionalTopic(topicEntry) {
  * @param {object} accumulatedContext - generated-so-far chunk results
  * @returns {string[]|null}
  */
-function deriveTopicQueries(accumulatedContext, structure) {
+function deriveTopicQueries(accumulatedContext, structure, topics = collectPlanTopics(accumulatedContext, structure)) {
   const MAX_TOPIC_QUERIES = 5;
-  const allTopics = collectPlanTopics(accumulatedContext, structure);
+  const allTopics = topics;
   if (!allTopics) return null;
   // Only academic topics make useful queries — institutional rows pollute
   // the pool (see isInstitutionalTopic above).

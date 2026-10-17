@@ -8,12 +8,23 @@
 // are identical.
 
 const { repairReferencesFromCatalog, parseCatalogEntries } = require("../references");
+const { resolveRefIdSelection } = require("../references/reference-repair");
 const { humanizeReferenceEntries } = require("../references/reference-humanizer");
 
 // Template-example variables carry institutional content (websites, tools)
 // copied verbatim; grounding passes must not treat them as catalog citations.
 function hasTemplateExampleContent(entry) {
   return typeof entry?.exampleContent === "string" && entry.exampleContent.trim().length >= 40;
+}
+
+// Expand selections before coverage validation counts citations and sources.
+function resolveReferenceSelections(keys, result, toolTexts) {
+  const entries = parseCatalogEntries(toolTexts);
+  for (const key of keys) {
+    if (typeof result[key] !== "string") continue;
+    const resolved = resolveRefIdSelection(result[key], entries);
+    if (resolved !== null) result[key] = resolved;
+  }
 }
 
 /**
@@ -94,6 +105,7 @@ function clearUnverifiableReferencesOnOutage(referenceEntries, result, { toolTex
 }
 
 module.exports = {
+  resolveReferenceSelections,
   repairNormalizingReferences,
   rebuildCategorizedReferenceGroups,
   humanizeReferenceKeys,
