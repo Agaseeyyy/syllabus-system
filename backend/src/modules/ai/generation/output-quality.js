@@ -19,6 +19,9 @@ function activeLoopsFor(structure, schemaOptions) {
     .map((loop) => ({
       name: loop.name,
       minRows: Math.max(1, loop.minRows ?? 1),
+      // Policy rows remain meaningful through their managed category/weight
+      // cells even when no course-specific description is available yet.
+      preserveEmptyRows: loop.valueSource === "grading",
       fields: [
         ...new Set(
           (loop.fields ?? [])
@@ -43,6 +46,7 @@ function findPartialRowDefects(parsedResult, loops) {
     if (rows.length < (loop.minRows ?? 1)) {
       defects.push({ key: loop.name, rowIndex: -1 });
     }
+    if (loop.preserveEmptyRows) continue;
     rows.forEach((row, rowIndex) => {
       const fieldNames = Object.keys(row ?? {}).filter(key => !key.startsWith("_"));
       const scope = fieldNames.length ? fieldNames : loop.fields;
@@ -57,6 +61,7 @@ function findPartialRowDefects(parsedResult, loops) {
 
 function stripAllEmptyRows(result, loops) {
   for (const loop of loops ?? []) {
+    if (loop.preserveEmptyRows) continue;
     const rows = result?.[loop.name];
     if (!Array.isArray(rows)) continue;
     result[loop.name] = rows.filter(

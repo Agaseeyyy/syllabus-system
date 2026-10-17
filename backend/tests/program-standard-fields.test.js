@@ -5,7 +5,7 @@ const { courseGrading } = require("../src/modules/settings/standards.service");
 const { normalizeValueSources } = require("../src/modules/templates/structure/value-sources");
 const { createGradingComputationTemplate, fillGradingComputationTemplate } = require("@syllabus-system/shared");
 
-test("grading preserves reordered and additional template rows and their wording", () => {
+test("grading preserves row order and static rows while seeding only mapped category labels", () => {
   const templateRows = [
     { detail: "Overall", weight: "100%", notes: "Keep this note" },
     { detail: "Output assessment", weight: "20%", notes: "Course project" },
@@ -19,7 +19,7 @@ test("grading preserves reordered and additional template rows and their wording
   }] });
   const result = resolve({ structure: mapped, selectedIds: [], choiceSelections: {}, context: { grading: courseGrading([{ type: "LAB", hours: 3 }]) } });
   assert.equal(result.contents.grades.length, 5);
-  assert.deepEqual(result.contents.grades.map(row => row.detail), templateRows.map(row => row.detail));
+  assert.deepEqual(result.contents.grades.map(row => row.detail), ["<strong>TOTAL</strong>", "<strong>Project</strong>", "Institutional reminder", "<strong>Examination</strong>", "<strong>Class Standing</strong>"]);
   assert.deepEqual(result.contents.grades.map(row => row.weight), ["100%", "30%", "", "30%", "40%"]);
   assert.equal(result.contents.grades[2].notes, "Original reminder");
   assert.deepEqual(result.snapshot.readiness, []);
@@ -59,7 +59,7 @@ test("grading column roles follow headings or explicit overrides, preserving edi
   const saved = resolve({ structure: mapped, contents: initial.contents, previousSnapshot: initial.snapshot,
     selectedIds: [], choiceSelections: {}, context: { grading: courseGrading([{ type: "LAB", hours: 3 }]) } });
   assert.equal(saved.contents.grades[0].weight, "40%");
-  assert.equal(saved.contents.grades[0].activities, "Class Standing (Research journal)");
+  assert.equal(saved.contents.grades[0].activities, "<strong>Class Standing</strong> (Research journal)");
 });
 
 const structure = {

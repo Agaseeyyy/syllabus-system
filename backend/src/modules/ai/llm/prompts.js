@@ -4,6 +4,8 @@ const {
   editableLoopFields,
   isLoopFullyLocked,
 } = require("../../templates");
+const { getGradingColumnRole, GRADING_ROW_LABELS } = require("@syllabus-system/shared");
+const { parseFragment } = require("parse5");
 
 // WHY: 15-entry floor mirrors REFERENCE_LOOP_MIN — bibliographic credibility threshold.
 const REFERENCE_MIN_ENTRIES = 15;
@@ -104,7 +106,7 @@ function buildOutcomeVocabularyGuide(selectedPO) {
     );
   return [
     "OUTCOME CODE VOCABULARY (STRICT):",
-    '- Use ONLY the outcome code style established by this template\'s structure and OUTPUT JSON SHAPE (course outcomes look like "CO<number>", e.g., CO1, CO2).',
+    '- Use ONLY the outcome code style established by this template\'s structure and OUTPUT JSON SHAPE (course outcomes look like "CO<number>", e.g., CO1, CO2). Bold each CO/CI identifier and its existing punctuation using <strong>, leaving the following statement in normal weight. Preserve the template\'s code spelling and spacing.',
     `- The ONLY program outcome identifiers allowed are: ${allowedList}. Reference them by these exact codes.`,
     "- NEVER introduce alternative outcome acronyms such as ILO, PEO, or TLO — they are not part of this template. Every outcome reference anywhere (outcome lists, alignment tables, matrices, weekly rows) MUST use exactly the codes defined above.",
     ...(hasPoTexts
@@ -322,17 +324,43 @@ function buildTemplateExampleRowsBlock(structure, extra = {}) {
   });
   if (loops.length === 0) return "";
   const blocks = loops.map((loop) => {
+    const fields = loop.fields ?? [];
+    const isGradingSystem = loop.binding === "grading_system";
+    const hasDescriptions = isGradingSystem && fields.some((field) => getGradingColumnRole(field) === "description");
+    const currentRows = Array.isArray(extra.currentContents?.[loop.name])
+      ? extra.currentContents[loop.name]
+      : [];
     const rows = loop.exampleRows.slice(0, EXAMPLE_ROW_MAX_ROWS).map((row, index) => {
       const locked = extra.lockedFields ?? null;
       const hasLockedSnapshot = Array.isArray(locked?.[loop.name]);
       const lockedFieldNames = hasLockedSnapshot
-        ? new Set((loop.fields ?? []).filter((field) => field?.locked).map((field) => field.name))
+        ? new Set(fields.filter((field) => field?.locked).map((field) => field.name))
         : null;
-      const cells = (loop.fields ?? [])
+      const rowBinding = loop.gradingRowBindings?.[index];
+      const categoryLabel = isGradingSystem ? GRADING_ROW_LABELS[rowBinding] : undefined;
+      const cells = fields
         .filter((field) => !lockedFieldNames?.has(field?.name))
-        .map((f) => {
-          const val = clipExampleCell(row?.[f?.name]);
-          return val ? `  ${f?.name ?? "field"}: ${val.replace(/\n/g, " ⏎ ")}` : null;
+        .map((field) => {
+          let value = row?.[field?.name];
+          const detectedRole = isGradingSystem ? getGradingColumnRole(field) : undefined;
+          const role = detectedRole === "criteria" && hasDescriptions && field.binding !== "grading_criteria"
+            ? "category"
+            : detectedRole;
+          if (isGradingSystem) {
+            if (role === "description") {
+              value = "";
+            } else if (role === "category" && categoryLabel) {
+              value = categoryLabel;
+            } else if (role === "criteria") {
+              value = categoryLabel ?? (rowBinding === "template" ? value : "");
+            } else if (role === "percentage") {
+              const managedWeight = currentRows[index]?.[field.name];
+              value = managedWeight == null ? "" : String(managedWeight).replace(/<[^>]*>/g, "");
+            }
+          }
+          const val = clipExampleCell(value);
+          if (val) return `  ${field?.name ?? "field"}: ${val.replace(/\n/g, " ⏎ ")}`;
+          return isGradingSystem && role === "description" ? `  ${field?.name ?? "field"}:` : null;
         })
         .filter(Boolean);
       return `  Row ${index + 1}:\n${cells.join("\n")}`;
@@ -342,7 +370,10 @@ function buildTemplateExampleRowsBlock(structure, extra = {}) {
       : "";
     return `- "${loop.name}" (${loop.label ?? loop.name}):\n${rows.join("\n")}${note}`;
   });
-  return `\nTEMPLATE EXAMPLE ROWS (from the uploaded template). Match this FORMAT, TONE, and LEVEL OF DETAIL. For partially locked loops, align examples by row and preserve template-defined category/component labels verbatim; adapt course-specific descriptions to this course. Your rows must follow the same per-row style.\n${blocks.join("\n")}`;
+  const gradingGuidance = loops.some((loop) => loop.binding === "grading_system")
+    ? "\nFor grading-system rows, retain the canonical category labels and current managed weights shown in context. In combined criteria cells use <p><strong>Category</strong> (course-specific description)</p>: bold only the category and enclose its description in one outer pair of parentheses. Keep any parentheses within the description. When no description is supported, return only the bold category without empty parentheses. TOTAL stays bold without a description. Do not copy descriptions from the uploaded template. Write an editable description only when Course Requirements or current course context supports a course-specific description; otherwise leave that description blank.\n"
+    : "";
+  return `\nTEMPLATE EXAMPLE ROWS (from the uploaded template). Match this FORMAT, TONE, and LEVEL OF DETAIL. For partially locked loops, align examples by row and preserve template-defined category/component labels verbatim; adapt course-specific descriptions to this course. Your rows must follow the same per-row style.${gradingGuidance}\n${blocks.join("\n")}`;
 }
 
 // WHY: rich-text variables (categorized reference sections, rubric regions)
@@ -450,7 +481,7 @@ CRITICAL OUTPUT RULES:
 - Use EXACTLY the property names listed under OUTPUT JSON SHAPE (same spelling and casing as the template).
 - ANTI-REPETITION: Do NOT repeat sentences, phrases, or objectives. Keep learning objectives, course content, and activities short, distinct, and progressive across weeks. Do not copy-paste lines.
 - CONCISENESS: Keep all text fields (especially references and grading system descriptions) extremely short and concise. Do NOT generate long paragraphs or bloated text. Keep reference citations to a single short line. Note: this rule does NOT apply to Course Requirement descriptions — they must follow the length rule below.
-- RICH TEXT & FORMATTED HTML: Fields marked as "formatted HTML" or multi-paragraph rich-text sections can and SHOULD use clean, semantic HTML formatting:
+- RICH TEXT & FORMATTED HTML: Editable narrative strings, including ordinary table cells, support clean semantic HTML even when the output schema calls them only "string". Use your judgment to create restrained academic hierarchy across sections. Bold outcome identifiers and genuine topic/group headings; italicize titles where the citation style requires it. Keep explanatory prose in normal weight. Do not bold whole cells, ordinary sentences, every bullet, or arbitrary keywords. Preserve instructor formatting unless the requested edit includes that text. Keep structured IDs, metadata and factual numeric values unchanged. Do not choose custom fonts, sizes, colors or alignment: the template controls document layout.
   * Paragraphs: <p>...</p>
   * Emphasis & Bold: <strong>...</strong>, <em>...</em>, <u>...</u>
   * Super/Subscripts: <sup>...</sup>, <sub>...</sub> (for academic units, math formulas, chemical symbols, footnotes)
@@ -462,6 +493,7 @@ COURSE OUTCOMES:
 - Cover every selected PO with at least one measurable course outcome.
 - Typical count: min(${selectedPOCount}, 3) up to 15 outcomes across your curriculum loop rows.
 - CO format: "CO<number>" followed by the outcome text. Use the prefix punctuation shown in TEMPLATE EXAMPLE ROWS (the template may write "CO1." or "CO1:"). Do NOT add inline PO annotations like "(PO1, PO2)" or "(Aligned PO: ...)".
+- Bold only the CO identifier and punctuation, for example "<p><strong>CO1:</strong> Apply problem-solving methods to computational problems.</p>". Apply the same convention to course indicators: "<p><strong>CI1:</strong> Produces outputs that satisfy the stated cases.</p>". Preserve the template's identifier spacing, numbering and punctuation; never bold the entire outcome or indicator statement.
 - Use measured Bloom's verbs: Explain, Identify, Recognize, Describe, Examine, Apply, Analyze, Demonstrate, Perform. Avoid verbs above this level unless the topic genuinely requires it.
 - COs must describe competencies and concepts — NOT specific tools, software, equipment, or frameworks.
   WRONG: "Apply [named tool/software]" → RIGHT: "Apply appropriate methods to accomplish tasks"
@@ -487,12 +519,10 @@ LEARNING OBJECTIVES (multi-line text fields):
 - Separate objectives with line breaks; avoid long paragraphs.
 
 TOPICS / COURSE CONTENT (multi-line text fields):
-- Main topic title on one line, then related subtopics as indented bullet lines (prefixed with ▪) beneath it — not one long paragraph.
+- Put the main topic title in a bold paragraph, followed by related subtopics as a semantic bullet list. This applies to Learning Plan Content Area cells and other topic/outline cells. The title describes the actual topic; do not invent extra headings or duplicate the template's section heading.
 - Example:
-  Main Topic Title
-  ▪ Subtopic one
-  ▪ Subtopic two
-  ▪ Subtopic three
+  <p><strong>Course Orientation and Introduction to Programming</strong></p>
+  <ul><li>Course requirements and classroom policies</li><li>Development environment and first program</li></ul>
 
 ASSESSMENTS & REQUIREMENTS:
 - ROW COUNT FLEXIBILITY (alignment/objective tables like "assessment_tasks"): the row count follows the course topic complexity and the course outcome count. Use one row per course outcome at minimum. Add more rows when the course needs separate tasks for the same outcome. TEMPLATE EXAMPLE ROWS shows the FORMAT only. Do NOT copy the example row count. The template may show 10 or 11 rows. Your output may have fewer or more rows as the course requires.
@@ -643,6 +673,7 @@ function getAcademicQualityBlock(structure, extra = {}) {
   const scopedLoops = Array.isArray(scopedKeys) && scopedKeys.length > 0
     ? loops.filter((loop) => scopedKeys.includes(loop.name))
     : loops;
+  const hasGradingSystem = scopedLoops.some((loop) => loop.binding === "grading_system");
   const lockedFields = extra.lockedFields ?? null;
   const curriculumContext = extra.curriculumContext ?? extra.mock_curriculum ?? null;
   const rowBlock = buildRowExpectationsBlock(loops);
@@ -678,6 +709,7 @@ function getAcademicQualityBlock(structure, extra = {}) {
   const exampleRowsBlock = buildTemplateExampleRowsBlock(structure, {
     lockedFields,
     includeKeys: scopedKeys,
+    currentContents: extra.currentContents,
   });
   const exampleContentBlock = buildTemplateExampleContentBlock(structure, {
     lockedFields,
@@ -696,8 +728,8 @@ function getAcademicQualityBlock(structure, extra = {}) {
     outlineBlock +
     gradeFormulaBlock +
     numberedMeasuresBlock +
-    "\nACADEMIC CONTENT REQUIREMENTS (apply to every populated section - never output empty strings or placeholders):\n" +
-    "- Tabular sections: populate EVERY row and EVERY field with complete, specific content.\n" +
+    `\nACADEMIC CONTENT REQUIREMENTS (apply to every populated section - ${hasGradingSystem ? "never output placeholders; an editable grading description may be blank when no course-specific requirements or context supports it" : "never output empty strings or placeholders"}):\n` +
+    `- Tabular sections: populate EVERY row and EVERY field with complete, specific content${hasGradingSystem ? ", except leave an editable grading description blank when no course-specific requirements or context supports it" : ""}.\n` +
     "- Learning outcomes/objectives: measurable action verbs (Bloom's taxonomy), numbered.\n" +
     "- Content areas: specific topics, not generic labels.\n" +
     "- Teaching-learning activities: name established pedagogical strategies (e.g., interactive discussion, case analysis, laboratory work, peer review).\n" +
@@ -771,8 +803,14 @@ function collectOutcomeRows(val, outcomes) {
 
 // CO-prefixed lines from one rich-text string (HTML tags stripped).
 function collectOutcomeLines(val, outcomes) {
-  const lines = val
-    .replace(/<[^>]+>/g, "\n")
+  // Inline marks belong to their surrounding statement; only block boundaries
+  // separate outcomes. Splitting at every tag detaches bold codes from prose.
+  const readText = node => {
+    if (node.nodeName === "#text") return node.value;
+    const text = (node.childNodes ?? []).map(readText).join("");
+    return ["p", "div", "li", "br", "h1", "h2", "h3", "h4", "h5", "h6", "tr"].includes(node.nodeName) ? `${text}\n` : text;
+  };
+  const lines = readText(parseFragment(val))
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter((l) => /^CO\d+[:.]/i.test(l));
@@ -975,7 +1013,7 @@ This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning 
 
 CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grading system, policies, VMG, course overview) AND the introductory topic for the course in Week 1.
 
-CARE WEEKS: Week ${midtermWeek} and Week ${curriculumContext.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows use the care-week text shown in TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). Otherwise write a short institutional care-week description.\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure, { lockedFields, curriculumContext, courseTitle, courseCode: effectiveCourseCode, courseDescription, includeKeys, targetSection }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
+CARE WEEKS: Week ${midtermWeek} and Week ${curriculumContext.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows use the care-week text shown in TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). Otherwise write a short institutional care-week description.\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure, { lockedFields, curriculumContext, courseTitle, courseCode: effectiveCourseCode, courseDescription, includeKeys, targetSection, currentContents }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
 }
 
 
@@ -1053,7 +1091,7 @@ REVISION RULES:
 - Improve clarity and alignment where the old syllabus is weak, but do not change the course's core outcomes unless instructed.
 - Keep the same JSON shape and field names as the template; output valid JSON only.
 ${buildOutcomeVocabularyGuide(selectedPO)}
-` + getAcademicQualityBlock(structure, { lockedFields, curriculumContext, courseTitle, courseCode: effectiveCourseCodeRev, courseDescription, includeKeys, targetSection }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
+` + getAcademicQualityBlock(structure, { lockedFields, curriculumContext, courseTitle, courseCode: effectiveCourseCodeRev, courseDescription, includeKeys, targetSection, currentContents }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
 }
 
 // Grade-formula host selection: the formula can only live in an AI-editable,

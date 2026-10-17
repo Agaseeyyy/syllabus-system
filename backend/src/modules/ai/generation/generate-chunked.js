@@ -122,6 +122,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   let accumulatedContext = { ...contextSections };
   let mergedResult = {};
   const loops = activeLoopsFor(structure, { ...schemaOptions, mode: "full" });
+  const preserveEmptyRows = new Set(loops.filter(loop => loop.preserveEmptyRows).map(loop => loop.name));
   const warnState = { warnedNoFormulaHost: false };
   const stepNames = chunks.map((chunk) => chunk.name);
   const doneSet = new Set();
@@ -233,12 +234,12 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     const hasEmptyRows = (value) => Array.isArray(value) && value.length > 0 && value.some((row) => isAllEmptyRow(row));
     const stripAllEmptyRowsFrom = (obj) => {
       for (const key of chunk.keys) {
-        if (Array.isArray(obj[key])) obj[key] = obj[key].filter((row) => !isAllEmptyRow(row));
+        if (!preserveEmptyRows.has(key) && Array.isArray(obj[key])) obj[key] = obj[key].filter((row) => !isAllEmptyRow(row));
       }
     };
     const defectsIn = (obj) =>
       findPartialRowDefects(Object.fromEntries(chunk.keys.filter((key) => key in obj).map((key) => [key, obj[key]])), loops)
-        .concat(chunk.keys.flatMap((key) => (hasEmptyRows(obj[key]) ? [{ key, rowIndex: -1 }] : [])));
+        .concat(chunk.keys.flatMap((key) => (!preserveEmptyRows.has(key) && hasEmptyRows(obj[key]) ? [{ key, rowIndex: -1 }] : [])));
     let defects = defectsIn(result);
     const rubricErrors = findRubricStructureErrors(result, structure);
     // References chunk only: grounded-citation checks. Zero lookups means the
@@ -640,7 +641,10 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   // syllabi list each component once; the Midterm/Finals split lives in the
   // formula text, not repeated rows.
   const gradingRows = Object.keys(mergedResult).find(
-    (key) => Array.isArray(mergedResult[key]) && /grading/i.test(key),
+    (key) => Array.isArray(mergedResult[key]) && /grading/i.test(key) &&
+      // Managed tables have fixed row identities. Their AI result may contain
+      // only a description column, so criteria-based dedupe would drop rows.
+      !structure.loops?.some(loop => loop.name === key && loop.valueSource === "grading"),
   );
   if (gradingRows && mergedResult[gradingRows].length > 0) {
     const seen = new Set();

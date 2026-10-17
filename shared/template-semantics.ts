@@ -50,7 +50,10 @@ export function isAiEditableTemplateField(
   if (field.locked || field.aiConfig?.enabled === false || field.name.startsWith("_") ||
     field.name.startsWith("show_") || field.binding === "care_week_flag") return false;
   if (field.valueSource && field.valueSource !== "user") return false;
-  if (["template", "course", "grading", "choice"].includes(loop?.valueSource ?? "")) return false;
+  if (["template", "choice"].includes(loop?.valueSource ?? "")) return false;
+  // A managed table can contain explicitly user-authored columns. Ownership
+  // of neighboring cells must not remove those columns' AI edit permission.
+  if (["course", "grading"].includes(loop?.valueSource ?? "") && field.valueSource !== "user") return false;
   if (loop?.valueSource === "program" && ["program_outcomes", "program_indicators"].includes(field.binding ?? "")) return false;
   return true;
 }

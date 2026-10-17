@@ -587,6 +587,9 @@ function applyStoredDefaultsToContents(contents, structure, lockedFields) {
         field.valueSource === "program" && field.binding === "program_outcomes")) continue;
       // Calendar columns resolve from settings; uploaded course tasks are examples.
       if ((structure.loops ?? []).some(loop => loop.name === key && loop.valueSource === "calendar")) continue;
+      // Grading labels and weights resolve from row bindings and settings.
+      // A legacy locked snapshot can also contain unrelated course examples.
+      if (loop?.binding === "grading_system" || loop?.valueSource === "grading") continue;
       // Snapshots may carry example values for every column. Use them to fill
       // blanks and preserve lock values, but never replace imported editable
       // cells with the template's example rows.

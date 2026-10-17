@@ -47,7 +47,7 @@ function loopFieldNames(loop) {
 function getLoopArrayBounds(loop, options = {}) {
   const loopName = loop?.name;
   const expectedCount = Number(options?.expectedLoopRowCounts?.[loopName]);
-  if (loop?.valueSource === "calendar") {
+  if (["calendar", "grading"].includes(loop?.valueSource)) {
     const count = (loop.templateRows ?? loop.exampleRows ?? []).length;
     if (count) return { minItems: count, maxItems: count };
   }
@@ -149,6 +149,9 @@ function isAiEnabledVariable(variable) {
 function isAiEnabledLoop(loop) {
   if (loop?.valueSource === "program" || loop?.valueSource === "calendar") {
     return loop.aiConfig?.enabled !== false && editableLoopFields(loop).length > 0;
+  }
+  if (["course", "grading"].includes(loop?.valueSource)) {
+    return !loop.locked && loop.aiConfig?.enabled !== false && editableLoopFields(loop).length > 0;
   }
   if (NEVER_AI_SOURCES.has(loop?.valueSource)) return false;
   return Boolean(loop && !loop.locked && loop.aiConfig?.enabled !== false);
@@ -278,7 +281,7 @@ function buildJsonShapeGuide(structure, options) {
     const aiHint = variable?.aiConfig?.promptHint ? ` — ${variable.aiConfig.promptHint}` : "";
     const htmlHint = richText.has(name)
       ? " (string, formatted HTML — use semantic HTML: <p>, <strong>, <em>, <u>, <sup>, <sub>, <ul>/<ol>/<li>, <table><tr><th>/<td> where structured text, lists, formulas, or rubrics apply)"
-      : " (string)";
+      : " (string; narrative text may use semantic inline HTML such as <strong> and <em>; keep IDs and metadata unchanged)";
     lines.push(`- "${name}"${htmlHint}${aiHint}${variable?.semantic?.confirmed ? `; saved role: ${variable.semantic.role}` : ""}`);
   }
 
@@ -291,6 +294,7 @@ function buildJsonShapeGuide(structure, options) {
     lines.push(
       `- "${loop.name}" (array of ${minItems === maxItems ? `${minItems}` : `${minItems}–${maxItems}`} objects; each object keys: ${loop.fields.map((f) => `"${typeof f === "string" ? f : f.name}"`).join(", ")}${careWeekHint})${hint}`,
     );
+    lines.push("  Narrative cell strings may use semantic HTML paragraphs, emphasis and lists. Bold CO/CI identifier prefixes and genuine topic headings; keep statements in normal weight and preserve IDs/metadata. Use the template's document styling.");
     if (loop.semantic?.confirmed) {
       lines.push(`  Saved section role: ${loop.semantic.role}. Keys are identifiers, not descriptions. Use the saved column roles:`);
       for (const field of loop.fields) {

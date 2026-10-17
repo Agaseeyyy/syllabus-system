@@ -1,5 +1,5 @@
 const { AppError } = require("../../shared/utils/AppError");
-const { getChoiceCatalogKey, getGradingColumnRole, createGradingComputationTemplate, fillGradingComputationTemplate } = require("@syllabus-system/shared");
+const { getChoiceCatalogKey, getGradingColumnRole, GRADING_ROW_LABELS, formatGradingCriteria, createGradingComputationTemplate, fillGradingComputationTemplate } = require("@syllabus-system/shared");
 const { applyCourseMetadataToContents, normalizeValueSources } = require("../templates");
 const { getRequirementColumnRole, isEditableAutofillField } = require("@syllabus-system/shared");
 const { COURSE_SDG_SELECTION, COURSE_SDG_MAPPING, readSdgMapping, formatSdgLabel } = require("@syllabus-system/shared");
@@ -196,7 +196,11 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
       continue;
     }
     if (loop.valueSource === "grading" || loop.binding === "grading_system" && fields.some(field => field.valueSource === "grading")) {
-      const roles = fields.map(field => ({ field, role: getGradingColumnRole(field) }));
+      const hasDescriptions = fields.some(field => getGradingColumnRole(field) === "description");
+      const roles = fields.map(field => {
+        const role = getGradingColumnRole(field);
+        return { field, role: role === "criteria" && hasDescriptions && field.binding !== "grading_criteria" ? "category" : role };
+      });
       const templateRows = loop.templateRows ?? loop.exampleRows ?? [];
       if (!templateRows.length) {
         issues.push(`Reanalyze ${loop.label ?? loop.name} to extract its grading rows.`);
@@ -205,16 +209,22 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
       const existingRows = Array.isArray(contents[loop.name]) ? contents[loop.name] : [];
       const seededRows = templateRows.map((templateRow, index) => {
         const row = { ...templateRow, ...existingRows[index] };
-        for (const field of fields) {
-          const value = row[field.name];
-          if ((!previousSnapshot && !String(value ?? "").trim()) || /^\[[^\]]+\]$/.test(String(value ?? ""))) {
+        const label = GRADING_ROW_LABELS[loop.gradingRowBindings?.[index]];
+        for (const { field, role } of roles) {
+          const value = existingRows[index]?.[field.name];
+          const blank = !String(value ?? "").trim() || /^\[[^\]]+\]$/.test(String(value ?? ""));
+          if (!field.locked && role === "description") {
+            row[field.name] = blank ? "" : value;
+          } else if (!field.locked && role === "criteria" && label) {
+            row[field.name] = formatGradingCriteria(blank ? label : value, loop.gradingRowBindings[index]);
+          } else if (role === "category" && label) {
+            row[field.name] = renderLines([label], true, true);
+          } else if ((!previousSnapshot && blank) || /^\[[^\]]+\]$/.test(String(value ?? ""))) {
             row[field.name] = templateRow[field.name] ?? "";
           }
-        }
-        for (const { field, role } of roles) {
           const oldManaged = previousSnapshot?.managedValues?.[loop.name]?.[index]?.[field.name];
           if (role === "description" && row[field.name] === oldManaged && /^\d+%$/.test(String(oldManaged))) {
-            row[field.name] = templateRow[field.name] ?? "";
+            row[field.name] = "";
           }
         }
         return row;
@@ -234,6 +244,9 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
               const filled = original.replace(/\d+(?:\.\d+)?(?=\s*%|\s*(?:<\/[^>]+>)*\s*$)/, String(value));
               return [[field.name, filled]];
             }
+          }
+          if (role === "category" && GRADING_ROW_LABELS[binding]) {
+            return [[field.name, renderLines([GRADING_ROW_LABELS[binding]], true, true)]];
           }
           if (field.locked || role === "category") return [[field.name, row[field.name] ?? ""]];
           return [];

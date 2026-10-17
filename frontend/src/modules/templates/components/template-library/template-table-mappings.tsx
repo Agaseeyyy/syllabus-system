@@ -31,7 +31,7 @@ export function getPolicyCellPlaceholder(loop: CanvasLoop, index: number, field:
   if (role === "category" || binding === "total") return label;
   const description = fields.find(column => getGradingColumnRole(column) === "description");
   const placeholder = description?.label || "Description";
-  return role === "criteria" ? `${label} [${placeholder}]` : `[${placeholder}]`;
+  return role === "criteria" ? `${label} ([${placeholder}])` : `[${placeholder}]`;
 }
 
 export function TemplateTableMappingsTrigger() {

@@ -2,7 +2,7 @@
 
 const { createHash } = require("node:crypto");
 const parse5 = require("parse5");
-const { isAiEditableTemplateField } = require("@syllabus-system/shared");
+const { isAiEditableTemplateField, getGradingColumnRole, formatGradingCriteria } = require("@syllabus-system/shared");
 
 const TEXT_ACTIONS = ["replace_text", "insert_text", "delete_text", "format_text", "set_list"];
 const ROW_ACTIONS = ["insert_rows", "delete_rows", "move_rows"];
@@ -185,7 +185,12 @@ function buildOperationDocument({ contents, structure, keys, locked = new Set() 
     for (const owner of containers) {
       const html = render(owner.root);
       if (html !== owner.html) assertValidDocumentStructure(owner.root);
-      if (owner.row) owner.row[owner.field] = html;
+      if (owner.row) {
+        const loop = structure.loops?.find(loop => loop.name === owner.key);
+        const field = loop?.fields?.find(field => field.name === owner.field);
+        owner.row[owner.field] = html !== owner.html && loop?.binding === "grading_system" && field && getGradingColumnRole(field) === "criteria"
+          ? formatGradingCriteria(html, loop.gradingRowBindings?.[owner.rowIndex]) : html;
+      }
       else next[owner.key] = html;
     }
     return next;

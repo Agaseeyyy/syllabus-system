@@ -275,10 +275,10 @@ async function previewTemplate(req, res, next) {
 
     const { mtimeMs } = fs.statSync(absolutePath);
     const cacheDir = path.join(os.tmpdir(), "syllabus-template-previews");
-    // v7: flow blocks replace obsolete float clearance with a compact gap.
+    // v8: grading placeholders retain bold categories and parenthesized descriptions.
     const cachePath = path.join(
       cacheDir,
-      `${id}-${variant}-v7-${Math.round(mtimeMs)}.pdf`,
+      `${id}-${variant}-v8-${Math.round(mtimeMs)}.pdf`,
     );
 
     let pdfBuffer;

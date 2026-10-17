@@ -74,8 +74,8 @@ test("template previews hide managed samples while preserving fixed template con
   assert.ok(contents.outcomes.every((row) => row.po === "[PROGRAM OUTCOME]"));
   assert.ok(contents.grades.every((row) => row.percentage === "[PERCENTAGE]"));
   assert.deepEqual(contents.grading, [
-    { criteria: "Class Standing [DESCRIPTION]", grade_source: "[GRADE SOURCE]", percentage: "[CLASS STANDING PERCENTAGE]" },
-    { criteria: "TOTAL", grade_source: "", percentage: "[TOTAL PERCENTAGE]" },
+    { criteria: "<strong>Class Standing</strong> ([DESCRIPTION])", grade_source: "[GRADE SOURCE]", percentage: "[CLASS STANDING PERCENTAGE]" },
+    { criteria: "<strong>TOTAL</strong>", grade_source: "", percentage: "[TOTAL PERCENTAGE]" },
   ]);
   assert.ok(!JSON.stringify(contents.grading).includes("Sample grade source text"));
 });

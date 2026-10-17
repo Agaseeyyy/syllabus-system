@@ -5,13 +5,7 @@
 
 const CONTROL_FIELD_PREFIX = "show_";
 const { isManagedField } = require("../structure/value-sources");
-const { getGradingColumnRole } = require("@syllabus-system/shared");
-const GRADING_ROW_LABELS = {
-  classStanding: "Class Standing",
-  examination: "Examination",
-  project: "Project",
-  total: "Total",
-};
+const { getGradingColumnRole, GRADING_ROW_LABELS, formatGradingCriteria } = require("@syllabus-system/shared");
 
 function placeholderLabel(name, label) {
   const cleanLabel = String(label ?? "").trim();
@@ -55,10 +49,10 @@ function placeholderLoopRows(loop, lockedRows, defaultRows) {
           return [field.name, placeholderText(binding, `${rowLabel} percentage`)];
         }
         if (role === "category") {
-          return [field.name, rowLabel.toUpperCase()];
+          return [field.name, formatGradingCriteria(rowLabel, binding)];
         }
         if (role === "criteria") {
-          return [field.name, binding === "total" ? "TOTAL" : `${rowLabel} ${placeholderText("description", "Description")}`];
+          return [field.name, formatGradingCriteria(binding === "total" ? "TOTAL" : `${rowLabel} (${placeholderText("description", "Description")})`, binding)];
         }
         if (role === "description") {
           return [field.name, binding === "total" ? "" : placeholderText(field.name, field.label)];
