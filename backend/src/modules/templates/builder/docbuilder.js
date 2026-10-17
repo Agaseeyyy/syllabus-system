@@ -162,7 +162,14 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
           const paragraphs = field.richText || isHtmlCell
             ? scaleIndentsForTableCells(parseHtmlToParagraphs(cellRaw))
             : cellText.split("\n").map((line) => ({ runs: [{ text: line }] }));
-          cells.push({ colIdx, paragraphs });
+          // Copied cell paragraphs can inherit justification and paragraph
+          // gaps from table styles even when GetJc() has no direct value.
+          // Set content defaults explicitly; authored HTML still takes priority.
+          cells.push({ colIdx, paragraphs: paragraphs.map(paragraph => paragraph.type === "pageBreak" ? paragraph : {
+            ...paragraph,
+            jc: paragraph.jc ?? "left",
+            spacing: { before: 0, after: 0, ...paragraph.spacing },
+          }) });
         }
       }
       formattedRows.push({ cells });

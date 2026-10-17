@@ -61,6 +61,7 @@ export type TemplateClassification = {
     exampleRows?: Record<string, string>[];
     templateRows?: Record<string, string>[];
     requirementRowBindings?: ("midterm" | "final" | "template" | null)[];
+    topicSdgFieldId?: string | null;
     gradingRowBindings?: ("classStanding" | "examination" | "project" | "total" | "template" | null)[];
     aiConfig?: {
       enabled?: boolean;

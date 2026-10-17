@@ -91,6 +91,7 @@ interface ClassificationLoop {
   rendering?: unknown;
   templateRows?: TemplateStructure["loops"][number]["templateRows"];
   requirementRowBindings?: TemplateStructure["loops"][number]["requirementRowBindings"];
+  topicSdgFieldId?: string | null;
   gradingRowBindings?: TemplateStructure["loops"][number]["gradingRowBindings"];
   exampleRows?: Record<string, string>[];
   aiConfig?: unknown;
@@ -169,6 +170,7 @@ export function mergeEditedStructureIntoClassification(
             gradingRowBindings: loop.gradingRowBindings,
             name: loop.name,
             semantic: loop.semantic,
+            topicSdgFieldId: loop.topicSdgFieldId,
             binding: loop.binding,
             valueSource: loop.valueSource,
             choiceCatalogKey: loop.choiceCatalogKey,
@@ -212,6 +214,7 @@ export function mergeEditedStructureIntoClassification(
           gradingRowBindings: loop.gradingRowBindings ?? original.gradingRowBindings,
           name: loop.name,
           semantic: loop.semantic,
+          topicSdgFieldId: loop.topicSdgFieldId === undefined ? original.topicSdgFieldId : loop.topicSdgFieldId,
           binding: loop.binding,
           valueSource: loop.valueSource,
           choiceCatalogKey: loop.choiceCatalogKey,

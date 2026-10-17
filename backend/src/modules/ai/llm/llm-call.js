@@ -94,10 +94,11 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
   });
   // Await the aggregated stream result — everything below consumes the same
   // shape generateText used to return (text, steps, usage).
-  const [resultText, resultSteps, usage] = await Promise.all([
+  const [resultText, resultSteps, usage, finishReason] = await Promise.all([
     result.text,
     result.steps,
     result.usage,
+    result.finishReason,
   ]);
   // steps is PromiseLike<StepResult[]>; normalize defensively for the
   // fire-and-forget shapes some runtimes return.
@@ -135,8 +136,14 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
   }
 
   if (Array.isArray(usageCollector) && usage) usageCollector.push(usage);
-  const validated = parseAndValidate(resultText, zodSchema, structure, schemaOptions);
-  return validated;
+  try {
+    return parseAndValidate(resultText, zodSchema, structure, schemaOptions);
+  } catch (error) {
+    if (error.status === "AI_INVALID_JSON") {
+      console.warn(`[ai/llm-call] invalid JSON: finishReason=${finishReason} outputTokens=${usage?.outputTokens ?? "unknown"} maxOutputTokens=${effectiveMaxTokens}`);
+    }
+    throw error;
+  }
 }
 
 /**
@@ -178,7 +185,9 @@ async function generateChunkWithRetry(options) {
       // Validation rejections must reach the model: the Zod message names the
       // exact required row count ("Array must contain exactly N element(s)") —
       // feed it back verbatim so retries can match pinned row counts.
-      if (/AI output failed validation|AI returned invalid JSON/.test(String(err?.message))) {
+      if (err?.status === "AI_INVALID_JSON") {
+        validationFeedback = `\n\nPREVIOUS OUTPUT REJECTED — invalid JSON. ${err.parseError ?? ""} Return one complete JSON object, without Markdown fences or commentary. Escape quotation marks, backslashes and control characters inside string values, including HTML attributes. Close every string, array and object. Preserve the required output shape and row counts.`;
+      } else if (/AI output failed validation/.test(String(err?.message))) {
         validationFeedback = `\n\nPREVIOUS OUTPUT REJECTED — ${err.message}. Regenerate every rejected array with EXACTLY the row count stated in the OUTPUT JSON SHAPE.`;
       }
       // Provider concurrency ceiling: a TTFB timeout while a sibling request

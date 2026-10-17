@@ -29,11 +29,14 @@ export function removeTopicSdgAnnotation(value: string) {
   return removeMarkedSdgAnnotation(value);
 }
 
-export function getTopicContentField<T extends { semantic?: { role?: string; id?: string } }>(
-  loop: { semantic?: { role?: string }; fields?: T[] },
+export function getTopicContentField<T extends { semantic?: { role?: string; id?: string; confirmed?: boolean } }>(
+  loop: { semantic?: { role?: string; confirmed?: boolean }; topicSdgFieldId?: string | null; fields?: T[] },
 ) {
-  return loop.semantic?.role === "learning_plan"
-    ? loop.fields?.find(field => field.semantic?.role === "learning_content") : undefined;
+  if (loop.semantic?.role !== "learning_plan" || !loop.semantic.confirmed || loop.topicSdgFieldId === null) return undefined;
+  const fields = (loop.fields ?? []).filter(field => field.semantic?.confirmed &&
+    field.semantic.role === "learning_content" &&
+    (loop.topicSdgFieldId === undefined || field.semantic.id === loop.topicSdgFieldId));
+  return fields.length === 1 ? fields[0] : undefined;
 }
 
 // Source ownership supplies defaults; it does not make syllabus content fixed.
@@ -59,7 +62,7 @@ export function isAiEditableTemplateField(
 }
 
 export const TEMPLATE_SECTION_ROLES = [
-  "generic", "learning_plan", "course_outcomes", "program_outcomes",
+  "generic", "learning_plan", "course_outline", "course_outcomes", "program_outcomes",
   "program_indicators", "curriculum_matrix", "alignment", "grading_system",
   "course_requirements", "references", "rubric", "cqi_measures",
 ] as const;

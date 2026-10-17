@@ -100,10 +100,12 @@ function parseJsonLeniently(cleanText, rawText) {
         return "";
       });
       return JSON.parse(sanitized);
-    } catch (_) {
-      logBadPayload(rawText);
+    } catch (parseError) {
+      logBadPayload(rawText, "AI_INVALID_JSON");
+      console.warn(`[ai/parse-validate] JSON parse error: ${String(parseError.message).slice(0, 240)}`);
       const err = new AppError("AI returned invalid JSON", 502);
       err.status = "AI_INVALID_JSON";
+      err.parseError = String(parseError.message).slice(0, 240);
       throw err;
     }
   }

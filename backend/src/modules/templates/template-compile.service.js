@@ -54,6 +54,7 @@ function generateTaggedStructure(classification) {
       .map((loop) => ({
         name: loop.name,
         semantic: loop.semantic,
+        topicSdgFieldId: loop.topicSdgFieldId,
         label: loop.label,
         binding: loop.binding,
         valueSource: loop.valueSource,

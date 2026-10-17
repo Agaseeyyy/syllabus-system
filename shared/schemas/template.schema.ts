@@ -59,6 +59,7 @@ export const TemplateStructureSchema = z.object({
     z.object({
       name: z.string(),
       semantic: TemplateSemanticMappingSchema.optional(),
+      topicSdgFieldId: z.string().uuid().nullable().optional(),
       label: z.string().optional(),
       binding: z.string().optional(),
       valueSource: FieldValueSourceSchema.optional(),

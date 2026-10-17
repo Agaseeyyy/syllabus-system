@@ -33,6 +33,7 @@ const TEMPLATE_BINDINGS = new Set([
   "course_outcomes",
   "constructive_alignment",
   "course_outline",
+  "learning_plan",
   "course_requirements",
   "grading_system",
   "cqi_measures",

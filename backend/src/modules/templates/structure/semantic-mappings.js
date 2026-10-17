@@ -3,7 +3,7 @@ const { TEMPLATE_SECTION_ROLES, TEMPLATE_COLUMN_ROLES, getGradingColumnRole, Tem
 const { AppError } = require("../../../shared/utils/AppError");
 
 const SECTION_BINDINGS = {
-  course_outline: "learning_plan", course_outcomes: "course_outcomes",
+  course_outline: "course_outline", learning_plan: "learning_plan", course_outcomes: "course_outcomes",
   program_outcomes: "program_outcomes", program_indicators: "program_indicators",
   constructive_alignment: "alignment", grading_system: "grading_system",
   grading_computation: "grading_system", references: "references",
@@ -37,6 +37,11 @@ function compatibleColumnRole(role, sectionRole) {
 }
 
 function sameAnchor(entry, previous) {
+  if (entry.semantic?.id && previous.semantic?.id) return entry.semantic.id === previous.semantic.id;
+  if (entry.source?.tableBlockId && previous.source?.tableBlockId) {
+    return entry.source.tableBlockId === previous.source.tableBlockId &&
+      entry.source.templateRowIndex === previous.source.templateRowIndex;
+  }
   return entry.name === previous.name &&
     JSON.stringify(entry.source ?? null) === JSON.stringify(previous.source ?? null) &&
     JSON.stringify((entry.fields ?? []).map(field => [field.name, field.cellIndex])) ===
@@ -48,17 +53,22 @@ function withSemanticMappings(structure, previousStructure) {
     const matches = (previousEntries ?? []).filter(previous => sameAnchor(entry, previous));
     const previous = matches.length === 1 ? matches[0] : undefined;
     const suggestedRole = suggestSectionRole(entry);
-    const semantic = entry.semantic ?? {
+    const semantic = entry.semantic ?? (previous?.semantic?.confirmed ? previous.semantic : {
       id: previous?.semantic?.id ?? randomUUID(), role: suggestedRole,
       confirmed: Boolean(previous?.semantic?.confirmed && previous.semantic.role === suggestedRole),
-    };
+    });
     const rest = { ...entry };
     delete rest.semanticRole;
     return {
       ...rest, semantic,
+      ...(previous?.topicSdgFieldId !== undefined && entry.topicSdgFieldId === undefined
+        ? { topicSdgFieldId: previous.topicSdgFieldId } : {}),
       ...(Array.isArray(entry.fields) ? {
         fields: entry.fields.map(field => {
-          const previousField = previous?.fields?.find(candidate => candidate.name === field.name && candidate.cellIndex === field.cellIndex);
+          const candidates = (previous?.fields ?? []).filter(candidate => field.semantic?.id
+            ? candidate.semantic?.id === field.semantic.id
+            : field.cellIndex !== undefined ? candidate.cellIndex === field.cellIndex : candidate.name === field.name);
+          const previousField = candidates.length === 1 ? candidates[0] : undefined;
           const fieldRest = { ...field };
           delete fieldRest.semanticRole;
           const suggestedColumnRole = suggestColumnRole(field, semantic.role);
@@ -67,7 +77,7 @@ function withSemanticMappings(structure, previousStructure) {
           const proposedRole = field.semantic?.role ?? field.semanticRole ?? field.binding ?? "";
           const incompatibleSuggestion = !field.semantic?.confirmed && compatibleColumnRole(proposedRole, semantic.role) !== proposedRole;
           if (incompatibleSuggestion) Object.assign(fieldRest, { binding: "user_input", valueSource: "user", locked: false });
-          return { ...fieldRest, semantic: field.semantic ? { ...field.semantic, ...(automaticRole ? { role: automaticRole } : {}) } : {
+          return { ...fieldRest, semantic: field.semantic ? { ...field.semantic, ...(automaticRole ? { role: automaticRole } : {}) } : previousField?.semantic?.confirmed ? previousField.semantic : {
             id: previousField?.semantic?.id ?? randomUUID(), role: suggestedColumnRole,
             confirmed: Boolean(semantic.confirmed && previousField?.semantic?.confirmed && previousField.semantic.role === suggestedColumnRole),
           } };
@@ -126,9 +136,14 @@ function confirmSemanticMappings(structure) {
         }
       }
       const role = loop.semantic.role;
+      const topicField = role === "learning_plan" ? fields.find(field => field.semantic.role === "learning_content") : undefined;
+      if (topicField && loop.topicSdgFieldId != null && loop.topicSdgFieldId !== topicField.semantic.id) {
+        throw new AppError(`The topic SDG target in '${loop.label || loop.name}' no longer matches its Learning content column. Review the column mapping before saving.`, 422);
+      }
       const binding = Object.entries(SECTION_BINDINGS).find(([key, value]) => value === role && key !== "grading_computation")?.[0];
       const rows = loop.templateRows ?? loop.exampleRows ?? [];
       return { ...loop, fields,
+        topicSdgFieldId: topicField?.semantic.id ?? null,
         binding: binding ?? (role === "generic" ? "user_input" : loop.binding),
         ...(role === "grading_system" ? { gradingRowBindings: rows.map((row, index) => loop.gradingRowBindings?.[index] ?? null) } : {}),
         ...(role === "course_requirements" ? { requirementRowBindings: rows.map((row, index) => loop.requirementRowBindings?.[index] ?? null) } : {}),

@@ -57,6 +57,7 @@ export function classificationToStructureWithDefaults(
     loops: loops.map((loop) => ({
       name: loop.name,
       semantic: loop.semantic,
+      topicSdgFieldId: loop.topicSdgFieldId,
       valueSource: loop.valueSource,
       choiceCatalogKey: loop.choiceCatalogKey,
       required: loop.required,

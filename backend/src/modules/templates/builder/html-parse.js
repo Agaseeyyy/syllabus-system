@@ -501,14 +501,17 @@ function parseHtmlToParagraphs(html) {
         while ((occupiedRows[column] ?? 0) > 0) column += 1;
         const colspan = readTableSpan(tdM[1], "colspan");
         const rowspan = readTableSpan(tdM[1], "rowspan");
-        const cellRuns = parseHtmlToRuns(tdM[2]).filter((r) => (r.text || "") !== "");
+        // HTML headers carry semantic emphasis even without an explicit strong
+        // element. Keep that meaning in both run and paragraph render paths.
+        const cellHtml = /^<th\b/i.test(tdM[0]) ? `<strong>${tdM[2]}</strong>` : tdM[2];
+        const cellRuns = parseHtmlToRuns(cellHtml).filter((r) => (r.text || "") !== "");
         cells[column] = cellRuns.length ? cellRuns : [{ text: "" }];
         const alignMatch = `${tdM[1]} ${tdM[2]}`.match(/text-align:\s*(left|right|center|justify)/i);
         const align = alignMatch?.[1]?.toLowerCase();
         rowSpans[column] = {
           colspan,
           rowspan,
-          paragraphs: scaleIndentsForTableCells(parseHtmlToParagraphs(tdM[2])),
+          paragraphs: scaleIndentsForTableCells(parseHtmlToParagraphs(cellHtml)),
           ...(align ? { align: align === "justify" ? "both" : align } : {}),
         };
         for (let offset = 0; offset < colspan; offset += 1) {
