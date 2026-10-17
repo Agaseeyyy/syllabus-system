@@ -13,7 +13,7 @@ function errorHandler(err, req, res, _next) {
       `[error] ${req.method} ${req.originalUrl} -> ${status}:`,
       err.stack || err.message,
     );
-  const message = status >= 500 ? "Internal Server Error" : err.message || "Internal Server Error";
+  const message = status >= 500 && err.expose !== true ? "Internal Server Error" : err.message || "Internal Server Error";
   return res
     .status(status)
     .json({ success: false, message, ...(err.data ? { data: err.data } : {}) });

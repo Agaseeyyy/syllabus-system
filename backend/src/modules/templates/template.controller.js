@@ -275,10 +275,10 @@ async function previewTemplate(req, res, next) {
 
     const { mtimeMs } = fs.statSync(absolutePath);
     const cacheDir = path.join(os.tmpdir(), "syllabus-template-previews");
-    // v3: docx-pagination no longer injects <w:tblHeader/> — bust v2 caches.
+    // v5: preserve floating tables and authored paragraph pagination.
     const cachePath = path.join(
       cacheDir,
-      `${id}-${variant}-v3-${Math.round(mtimeMs)}.pdf`,
+      `${id}-${variant}-v5-${Math.round(mtimeMs)}.pdf`,
     );
 
     let pdfBuffer;

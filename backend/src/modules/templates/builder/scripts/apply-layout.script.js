@@ -6,10 +6,10 @@
 // (docx/label-grid.js) into real borderless tables through the Document Builder
 // object model.
 //
-// `SetWidth`/`SetWrappingStyle` are not obvious: the width measure takes the
+// `SetWidth` is not obvious: the width measure takes the
 // unit name first and only accepts "twips", "percent", "auto" or "nil" — any
-// other string silently stores an auto width — and `SetWrappingStyle(true)` is
-// what removes a table's position anchor.
+// other string silently stores an auto width. Authored wrapping and position
+// anchors are preserved because converting floats to flow tables changes spacing.
 //
 // The JSON line on stdout ({ expected, applied, gridsApplied }) is the
 // Node-side contract (applyLayoutEdits verifies every requested edit was
@@ -35,7 +35,6 @@ var findEdit = function (ordinal) {
   return null;
 };
 var applyTo = function (table, ordinal, edit) {
-  if (edit.unfloat) table.SetWrappingStyle(true);
   if (edit.justify) table.SetJc(edit.justify);
   if (typeof edit.widthTwips === "number") table.SetWidth("twips", edit.widthTwips);
   if (typeof edit.indentTwips === "number") table.SetTableInd(edit.indentTwips);

@@ -11,6 +11,8 @@ const MAX_MAPPED_FIELD_CHARS = 500_000;
 const MAX_MAPPED_CELL_CHARS = 20_000;
 const MAX_MAPPED_ROWS = 100;
 const { startsWithOutcomeLabel, DOC_LOOP_ROWS_PREFIX } = require("../../templates");
+const { getTopicContentField, readSdgMapping, COURSE_SDG_MAPPING, TOPIC_SDG_MAPPING,
+  TOPIC_SDG_IDS, SDG_FOCUS_ATTRIBUTE } = require("@syllabus-system/shared");
 
 const ALLOWED_HTML_ELEMENTS = new Set([
   "p", "br", "strong", "b", "em", "i", "u", "s", "strike", "sup", "sub",
@@ -110,6 +112,8 @@ async function sanitizeImportedHtml(value, { stripLeadingSeparator = false } = {
         const style = safeStyle(tagName, attribute.value);
         if (style) attrs.push({ name, value: style });
       } else if (tagName === "div" && name === "data-page-break" && attribute.value === "true") {
+        attrs.push({ name, value: "true" });
+      } else if (tagName === "p" && name === SDG_FOCUS_ATTRIBUTE && attribute.value === "true") {
         attrs.push({ name, value: "true" });
       }
     }
@@ -227,6 +231,15 @@ function parseJsonRobust(text) {
   return null;
 }
 
+// Reuse source-bound annotations only when sanitization leaves their content
+// unchanged. Edited or sanitized content needs a fresh semantic interpretation.
+function retainSdgMapping(source, target, fieldName, metadataKey) {
+  const mapping = readSdgMapping(source[metadataKey]);
+  if (mapping?.content !== target[fieldName]) return;
+  target[metadataKey] = JSON.stringify(mapping);
+  if (metadataKey === TOPIC_SDG_MAPPING) target[TOPIC_SDG_IDS] = JSON.stringify(mapping.ids);
+}
+
 /**
  * Clamp LLM output to the template shape. Reject oversize values instead of
  * silently cutting document content. Locked-only loops yield [] since rows
@@ -260,6 +273,7 @@ async function sanitizeMapped(parsed, structure, { sourceBlockMap = new Map() } 
     out[vn] = typeof v === "string" ? await removeSectionHeadings(await sanitizeImportedHtml(v, {
       stripLeadingSeparator: variableSourceKind(variable) !== "region",
     }), variable) : "";
+    if (variable.binding === "sdg_focus") retainSdgMapping(parsed, out, vn, COURSE_SDG_MAPPING);
   }
   for (const [ln, loop] of loopMap) {
     const arr = parsed[ln];
@@ -273,6 +287,7 @@ async function sanitizeMapped(parsed, structure, { sourceBlockMap = new Map() } 
     const loopFields = loop.fields || [];
     const editableCount = loopFields.filter((field) => !field.locked).length;
     const fieldNames = new Set(loopFields.map((field) => field.name));
+    const topicContentField = getTopicContentField(loop);
     const rows = [];
     for (const value of arr) {
       if (!value || typeof value !== "object" || Array.isArray(value)) continue;
@@ -295,7 +310,10 @@ async function sanitizeMapped(parsed, structure, { sourceBlockMap = new Map() } 
         }
         row[fn] = await sanitizeImportedHtml(text);
       }
-      if (Object.values(row).some((cell) => cell && String(cell).trim() !== "")) rows.push(row);
+      if (Object.values(row).some((cell) => cell && String(cell).trim() !== "")) {
+        if (topicContentField) retainSdgMapping(value, row, topicContentField.name, TOPIC_SDG_MAPPING);
+        rows.push(row);
+      }
     }
     if (editableCount === 0) {
       out[ln] = [];

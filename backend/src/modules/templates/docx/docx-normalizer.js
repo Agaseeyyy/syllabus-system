@@ -74,18 +74,13 @@ function fillsTextBody(table, bodyWidth) {
 }
 
 /**
- * Rules for a single table: un-float, an explicit width, a fixed layout, and nothing
+ * Rules for a single table: preserve wrapping, use an explicit width and fixed layout, and nothing
  * that overflows the text body. `atIndent` lets Layer 2 reuse the same width maths for
  * the position the table is about to occupy, instead of planning two widths and
  * merging them.
  */
 function planLayer1(table, bodyWidth, atIndent = table.indentTwips) {
   const edit = { tableIndex: table.index, fixedLayout: true };
-  if (table.floating) {
-    edit.unfloat = true;
-    // Centered floats keep centering through table justification once the anchor goes.
-    if (table.floatCentered && !table.justify) edit.justify = "center";
-  }
   if (table.gridSumTwips > 0) {
     const available = bodyWidth - atIndent;
     if (table.gridSumTwips > available) {
@@ -104,6 +99,9 @@ function planLayer1(table, bodyWidth, atIndent = table.indentTwips) {
  * sit on other pages, so they are not overlaps.
  */
 function planLayer2(table, sidebars, bodyWidth) {
+  // Floating tables already have authored anchor geometry; indentation alone
+  // cannot establish whether they overlap a page-pinned graphic.
+  if (table.floating) return null;
   for (const sidebar of sidebars) {
     if (sidebar.consumed || sidebar.firstTableIndex !== table.index) continue;
     if (!collidesWithSidebar(table, sidebar) || fillsTextBody(table, bodyWidth)) continue;
@@ -117,7 +115,6 @@ function planLayer2(table, sidebars, bodyWidth) {
 
 /** False when every planned property already matches the table as it stands. */
 function isRealChange(planned, table) {
-  if (planned.unfloat || planned.justify) return true;
   if (typeof planned.indentTwips === "number" && planned.indentTwips !== table.indentTwips) return true;
   if (typeof planned.widthTwips === "number" && planned.widthTwips !== table.widthTwips) return true;
   if (planned.fixedLayout && !table.hasFixedLayout) return true;
@@ -133,7 +130,7 @@ function isRealChange(planned, table) {
 /** The first flow table after a sidebar's anchor is Layer 2's only candidate. */
 function bindSidebarCandidates(sidebars, tables) {
   for (const sidebar of sidebars) {
-    const first = tables.find((table) => table.bodyIndex > sidebar.anchorIndex) ?? null;
+    const first = tables.find((table) => !table.floating && table.bodyIndex > sidebar.anchorIndex) ?? null;
     sidebar.firstTableIndex = first ? first.index : null;
   }
 }
@@ -144,9 +141,8 @@ function withIndexes(facts) {
 
 function summarize(facts, tables, sidebars) {
   const bodyWidth = facts.bodyWidthTwips;
-  const violations = { floatingTables: [], autoWidthTables: [], oversizedTables: [], sidebarOverlaps: [] };
+  const violations = { autoWidthTables: [], oversizedTables: [], sidebarOverlaps: [] };
   for (const table of tables) {
-    if (table.floating) violations.floatingTables.push({ table: table.index });
     if (table.widthType === "auto" && table.gridSumTwips > 0) violations.autoWidthTables.push({ table: table.index });
     if (table.gridSumTwips > 0 && table.indentTwips + table.gridSumTwips > bodyWidth) {
       violations.oversizedTables.push({ table: table.index, indent: table.indentTwips, width: table.gridSumTwips, limit: bodyWidth });

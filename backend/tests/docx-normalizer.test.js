@@ -144,16 +144,16 @@ test("moving a table leaves no room beside the panel, so it stays put", () => {
   assert.deepEqual(geometry(after), [{ indent: 0, gridSum: 7000, width: 7000, floating: false }]);
 });
 
-test("a floating table is put back in the text flow and given an explicit width", () => {
+test("a floating table retains its authored wrapping while its width is normalized", () => {
   const input = facts({
     tables: [tableFact({ bodyIndex: 0, indent: 100, columns: [2400, 2400], floating: true })],
   });
   const { after, second } = planTwice(input);
-  assert.deepEqual(geometry(after), [{ indent: 100, gridSum: 4800, width: 4800, floating: false }]);
+  assert.deepEqual(geometry(after), [{ indent: 100, gridSum: 4800, width: 4800, floating: true }]);
   assert.deepEqual(second.edits, []);
 });
 
-test("a centered float keeps its centering through table justification", () => {
+test("a centered float retains its anchor instead of replacing it with justification", () => {
   const input = facts({
     tables: [
       tableFact({ bodyIndex: 0, columns: [2400, 2400], floating: true, floatCentered: true }),
@@ -161,8 +161,28 @@ test("a centered float keeps its centering through table justification", () => {
   });
   const edits = planLayoutEdits(input).edits;
   assert.deepEqual(edits, [
-    { tableIndex: 0, fixedLayout: true, unfloat: true, justify: "center", widthTwips: 4800 },
+    { tableIndex: 0, fixedLayout: true, widthTwips: 4800 },
   ]);
+});
+
+test("a floating table beside a drawing is not shifted using inline-table indentation", () => {
+  const input = facts({
+    tables: [tableFact({ bodyIndex: 1, indent: 500, columns: [3000, 2000], floating: true, fixedLayout: true })],
+    drawings: [SIDE_PANEL],
+  });
+  const result = planLayoutEdits(input);
+  assert.deepEqual(result.edits, []);
+  assert.equal(result.report.needsAutoFix, false);
+});
+
+test("an oversized floating table is resized without dropping its anchor", () => {
+  const input = facts({
+    tables: [tableFact({ bodyIndex: 0, indent: 200, columns: [8000, 6000], width: 14000, floating: true })],
+  });
+  const { after, second } = planTwice(input);
+  assert.deepEqual(after.tables[0].columnWidthsTwips, [6057, 4543]);
+  assert.equal(after.tables[0].floating, true);
+  assert.deepEqual(second.edits, []);
 });
 
 test("a grid wider than the text body is scaled down to fit", () => {
