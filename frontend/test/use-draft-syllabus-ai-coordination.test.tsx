@@ -124,6 +124,7 @@ function setup(syllabi = makeSyllabus(), initialVersion = "2026-10-11T00:00:00.0
       sections: SECTIONS,
       normalizeContentsForTemplate: normalize as never,
       setActiveIndex: vi.fn(),
+      onReviewSection: vi.fn(),
       drainInflightSaves: mocks.drain,
       flushSave: mocks.flush,
       pauseSaveRef,

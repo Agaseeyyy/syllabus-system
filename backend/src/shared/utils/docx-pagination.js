@@ -11,9 +11,13 @@ function patchRow(rowXml) {
   // Nested tables have their own row properties. Process them independently so
   // their cantSplit values do not stand in for the containing row's properties.
   let out = rowXml;
-  for (const table of splitTopLevel(out, "w:tbl").reverse()) {
+  const nestedTables = splitTopLevel(out, "w:tbl");
+  for (const table of nestedTables.reverse()) {
     out = out.slice(0, table.start) + patchTable(table.xml) + out.slice(table.end);
   }
+  // A layout row containing another table must flow across pages. Its inner
+  // data rows still receive keep-together protection independently.
+  if (nestedTables.length) return out;
 
   const rowOpen = /^<w:tr(?:\s[^>]*)?>/.exec(out);
   if (!rowOpen) return out;

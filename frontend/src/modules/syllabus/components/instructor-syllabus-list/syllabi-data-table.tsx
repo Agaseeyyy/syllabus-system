@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState, useActionState, useDeferredValue } from "react";
+import { useCallback, useMemo, useState, useActionState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { RowSelectionState } from "@tanstack/react-table";
 import { ArchiveIcon } from "lucide-react";
@@ -44,7 +44,6 @@ export function SyllabiDataTable({
   currentUserId: string;
 }) {
   const [search, setSearch] = useState("");
-  const deferredSearch = useDeferredValue(search);
   const [statusFilter, setStatusFilter] = useState<
     "all" | InstructorSyllabusStatus
   >("all");
@@ -99,8 +98,8 @@ export function SyllabiDataTable({
       );
     }
 
-    if (deferredSearch.trim()) {
-      const q = deferredSearch.toLowerCase();
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
       result = result.filter(
         (item) =>
           item.courses.courseCode.toLowerCase().includes(q) ||
@@ -117,13 +116,13 @@ export function SyllabiDataTable({
     }
 
     return result;
-  }, [initialData, currentUserId, mySyllabiOnly, deferredSearch, statusFilter, ayFilter]);
+  }, [initialData, currentUserId, mySyllabiOnly, search, statusFilter, ayFilter]);
 
-  function handleSearchChange(value: string) {
+  const handleSearchChange = useCallback((value: string) => {
     setSearch(value);
     setRowSelection({});
     setPagination((p) => ({ ...p, pageIndex: 0 }));
-  }
+  }, []);
 
   function handleStatusChange(value: string) {
     setStatusFilter(value as "all" | InstructorSyllabusStatus);
@@ -221,7 +220,6 @@ export function SyllabiDataTable({
         <DataTableCard
           headerContent={
             <SyllabiDataTableToolbar
-              search={search}
               onSearchChange={handleSearchChange}
               statusFilter={statusFilter}
               onStatusChange={handleStatusChange}

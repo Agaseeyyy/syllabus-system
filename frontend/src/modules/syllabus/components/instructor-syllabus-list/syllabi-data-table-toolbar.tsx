@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Search, Plus, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 
@@ -26,7 +27,6 @@ import type { CurriculumOption } from "@/modules/syllabus/types/curriculum";
 import type { Template } from "@/shared/types/template";
 
 type SyllabiDataTableToolbarProps = {
-  search: string;
   onSearchChange: (value: string) => void;
   statusFilter: "all" | InstructorSyllabusStatus;
   onStatusChange: (value: string) => void;
@@ -43,7 +43,6 @@ type SyllabiDataTableToolbarProps = {
 };
 
 export function SyllabiDataTableToolbar({
-  search,
   onSearchChange,
   statusFilter,
   onStatusChange,
@@ -70,12 +69,7 @@ export function SyllabiDataTableToolbar({
                     <Search />
                   </InputGroupText>
                 </InputGroupAddon>
-                <InputGroupInput
-                  className="w-full"
-                  placeholder="Search by code or title..."
-                  value={search}
-                  onChange={(e) => onSearchChange(e.target.value)}
-                />
+                <SyllabiSearchInput onSearchChange={onSearchChange} />
               </InputGroup>
             </div>
 
@@ -161,5 +155,26 @@ export function SyllabiDataTableToolbar({
         }
       />
     </div>
+  );
+}
+
+function SyllabiSearchInput({ onSearchChange }: {
+  onSearchChange: (value: string) => void;
+}) {
+  const [search, setSearch] = useState("");
+
+  // Keep keystrokes local so table rows and dialogs do not render while typing.
+  useEffect(() => {
+    const timer = setTimeout(() => onSearchChange(search), 250);
+    return () => clearTimeout(timer);
+  }, [search, onSearchChange]);
+
+  return (
+    <InputGroupInput
+      className="w-full"
+      placeholder="Search by code or title..."
+      value={search}
+      onChange={(event) => setSearch(event.target.value)}
+    />
   );
 }

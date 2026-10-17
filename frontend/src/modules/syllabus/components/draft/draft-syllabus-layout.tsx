@@ -138,12 +138,33 @@ export function DraftSyllabusLayout({
     },
   );
 
+  const {
+    docSections,
+    activeDocSection,
+    handleSelectDocSection,
+    canGoPrevious,
+    canGoNext,
+    handlePreviousDocSection,
+    handleNextDocSection,
+  } = useDraftDocSectionNavigation({
+    structure: syllabi.template.structure,
+    lockedFields: syllabi.template.lockedFields,
+    initialSectionId,
+  });
+
   const ai = useDraftSyllabusAi({
     syllabi,
     form,
     sections,
     normalizeContentsForTemplate,
     setActiveIndex,
+    onReviewSection: (sectionId) => {
+      const documentSection = docSections.find((section) =>
+        section.variables.some((variable) => variable.name === sectionId) ||
+        section.loops.some((loop) => loop.name === sectionId),
+      );
+      if (documentSection) handleSelectDocSection(documentSection.id);
+    },
     drainInflightSaves,
     flushSave,
     pauseSaveRef: savePausedRef,
@@ -229,20 +250,6 @@ export function DraftSyllabusLayout({
   const currentContents = form.getValues("contents");
 
   const mobileAssistantTrigger = <DraftSyllabusMobileAssistantTrigger {...copilotProps} />;
-
-  const {
-    docSections,
-    activeDocSection,
-    handleSelectDocSection,
-    canGoPrevious,
-    canGoNext,
-    handlePreviousDocSection,
-    handleNextDocSection,
-  } = useDraftDocSectionNavigation({
-    structure: syllabi.template.structure,
-    lockedFields: syllabi.template.lockedFields,
-    initialSectionId,
-  });
 
   const sidebarSections = useMemo<WorkspaceSectionItem[]>(
     () =>

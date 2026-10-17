@@ -69,6 +69,7 @@ export function useDraftSyllabusAi({
   sections,
   normalizeContentsForTemplate,
   setActiveIndex,
+  onReviewSection,
   drainInflightSaves,
   flushSave,
   pauseSaveRef,
@@ -80,6 +81,7 @@ export function useDraftSyllabusAi({
   sections: EditableSyllabusSection[];
   normalizeContentsForTemplate: (contents: SyllabusContents) => SyllabusContents;
   setActiveIndex: (index: number) => void;
+  onReviewSection: (sectionId: string) => void;
   drainInflightSaves?: () => Promise<string | void>;
   flushSave?: (
     fieldKey?: string | null,
@@ -177,10 +179,11 @@ export function useDraftSyllabusAi({
     for (let i = 0; i < sections.length; i++) {
       if (pendingAiByKey[sections[i].id] !== undefined) {
         setActiveIndex(i);
+        onReviewSection(sections[i].id);
         return;
       }
     }
-  }, [pendingAiByKey, sections, setActiveIndex]);
+  }, [pendingAiByKey, sections, setActiveIndex, onReviewSection]);
 
   // instructionOverride lets a caller start the run in the same tick it seeds
   // fullDraftInstruction (e.g. the pending-revision auto-run), avoiding the

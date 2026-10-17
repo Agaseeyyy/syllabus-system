@@ -419,7 +419,7 @@ function recoverMatchedRegionSections(variables, sourceBlockMap, references) {
  *   default to "" / []); unmapped lists up to 15 skipped document blocks for review.
  * @throws {AppError} 502 when the LLM call fails or returns unparseable JSON
  */
-async function mapImportedTextToContents({ rawText, structure, sourceBlocks = [] }) {
+async function mapImportedTextToContents({ rawText, structure, sourceBlocks = [], maxRetries, stream = false }) {
   if (!structure || typeof structure !== "object") return { contents: {}, unmapped: [] };
   const sourceText = String(rawText || "");
   const emptyContents = (() => {
@@ -473,30 +473,35 @@ async function mapImportedTextToContents({ rawText, structure, sourceBlocks = []
   const userPrompt = `Structure:\n${JSON.stringify({ variables, loops }, null, 2)}\n\nExtracted text (complete):\n${sourceText}\n\nReturn JSON only.`;
 
   try {
-    const { generateText } = require("ai");
+    const { generateText, streamText } = require("ai");
     const model = await getDatabaseConfiguredModel({
       extraBody: {
         thinking: { type: "disabled" },
         reasoning_effort: "low",
       },
     });
-    const result = await generateText({
+    const options = {
       model,
+      ...(maxRetries === undefined ? {} : { maxRetries }),
       temperature: 0.1,
       // A full institutional template maps to ~7k+ output tokens; the old 6000
       // cap truncated the JSON mid-response into an unparseable body.
       maxOutputTokens: 20000,
       system: systemPrompt,
       prompt: userPrompt,
-      abortSignal: AbortSignal.timeout(60000),
-    });
-    if (result.finishReason === "length") {
+      abortSignal: AbortSignal.timeout(180000),
+    };
+    // Repository mappings can generate thousands of tokens. Streaming lets the
+    // transport distinguish a working generation from a silent upstream call.
+    const result = await (stream ? streamText(options) : generateText(options));
+    const text = await result.text;
+    if (await result.finishReason === "length") {
       throw new AppError(
         "This template is too large to map in one pass. Trim its fields or split the import.",
         502,
       );
     }
-    const parsed = parseJsonRobust(result.text || "{}");
+    const parsed = parseJsonRobust(text || "{}");
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       throw new AppError(
         "AI mapping returned an unreadable response. Please retry the import.",
@@ -529,7 +534,9 @@ async function mapImportedTextToContents({ rawText, structure, sourceBlocks = []
     if (e instanceof AppError) throw e;
     const reason = e instanceof Error ? e.message : String(e);
     console.warn("[import] LLM mapping failed:", reason);
-    throw new AppError(`AI mapping failed: ${reason}. Please retry the import.`, 502);
+    const error = new AppError(`AI mapping failed: ${reason}. Please retry the import.`, 502);
+    error.cause = e;
+    throw error;
   }
 }
 

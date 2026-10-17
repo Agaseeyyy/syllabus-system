@@ -33,6 +33,13 @@ function splitTopLevel(fragment, tag) {
       const o = fragment.indexOf(open, j);
       const c = fragment.indexOf(close, j);
       if (c === -1) break;
+      // A longer name (w:trPr, w:tblPr) is not a closing tag. Skip it
+      // without changing depth, including when another row/table follows it.
+      if (o !== -1 && o < c && fragment[o + open.length] !== ">" &&
+          fragment[o + open.length] !== " ") {
+        j = o + open.length;
+        continue;
+      }
       const oValid = o !== -1 && o < c && (fragment[o + open.length] === ">" || fragment[o + open.length] === " ");
       if (oValid) {
         depth += 1;

@@ -127,12 +127,21 @@ export function ReviseFromRepositoryDialog({
     }
     startTransition(async () => {
       try {
-        const result = await createRevisionDraft({
+        const request = {
           sourceRepositoryId: selectedId,
           ...(courseId ? { courseId } : {}),
           ...(curriculumId ? { curriculumId } : {}),
           ...(instruction.trim() ? { instruction: instruction.trim() } : {}),
-        });
+        };
+        let result = await createRevisionDraft(request);
+        // Poll using short server actions so template mapping cannot hold one
+        // browser/proxy request open for minutes. Completion revalidates drafts.
+        const deadline = Date.now() + 15 * 60 * 1000;
+        while (result.ok && "jobId" in result) {
+          if (Date.now() > deadline) throw new Error("Revision creation is still processing. Check your drafts before trying again.");
+          await new Promise(resolve => setTimeout(resolve, 3000));
+          result = await createRevisionDraft({ ...request, jobId: result.jobId });
+        }
 
         if (!result.ok) {
           throw new Error(result.error || "Could not generate revision. Try again.");

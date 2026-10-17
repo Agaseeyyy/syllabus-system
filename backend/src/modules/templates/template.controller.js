@@ -275,10 +275,10 @@ async function previewTemplate(req, res, next) {
 
     const { mtimeMs } = fs.statSync(absolutePath);
     const cacheDir = path.join(os.tmpdir(), "syllabus-template-previews");
-    // v5: preserve floating tables and authored paragraph pagination.
+    // v7: flow blocks replace obsolete float clearance with a compact gap.
     const cachePath = path.join(
       cacheDir,
-      `${id}-${variant}-v5-${Math.round(mtimeMs)}.pdf`,
+      `${id}-${variant}-v7-${Math.round(mtimeMs)}.pdf`,
     );
 
     let pdfBuffer;

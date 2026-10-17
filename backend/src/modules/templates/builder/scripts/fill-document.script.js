@@ -514,6 +514,108 @@ for (var lpi = 0; lpi < loops.length; lpi++) {
   fillLoopTable(loops[lpi]);
 }
 
+// A paragraph-anchored text box beside a floating table does not reserve the
+// table's growing height. Put that specific geometry into normal document flow
+// after filling, leaving the compiled template intact.
+(function flowSidePanels() {
+  var section = doc.GetFinalSection();
+  var margins = JSON.parse(section.ToJSON().toString()).pgMar || {};
+  var bodyWidth = section.GetPageWidth() - (margins.left || 0) - (margins.right || 0);
+  for (var index = doc.GetElementsCount() - 1; index > 0; index--) {
+    var table = doc.GetElement(index);
+    var anchor = doc.GetElement(index - 1);
+    if (table.GetClassType() !== "table" || anchor.GetClassType() !== "paragraph") continue;
+    var properties = JSON.parse(table.ToJSON().toString()).tblPr || {};
+    var position = properties.tblpPr || {};
+    var width = properties.tblW || {};
+    if (properties.inline !== false || width.type !== "dxa" || width.w <= 0 ||
+        position.horzAnchor !== "text" || position.tblpXSpec !== "left") continue;
+    var drawings = anchor.GetAllDrawingObjects();
+    if (drawings.length !== 1 || !drawings[0].GetContent) continue;
+    var drawing = drawings[0];
+    var geometry = JSON.parse(drawing.ToJSON().toString());
+    if (!geometry.graphic || geometry.graphic.type !== "shape") continue;
+    var horizontal = geometry.positionH || {};
+    var vertical = geometry.positionV || {};
+    if (horizontal.relativeFrom !== "column" || horizontal.percent ||
+        vertical.relativeFrom !== "paragraph" || geometry.drawingType !== "anchor") continue;
+    var rightStart = Math.round(horizontal.posOffset / 635);
+    if (!(rightStart > width.w + 20 && rightStart < bodyWidth) ||
+        Math.abs(vertical.posOffset || 0) > 200 * 635) continue;
+    var panel = drawing.GetContent();
+    if (!panel || panel.GetElementsCount() === 0) continue;
+
+    var group = Api.CreateTable(1, 3);
+    group.SetWidth("twips", bodyWidth);
+    group.SetTableLayout("fixed");
+    group.SetWrappingStyle(true);
+    group.SetTableInd(0);
+    var sides = ["Top", "Left", "Bottom", "Right", "InsideH", "InsideV"];
+    for (var border = 0; border < sides.length; border++) {
+      group["SetTableBorder" + sides[border]]("none", 0, 0, 0, 0, 0);
+    }
+    group.SetTableCellMarginTop(0);
+    group.SetTableCellMarginBottom(0);
+    group.SetTableCellMarginLeft(0);
+    group.SetTableCellMarginRight(0);
+    // Keep the nested right border just inside the borderless host: x2t can
+    // otherwise suppress it where both table edges share the same coordinate.
+    var widths = [width.w + 20, rightStart - width.w - 20, bodyWidth - rightStart];
+    for (var column = 0; column < widths.length; column++) {
+      var cell = group.GetRow(0).GetCell(column);
+      cell.SetWidth("twips", widths[column]);
+      cell.SetVerticalAlign("top");
+    }
+    var left = group.GetRow(0).GetCell(0).GetContent();
+    left.RemoveAllElements();
+    var tableCopy = table.Copy();
+    tableCopy.SetWrappingStyle(true);
+    tableCopy.SetTableInd(0);
+    left.Push(tableCopy);
+    dropLeadingBlankParagraphs(left);
+    var right = group.GetRow(0).GetCell(2).GetContent();
+    right.RemoveAllElements();
+    for (var elementIndex = 0; elementIndex < panel.GetElementsCount(); elementIndex++) {
+      var element = panel.GetElement(elementIndex);
+      right.Push(element.Copy());
+    }
+    dropLeadingBlankParagraphs(right);
+    drawing.Delete();
+    doc.RemoveElement(index);
+    doc.AddElement(index, group);
+
+    // The source's blank paragraphs reserved height for the former float.
+    // Flow now reserves that height itself; retain only a compact separator.
+    var separator = null;
+    var nextIndex = index + 1;
+    while (nextIndex < doc.GetElementsCount()) {
+      var padding = doc.GetElement(nextIndex);
+      if (padding.GetClassType() !== "paragraph" || String(padding.GetText()).trim() ||
+          padding.GetAllDrawingObjects().length) break;
+      var paragraphProperties = JSON.parse(padding.ToJSON().toString()).pPr || {};
+      if (paragraphProperties.sectPr || paragraphProperties.pageBreakBefore) break;
+      var emptyRunsOnly = true;
+      for (var runIndex = 0; runIndex < padding.GetElementsCount(); runIndex++) {
+        var paddingRun = padding.GetElement(runIndex);
+        if (paddingRun.GetClassType() !== "run" || String(paddingRun.GetText())) {
+          emptyRunsOnly = false;
+          break;
+        }
+      }
+      if (!emptyRunsOnly) break;
+      if (!separator) {
+        separator = padding;
+        separator.SetSpacingBefore(0);
+        separator.SetSpacingAfter(0);
+        separator.SetSpacingLine(120, "exact");
+        nextIndex++;
+      } else {
+        doc.RemoveElement(nextIndex);
+      }
+    }
+  }
+})();
+
 (function checkLeftoverTokens() {
   // ApiDocument has no GetText() in the builder runtime: walk body
   // paragraphs plus every table-cell paragraph; token text inside SDTs is

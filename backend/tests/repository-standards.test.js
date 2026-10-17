@@ -14,6 +14,7 @@ async function withResponses(responses, callback) {
     assert.ok(next, "Unexpected model call");
     return { text: JSON.stringify(typeof next === "function" ? next(options) : next), finishReason: "stop" };
   } };
+  require.cache[aiPath].exports.streamText = require.cache[aiPath].exports.generateText;
   try { await callback(); assert.equal(responses.length, 0); }
   finally { require.cache[aiPath].exports = original; }
 }
@@ -39,6 +40,65 @@ test("repository import maps renamed fields with repeated bindings using source 
     assert.deepEqual(result.contents._importMeta.unmapped, []);
     assert.deepEqual(source, before);
   });
+});
+
+test("identical repository structures copy rich content without mapping or mutating the source", async () => {
+  const structure = { variables: [{ name: "notes", valueSource: "user" }], loops: [{ name: "topics", fields: [{ name: "topic" }] }] };
+  const source = { id: "approved", template: { structure }, contents: {
+    notes: "<p><strong>Preserve</strong> wording</p>", topics: [{ topic: "<p>Networks</p>", _rowId: "row-1" }], _revisionMeta: { instruction: "old" },
+  } };
+  const before = structuredClone(source);
+  await withResponses([], async () => {
+    const result = await prepareRepositoryStandards(source, structuredClone(structure), context);
+    assert.equal(result.contents.notes, source.contents.notes);
+    assert.deepEqual(result.contents.topics, source.contents.topics);
+    assert.equal(result.contents._revisionMeta, undefined);
+    result.contents.topics[0].topic = "Changed copy";
+    assert.deepEqual(source, before);
+  });
+});
+
+test("a same-name field with a changed binding still requires semantic mapping", async () => {
+  const source = { id: "approved", template: { structure: { variables: [{ name: "notes", binding: "course_title" }], loops: [] } }, contents: { notes: "Computing" } };
+  await withResponses([{ notes: "Mapped context", _unmapped: [] }], async () => {
+    const result = await prepareRepositoryStandards(source, { variables: [{ name: "notes", binding: "course_description" }], loops: [] }, context);
+    assert.equal(result.contents.notes, "Mapped context");
+  });
+});
+
+test("repository mapping retries one transient timeout before succeeding", async () => {
+  const aiPath = require.resolve("ai");
+  const original = require(aiPath);
+  let calls = 0;
+  require.cache[aiPath].exports = { ...original, generateText: async options => {
+    assert.equal(options.maxRetries, 0);
+    if (++calls === 1) throw new Error("LLM TTFB timeout: no response received");
+    return { text: JSON.stringify({ notes: "Recovered", _unmapped: [] }), finishReason: "stop" };
+  } };
+  require.cache[aiPath].exports.streamText = require.cache[aiPath].exports.generateText;
+  require.cache[aiPath].exports.generateText = async () => { throw new Error("Repository mappings must use streaming"); };
+  try {
+    const result = await prepareRepositoryStandards({ id: "approved", template: { structure: { variables: [{ name: "old" }] } }, contents: { old: "Original" } }, { variables: [{ name: "notes" }], loops: [] }, context);
+    assert.equal(result.contents.notes, "Recovered");
+    assert.equal(calls, 2);
+  } finally { require.cache[aiPath].exports = original; }
+});
+
+test("exhausted mapping timeouts return a safe service error without a draft", async () => {
+  const aiPath = require.resolve("ai");
+  const original = require(aiPath);
+  let calls = 0;
+  require.cache[aiPath].exports = { ...original, generateText: async () => { calls++; throw new Error("LLM TTFB timeout"); } };
+  require.cache[aiPath].exports.streamText = require.cache[aiPath].exports.generateText;
+  try {
+    await assert.rejects(prepareRepositoryStandards({ id: "approved", template: { structure: { variables: [{ name: "old" }] } }, contents: { old: "Original" } }, { variables: [{ name: "notes" }], loops: [] }, context), error => {
+      assert.equal(error.status, 503);
+      assert.equal(error.expose, true);
+      assert.ok(error.message.includes("No revision draft was created"));
+      return true;
+    });
+    assert.equal(calls, 2);
+  } finally { require.cache[aiPath].exports = original; }
 });
 
 test("repository table cells retain HTML and PO rows use import catalog associations", async () => {

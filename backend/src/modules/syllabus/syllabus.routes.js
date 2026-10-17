@@ -40,6 +40,19 @@ router.get("/creation-context", requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.ST
 });
 
 // Revise-from-repository feature: explicit draft/revise endpoints (must be before /:id to avoid shadowing)
+router.post("/draft/repository-jobs", requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), (req, res, next) => {
+  try {
+    const { startRepositoryRevision } = require("./services/repository-revision-jobs");
+    if (typeof req.body?.sourceRepositoryId !== "string" || !req.body.sourceRepositoryId.trim()) throw new AppError("sourceRepositoryId is required.", 400);
+    res.status(202).json(startRepositoryRevision(req.body, req.user));
+  } catch (error) { next(error); }
+});
+router.get("/draft/repository-jobs/:jobId", requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), (req, res, next) => {
+  try {
+    const { getRepositoryRevision } = require("./services/repository-revision-jobs");
+    res.json(getRepositoryRevision(req.params.jobId, req.user));
+  } catch (error) { next(error); }
+});
 router
   .route("/draft")
   .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.createDraft);

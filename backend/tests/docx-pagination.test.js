@@ -35,14 +35,14 @@ test("preserves explicit row splitting and authored repeating-header properties"
   assert.equal((output.match(/<w:cantSplit\b/g) ?? []).length, 1);
 });
 
-test("handles nested tables, text boxes, and self-closing row properties independently", () => {
+test("lets layout containers split while protecting nested data rows independently", () => {
   const inner = '<w:tbl><w:tr><w:trPr><w:cantSplit w:val="0"/></w:trPr><w:tc><w:p/></w:tc></w:tr></w:tbl>';
   const outer = `<w:tbl><w:tr><w:trPr/><w:tc><w:p/>${inner}</w:tc></w:tr></w:tbl>`;
   const textBox = '<w:p><w:r><w:drawing><w:txbxContent><w:tbl><w:tr><w:trPr w:custom="yes"/><w:tc><w:p/></w:tc></w:tr></w:tbl></w:txbxContent></w:drawing></w:r></w:p>';
   const output = convert(outer + textBox);
-  assert.ok(output.includes('<w:trPr><w:cantSplit/></w:trPr>'));
+  assert.ok(output.includes('<w:trPr/>'));
   assert.ok(output.includes('<w:trPr><w:cantSplit w:val="0"/></w:trPr>'));
   assert.ok(output.includes('<w:trPr w:custom="yes"><w:cantSplit/></w:trPr>'));
-  assert.equal((output.match(/<w:cantSplit\b/g) ?? []).length, 3);
+  assert.equal((output.match(/<w:cantSplit\b/g) ?? []).length, 2);
   assert.equal(output.includes("<w:keepLines"), false);
 });

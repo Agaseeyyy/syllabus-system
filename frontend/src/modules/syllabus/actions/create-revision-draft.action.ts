@@ -9,6 +9,7 @@ import { requireUser } from "@/shared/lib/auth/require-user";
 import { readApiError } from "@/modules/syllabus/utils/api-error";
 
 export type CreateRevisionDraftResult =
+  | { ok: true; jobId: string; status: "pending" | "running" }
   | {
       ok: true;
       syllabusId: string | null;
@@ -21,7 +22,7 @@ export type CreateRevisionDraftResult =
 
 /**
  * Create a new draft revised from an approved repository syllabus.
- * Primary channel is POST /v1/syllabus/draft?sourceRepositoryId=.
+ * Submit or poll the repository revision job using short authenticated requests.
  */
 export async function createRevisionDraft(input: {
   sourceRepositoryId: string;
@@ -29,6 +30,7 @@ export async function createRevisionDraft(input: {
   curriculumId?: string;
   templateId?: string;
   instruction?: string;
+  jobId?: string;
 }): Promise<CreateRevisionDraftResult> {
   // Redirects when there is no session.
   await requireUser();
@@ -43,14 +45,13 @@ export async function createRevisionDraft(input: {
   if (input.instruction) body.instruction = input.instruction;
 
   try {
-    let res = await fetch(
-      `${API_BASE_URL}/v1/syllabus/draft?sourceRepositoryId=${encodeURIComponent(
-        input.sourceRepositoryId,
-      )}`,
+    const res = await fetch(
+      `${API_BASE_URL}/v1/syllabus/draft/repository-jobs${input.jobId ? `/${encodeURIComponent(input.jobId)}` : ""}`,
       {
-        method: "POST",
+        method: input.jobId ? "GET" : "POST",
         headers: await authHeaders(),
-        body: JSON.stringify(body),
+        ...(input.jobId ? {} : { body: JSON.stringify(body) }),
+        cache: "no-store",
       },
     );
 
@@ -59,6 +60,8 @@ export async function createRevisionDraft(input: {
     }
 
     const data = await res.json().catch(() => ({}));
+    if (data.status === "pending" || data.status === "running") return { ok: true, jobId: data.jobId, status: data.status };
+    if (data.status === "failed") return { ok: false, error: data.error || "Repository revision creation failed. Please retry." };
     const row = (data?.resources ?? data?.syllabus ?? data) as Record<string, unknown> | undefined;
     const syllabusId: string | null = (row?.id as string) ?? null;
     const templateId = (row?.templateId as string) ?? null;

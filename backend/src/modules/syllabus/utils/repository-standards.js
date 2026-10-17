@@ -2,6 +2,9 @@ const { mapImportedTextToContents, stripDocLoopRows } = require("../import/mappe
 const { collectImportedSelectionEvidence, resolveImportedSelections } = require("../import/selections");
 const { mapDocumentSdgs } = require("../../sdg");
 const { COURSE_SDG_SELECTION } = require("@syllabus-system/shared");
+const { isDeepStrictEqual } = require("node:util");
+const { setTimeout: delay } = require("node:timers/promises");
+const { AppError } = require("../../../shared/utils/AppError");
 
 // Repository values are already rich source blocks. Feed those blocks through
 // the import mapper so renamed fields and repeated bindings use the same path.
@@ -32,7 +35,41 @@ async function prepareRepositoryStandards(source, structure, context) {
     sourceBlocks.push({ id: tableId, html, kind: "table", isSectionHeading: false });
     sections.push(`${JSON.stringify({ name: loop.name, label: loop.label, binding: loop.binding, semantic: loop.semantic, source: loop.source, fields })}\n<div data-import-block-id="${tableId}">${html}</div>`);
   }
-  const mapped = await mapImportedTextToContents({ rawText: sections.join("\n"), sourceBlocks, structure });
+  // Exact structure equality is deliberately conservative: a shared template id
+  // alone does not prove that fields, bindings or layouts still match.
+  const compatible = isDeepStrictEqual(sourceStructure, structure) &&
+    (structure.variables ?? []).every(field => source.contents?.[field.name] === undefined || typeof source.contents[field.name] === "string") &&
+    (structure.loops ?? []).every(loop => source.contents?.[loop.name] === undefined ||
+      Array.isArray(source.contents[loop.name]) && source.contents[loop.name].every(row => row && typeof row === "object" && !Array.isArray(row) &&
+        (loop.fields ?? []).every(field => row[field.name] === undefined || typeof row[field.name] === "string")));
+  let mapped;
+  if (compatible) {
+    const names = [...(structure.variables ?? []), ...(structure.loops ?? [])].map(field => field.name);
+    mapped = { contents: structuredClone(Object.fromEntries(names.filter(name => source.contents?.[name] !== undefined).map(name => [name, source.contents[name]]))), unmapped: [] };
+  } else {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        mapped = await mapImportedTextToContents({ rawText: sections.join("\n"), sourceBlocks, structure, maxRetries: 0, stream: true });
+        break;
+      } catch (error) {
+        let cause = error.cause;
+        let retryable = false;
+        while (cause && !retryable) {
+          retryable = cause.name === "TimeoutError" || cause.name === "AbortError" ||
+            String(cause.message).toLowerCase().includes("timeout") ||
+            ["ECONNRESET", "ETIMEDOUT", "ECONNREFUSED", "EPIPE", "UND_ERR_SOCKET"].includes(cause.code) ||
+            [408, 429, 500, 502, 503, 504].includes(cause.statusCode);
+          cause = cause.cause;
+        }
+        if (retryable && attempt === 0) { await delay(1000); continue; }
+        if (!retryable) throw error;
+        const unavailable = new AppError("The AI service did not complete repository template mapping after two attempts. No revision draft was created. Please try again shortly.", 503);
+        unavailable.expose = true;
+        unavailable.cause = error;
+        throw unavailable;
+      }
+    }
+  }
   const evidence = await collectImportedSelectionEvidence(mapped.contents, structure);
   const selections = await resolveImportedSelections({ evidence, context });
   const sdgs = await mapDocumentSdgs(stripDocLoopRows(mapped.contents), structure);

@@ -9,7 +9,7 @@ const {
 
 const modelPath = require.resolve("../src/shared/lib/llm-client");
 const modelClient = require(modelPath);
-require.cache[modelPath].exports = { ...modelClient, getVercelModel: () => ({}) };
+require.cache[modelPath].exports = { ...modelClient, getDatabaseConfiguredModel: async () => ({}) };
 const { mapImportedTextToContents } = require("../src/modules/syllabus/import/mapper");
 require.cache[modelPath].exports = modelClient;
 
