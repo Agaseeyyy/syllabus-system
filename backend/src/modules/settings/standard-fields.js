@@ -47,7 +47,7 @@ function selectedOutcomeValues(outcomes, selectedIds, issues) {
   return selected;
 }
 
-function applySnapshot(contents, structure, snapshot, previousSnapshot = snapshot, importedRowIdentities = {}) {
+function applySnapshot(contents, structure, snapshot, previousSnapshot = snapshot, importedRowIdentities = {}, { restoreTemplateValues = false } = {}) {
   const next = { ...contents };
   for (const [name, managedValue] of Object.entries(snapshot?.managedValues ?? {})) {
     if (!Array.isArray(managedValue)) {
@@ -73,7 +73,12 @@ function applySnapshot(contents, structure, snapshot, previousSnapshot = snapsho
       const previousIndex = loop.binding === "grading_system"
         ? index : newIds[index] && oldIds.length ? oldIds.indexOf(newIds[index]) : index;
       const previousRow = previousIndex >= 0 ? rows[previousIndex] : undefined;
-      const row = Object.fromEntries((loop.fields ?? []).map(field => [field.name, previousRow?.[field.name] ?? ""]));
+      const templateRow = loop.templateRows?.[index];
+      const row = Object.fromEntries((loop.fields ?? []).map(field => [field.name,
+        restoreTemplateValues && field.valueSource === "template"
+          ? templateRow?.[field.name] ?? previousRow?.[field.name] ?? ""
+          : previousRow?.[field.name] ?? "",
+      ]));
       const resolvedRow = { ...row, ...managedRow };
       const previousManagedRow = previousSnapshot?.managedValues?.[name]?.[previousIndex];
       for (const field of loop.fields ?? []) {
@@ -188,6 +193,7 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
           .map(field => {
             if (field.valueSource === "template" || binding === "template") return [field.name, row[field.name] ?? ""];
             const role = getRequirementColumnRole(field);
+            if (role === "period" && loop.requirementPeriodContinuations?.[index]) return [field.name, ""];
             const text = role === "period" ? period?.label ?? "" : role === "timeframe" ? period?.timeframe ?? "" : "";
             return [field.name, renderLines([text], field.richText)];
           }));
@@ -273,7 +279,7 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
     selectedProgramOutcomeIds: [...new Set(selectedIds)], selectedProgramOutcomes: selected,
     choiceSelections, managedValues, rowIdentities, readiness: [...new Set(issues)],
   };
-  const resolved = resolveTopicSdgs(applySnapshot(seededContents, structure, snapshot, previousSnapshot ?? null, importedRowIdentities), structure, courseSdgIds, rowNamespace, { strict: strictTopicSdgs });
+  const resolved = resolveTopicSdgs(applySnapshot(seededContents, structure, snapshot, previousSnapshot ?? null, importedRowIdentities, { restoreTemplateValues: true }), structure, courseSdgIds, rowNamespace, { strict: strictTopicSdgs });
   snapshot.readiness = [...new Set([...snapshot.readiness, ...resolved.issues])];
   const resolvedContents = resolved.contents;
   const sdgHeader = structure.variables?.find(field => field.binding === "sdg_focus");

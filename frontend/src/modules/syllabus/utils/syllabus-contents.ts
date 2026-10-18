@@ -68,11 +68,7 @@ export function normalizeDraftContents({
     const emptyRowOptions = supportsCareWeekRows(loop)
       ? { rowType: NORMAL_ROW_TYPE }
       : undefined;
-    const collapsedRows = collapseCurriculumPoCoLoopRows(
-      loop.name,
-      normalizedRows,
-      fieldNames,
-    );
+    const collapsedRows = collapseCurriculumPoCoLoopRows(loop, normalizedRows);
 
     const fixedLength = FIXED_LOOP_LENGTHS[loop.name];
     const minLength = MIN_LOOP_LENGTHS[loop.name];

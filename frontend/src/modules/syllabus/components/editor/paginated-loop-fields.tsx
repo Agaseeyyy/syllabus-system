@@ -111,7 +111,7 @@ export function PaginatedLoopFields({
         }
         statsBadge={
           <Badge variant="outline" size="sm">
-            {getRowCompletedCount(section, rows[safeIndex], visibleFieldNames)}/{visibleFields.length} fields
+            {getRowCompletedCount(section, rows[safeIndex], visibleFieldNames, safeIndex)}/{visibleFields.length} fields
           </Badge>
         }
         extraControls={extraControls}

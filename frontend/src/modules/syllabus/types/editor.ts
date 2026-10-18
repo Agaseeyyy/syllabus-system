@@ -16,6 +16,7 @@ export type EditableLoopSection = {
   label: string;
   kind: "loop";
   fields: TemplateField[];
+  requirementPeriodContinuations?: boolean[];
   supportsCareWeek?: boolean;
   fixedLength?: number;
   minLength?: number;

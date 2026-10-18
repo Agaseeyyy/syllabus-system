@@ -52,9 +52,11 @@ export interface TemplateLoop {
   /** Sample rows from the template's own table; shown to AI generation prompts. */
   exampleRows?: Record<string, string>[];
   templateRows?: Record<string, string>[];
+  outcomeLayout?: "stacked_cell";
   topicSdgFieldId?: string | null;
   gradingRowBindings?: ("classStanding" | "examination" | "project" | "total" | "template" | null)[];
   requirementRowBindings?: ("midterm" | "final" | "template" | null)[];
+  requirementPeriodContinuations?: boolean[];
   fields?: TemplateField[];
   aiConfig?: AiConfig;
 }

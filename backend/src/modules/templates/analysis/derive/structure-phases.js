@@ -54,6 +54,13 @@ function attachSyntheticCellBodyIndices(result, semanticStructure) {
     }
     v.source.bodyIndex = table.sourceChildBodyIndices?.[v.source.rowIndex];
     v.source.tabularNumberingOffset = table.sourceChildNumberingOffsets?.[v.source.rowIndex] ?? 0;
+    for (const cleanupSource of v.source.preparedContinuationSources ?? []) {
+      if (!isSyntheticTableBlockId(cleanupSource?.blockId) || !Number.isInteger(cleanupSource.rowIndex)) continue;
+      const cleanupTable = sections.find((section) => section.synthetic && section.blockId === cleanupSource.blockId);
+      if (!cleanupTable) continue;
+      cleanupSource.bodyIndex = cleanupTable.sourceChildBodyIndices?.[cleanupSource.rowIndex];
+      cleanupSource.tabularNumberingOffset = cleanupTable.sourceChildNumberingOffsets?.[cleanupSource.rowIndex] ?? 0;
+    }
     const continuations = (table.sourceChildContinuations?.[v.source.rowIndex] ?? [])
       .filter((c) => c.cellIndex === (v.source.cellIndex ?? 0))
       .map((c) => c.bodyIndex);

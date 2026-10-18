@@ -17,7 +17,10 @@ const {
   applyReAskFixes,
 } = require('./re-ask');
 const { withStructureRenderingMetadata } = require('../structure/rendering');
-const { collapsePreparedSignatoryFields } = require('../structure/field-helpers');
+const {
+  collapsePreparedSignatoryFields,
+  consolidatePreparedSignatoryFields,
+} = require('../structure/field-helpers');
 const { withSemanticMappings } = require('../structure/semantic-mappings');
 const { completePolicyRowMappings } = require('./policy-row-mappings');
 
@@ -45,7 +48,10 @@ async function analyzeTemplateStructure(semanticStructure, deps = {}) {
   if (!semanticStructure?.sections?.length) {
     throw new AppError('No sections found in document', 400);
   }
-  const callText = deps.generateText ?? generateText;
+  const generateTextCall = deps.generateText ?? generateText;
+  // Each analysis phase needs its own request deadline. Reusing the first
+  // signal aborts row mapping as soon as an earlier classification runs long.
+  const callText = (args) => generateTextCall({ ...args, abortSignal: AbortSignal.timeout(120_000) });
 
   const formSections = extractFormAndSignatureSections(semanticStructure);
   const macroPrompt = buildTemplateAnalysisPrompt(
@@ -59,7 +65,6 @@ async function analyzeTemplateStructure(semanticStructure, deps = {}) {
     topP: 0.9,
     maxTokens: 8000,
     maxRetries: 2,
-    abortSignal: AbortSignal.timeout(120_000),
   };
 
   try {
@@ -299,6 +304,7 @@ async function analyzeTemplateStructure(semanticStructure, deps = {}) {
       }
     }
 
+    combined = consolidatePreparedSignatoryFields(combined, semanticStructure);
     const mapped = withSemanticMappings(
       withStructureRenderingMetadata(
         collapsePreparedSignatoryFields(deriveClassification(combined, semanticStructure)),

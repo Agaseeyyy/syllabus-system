@@ -48,7 +48,7 @@ test("individual source cells expose rich content without the enclosing table", 
   const cell = sources.find(source => source.id === "tbl_12:r0:c0");
   assert.equal(cell.kind, "cell");
   assert.match(cell.html, /<strong>Author<\/strong>/);
-  assert.match(cell.html, /<p>Professor<\/p>/);
+  assert.match(cell.html, /<p\b[^>]*>Professor<\/p>/);
   assert.doesNotMatch(cell.html, /table|Reviewer|Approver/);
   assert.match(serializeSectionsForLlm(signatureSections, { includeBlockIds: true }), /data-import-cell-id="tbl_12:r0:c0"/);
 });
@@ -60,6 +60,46 @@ test("signature references preserve only the selected cell and its original form
   }, [signatureVariable]);
   assert.match(result.contents.prepared_by, /<strong>Author<\/strong>/);
   assert.doesNotMatch(result.contents.prepared_by, /table|Reviewer|Approver/);
+});
+
+test("prepared import references retain every signer across table and paragraph anchors", async () => {
+  const sections = [
+    ...signatureSections,
+    { id: "p_preparer_2_name", type: "paragraph", fullText: "JONATHAN BALBUENA" },
+    { id: "p_preparer_2_title", type: "paragraph", fullText: "Instructor" },
+    { id: "p_preparer_3_name", type: "paragraph", fullText: "VINCENT CORTEZ, MIT" },
+    { id: "p_preparer_3_title", type: "paragraph", fullText: "Instructor" },
+  ];
+  const result = await mapResponse({
+    prepared_by: "IAN BENITEZ\nInstructor\nJONATHAN BALBUENA\nInstructor\nVINCENT CORTEZ, MIT\nInstructor",
+    _sourceBlocks: { prepared_by: [
+      "tbl_12:r0:c0", "p_preparer_2_name", "p_preparer_2_title",
+      "p_preparer_3_name", "p_preparer_3_title",
+    ] },
+  }, [signatureVariable], sections);
+
+  assert.match(result.contents.prepared_by, /Author/);
+  assert.match(result.contents.prepared_by, /JONATHAN BALBUENA/);
+  assert.match(result.contents.prepared_by, /VINCENT CORTEZ, MIT/);
+  assert.equal((result.contents.prepared_by.match(/Instructor/g) ?? []).length, 2);
+  assert.doesNotMatch(result.contents.prepared_by, /Reviewer|Approver/);
+});
+
+test("paragraph-only prepared import combines every exact signer block", async () => {
+  const sections = [
+    { id: "p_name_1", type: "paragraph", fullText: "IAN BENITEZ" },
+    { id: "p_title_1", type: "paragraph", fullText: "Instructor" },
+    { id: "p_name_2", type: "paragraph", fullText: "JONATHAN BALBUENA" },
+    { id: "p_title_2", type: "paragraph", fullText: "Instructor" },
+  ];
+  const result = await mapResponse({
+    prepared_by: "IAN BENITEZ\nInstructor\nJONATHAN BALBUENA\nInstructor",
+    _sourceBlocks: { prepared_by: ["p_name_1", "p_title_1", "p_name_2", "p_title_2"] },
+  }, [{ name: "prepared_by", label: "Prepared By", richText: true }], sections);
+
+  assert.match(result.contents.prepared_by, /IAN BENITEZ/);
+  assert.match(result.contents.prepared_by, /JONATHAN BALBUENA/);
+  assert.equal((result.contents.prepared_by.match(/Instructor/g) ?? []).length, 2);
 });
 
 test("an enclosing table reference cannot replace a cell variable's extracted fallback", async () => {

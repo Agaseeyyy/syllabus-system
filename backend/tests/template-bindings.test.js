@@ -427,6 +427,31 @@ test("deriveOutcomeLayout persists the stacked-cell flag from table geometry", (
   assert.equal(result.loops[1].outcomeLayout, undefined);
 });
 
+test("stacked outcome detection anchors to the PO column after template-owned columns are excluded", () => {
+  const semanticStructure = { sections: [{
+    blockId: "tbl_alignment",
+    type: "table",
+    rows: 3,
+    cols: 5,
+    fullRows: [
+      ["Intended Learning Outcomes", "", "", "", ""],
+      ["Core Values", "Institutional Learning Outcomes", "Program Educational Objectives", "Program Outcomes", "Course Outcomes"],
+      ["Core text", "ILO1: Text", "PEO1: Text", "PO1: One. PO2: Two.", "CO1: Example."],
+    ],
+  }] };
+  const classification = { loops: [{
+    name: "alignment",
+    source: { tableBlockId: "tbl_alignment", templateRowIndex: 2, rowSpan: 1 },
+    fields: [
+      { name: "ilos", cellIndex: 1, valueSource: "template", locked: true },
+      { name: "peos", cellIndex: 2, valueSource: "template", locked: true },
+      { name: "pos", cellIndex: 3, binding: "program_outcomes", valueSource: "program" },
+    ],
+  }] };
+  deriveOutcomeLayout(classification, semanticStructure);
+  assert.equal(classification.loops[0].outcomeLayout, "stacked_cell");
+});
+
 test("stacked collapse folds one-course-outcome-per-row into the single row", () => {
   const structure = {
     variables: [],
@@ -469,4 +494,46 @@ test("stacked collapse folds one-course-outcome-per-row into the single row", ()
     rows[0].program_outcomes,
     "<p><strong>PO1:</strong> Stacked.</p><p><strong>PO2:</strong> Stacked too.</p>",
   );
+});
+
+test("stacked template-owned matrix seeds static cells once and leaves CO editable for one-row generation", () => {
+  const structure = {
+    variables: [],
+    loops: [{
+      name: "alignment",
+      binding: "constructive_alignment",
+      valueSource: "program",
+      semantic: { id: "matrix", role: "curriculum_matrix", confirmed: true },
+      outcomeLayout: "stacked_cell",
+      source: { tableBlockId: "tbl_1", templateRowIndex: 2, rowSpan: 1 },
+      fields: [
+        { name: "core_values", cellIndex: 0, valueSource: "template", locked: true },
+        { name: "ilos", cellIndex: 1, valueSource: "template", locked: true },
+        { name: "peos", cellIndex: 2, valueSource: "template", locked: true },
+        { name: "program_outcomes", cellIndex: 3, binding: "program_outcomes", valueSource: "program", locked: false },
+        { name: "course_outcomes", cellIndex: 4, binding: "course_outcomes", valueSource: "user", locked: false },
+      ],
+    }],
+  };
+  const lockedFields = { alignment: [{
+    core_values: "Core text",
+    ilos: "ILO1: Template text",
+    peos: "PEO1: Template text",
+    program_outcomes: "PO1: Source example",
+    course_outcomes: "CO1: Uploaded example",
+  }] };
+  const contents = { alignment: [{ program_outcomes: "", course_outcomes: "" }] };
+  const result = prefillSelectedProgramOutcomesInContents(contents, structure, [
+    { id: "PO1", text: "Catalog outcome" },
+    { id: "PO2", text: "Another catalog outcome" },
+  ], lockedFields);
+  const [row] = result.alignment;
+  assert.equal(result.alignment.length, 1);
+  assert.equal(row.core_values, "Core text");
+  assert.equal(row.ilos, "ILO1: Template text");
+  assert.equal(row.peos, "PEO1: Template text");
+  assert.equal(row.program_outcomes, "<p><strong>PO1:</strong> Catalog outcome</p><p><strong>PO2:</strong> Another catalog outcome</p>");
+  assert.equal(row.course_outcomes, "");
+  assert.deepEqual(editableLoopFields(structure.loops[0]).map(field => field.name), ["course_outcomes"]);
+  assert.deepEqual(getLoopArrayBounds(structure.loops[0]), { minItems: 1, maxItems: 1 });
 });

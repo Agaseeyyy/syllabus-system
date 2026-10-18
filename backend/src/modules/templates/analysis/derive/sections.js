@@ -408,7 +408,10 @@ function hydrateLoopDefaults(result, semanticStructure) {
     }
 
     const rows = mapLoopExampleRows(table, startIndex, span, loop.fields, { allFields: true });
-    if (loop.binding === "grading_system" || loop.valueSource === "calendar") {
+    // Standard-field resolution needs source rows for template-owned cells even
+    // when the rest of the loop is editable/program-managed.
+    if (loop.binding === "grading_system" || loop.valueSource === "calendar" ||
+      loop.fields?.some(field => field.valueSource === "template")) {
       // Every original row is a separate target, including blank/static rows.
       loop.templateRows = table.fullRows.slice(startIndex, startIndex + span).map((row, offset) =>
         Object.fromEntries((loop.fields ?? []).map(field => [field.name,
@@ -416,16 +419,19 @@ function hydrateLoopDefaults(result, semanticStructure) {
         ])));
       if (loop.binding === "grading_system") {
         loop.gradingRowBindings ??= loop.templateRows.map(() => null);
-      } else {
+      } else if (loop.valueSource === "calendar") {
         const bindings = [];
         const periodField = loop.fields.find(field => getRequirementColumnRole(field) === "period");
+        const periodContinuations = [];
         for (const index of loop.templateRows.keys()) {
           const continuation = table.cellTopology?.rows?.[startIndex + index]?.[periodField?.cellIndex]?.continuation;
           // Only inherit a period when the DOCX explicitly merges this cell.
           bindings.push(loop.requirementRowBindings?.[index] ??
             (continuation ? bindings[index - 1] : null) ?? null);
+          periodContinuations.push(continuation === true);
         }
         loop.requirementRowBindings = bindings;
+        if (periodField) loop.requirementPeriodContinuations = periodContinuations;
       }
     }
 

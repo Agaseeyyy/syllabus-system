@@ -33,6 +33,24 @@ function setup(props?: {
 }
 
 describe("useStructureConfigPanel", () => {
+  it("updates outcome ownership immediately when a column role changes", () => {
+    const { result } = setup({ initialStructure: {
+      variables: [], loops: [{ name: "matrix", fields: [{ name: "renamed_column",
+        binding: "program_outcomes", valueSource: "program", locked: false,
+        semantic: { id: "column-id", role: "program_outcome", confirmed: true } }],
+      semantic: { id: "table-id", role: "curriculum_matrix", confirmed: true } }],
+    } as TemplateStructure });
+    act(() => result.current.setSemanticRole("column-id", "program_educational_objective"));
+    expect(result.current.structure.loops[0].fields[0]).toMatchObject({
+      binding: "user_input", valueSource: "template", locked: true,
+      semantic: { id: "column-id", role: "program_educational_objective", confirmed: true },
+    });
+    act(() => result.current.setSemanticRole("column-id", "course_outcome"));
+    expect(result.current.structure.loops[0].fields[0]).toMatchObject({
+      binding: "course_outcomes", valueSource: "user", locked: false,
+      semantic: { id: "column-id", role: "course_outcome", confirmed: true },
+    });
+  });
   it("initializes state from the props it is given", () => {
     const { result } = setup();
     expect(result.current.structure.variables.map((v) => v.name)).toEqual(["v1"]);

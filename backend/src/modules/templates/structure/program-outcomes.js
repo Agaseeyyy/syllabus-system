@@ -165,9 +165,15 @@ function prefillSelectedProgramOutcomesInContents(
     if (loop.outcomeLayout === "stacked_cell" || isStackedOutcomeText(protoCell)) {
       const row = {};
       for (const field of fields) if (field?.name) row[field.name] = "";
-      if (templateRow && typeof templateRow === "object") Object.assign(row, templateRow);
+      if (templateRow && typeof templateRow === "object") {
+        for (const field of fields) {
+          if (field?.name && (field.locked || field.valueSource === "template")) {
+            row[field.name] = templateRow[field.name] ?? "";
+          }
+        }
+      }
       for (const field of fields) {
-        // Unlocked cells hold instructor/AI content; an AI accept can leave one value per row, so fold them all.
+        // Editable cells hold instructor/AI content; an AI accept can leave one value per row, so fold them all.
         if (!field?.name || field.locked) continue;
         const parts = [
           ...new Set(

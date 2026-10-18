@@ -171,6 +171,35 @@ test("updated schedules override forged managed cells and preserve instructor ta
   assert.equal(result.contents.requirements[0].term, "Final period");
 });
 
+test("requirement period continuations stay blank while timeframe fills each row", () => {
+  const continuationStructure = normalizeValueSources({ variables: [], loops: [{
+    name: "requirements",
+    binding: "course_requirements",
+    valueSource: "calendar",
+    requirementRowBindings: ["midterm", "midterm"],
+    requirementPeriodContinuations: [false, true],
+    templateRows: [
+      { period: "Midterm", timeframe: "Weeks 1-9" },
+      { period: "", timeframe: "Weeks 1-9" },
+    ],
+    fields: [
+      { name: "period", binding: "requirement_period", valueSource: "calendar" },
+      { name: "timeframe", binding: "requirement_timeframe", valueSource: "calendar" },
+      { name: "tasks", binding: "requirement_tasks", valueSource: "user" },
+    ],
+  }] });
+  const result = resolveStandardFields({
+    structure: continuationStructure,
+    contents: {},
+    selectedIds: [],
+    context,
+  });
+  assert.equal(result.contents.requirements[0].period, "Midterm period");
+  assert.equal(result.contents.requirements[1].period, "");
+  assert.equal(result.contents.requirements[0].timeframe, "Weeks 1–9");
+  assert.equal(result.contents.requirements[1].timeframe, "Weeks 1–9");
+});
+
 test("weekly and learning-plan timeframes cannot inherit requirement schedule autofill", () => {
   const unrelated = {
     variables: [{ name: "timeframe", valueSource: "calendar", locked: true }],

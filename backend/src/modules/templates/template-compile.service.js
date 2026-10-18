@@ -66,8 +66,10 @@ function generateTaggedStructure(classification) {
         // per-row format.
         exampleRows: Array.isArray(loop.exampleRows) ? loop.exampleRows : undefined,
         templateRows: loop.templateRows,
+        outcomeLayout: loop.outcomeLayout,
         gradingRowBindings: loop.gradingRowBindings,
         requirementRowBindings: loop.requirementRowBindings,
+        requirementPeriodContinuations: loop.requirementPeriodContinuations,
         removable: Boolean(loop.removable),
         aiConfig: loop.aiConfig,
         protectedColIndices: Array.isArray(loop.protectedColIndices) ? loop.protectedColIndices : undefined,

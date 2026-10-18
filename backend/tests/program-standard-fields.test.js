@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const { resolveStandardFields, applySnapshot } = require("../src/modules/settings/standard-fields");
 const { courseGrading } = require("../src/modules/settings/standards.service");
 const { normalizeValueSources } = require("../src/modules/templates/structure/value-sources");
+const { hydrateLoopDefaults } = require("../src/modules/templates/analysis/derive/sections");
 const { createGradingComputationTemplate, fillGradingComputationTemplate } = require("@syllabus-system/shared");
 
 test("grading preserves row order and static rows while seeding only mapped category labels", () => {
@@ -45,6 +46,79 @@ test("old Grade Source columns stay editable descriptions rather than percentage
   result.contents.grades[0].grade_source = "Course-specific activities";
   const saved = resolve({ structure: oldStructure, contents: result.contents, previousSnapshot: result.snapshot, selectedIds: [], choiceSelections: {} });
   assert.equal(saved.contents.grades[0].grade_source, "Course-specific activities");
+});
+
+test("stacked curriculum matrix keeps template cells once and does not manage course outcomes", () => {
+  const matrix = { variables: [], lockedFields: [], loops: [{
+    name: "alignment",
+    binding: "constructive_alignment",
+    valueSource: "program",
+    outcomeLayout: "stacked_cell",
+    source: { tableBlockId: "tbl_alignment", templateRowIndex: 2, rowSpan: 1 },
+    fields: [
+      { name: "core_values", cellIndex: 0, valueSource: "template", locked: true },
+      { name: "ilos", cellIndex: 1, valueSource: "template", locked: true },
+      { name: "peos", cellIndex: 2, valueSource: "template", locked: true },
+      { name: "pos", cellIndex: 3, binding: "program_outcomes", valueSource: "program" },
+      { name: "cos", cellIndex: 4, binding: "course_outcomes", valueSource: "user" },
+    ],
+  }] };
+  hydrateLoopDefaults(matrix, { sections: [{
+    blockId: "tbl_alignment",
+    type: "table",
+    fullRows: [
+      ["Intended Learning Outcomes", "", "", "", ""],
+      ["Core Values", "Institutional Learning Outcomes", "Program Educational Objectives", "Program Outcomes", "Course Outcomes"],
+      ["Core text", "ILO1: Template text", "PEO1: Template text", "PO1: Uploaded example", "CO1: Uploaded example"],
+    ],
+  }] });
+  const normalizedMatrix = normalizeValueSources(matrix);
+  assert.deepEqual(normalizedMatrix.loops[0].templateRows[0], {
+    core_values: "Core text",
+    ilos: "ILO1: Template text",
+    peos: "PEO1: Template text",
+    pos: "PO1: Uploaded example",
+    cos: "CO1: Uploaded example",
+  });
+  const initial = resolve({
+    structure: normalizedMatrix,
+    contents: {},
+    selectedIds: ["a", "b"],
+    choiceSelections: {},
+  });
+  assert.equal(initial.contents.alignment.length, 1);
+  assert.equal(initial.contents.alignment[0].core_values, "Core text");
+  assert.equal(initial.contents.alignment[0].ilos, "ILO1: Template text");
+  assert.equal(initial.contents.alignment[0].peos, "PEO1: Template text");
+  assert.match(initial.contents.alignment[0].pos, /<strong>PO1:<\/strong> Outcome a/);
+  assert.match(initial.contents.alignment[0].pos, /<strong>PO2:<\/strong> Outcome b/);
+  assert.equal(initial.contents.alignment[0].cos, "");
+  assert.deepEqual(Object.keys(initial.snapshot.managedValues.alignment[0]), ["pos"]);
+
+  const edited = { ...initial.contents, alignment: [{
+    ...initial.contents.alignment[0],
+    core_values: "Forged core",
+    ilos: "Forged ILO",
+    peos: "Forged PEO",
+    cos: "AI generated COs",
+  }] };
+  const saved = resolve({
+    structure: normalizedMatrix,
+    contents: edited,
+    previousSnapshot: initial.snapshot,
+    selectedIds: ["a", "b"],
+    choiceSelections: {},
+  });
+  assert.equal(saved.contents.alignment[0].core_values, "Core text");
+  assert.equal(saved.contents.alignment[0].ilos, "ILO1: Template text");
+  assert.equal(saved.contents.alignment[0].peos, "PEO1: Template text");
+  assert.equal(saved.contents.alignment[0].cos, "AI generated COs");
+
+  const newerTemplate = structuredClone(normalizedMatrix);
+  newerTemplate.loops[0].templateRows[0].ilos = "Later template revision";
+  const historical = applySnapshot(saved.contents, newerTemplate, saved.snapshot);
+  assert.equal(historical.alignment[0].ilos, "ILO1: Template text");
+  assert.equal(historical.alignment[0].cos, "AI generated COs");
 });
 
 test("grading column roles follow headings or explicit overrides, preserving edited criteria", () => {

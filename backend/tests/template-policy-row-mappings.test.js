@@ -23,6 +23,57 @@ test("unconfirmed incompatible semantic suggestions are corrected while explicit
   assert.equal(withSemanticMappings(structure).loops[0].fields[0].semantic.role, "grading_description");
 });
 
+test("reanalysis keeps a cell semantic ID but resets confirmation when its role changes", () => {
+  const previous = { loops: [{
+    name: "alignment",
+    source: { tableBlockId: "tbl_1", templateRowIndex: 2 },
+    semantic: { id: "11111111-1111-4111-8111-111111111111", role: "curriculum_matrix", confirmed: true },
+    fields: [{ name: "peos", cellIndex: 2, binding: "program_outcomes",
+      semantic: { id: "22222222-2222-4222-8222-222222222222", role: "program_outcome", confirmed: true } }],
+  }] };
+  const current = { loops: [{
+    name: "alignment",
+    source: { tableBlockId: "tbl_1", templateRowIndex: 2 },
+    binding: "constructive_alignment",
+    semanticRole: "curriculum_matrix",
+    fields: [{ name: "peos", cellIndex: 2, binding: "user_input", valueSource: "template",
+      semanticRole: "program_educational_objective", locked: true }],
+  }] };
+  const mapped = withSemanticMappings(current, previous);
+  assert.equal(mapped.loops[0].fields[0].semantic.id, "22222222-2222-4222-8222-222222222222");
+  assert.equal(mapped.loops[0].fields[0].semantic.role, "program_educational_objective");
+  assert.equal(mapped.loops[0].fields[0].semantic.confirmed, false);
+});
+
+test("confirmed matrix column roles set canonical ownership and bindings", () => {
+  const structure = { variables: [], loops: [{
+    name: "alignment",
+    binding: "constructive_alignment",
+    semantic: { id: "11111111-1111-4111-8111-111111111111", role: "curriculum_matrix", confirmed: true },
+    fields: [
+      ["core", "core_value", "program_outcomes", "program"],
+      ["ilos", "institutional_learning_outcome", "program_outcomes", "program"],
+      ["peos", "program_educational_objective", "program_outcomes", "program"],
+      ["pos", "program_outcome", "user_input", "template"],
+      ["cos", "course_outcome", "course_outcomes", "course"],
+    ].map(([name, role, binding, valueSource], index) => ({
+      name, label: name, cellIndex: index, binding, valueSource, locked: role === "program_outcome",
+      semantic: { id: `22222222-2222-4222-8222-00000000000${index + 1}`, role, confirmed: false },
+    })),
+  }] };
+  const saved = confirmSemanticMappings(structure);
+  const fields = saved.loops[0].fields;
+  assert.deepEqual(fields.map(field => [field.binding, field.valueSource, field.locked]), [
+    ["user_input", "template", true],
+    ["user_input", "template", true],
+    ["user_input", "template", true],
+    ["program_outcomes", "program", true],
+    ["course_outcomes", "user", false],
+  ]);
+  const normalized = normalizeValueSources({ variables: [], loops: saved.loops });
+  assert.equal(normalized.loops[0].fields[4].valueSource, "user");
+});
+
 test("saving analysis corrects an automatic Details policy role in an alignment table", () => {
   const structure = { variables: [], loops: [{ name: "opaque", label: "Alignment matrix", semantic: { id: "11111111-1111-4111-8111-111111111111", role: "alignment", confirmed: false }, fields: [{ name: "details", label: "Details", locked: false, cellIndex: 0, binding: "grading_description", semantic: { id: "22222222-2222-4222-8222-222222222222", role: "grading_description", confirmed: false } }] }] };
   const saved = confirmSemanticMappings(structure);

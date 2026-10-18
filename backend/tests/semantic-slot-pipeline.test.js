@@ -12,6 +12,7 @@ const {
   buildVerifyArgument,
   compileTemplateDocument,
 } = require("../src/modules/templates/builder/template-compiler");
+const { attachSyntheticCellBodyIndices } = require("../src/modules/templates/analysis/derive/structure-phases");
 
 const {
   buildFillArgument,
@@ -81,6 +82,46 @@ test("buildSlotManifest partitions scalars and loops correctly", () => {
   assert.equal(loopSlot.fields[0].cellIndex, 0);
 });
 
+test("Prepared continuation cells compile as internal empty slots at exact synthetic grid rows", () => {
+  const continuation = { blockId: "stbl_2", rowIndex: 2, cellIndex: 0 };
+  const classification = { variables: [{
+      name: "prepared_by",
+      binding: "sign_off",
+      richText: true,
+      source: {
+        blockId: "stbl_2", rowIndex: 1, cellIndex: 0, bodyIndex: 101,
+        preparedContinuationSources: [continuation],
+      },
+    }] };
+  attachSyntheticCellBodyIndices(classification, { sections: [{
+    blockId: "stbl_2",
+    synthetic: true,
+    sourceChildBodyIndices: [100, 101, 102],
+    sourceChildNumberingOffsets: [0, 0, 0],
+    sourceChildContinuations: [[], [], []],
+  }] });
+  assert.equal(continuation.bodyIndex, 102);
+  const manifest = buildSlotManifest(classification);
+
+  assert.deepEqual(manifest.slots.scalars.map((scalar) => scalar.name), ["prepared_by", "__prepared_by_prepared_cleanup_1"]);
+  const cleanup = manifest.slots.scalars[1];
+  assert.equal(cleanup.cleanupOnly, true);
+  assert.deepEqual(cleanup.source, continuation);
+  const argument = buildCompilerArgument("source.docx", "compiled.docx", manifest);
+  assert.deepEqual(argument.paragraphScalars, [
+    { targetKind: "body", targetIndex: 101, mode: "tabular", cellSlots: [{ cellIndex: 0, tag: "s__prepared_by" }] },
+    { targetKind: "body", targetIndex: 102, mode: "tabular", cellSlots: [{ cellIndex: 0, tag: "s____prepared_by_prepared_cleanup_1" }] },
+  ]);
+  assert.deepEqual(manifest.slots.scalars.map((scalar) => scalar.tag), ["s__prepared_by", "s____prepared_by_prepared_cleanup_1"]);
+
+  const fill = buildFillArgument("compiled.docx", "filled.docx", {
+    slots: manifest.slots,
+    data: { prepared_by: "Imported signer details" },
+  });
+  assert.equal(fill.scalars[0].runs[0].text, "Imported signer details");
+  assert.equal(fill.scalars[1].runs[0].text, "");
+});
+
 test("buildCompilerArgument resolves slot geometry into a pure data payload", () => {
   const manifest = {
     version: 1,
@@ -127,6 +168,26 @@ test("buildCompilerArgument resolves slot geometry into a pure data payload", ()
   assert.ok(script.includes("function tagParagraphInline"));
   assert.ok(script.includes("ReplaceByElement"));
   assert.ok(script.includes("builderJS.SaveFile"));
+});
+
+test("calendar requirements preserve source rows and carry exact merged period geometry", () => {
+  const classification = {
+    variables: [],
+    loops: [{
+      name: "requirements",
+      binding: "course_requirements",
+      valueSource: "calendar",
+      source: { tableBlockId: "tbl_3", templateRowIndex: 1, rowSpan: 6 },
+      templateRows: Array.from({ length: 6 }, () => ({ period: "", timeframe: "" })),
+      requirementPeriodContinuations: [false, true, true, false, true, true],
+      fields: [{ name: "period", binding: "requirement_period", cellIndex: 0 }],
+    }],
+  };
+  const manifest = buildSlotManifest(classification);
+  const loop = manifest.slots.loops[0];
+  assert.equal(loop.preserveRows, true);
+  assert.deepEqual(loop.requirementPeriodContinuations, [false, true, true, false, true, true]);
+  assert.equal(buildCompilerArgument("source.docx", "compiled.docx", manifest).loops[0].preserveRows, true);
 });
 
 test("buildVerifyArgument carries the expected tags to the static verifier", () => {
@@ -195,6 +256,33 @@ test("buildFillArgument handles scalars, blocks, and loop cardinalities", () => 
   const json = JSON.stringify(argument);
   assert.ok(json.includes("Knuth") && json.includes("TAOCP"), "block rich text parsed into the plan");
   assert.ok(!json.includes("<p>") && !json.includes("<em>"), "raw markup never reaches the fill plan");
+});
+
+test("fill plan skips only merged requirement period cells and retains per-row timeframes", () => {
+  const argument = buildFillArgument("compiled.docx", "filled.docx", {
+    slots: { scalars: [], loops: [{
+      name: "requirements",
+      binding: "course_requirements",
+      preserveRows: true,
+      requirementPeriodContinuations: [false, true, false],
+      fields: [
+        { name: "period", binding: "requirement_period", cellIndex: 0 },
+        { name: "task", binding: "requirement_tasks", cellIndex: 1 },
+        { name: "timeframe", binding: "requirement_timeframe", cellIndex: 2 },
+      ],
+    }] },
+    data: { requirements: [
+      { period: "Midterm", task: "Project", timeframe: "Week 7-9" },
+      { period: "Midterm", task: "Deliverables", timeframe: "Week 2-9" },
+      { period: "Final", task: "Project 2", timeframe: "Week 17-18" },
+    ] },
+    structureLoops: [],
+  });
+  const rows = argument.loops[0].rows;
+  assert.deepEqual(rows.map(row => row.cells.map(cell => cell.colIdx)), [[0, 1, 2], [1, 2], [0, 1, 2]]);
+  assert.deepEqual(rows.map(row => row.cells.find(cell => cell.colIdx === 2).paragraphs[0].runs[0].text), [
+    "Week 7-9", "Week 2-9", "Week 17-18",
+  ]);
 });
 
 test("end-to-end: compile template and declarative fill on IT-4113", async () => {

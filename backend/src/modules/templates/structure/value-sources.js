@@ -1,5 +1,5 @@
 const { AppError } = require("../../../shared/utils/AppError");
-const { getChoiceCatalogKey, getGradingColumnRole, getRequirementColumnRole, isEditableAutofillField } = require("@syllabus-system/shared");
+const { getChoiceCatalogKey, getGradingColumnRole, getRequirementColumnRole, getTemplateColumnDefaults, isEditableAutofillField } = require("@syllabus-system/shared");
 
 const VALUE_SOURCES = new Set(["template", "program", "course", "grading", "calendar", "choice", "user"]);
 const MANAGED_VALUE_SOURCES = new Set(["program", "course", "grading", "calendar"]);
@@ -19,7 +19,10 @@ function isManagedField(field) {
 
 function normalizeValueSources(structure, { suggestSources = false } = {}) {
   const normalize = (field, inheritedSource, isScalar = false) => {
-    const source = field.valueSource ?? inheritedSource ?? (suggestSources ? BINDING_SOURCES[field.binding] : undefined);
+    const role = field.semanticRole ?? field.semantic?.role;
+    const roleSource = getTemplateColumnDefaults(role)?.valueSource ??
+      (field.binding === "course_outcomes" ? "user" : undefined);
+    const source = roleSource ?? field.valueSource ?? inheritedSource ?? (suggestSources ? BINDING_SOURCES[field.binding] : undefined);
     if (source !== undefined && !VALUE_SOURCES.has(source)) {
       throw new AppError(`Invalid value source for '${field.name}'. Select a supported field source.`, 400);
     }
@@ -30,7 +33,8 @@ function normalizeValueSources(structure, { suggestSources = false } = {}) {
     const normalized = {
       ...field,
       valueSource: source,
-      locked: !isEditableAutofillField({ ...field, valueSource: source }) && (MANAGED_VALUE_SOURCES.has(source) || source === "template"),
+      locked: (field.locked === true || !isEditableAutofillField({ ...field, valueSource: source })) &&
+        (MANAGED_VALUE_SOURCES.has(source) || source === "template"),
     };
     if (source === "choice" && !field.choiceCatalogKey?.trim()) {
       normalized.choiceCatalogKey = getChoiceCatalogKey(field) ?? undefined;

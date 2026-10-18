@@ -77,13 +77,8 @@ export function getEditableSections(
       const hasEditableField = allFields.some((field) => !field.locked) || !!loop.valueSource || allFields.some((field) => !!field.valueSource);
       if (!hasEditableField) return [];
 
-      const fieldNames = allFields.map((field) => field.name);
       // WHY: creation-aware anchoring so matrix matches selected POs
-      const isSingleRowMatrix = isCurriculumPoCoMatrixLoop(
-        loop.name,
-        fieldNames,
-        loop.binding,
-      );
+      const isSingleRowMatrix = isCurriculumPoCoMatrixLoop(loop);
       const gradingLength = (loop.binding === "grading_system" || loop.valueSource === "calendar")
         ? (loop.templateRows ?? loop.exampleRows)?.length
         : undefined;
@@ -94,6 +89,7 @@ export function getEditableSections(
           label: loop.label || toSafeHeaderCase(loop.name),
           kind: "loop" as const,
           topicContentField: getTopicContentField(loop)?.name,
+          requirementPeriodContinuations: loop.requirementPeriodContinuations,
           fields: allFields.map((field) => ({ ...field, locked: isLoopFieldReadOnly(loop, field) })),
           supportsCareWeek: supportsCareWeekRows(loop),
           sectionTitle: (loop.source as { sectionTitle?: string } | undefined)?.sectionTitle,
@@ -142,10 +138,11 @@ export function getSectionProgress(
     1,
     rows.reduce((count, row) => count + getVisibleFields(section, row).length, 0),
   );
-  const completed = rows.reduce((count, row) => {
+  const completed = rows.reduce((count, row, rowIndex) => {
     return (
       count +
-      getVisibleFields(section, row).filter((field) => isFilled(row[field.name]))
+      getVisibleFields(section, row).filter((field) => isFilled(row[field.name]) ||
+        field.binding === "requirement_period" && section.requirementPeriodContinuations?.[rowIndex] === true)
         .length
     );
   }, 0);

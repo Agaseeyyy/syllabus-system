@@ -1,6 +1,6 @@
 "use client";
 
-import { type GradingRowBinding, type GradingColumnRole } from "@syllabus-system/shared";
+import { getTemplateColumnDefaults, type GradingRowBinding, type GradingColumnRole } from "@syllabus-system/shared";
 import { type RequirementRowBinding, type RequirementColumnRole } from "@syllabus-system/shared";
 import type { TemplateSemanticRole } from "@syllabus-system/shared";
 
@@ -293,7 +293,7 @@ export function useStructureConfigPanel({
 
   function setSemanticRole(id: string, role: TemplateSemanticRole) {
     const update = <T extends { semantic?: { id: string; role: TemplateSemanticRole; confirmed: boolean } }>(entry: T): T =>
-      entry.semantic?.id === id ? { ...entry, semantic: { ...entry.semantic, role, confirmed: true } } : entry;
+      entry.semantic?.id === id ? { ...entry, ...getTemplateColumnDefaults(role), semantic: { ...entry.semantic, role, confirmed: true } } : entry;
     setStructure(current => ({
       ...current,
       variables: current.variables.map(update),

@@ -119,7 +119,8 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
     }
 
     const formattedRows = [];
-    for (const rowItem of rowsData) {
+    for (let rowIndex = 0; rowIndex < rowsData.length; rowIndex += 1) {
+      const rowItem = rowsData[rowIndex];
       if (!rowItem || typeof rowItem !== "object") continue;
       const cells = [];
 
@@ -144,6 +145,9 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
       } else {
         for (const field of loop.fields || []) {
           if (!field?.name) continue;
+          // A vertical-merge continuation has no independent period cell; keep
+          // its source content untouched while still writing that row's task and timeframe.
+          if (field.binding === "requirement_period" && loop.requirementPeriodContinuations?.[rowIndex] === true) continue;
           // Editable columns are guaranteed present by validateTemplateData;
           // locked columns may legitimately be absent from rows and render
           // empty. Column-name aliasing (course_content↔topics, week↔duration)

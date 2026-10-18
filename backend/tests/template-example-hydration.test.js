@@ -41,6 +41,55 @@ test("hydrateLoopDefaults keeps a correct cellIndex untouched", () => {
   assert.equal(loop.exampleRows.length, 2);
 });
 
+test("requirement hydration records only source-merged period continuations", () => {
+  const table = {
+    blockId: "tbl_requirements",
+    type: "table",
+    fullRows: [
+      ["Period", "Task", "Timeframe"],
+      ["Midterm", "Project", "Week 7-9"],
+      ["", "Deliverables", "Week 2-9"],
+      ["", "Participation", "Week 2-9"],
+      ["Final", "Project 2", "Week 17-18"],
+      ["", "Deliverables 2", "Week 10-18"],
+      ["", "Participation 2", "Week 10-18"],
+    ],
+    cellTopology: { rows: [
+      [{}, {}, {}],
+      [{ rowspan: 3 }, {}, {}],
+      [{ continuation: true }, {}, {}],
+      [{ continuation: true }, {}, {}],
+      [{ rowspan: 3 }, {}, {}],
+      [{ continuation: true }, {}, {}],
+      [{ continuation: true }, {}, {}],
+    ] },
+  };
+  const loop = {
+    name: "course_requirements",
+    binding: "course_requirements",
+    valueSource: "calendar",
+    source: { tableBlockId: "tbl_requirements", templateRowIndex: 1, rowSpan: 6 },
+    requirementRowBindings: ["midterm", null, null, "final", null, null],
+    fields: [
+      { name: "period", binding: "requirement_period", cellIndex: 0 },
+      { name: "task", binding: "requirement_tasks", cellIndex: 1 },
+      { name: "timeframe", binding: "requirement_timeframe", cellIndex: 2 },
+    ],
+  };
+
+  sections.hydrateLoopDefaults({ loops: [loop], variables: [], lockedFields: [] }, { sections: [table] });
+
+  assert.deepEqual(loop.requirementRowBindings, ["midterm", "midterm", "midterm", "final", "final", "final"]);
+  assert.deepEqual(loop.requirementPeriodContinuations, [false, true, true, false, true, true]);
+  assert.deepEqual(loop.templateRows.map(row => row.timeframe), [
+    "Week 7-9", "Week 2-9", "Week 2-9", "Week 17-18", "Week 10-18", "Week 10-18",
+  ]);
+
+  const unmerged = { ...table, cellTopology: { rows: table.cellTopology.rows.map(row => row.map(() => ({}))) } };
+  sections.hydrateLoopDefaults({ loops: [loop], variables: [], lockedFields: [] }, { sections: [unmerged] });
+  assert.deepEqual(loop.requirementPeriodContinuations, [false, false, false, false, false, false]);
+});
+
 test("carryOverExampleContent restores examples for matched entries", () => {
   const { carryOverExampleContent } = require("../src/modules/templates/template-analysis.service");
 

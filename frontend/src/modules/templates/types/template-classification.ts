@@ -60,7 +60,9 @@ export type TemplateClassification = {
     /** Sample rows hydrated from the template's table content at analysis time. */
     exampleRows?: Record<string, string>[];
     templateRows?: Record<string, string>[];
+    outcomeLayout?: "stacked_cell";
     requirementRowBindings?: ("midterm" | "final" | "template" | null)[];
+    requirementPeriodContinuations?: boolean[];
     topicSdgFieldId?: string | null;
     gradingRowBindings?: ("classStanding" | "examination" | "project" | "total" | "template" | null)[];
     aiConfig?: {

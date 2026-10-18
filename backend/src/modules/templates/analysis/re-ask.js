@@ -16,11 +16,12 @@ document map and a list of issues, each naming a slot like "variable:name",
 {"fixes": [{"slot": "<exact slot string>", ...corrected fields}]}
 - For a variable fix any of: name, label, binding, locked, source.
 - For a loop fix any of: name, label, binding, source, protectedColIndices, fields.
-- For a loop field fix any of: name, label, cellIndex, binding.
+- For a loop field fix any of: name, label, cellIndex, binding, semanticRole, valueSource, locked, source.
 - For a region fix any of: variableName, anchorBlockId, tableBlockIds, paragraphBlockIds.
 - Set "drop": true instead of fields when the slot should not exist at all
   (e.g. it duplicates another slot or points at nothing).
 - Every slot listed in the issues must receive exactly one fix.
+- When fixing a field source, include its exact existing locator keys from the document map and change only the needed source metadata (for example, signatoryRole).
 - Binding values must be keys from SEMANTIC BINDINGS above (or "user_input"
   for a non-locked variable). A binding the model is unsure of must be empty
   for loops and loop fields — an invented key fails validation.
@@ -56,7 +57,7 @@ function findEntry(list, targetName) {
 }
 
 function applyFixToEntry(entry, fix) {
-  for (const field of ["name", "label", "binding", "locked", "cellIndex"]) {
+  for (const field of ["name", "label", "binding", "locked", "cellIndex", "semanticRole", "valueSource"]) {
     if (fix[field] !== undefined) entry[field] = fix[field];
   }
   if (fix.source !== undefined) entry.source = fix.source;

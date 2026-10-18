@@ -30,6 +30,12 @@ var totalElements = doc.GetElementsCount();
 var bodyElements = [];
 var allDocParagraphs = [];
 var docTables = [];
+var deletedBodyIndices = [];
+function noteDeletedBodyIndex(bodyIndex) {
+  if (typeof bodyIndex === "number" && bodyIndex >= 0 && deletedBodyIndices.indexOf(bodyIndex) === -1) {
+    deletedBodyIndices.push(bodyIndex);
+  }
+}
 for (var i = 0; i < totalElements; i++) {
   var el = doc.GetElement(i);
   bodyElements[i] = el;
@@ -51,7 +57,7 @@ if (pageBoundary && pageBoundary.GetClassType() === "paragraph") {
     var padding = bodyElements[paddingIndex];
     if (!padding || padding.GetClassType() !== "paragraph" || String(padding.GetText() || "").trim() ||
       padding.GetAllDrawingObjects().length > 0) break;
-    boundaryPadding.push(padding);
+    boundaryPadding.push({ element: padding, bodyIndex: paddingIndex });
   }
 }
 
@@ -429,7 +435,39 @@ for (var dsi = 0; dsi < (cfg.drawingScalars || []).length; dsi++) {
     targetDrawing.Delete();
     targetDrawing = positionedDrawing;
   }
-  var targetContent = targetDrawing && targetDrawing.GetContent ? targetDrawing.GetContent() : null;
+  var targetContent = null;
+  try {
+    if (targetDrawing && targetDrawing.GetContent) targetContent = targetDrawing.GetContent();
+    if (!targetContent && targetDrawing && targetDrawing.GetDocContent) targetContent = targetDrawing.GetDocContent();
+  } catch (_drawingContentError) {}
+  if (!targetContent && targetDrawing) {
+    var targetDrawingId = null;
+    try {
+      var targetDrawingJson = JSON.parse(targetDrawing.ToJSON(false, true));
+      targetDrawingId = Number(targetDrawingJson.docPr && targetDrawingJson.docPr.id);
+    } catch (_drawingIdError) {}
+    if (Number.isInteger(targetDrawingId)) {
+      var matchingShape = null;
+      var matchingShapeCount = 0;
+      var allShapes = doc.GetAllShapes();
+      for (var shapeIndex = 0; shapeIndex < allShapes.length; shapeIndex++) {
+        var shape = allShapes[shapeIndex];
+        try {
+          var shapeJson = JSON.parse(shape.ToJSON(false, true));
+          if (Number(shapeJson.docPr && shapeJson.docPr.id) === targetDrawingId) {
+            matchingShape = shape;
+            matchingShapeCount++;
+          }
+        } catch (_shapeIdError) {}
+      }
+      if (matchingShapeCount === 1 && matchingShape.GetDocContent) {
+        try { targetContent = matchingShape.GetDocContent(); } catch (_shapeContentError) {}
+      }
+      if (!targetContent && matchingShapeCount !== 1) {
+        throw new Error("MISSING_DRAWING_SHAPE_CONTENT:" + drawingScalar.tag + ":expected one shape for drawing id " + targetDrawingId + ", found " + matchingShapeCount);
+      }
+    }
+  }
   if (!targetContent) throw new Error("MISSING_DRAWING:" + drawingScalar.tag);
   var firstParagraph = targetContent.GetElement(drawingScalar.startParagraphIndex);
   if (!firstParagraph || firstParagraph.GetClassType() !== "paragraph") {
@@ -582,7 +620,10 @@ for (var rT = 0; rT < cfg.removeTables.length; rT++) {
   var rmTblIdx = cfg.removeTables[rT];
   if (rmTblIdx < docTables.length) {
     var rmTbl = docTables[rmTblIdx];
-    if (rmTbl && rmTbl.Delete) rmTbl.Delete();
+    if (rmTbl && rmTbl.Delete) {
+      rmTbl.Delete();
+      noteDeletedBodyIndex(bodyElements.indexOf(rmTbl));
+    }
   }
 }
 
@@ -590,7 +631,10 @@ for (var rP = 0; rP < cfg.removeParagraphs.length; rP++) {
   var rmPIdx = cfg.removeParagraphs[rP];
   if (rmPIdx < allDocParagraphs.length) {
     var rmP = allDocParagraphs[rmPIdx];
-    if (rmP && rmP.Delete) rmP.Delete();
+    if (rmP && rmP.Delete) {
+      rmP.Delete();
+      noteDeletedBodyIndex(bodyElements.indexOf(rmP));
+    }
   }
 }
 
@@ -598,7 +642,10 @@ for (var rB = 0; rB < cfg.removeBody.length; rB++) {
   var rmBIdx = cfg.removeBody[rB];
   if (rmBIdx < bodyElements.length) {
     var rmEl = bodyElements[rmBIdx];
-    if (rmEl && rmEl.Delete) rmEl.Delete();
+    if (rmEl && rmEl.Delete) {
+      rmEl.Delete();
+      noteDeletedBodyIndex(rmBIdx);
+    }
   }
 }
 
@@ -609,16 +656,33 @@ for (var cB = 0; cB < cfg.continuationBody.length; cB++) {
     // Guarded to paragraphs, and tolerant of an element a block-region
     // replacement already detached: either way the overflow text is gone.
     if (contEl && contEl.GetClassType && contEl.GetClassType() === "paragraph") {
-      try { contEl.Delete(); } catch (_e) {}
+      try {
+        contEl.Delete();
+        noteDeletedBodyIndex(contIdx);
+      } catch (_e) {}
     }
   }
 }
 
 for (var paddingDelete = 0; paddingDelete < boundaryPadding.length; paddingDelete++) {
-  var paddingPosition = boundaryPadding[paddingDelete].GetPosInParent();
-  if (typeof paddingPosition === "number" && doc.GetElement(paddingPosition).GetInternalId() === boundaryPadding[paddingDelete].GetInternalId()) {
-    doc.RemoveElement(paddingPosition);
+  var boundaryEntry = boundaryPadding[paddingDelete];
+  if (deletedBodyIndices.indexOf(boundaryEntry.bodyIndex) >= 0) continue;
+  var precedingDeletes = 0;
+  for (var deletedIndex = 0; deletedIndex < deletedBodyIndices.length; deletedIndex++) {
+    if (deletedBodyIndices[deletedIndex] < boundaryEntry.bodyIndex) precedingDeletes++;
   }
+  var expectedPosition = boundaryEntry.bodyIndex - precedingDeletes;
+  if (!boundaryEntry.element || typeof boundaryEntry.element.GetPosInParent !== "function"
+    || boundaryEntry.element.GetPosInParent() !== expectedPosition) {
+    throw new Error("BOUNDARY_PADDING_POSITION_MISMATCH: refusing to remove a paragraph whose original body position cannot be verified.");
+  }
+  var currentPadding = doc.GetElement(expectedPosition);
+  if (!currentPadding || currentPadding.GetClassType() !== "paragraph"
+    || String(currentPadding.GetText() || "").trim()
+    || currentPadding.GetAllDrawingObjects().length > 0) {
+    throw new Error("BOUNDARY_PADDING_CONTENT_MISMATCH: refusing to remove content or artwork at the expected padding position.");
+  }
+  doc.RemoveElement(expectedPosition);
 }
 builderJS.SaveFile("docx", cfg.outputPath);
 builderJS.CloseFile();

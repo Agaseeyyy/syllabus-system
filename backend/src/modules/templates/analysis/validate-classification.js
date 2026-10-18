@@ -9,6 +9,7 @@
 const { TEMPLATE_BINDINGS } = require("./bindings");
 const { normalizeName } = require("./derive/normalize");
 const { startsWithOutcomeLabel, isStackedOutcomeText } = require("../utils/parse-program-outcomes");
+const { TEMPLATE_COLUMN_ROLES, getTemplateColumnDefaults } = require("@syllabus-system/shared");
 
 // "unbound" is an internal marker no consumer may receive from the model;
 // "user_input" is the explicit authored-by-faculty answer we require instead
@@ -47,6 +48,82 @@ function tableDims(section) {
     ? section.cols
     : ((section?.fullRows ?? [])[0] ?? []).length;
   return { rows, cols };
+}
+
+function headerTextForField(loop, field, table) {
+  const cellIndex = field?.cellIndex;
+  const firstHeaderRow = (Number.isInteger(loop?.source?.templateRowIndex) ? loop.source.templateRowIndex : 0) - 1;
+  if (!Number.isInteger(cellIndex) || firstHeaderRow < 0 || !Array.isArray(table?.fullRows)) return "";
+  return table.fullRows.slice(Math.max(0, firstHeaderRow - 2), firstHeaderRow + 1)
+    .map(row => String(row?.[cellIndex] ?? "").replace(/<[^>]*>/g, " ").trim())
+    .filter(Boolean).join(" / ");
+}
+
+function validateOutcomeColumnMapping(field, slot, table, loop, issues) {
+  const semanticRole = field?.semanticRole ?? field?.semantic?.role;
+  if (semanticRole !== undefined && !TEMPLATE_COLUMN_ROLES.includes(semanticRole)) {
+    issue(issues, slot, loop?.source?.tableBlockId ?? null, "invalid_semantic_role",
+      `column '${headerTextForField(loop, field, table)}' has unsupported semanticRole '${semanticRole}'`);
+    return;
+  }
+  const loopRole = loop?.semanticRole ?? loop?.semantic?.role;
+  const isMatrix = loopRole === "curriculum_matrix" || loop?.binding === "constructive_alignment";
+  const defaults = getTemplateColumnDefaults(semanticRole);
+  const bindingRole = {
+    program_outcomes: "program_outcome",
+    program_indicators: "program_indicator",
+    course_outcomes: "course_outcome",
+  }[field?.binding];
+  const isOutcomeBinding = Boolean(bindingRole);
+  const header = headerTextForField(loop, field, table);
+  if (isMatrix && isOutcomeBinding && !semanticRole) {
+    issue(issues, slot, loop?.source?.tableBlockId ?? null, "outcome_column_mapping",
+      `matrix column '${header}' must include its semanticRole; classify from the document's full table meaning`);
+    return;
+  }
+  if (isMatrix && isOutcomeBinding && semanticRole !== bindingRole) {
+    issue(issues, slot, loop?.source?.tableBlockId ?? null, "outcome_column_mapping",
+      `matrix column '${header}' has semanticRole '${semanticRole}' but binding '${field.binding}' requires '${bindingRole}'`);
+    return;
+  }
+  if (!defaults) return;
+  const mismatches = [];
+  if (field?.binding !== defaults.binding) mismatches.push(`binding must be '${defaults.binding}'`);
+  if (field?.valueSource !== defaults.valueSource) mismatches.push(`valueSource must be '${defaults.valueSource}'`);
+  if (defaults.locked && field?.locked !== true) mismatches.push("template-owned values must be locked");
+  if (semanticRole === "course_outcome" && field?.locked === true) mismatches.push("course outcomes must remain editable");
+  if (mismatches.length) {
+    issue(issues, slot, loop?.source?.tableBlockId ?? null, "outcome_column_mapping",
+      `matrix column '${header}' with semanticRole '${semanticRole}' has invalid ownership: ${mismatches.join("; ")}`);
+  }
+}
+
+function validateDuplicateMatrixColumnRoles(loops, byId, issues) {
+  const roleFieldCounts = new Map();
+  for (const loop of loops ?? []) {
+    const role = loop?.semanticRole ?? loop?.semantic?.role;
+    if (role !== "curriculum_matrix" && loop?.binding !== "constructive_alignment") continue;
+    const tableId = loop?.source?.tableBlockId;
+    if (!tableId) continue;
+    const table = byId.get(tableId);
+    for (const field of loop.fields ?? []) {
+      const role = field?.semanticRole ?? field?.semantic?.role;
+      if (!["core_value", "institutional_learning_outcome", "program_educational_objective", "program_outcome", "program_indicator", "course_outcome"].includes(role)) continue;
+      const key = `${tableId}:${role}`;
+      const entries = roleFieldCounts.get(key) ?? [];
+      entries.push({ loop, field, table });
+      roleFieldCounts.set(key, entries);
+    }
+  }
+  for (const [key, entries] of roleFieldCounts) {
+    if (entries.length < 2) continue;
+    for (const { loop, field, table } of entries) {
+      const name = normalizeName(loop.name) || "?";
+      const fieldName = normalizeName(field?.name) || "?";
+      issue(issues, `field:${name}.${fieldName}`, loop.source?.tableBlockId, "outcome_column_mapping",
+        `multiple columns in this curriculum matrix use semanticRole '${key.slice(key.indexOf(":") + 1)}'; this column header is '${headerTextForField(loop, field, table)}'`);
+    }
+  }
 }
 
 function validateVariables(variables, byId, issues) {
@@ -132,6 +209,7 @@ function validateLoops(loops, byId, issues) {
         if (fb === null) {
           issue(issues, fslot, src.tableBlockId, "unknown_binding", String(f.binding));
         }
+        validateOutcomeColumnMapping(f, fslot, table, loop, issues);
       }
     }
   }
@@ -257,6 +335,7 @@ function validateClassification(raw, semanticStructure) {
   const byId = sectionIndex(semanticStructure);
   validateVariables(variables, byId, issues);
   validateLoops(loops, byId, issues);
+  validateDuplicateMatrixColumnRoles(loops, byId, issues);
   validateOutcomeAnchors(loops, byId, issues);
   validateRegions(regions, byId, issues);
   validateDuplicateNames(variables, loops, issues);

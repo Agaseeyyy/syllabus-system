@@ -164,3 +164,62 @@ test("PO-led columns without a program_outcomes binding are flagged", () => {
     "binding the outcome column clears the issue",
   );
 });
+
+test("outcome matrix roles require distinct template, program, and user sources", () => {
+  const matrix = {
+    sections: [{
+      blockId: "tbl_matrix",
+      type: "table",
+      rows: 3,
+      cols: 5,
+      fullRows: [
+        ["Intended Learning Outcomes (ILO)", "", "", "", ""],
+        ["Core Values", "Institutional Learning Outcomes (ILOs)", "Program Educational Objectives (PEOs)", "Program Outcomes (POs)", "Course Outcomes (COs)"],
+        ["Institution value", "ILO1: Learning outcome.", "PEO1: Objective.", "PO1: Outcome. PO2: Another outcome.", ""],
+      ],
+    }],
+  };
+  const raw = {
+    variables: [],
+    loops: [{
+      name: "alignment",
+      binding: "constructive_alignment",
+      valueSource: "program",
+      source: { tableBlockId: "tbl_matrix", templateRowIndex: 2, rowSpan: 1 },
+      fields: [
+        { name: "core", label: "Core Values", cellIndex: 0, binding: "user_input", semanticRole: "core_value", valueSource: "template", locked: true },
+        { name: "ilos", label: "Institutional Learning Outcomes", cellIndex: 1, binding: "user_input", semanticRole: "institutional_learning_outcome", valueSource: "template", locked: true },
+        { name: "peos", label: "Program Educational Objectives", cellIndex: 2, binding: "user_input", semanticRole: "program_educational_objective", valueSource: "template", locked: true },
+        { name: "pos", label: "Program Outcomes", cellIndex: 3, binding: "program_outcomes", semanticRole: "program_outcome", valueSource: "program", locked: false },
+        { name: "cos", label: "Course Outcomes", cellIndex: 4, binding: "course_outcomes", semanticRole: "course_outcome", valueSource: "user", locked: false },
+      ],
+    }],
+  };
+  assert.deepEqual(validateClassification(raw, matrix), []);
+
+  raw.loops[0].fields[1] = {
+    ...raw.loops[0].fields[1],
+    binding: "program_outcomes",
+    valueSource: "program",
+    locked: false,
+  };
+  const mismatch = validateClassification(raw, matrix).find(issue => issue.kind === "outcome_column_mapping");
+  assert.ok(mismatch);
+  assert.equal(mismatch.slot, "field:alignment.ilos");
+  assert.match(mismatch.detail, /institutional_learning_outcome/);
+
+  raw.loops[0].fields[1] = { ...raw.loops[0].fields[1], semanticRole: "peo_column" };
+  assert.equal(validateClassification(raw, matrix).find(issue => issue.kind === "invalid_semantic_role")?.slot, "field:alignment.ilos");
+
+  raw.loops[0].fields[1] = {
+    ...raw.loops[0].fields[1],
+    semanticRole: "institutional_learning_outcome",
+    binding: "user_input",
+    valueSource: "template",
+    locked: true,
+  };
+  raw.loops[0].fields.push({ ...raw.loops[0].fields[3], name: "other_po" });
+  const duplicate = validateClassification(raw, matrix).find(issue => issue.kind === "outcome_column_mapping" && issue.detail.includes("multiple columns"));
+  assert.ok(duplicate);
+  assert.match(duplicate.detail, /semanticRole 'program_outcome'/);
+});

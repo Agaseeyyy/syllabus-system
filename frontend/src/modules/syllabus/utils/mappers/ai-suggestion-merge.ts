@@ -110,7 +110,7 @@ export function mergeAiSuggestion(
         continue;
       }
       const normalizedRows = value.map((row) => normalizeLoopRowFromAi(row, fieldNames, supportsCareWeek));
-      const collapsedRows = collapseCurriculumPoCoLoopRows(key, normalizedRows, fieldNames);
+      const collapsedRows = collapseCurriculumPoCoLoopRows(loop, normalizedRows);
       const incomingRows = collapsedRows.length > 0 ? collapsedRows : normalizedRows;
       const fixedLength = FIXED_LOOP_LENGTHS[key];
       const minLength = MIN_LOOP_LENGTHS[key];

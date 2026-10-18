@@ -84,8 +84,10 @@ export const TemplateStructureSchema = z.object({
       // their rows in lockedFields instead).
       exampleRows: z.array(z.record(z.string(), z.string())).optional(),
       templateRows: z.array(z.record(z.string(), z.string())).optional(),
+      outcomeLayout: z.enum(["stacked_cell"]).optional(),
       gradingRowBindings: z.array(z.enum(["classStanding", "examination", "project", "total", "template"]).nullable()).optional(),
       requirementRowBindings: z.array(z.enum(["midterm", "final", "template"]).nullable()).optional(),
+      requirementPeriodContinuations: z.array(z.boolean()).optional(),
       fields: z.array(
         z.object({
           name: z.string(),

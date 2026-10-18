@@ -26,6 +26,9 @@ export type TemplateLoop = {
   semantic?: TemplateSemanticMapping;
   exampleRows?: Record<string, string>[];
   templateRows?: Record<string, string>[];
+  outcomeLayout?: "stacked_cell";
+  protectedColIndices?: number[];
+  requirementPeriodContinuations?: boolean[];
   name: string;
   label?: string;
   binding?: string;

@@ -72,6 +72,27 @@ function buildSlotManifest(classification) {
       keepAnchor: isRegion,
       source: v.source,
     });
+
+    const cleanupSources = Array.isArray(v.source?.preparedContinuationSources)
+      ? v.source.preparedContinuationSources
+      : [];
+    for (let index = 0; index < cleanupSources.length; index += 1) {
+      const source = cleanupSources[index];
+      if (!source?.blockId || !Number.isInteger(source.rowIndex) || !Number.isInteger(source.cellIndex)) {
+        throw new AppError(`Prepared-signatory cleanup anchor ${index + 1} for '${v.name}' is not an exact table cell.`, 422);
+      }
+      const name = `__${v.name}_prepared_cleanup_${index + 1}`;
+      scalars.push({
+        name,
+        tag: `s__${name}`,
+        type: "inlineText",
+        valueSource: "template",
+        richText: false,
+        locked: false,
+        cleanupOnly: true,
+        source,
+      });
+    }
   }
 
   const rawLoops = Array.isArray(classification?.loops) ? classification.loops : [];
@@ -83,11 +104,15 @@ function buildSlotManifest(classification) {
       name: l.name,
       binding: l.binding,
       valueSource: l.valueSource,
+      requirementPeriodContinuations: l.requirementPeriodContinuations,
       tag: `s__loop_${l.name}`,
       type: "tableLoop",
       source: l.source,
       rowBounds: bounds[i],
-      preserveRows: l.binding === "grading_system" && Array.isArray(l.templateRows),
+      preserveRows: Array.isArray(l.templateRows) && (
+        l.binding === "grading_system" ||
+        l.binding === "course_requirements" && l.valueSource === "calendar"
+      ),
       fields: (l.fields || []).map((f) => ({
         name: f.name,
         binding: f.binding,
@@ -189,6 +214,9 @@ function buildCompilerArgument(sourcePath, outputPath, manifest) {
     if (isTableCell) {
       tableCellScalars.push(scalar);
     } else {
+      if (isSynthetic && !Number.isInteger(scalar.source?.bodyIndex)) {
+        throw new AppError(`Synthetic table cell for '${scalar.name}' has no exact source paragraph index. Retry template analysis.`, 422);
+      }
       const targetKey = Number.isInteger(scalar.source?.bodyIndex)
         ? `body_${scalar.source.bodyIndex}`
         : `block_${paragraphBlockIndex(scalar.source?.blockId ?? 0)}`;
@@ -315,7 +343,9 @@ async function compileTemplateDocument(sourcePath, outputPath, classification) {
   // as well as new analysis. Extractor paragraph IDs include table paragraphs;
   // Builder body indices are the stable address used during document edits.
   const semantic = await extractSemanticStructure(sourcePath);
-  hydrateLoopDefaults({ loops: (classification.loops ?? []).filter(loop => loop.binding === "grading_system") }, semantic);
+  hydrateLoopDefaults({ loops: (classification.loops ?? []).filter(loop =>
+    loop.binding === "grading_system" || loop.binding === "course_requirements" && loop.valueSource === "calendar"
+  ) }, semantic);
   hydrateVariableExampleContent({ variables: (classification.variables ?? []).filter(field => field.binding === "grading_computation") }, semantic);
   attachSyntheticCellBodyIndices(classification, semantic);
   normalizeSectionVariableRanges(classification, semantic);

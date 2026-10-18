@@ -70,11 +70,25 @@ export const TEMPLATE_SECTION_ROLES = [
 export const TEMPLATE_COLUMN_ROLES = [
   "generic", "week_range", "learning_content", "learning_outcome",
   "program_outcome", "program_indicator", "course_outcome", "outcome_indicator",
+  "core_value", "institutional_learning_outcome", "program_educational_objective",
   "learning_activity", "assessment", "resources", "references",
   "care_week_flag", "grading_category", "grading_criteria",
   "grading_description", "grading_percentage", "requirement_period",
   "requirement_timeframe", "requirement_tasks",
 ] as const;
+
+const TEMPLATE_COLUMN_DEFAULTS: Record<string, { binding: string; valueSource: "template" | "program" | "user"; locked: boolean } | undefined> = {
+  core_value: { binding: "user_input", valueSource: "template", locked: true },
+  institutional_learning_outcome: { binding: "user_input", valueSource: "template", locked: true },
+  program_educational_objective: { binding: "user_input", valueSource: "template", locked: true },
+  program_outcome: { binding: "program_outcomes", valueSource: "program", locked: false },
+  program_indicator: { binding: "program_indicators", valueSource: "program", locked: false },
+  course_outcome: { binding: "course_outcomes", valueSource: "user", locked: false },
+};
+
+export function getTemplateColumnDefaults(role?: string) {
+  return role ? TEMPLATE_COLUMN_DEFAULTS[role] : undefined;
+}
 
 export type TemplateSemanticRole =
   | (typeof TEMPLATE_SECTION_ROLES)[number]

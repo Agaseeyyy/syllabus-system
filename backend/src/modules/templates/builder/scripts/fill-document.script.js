@@ -5,7 +5,7 @@
 // Expected shape:
 //   { templatePath, outputPath, defaultFontFamily,
 //     scalars: [{ kind: "inline"|"block", tag, runs?|paragraphs? }],
-//     loops:   [{ tag, rows: [{ cells: [{ colIdx, paragraphs }] }], protectedCols? }] }
+//     loops:   [{ tag, rows: [{ cells: [{ colIdx, paragraphs }] }], preserveRows?, protectedCols? }] }
 //
 // Marker strings MISSING_SLOT:<tag> and LEFTOVER_TOKENS:<csv> are the
 // Node-side error contract (AppError 409 mapping); do not rename them.
@@ -398,7 +398,7 @@ function fillLoopTable(loop) {
 
   var rowsData = loop.rows || [];
   if (loop.preserveRows && protoRow.GetIndex() + rowsData.length > tbl.GetRowsCount()) {
-    throw new Error("GRADING_ROW_COUNT: Recompile this template before filling its grading rows.");
+    throw new Error("PRESERVED_ROW_COUNT: Recompile this template before filling its managed rows.");
   }
   if (rowsData.length === 0) {
     protoCell.RemoveRow();

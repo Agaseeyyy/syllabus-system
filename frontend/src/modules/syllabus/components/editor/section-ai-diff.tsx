@@ -248,7 +248,7 @@ function SectionContentDiff({
             <Badge variant="outline" size="sm">
               {activeViewMode === "grid"
                 ? `${rowCount} rows`
-                : `${getRowCompletedCount(section, suggestedRow, undefined)}/${Object.keys(suggestedRow ?? {}).length} fields`}
+                : `${getRowCompletedCount(section, suggestedRow, undefined, safeIndex)}/${Object.keys(suggestedRow ?? {}).length} fields`}
             </Badge>
           ) : null
         }

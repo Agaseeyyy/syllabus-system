@@ -1,5 +1,5 @@
 const { randomUUID } = require("node:crypto");
-const { TEMPLATE_SECTION_ROLES, TEMPLATE_COLUMN_ROLES, getGradingColumnRole, TemplateStructureSchema } = require("@syllabus-system/shared");
+const { TEMPLATE_SECTION_ROLES, TEMPLATE_COLUMN_ROLES, getGradingColumnRole, getTemplateColumnDefaults, TemplateStructureSchema } = require("@syllabus-system/shared");
 const { AppError } = require("../../../shared/utils/AppError");
 
 const SECTION_BINDINGS = {
@@ -72,15 +72,27 @@ function withSemanticMappings(structure, previousStructure) {
           const fieldRest = { ...field };
           delete fieldRest.semanticRole;
           const suggestedColumnRole = suggestColumnRole(field, semantic.role);
+          const proposedRole = field.semanticRole ?? field.semantic?.role ?? field.binding ?? suggestedColumnRole;
           const automaticRole = field.semantic && !field.semantic.confirmed
-            ? compatibleColumnRole(field.semantic.role, semantic.role) : null;
-          const proposedRole = field.semantic?.role ?? field.semanticRole ?? field.binding ?? "";
+            ? compatibleColumnRole(proposedRole, semantic.role) : null;
           const incompatibleSuggestion = !field.semantic?.confirmed && compatibleColumnRole(proposedRole, semantic.role) !== proposedRole;
           if (incompatibleSuggestion) Object.assign(fieldRest, { binding: "user_input", valueSource: "user", locked: false });
-          return { ...fieldRest, semantic: field.semantic ? { ...field.semantic, ...(automaticRole ? { role: automaticRole } : {}) } : previousField?.semantic?.confirmed ? previousField.semantic : {
-            id: previousField?.semantic?.id ?? randomUUID(), role: suggestedColumnRole,
-            confirmed: Boolean(semantic.confirmed && previousField?.semantic?.confirmed && previousField.semantic.role === suggestedColumnRole),
-          } };
+          const role = automaticRole ?? field.semanticRole ?? field.semantic?.role ?? suggestedColumnRole;
+          const priorMapping = field.semantic ?? previousField?.semantic;
+          const changedRole = priorMapping?.role !== role;
+          const mappingDefaults = getTemplateColumnDefaults(role);
+          const locked = mappingDefaults?.valueSource === "program"
+            ? field.locked === true && !changedRole
+            : mappingDefaults?.locked ?? field.locked;
+          return {
+            ...fieldRest,
+            ...(mappingDefaults ? { binding: mappingDefaults.binding, valueSource: mappingDefaults.valueSource, locked } : {}),
+            semantic: {
+              id: priorMapping?.id ?? randomUUID(),
+              role,
+              confirmed: Boolean(priorMapping?.confirmed && !changedRole),
+            },
+          };
         }),
       } : {}),
     };
@@ -120,11 +132,12 @@ function confirmSemanticMappings(structure) {
           throw new AppError(`The '${field.label || field.name}' mapping does not match '${loop.label || loop.name}'. Choose the table purpose first, then its column roles.`, 422);
         }
         const oldPolicy = String(field.binding).startsWith("grading_") || String(field.binding).startsWith("requirement_");
+        const source = getTemplateColumnDefaults(role);
         return {
           ...mappedField,
           binding: role === "generic" ? oldPolicy ? "user_input" : field.binding :
-            ({ program_outcome: "program_outcomes", program_indicator: "program_indicators", course_outcome: "course_outcomes" }[role] ?? role),
-          ...(!policyRole && ["calendar", "grading"].includes(field.valueSource)
+            (source?.binding ?? role),
+          ...(source ? { valueSource: source.valueSource, locked: source.valueSource === "program" ? field.locked : source.locked } : !policyRole && ["calendar", "grading"].includes(field.valueSource)
             ? { valueSource: "user", locked: false } : {}),
         };
       });
