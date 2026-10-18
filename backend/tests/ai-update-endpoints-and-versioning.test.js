@@ -37,6 +37,63 @@ test("full generation creates durable field-review proposals and preserves fixed
   } finally { db.restore(); }
 });
 
+for (const order of [["learning_plan", "course_outcomes"], ["course_outcomes", "learning_plan"]]) {
+  test(`full generation accepts sections separately in order ${order.join(", ")}`, async () => {
+    const syllabus = createMockSyllabus();
+    const db = withDb(syllabus);
+    try {
+      const suggestion = {
+        learning_plan: syllabus.contents.learning_plan.map(row => ({ ...row, topic: row.row_type === "care_week" ? row.topic : "Updated topic" })),
+        course_outcomes: [{ code: "CO1", description: "Updated outcome" }],
+      };
+      const proposal = await persistFreshGenerationProposal({ suggestion,
+        structure: syllabus.template.structure, currentContents: syllabus.contents,
+        syllabusId: syllabus.id, actorId: "user_instructor", course: syllabus.courses });
+      for (const section of order) {
+        const group = proposal.groups.find(entry => entry.targetSection === section);
+        await db.apply({ syllabusId: syllabus.id, proposalId: proposal.proposalId,
+          groupIds: [group.id], user: { id: "user_instructor", role: "INSTRUCTOR" } });
+        assert.deepEqual(db.state.contents[section], suggestion[section]);
+      }
+      assert.equal(db.aiUpdates.get(proposal.proposalId).status, "APPLIED");
+    } finally { db.restore(); }
+  });
+}
+
+test("full generation keeps intervening manual dependency edits stale", async () => {
+  const syllabus = createMockSyllabus();
+  const db = withDb(syllabus);
+  try {
+    const proposal = await persistFreshGenerationProposal({
+      suggestion: { learning_plan: syllabus.contents.learning_plan,
+        course_outcomes: [{ code: "CO1", description: "Generated outcome" }] },
+      structure: syllabus.template.structure, currentContents: syllabus.contents,
+      syllabusId: syllabus.id, actorId: "user_instructor", course: syllabus.courses });
+    db.state.contents.learning_plan[0].topic = "Manual change";
+    const group = proposal.groups.find(entry => entry.targetSection === "course_outcomes");
+    await assert.rejects(db.apply({ syllabusId: syllabus.id, proposalId: proposal.proposalId,
+      groupIds: [group.id], user: { id: "user_instructor", role: "INSTRUCTOR" } }), error => error.status === 409);
+    assert.equal(db.state.contents.course_outcomes[0].description, "Outcome 1");
+  } finally { db.restore(); }
+});
+
+test("groups reading the same context can be accepted separately", async () => {
+  const db = withDb(createMockSyllabus());
+  try {
+    const proposal = appendProposal(db.state, { groups: [
+      { id: "A", operation: "APPEND", targetSection: "learning_plan",
+        metadata: { contextReadKeys: ["course_outcomes"] },
+        changes: [{ week: "Week 10", topic: "Graphs", row_type: "normal" }] },
+      { id: "B", operation: "APPEND", targetSection: "notes",
+        metadata: { contextReadKeys: ["course_outcomes"] }, changes: "<p>New note.</p>" },
+    ] });
+    await proposalService.persistProposal(proposal);
+    for (const id of ["A", "B"]) await db.apply({ syllabusId: db.state.id,
+      proposalId: proposal.proposalId, groupIds: [id], user: { id: "user_instructor", role: "INSTRUCTOR" } });
+    assert.equal(db.aiUpdates.get(proposal.proposalId).status, "APPLIED");
+  } finally { db.restore(); }
+});
+
 test("full generation refuses an empty required table without storing a destructive proposal", async () => {
   const syllabus = createMockSyllabus();
   const db = withDb(syllabus);

@@ -67,11 +67,14 @@ function receiptForSelection(proposal, requestedIds) {
 }
 
 /**
- * Two groups share state when either writes a section the other's baseline
- * fingerprints — its own target or a dependency captured at generation. The
- * second group's delta was computed against bytes the first one replaces.
+ * Targeted edits share state when either writes the other's target or read
+ * dependency. Shared reads alone do not conflict.
  */
 function sharesStateWith(a, b, structure) {
+  if (a.targetSection === b.targetSection) return true;
+  // Full-draft sections are reviewed separately; their generated context is
+  // revalidated after each acceptance below.
+  if (a.metadata?.freshGeneration && b.metadata?.freshGeneration) return false;
   const sectionsOf = (group) => {
     const sections = new Set([group.targetSection]);
     for (const dep of Object.keys(group.baseline?.dependencyHashes ?? {})) sections.add(dep);
@@ -80,11 +83,7 @@ function sharesStateWith(a, b, structure) {
     }
     return sections;
   };
-  const left = sectionsOf(a);
-  for (const section of sectionsOf(b)) {
-    if (left.has(section)) return true;
-  }
-  return false;
+  return sectionsOf(a).has(b.targetSection) || sectionsOf(b).has(a.targetSection);
 }
 
 async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fieldDecisions, user }) {
@@ -466,7 +465,20 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fi
 
   const updatedGroups = allGroups.map(group => {
     const review = fieldReviews.get(group.id);
-    if (!review) return group;
+    if (!review) {
+      if (!group.metadata?.freshGeneration || cumulativeApplied.includes(group.id)) return group;
+      // Only rebase changes made by this acceptance, never intervening manual
+      // edits. Keep stale groups stale and require the remaining delta to pass
+      // integrity validation against the newly accepted draft.
+      if (verifyBaselines({ groups: [group], currentContents: baselineContents }).length) return group;
+      const validation = proposalService.validateProposal({ groups: [group] }, candidateContents,
+        { structure: syllabus.template?.structure });
+      if (!validation.valid) return group;
+      const fingerprint = group.baseline?.hashVersion === 2 ? proposalService.hashSectionContent : hashValue;
+      return { ...group, baseline: { ...group.baseline,
+        dependencyHashes: Object.fromEntries(Object.entries(group.baseline?.dependencyHashes ?? {})
+          .map(([key, hash]) => [key, authorizedUnion.has(key) ? fingerprint(candidateContents[key]) : hash])) } };
+    }
     const updated = { ...review.storedGroup, baseline: { ...group.baseline,
       targetHash: (group.baseline?.hashVersion === 2 ? proposalService.hashSectionContent : hashValue)(candidateContents[group.targetSection]) } };
     if (updated.authorization?.mode === "document_operations" && !review.complete) {

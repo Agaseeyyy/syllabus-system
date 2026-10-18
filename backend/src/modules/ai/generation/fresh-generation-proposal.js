@@ -27,6 +27,7 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
       id: `group_${groups.length + 1}`,
       operation: "REGENERATE",
       targetSection: entry.name,
+      metadata: { freshGeneration: true },
       authorization: { mode: isLoop ? "section_rows" : "section_text", targetSection: entry.name,
         ...(isLoop ? { fields: fields.map(field => field.name) } : {}) },
       changes,
