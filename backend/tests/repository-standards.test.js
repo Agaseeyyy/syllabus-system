@@ -120,6 +120,63 @@ test("repository table cells retain HTML and PO rows use import catalog associat
   });
 });
 
+test("stacked repository outcomes populate separate managed PO and PI rows without losing course content", async () => {
+  const source = { id: "approved", template: { structure: { variables: [], loops: [{ name: "framework", outcomeLayout: "stacked_cell", fields: [
+    { name: "po", binding: "program_outcomes" }, { name: "pi", binding: "program_indicators" }, { name: "co", binding: "course_outcomes" },
+  ] }] } }, contents: { framework: [{
+    po: "<p><strong>PO1:</strong> Outcome a</p><p><strong>PO2:</strong> Outcome b</p>",
+    pi: "<p>Old indicator a</p><p>Old indicator b</p>", co: "<p><em>Keep the course outcome</em></p>",
+  }] } };
+  const destination = { variables: [{ name: "course_outcomes", binding: "course_outcomes", valueSource: "user" }], loops: [{ name: "matrix", fields: [
+    { name: "outcome", binding: "program_outcomes", valueSource: "program", locked: true },
+    { name: "indicator", binding: "program_indicators", valueSource: "program", locked: true },
+  ] }] };
+  const catalogs = { ...context, programId: "program", revision: "current", readiness: [], outcomes: [
+    { id: "a", text: "Outcome a", indicators: [{ id: "pi-a", text: "Current indicator a" }] },
+    { id: "b", text: "Outcome b", indicators: [{ id: "pi-b", text: "Current indicator b" }] },
+  ] };
+  const before = structuredClone(source);
+  await withResponses([{
+    _sourceBlocks: { course_outcomes: ["repository_table_0_0_2"] },
+    matrix: [{ outcome: { sourceCell: "repository_table_0_0_0" }, indicator: { sourceCell: "repository_table_0_0_1" } }],
+  }, { selectedProgramOutcomeIds: ["a", "b"], choiceSelections: {},
+    outcomeMatches: [{ evidenceIndex: 0, catalogId: "a" }, { evidenceIndex: 1, catalogId: "b" }],
+  }], async () => {
+    const result = await prepareRepositoryStandards(source, destination, catalogs);
+    assert.deepEqual(result.contents._importMeta.selectionEvidence.outcomes, ["PO1: Outcome a", "PO2: Outcome b"]);
+    assert.deepEqual(result.selectedProgramOutcomeIds, ["a", "b"]);
+    assert.deepEqual(result.importedRowIdentities, {});
+    const { resolveStandardFields } = require("../src/modules/settings/standard-fields");
+    const resolved = resolveStandardFields({ contents: result.contents, structure: destination, context: catalogs,
+      selectedIds: result.selectedProgramOutcomeIds, importedRowIdentities: result.importedRowIdentities });
+    assert.equal(resolved.contents.matrix.length, 2);
+    assert.match(resolved.contents.matrix[0].outcome, /Outcome a/);
+    assert.match(resolved.contents.matrix[0].indicator, /Current indicator a/);
+    assert.match(resolved.contents.matrix[1].outcome, /Outcome b/);
+    assert.match(resolved.contents.matrix[1].indicator, /Current indicator b/);
+    assert.equal(resolved.contents.course_outcomes, source.contents.framework[0].co);
+    assert.deepEqual(source, before);
+  });
+});
+
+test("combined repository POs do not duplicate an adjacent authored cell across catalog rows", async () => {
+  const source = { id: "approved", template: { structure: { variables: [], loops: [{ name: "old", fields: [
+    { name: "po", binding: "program_outcomes" }, { name: "note" },
+  ] }] } }, contents: { old: [{ po: "<p>PO1: Outcome a</p><p>PO2: Outcome b</p>", note: "<p>Belongs to one row</p>" }] } };
+  const destination = { variables: [], loops: [{ name: "matrix", fields: [
+    { name: "po", binding: "program_outcomes", valueSource: "program", locked: true },
+    { name: "note", valueSource: "user" },
+  ] }] };
+  await withResponses([{ matrix: [{ po: { sourceCell: "repository_table_0_0_0" }, note: { sourceCell: "repository_table_0_0_1" } }] },
+    { selectedProgramOutcomeIds: ["a", "b"], choiceSelections: {},
+      outcomeMatches: [{ evidenceIndex: 0, catalogId: "a" }, { evidenceIndex: 1, catalogId: "b" }],
+    }], async () => {
+    await assert.rejects(prepareRepositoryStandards(source, destination, { ...context, outcomes: [
+      { id: "a", text: "Outcome a" }, { id: "b", text: "Outcome b" },
+    ] }), /Could not match imported outcomes/);
+  });
+});
+
 test("unmapped repository content is recorded for review", async () => {
   const source = { id: "approved", template: { structure: { variables: [{ name: "extra" }], loops: [] } }, contents: { extra: "Keep the unsupported note" } };
   const note = { heading: "Extra note", excerpt: "Keep the unsupported note" };

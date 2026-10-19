@@ -35,12 +35,17 @@ async function collectImportedSelectionEvidence(contents, structure) {
   }
   for (const loop of structure.loops ?? []) {
     const fields = (loop.fields ?? []).filter(field => field.binding === "program_outcomes");
+    const isCatalogOnly = (loop.fields ?? []).every(field =>
+      (field.valueSource ?? loop.valueSource) === "program" &&
+      ["program_outcomes", "program_indicators"].includes(field.binding));
     const rows = contents[`${DOC_LOOP_ROWS_PREFIX}${loop.name}`] ?? contents[loop.name];
     if (!Array.isArray(rows)) continue;
     for (const [rowIndex, row] of rows.entries()) {
       for (const field of fields) {
-        for (const value of outcomeTexts(row[field.name])) {
+        const values = outcomeTexts(row[field.name]);
+        for (const value of values) {
           outcomes.push(value);
+          if (values.length > 1 && isCatalogOnly && loop.outcomeLayout !== "stacked_cell") continue;
           outcomeRows.push({ loopName: loop.name, rowIndex, text: value,
             ...(loop.outcomeLayout === "stacked_cell" ? { stacked: true } : {}),
           });
