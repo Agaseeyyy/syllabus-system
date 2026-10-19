@@ -108,9 +108,32 @@ function parseCatalogEntries(toolTexts) {
   return entries;
 }
 
+// Presentation can change; the title, publication year and source facts cannot.
+// Restrict vocabulary to the verified record so a matching title cannot hide
+// invented coauthors, editions or publishers. Author initials are presentation.
+function matchesFormattedCitation(text, entry) {
+  const normalize = value => String(value).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const citation = normalize(text);
+  const title = normalize(entry.title);
+  const canonical = normalize(entry.citation);
+  const links = String(text).match(/https?:\/\/[^\s]+/gu) ?? [];
+  if (links.some(link => !entry.citation.includes(link.replace(/[.,;)]*$/u, "")))) return false;
+  if (!title || !canonical || !(` ${citation} `).includes(` ${title} `)) return false;
+  if (entry.year && !citation.split(" ").includes(String(entry.year))) return false;
+  const allowed = new Set(canonical.split(/\s+/u));
+  const authorSpan = entry.citation.split(/\.\s+(?=\d{4}|\(unknown year\))/u)[0];
+  const authorTokens = normalize(authorSpan).split(/\s+/u);
+  const firstAuthor = normalize(authorSpan.split(",")[0]).split(/\s+/u).filter(token => token.length > 1);
+  if (firstAuthor.length && !firstAuthor.some(token => citation.split(" ").includes(token))) return false;
+  authorTokens.forEach(token => allowed.add(token[0]));
+  ["and", "et", "al", "n", "d"].forEach(token => allowed.add(token));
+  return citation.split(/\s+/u).every(token => allowed.has(token));
+}
+
 module.exports = {
   normalizeTitle,
   isCitationForTitle,
   extractCatalogLinkId,
   parseCatalogEntries,
+  matchesFormattedCitation,
 };

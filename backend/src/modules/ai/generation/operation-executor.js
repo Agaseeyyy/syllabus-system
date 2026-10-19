@@ -47,7 +47,7 @@ function validateOperationTarget(document, operation, { validateTextRange = true
 
 function generationSchemaFor(operation, target, z) {
   if (operation.kind === "replace_text") return ReplacementTextSchema;
-  if (operation.kind === "insert_text") return z.string();
+  if (operation.kind === "insert_text") return ReplacementTextSchema;
   if (operation.kind === "insert_rows" && target.kind === "regular_table") {
     return z.array(z.object(Object.fromEntries(target.fields.map(field => [field.name, z.string()]))).strict()).length(operation.count);
   }
@@ -146,13 +146,14 @@ function applyOperationGroup(value, authorization, changes, structure, reviewLoc
       applyTableOperation(table, operation, payload?.value, document.targets);
     } else {
       let original = operation.kind === "format_text" ? render(owner.root) : null;
-      const replacement = operation.kind === "replace_text" ? ReplacementTextSchema.parse(payload.value) : payload?.value;
+      const replacement = ["replace_text", "insert_text"].includes(operation.kind) ? ReplacementTextSchema.parse(payload.value) : payload?.value;
       const formatted = replacement && typeof replacement === "object" ? replacement : null;
+      if (operation.kind === "insert_text" && formatted?.marks.some(mark => !formatted.text.includes(mark.findText) || formatted.text.indexOf(mark.findText) !== formatted.text.lastIndexOf(mark.findText))) throw operationError("Formatting must select a unique phrase in the supplied text.");
       const added = applyTextOperation(target, operation, formatted ? formatted.text : replacement, selected);
       if (added) location.node = added;
       if (formatted?.marks.length) {
         original = render(owner.root);
-        for (const mark of formatted.marks) applyTextOperation(target, { ...operation, kind: "format_text", findText: mark.findText, mark: mark.mark });
+        for (const mark of formatted.marks) applyTextOperation(operation.kind === "insert_text" ? owner : target, { ...operation, kind: "format_text", findText: mark.findText, mark: mark.mark });
       }
       if (original !== null) {
         const candidate = render(owner.root);

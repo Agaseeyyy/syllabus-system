@@ -9,6 +9,7 @@ const { textOf, parse, escape } = require("./operation-document");
 const { createDocumentContext } = require("./document-context");
 const proposalService = require("./proposal-service");
 const { createLookupBookTool, parseCatalogEntries } = require("../references");
+const { matchesFormattedCitation, normalizeTitle } = require("../references/citation-matching");
 
 async function runOperationUpdate({ instruction, keys, currentContents, structure, locked, course, curriculumContext, callModel, contextCallModel = callModel, llmModel, onEvent, signal }) {
   const planningContext = createDocumentContext({ contents: currentContents, structure, course, curriculumContext, callModel: contextCallModel, llmModel, signal });
@@ -35,6 +36,7 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
         schema: gradingDescriptionOnly ? z.object({ description: z.string() }).strict() : generationSchemaFor(operation, target, z) };
     }).filter(task => task.schema);
     const verifiedCitations = [];
+    const verifiedEntries = [];
     const referenceTasks = new Set(generated.filter(({ operation, target }) => {
       const owner = target.owner ?? target;
       const field = scope.definition.fields?.find(field => field.name === owner.field);
@@ -51,6 +53,7 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
         const response = await lookup.execute(args);
         signal?.throwIfAborted();
         const entries = parseCatalogEntries([response]);
+        verifiedEntries.push(...entries.filter(entry => entry.citation));
         verifiedCitations.push(...entries.map(entry => entry.citation).filter(Boolean));
         onEvent?.("catalog_search", `Searched ${args.sourceTags?.join(", ") || "all stored sources"} for "${args.query}"; ${entries.length} verified candidate(s). ${response.split("\n")[0]}`);
         return response;
@@ -79,7 +82,7 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
               "Return exactly one value for each operationId in the required order. Addresses, formatting and table structure are server-owned; do not generate them.",
               "Each operation's instruction describes its own requested content. Preserve explicitly supplied wording exactly; supply only the replacement or added text, never unchanged prefix/suffix context.",
               "Each requiredMarkedPhrases text must appear verbatim exactly once in its replacement. The server will apply those marks afterward. Preserve source facts; never invent missing authors, dates or publication details to complete a citation style.",
-              "For replace_text return a plain string when only wording changes, or {text, marks:[{findText,mark}]} when the requested style needs marks. text and findText are plain text, never HTML/Markdown. Each marked phrase must occur verbatim exactly once in the resulting target. Use supported marks bold, italic, underline or strike; the server applies them atomically with the replacement.",
+              "For replace_text or insert_text return a plain string when only wording changes, or {text, marks:[{findText,mark}]} when the requested style needs marks. text and findText are plain text, never HTML/Markdown. Each marked phrase must occur verbatim exactly once in the supplied text and resulting target. Use supported marks bold, italic, underline or strike; the server applies them atomically with the text.",
               "When writing a complete replacement field or block, use restrained academic styling even when the instructor did not explicitly request styling: bold CO/CI identifier prefixes (including their existing punctuation) and genuine topic/group headings; keep the statements and explanatory prose in normal weight. Return these choices through {text,marks}, never HTML. Preserve existing instructor emphasis and template-specific code spelling/spacing. Do not restyle content outside the authorized range or change a numeric value, ID or metadata for presentation.",
               "For a combined grading criteria target with gradingCategory, retain that category. When replacing the entire cell, return {text,marks} with text formatted as Category (course-specific description) and a bold mark on the category only. Use one outer pair of parentheses around the description and preserve parentheses within it. When editing only a description range, return only that range's requested text and preserve surrounding category/parentheses. TOTAL has no description. Use Course Requirements or current course context as evidence; do not copy uploaded template examples.",
               "When gradingDescriptionOnly is true, its value schema is {description:string}. Supply only the course-specific description in plain text, without the category label, grading weight, markup or outer parentheses. The server inserts the category, bolding and parentheses. Retain parentheses that are part of the description itself.",
@@ -88,8 +91,9 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
               "Regular new rows contain all and only the listed editable fields. Never create IDs or metadata. Preserve the exact requested week, topic or quantity; do not silently reschedule a request.",
               "Embedded new rows contain a string for every logical column. Preserve auxiliary Score placeholders from the neighboring rows, including empty placeholders. Supply meaningful criterion and rating descriptions; do not copy unrelated existing criteria.",
               "New columns contain one value per logical row. Use an empty string where an existing merged header expands across that position; do not overwrite an expanded merged cell's text.",
-              "For reference insertions call lookupBook for the instructor's requested topic and sourceTags before supplying citations. Honor requested sources, topic, count and exclusions; do not silently substitute general course books or other sources. Existing citations do not count as new additions. Explicit additions do not have the fresh-generation ten-Koha minimum or five-supplement maximum. If the requested new citations are unavailable, report the catalog limitation rather than padding or substituting. Select complete Citation lines verbatim from lookup results or verifiedCitations; preserve existing references and do not add duplicates. Never invent citation facts or use course-context prose as a citation.",
+              "For reference insertions call lookupBook for the instructor's requested topic and sourceTags before supplying citations. Honor requested sources, topic, count and exclusions; do not silently substitute general course books or other sources. Existing citations do not count as new additions. Explicit additions do not have the fresh-generation ten-Koha minimum or five-supplement maximum. If the requested new citations are unavailable, report the catalog limitation rather than padding or substituting. Format verified Citation lines in the instructor's requested style, or follow the existing surrounding citations when no style is specified. Author initials, punctuation, ordering and italic title marks may change; preserve the complete catalog title and publication year. Do not add authors, editions, publishers or other facts absent from that record. Separate citations with blank lines; preserve existing references and do not add duplicates. Never use course-context prose as a citation.",
               "Replacing an existing citation with a different book also requires lookupBook for that requested book and source. Return its verified Citation line, not a guessed citation. Formatting existing references without changing sources does not require lookup; preserve their existing bibliographic facts.",
+              "Catalog records can be incomplete. A title returned as 'Research design :' must remain 'Research design' with optional punctuation; never append a remembered subtitle. Do not expand SAGE to SAGE Publications unless that exact record supplies Publications. Do not infer editions, additional authors or dates from your knowledge of a book. If a record lacks the facts needed for your intended citation, select a different returned record rather than completing it. On repair, discard rejected entries and construct replacements directly from verifiedCitations, retaining their factual words while changing only punctuation, author initials and marks.",
             ] }) + context.prompt,
         })) : { values: [] };
         const selectedCitations = new Map();
@@ -106,17 +110,21 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
           }
           if (referenceTasks.has(task.operation.id) && task.operation.kind === "insert_text") {
             if (!verifiedCitations.length) throw failure("No verified catalog references were found for the requested additions. Existing references were retained.", "CONSTRAINT_VIOLATION");
-            const lines = String(payload.value).split("\n").map(line => line.trim()).filter(Boolean);
-            if (!lines.length || !lines.every(line => verifiedCitations.includes(line))) throw new Error("Reference additions must match server-verified catalog citations verbatim.");
+            const formatted = typeof payload.value === "object" ? payload.value : null;
+            const lines = String(formatted ? formatted.text : payload.value).split("\n").map(line => line.trim()).filter(Boolean);
+            const entries = lines.map(line => verifiedEntries.find(entry => entry.citation === line || matchesFormattedCitation(line, entry)));
+            if (!lines.length || entries.some(entry => !entry)) throw new Error(`Reference additions must preserve verified catalog titles, years and bibliographic facts. Citation formatting and author initials may change; do not invent publication details. Replace these unverified entries using only the supplied verifiedCitations, omitting unsupported editions and coauthors: ${lines.filter((line, index) => !entries[index]).join("\n")}`);
             const owner = task.target.owner ?? task.target;
             const existingReferenceText = textOf(owner.root);
+            const normalizedExisting = ` ${normalizeTitle(existingReferenceText)} `;
             const selected = selectedCitations.get(owner.id) ?? new Set();
-            if (new Set(lines).size !== lines.length || lines.some(line => existingReferenceText.includes(line) || selected.has(line))) throw new Error("Reference additions must not duplicate existing or newly selected citations.");
-            lines.forEach(line => selected.add(line));
+            const identities = entries.map(entry => entry.refId || entry.citation);
+            if (new Set(identities).size !== identities.length || entries.some((entry, index) => existingReferenceText.includes(lines[index]) || normalizedExisting.includes(` ${normalizeTitle(entry.title)} `) || selected.has(identities[index]))) throw new Error("Reference additions must not duplicate existing or newly selected citations.");
+            identities.forEach(identity => selected.add(identity));
             selectedCitations.set(owner.id, selected);
             // Each verified citation is a separate entry, not a line break
             // inside one bullet. The text executor preserves this boundary.
-            payload = { ...payload, value: lines.join("\n\n") };
+            payload = { ...payload, value: formatted ? { ...formatted, text: lines.join("\n\n") } : lines.join("\n\n") };
           }
           return { ...payload, ...(task.operation.kind === "insert_rows" && task.target.kind === "regular_table" ? { newRowIds: payload.value.map(() => randomUUID()) } : {}) };
         }) };

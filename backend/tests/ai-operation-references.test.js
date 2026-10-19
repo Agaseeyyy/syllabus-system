@@ -46,7 +46,7 @@ test("reference insertion searches the requested topic and rejects unverified su
   context.mock.method(references, "createLookupBookTool", () => ({ description: "Fixture lookup", execute: async ({ query }) => { queries.push(query); return "verified evidence"; } }));
   context.mock.method(references, "parseCatalogEntries", response => {
     assert.deepEqual(response, ["verified evidence"]);
-    return [{ citation }];
+    return [{ citation, title: "Graph algorithms", year: 2024 }];
   });
   const modulePath = require.resolve("../src/modules/ai/generation/operation-run");
   const savedModule = require.cache[modulePath];
@@ -58,6 +58,7 @@ test("reference insertion searches the requested topic and rejects unverified su
   const structure = { variables: [definition], loops: [] };
   const original = "<p>Original source.</p><h4>Tools</h4><ul><li>Keep this tool.</li></ul>";
   let fabricated = false;
+  let formatted = false;
   const params = { instruction: "Add a verified graph algorithms reference. Preserve existing sources and Tools.", keys: [definition.name], currentContents: { [definition.name]: original }, structure, course: { title: "Any computing course" }, curriculumContext: {}, callModel: async args => {
     if (args.systemPrompt.startsWith("Resolve an instructor")) {
       const block = JSON.parse(args.syllabusPrompt).catalogue[0].targets.find(target => target.kind === "block");
@@ -66,14 +67,34 @@ test("reference insertion searches the requested topic and rejects unverified su
     if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
     await args.tools.lookupBook.execute({ query: "graph algorithms" });
     const operationId = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]).tasks[0].operation.id;
-    return { values: [{ operationId, value: fabricated ? "Invented citation." : citation }] };
+    return { values: [{ operationId, value: fabricated ? "Invented citation." : formatted
+      ? { text: citation, marks: [{ findText: "Graph algorithms", mark: "italic" }] } : citation }] };
   } };
   const result = await runOperationUpdate(params);
   const group = result.groups[0];
   assert.deepEqual(queries, ["graph algorithms"], "the model selects the requested topic; no course-title-only prefetch");
   assert.equal(applyOperationGroup(original, group.authorization, group.changes, structure), "<p>Original source.</p><p>" + citation + "</p><h4>Tools</h4><ul><li>Keep this tool.</li></ul>");
+  formatted = true;
+  const styled = (await runOperationUpdate(params)).groups[0];
+  assert.equal(applyOperationGroup(original, styled.authorization, styled.changes, structure), "<p>Original source.</p><p>Author, A. (2024). <em>Graph algorithms</em>. Publisher.</p><h4>Tools</h4><ul><li>Keep this tool.</li></ul>");
   fabricated = true;
-  await assert.rejects(runOperationUpdate(params), /match server-verified catalog citations/);
+  await assert.rejects(runOperationUpdate(params), /preserve verified catalog titles, years and bibliographic facts/);
+});
+
+test("reference matching permits citation presentation changes but rejects invented facts", () => {
+  const { matchesFormattedCitation } = require("../src/modules/ai/references/citation-matching");
+  const entry = { title: "Researching information systems and computing", year: 2022,
+    citation: "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748." };
+  const formatted = "Oates, B. J. (2022). Researching information systems and computing. SAGE.";
+  assert.equal(matchesFormattedCitation(formatted, entry), true);
+  assert.equal(matchesFormattedCitation(formatted.replace("2022", "2024"), entry), false);
+  assert.equal(matchesFormattedCitation(formatted.replace(". SAGE", " (2nd ed.). SAGE"), entry), false);
+  assert.equal(matchesFormattedCitation(formatted.replace("Oates, B. J.", "Oates, B. J., & Invented, A."), entry), false);
+  assert.equal(matchesFormattedCitation(formatted + " https://example.com/invented.", entry), false);
+  assert.equal(matchesFormattedCitation("Wohlin, C., & Runeson, P. (2024). Experimentation in software engineering. Springer.", {
+    title: "Experimentation in Software Engineering", year: 2024,
+    citation: "Claes Wohlin, Per Runeson. 2024. Experimentation in Software Engineering. Springer.",
+  }), true);
 });
 
 test("mapped reference cells retrieve verified books without changing other rows", async context => {
