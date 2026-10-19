@@ -260,6 +260,8 @@ function limitCatalogCitations(lines, entries, limit) {
  * @returns {{kept: number, restored: number, cleared?: boolean}|null} repair summary, null when nothing was repairable
  */
 async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTopics = [], planTopics = null, courseSubject = null, entryByName = null) {
+  chunk = { ...chunk, keys: (chunk.keys ?? []).filter(key => entryByName?.get(key)?.resourceContent !== "tools") };
+  if (chunk.keys.length === 0) return null;
   const catalogEntries = parseCatalogEntries(toolTexts);
   // Selection flow: [RefId:...] bullets resolve to full catalog citations
   // before any verification or repair logic runs.
@@ -350,7 +352,8 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     // repair only the book-shaped lines.
     const variableEntry = entryByName?.get(key) ?? null;
     const keepNonBookLines = Boolean(
-      variableEntry && typeof variableEntry.exampleContent === "string" && variableEntry.exampleContent.trim().length >= 40,
+      variableEntry?.resourceContent ? variableEntry.resourceContent === "mixed" :
+        variableEntry && typeof variableEntry.exampleContent === "string" && variableEntry.exampleContent.trim().length >= 40,
     );
     // HTML-structured sections (categorized tools/books lists) are flattened
     // to one <li> per line before the book/institutional discrimination, and
@@ -358,7 +361,7 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     // HTML document and the per-<li> logic never runs.
     let htmlPreserved = false;
     let sectionHtml = null;
-    if (keepNonBookLines && /<ul|<ol|<li|<h[1-6]/i.test(result[key])) {
+    if ((keepNonBookLines || variableEntry?.resourceContent === "references") && /<ul|<ol|<li|<h[1-6]/i.test(result[key])) {
       htmlPreserved = true;
       sectionHtml = result[key];
     }
@@ -400,7 +403,7 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
       const line = htmlPreserved ? rawLine.replace(/^[HL]:/, "") : rawLine;
       if (isHeading) {
         // Flip the group context for the assembly pass.
-        groundedLines.push(/^reference/i.test(line.trim()) ? "H:References" : "H:Tools");
+        if (keepNonBookLines) groundedLines.push(/^reference/i.test(line.trim()) ? "H:References" : "H:Tools");
         continue;
       }
       if (keepNonBookLines && !isBookCitationLine(line)) {
@@ -692,7 +695,7 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
       // added coverage citation cannot squeeze a required Koha book out.
       const limitedBookLines = limitCatalogCitations(bookLines, [...catalogEntries, ...kohaPool], bookLimit);
       const booksHtml = limitedBookLines.length > 0
-        ? `<h4>References</h4><ul>${limitedBookLines.map((l) => `<li>${humanizeReferenceEntries(l)}</li>`).join("")}</ul>`
+        ? `${variableEntry?.resourceContent === "references" ? "" : "<h4>References</h4>"}<ul>${limitedBookLines.map((l) => `<li>${humanizeReferenceEntries(l)}</li>`).join("")}</ul>`
         : "";
       result[key] = [toolsHtml, booksHtml].filter(Boolean).join("");
       return { kept: cappedGroundedLines.length, restored: restoredLines.length };

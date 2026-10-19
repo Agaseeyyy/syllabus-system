@@ -140,7 +140,7 @@ function buildOperationDocument({ contents, structure, keys, locked = new Set() 
     const fields = (entry.fields ?? []).filter(field => isAiEditableTemplateField(field, entry));
     const fieldsByName = new Map(fields.map(field => [field.name, field]));
     const structural = Array.isArray(value) && editable && !["program", "calendar", "course", "grading", "template", "choice"].includes(entry.valueSource) && Object.keys(value[0] ?? {}).every(name => name.startsWith("_") || fieldsByName.has(name));
-    const section = add({ id: idFor(sectionId), kind: Array.isArray(value) ? "regular_table" : "text", key, entry, actions: structural ? ROW_ACTIONS : [], value, fields, editable }, { sectionId, label: entry.label ?? key, role: entry.semantic?.role, fixedColumns: Array.isArray(value), fields: fields.map(field => ({ key: field.name, label: field.label, id: field.semantic?.id })) });
+    const section = add({ id: idFor(sectionId), kind: Array.isArray(value) ? "regular_table" : "text", key, entry, actions: structural ? ROW_ACTIONS : [], value, fields, editable }, { sectionId, label: entry.label ?? key, role: entry.semantic?.role, fixedColumns: Array.isArray(value), rowCount: Array.isArray(value) ? value.length : undefined, fields: fields.map(field => ({ key: field.name, label: field.label, id: field.semantic?.id })) });
     sections.push(section);
     function container(html, row, rowIndex, field) {
       const fieldId = field?.semantic?.id ?? field?.name ?? sectionId;

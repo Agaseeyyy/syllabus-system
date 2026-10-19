@@ -14,6 +14,7 @@ const { humanizeReferenceEntries } = require("../references/reference-humanizer"
 // Template-example variables carry institutional content (websites, tools)
 // copied verbatim; grounding passes must not treat them as catalog citations.
 function hasTemplateExampleContent(entry) {
+  if (entry?.resourceContent) return entry.resourceContent === "mixed";
   return typeof entry?.exampleContent === "string" && entry.exampleContent.trim().length >= 40;
 }
 
@@ -89,7 +90,7 @@ function clearUnverifiableReferencesOnOutage(referenceEntries, result, { toolTex
   let clearedAny = false;
   for (const entry of referenceEntries) {
     const key = entry?.name;
-    if (!key || !entry.isReferenceLike) continue;
+    if (!key || !entry.isReferenceLike || entry.resourceContent === "tools") continue;
     if (hasTemplateExampleContent(entry)) continue;
     const value = result[key];
     const hasContent =

@@ -11,7 +11,8 @@ const proposalService = require("./proposal-service");
 const { createLookupBookTool, parseCatalogEntries } = require("../references");
 
 async function runOperationUpdate({ instruction, keys, currentContents, structure, locked, course, curriculumContext, callModel, contextCallModel = callModel, llmModel, onEvent, signal }) {
-  const { document, scopes } = await resolveOperationScopes({ instruction, keys, currentContents, structure, locked, course, callModel, llmModel, signal });
+  const planningContext = createDocumentContext({ contents: currentContents, structure, course, curriculumContext, callModel: contextCallModel, llmModel, signal });
+  const { document, scopes } = await resolveOperationScopes({ instruction, keys, currentContents, structure, locked, course, callModel, llmModel, signal, documentContext: planningContext });
   const groups = [];
   // All scopes are frozen before any prose is generated. Multiple operations
   // remain one section group; the existing apply transaction owns persistence.

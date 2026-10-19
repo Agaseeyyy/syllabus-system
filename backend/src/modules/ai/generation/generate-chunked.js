@@ -365,7 +365,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     // lost on extraction and wiped every loop to 0 rows).
     if (chunk.name === CHUNK_NAMES.REFERENCES) {
       clearUnverifiableReferencesOnOutage(
-        chunk.keys.map((key) => ({ name: key, isReferenceLike: true, exampleContent: entryByName.get(key)?.exampleContent })),
+        chunk.keys.map((key) => ({ name: key, isReferenceLike: true, resourceContent: entryByName.get(key)?.resourceContent, exampleContent: entryByName.get(key)?.exampleContent })),
         result,
         { toolTexts: chunkToolTexts, logLabel: "ai/generate-chunked", onEvent: emitEvent },
       );

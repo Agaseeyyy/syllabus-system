@@ -158,6 +158,7 @@ async function postProcessSectionReferences(p) {
     name: entry?.name,
     isReferenceLike: isReferenceLikeEntry(entry),
     exampleContent: entry?.exampleContent,
+    resourceContent: entry?.resourceContent,
   }));
   clearUnverifiableReferencesOnOutage(referenceEntries, result, { toolTexts, logLabel: "ai.service" });
   stripAllEmptyRows(result, loops);

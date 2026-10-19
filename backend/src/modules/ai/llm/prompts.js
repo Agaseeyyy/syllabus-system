@@ -184,14 +184,20 @@ function buildReferenceEntryRules(structure) {
     return `- "${loop.name}": EVERY row MUST be ONE complete bibliographic entry copied VERBATIM from the lookupBook tool results (Authors. Year. Title. Publisher.). Use the EXACT year shown for each book \u2014 never substitute the current year. Append the sourceUrl or DOI when the tool result provides one. Never describe a database or website in place of an entry. Never duplicate an entry across rows or sections. Provide AT LEAST ${minRows} rows.`;
   });
   const refVariables = (structure?.variables ?? []).filter((v) =>
-    /reference/i.test(`${v?.name ?? ""} ${v?.label ?? ""}`),
+    v.resourceContent !== "tools" && (v.resourceContent === "references" || v.resourceContent === "mixed" ||
+      v.semantic?.role === "references" || /reference/i.test(`${v?.name ?? ""} ${v?.label ?? ""}`)),
   );
+  for (const variable of structure?.variables ?? []) {
+    if (variable.resourceContent !== "tools") continue;
+    lines.push(`- "${variable.name}": This field owns instructional tools ONLY. Return a semantic HTML list of course-relevant software, equipment, and learning platforms. Do not add book citations, bibliography entries, a References group, or a duplicate Tools heading. Other mapped fields own those sections.`);
+  }
   for (const v of refVariables) {
-    const hasTemplateExample = typeof v?.exampleContent === "string" && v.exampleContent.trim().length >= 40;
+    const hasTemplateExample = v.resourceContent ? v.resourceContent === "mixed" :
+      typeof v?.exampleContent === "string" && v.exampleContent.trim().length >= 40;
     lines.push(
       hasTemplateExample
         ? `- "${v.name}": Build this section as semantic HTML (<ul>/<li> bullets, <strong> or <h4> group headings). Use the group structure of TEMPLATE EXAMPLE CONTENT as a shape guide. Put a tools group first, then a references group. Add any other group that fits this course. The EXISTING SYLLABUS may show this section as plain lines from an older generation. Convert it to the HTML group structure anyway. Keep the entries themselves.\n- TOOLS GROUP: name the tools THIS COURSE actually uses. Take them from the course description, the learning plan resources and teaching-learning activities, and institutional defaults (the campus LMS always applies). Do NOT copy the template tool list when this course uses different tools. Each tool bullet is the SPECIFIC PRODUCT NAME ONLY — one short phrase, no descriptions, no role sentences, no citations. Name the actual product: <li>VS Code</li>, <li>Google Classroom</li>, <li>Draw.io</li>. NEVER output generic categories such as "Presentation Software" or "Code Editor". A category names a tool type instead of a tool. A tool bullet never contains a book citation, an author-year pair, or a catalog link. Books belong ONLY in the References group.\n- REFERENCES GROUP (SELECTION MODE): the lookupBook results carry a "RefId" per book. After searching, output the References group with one <li> PER SELECTED RefId in this exact format: <li>[RefId:K29332]</li> — the RefId inside square brackets, nothing else in the bullet. Choose ~${REFERENCE_MIN_ENTRIES} RefIds (never more than 16), AT LEAST 10 from CSPC_LIBRARY results. The system replaces each [RefId:...] bullet with that book's full citation. Do NOT write author names, years, titles, or URLs yourself — the RefId is all the system needs. Never invent a RefId that did not appear in a lookupBook result. Never repeat the same RefId twice.\n- Do NOT copy the book entries or the tool entries from TEMPLATE EXAMPLE CONTENT. The example shows FORMAT only. Choose entries that fit this course.\n- ENTRY PRECEDENCE: the instructor's own content wins. If the EXISTING SYLLABUS block already contains this section with edited, added, or removed entries, keep THOSE entries. If the instructor instruction explicitly adds, removes, or replaces entries, follow the instruction.`
-        : `- "${v.name}": list ~${REFERENCE_MIN_ENTRIES} book entries (never more than 16), ONE PER LINE. Each entry is a "Citation:" line from the lookupBook results, copied with its URL or DOI unchanged. Never invent books, authors, or publishers — if the tool returned nothing, leave the list empty. At least 10 entries must be CSPC_LIBRARY books.`,
+        : `- "${v.name}": This field owns bibliography entries ONLY; do not include instructional tools or a Tools group. List ~${REFERENCE_MIN_ENTRIES} book entries (never more than 16), ONE PER LINE. Each entry is a "Citation:" line from the lookupBook results, copied with its URL or DOI unchanged. Never invent books, authors, or publishers — if the tool returned nothing, leave the list empty. At least 10 entries must be CSPC_LIBRARY books.`,
     );
   }
   if (lines.length === 0) return "";
@@ -343,7 +349,7 @@ function buildTemplateExampleRowsBlock(structure, extra = {}) {
         .map((field) => {
           let value = row?.[field?.name];
           const detectedRole = isGradingSystem ? getGradingColumnRole(field) : undefined;
-          const role = detectedRole === "criteria" && hasDescriptions && field.binding !== "grading_criteria"
+          const role = detectedRole === "criteria" && hasDescriptions
             ? "category"
             : detectedRole;
           if (isGradingSystem) {
@@ -371,7 +377,7 @@ function buildTemplateExampleRowsBlock(structure, extra = {}) {
     return `- "${loop.name}" (${loop.label ?? loop.name}):\n${rows.join("\n")}${note}`;
   });
   const gradingGuidance = loops.some((loop) => loop.binding === "grading_system")
-    ? "\nFor grading-system rows, retain the canonical category labels and current managed weights shown in context. In combined criteria cells use <p><strong>Category</strong> (course-specific description)</p>: bold only the category and enclose its description in one outer pair of parentheses. Keep any parentheses within the description. When no description is supported, return only the bold category without empty parentheses. TOTAL stays bold without a description. Do not copy descriptions from the uploaded template. Write an editable description only when Course Requirements or current course context supports a course-specific description; otherwise leave that description blank.\n"
+    ? "\nFor grading-system rows, retain the canonical category labels and current managed weights shown in context. When a separate grading_description column exists, keep category cells to the bold category label only; put assessment/task descriptions in that description column, never weight percentages. Only when no separate description column exists, combined criteria cells use <p><strong>Category</strong> (course-specific description)</p>: bold only the category and enclose its description in one outer pair of parentheses. Keep any parentheses within the description. When no description is supported, return only the bold category without empty parentheses. TOTAL stays bold without a description. Do not copy descriptions from the uploaded template. Write an editable description only when Course Requirements or current course context supports a course-specific description; otherwise leave that description blank.\n"
     : "";
   return `\nTEMPLATE EXAMPLE ROWS (from the uploaded template). Match this FORMAT, TONE, and LEVEL OF DETAIL. For partially locked loops, align examples by row and preserve template-defined category/component labels verbatim; adapt course-specific descriptions to this course. Your rows must follow the same per-row style.${gradingGuidance}\n${blocks.join("\n")}`;
 }

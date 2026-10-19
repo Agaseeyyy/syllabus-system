@@ -1,6 +1,44 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
+test("operation planning reads protected PO/PI content outside its editable selection", async () => {
+  const { runOperationUpdate } = require("../src/modules/ai/generation/operation-run");
+  const structure = { variables: [{ name: "authored", valueSource: "user" }], loops: [{
+    name: "selected_outcomes", semantic: { id: "outcome-section", role: "program_outcomes", confirmed: true },
+    fields: [{ name: "outcome", valueSource: "program", binding: "program_outcomes" },
+      { name: "indicator", valueSource: "program", binding: "program_indicators" }],
+  }] };
+  const currentContents = { authored: "<p>CO1: Existing outcome.</p>", selected_outcomes: [
+    { outcome: "PO1: Analyze problems.", indicator: "PI1: Identifies requirements." },
+    { outcome: "PO2: Design solutions.", indicator: "PI2: Evaluates alternatives." },
+  ] };
+  let plannerRead = false;
+  const result = await runOperationUpdate({ instruction: "Revise CO1 using our selected program outcomes.",
+    keys: ["authored"], currentContents, structure, locked: new Set(["selected_outcomes"]),
+    course: {}, curriculumContext: {}, callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        assert.ok(input.readOnlyContext.includes("PO2: Design solutions."));
+        assert.ok(input.readOnlyContext.includes("PI2: Evaluates alternatives."));
+        const read = await args.tools.readSyllabusSection.execute({ sectionId: "outcome-section" });
+        assert.deepEqual(read.content, currentContents.selected_outcomes);
+        assert.ok(!input.catalogue.some(section => section.sectionId === "outcome-section"));
+        plannerRead = true;
+        const target = input.catalogue[0].targets.find(target => target.kind === "block");
+        return { outcome: "plan", message: null, operations: [{ kind: "replace_text", targetId: target.id,
+          selectionIds: [], anchorId: null, position: "end", findText: null, mark: null, listType: null, count: 1,
+          instruction: "Revise the existing CO1 in line with the selected outcomes." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) {
+        assert.ok(input.readOnlyContext.includes("PO2: Design solutions."));
+        return { approved: true, reason: "valid", message: null };
+      }
+      return { values: [{ operationId: input.tasks[0].operation.id, value: "CO1: Revised outcome." }] };
+    } });
+  assert.equal(plannerRead, true);
+  assert.deepEqual(result.groups.map(group => group.targetSection), ["authored"]);
+});
+
 test("reference insertion searches the requested topic and rejects unverified substitutions", async context => {
   const references = require("../src/modules/ai/references");
   const queries = [];

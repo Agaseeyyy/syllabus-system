@@ -49,7 +49,8 @@ function classifyKeysToChunks(keys, structure) {
 
   for (const entry of confirmedEntries) {
     const role = entry.semantic.role;
-    const name = role === "references" ? CHUNK_NAMES.REFERENCES
+    const name = entry.resourceContent === "tools" && variableNames.has(entry.name) ? CHUNK_NAMES.METADATA
+      : role === "references" ? CHUNK_NAMES.REFERENCES
       : ["learning_plan", "course_outline"].includes(role) ? CHUNK_NAMES.LEARNING_PLAN
       : ["course_outcomes", "program_outcomes", "program_indicators", "curriculum_matrix", "alignment"].includes(role) ? CHUNK_NAMES.OUTCOMES
       : role === "generic" && variableNames.has(entry.name) ? CHUNK_NAMES.METADATA

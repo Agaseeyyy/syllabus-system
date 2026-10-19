@@ -300,6 +300,7 @@ function createLookupBookTool(lookupBudget, subject = null) {
 
 /** Whether the confirmed template mapping identifies a references section. */
 function isReferenceLikeEntry(entry) {
+  if (entry?.resourceContent === "tools") return false;
   return entry?.semantic?.confirmed === true && entry.semantic.role === "references";
 }
 
