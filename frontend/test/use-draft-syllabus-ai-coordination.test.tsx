@@ -61,6 +61,7 @@ vi.mock("@/modules/syllabus/hooks/use-suggested-books", () => ({
 import { useDraftSyllabusAi } from "@/modules/syllabus/hooks/use-draft-syllabus-ai";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
+import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 
 const LP_GROUP = { id: "grp-lp", operation: "APPEND", targetSection: "learning_plan", changes: { newRows: [{ topic: "Recursion" }] } };
 const PROPOSAL = {
@@ -105,7 +106,7 @@ function makeSyllabus(over: Partial<SyllabusDraft> = {}): SyllabusDraft {
   };
 }
 
-function setup(syllabi = makeSyllabus(), initialVersion = "2026-10-11T00:00:00.000Z") {
+function setup(syllabi = makeSyllabus(), initialVersion = "2026-10-11T00:00:00.000Z", sections: EditableSyllabusSection[] = SECTIONS) {
   const onUpdatedAtChange = vi.fn();
   const pauseSaveRef = { current: false };
   const normalize = (c: never) => c as never;
@@ -121,7 +122,7 @@ function setup(syllabi = makeSyllabus(), initialVersion = "2026-10-11T00:00:00.0
     return useDraftSyllabusAi({
       syllabi,
       form,
-      sections: SECTIONS,
+      sections,
       normalizeContentsForTemplate: normalize as never,
       setActiveIndex: vi.fn(),
       onReviewSection: vi.fn(),
@@ -303,6 +304,26 @@ describe("useDraftSyllabusAi — save/apply coordination", () => {
     expect(ctx.result.current.pendingAiByKey).not.toHaveProperty("learning_plan");
     expect(ctx.result.current.isApplyingSuggestion).toBe(false);
     expect(ctx.pauseSaveRef.current).toBe(false);
+  });
+
+  it("accept all sends rejected section groups separately and preserves their original content", async () => {
+    const syllabus = makeSyllabus();
+    syllabus.template.structure.variables = [{ name: "notes", valueSource: "user" }];
+    syllabus.contents.notes = "Original notes";
+    const ctx = setup(syllabus, undefined, [...SECTIONS, { id: "notes", label: "Notes", kind: "variable", field: { name: "notes" }, sectionTitle: "Notes", aiConfig: { enabled: true } }]);
+    const proposal = { ...PROPOSAL, groups: [LP_GROUP, { id: "grp-notes", operation: "REFINE", targetSection: "notes", changes: "Revised notes" }] };
+    mocks.start.mockResolvedValue({ ok: true, jobId: "job-1" });
+    mocks.poll.mockResolvedValue({ ok: true, status: "done", events: [], proposal,
+      result: { mode: "full", suggestion: { learning_plan: [{ topic: "Rejected topic" }], notes: "Revised notes" }, proposal } });
+    await act(async () => { await ctx.result.current.runGenerate("Revise the academic sections"); });
+    act(() => { ctx.result.current.rejectPendingKey("learning_plan"); });
+    expect(ctx.result.current.pendingAiByKey).not.toHaveProperty("learning_plan");
+    const contents = { learning_plan: [{ topic: "Algorithms" }], notes: "Revised notes" };
+    mocks.apply.mockResolvedValue({ ok: true, contents, updatedAt: "2026-10-11T08:00:00.000Z" });
+    await act(async () => { await ctx.result.current.acceptAllPending(); });
+    expect(mocks.apply).toHaveBeenCalledWith({ syllabusId: "syl-1", proposalId: "prop-1", groupIds: ["grp-notes"], rejectedGroupIds: ["grp-lp"] });
+    expect(ctx.formRef().getValues("contents")).toEqual(contents);
+    expect(ctx.result.current.pendingAiByKey).toEqual({});
   });
 
   it("retains the pending suggestion and leaves the editor untouched when apply conflicts", async () => {

@@ -518,6 +518,7 @@ export function useDraftSyllabusAi({
             syllabusId: syllabi.id,
             proposalId: proposal.proposalId,
             groupIds: groupIdsToApply,
+            rejectedGroupIds: proposal.groups.filter(group => rejectedSectionKeys.current.has(group.targetSection) && !acceptedGroupIds.current.has(group.id)).map(group => group.id),
             ...(fieldDecision ? proposal.contractVersion === 3
               ? { operationDecisions: (fieldDecision.operationIds ?? [fieldDecision.field]).map(operationId => ({ groupId: matchedGroups[0].id, operationId, decision: fieldDecision.decision })) }
               : { fieldDecisions: [{ ...fieldDecision, groupId: matchedGroups[0].id }] } : {}),
@@ -718,6 +719,7 @@ export function useDraftSyllabusAi({
           syllabusId: syllabi.id,
           proposalId: proposal.proposalId,
           groupIds: groupIdsToApply,
+          rejectedGroupIds: proposal.groups.filter(group => rejectedSectionKeys.current.has(group.targetSection) && !acceptedGroupIds.current.has(group.id)).map(group => group.id),
         });
 
         if (!result.ok) {

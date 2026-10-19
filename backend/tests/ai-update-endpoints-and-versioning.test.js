@@ -517,6 +517,59 @@ test("applyAiUpdate: independent groups apply separately and replay without dupl
   } finally { db.restore(); }
 });
 
+test("accepting remaining groups records section rejections without applying their changes", async () => {
+  const db = withDb(createMockSyllabus());
+  try {
+    const proposal = appendProposal(db.state, { groups: [
+      { id: "A", operation: "APPEND", targetSection: "course_outcomes", changes: [{ code: "CO2", description: "Rejected outcome" }] },
+      { id: "B", operation: "APPEND", targetSection: "learning_plan", changes: [{ week: "Week 10", topic: "Graphs", row_type: "normal" }] },
+      { id: "C", operation: "APPEND", targetSection: "notes", metadata: { contextReadKeys: ["learning_plan"] }, changes: "<p>Rejected note.</p>" },
+    ] });
+    await proposalService.persistProposal(proposal);
+    const original = structuredClone(db.state.contents);
+    const request = { syllabusId: db.state.id, proposalId: proposal.proposalId, groupIds: ["B"], rejectedGroupIds: ["A", "C"], user: { id: "user_instructor", role: "INSTRUCTOR" } };
+    const result = await db.apply(request);
+    assert.deepEqual(result.contents.course_outcomes, original.course_outcomes);
+    assert.deepEqual(result.contents.notes, original.notes);
+    assert.equal(result.contents.learning_plan.length, original.learning_plan.length + 1);
+    assert.deepEqual(result.receipt.appliedGroupIds, ["B"]);
+    assert.deepEqual(result.receipt.rejectedGroupIds, ["A", "C"]);
+    assert.deepEqual(result.proposal.groups, []);
+    const record = db.aiUpdates.get(proposal.proposalId);
+    assert.equal(record.status, "APPLIED");
+    assert.equal(record.groups.find(group => group.id === "A").metadata.reviewDecision, "reject");
+    const saved = structuredClone(db.state.contents);
+    const replay = await db.apply(request);
+    assert.equal(replay.message, "AI update already applied.");
+    assert.deepEqual(db.state.contents, saved);
+    await assert.rejects(db.apply({ ...request, groupIds: ["A"], rejectedGroupIds: [] }), error => error.status === 400);
+    await assert.rejects(db.apply({ ...request, rejectedGroupIds: ["B"] }), error => error.status === 400 || error.status === 409);
+    assert.deepEqual(db.state.contents, saved);
+  } finally { db.restore(); }
+});
+
+test("group rejection cannot bypass stale dependencies or accept invalid rejection IDs", async () => {
+  const db = withDb(createMockSyllabus());
+  try {
+    const proposal = appendProposal(db.state, { groups: [
+      { id: "A", operation: "APPEND", targetSection: "course_outcomes", changes: [{ code: "CO2", description: "Rejected outcome" }] },
+      { id: "B", operation: "APPEND", targetSection: "learning_plan", changes: [{ week: "Week 10", topic: "Graphs", row_type: "normal" }] },
+    ] });
+    await proposalService.persistProposal(proposal);
+    const request = { syllabusId: db.state.id, proposalId: proposal.proposalId, groupIds: ["B"], user: { id: "user_instructor", role: "INSTRUCTOR" } };
+    const original = structuredClone(db.state.contents);
+    for (const rejectedGroupIds of [["unknown"], ["A", "A"], ["B"]]) {
+      await assert.rejects(db.apply({ ...request, rejectedGroupIds }), error => error.status === 400);
+      assert.deepEqual(db.state.contents, original);
+    }
+    db.state.contents.course_outcomes[0].description = "Manual intervening edit";
+    const manual = structuredClone(db.state.contents);
+    await assert.rejects(db.apply({ ...request, rejectedGroupIds: ["A"] }), error => error.status === 409);
+    assert.deepEqual(db.state.contents, manual);
+    assert.equal(db.aiUpdates.get(proposal.proposalId).groups[0].metadata?.reviewDecision, undefined);
+  } finally { db.restore(); }
+});
+
 test("applyAiUpdate: incomplete dependent selection and invalid IDs reject without writes", async () => {
   const db = withDb(createMockSyllabus());
   try {

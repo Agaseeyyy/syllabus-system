@@ -15,6 +15,7 @@ export type ApplyAiUpdateProposalParams = {
   syllabusId: string;
   proposalId: string;
   groupIds?: string[];
+  rejectedGroupIds?: string[];
   fieldDecisions?: AiFieldDecision[];
   operationDecisions?: DocumentOperationDecision[];
 };
@@ -43,6 +44,7 @@ export async function applyAiUpdateProposal({
   syllabusId,
   proposalId,
   groupIds,
+  rejectedGroupIds,
   fieldDecisions,
   operationDecisions,
 }: ApplyAiUpdateProposalParams): Promise<ApplyAiUpdateProposalResult> {
@@ -53,7 +55,7 @@ export async function applyAiUpdateProposal({
       {
         method: "POST",
         headers: await authHeaders(),
-        body: JSON.stringify({ groupIds, fieldDecisions, operationDecisions }),
+        body: JSON.stringify({ groupIds, rejectedGroupIds, fieldDecisions, operationDecisions }),
       },
     );
 

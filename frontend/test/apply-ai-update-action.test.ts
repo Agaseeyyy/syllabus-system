@@ -69,6 +69,16 @@ describe("applyAiUpdateProposal action", () => {
     }
   });
 
+  it("sends rejected group IDs without sending replacement contents", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: true,
+      json: async () => ({ syllabusId: "syl-1", updatedAt: "2026-10-11T12:00:00Z", contents: {} }),
+    } as Response);
+    await applyAiUpdateProposal({ syllabusId: "syl-1", proposalId: "prop-1", groupIds: ["accepted"], rejectedGroupIds: ["rejected"] });
+    const body = JSON.parse(vi.mocked(globalThis.fetch).mock.calls[0][1]?.body as string);
+    expect(body).toEqual({ groupIds: ["accepted"], rejectedGroupIds: ["rejected"] });
+    expect(body.contents).toBeUndefined();
+  });
+
   it("handles 409 conflict and returns isConflict: true", async () => {
     globalThis.fetch = vi.fn().mockImplementation(async () => {
       return {

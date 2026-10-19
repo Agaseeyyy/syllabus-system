@@ -46,6 +46,7 @@ export type AiUpdateProposal = z.infer<typeof AiUpdateProposalSchema>;
 
 export const AiUpdateApplyRequestSchema = z.object({
   groupIds: z.array(z.string().min(1)).optional(),
+  rejectedGroupIds: z.array(z.string().min(1)).optional(),
   operationDecisions: z.array(DocumentOperationDecisionSchema).min(1).optional(),
   fieldDecisions: z.array(z.object({
     groupId: z.string().min(1),

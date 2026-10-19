@@ -86,7 +86,7 @@ function sharesStateWith(a, b, structure) {
   return sectionsOf(a).has(b.targetSection) || sectionsOf(b).has(a.targetSection);
 }
 
-async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fieldDecisions, user }) {
+async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, rejectedGroupIds = [], fieldDecisions, user }) {
   const syllabus = await tx.syllabus.findUnique({
     where: { id: syllabusId },
     include: {
@@ -131,7 +131,15 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fi
   const proposal = proposalService.fromRecord(record);
   const allGroups = proposal.groups ?? [];
   const knownIds = allGroups.map((g) => g.id);
-  const requestedIds = Array.isArray(groupIds) && groupIds.length > 0 ? groupIds : knownIds;
+  const rejectedIds = new Set(allGroups.filter(group => group.metadata?.reviewDecision === "reject").map(group => group.id));
+  if (new Set(rejectedGroupIds).size !== rejectedGroupIds.length || rejectedGroupIds.some(id => !knownIds.includes(id))) {
+    throw new AppError("Select unique saved proposal groups to reject.", 400);
+  }
+  for (const id of rejectedGroupIds) rejectedIds.add(id);
+  const requestedIds = Array.isArray(groupIds) && groupIds.length > 0 ? groupIds : knownIds.filter(id => !rejectedIds.has(id));
+  if (!requestedIds.length || requestedIds.some(id => rejectedIds.has(id))) {
+    throw new AppError("Rejected proposal groups cannot also be accepted.", 400);
+  }
   if (fieldDecisions && (!groupIds?.length || requestedIds.some(id => !fieldDecisions.some(decision => decision.groupId === id)))) {
     throw new AppError("Select the proposal groups for these field decisions explicitly.", 400);
   }
@@ -173,6 +181,9 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fi
         ? knownIds
         : [],
   );
+  if (rejectedGroupIds.some(id => alreadyApplied.has(id))) {
+    throw new AppError("An applied proposal group cannot be rejected.", 409);
+  }
 
   // Replay BEFORE expiry handling: applied receipts survive past expiresAt
   // and a repeated submit must add nothing (RT02).
@@ -211,7 +222,7 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fi
   // whose fingerprints cover each other's section, were validated against the
   // same bytes: accepting one alone leaves the other permanently stale.
   const leftBehind = allGroups.filter(
-    (g) => !pendingIds.includes(g.id) && !alreadyApplied.has(g.id),
+    (g) => !pendingIds.includes(g.id) && !alreadyApplied.has(g.id) && !rejectedIds.has(g.id),
   );
   const blocked = leftBehind.filter((g) =>
     pendingGroups.some((pending) =>
@@ -416,6 +427,7 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fi
   const receipt = {
     proposalId: proposal.proposalId,
     appliedGroupIds: cumulativeApplied,
+    rejectedGroupIds: [...rejectedIds],
     appliedAt: now.toISOString(),
     appliedBy: user.name || user.id,
     diffSummary: aggregatedDiff,
@@ -423,6 +435,7 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fi
       ...priorReceipts,
       {
         appliedGroupIds: completedIds,
+        rejectedGroupIds,
         fieldDecisions: fieldDecisions ?? [],
         appliedAt: now.toISOString(),
         appliedBy: user.name || user.id,
@@ -432,7 +445,7 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fi
   };
   // Fully applied only when every group of the proposal has been accepted.
   const appliedStatus =
-    knownIds.length > 0 && knownIds.every((id) => cumulativeApplied.includes(id))
+    knownIds.length > 0 && knownIds.every((id) => cumulativeApplied.includes(id) || rejectedIds.has(id))
       ? "APPLIED"
       : "PARTIALLY_APPLIED";
 
@@ -464,6 +477,7 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fi
   }
 
   const updatedGroups = allGroups.map(group => {
+    if (rejectedIds.has(group.id)) return { ...group, metadata: { ...group.metadata, reviewDecision: "reject" } };
     const review = fieldReviews.get(group.id);
     if (!review) {
       if (!group.metadata?.freshGeneration || cumulativeApplied.includes(group.id)) return group;
@@ -506,7 +520,7 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fi
   proposal.groups = updatedGroups;
   proposalService.saveProposal(proposal);
 
-  const remainingGroups = proposal.groups.filter(group => !cumulativeApplied.includes(group.id));
+  const remainingGroups = proposal.groups.filter(group => !cumulativeApplied.includes(group.id) && !rejectedIds.has(group.id));
   const previewGroups = remainingGroups.map(group => group.authorization?.mode === "document_operations"
     ? require("../../ai").reviewDocumentOperations({ group }).group : group);
   const preview = previewGroups.length ? proposalService.validateProposal({ groups: previewGroups }, candidateContents,
@@ -538,7 +552,7 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fi
   };
 }
 
-async function applyAiUpdate({ syllabusId, proposalId, groupIds, fieldDecisions, operationDecisions, user }) {
+async function applyAiUpdate({ syllabusId, proposalId, groupIds, rejectedGroupIds, fieldDecisions, operationDecisions, user }) {
   if (operationDecisions?.length) {
     if (fieldDecisions?.length) throw new AppError("Review fields or operations in one request, not both.", 400);
     fieldDecisions = operationDecisions.map(({ groupId, operationId, decision }) => ({ groupId, rowIndex: 0, field: operationId, decision }));
@@ -550,7 +564,7 @@ async function applyAiUpdate({ syllabusId, proposalId, groupIds, fieldDecisions,
   for (;;) {
     try {
       const outcome = await prisma.$transaction(
-        async (tx) => applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, fieldDecisions, user }),
+        async (tx) => applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, rejectedGroupIds, fieldDecisions, user }),
         { isolationLevel: "Serializable" },
       );
 
