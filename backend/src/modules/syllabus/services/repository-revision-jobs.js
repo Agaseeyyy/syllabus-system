@@ -34,7 +34,7 @@ async function drain() {
 function startRepositoryRevision(data, actor) {
   for (const [id, job] of jobs) if (job.finishedAt && Date.now() - job.finishedAt > retentionMs) jobs.delete(id);
   const key = createHash("sha256").update(JSON.stringify([actor.id, data])).digest("hex");
-  const existing = [...jobs.values()].find(job => job.key === key && job.status !== "failed");
+  const existing = [...jobs.values()].find(job => job.key === key && ["pending", "running"].includes(job.status));
   if (existing) return view(existing);
   if (pending.length >= 20) throw new AppError("Repository revisions are busy. Please try again shortly.", 429);
   const job = { id: randomUUID(), key, ownerId: actor.id, actor: structuredClone(actor), data: structuredClone(data), status: "pending" };

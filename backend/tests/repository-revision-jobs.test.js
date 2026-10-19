@@ -12,7 +12,7 @@ require.cache[servicePath] = { exports: { createDraftFromRepository: async data 
 } } };
 const { startRepositoryRevision, getRepositoryRevision } = require("../src/modules/syllabus/services/repository-revision-jobs");
 
-test("revision jobs are owned, deduplicate active submissions and retain completed results", async () => {
+test("revision jobs deduplicate active submissions but never reuse completed drafts", async () => {
   const data = { sourceRepositoryId: "approved", instruction: "Preserve content" };
   const actor = { id: "instructor", role: "INSTRUCTOR" };
   const first = startRepositoryRevision(data, actor);
@@ -23,8 +23,14 @@ test("revision jobs are owned, deduplicate active submissions and retain complet
   complete({ id: "created-draft" });
   await nextTurn();
   assert.deepEqual(getRepositoryRevision(first.jobId, actor).resources, { id: "created-draft" });
-  assert.equal(startRepositoryRevision(data, actor).jobId, first.jobId);
-  assert.equal(calls, 1);
+  const retry = startRepositoryRevision(data, actor);
+  assert.notEqual(retry.jobId, first.jobId);
+  assert.equal(retry.status, "running");
+  assert.equal(calls, 2);
+  assert.equal(startRepositoryRevision(data, actor).jobId, retry.jobId);
+  complete({ id: "new-draft" });
+  await nextTurn();
+  assert.deepEqual(getRepositoryRevision(retry.jobId, actor).resources, { id: "new-draft" });
 });
 
 test("job failures hide provider details and a failed job can be retried", async () => {
