@@ -11,13 +11,24 @@ async function collectImportedSelectionEvidence(contents, structure) {
   const plainText = node => node.nodeName === "#text" ? node.value :
     (node.childNodes ?? []).map(plainText).join(" ");
   const text = value => plainText(parseFragment(String(value ?? ""))).replace(/\s+/g, " ").trim();
+  const outcomeTexts = value => {
+    const fragment = parseFragment(String(value ?? ""));
+    const blocks = node => node.nodeName === "#text" ? node.value :
+      (node.childNodes ?? []).map(blocks).join(" ") + (["p", "li", "br", "div"].includes(node.nodeName) ? "\n" : "");
+    const source = blocks(fragment).trim();
+    const labels = [...source.matchAll(/\bPO\s*\d+\s*[:.)\]]/gi)];
+    const entries = labels.length > 1
+      ? labels.map((label, index) => source.slice(label.index, labels[index + 1]?.index))
+      : labels.length === 1 ? [source] : source.split(/\n+/);
+    return entries.map(entry => entry.replace(/\s+/g, " ").trim()).filter(Boolean);
+  };
   const outcomes = [];
   const outcomeRows = [];
   const choices = [];
   for (const field of structure.variables ?? []) {
     const value = text(contents[field.name]);
     if (!value) continue;
-    if (field.binding === "program_outcomes") outcomes.push(value);
+    if (field.binding === "program_outcomes") outcomes.push(...outcomeTexts(contents[field.name]));
     if (field.valueSource === "choice") choices.push({
       fieldName: field.name, binding: field.binding, catalogKey: getChoiceCatalogKey(field), text: value,
     });
@@ -28,16 +39,17 @@ async function collectImportedSelectionEvidence(contents, structure) {
     if (!Array.isArray(rows)) continue;
     for (const [rowIndex, row] of rows.entries()) {
       for (const field of fields) {
-        const value = text(row[field.name]);
-        if (value) {
+        for (const value of outcomeTexts(row[field.name])) {
           outcomes.push(value);
-          outcomeRows.push({ loopName: loop.name, rowIndex, text: value });
+          outcomeRows.push({ loopName: loop.name, rowIndex, text: value,
+            ...(loop.outcomeLayout === "stacked_cell" ? { stacked: true } : {}),
+          });
         }
       }
     }
   }
   const uniqueOutcomes = [...new Set(outcomes)];
-  return { outcomes: uniqueOutcomes, choices, outcomeRows: outcomeRows.map(({ text, ...row }) => ({
+  return { version: 2, outcomes: uniqueOutcomes, choices, outcomeRows: outcomeRows.map(({ text, ...row }) => ({
     ...row, evidenceIndex: uniqueOutcomes.indexOf(text),
   })) };
 }
@@ -51,7 +63,7 @@ async function resolveImportedSelections({ evidence, context }) {
       catalogKey: z.string().max(500).nullable().optional(), text: z.string().max(500_000),
     })).max(100),
     outcomeRows: z.array(z.object({ loopName: z.string().min(1).max(500), rowIndex: z.number().int().min(0).max(99),
-      evidenceIndex: z.number().int().min(0).max(99) })).max(1000).optional(),
+      evidenceIndex: z.number().int().min(0).max(99), stacked: z.boolean().optional() })).max(1000).optional(),
   }).safeParse(evidence ?? { outcomes: [], choices: [] });
   if (!validated.success) throw new AppError("Imported selection evidence is invalid. Retry the import.", 400);
   evidence = validated.data;
@@ -104,7 +116,7 @@ async function resolveImportedSelections({ evidence, context }) {
     for (const row of evidence.outcomeRows ?? []) {
       if (row.evidenceIndex >= evidence.outcomes.length) throw new Error("Invalid imported outcome evidence index.");
       const identities = importedRowIdentities[row.loopName] ?? [];
-      const id = byEvidence.get(row.evidenceIndex) ?? null;
+      const id = row.stacked ? "stacked" : byEvidence.get(row.evidenceIndex) ?? null;
       if (identities[row.rowIndex] !== undefined && identities[row.rowIndex] !== id) {
         throw new Error("Ambiguous imported outcome row association.");
       }

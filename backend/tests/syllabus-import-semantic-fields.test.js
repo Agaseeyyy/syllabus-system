@@ -80,6 +80,63 @@ test("imported PO row associations preserve authored cells when catalog selectio
   }, () => resolveImportedSelections({ evidence, context: { ...context, outcomes: [{ id: "first" }] } })), /Could not match imported outcomes/);
 });
 
+test("stacked PO evidence matches individual outcomes and preserves neighboring authored cells", async () => {
+  const structure = { variables: [], loops: [{ name: "framework", outcomeLayout: "stacked_cell", fields: [
+    { name: "po", binding: "program_outcomes", valueSource: "program" },
+    { name: "co", binding: "course_outcomes", valueSource: "user" },
+    { name: "values", binding: "user_input" },
+  ] }] };
+  const contents = { framework: [{
+    po: "<p><strong>PO1:</strong> First source outcome</p><p><br></p><p><strong>PO2:</strong> Second source outcome</p>",
+    co: "<p><em>First authored CO</em></p>", values: "<p>Authored core values</p>",
+  }, {
+    po: "<p>PO3: Unmatched source outcome</p>", co: "<p>Second authored CO</p>", values: "",
+  }] };
+  const evidence = await collectImportedSelectionEvidence(contents, structure);
+  assert.deepEqual(evidence.outcomes, ["PO1: First source outcome", "PO2: Second source outcome", "PO3: Unmatched source outcome"]);
+  assert.deepEqual(evidence.outcomeRows, [
+    { loopName: "framework", rowIndex: 0, evidenceIndex: 0, stacked: true },
+    { loopName: "framework", rowIndex: 0, evidenceIndex: 1, stacked: true },
+    { loopName: "framework", rowIndex: 1, evidenceIndex: 2, stacked: true },
+  ]);
+  const imported = await withModelResponse({ selectedProgramOutcomeIds: ["second", "first"], choiceSelections: {},
+    outcomeMatches: [{ evidenceIndex: 0, catalogId: "first" }, { evidenceIndex: 1, catalogId: "second" }],
+  }, () => resolveImportedSelections({ evidence, context: { ...context, outcomes: [
+    { id: "first", text: "First source outcome" }, { id: "second", text: "Second source outcome" },
+  ] } }));
+  assert.deepEqual(imported.importedRowIdentities.framework, ["stacked", "stacked"]);
+  const resolved = resolveStandardFields({ contents, structure, context: { ...context, outcomes: [
+    { id: "first", code: "PO99", text: "First source outcome", indicators: [] },
+    { id: "second", code: "PO50", text: "Second source outcome", indicators: [] },
+  ] }, selectedIds: imported.selectedProgramOutcomeIds, importedRowIdentities: imported.importedRowIdentities });
+  assert.deepEqual(resolved.snapshot.rowIdentities.framework, ["stacked"]);
+  assert.equal(resolved.contents.framework.length, 1);
+  assert.equal(resolved.contents.framework[0].co, "<p><em>First authored CO</em></p>\n\n<p>Second authored CO</p>");
+  assert.equal(resolved.contents.framework[0].values, contents.framework[0].values);
+  assert.match(resolved.contents.framework[0].po, /Second source outcome[\s\S]*First source outcome/);
+  assert.doesNotMatch(resolved.contents.framework[0].po, /Unmatched/);
+  await assert.rejects(withModelResponse({ selectedProgramOutcomeIds: ["first"], choiceSelections: {},
+    outcomeMatches: [{ evidenceIndex: 0, catalogId: "first" }, { evidenceIndex: 0, catalogId: "first" }],
+  }, () => resolveImportedSelections({ evidence, context: { ...context, outcomes: [{ id: "first" }] } })), /Could not match imported outcomes/);
+});
+
+test("outcome evidence preserves wrapped descriptions and separates unnumbered records", async () => {
+  const evidence = await collectImportedSelectionEvidence({
+    po: "<p>PO1: First part</p><p>continued description</p><p>PO2: Second outcome</p>",
+    framework: [{ po: "<ul><li>Unnumbered first outcome</li><li>Unnumbered second outcome</li></ul>" }],
+    [`${DOC_LOOP_ROWS_PREFIX}framework`]: [{ po: "<p>Unnumbered first outcome</p><p>Unnumbered second outcome</p>" }],
+  }, { variables: [{ name: "po", binding: "program_outcomes" }], loops: [{ name: "framework",
+    outcomeLayout: "stacked_cell", fields: [{ name: "po", binding: "program_outcomes" }],
+  }] });
+  assert.deepEqual(evidence.outcomes, ["PO1: First part continued description", "PO2: Second outcome",
+    "Unnumbered first outcome", "Unnumbered second outcome"]);
+  assert.deepEqual(evidence.outcomeRows.map(row => row.evidenceIndex), [2, 3]);
+  const wrapped = await collectImportedSelectionEvidence({ po: "<p>PO9: First part</p><p>continued description</p>" }, {
+    variables: [{ name: "po", binding: "program_outcomes" }], loops: [],
+  });
+  assert.deepEqual(wrapped.outcomes, ["PO9: First part continued description"]);
+});
+
 test("individual fields clean split-run delimiters and boundary padding but retain internal blank lines", async () => {
   const mapped = await sanitizeMapped({
     value: '<p><br></p><p><strong> </strong><span>:</span><span> </span>First</p><p></p><p>Second</p><p> </p>',

@@ -64,8 +64,8 @@ function applySnapshot(contents, structure, snapshot, previousSnapshot = snapsho
     const newIds = (snapshot.rowIdentities?.[name] ?? []).slice(0, managedValue.length);
     const isPolicyTable = loop.binding === "grading_system" || loop.valueSource === "calendar";
     if (!isPolicyTable && previousSnapshot === null && rows.some((row, index) =>
-      (!oldIds[index] || oldIds.filter(id => id === oldIds[index]).length > 1 ||
-        newIds.includes("stacked") && oldIds[index] !== "stacked") && (loop.fields ?? []).some(field =>
+      (newIds.includes("stacked") ? oldIds[index] !== "stacked" :
+        !oldIds[index] || oldIds.filter(id => id === oldIds[index]).length > 1) && (loop.fields ?? []).some(field =>
       !field.locked && !Object.hasOwn(managedValue[0] ?? {}, field.name) && String(row?.[field.name] ?? "").trim()))) {
       throw new AppError(`Review PO row associations for ${name} before copying legacy authored content.`, 409);
     }

@@ -375,8 +375,7 @@ async function createImportedDraftFromContents(payload) {
   if (settingsService.hasManagedFields(structure)) {
     const context = await settingsService.creationContext({ courseId, curriculumId, templateId, actor: user });
     let evidence = importMeta?.selectionEvidence ?? await collectImportedSelectionEvidence(incoming, structure);
-    // Imports analyzed before row associations were introduced lack row locations.
-    if (!evidence.outcomeRows) {
+    if (evidence.version !== 2 || !evidence.outcomeRows) {
       const rowEvidence = await collectImportedSelectionEvidence(incoming, structure);
       evidence = { ...rowEvidence, choices: evidence.choices };
     }
