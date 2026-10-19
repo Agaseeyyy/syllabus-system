@@ -43,6 +43,93 @@ export function richTextReviewShape(html: string): string {
   return JSON.stringify(read(parseFragment(html)));
 }
 
+// Match within each container so a heading or inserted row cannot shift every
+// cell. Unmatched content stays explicit instead of borrowing an unrelated value.
+export function alignRichTextReviewUnits(current: string, suggested: string) {
+  const before = richTextReviewUnits(current);
+  const after = richTextReviewUnits(suggested);
+  type Unit = (typeof before)[number];
+  type Entry = { current?: Unit; suggested?: Unit };
+  type Item = { node: Node; path: number[] };
+  const entries: Entry[] = [];
+  const text = (node: Node): string => node.nodeName === "#text"
+    ? (node as DefaultTreeAdapterMap["textNode"]).value
+    : "childNodes" in node ? node.childNodes.map(text).join("") : "";
+  const children = ({ node, path }: Item, units: Unit[]): Item[] => "childNodes" in node
+    ? node.childNodes.flatMap((child, index) => {
+      const item = { node: child, path: [...path, index] };
+      // Editor wrappers and pretty-printed whitespace are not content identity.
+      if (child.nodeName === "#text" && !text(child).trim()) return [];
+      return child.nodeName === "div" && !units.some(unit => unit.key === JSON.stringify(item.path)) ? children(item, units) : [item];
+    }) : [];
+  const unitOf = (item: Item, units: Unit[]) => units.find(unit => unit.key === JSON.stringify(item.path));
+  const kind = (item: Item, units: Unit[]) => ["td", "th"].includes(item.node.nodeName)
+    ? "cell" : unitOf(item, units) ? "block" : item.node.nodeName;
+  const signature = (item: Item, units: Unit[]) => JSON.stringify([
+    kind(item, units), text(item.node).normalize("NFC").replace(/\s+/gu, " ").trim(),
+  ]);
+  function match(oldItem?: Item, newItem?: Item) {
+    const oldUnit = oldItem && unitOf(oldItem, before);
+    const newUnit = newItem && unitOf(newItem, after);
+    if (oldUnit || newUnit) {
+      if (oldUnit && newUnit) entries.push({ current: oldUnit, suggested: newUnit });
+      else {
+        if (oldUnit) entries.push({ current: oldUnit });
+        else if (oldItem) align(children(oldItem, before), []);
+        if (newUnit) entries.push({ suggested: newUnit });
+        else if (newItem) align([], children(newItem, after));
+      }
+    } else align(oldItem ? children(oldItem, before) : [], newItem ? children(newItem, after) : []);
+  }
+  function align(oldItems: Item[], newItems: Item[]) {
+    const rowAnchor = (item: Item, units: Unit[]) => item.node.nodeName === "tr"
+      ? text(children(item, units)[0]?.node ?? item.node).normalize("NFC").replace(/\s+/gu, " ").trim() : null;
+    const oldAnchors = oldItems.map(item => rowAnchor(item, before));
+    const newAnchors = newItems.map(item => rowAnchor(item, after));
+    const key = (item: Item, units: Unit[], anchor: string | null) => anchor &&
+      oldAnchors.filter(value => value === anchor).length === 1 && newAnchors.filter(value => value === anchor).length === 1
+      ? JSON.stringify(["tr", anchor]) : signature(item, units);
+    const oldKeys = oldItems.map((item, index) => key(item, before, oldAnchors[index]));
+    const newKeys = newItems.map((item, index) => key(item, after, newAnchors[index]));
+    const lengths = Array.from({ length: oldItems.length + 1 }, () => new Uint32Array(newItems.length + 1));
+    for (let i = oldItems.length - 1; i >= 0; i--) for (let j = newItems.length - 1; j >= 0; j--) {
+      lengths[i][j] = oldKeys[i] === newKeys[j] ? lengths[i + 1][j + 1] + 1 : Math.max(lengths[i + 1][j], lengths[i][j + 1]);
+    }
+    let i = 0;
+    let j = 0;
+    function gap(oldEnd: number, newEnd: number) {
+      const ambiguous = new Set(oldItems.slice(i, oldEnd).map(item => kind(item, before)).filter(value =>
+        oldItems.slice(i, oldEnd).filter(item => kind(item, before) === value).length !==
+        newItems.slice(j, newEnd).filter(item => kind(item, after) === value).length));
+      while (i < oldEnd && j < newEnd) {
+        const oldKind = kind(oldItems[i], before);
+        const newKind = kind(newItems[j], after);
+        const oldCount = oldItems.slice(i, oldEnd).filter(item => kind(item, before) === oldKind).length;
+        const newCount = newItems.slice(j, newEnd).filter(item => kind(item, after) === oldKind).length;
+        if (oldKind === newKind && !ambiguous.has(oldKind)) match(oldItems[i++], newItems[j++]);
+        else if (ambiguous.has(oldKind) || !newCount || oldCount > newCount) match(oldItems[i++]);
+        else match(undefined, newItems[j++]);
+      }
+      while (i < oldEnd) match(oldItems[i++]);
+      while (j < newEnd) match(undefined, newItems[j++]);
+    }
+    while (i < oldItems.length && j < newItems.length) {
+      if (!lengths[i][j]) break;
+      let oldEnd = i;
+      let newEnd = j;
+      while (oldEnd < oldItems.length && newEnd < newItems.length && oldKeys[oldEnd] !== newKeys[newEnd]) {
+        if (lengths[oldEnd + 1][newEnd] > lengths[oldEnd][newEnd + 1]) oldEnd++;
+        else newEnd++;
+      }
+      gap(oldEnd, newEnd);
+      if (i < oldItems.length && j < newItems.length) match(oldItems[i++], newItems[j++]);
+    }
+    gap(oldItems.length, newItems.length);
+  }
+  align(children({ node: parseFragment(current), path: [] }, before), children({ node: parseFragment(suggested), path: [] }, after));
+  return entries;
+}
+
 // Both the review UI and apply service must avoid restoring a cell from a
 // different row when regeneration reordered otherwise unchanged rows.
 export function hasShiftedRichTextRows(current: string, suggested: string): boolean {

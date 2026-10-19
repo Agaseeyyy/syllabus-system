@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { richTextReviewUnits, richTextReviewShape } = require("@syllabus-system/shared");
+const { richTextReviewUnits, richTextReviewShape, alignRichTextReviewUnits } = require("@syllabus-system/shared");
 const { reviewGroupFields } = require("../src/modules/syllabus/services/ai-update-field-review");
 
 test("generated table choices preserve existing rejected cells and merged geometry", () => {
@@ -75,4 +75,29 @@ test("formatting does not change cell layout and reordered rows do not restore u
   ] });
   const applied = reviewGroupFields({ group: staged.storedGroup, contents: { assessment: baseline } });
   assert.equal(applied.group.changes, '<table><tr><td></td></tr><tr><td>First</td></tr></table>');
+});
+
+test("generated cells align locally after headings, rows and wrappers change", () => {
+  const baseline = '<h3>Original rubric</h3><table><tr><th>Criteria</th><th>Rating</th></tr><tr><td>Logic</td><td>Original logic</td></tr><tr><td>Clarity</td><td>Original clarity</td></tr></table>';
+  const proposed = '<div><p>Revised rubric</p><p>New instructions</p><table><tr><td>Criteria</td><td>Rating</td></tr><tr><td>New criterion</td><td>New descriptor</td></tr><tr><td>Logic</td><td>Revised logic</td></tr><tr><td>Clarity</td><td>Original clarity</td></tr></table></div>';
+  const aligned = alignRichTextReviewUnits(baseline, proposed);
+  assert.equal(aligned.find(entry => entry.suggested?.html === "Revised logic").current.html, "Original logic");
+  assert.equal(aligned.find(entry => entry.suggested?.html === "Original clarity").current.html, "Original clarity");
+  assert.equal(aligned.find(entry => entry.suggested?.html === "Criteria").current.html, "Criteria");
+  assert.equal(aligned.find(entry => entry.suggested?.html === "New descriptor").current, undefined);
+  const unit = richTextReviewUnits(proposed).find(unit => unit.html === "Revised logic");
+  const group = { operation: "REGENERATE", targetSection: "assessment", changes: proposed,
+    authorization: { mode: "section_text", targetSection: "assessment" } };
+  const staged = reviewGroupFields({ group, contents: { assessment: baseline }, decisions: [
+    { rowIndex: 0, field: unit.key, nodeIds: unit.nodeIds, decision: "reject" },
+  ] });
+  const applied = reviewGroupFields({ group: staged.storedGroup, contents: { assessment: baseline } });
+  assert.equal(applied.group.changes, proposed.replace("Revised logic", "Original logic"));
+});
+
+test("removed blocks stay explicit and ambiguous blocks are not paired", () => {
+  const aligned = alignRichTextReviewUnits('<p>Keep</p><p>Removed</p>', '<h4>Keep</h4><p>New A</p><p>New B</p>');
+  assert.equal(aligned.find(entry => entry.suggested?.html === "Keep").current.html, "Keep");
+  assert.equal(aligned.find(entry => entry.current?.html === "Removed").suggested, undefined);
+  assert.equal(aligned.find(entry => entry.suggested?.html === "New A").current, undefined);
 });

@@ -1,7 +1,7 @@
 "use strict";
 
 const { parseFragment } = require("parse5");
-const { richTextReviewUnits, richTextReviewShape, hasShiftedRichTextRows } = require("@syllabus-system/shared");
+const { richTextReviewUnits, alignRichTextReviewUnits } = require("@syllabus-system/shared");
 const { AppError } = require("../../../shared/utils/AppError");
 
 // Generated rich-text cells retain the proposed table layout. Their choices
@@ -32,15 +32,14 @@ function reviewGeneratedContentFields({ group, contents, decisions, stage }) {
   let changes = group.changes;
   if (reviewed[wholeKey] === "reject") changes = baseline;
   else if (!staged) {
-    const priorUnits = richTextReviewShape(baseline) === richTextReviewShape(changes) && !hasShiftedRichTextRows(baseline, changes)
-      ? richTextReviewUnits(baseline) : [];
+    const aligned = alignRichTextReviewUnits(baseline, changes);
     const root = parseFragment(changes, { sourceCodeLocationInfo: true });
     const replacements = units.filter(unit => reviewed[JSON.stringify([0, unit.key])] === "reject").map(unit => {
       const node = JSON.parse(unit.key).reduce((parent, index) => parent?.childNodes?.[index], root);
       const location = node?.sourceCodeLocation;
       if (!location?.startTag) throw new AppError("The generated cell address changed. Generate a new suggestion.", 409);
       return { start: location.startTag.endOffset, end: location.endTag?.startOffset ?? location.endOffset,
-        html: priorUnits.find(prior => prior.key === unit.key)?.html ?? "" };
+        html: aligned.find(entry => entry.suggested?.key === unit.key)?.current?.html ?? "" };
     });
     for (const replacement of replacements.sort((a, b) => b.start - a.start)) {
       changes = changes.slice(0, replacement.start) + replacement.html + changes.slice(replacement.end);

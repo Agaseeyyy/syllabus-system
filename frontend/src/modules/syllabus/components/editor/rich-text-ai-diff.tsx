@@ -1,6 +1,6 @@
 import { createElement, type ReactNode } from "react";
 import { parseFragment, serialize, type DefaultTreeAdapterMap } from "parse5";
-import { richTextReviewUnits, richTextReviewShape } from "@syllabus-system/shared";
+import { alignRichTextReviewUnits, richTextReviewUnits, richTextReviewShape } from "@syllabus-system/shared";
 import { cleanHtmlForDisplay } from "@/shared/utils/rich-text";
 import { comparableAiFieldContent } from "@/modules/syllabus/utils/ai-field-content";
 import { AiFieldDiff, FieldText } from "./section-ai-diff-parts";
@@ -20,6 +20,7 @@ export function RichTextAiDiff({ current, suggested, disabled, disabledHint, rev
   if (!reviewGenerated && (renderReview || !sameShape)) return <RichTextStructureDiff current={current} suggested={suggested} renderReview={renderReview} reviewFormatting={reviewFormatting} />;
   const before = sameShape ? richTextReviewUnits(current) : [];
   const after = richTextReviewUnits(suggested);
+  const aligned = reviewGenerated ? alignRichTextReviewUnits(current, suggested) : [];
   if (!reviewGenerated && (!before.length || !after.length || JSON.stringify(before.map(unit => unit.key)) !== JSON.stringify(after.map(unit => unit.key)))) {
     return <RichTextStructureDiff current={current} suggested={suggested} renderReview={renderReview} reviewFormatting={reviewFormatting} />;
   }
@@ -32,7 +33,7 @@ export function RichTextAiDiff({ current, suggested, disabled, disabledHint, rev
     if (node.tagName === "col") return createElement("col", attrs);
     if (["colgroup", "caption"].includes(node.tagName)) return createElement(node.tagName, attrs,
       node.childNodes.map((child, index) => render(child, [...path, index])));
-    const oldUnit = before.find(unit => unit.key === key);
+    const oldUnit = reviewGenerated ? aligned.find(entry => entry.suggested?.key === key)?.current : before.find(unit => unit.key === key);
     const newUnit = after.find(unit => unit.key === key);
     const nodeIds = reviewGenerated ? newUnit?.nodeIds ?? [] : oldUnit?.nodeIds.filter(id => authorizedNodeIds?.includes(id)) ?? [];
     const reviewed = reviewedFields?.[JSON.stringify([0, key])];
@@ -57,5 +58,10 @@ export function RichTextAiDiff({ current, suggested, disabled, disabledHint, rev
     }
     return createElement(node.tagName, attrs, node.childNodes.map((child, index) => render(child, [...path, index])));
   }
-  return <div className="rich-text-content overflow-x-auto [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-border [&_td]:p-2 [&_th]:border [&_th]:border-border [&_th]:p-2">{root.childNodes.map((node, index) => render(node, [index]))}</div>;
+  return <div className="rich-text-content overflow-x-auto [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-border [&_td]:p-2 [&_th]:border [&_th]:border-border [&_th]:p-2">
+    {aligned.filter(entry => entry.current && !entry.suggested).map(entry => <div key={`removed-${entry.current!.key}`} className="mb-2">
+      <AiFieldDiff current={entry.current!.html} suggested="" reviewFormatting={reviewFormatting} />
+    </div>)}
+    {root.childNodes.map((node, index) => render(node, [index]))}
+  </div>;
 }
