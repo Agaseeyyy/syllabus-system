@@ -84,6 +84,77 @@ test("planning repairs a repeated range before generating replacement values", a
   assert.equal(result.scopes[0].operations[0].targetId, blocks[1].id);
 });
 
+for (const [outcome, reasonCode, requiresClarification] of [
+  ["ambiguous", "AMBIGUOUS_TARGET", true],
+  ["constraint", "CONSTRAINT_VIOLATION", true],
+  ["unsupported", "UNSUPPORTED_OPERATION", false],
+]) {
+  test(`${outcome} responses without operations retain their decision instead of failing plan validation`, async () => {
+    const { resolveOperationScopes } = require("../src/modules/ai/generation/operation-planner");
+    const currentContents = { renamed: "Original." };
+    await assert.rejects(resolveOperationScopes({ instruction: "Requested change", keys: ["renamed"], currentContents, structure,
+      callModel: async () => ({ outcome, message: "A specific explanation." }),
+    }), error => error.reasonCode === reasonCode && error.requiresClarification === requiresClarification && error.message === "A specific explanation.");
+    assert.deepEqual(currentContents, { renamed: "Original." });
+  });
+}
+
+test("a plan missing operations is repaired without accepting an empty edit plan", async () => {
+  const { resolveOperationScopes } = require("../src/modules/ai/generation/operation-planner");
+  const currentContents = { renamed: "Original." };
+  const a = setup(currentContents.renamed);
+  const plan = a.operation("replace_text", a.document.sections[0], { findText: "Original." });
+  delete plan.id;
+  delete plan.dependsOn;
+  let calls = 0;
+  const result = await resolveOperationScopes({ instruction: "Rephrase the paragraph.", keys: ["renamed"], currentContents, structure,
+    callModel: async args => {
+      calls++;
+      if (calls === 1) return { outcome: "plan", message: null };
+      if (calls === 2) {
+        assert.match(JSON.parse(args.syllabusPrompt).feedback.error, /operations/);
+        return { outcome: "plan", message: null, operations: [plan] };
+      }
+      return { approved: true, reason: "valid", message: null };
+    },
+  });
+  assert.equal(calls, 3);
+  assert.equal(result.scopes[0].operations.length, 1);
+  assert.deepEqual(currentContents, { renamed: "Original." });
+  await assert.rejects(resolveOperationScopes({ instruction: "Rephrase the paragraph.", keys: ["renamed"], currentContents, structure,
+    callModel: async () => ({ outcome: "plan", message: null }),
+  }), error => error.reasonCode === "INVALID_PLAN");
+});
+
+test("a general syllabus revision is reconsidered against existing context without widening selected scope", async () => {
+  const { resolveOperationScopes } = require("../src/modules/ai/generation/operation-planner");
+  const currentContents = { renamed: "Original course objective.", unrelated: "Keep this content." };
+  const schema = { variables: [definition, { name: "unrelated" }], loops: [] };
+  const a = setup(currentContents.renamed, schema);
+  const plan = a.operation("replace_text", a.document.sections[0], { findText: "Original course objective.", instruction: "Improve the existing objective while retaining its topic and outcome code." });
+  delete plan.id;
+  delete plan.dependsOn;
+  let calls = 0;
+  const result = await resolveOperationScopes({
+    instruction: "revise the sections of this old syllabus, make sure that other contents added will be aligned",
+    keys: ["renamed"], currentContents, structure: schema,
+    callModel: async args => {
+      calls++;
+      if (calls === 1) return { outcome: "ambiguous", message: "The request is too broad. Specify each section." };
+      const prompt = JSON.parse(args.syllabusPrompt);
+      assert.deepEqual(prompt.selectedSections.map(section => section.key), ["renamed"]);
+      if (calls === 2) {
+        assert.match(prompt.feedback.requirement, /bounded academic revision/);
+        return { outcome: "plan", message: null, operations: [plan] };
+      }
+      return { approved: true, reason: "valid", message: null };
+    },
+  });
+  assert.equal(calls, 3);
+  assert.deepEqual(result.scopes.map(scope => scope.key), ["renamed"]);
+  assert.deepEqual(currentContents, { renamed: "Original course objective.", unrelated: "Keep this content." });
+});
+
 test("an incorrect model action is repaired using the editable cell catalogue", async () => {
   const { resolveOperationScopes } = require("../src/modules/ai/generation/operation-planner");
   const loop = { ...definition, fields: [{ name: "editable", label: "Any editable column" }, { name: "managed", valueSource: "calendar" }] };
