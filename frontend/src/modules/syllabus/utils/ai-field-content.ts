@@ -25,3 +25,17 @@ export function comparableAiFieldContent(value: string, includeFormatting = fals
   }
   return read(parseFragment(cleanHtmlForDisplay(value))).normalize("NFC").replace(/\s+/gu, " ").trim();
 }
+
+/** Compare only the fields shown in review, using the same rules as cell diffs. */
+export function hasAiContentChanges(current: unknown, suggested: unknown, fields?: readonly string[], includeFormatting = true): boolean {
+  if (suggested === undefined) return false;
+  if (typeof suggested === "string") return comparableAiFieldContent(typeof current === "string" ? current : "", includeFormatting) !== comparableAiFieldContent(suggested, includeFormatting);
+  if (!Array.isArray(suggested)) return true;
+  const before = Array.isArray(current) ? current : [];
+  if (before.length !== suggested.length) return true;
+  return suggested.some((row, index) => {
+    const names = fields ?? Object.keys(row).filter(name => !name.startsWith("_"));
+    return names.some(name => Object.hasOwn(row, name) &&
+      comparableAiFieldContent(String(before[index]?.[name] ?? ""), includeFormatting) !== comparableAiFieldContent(String(row[name] ?? ""), includeFormatting));
+  });
+}

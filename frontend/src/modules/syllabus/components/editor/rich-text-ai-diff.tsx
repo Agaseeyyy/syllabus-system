@@ -7,7 +7,8 @@ import { AiFieldDiff, FieldText } from "./section-ai-diff-parts";
 import { hasShiftedRichTextRows, richTextTableAttributes, RichTextStructureDiff } from "./rich-text-structure-diff";
 
 type Node = DefaultTreeAdapterMap["node"];
-export function RichTextAiDiff({ current, suggested, disabled, disabledHint, reviewedFields, onReview, authorizedNodeIds, renderReview, reviewFormatting }: {
+export function RichTextAiDiff({ current, suggested, disabled, disabledHint, reviewedFields, onReview, authorizedNodeIds, renderReview, reviewFormatting, reviewGenerated }: {
+  reviewGenerated?: boolean;
   reviewFormatting?: boolean;
   renderReview?: (before: number[] | null, after: number[] | null) => ReactNode;
   current: string; suggested: string; disabled?: boolean; disabledHint?: string;
@@ -15,10 +16,11 @@ export function RichTextAiDiff({ current, suggested, disabled, disabledHint, rev
   authorizedNodeIds?: string[];
   onReview?: (key: string, nodeIds: string[], decision: "accept" | "reject") => void;
 }) {
-  if (renderReview || richTextReviewShape(current) !== richTextReviewShape(suggested) || hasShiftedRichTextRows(current, suggested)) return <RichTextStructureDiff current={current} suggested={suggested} renderReview={renderReview} reviewFormatting={reviewFormatting} />;
-  const before = richTextReviewUnits(current);
+  const sameShape = richTextReviewShape(current) === richTextReviewShape(suggested) && !hasShiftedRichTextRows(current, suggested);
+  if (!reviewGenerated && (renderReview || !sameShape)) return <RichTextStructureDiff current={current} suggested={suggested} renderReview={renderReview} reviewFormatting={reviewFormatting} />;
+  const before = sameShape ? richTextReviewUnits(current) : [];
   const after = richTextReviewUnits(suggested);
-  if (!before.length || !after.length || JSON.stringify(before.map(unit => unit.key)) !== JSON.stringify(after.map(unit => unit.key))) {
+  if (!reviewGenerated && (!before.length || !after.length || JSON.stringify(before.map(unit => unit.key)) !== JSON.stringify(after.map(unit => unit.key)))) {
     return <RichTextStructureDiff current={current} suggested={suggested} renderReview={renderReview} reviewFormatting={reviewFormatting} />;
   }
   const root = parseFragment(suggested);
@@ -32,16 +34,17 @@ export function RichTextAiDiff({ current, suggested, disabled, disabledHint, rev
       node.childNodes.map((child, index) => render(child, [...path, index])));
     const oldUnit = before.find(unit => unit.key === key);
     const newUnit = after.find(unit => unit.key === key);
-    const nodeIds = oldUnit?.nodeIds.filter(id => authorizedNodeIds?.includes(id)) ?? [];
+    const nodeIds = reviewGenerated ? newUnit?.nodeIds ?? [] : oldUnit?.nodeIds.filter(id => authorizedNodeIds?.includes(id)) ?? [];
     const reviewed = reviewedFields?.[JSON.stringify([0, key])];
-    const changed = oldUnit && newUnit && comparableAiFieldContent(oldUnit.html, reviewFormatting) !== comparableAiFieldContent(newUnit.html, reviewFormatting);
-    const content = changed && !reviewed ? <AiFieldDiff current={oldUnit.html} suggested={newUnit.html}
+    const changed = newUnit && comparableAiFieldContent(oldUnit?.html ?? "", reviewFormatting) !== comparableAiFieldContent(newUnit.html, reviewFormatting);
+    const content = changed && !reviewed ? <AiFieldDiff current={oldUnit?.html ?? ""} suggested={newUnit.html}
       reviewFormatting={reviewFormatting}
       disabled={disabled} disabledHint={disabledHint}
-      onAccept={onReview && nodeIds.length ? () => onReview(key, nodeIds, "accept") : undefined}
-      onReject={onReview && nodeIds.length ? () => onReview(key, nodeIds, "reject") : undefined} /> : null;
+      onAccept={onReview && (reviewGenerated || nodeIds.length) ? () => onReview(key, nodeIds, "accept") : undefined}
+      onReject={onReview && (reviewGenerated || nodeIds.length) ? () => onReview(key, nodeIds, "reject") : undefined} /> : null;
     if ((oldUnit && newUnit && !changed) || reviewed) {
-      const inner = <FieldText value={reviewed === "reject" ? oldUnit?.html ?? "" : newUnit?.html ?? ""} />;
+      const inner = <><FieldText value={reviewed === "reject" ? oldUnit?.html ?? "" : newUnit?.html ?? ""} />
+        {reviewGenerated && reviewed ? <p className="text-xs text-muted-foreground">{reviewed === "accept" ? "Selected" : "Rejected"} · apply section to save</p> : null}</>;
       if (!["td", "th"].includes(node.tagName)) return <div key={key}>{inner}</div>;
       return createElement(node.tagName, attrs, inner);
     }

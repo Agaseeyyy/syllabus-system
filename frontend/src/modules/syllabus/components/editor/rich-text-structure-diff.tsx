@@ -4,6 +4,7 @@ import { comparableAiFieldContent } from "@/modules/syllabus/utils/ai-field-cont
 import { AiFieldDiff, FieldText } from "./section-ai-diff-parts";
 
 type Node = DefaultTreeAdapterMap["node"];
+export { hasShiftedRichTextRows } from "@syllabus-system/shared";
 const containerTags = ["table", "caption", "colgroup", "col", "thead", "tbody", "tfoot", "tr", "td", "th", "ul", "ol", "li"];
 
 export function richTextTableAttributes(node: DefaultTreeAdapterMap["element"]) {
@@ -17,17 +18,6 @@ export function richTextTableAttributes(node: DefaultTreeAdapterMap["element"]) 
     span: Number(node.attrs.find(attr => attr.name === "span")?.value) || undefined,
     style: width || minWidth ? { width, minWidth } : undefined,
   };
-}
-
-export function hasShiftedRichTextRows(current: string, suggested: string) {
-  function rows(node: Node): string[] {
-    if (node.nodeName === "tr") return [comparableAiFieldContent(serializeOuter(node))];
-    return "childNodes" in node ? node.childNodes.flatMap(rows) : [];
-  }
-  const before = rows(parseFragment(current));
-  const after = rows(parseFragment(suggested));
-  return before.some((key, index) => before.indexOf(key) === before.lastIndexOf(key) &&
-    after.indexOf(key) === after.lastIndexOf(key) && after.includes(key) && after.indexOf(key) !== index);
 }
 
 /** Align equal siblings before comparing gaps, so inserted rows do not shift every cell. */

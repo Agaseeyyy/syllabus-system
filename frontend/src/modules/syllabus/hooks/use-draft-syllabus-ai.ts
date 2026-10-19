@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState, useRef, useEffect } from "react";
-import { type UseFormReturn } from "react-hook-form";
+import { useWatch, type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { restoreRichTextReviewUnit } from "@syllabus-system/shared";
 
@@ -147,9 +147,10 @@ export function useDraftSyllabusAi({
     setSuggestedBooks,
   } = useSuggestedBooks(form, sections);
 
+  const visibleContents = useWatch({ control: form.control, name: "contents" });
   const pendingAiByKey = useMemo(
-    () => filterSuggestionToAiCopilotEligibleSections(pendingByKey, sections),
-    [pendingByKey, sections],
+    () => filterSuggestionToAiCopilotEligibleSections(pendingByKey, sections, visibleContents),
+    [pendingByKey, sections, visibleContents],
   );
 
   const sectionsKey = useMemo(
@@ -327,6 +328,7 @@ export function useDraftSyllabusAi({
           const partialScoped = filterSuggestionToAiCopilotEligibleSections(
             partialPicked,
             sections,
+            form.getValues("contents"),
           );
           // Never resurrect sections already delivered, accepted, or rejected
           const newKeys = Object.keys(partialScoped).filter(
@@ -393,7 +395,7 @@ export function useDraftSyllabusAi({
           : deriveSuggestionPreviewFromProposal(data.proposal);
 
       const picked = pickEditableSuggestionKeys(effectiveSuggestion, editableSectionIds);
-      const aiScoped = filterSuggestionToAiCopilotEligibleSections(picked, sections);
+      const aiScoped = filterSuggestionToAiCopilotEligibleSections(picked, sections, form.getValues("contents"));
 
       // Late partial overwrite guard & resurrection guard:
       // sections the user already accepted, rejected, or received from early delivery
@@ -552,8 +554,9 @@ export function useDraftSyllabusAi({
               toast.success(result.fieldReviewStaged ? "Edit reviewed. Linked changes will apply together." : fieldDecision.decision === "accept" ? "Applied and saved edit." : "Rejected edit.");
               return;
             }
-            if (result.fieldReviewStaged && fieldDecision.decision === "accept") {
-              toast.success("Field selected. Apply the section or linked suggestions when review is complete.");
+            if (result.fieldReviewStaged && (fieldDecision.decision === "accept" || matchedGroups[0].authorization?.mode === "section_text" ||
+              matchedGroups[0].operation === "REGENERATE" && !matchedGroups[0].authorization && typeof matchedGroups[0].changes === "string")) {
+              toast.success(`${fieldDecision.decision === "accept" ? "Field selected" : "Field rejected"}. Apply the section or linked suggestions when review is complete.`);
               return;
             }
             setPendingByKey(previous => {

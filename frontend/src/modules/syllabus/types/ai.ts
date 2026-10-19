@@ -33,6 +33,7 @@ export type AiUpdateGroup = {
   targetRowIndex?: number;
   targetKey?: string;
   changes: unknown;
+  authorization?: { mode: string };
   metadata?: Record<string, unknown>;
 };
 

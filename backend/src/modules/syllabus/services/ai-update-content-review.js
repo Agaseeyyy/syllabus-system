@@ -3,7 +3,11 @@ const { deltaMerger, contentNodes } = require("../../ai");
 const { richTextReviewUnits, richTextReviewShape } = require("@syllabus-system/shared");
 
 function reviewContentFields({ group, contents, decisions, stage }) {
-  const baseline = contents[group.targetSection];
+  const baseline = contents[group.targetSection] ?? "";
+  if (["REGENERATE", "REPLACE"].includes(group.operation) && (group.authorization?.mode === "section_text" ||
+    group.operation === "REGENERATE" && !group.authorization)) {
+    return require("./ai-update-generated-content-review").reviewGeneratedContentFields({ group, contents, decisions, stage });
+  }
   if (group.operation !== "REFINE" || group.authorization?.mode !== "content_ranges" || stage) {
     throw new AppError("These structure or linked changes must be reviewed as a section.", 400);
   }

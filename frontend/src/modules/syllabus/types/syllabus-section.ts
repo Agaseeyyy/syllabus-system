@@ -22,6 +22,7 @@ export type SectionAiBindings = {
   operations?: AiOperationReview[];
   isApplyingSuggestion?: boolean;
   fieldReviewDisabledHint?: string;
+  reviewWholeField?: boolean;
   reviewedFields?: Record<string, "accept" | "reject">;
 };
 

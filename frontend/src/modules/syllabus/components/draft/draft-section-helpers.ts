@@ -1,5 +1,6 @@
 import { isAiCopilotEligibleSection } from "@/modules/syllabus/utils/ai-copilot";
 import { existingHasContent } from "@/modules/syllabus/utils/mappers/ai-suggestion-loop-normalizer";
+import { filterSuggestionToAiCopilotEligibleSections } from "@/modules/syllabus/utils/mappers/ai-suggestion-pick";
 
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
@@ -58,11 +59,13 @@ export function buildSectionAiBindings(
   } = source;
   if (!pendingAiByKey || !currentContents || poCount === undefined) return undefined;
   if (!isAiCopilotEligibleSection(section)) return undefined;
-  const pending = pendingAiByKey[section.id] as unknown;
+  const pending = filterSuggestionToAiCopilotEligibleSections(pendingAiByKey as Partial<SyllabusContents>, [section], currentContents)[section.id] as unknown;
   const existing = currentContents[section.id];
   const hasExisting = existingHasContent(existing as never) ? (existing as never) : undefined;
   const groups = source.proposal?.groups.filter(group => group.targetSection === section.id) ?? [];
-  const canReviewFields = groups.length === 1 && ["REFINE", "REGENERATE"].includes(groups[0].operation);
+  const reviewWholeField = groups.length === 1 && (groups[0].authorization?.mode === "section_text" ||
+    groups[0].operation === "REGENERATE" && !groups[0].authorization && typeof groups[0].changes === "string");
+  const canReviewFields = groups.length === 1 && (["REFINE", "REGENERATE"].includes(groups[0].operation) || reviewWholeField);
   return {
     pendingForSection: pending as unknown as string & never[],
     existingForSection: hasExisting as unknown as string & never[],
@@ -78,6 +81,7 @@ export function buildSectionAiBindings(
     onAcceptSectionPending: () => onAcceptPendingKey?.(section.id),
     onRejectSectionPending: () => onRejectPendingKey?.(section.id),
     onReviewFieldPending: (rowIndex, field, decision, nodeIds, operationIds) => onAcceptPendingKey?.(section.id, { rowIndex, field, decision, nodeIds, operationIds }),
+    reviewWholeField,
     fieldReviewDisabledHint: !source.proposal ? source.isGenerating
       ? "Field review is available when generation finishes."
       : "This result has no saved review proposal. Generate it again to review fields."

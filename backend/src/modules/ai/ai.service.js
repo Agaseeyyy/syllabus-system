@@ -697,7 +697,11 @@ async function runSyllabusSuggestion({
   if (mapped.issues.length) throw new AppError(`SDG annotations need review: ${mapped.issues.join(" ")}`, 422);
   result = mapped.contents;
   documentContext.validate(result);
-  if (intent) {
+  if (intent?.operation === "REGENERATE" && !intent.authorization && (intent.isEmptySection || !instruction?.trim())) {
+    signal?.throwIfAborted();
+    proposal = await persistFreshGenerationProposal({ suggestion: result, structure, currentContents,
+      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course });
+  } else if (intent) {
     const effectiveTarget = intent.targetSection || targetSection || (includeKeys && includeKeys[0]);
 
     // A selected-section run regenerates every included key, so each one needs

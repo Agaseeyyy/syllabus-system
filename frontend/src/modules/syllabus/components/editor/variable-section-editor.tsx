@@ -5,6 +5,7 @@ import type { EditableVariableSection } from "@/modules/syllabus/types/editor";
 import type { SectionAiBindings, SectionControl, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
 import { SectionAiDiff } from "./section-ai-diff";
 import { isEditableAutofillField } from "@syllabus-system/shared";
+import { hasAiContentChanges } from "@/modules/syllabus/utils/ai-field-content";
 
 type VariableSectionEditorProps = {
   section: EditableVariableSection;
@@ -28,16 +29,12 @@ export function VariableSectionEditor({
   readOnly = false,
 }: VariableSectionEditorProps) {
   const fieldName = `contents.${section.id}` as SyllabusPath;
-  const hasPending =
-    typeof sectionAi?.pendingForSection === "string" &&
-    sectionAi.pendingForSection.trim().length > 0;
-
   return (
     <Controller
       name={fieldName}
       control={control}
       render={({ field }) => {
-        if (hasPending && sectionAi) {
+        if (sectionAi && typeof sectionAi.pendingForSection === "string" && hasAiContentChanges(field.value, sectionAi.pendingForSection)) {
           return (
             <FieldCard
               label={section.label}
@@ -57,8 +54,8 @@ export function VariableSectionEditor({
                 section={section}
                 pending={sectionAi.pendingForSection as string}
                 existing={
-                  typeof sectionAi.existingForSection === "string"
-                    ? sectionAi.existingForSection
+                  typeof field.value === "string"
+                    ? field.value
                     : undefined
                 }
                 onAccept={sectionAi.onAcceptSectionPending}
@@ -66,6 +63,7 @@ export function VariableSectionEditor({
                 onReviewField={sectionAi.onReviewFieldPending}
                 disabled={sectionAi.isApplyingSuggestion}
                 fieldReviewDisabledHint={sectionAi.fieldReviewDisabledHint}
+                reviewWholeField={sectionAi.reviewWholeField}
                 reviewedFields={sectionAi.reviewedFields}
                 authorizedNodeIds={sectionAi.authorizedNodeIds}
                 operations={sectionAi.operations}

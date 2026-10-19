@@ -17,6 +17,7 @@ import type { SyllabusChoiceCatalog } from "@/modules/syllabus/types/syllabus";
 import type { LoopEditorProps, SectionAiBindings, SetSyllabusValue, SyllabusPath } from "@/modules/syllabus/types/syllabus-section";
 import { SectionAiDiff } from "./section-ai-diff";
 import { isAiEditableTemplateField } from "@syllabus-system/shared";
+import { hasAiContentChanges } from "@/modules/syllabus/utils/ai-field-content";
 
 type LoopSectionEditorProps = LoopEditorProps & {
   setValue: SetSyllabusValue;
@@ -136,15 +137,12 @@ export function LoopSectionEditor({
 
   const loopContent = (
     <div className={cn("flex flex-col gap-3.5", isLockedByOther && "pointer-events-none opacity-85")}>
-      {sectionAi && Array.isArray(sectionAi.pendingForSection) ? (
+      {sectionAi && Array.isArray(sectionAi.pendingForSection) && hasAiContentChanges(rows, sectionAi.pendingForSection,
+        section.fields.filter(field => isAiEditableTemplateField(field)).map(field => field.name)) ? (
         <SectionAiDiff
           section={section}
           pending={sectionAi.pendingForSection}
-          existing={
-            Array.isArray(sectionAi.existingForSection)
-              ? sectionAi.existingForSection
-              : undefined
-          }
+          existing={rows}
           loopPreviewColumns={section.fields
             .filter((field) => isAiEditableTemplateField(field))
             .map((field) => ({

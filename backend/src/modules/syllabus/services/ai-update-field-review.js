@@ -9,7 +9,8 @@ const { isAiEditableTemplateField, TOPIC_ROW_ID } = require("@syllabus-system/sh
 function reviewGroupFields({ group, contents, structure, decisions, stage = false }) {
   if (group.authorization?.mode === "document_operations") return require("../../ai").reviewDocumentOperations({ group, decisions, stage });
   const baseline = contents[group.targetSection] ?? [];
-  if (typeof baseline === "string") return require("./ai-update-content-review").reviewContentFields({ group, contents, decisions, stage });
+  if (typeof baseline === "string" || group.authorization?.mode === "section_text" ||
+    group.operation === "REGENERATE" && !group.authorization && typeof group.changes === "string") return require("./ai-update-content-review").reviewContentFields({ group, contents, decisions, stage });
   const proposed = deltaMerger.applyGroupToContents({ contents, group, structure }).updatedContents[group.targetSection];
   if (!Array.isArray(baseline) || !Array.isArray(proposed) ||
     !["REFINE", "REGENERATE"].includes(group.operation) ||

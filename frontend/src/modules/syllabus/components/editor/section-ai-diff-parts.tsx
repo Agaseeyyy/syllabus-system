@@ -60,11 +60,14 @@ export function AiFieldDiff({ current, suggested, onAccept, onReject, disabled, 
 }) {
   const hasChanges = comparableAiFieldContent(current, reviewFormatting) !== comparableAiFieldContent(suggested, reviewFormatting);
   if (!hasChanges) return <FieldText value={current || "—"} />;
+  if (reviewed) return <div className="flex flex-col gap-2">
+    <FieldText value={(reviewed === "accept" ? suggested : current) || "—"} />
+    <Badge variant="outline">{reviewed === "accept" ? "Selected" : "Rejected"} · apply section to save</Badge>
+  </div>;
   return (
     <div className="flex flex-col gap-2">
       {current ? <DiffRowBlock tone="current" text={current} /> : null}
       <DiffRowBlock tone="suggested" text={suggested || "(Removed)"} code={code} />
-      {reviewed === "accept" ? <Badge variant="outline">Selected · apply section to save</Badge> : null}
       {onAccept && onReject && !reviewed ? (
         <div className="flex flex-wrap items-center gap-1.5">
           <Button type="button" size="sm" variant="soft-success" disabled={disabled || Boolean(disabledHint)} onClick={onAccept} title={disabledHint}>

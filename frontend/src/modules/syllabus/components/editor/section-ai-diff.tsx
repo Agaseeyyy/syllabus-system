@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { richTextReviewUnits } from "@syllabus-system/shared";
 import { Check, X } from "lucide-react";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -25,6 +26,7 @@ import {
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type { AiOperationReview, AiReviewAddress } from "@/modules/syllabus/types/ai";
+import { hasAiContentChanges } from "@/modules/syllabus/utils/ai-field-content";
 
 export type { LoopPreviewColumn };
 
@@ -44,6 +46,7 @@ export type SectionAiDiffProps = {
   onReviewField?: (rowIndex: number, field: string, decision: "accept" | "reject", nodeIds?: string[], operationIds?: string[]) => void;
   disabled?: boolean;
   fieldReviewDisabledHint?: string;
+  reviewWholeField?: boolean;
   reviewedFields?: Record<string, "accept" | "reject">;
   authorizedNodeIds?: string[];
   viewMode?: "stepper" | "grid";
@@ -51,6 +54,8 @@ export type SectionAiDiffProps = {
 };
 
 export function SectionAiDiff(props: SectionAiDiffProps) {
+  if (!props.operations?.length && !hasAiContentChanges(props.existing, props.pending,
+    props.loopPreviewColumns?.map(column => column.name), props.reviewFormatting ?? true)) return null;
   if (!props.operations?.length) return <SectionContentDiff {...props} />;
   let existing = props.existing;
   let pending = props.pending;
@@ -91,7 +96,7 @@ export function SectionAiDiff(props: SectionAiDiffProps) {
 }
 
 function SectionContentDiff({
-  reviewFormatting,
+  reviewFormatting = true,
   renderOperationReview,
   section,
   pending,
@@ -103,6 +108,7 @@ function SectionContentDiff({
   onReviewField,
   disabled,
   fieldReviewDisabledHint,
+  reviewWholeField,
   reviewedFields,
   authorizedNodeIds,
   viewMode,
@@ -130,9 +136,16 @@ function SectionContentDiff({
   // 1. Generic variable richText diff: wrapped inside FieldCard by parent
   if (typeof pending === "string") {
     const hasExistingString = typeof existing === "string" && existing.trim().length > 0;
+    if (reviewWholeField && !richTextReviewUnits(pending).length) return <AiFieldDiff
+      current={hasExistingString ? existing as string : ""} suggested={pending} reviewFormatting
+      disabled={disabled} disabledHint={fieldReviewDisabledHint}
+      reviewed={reviewedFields?.[JSON.stringify([0, section.id])]}
+      onAccept={onReviewField ? () => onReviewField(0, section.id, "accept") : undefined}
+      onReject={onReviewField ? () => onReviewField(0, section.id, "reject") : undefined} />;
     return (
       <div className="flex flex-col gap-2 pt-0.5">
         <RichTextAiDiff current={hasExistingString ? existing as string : ""} suggested={pending}
+          reviewGenerated={reviewWholeField}
           reviewFormatting={reviewFormatting}
           disabled={disabled} disabledHint={fieldReviewDisabledHint} reviewedFields={reviewedFields}
           renderReview={renderOperationReview ? (before, after) => renderOperationReview(before ? { rowId: null, field: null, path: before } : null, after ? { rowId: null, field: null, path: after } : null) : undefined}
