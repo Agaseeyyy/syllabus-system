@@ -259,16 +259,14 @@ export function CreateSyllabusWizard({
           </Button>
 
           <div className="flex items-center gap-2 shrink-0">
+            {/* Deliberately not seeded with the current course, placement, or outcome
+                picks: the importer resolves those from the file, and a preselected
+                course makes it skip detection and bind the draft to the wrong course. */}
             {!importedDraft && <ImportSyllabusDialog
               triggerLabel="Import from File"
               hideLabelOnMobile
               variant="secondary"
               templateId={template || undefined}
-              courseId={selectedCourseId || undefined}
-              curriculumId={placementId || undefined}
-              selectedProgramOutcomeIds={isSharedTemplate ? selectedOutcomeIds : undefined}
-              choiceSelections={isSharedTemplate ? choiceSelections : undefined}
-              standardsRevision={isSharedTemplate ? context.revision : undefined}
               sharedTemplate={isSharedTemplate || !!sharedDefaultTemplateId}
               templates={templates}
               curricula={curricula}
