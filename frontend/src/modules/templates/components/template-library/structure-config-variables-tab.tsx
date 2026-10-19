@@ -152,7 +152,7 @@ export function GlobalVariablesTab({
                             </div>
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
-                            {variable.valueSource ? (
+                            {variable.valueSource && variable.valueSource !== "user" && variable.valueSource !== "template" ? (
                               <Badge variant="outline" size="pill">
                                 {getFieldBehaviorLabel(variable.valueSource)}
                               </Badge>

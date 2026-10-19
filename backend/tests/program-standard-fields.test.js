@@ -6,6 +6,20 @@ const { normalizeValueSources } = require("../src/modules/templates/structure/va
 const { hydrateLoopDefaults } = require("../src/modules/templates/analysis/derive/sections");
 const { createGradingComputationTemplate, fillGradingComputationTemplate } = require("@syllabus-system/shared");
 
+test("collapsing legacy PO rows retains authored outcomes and removes duplicate static cells", () => {
+  const structure = { loops: [{ name: "matrix", fields: [{ name: "pos" }, { name: "cos" }, { name: "core" }] }] };
+  const previous = { rowIdentities: { matrix: ["a", "b", "c"] }, managedValues: { matrix: [{ pos: "PO1" }, { pos: "PO2" }, { pos: "PO3" }] } };
+  const snapshot = { rowIdentities: { matrix: ["stacked"] }, managedValues: { matrix: [{ pos: "Selected outcomes" }] } };
+  const contents = { matrix: [
+    { pos: "PO1", cos: "CO1: First", core: "Institution" },
+    { pos: "PO2", cos: "CO2: Second", core: "Institution" },
+    { pos: "PO3", cos: "CO1: First", core: "Institution" },
+  ] };
+  const result = applySnapshot(contents, structure, snapshot, previous);
+  assert.deepEqual(result.matrix, [{ pos: "Selected outcomes", cos: "CO1: First\n\nCO2: Second", core: "Institution" }]);
+  assert.deepEqual(applySnapshot(result, structure, snapshot), result);
+});
+
 test("grading preserves row order and static rows while seeding only mapped category labels", () => {
   const templateRows = [
     { detail: "Overall", weight: "100%", notes: "Keep this note" },

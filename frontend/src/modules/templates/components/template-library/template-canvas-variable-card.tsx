@@ -124,7 +124,7 @@ export function TemplateCanvasVariableCard({
         )}
 
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          {variable.valueSource ? (
+          {variable.valueSource && variable.valueSource !== "user" && variable.valueSource !== "template" ? (
             <Badge variant="outline" size="pill" className="shrink-0">
               {getFieldBehaviorLabel(variable.valueSource)}
             </Badge>

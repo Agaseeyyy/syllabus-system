@@ -267,7 +267,7 @@ export function ColumnLockSegment({
   col: CanvasLoopColumn;
   onToggle: (locked: boolean) => void;
 }) {
-  if (col.valueSource) {
+  if (col.valueSource && col.valueSource !== "template" && col.valueSource !== "user") {
     return (
       <Badge variant="outline" size="pill" className="shrink-0">
         {getFieldBehaviorLabel(col.valueSource)}

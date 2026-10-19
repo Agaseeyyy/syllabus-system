@@ -47,6 +47,7 @@ function generateTaggedStructure(classification) {
         // structure so generation prompts can show the model the template's
         // format for rich sections.
         exampleContent: typeof variable.exampleContent === "string" ? variable.exampleContent : undefined,
+        resourceContent: variable.resourceContent,
         gradingTemplate: variable.gradingTemplate,
       })),
     loops: loops

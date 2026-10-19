@@ -1,5 +1,5 @@
 function isCurriculumPoCoMatrixLoop(loop) {
-  return (loop?.semantic?.role ?? loop?.semanticRole) === "curriculum_matrix";
+  return loop?.outcomeLayout === "stacked_cell" || (loop?.semantic?.role ?? loop?.semanticRole) === "curriculum_matrix";
 }
 
 function isTableInstructionLoop(loop) {

@@ -98,7 +98,8 @@ function carryOverExampleContent(fresh, previous) {
     const prev = findPreviousField(previous.loops ?? [], loop, loopKey);
     if (prev && prev.templateRows?.length === loop.templateRows?.length && JSON.stringify(prev.templateRows) === JSON.stringify(loop.templateRows)) {
       for (const property of ["gradingRowBindings", "requirementRowBindings"]) {
-        if (prev?.[property]) loop[property] = prev[property].map((binding, index) => binding ?? loop[property]?.[index] ?? null);
+        if (prev?.[property]) loop[property] = prev[property].map((binding, index) =>
+          binding === "template" ? loop[property]?.[index] ?? binding : binding ?? loop[property]?.[index] ?? null);
       }
     }
   }

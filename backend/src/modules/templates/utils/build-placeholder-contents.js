@@ -42,7 +42,7 @@ function placeholderLoopRows(loop, lockedRows, defaultRows) {
       const rowLabel = GRADING_ROW_LABELS[binding] ?? "Assessment";
       return Object.fromEntries(fields.map(field => {
         const detectedRole = getGradingColumnRole(field);
-        const role = detectedRole === "criteria" && hasDescriptions && field.binding !== "grading_criteria"
+        const role = detectedRole === "criteria" && hasDescriptions
           ? "category"
           : detectedRole;
         if (role === "percentage" && binding && binding !== "template") {

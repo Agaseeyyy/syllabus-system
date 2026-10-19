@@ -236,6 +236,10 @@ async function analyzeTemplateStructure(semanticStructure, deps = {}) {
     const signatureBindingPriority = (binding) =>
       /^program_chair_|^dean_/.test(binding ?? "") ? 2 : binding === "sign_off" ? 1 : 0;
     for (const fields of signatureCells.values()) {
+      // Prepared name/designation paragraphs are consolidated into the canonical
+      // whole-cell field below. Keep that anchor until consolidation runs.
+      if (fields.some(field => field.name === "prepared_by") && fields.every(field =>
+        field.binding === "sign_off" && field.source?.signatoryRole === "prepared")) continue;
       const paragraphFields = fields.filter((field) => Number.isInteger(field.source?.paragraphIndex));
       const candidates = paragraphFields.length ? paragraphFields : fields;
       if (paragraphFields.length) {

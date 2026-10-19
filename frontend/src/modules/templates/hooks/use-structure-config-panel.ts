@@ -163,7 +163,9 @@ export function useStructureConfigPanel({
     setStructure((current) => ({
       ...current,
       variables: current.variables.map((variable) =>
-        variable.name === variableName ? { ...variable, locked, richText: true } : variable,
+        variable.name === variableName
+          ? { ...variable, valueSource: locked ? "template" : "user", locked, richText: true }
+          : variable,
       ),
     }));
 

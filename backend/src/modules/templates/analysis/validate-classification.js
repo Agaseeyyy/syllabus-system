@@ -10,6 +10,7 @@ const { TEMPLATE_BINDINGS } = require("./bindings");
 const { normalizeName } = require("./derive/normalize");
 const { startsWithOutcomeLabel, isStackedOutcomeText } = require("../utils/parse-program-outcomes");
 const { TEMPLATE_COLUMN_ROLES, getTemplateColumnDefaults } = require("@syllabus-system/shared");
+const { invalidLearningPlanColumnRoles } = require("../structure/semantic-mappings");
 
 // "unbound" is an internal marker no consumer may receive from the model;
 // "user_input" is the explicit authored-by-faculty answer we require instead
@@ -134,6 +135,11 @@ function validateVariables(variables, byId, issues) {
       continue;
     }
     const slot = `variable:${name}`;
+    if ((v.semanticRole === "references" || v.resourceContent !== undefined) &&
+      !["tools", "references", "mixed"].includes(v.resourceContent)) {
+      issue(issues, slot, v.source?.blockId ?? null, "resource_content",
+        "Classify this field's exact source region with resourceContent tools, references, or mixed. Neighboring fields own their own content; example text alone does not imply a mixed section.");
+    }
     const src = v.source ?? {};
     if (src.blockId && !byId.has(src.blockId)) {
       issue(issues, slot, src.blockId, "unresolved_block", "source blockId not in document map");
@@ -173,6 +179,11 @@ function validateLoops(loops, byId, issues) {
     }
     const slot = `loop:${name}`;
     const src = loop.source ?? {};
+    const invalidRoles = invalidLearningPlanColumnRoles(loop);
+    if (invalidRoles.length) {
+      issue(issues, slot, src.tableBlockId ?? null, "learning_plan_column_mapping",
+        `Map exactly one column for each required role: ${invalidRoles.join(", ")}. Return the complete fields array with exact cellIndex, name, label, binding and semanticRole for every column, classified from this table's meaning. Current fields: ${JSON.stringify(loop.fields ?? [])}`);
+    }
     const table = src.tableBlockId ? byId.get(src.tableBlockId) : null;
     if (!table) {
       issue(issues, slot, src.tableBlockId ?? null, "unresolved_block",

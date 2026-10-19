@@ -12,6 +12,34 @@ const {
 const { generateTaggedStructure } = require("../src/modules/templates/template-compile.service");
 
 const TABLE_ID = "tbl_12";
+
+test("analysis retains the canonical Prepared cell when the model also maps its continuation paragraphs", async () => {
+  const semantic = { sections: [{ blockId: TABLE_ID, type: "table", rows: 1, cols: 3, position: 10,
+    sectionTitle: "Signatures",
+    fullRows: [["First Faculty\nInstructor\nSecond Faculty\nProfessor", "Chair Name\nProgram Chair", "Dean Name\nDean"]],
+    cellParagraphs: [[[
+      { paragraphIndex: 0, text: "First Faculty" }, { paragraphIndex: 1, text: "Instructor" },
+      { paragraphIndex: 2, text: "Second Faculty" }, { paragraphIndex: 3, text: "Professor" },
+    ], [{ paragraphIndex: 0, text: "Chair Name" }], [{ paragraphIndex: 0, text: "Dean Name" }]]] }] };
+  const variables = [
+    ...[undefined, 1, 2, 3].map((paragraphIndex, index) => ({
+      name: index === 0 ? "prepared_by" : `prepared_by_${index + 1}`,
+      label: index === 0 ? "Prepared By" : `Faculty continuation ${index}`,
+      binding: "sign_off", sectionTitle: "Signatures",
+      source: { blockId: TABLE_ID, rowIndex: 0, cellIndex: 0, paragraphIndex, signatoryRole: "prepared" },
+    })),
+    { name: "chair", binding: "program_chair_name", source: { blockId: TABLE_ID, rowIndex: 0, cellIndex: 1 } },
+    { name: "dean", binding: "dean_name", source: { blockId: TABLE_ID, rowIndex: 0, cellIndex: 2 } },
+  ];
+  const result = await analyzeTemplateStructure(semantic, { generateText: async ({ system }) => ({
+    text: JSON.stringify(system === SYSTEM_PROMPT
+      ? { variables: [], loops: [], lockedFields: [], replaceableRegions: [] } : { variables }),
+  }) });
+  assert.deepEqual(result.variables.map(field => field.name), ["prepared_by", "chair", "dean"]);
+  assert.equal(result.variables[0].source.paragraphIndex, undefined);
+  assert.equal(result.variables[0].source.cellIndex, 0);
+});
+
 const STRUCTURE = {
   sections: [
     {

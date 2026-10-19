@@ -51,6 +51,7 @@ export const TemplateStructureSchema = z.object({
       // analysis time. Generation prompts render it so the model matches the
       // template's format for rich sections.
       exampleContent: z.string().optional(),
+      resourceContent: z.enum(["tools", "references", "mixed"]).optional(),
       gradingTemplate: z.string().optional(),
       aiConfig: AiConfigSchema.optional(),
     }),

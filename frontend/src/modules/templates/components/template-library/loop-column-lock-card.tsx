@@ -47,7 +47,7 @@ export function LoopColumnLockCard({
             </span>
           </div>
         </div>
-        {field.valueSource ? (
+        {field.valueSource && field.valueSource !== "template" && field.valueSource !== "user" ? (
           <Badge variant="outline" size="pill">
             {getFieldBehaviorLabel(field.valueSource)}
           </Badge>

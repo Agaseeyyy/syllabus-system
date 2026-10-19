@@ -63,6 +63,7 @@ export function buildClassificationFromStructure(
 }
 
 interface ClassificationVariable {
+  resourceContent?: "tools" | "references" | "mixed";
   semantic?: TemplateSemanticMapping;
   name: string;
   label?: string;
@@ -90,6 +91,8 @@ interface ClassificationLoop {
   defaultOnly?: boolean;
   rendering?: unknown;
   templateRows?: TemplateStructure["loops"][number]["templateRows"];
+  outcomeLayout?: TemplateStructure["loops"][number]["outcomeLayout"];
+  requirementPeriodContinuations?: boolean[];
   requirementRowBindings?: TemplateStructure["loops"][number]["requirementRowBindings"];
   topicSdgFieldId?: string | null;
   gradingRowBindings?: TemplateStructure["loops"][number]["gradingRowBindings"];
@@ -136,6 +139,7 @@ export function mergeEditedStructureIntoClassification(
     return {
       ...original,
       name: variable.name,
+      resourceContent: variable.resourceContent ?? original.resourceContent,
       semantic: variable.semantic,
       valueSource: variable.valueSource,
       choiceCatalogKey: variable.choiceCatalogKey,
@@ -166,6 +170,8 @@ export function mergeEditedStructureIntoClassification(
         return [
           {
             templateRows: loop.templateRows,
+            outcomeLayout: loop.outcomeLayout,
+            requirementPeriodContinuations: loop.requirementPeriodContinuations,
             requirementRowBindings: loop.requirementRowBindings,
             gradingRowBindings: loop.gradingRowBindings,
             name: loop.name,
@@ -210,6 +216,8 @@ export function mergeEditedStructureIntoClassification(
         {
           ...original,
           templateRows: loop.templateRows ?? original.templateRows,
+          outcomeLayout: loop.outcomeLayout ?? original.outcomeLayout,
+          requirementPeriodContinuations: loop.requirementPeriodContinuations ?? original.requirementPeriodContinuations,
           requirementRowBindings: loop.requirementRowBindings ?? original.requirementRowBindings,
           gradingRowBindings: loop.gradingRowBindings ?? original.gradingRowBindings,
           name: loop.name,

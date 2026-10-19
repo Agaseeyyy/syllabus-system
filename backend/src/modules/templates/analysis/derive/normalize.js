@@ -17,44 +17,6 @@ function normalizeName(value) {
     .toLowerCase();
 }
 
-const TITLE_CASE_CONNECTORS = new Set([
-  "a", "an", "and", "as", "at", "but", "by", "for", "in", "nor", "of",
-  "on", "or", "so", "the", "to", "up", "yet",
-]);
-
-const TITLE_CASE_ACRONYMS = new Set(["sdg", "tla", "po", "co", "pi", "ci", "it", "cs", "ai"]);
-const ROMAN_TOKEN = /^(M{0,4}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3}))$/i;
-
-/**
- * Deterministic Title Case for field labels.
- */
-function toTitleCaseLabel(value) {
-  if (value == null) return value;
-  const s = String(value).trim();
-  if (!s) return s;
-  const labelIsAllCaps = s === s.toUpperCase();
-  const withoutPossessive = s.replace(/([A-Za-z]+)(['’])/g, (m, w, ap) => `${w.toLowerCase()}${ap}`);
-  return withoutPossessive
-    .replace(/[A-Za-z]+/g, (word, offset, whole) => {
-      const lower = word.toLowerCase();
-      const prev = whole[offset - 1] || "";
-      const next = whole[offset + word.length] || "";
-      const isLastWord = /^\s*$/.test(whole.slice(offset + word.length));
-      const isPossessiveS = prev === "'" || prev === "’";
-      const isPluralMarker = prev === "(" || prev === "/";
-      if (isPossessiveS && lower === "s") return "s";
-      if (isPluralMarker && lower === "s") return "s";
-      if (ROMAN_TOKEN.test(word)) return word.toUpperCase();
-      if (isLastWord && TITLE_CASE_CONNECTORS.has(lower)) return word.charAt(0).toUpperCase() + lower.slice(1);
-      if (!labelIsAllCaps && /^[A-Z]{2,}$/.test(word)) return word;
-      const standalone = !/[A-Za-z-]/.test(prev) && !/[A-Za-z-]/.test(next);
-      if (standalone && TITLE_CASE_ACRONYMS.has(lower)) return lower.toUpperCase();
-      if (TITLE_CASE_CONNECTORS.has(lower)) return lower;
-      return word.charAt(0).toUpperCase() + lower.slice(1);
-    })
-    .trim();
-}
-
 function cleanupLockedText(value) {
   return String(value ?? "")
     .replace(/\{[#/]?[\w]+\}/g, "")
@@ -88,7 +50,6 @@ function normalizeAiConfig(aiConfig, locked, isLoop, binding) {
 
 module.exports = {
   normalizeName,
-  toTitleCaseLabel,
   cleanupLockedText,
   normalizeAiConfig,
   EXAMPLE_ROWS_MAX,

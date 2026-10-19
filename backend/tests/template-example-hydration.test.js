@@ -14,6 +14,27 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const sections = require("../src/modules/templates/analysis/derive/sections");
+const { carryOverExampleContent } = require("../src/modules/templates/template-analysis.service");
+
+test("combined resources retain the explicit region across internal subgroup headings", () => {
+  const { normalizeSectionVariableRanges } = require("../src/modules/templates/analysis/derive/structure-phases");
+  const blocks = ["VI. COURSE RESOURCES", "A. Instructional Tools", "Compiler", "B. REFERENCES:", "Book citation", "VII. CLASSROOM POLICIES"]
+    .map((fullText, index) => ({ blockId: `p_${index}`, type: "paragraph", fullText }));
+  const source = { blockId: "p_0", endBlockId: "p_4", keepAnchor: true };
+  const result = { variables: [{ name: "resources", label: "Course Resources", resourceContent: "mixed", source }], loops: [] };
+  normalizeSectionVariableRanges(result, { sections: blocks });
+  assert.deepEqual(result.variables[0].source, source);
+  assert.equal(sections.collectVariableSourceText(source, blocks), "A. Instructional Tools\nCompiler\nB. REFERENCES:\nBook citation");
+});
+
+test("reanalysis does not restore a stale template row decision over a fresh period mapping", () => {
+  const previous = { loops: [{ name: "opaque", source: { tableBlockId: "tbl_9", templateRowIndex: 1 },
+    templateRows: [{ a: "Open" }, { a: "Close" }], requirementRowBindings: ["midterm", "template"] }] };
+  const fresh = structuredClone(previous);
+  fresh.loops[0].requirementRowBindings = ["midterm", "final"];
+  carryOverExampleContent(fresh, previous);
+  assert.deepEqual(fresh.loops[0].requirementRowBindings, ["midterm", "final"]);
+});
 
 const TABLE = {
   blockId: "tbl_1",

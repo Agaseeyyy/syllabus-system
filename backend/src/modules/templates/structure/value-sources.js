@@ -22,7 +22,9 @@ function normalizeValueSources(structure, { suggestSources = false } = {}) {
     const role = field.semanticRole ?? field.semantic?.role;
     const roleSource = getTemplateColumnDefaults(role)?.valueSource ??
       (field.binding === "course_outcomes" ? "user" : undefined);
-    const source = roleSource ?? field.valueSource ?? inheritedSource ?? (suggestSources ? BINDING_SOURCES[field.binding] : undefined);
+    const useConfiguredSource = field.semantic?.confirmed && ["template", "user"].includes(roleSource) &&
+      ["template", "user"].includes(field.valueSource);
+    const source = (useConfiguredSource ? field.valueSource : roleSource) ?? field.valueSource ?? inheritedSource ?? (suggestSources ? BINDING_SOURCES[field.binding] : undefined);
     if (source !== undefined && !VALUE_SOURCES.has(source)) {
       throw new AppError(`Invalid value source for '${field.name}'. Select a supported field source.`, 400);
     }
@@ -51,6 +53,19 @@ function normalizeValueSources(structure, { suggestSources = false } = {}) {
       undefined, true,
     )),
     loops: (structure.loops ?? []).map((loop) => {
+      // Older saved mappings can omit the analysis layout flag. A single
+      // source row shared with institutional columns is an aggregate matrix,
+      // not a prototype to repeat for each selected program outcome.
+      const fields = loop.fields ?? [];
+      if (!loop.outcomeLayout && loop.templateRows?.length === 1 &&
+        (loop.source?.rowSpan === undefined || loop.source.rowSpan === 1) &&
+        !loop.protectedColIndices?.length &&
+        fields.some(field => field.binding === "program_outcomes" ||
+          (field.semanticRole ?? field.semantic?.role) === "program_outcome") &&
+        fields.some(field => ["core_value", "institutional_learning_outcome", "program_educational_objective"]
+          .includes(field.semanticRole ?? field.semantic?.role))) {
+        loop = { ...loop, outcomeLayout: "stacked_cell" };
+      }
       // Schedule sources are valid only inside a semantically mapped requirements table.
       // A repeated word such as "timeframe" is not evidence of that table's purpose.
       if (loop.binding !== "course_requirements") {
@@ -84,8 +99,17 @@ function normalizeValueSources(structure, { suggestSources = false } = {}) {
       const hasDescriptions = (loop.fields ?? []).some(field => getGradingColumnRole(field) === "description");
       return { ...normalized, fields: (loop.fields ?? []).map((field) => {
         if (normalized.valueSource !== "grading") return normalize(field, undefined, true);
-        const role = getGradingColumnRole(field);
-        const managed = role === "percentage" || role === "category" || role === "criteria" && hasDescriptions && field.binding !== "grading_criteria";
+        let role = getGradingColumnRole(field);
+        // A separately mapped description column owns assessment descriptions.
+        // This depends on saved roles, not on the spelling of either header.
+        if (role === "criteria" && hasDescriptions) {
+          role = "category";
+          field = { ...field, binding: "grading_category",
+            ...(field.semanticRole ? { semanticRole: "grading_category" } : {}),
+            ...(field.semantic ? { semantic: { ...field.semantic, role: "grading_category", confirmed: false } } : {}),
+          };
+        }
+        const managed = role === "percentage" || role === "category";
         return normalize({ ...field, valueSource: managed ? "grading" : "user" }, undefined, true);
       }) };
     }),

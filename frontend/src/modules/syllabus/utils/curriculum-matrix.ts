@@ -3,7 +3,7 @@ import { buildEmptyLoopRow, toStringValue } from "@/modules/syllabus/utils/loop-
 
 /** The saved mapping, rather than header spelling, determines matrix layout. */
 export function isCurriculumPoCoMatrixLoop(loop: TemplateLoop): boolean {
-  return loop.semantic?.role === "curriculum_matrix" && !loop.protectedColIndices?.length;
+  return (loop.outcomeLayout === "stacked_cell" || loop.semantic?.role === "curriculum_matrix") && !loop.protectedColIndices?.length;
 }
 
 /**

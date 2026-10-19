@@ -28,6 +28,7 @@ export type TemplateClassification = {
     richText?: boolean;
     /** Sample text hydrated from the template's paragraphs/tables at analysis time. */
     exampleContent?: string;
+    resourceContent?: "tools" | "references" | "mixed";
     aiConfig?: {
       enabled?: boolean;
       promptHint?: string;

@@ -2,6 +2,7 @@
 
 const { cleanupLockedText, EXAMPLE_ROWS_MAX } = require("./normalize");
 const { paragraphToHtml } = require("./run-format-attach");
+const { paragraphsToHtml } = require("../../docx/run-format-html");
 const { isTableLikeBlockId } = require("../../docx/tabular");
 const { createGradingComputationTemplate, getRequirementColumnRole } = require("@syllabus-system/shared");
 
@@ -39,7 +40,7 @@ function collectVariableSourceText(source, sections) {
     const startBlock = sectionById.get(source.blockId);
     const endBlock = source.endBlockId ? sectionById.get(source.endBlockId) : startBlock;
     if (startBlock?.type !== "paragraph") return "";
-    const startIndex = sections.indexOf(startBlock) + (Array.isArray(source.replacedParagraphs) ? 1 : 0);
+    const startIndex = sections.indexOf(startBlock) + (source.keepAnchor || Array.isArray(source.replacedParagraphs) ? 1 : 0);
     const endIndex = endBlock ? sections.indexOf(endBlock) : startIndex;
     if (startIndex === -1 || endIndex === -1 || endIndex < startIndex) return "";
     const texts = [];
@@ -100,10 +101,11 @@ function variableFormatHtml(variable, sections) {
       ? sections.findIndex((section) => section.blockId === source.endBlockId)
       : start;
     if (start < 0 || end < start) return null;
-    const first = start + (Array.isArray(source.replacedParagraphs) ? 1 : 0);
-    const html = sections.slice(first, end + 1)
-      .filter((section) => section.type === "paragraph" && !section.inShape)
-      .map(renderParagraph).filter(Boolean).join("");
+    const first = start + (source.keepAnchor || Array.isArray(source.replacedParagraphs) ? 1 : 0);
+    const paragraphs = sections.slice(first, end + 1)
+      .filter((section) => section.type === "paragraph" && !section.inShape);
+    const html = paragraphs.some(paragraph => paragraph.list)
+      ? paragraphsToHtml(paragraphs) : paragraphs.map(renderParagraph).filter(Boolean).join("");
     if (html) return html;
   }
   if (isTableLikeBlockId(source.blockId) && Number.isInteger(source.rowIndex)) {
@@ -426,8 +428,9 @@ function hydrateLoopDefaults(result, semanticStructure) {
         for (const index of loop.templateRows.keys()) {
           const continuation = table.cellTopology?.rows?.[startIndex + index]?.[periodField?.cellIndex]?.continuation;
           // Only inherit a period when the DOCX explicitly merges this cell.
-          bindings.push(loop.requirementRowBindings?.[index] ??
-            (continuation ? bindings[index - 1] : null) ?? null);
+          bindings.push(continuation
+            ? bindings[index - 1] ?? null
+            : loop.requirementRowBindings?.[index] ?? null);
           periodContinuations.push(continuation === true);
         }
         loop.requirementRowBindings = bindings;

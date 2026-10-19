@@ -36,6 +36,16 @@ function compatibleColumnRole(role, sectionRole) {
   return role;
 }
 
+function invalidLearningPlanColumnRoles(loop) {
+  const role = loop.semanticRole ?? loop.semantic?.role ?? suggestSectionRole(loop);
+  if (role !== "learning_plan") return [];
+  return ["week_range", "learning_content"].filter(requiredRole =>
+    (loop.fields ?? []).filter(field =>
+      (field.semanticRole ?? field.semantic?.role ?? suggestColumnRole(field, role)) === requiredRole,
+    ).length !== 1,
+  );
+}
+
 function sameAnchor(entry, previous) {
   if (entry.semantic?.id && previous.semantic?.id) return entry.semantic.id === previous.semantic.id;
   if (entry.source?.tableBlockId && previous.source?.tableBlockId) {
@@ -81,12 +91,15 @@ function withSemanticMappings(structure, previousStructure) {
           const priorMapping = field.semantic ?? previousField?.semantic;
           const changedRole = priorMapping?.role !== role;
           const mappingDefaults = getTemplateColumnDefaults(role);
+          const useConfiguredSource = priorMapping?.confirmed && !changedRole &&
+            ["template", "user"].includes(mappingDefaults?.valueSource) &&
+            ["template", "user"].includes(field.valueSource);
           const locked = mappingDefaults?.valueSource === "program"
             ? field.locked === true && !changedRole
-            : mappingDefaults?.locked ?? field.locked;
+            : useConfiguredSource ? field.valueSource === "template" : mappingDefaults?.locked ?? field.locked;
           return {
             ...fieldRest,
-            ...(mappingDefaults ? { binding: mappingDefaults.binding, valueSource: mappingDefaults.valueSource, locked } : {}),
+            ...(mappingDefaults ? { binding: mappingDefaults.binding, valueSource: useConfiguredSource ? field.valueSource : mappingDefaults.valueSource, locked } : {}),
             semantic: {
               id: priorMapping?.id ?? randomUUID(),
               role,
@@ -137,15 +150,13 @@ function confirmSemanticMappings(structure) {
           ...mappedField,
           binding: role === "generic" ? oldPolicy ? "user_input" : field.binding :
             (source?.binding ?? role),
-          ...(source ? { valueSource: source.valueSource, locked: source.valueSource === "program" ? field.locked : source.locked } : !policyRole && ["calendar", "grading"].includes(field.valueSource)
+          ...(source ? { valueSource: mappedField.valueSource, locked: mappedField.locked } : !policyRole && ["calendar", "grading"].includes(field.valueSource)
             ? { valueSource: "user", locked: false } : {}),
         };
       });
       if (loop.semantic.role === "learning_plan") {
-        for (const role of ["week_range", "learning_content"]) {
-          if (fields.filter(field => field.semantic.role === role).length !== 1) {
-            throw new AppError(`Map exactly one '${role === "week_range" ? "Week range" : "Learning content"}' column in '${loop.label || loop.name}' before saving.`, 422);
-          }
+        for (const role of invalidLearningPlanColumnRoles({ ...loop, fields })) {
+          throw new AppError(`Map exactly one '${role === "week_range" ? "Week range" : "Learning content"}' column in '${loop.label || loop.name}' before saving.`, 422);
         }
       }
       const role = loop.semantic.role;
@@ -167,4 +178,4 @@ function confirmSemanticMappings(structure) {
   };
 }
 
-module.exports = { withSemanticMappings, confirmSemanticMappings };
+module.exports = { withSemanticMappings, confirmSemanticMappings, invalidLearningPlanColumnRoles };

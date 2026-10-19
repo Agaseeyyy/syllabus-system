@@ -78,4 +78,59 @@ function paragraphHtml(inline, align) {
   return css ? `<p style="text-align:${css}">${inline}</p>` : inline;
 }
 
-module.exports = { runsToHtml, alignToCss };
+// List markers are supplied by the extractor; never infer lists from prose.
+function paragraphsToHtml(paragraphs) {
+  const parts = [];
+  const stack = [];
+  const closeList = () => {
+    const list = stack.pop();
+    parts.push(`</li></${list.tag}>`);
+  };
+  for (const paragraph of paragraphs.flatMap(block => [block, ...(block.extraParagraphs ?? [])])) {
+    const list = paragraph.list;
+    if (!list || !["ordered", "bullet"].includes(list.kind)) {
+      const continuation = stack.length && paragraph.indLeft > 0 && paragraph.indLeft >= stack.at(-1).indLeft;
+      if (!continuation) while (stack.length) closeList();
+      const html = runsToHtml(paragraph.runs, { align: paragraph.align });
+      if (html) parts.push(/^<p[\s>]/.test(html) ? html : `<p>${html}</p>`);
+      continue;
+    }
+    let remaining = list.markerLength ?? 0;
+    const runs = (paragraph.runs ?? []).map(run => {
+      const text = String(run.text ?? "");
+      const removed = Math.min(remaining, text.length);
+      remaining -= removed;
+      return { ...run, text: text.slice(removed) };
+    });
+    const key = `${list.id}:${list.level}`;
+    const existing = stack.findIndex(entry => entry.key === key);
+    const parent = stack.at(-1);
+    // Numbering definitions can use unrelated absolute levels. Indentation
+    // retains their nesting across separate DOCX numbering IDs.
+    const depth = existing >= 0 ? existing : !parent ? 0 :
+      paragraph.indLeft > parent.indLeft || list.id === parent.id && list.level > parent.level
+        ? stack.length : stack.length - 1;
+    while (stack.length > depth + 1) closeList();
+    const tag = list.kind === "ordered" ? "ol" : "ul";
+    if (stack.length === depth + 1 && (stack.at(-1).key !== key || stack.at(-1).tag !== tag)) closeList();
+    if (stack.length === depth + 1) parts.push("</li><li>");
+    else {
+      const start = tag === "ol" && Number.isInteger(list.start) && list.start > 1 ? ` start="${list.start}"` : "";
+      const style = escapeHtml(list.style || (tag === "ol" ? "decimal" : "disc"));
+      if (style === "outline") {
+        for (const ancestor of stack.filter(entry => entry.tag === "ol" && entry.style === "decimal")) {
+          parts[ancestor.openIndex] = parts[ancestor.openIndex].replaceAll('"decimal"', '"outline"').replaceAll('list-style-decimal', 'list-style-outline');
+          ancestor.style = "outline";
+        }
+      }
+      const openIndex = parts.length;
+      parts.push(`<${tag}${start} data-list-style="${style}" class="list-style-${style}"><li>`);
+      stack.push({ key, tag, style, openIndex, id: list.id, level: list.level, indLeft: paragraph.indLeft ?? 0 });
+    }
+    parts.push(paragraphHtml(runs.map(runToInlineHtml).join(""), paragraph.align));
+  }
+  while (stack.length) closeList();
+  return parts.join("");
+}
+
+module.exports = { runsToHtml, alignToCss, paragraphsToHtml };

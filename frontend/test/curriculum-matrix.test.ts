@@ -24,6 +24,11 @@ describe("semantic curriculum matrices", () => {
     expect(collapseCurriculumPoCoLoopRows({ ...loop, protectedColIndices: [0, 2] }, rows)).toBe(rows);
   });
 
+  it("uses saved stacked geometry when the table has the alignment role", () => {
+    const mapped: TemplateLoop = { ...loop, outcomeLayout: "stacked_cell", semantic: { id: "same", role: "alignment", confirmed: true } };
+    expect(collapseCurriculumPoCoLoopRows(mapped, [{ selected: "First" }, { selected: "Second" }])[0].selected).toBe("First\n\nSecond");
+  });
+
   it("counts source-merged period continuations as complete without repeated labels", () => {
     const section: EditableLoopSection = { id: "requirements", label: "Requirements", kind: "loop",
       requirementPeriodContinuations: [false, true], fields: [

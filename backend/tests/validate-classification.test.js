@@ -34,6 +34,44 @@ const STRUCTURE = {
 
 const kinds = (issues) => issues.map((i) => i.kind).sort();
 
+test("learning-plan mappings are corrected during analysis using the same required roles as saving", async () => {
+  const { analyzeTemplateStructure } = require("../src/modules/templates/analysis/structure-classifier");
+  const { confirmSemanticMappings } = require("../src/modules/templates/structure/semantic-mappings");
+  const semantic = { sections: [{ blockId: "tbl_plan", type: "table", rows: 2, cols: 2,
+    fullRows: [["Session allocation", "Subject matter"], ["Opening session", "Orientation"]] }] };
+  const fields = [
+    { name: "allocation", label: "Session allocation", cellIndex: 0, binding: "week_range", semanticRole: "generic" },
+    { name: "subject", label: "Subject matter", cellIndex: 1, binding: "learning_content", semanticRole: "learning_content" },
+  ];
+  const raw = { variables: [], loops: [{ name: "opaque", binding: "learning_plan", semanticRole: "learning_plan",
+    source: { tableBlockId: "tbl_plan", templateRowIndex: 1 }, fields }], lockedFields: [] };
+  const issues = validateClassification(raw, semantic);
+  assert.ok(issues.some(issue => issue.kind === "learning_plan_column_mapping" && issue.slot === "loop:opaque"));
+  let repairs = 0;
+  const { SYSTEM_PROMPT } = require("../src/modules/templates/analysis/prompt");
+  const result = await analyzeTemplateStructure(semantic, { generateText: async ({ system }) => {
+    if (system === SYSTEM_PROMPT) return { text: JSON.stringify(raw) };
+    if (!system.includes("RE-ASK MODE")) return { text: JSON.stringify({ variables: [] }) };
+    repairs += 1;
+    return { text: JSON.stringify({ fixes: [{ slot: "loop:opaque", fields: [
+      { ...fields[0], semanticRole: "week_range" }, fields[1],
+    ] }] }) };
+  } });
+  assert.equal(repairs, 1);
+  assert.doesNotThrow(() => confirmSemanticMappings(result));
+  const duplicate = structuredClone(raw);
+  duplicate.loops[0].fields = fields.map(field => ({ ...field, semanticRole: "week_range" }));
+  assert.ok(validateClassification(duplicate, semantic).some(issue => issue.kind === "learning_plan_column_mapping"));
+});
+
+test("reference classification requires an explicit resource scope before compilation", () => {
+  const variable = { name: "opaque", binding: "references", semanticRole: "references", source: { blockId: "p_1" } };
+  assert.ok(validateClassification({ variables: [variable], loops: [] }, STRUCTURE).some(issue => issue.kind === "resource_content"));
+  for (const resourceContent of ["tools", "references", "mixed"]) {
+    assert.ok(!validateClassification({ variables: [{ ...variable, resourceContent }], loops: [] }, STRUCTURE).some(issue => issue.kind === "resource_content"));
+  }
+});
+
 test("clean classification produces no issues", () => {
   const raw = {
     variables: [

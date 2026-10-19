@@ -209,7 +209,13 @@ export function toggleLoopFieldLock(
         ? {
             ...loop,
             fields: loop.fields.map((field) =>
-              field.name === fieldName ? { ...field, locked, richText: true } : field,
+              field.name === fieldName ? {
+                ...field,
+                valueSource: locked ? "template" : "user",
+                locked,
+                richText: true,
+                ...(field.semantic ? { semantic: { ...field.semantic, confirmed: true } } : {}),
+              } : field,
             ),
           }
         : loop,

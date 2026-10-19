@@ -72,7 +72,11 @@ function applySnapshot(contents, structure, snapshot, previousSnapshot = snapsho
     next[name] = managedValue.map((managedRow, index) => {
       const previousIndex = loop.binding === "grading_system"
         ? index : newIds[index] && oldIds.length ? oldIds.indexOf(newIds[index]) : index;
-      const previousRow = previousIndex >= 0 ? rows[previousIndex] : undefined;
+      const previousRow = newIds.length === 1 && newIds[0] === "stacked" && rows.length > 0
+        ? Object.fromEntries((loop.fields ?? []).map(field => [field.name,
+          [...new Set(rows.map(row => String(row?.[field.name] ?? "").trim()).filter(Boolean))].join("\n\n"),
+        ]))
+        : previousIndex >= 0 ? rows[previousIndex] : undefined;
       const templateRow = loop.templateRows?.[index];
       const row = Object.fromEntries((loop.fields ?? []).map(field => [field.name,
         restoreTemplateValues && field.valueSource === "template"
@@ -205,7 +209,7 @@ function resolveStandardFields({ contents = {}, structure, context, selectedIds,
       const hasDescriptions = fields.some(field => getGradingColumnRole(field) === "description");
       const roles = fields.map(field => {
         const role = getGradingColumnRole(field);
-        return { field, role: role === "criteria" && hasDescriptions && field.binding !== "grading_criteria" ? "category" : role };
+        return { field, role: role === "criteria" && hasDescriptions ? "category" : role };
       });
       const templateRows = loop.templateRows ?? loop.exampleRows ?? [];
       if (!templateRows.length) {

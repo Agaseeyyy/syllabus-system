@@ -8,7 +8,7 @@
 // phase that did was deleted in Phase 5. Each phase lives in the derive/
 // folder; this file owns only the call order.
 
-const { normalizeName, toTitleCaseLabel, normalizeAiConfig } = require("./derive/normalize");
+const { normalizeName, normalizeAiConfig } = require("./derive/normalize");
 const { normalizeBinding } = require("./bindings");
 const {
   pruneDuplicateLoops,
@@ -45,7 +45,7 @@ function deriveClassification(result, semanticStructure) {
     return {
       ...v,
       name: normalizeName(v.name),
-      label: toTitleCaseLabel(v.label || v.name),
+      label: String(v.label || v.name).trim(),
       binding,
       locked: Boolean(v.locked),
       aiConfig: normalizeAiConfig(v.aiConfig, Boolean(v.locked), false, binding),
@@ -59,12 +59,12 @@ function deriveClassification(result, semanticStructure) {
   result.loops = (result.loops ?? []).map((loop) => ({
     ...loop,
     name: normalizeName(loop.name),
-    label: toTitleCaseLabel(loop.label || loop.name.replace(/_/g, " ")),
+    label: String(loop.label || loop.name.replace(/_/g, " ")).trim(),
     binding: normalizeBinding(loop.binding, loop.name),
     fields: (loop.fields ?? []).map((f) => ({
       ...f,
       name: normalizeName(f.name),
-      label: toTitleCaseLabel(f.label || f.name),
+      label: String(f.label || f.name).trim(),
       locked: Boolean(f.locked),
       binding: normalizeBinding(f.binding, `${loop.name}.${f.name}`),
     })),

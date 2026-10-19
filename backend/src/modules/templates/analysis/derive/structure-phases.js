@@ -1,6 +1,5 @@
 "use strict";
 
-const { toTitleCaseLabel } = require("./normalize");
 const { isTableLikeBlockId, isSyntheticTableBlockId } = require("../../docx/tabular");
 const { isStackedOutcomeText } = require("../../utils/parse-program-outcomes");
 const { numberedOutlineHeadingBody } = require("./sections");
@@ -111,12 +110,18 @@ function deriveOutcomeLayout(result, semanticStructure) {
   const sections = semanticStructure?.sections ?? [];
   for (const loop of result.loops ?? []) {
     if (loop.outcomeLayout) continue;
-    const bound = (loop.fields ?? []).find((f) => f?.binding === "program_outcomes");
+    const bound = (loop.fields ?? []).find((f) => f?.binding === "program_outcomes" ||
+      (f?.semanticRole ?? f?.semantic?.role) === "program_outcome");
     if (!bound) continue;
     const table = sections.find((s) => s.blockId === loop.source?.tableBlockId);
     if (!table || !Array.isArray(table.fullRows)) continue;
     const cellIndex = Number.isInteger(bound.cellIndex) ? bound.cellIndex : 0;
-    if (table.fullRows.some((row) => isStackedOutcomeText(row?.[cellIndex]))) {
+    // An aggregate matrix has one physical data row shared with template-owned
+    // institutional cells. Its layout does not depend on outcome code spelling.
+    const singleMatrixRow = Number.isInteger(loop.source?.templateRowIndex) &&
+      table.fullRows.length - loop.source.templateRowIndex === 1 &&
+      (loop.fields ?? []).some(field => field.valueSource === "template");
+    if (singleMatrixRow || table.fullRows.some((row) => isStackedOutcomeText(row?.[cellIndex]))) {
       loop.outcomeLayout = "stacked_cell";
     }
   }
@@ -204,7 +209,7 @@ function splitOutcomeMatrixHalves(result, semanticStructure) {
 
       loops.splice(insertIdx, 0, {
         name: "course_alignment_matrix",
-        label: nextLabel.length > 40 ? "Course Outcomes & Indicators (CO/CI)" : toTitleCaseLabel(nextLabel),
+        label: nextLabel.length > 40 ? "Course Outcomes & Indicators (CO/CI)" : nextLabel.trim(),
         binding: "user_input",
         source: {
           tableBlockId,
@@ -336,6 +341,10 @@ function normalizeSectionVariableRanges(result, semanticStructure) {
 
   for (const variable of result.variables ?? []) {
     if (Number.isInteger(variable.source?.rowIndex) || Number.isInteger(variable.source?.drawingIndex)) continue;
+    // Mixed resource subheadings belong inside the model's explicit region;
+    // a child heading must not truncate that region during title inference.
+    if (variable.resourceContent === "mixed" && variable.source?.endBlockId &&
+      variable.source.endBlockId !== variable.source.blockId) continue;
     const label = numberedOutlineHeadingBody(variable.label) ?? variable.label;
     const headingIndex = sections.findIndex((section) => headingBody(section) &&
       key(headingBody(section)) === key(label));

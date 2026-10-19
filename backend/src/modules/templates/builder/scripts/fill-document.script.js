@@ -99,6 +99,10 @@ function fillParagraph(p, pData, fontFamily, clearInheritedNumbering, templateTe
   var runs = pData.runs || [];
   var nativeList = !!pData.list;
   if (nativeList) {
+    // A generated list should not acquire large paragraph gaps from the host
+    // document's Normal style. Explicit user spacing still takes precedence.
+    if (spacing.before === undefined) p.SetSpacingBefore(0);
+    if (spacing.after === undefined) p.SetSpacingAfter(0);
     var numbering = doc.CreateNumbering(pData.list.kind === "bullet" ? "bullet" : "numbered");
     var listLevel = numbering.GetLevel(Math.min(8, pData.list.level || 0));
     var numberTypes = { "alpha-lower": "lowerLetter", "alpha-upper": "upperLetter", "roman-lower": "lowerRoman", "roman-upper": "upperRoman" };

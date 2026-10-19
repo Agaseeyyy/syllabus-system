@@ -427,6 +427,17 @@ test("deriveOutcomeLayout persists the stacked-cell flag from table geometry", (
   assert.equal(result.loops[1].outcomeLayout, undefined);
 });
 
+test("stacked layout uses semantic columns before binding assignment and arbitrary outcome labels", () => {
+  for (const field of [{ semanticRole: "program_outcome" }, { semantic: { role: "program_outcome", confirmed: false } }]) {
+    const result = { loops: [{ name: "opaque", source: { tableBlockId: "tbl_9", templateRowIndex: 1 }, fields: [
+      { name: "a", valueSource: "template", cellIndex: 0 },
+      { name: "b", ...field, binding: "user_input", cellIndex: 1 },
+    ] }] };
+    deriveOutcomeLayout(result, { sections: [{ blockId: "tbl_9", fullRows: [["Institution", "Competencies"], ["Fixed values", "First competency\nSecond competency"]] }] });
+    assert.equal(result.loops[0].outcomeLayout, "stacked_cell");
+  }
+});
+
 test("stacked outcome detection anchors to the PO column after template-owned columns are excluded", () => {
   const semanticStructure = { sections: [{
     blockId: "tbl_alignment",

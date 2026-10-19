@@ -5,6 +5,18 @@ const { completePolicyRowMappings } = require("../src/modules/templates/analysis
 const { normalizeValueSources } = require("../src/modules/templates/structure/value-sources");
 const { withSemanticMappings, confirmSemanticMappings } = require("../src/modules/templates/structure/semantic-mappings");
 
+test("legacy aggregate source rows survive selected-PO prefilling without requiring a saved layout flag", () => {
+  for (const rowSpan of [undefined, 1]) {
+    const matrix = { name: "opaque", source: { tableBlockId: "tbl_1", rowSpan }, templateRows: [{ a: "Institution", b: "Source outcomes" }], fields: [
+      { name: "a", semantic: { id: "institution", role: "institutional_learning_outcome", confirmed: true }, valueSource: "template" },
+      { name: "b", binding: "program_outcomes", valueSource: "program" },
+    ] };
+    assert.equal(normalizeValueSources({ loops: [matrix] }).loops[0].outcomeLayout, "stacked_cell");
+    assert.equal(normalizeValueSources({ loops: [{ ...matrix, templateRows: [{ a: "One" }, { a: "Two" }] }] }).loops[0].outcomeLayout, undefined);
+    assert.equal(normalizeValueSources({ loops: [{ ...matrix, fields: [{ name: "b", binding: "program_outcomes" }, { name: "c", binding: "program_indicators" }] }] }).loops[0].outcomeLayout, undefined);
+  }
+});
+
 test("automatic policy columns cannot leak into another table regardless of field wording", () => {
   for (const [binding, sectionRole] of [["grading_description", "alignment"], ["requirement_timeframe", "learning_plan"], ["grading_percentage", "generic"]]) {
     const result = withSemanticMappings({ loops: [{ name: "opaque", semantic: { id: "table", role: sectionRole, confirmed: false }, fields: [{ name: "z", label: "Details", binding, valueSource: "grading", locked: true }] }] });
@@ -95,11 +107,45 @@ test("semantic completion maps unfamiliar labels and reversed row order without 
     calls++;
     assert.ok(args.prompt.includes("Closing assessment"));
     assert.ok(!args.prompt.includes("Week 1"));
-    return { text: JSON.stringify({ rows: [{ id: "stable:1", binding: "midterm" }, { id: "stable:0", binding: "final" }] }) };
+    return { text: JSON.stringify({ rows: [{ id: "stable:1", binding: "midterm" }, { id: "stable:0", binding: "final" }, { id: "stable:2", binding: "template" }] }) };
   } });
   assert.equal(calls, 1);
   assert.deepEqual(structure.loops[0].requirementRowBindings, ["final", "midterm", "template"]);
   assert.equal(structure.loops[1].requirementRowBindings, undefined);
+});
+
+test("separate grading descriptions make category cells managed regardless of header wording", () => {
+  const structure = normalizeValueSources({ loops: [{ name: "opaque", binding: "grading_system", valueSource: "grading", fields: [
+    { name: "a", label: "Anything", binding: "grading_criteria", semantic: { id: "category-id", role: "grading_criteria", confirmed: true } },
+    { name: "b", label: "Something else", binding: "grading_description" },
+  ] }] });
+  const [category, description] = structure.loops[0].fields;
+  assert.equal(category.binding, "grading_category");
+  assert.equal(category.semantic.id, "category-id");
+  assert.equal(category.semantic.role, "grading_category");
+  assert.equal(category.semantic.confirmed, false);
+  assert.equal(category.valueSource, "grading");
+  assert.equal(description.valueSource, "user");
+  const combined = normalizeValueSources({ loops: [{ binding: "grading_system", valueSource: "grading", fields: [{ name: "a", binding: "grading_criteria" }] }] });
+  assert.equal(combined.loops[0].fields[0].binding, "grading_criteria");
+  assert.equal(combined.loops[0].fields[0].valueSource, "user");
+});
+
+test("merged requirement tasks inherit their mapped period and static guesses get context", async () => {
+  const loop = { name: "opaque", binding: "course_requirements", semantic: { id: "stable", role: "course_requirements" },
+    fields: [{ name: "p", binding: "requirement_period" }, { name: "t", binding: "requirement_tasks" }],
+    templateRows: [{ p: "Halfway", t: "Build" }, { p: "", t: "Practice" }, { p: "Closing", t: "Demonstrate" }, { p: "", t: "Participate" }],
+    requirementPeriodContinuations: [false, true, false, true],
+    requirementRowBindings: ["midterm", "template", "template", "template"],
+  };
+  await completePolicyRowMappings({ loops: [loop] }, { modelOptions: {}, callText: async ({ prompt }) => {
+    assert.ok(prompt.includes('"tableRows"'));
+    const request = JSON.parse(prompt.slice(0, prompt.indexOf("\nJSON SCHEMA:")));
+    assert.deepEqual(request.rows.map(row => row.id), ["stable:2"]);
+    assert.deepEqual(request.rows[0].periodContinuations, [false, true, false, true]);
+    return { text: JSON.stringify({ rows: [{ id: "stable:2", binding: "final" }] }) };
+  } });
+  assert.deepEqual(loop.requirementRowBindings, ["midterm", "midterm", "final", "final"]);
 });
 
 test("completion retries invalid addresses and preserves ambiguous mappings as null", async () => {

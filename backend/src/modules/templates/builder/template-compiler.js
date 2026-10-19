@@ -6,7 +6,7 @@ const { tableBlockIndex, paragraphBlockIndex } = require("./html-parse");
 const { isSyntheticTableBlockId } = require("../docx/tabular");
 const { runStaticBuilderScript } = require("../docx/docbuilder-runtime");
 const { extractSemanticStructure } = require("../docx/semantic-extractor");
-const { attachSyntheticCellBodyIndices, normalizeSectionVariableRanges, normalizeSignatoryFields } = require("../analysis/derive/structure-phases");
+const { attachSyntheticCellBodyIndices, deriveOutcomeLayout, normalizeSectionVariableRanges, normalizeSignatoryFields } = require("../analysis/derive/structure-phases");
 const { hydrateLoopDefaults, hydrateVariableExampleContent } = require("../analysis/derive/sections");
 
 const COMPILE_SCRIPT = "compile-slots.script.js";
@@ -47,6 +47,7 @@ function buildSlotManifest(classification) {
   for (const v of rawVars) {
     if (!v?.name) continue;
     const isRegion =
+      v.source?.keepAnchor === true ||
       Array.isArray(v.source?.replacedParagraphs) ||
       (Array.isArray(v.source?.regionTables) && v.source.regionTables.length > 0);
     const isBlock = Boolean(
@@ -343,6 +344,9 @@ async function compileTemplateDocument(sourcePath, outputPath, classification) {
   // as well as new analysis. Extractor paragraph IDs include table paragraphs;
   // Builder body indices are the stable address used during document edits.
   const semantic = await extractSemanticStructure(sourcePath);
+  // Refresh source layout at the save boundary too, including older mappings
+  // whose configuration payload omitted the analysis-derived layout flag.
+  deriveOutcomeLayout(classification, semantic);
   hydrateLoopDefaults({ loops: (classification.loops ?? []).filter(loop =>
     loop.binding === "grading_system" || loop.binding === "course_requirements" && loop.valueSource === "calendar"
   ) }, semantic);

@@ -48,6 +48,7 @@ export function classificationToStructureWithDefaults(
         richText: Boolean(v.richText),
         aiConfig: v.aiConfig,
         exampleContent: v.exampleContent,
+        resourceContent: v.resourceContent,
       })),
       ...extraLockedFields.map((lf) => ({
         name: lf.name,
@@ -73,6 +74,8 @@ export function classificationToStructureWithDefaults(
       aiConfig: loop.aiConfig,
       exampleRows: loop.exampleRows,
       templateRows: loop.templateRows,
+      outcomeLayout: loop.outcomeLayout,
+      requirementPeriodContinuations: loop.requirementPeriodContinuations,
       requirementRowBindings: loop.requirementRowBindings,
       gradingRowBindings: loop.gradingRowBindings,
       fields: (loop.fields ?? []).map((f) => ({
