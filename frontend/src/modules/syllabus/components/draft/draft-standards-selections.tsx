@@ -41,6 +41,9 @@ export function DraftStandardsSelections({
   open,
   onOpenChange,
   suggestedSdgIds,
+  currentUpdatedAt,
+  onUpdatedAtChange,
+  drainInflightSaves,
 }: {
   syllabi: SyllabusDraft;
   form: UseFormReturn<SyllabusDraftFormValues>;
@@ -48,6 +51,9 @@ export function DraftStandardsSelections({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   suggestedSdgIds?: string[];
+  currentUpdatedAt?: string;
+  onUpdatedAtChange?: (newUpdatedAt: string) => void;
+  drainInflightSaves?: () => Promise<string | void>;
 }) {
   const context = syllabi.standardsContext;
   const [outcomeIds, setOutcomeIds] = useState(syllabi.selectedProgramOutcomeIds ?? []);
@@ -276,17 +282,22 @@ export function DraftStandardsSelections({
                 disabled={pending || outcomeIds.length === 0 || !requiredChoicesSelected}
                 onClick={() =>
                   startTransition(async () => {
+                    // A selections write patches the whole draft, so it must carry the same
+                    // baseline autosave uses; drain first to avoid racing an in-flight save.
+                    const drained = await drainInflightSaves?.();
                     const result = await updateSyllabusSelections(
                       syllabi.id,
                       form.getValues("contents"),
                       outcomeIds,
                       choices,
                       openedRevision,
+                      drained || currentUpdatedAt,
                     );
                     if (!result.ok) {
                       toast.error(result.error);
                       return;
                     }
+                    if (result.updatedAt) onUpdatedAtChange?.(result.updatedAt);
                     form.reset({
                       ...form.getValues(),
                       contents: result.contents ?? form.getValues("contents"),

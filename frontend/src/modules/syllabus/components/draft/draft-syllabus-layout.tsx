@@ -289,6 +289,8 @@ export function DraftSyllabusLayout({
             extraActions={syllabi.standardsContext?.templateId ? (
               <DraftStandardsSelections syllabi={syllabi} form={form} disabled={effectiveReadOnly}
                 open={selectionsOpen} suggestedSdgIds={suggestedSdgIds}
+                currentUpdatedAt={currentUpdatedAt} onUpdatedAtChange={setCurrentUpdatedAt}
+                drainInflightSaves={drainInflightSaves}
                 onOpenChange={(open) => { setSelectionsOpen(open); if (!open) setSuggestedSdgIds(undefined); }} />
             ) : undefined}
             entityCode={syllabi.course?.courseCode}
