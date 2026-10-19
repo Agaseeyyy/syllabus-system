@@ -105,6 +105,12 @@ function fillParagraph(p, pData, fontFamily, clearInheritedNumbering, templateTe
     var levelToken = "%" + (Math.min(8, pData.list.level || 0) + 1) + ".";
     if (pData.list.kind === "bullet") listLevel.SetCustomType("bullet", bulletSymbols[pData.list.style] || "•", "left");
     else if (pData.list.style !== "outline") listLevel.SetCustomType(numberTypes[pData.list.style] || "decimal", levelToken, "left");
+    // Numbering glyphs have separate text properties from the paragraph runs.
+    // Keep symbol fonts for bullets, but match numbered markers to their text.
+    var markerFontFamily = (runs[0] && runs[0].fontFamily) || fontFamily;
+    if (pData.list.kind !== "bullet" && markerFontFamily) {
+      listLevel.GetTextPr().SetFontFamily(markerFontFamily);
+    }
     listLevel.SetStart(pData.list.start || 1);
     p.SetNumbering(listLevel);
     // Numbering styles carry their own indentation; use the cell-adjusted

@@ -12,7 +12,7 @@ import { stableContentsHash } from "@/shared/utils/content-hash";
 
 const DB_NAME = "syllabus-pdf-cache-v2";
 // Bump when export formatting changes without changing syllabus contents.
-const RENDER_VERSION = "layout-v7";
+const RENDER_VERSION = "layout-v8";
 const STORE_NAME = "pdf-previews";
 const MAX_ENTRIES = 60;
 const MAX_BYTES = 50 * 1024 * 1024; // ~50MB per browser
