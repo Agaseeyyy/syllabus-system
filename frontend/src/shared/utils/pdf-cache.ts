@@ -3,7 +3,7 @@ import { stableContentsHash } from "@/shared/utils/content-hash";
 /**
  * Client-side PDF preview cache backed by IndexedDB.
  *
- * Keyed by `namespace::id::templateId::contentsHash` (or a fixed key for
+ * Keyed by `renderVersion::namespace::id::templateId::contentsHash` (or a fixed key for
  * server-fixed documents like archived repository previews), LRU-evicted to
  * keep storage bounded per browser. Concurrent fetches for the same key are
  * deduped. The cache is best-effort: any IndexedDB failure falls back to a
@@ -11,6 +11,8 @@ import { stableContentsHash } from "@/shared/utils/content-hash";
  */
 
 const DB_NAME = "syllabus-pdf-cache-v2";
+// Bump when export formatting changes without changing syllabus contents.
+const RENDER_VERSION = "layout-v7";
 const STORE_NAME = "pdf-previews";
 const MAX_ENTRIES = 60;
 const MAX_BYTES = 50 * 1024 * 1024; // ~50MB per browser
@@ -116,7 +118,7 @@ export async function createPdfCacheKey(
   parts: Array<string | undefined>,
   contents?: unknown,
 ): Promise<string> {
-  const base = parts.filter((part) => Boolean(part)).join("::");
+  const base = [RENDER_VERSION, ...parts].filter((part) => Boolean(part)).join("::");
   if (contents === undefined) return base;
   return `${base}::${await stableContentsHash(contents)}`;
 }
