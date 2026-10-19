@@ -352,6 +352,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           }
         }
       } catch (retryErr) {
+        if (["REFERENCE_RELEVANCE_UNAVAILABLE", "REFERENCE_MINIMUM_NOT_MET"].includes(retryErr.reasonCode)) throw retryErr;
         console.warn("[ai/generate-chunked] partial-row retry failed; keeping first output:", retryErr?.message);
       }
     }

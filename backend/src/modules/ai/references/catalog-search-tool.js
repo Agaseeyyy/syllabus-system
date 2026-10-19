@@ -10,7 +10,8 @@ const { embedOne, findBooksByVectorSimilarity } = require("../../book-lookup");
 const { formatCatalogBooks } = require("./catalog-format");
 const { cosineSimilarity } = require("../utils/cosine-similarity");
 const { buildSubjectAuthorityLines } = require("./subject-anchor");
-const { CATALOG_SOURCE_TAGS, REF_RECENCY_WINDOW_YEARS, REF_RECENCY_SIMILARITY_BONUS } = require("./constants");
+const { selectRelevantCatalogBooks } = require("./catalog-relevance");
+const { KOHA_TAG, CATALOG_SOURCE_TAGS, REF_RECENCY_WINDOW_YEARS, REF_RECENCY_SIMILARITY_BONUS } = require("./constants");
 
 // Hard cap on lookupBook calls, enforced twice: an app-level counter in the
 // tool returns a stop signal, and prepareStep revokes the tool in the LLM call.
@@ -267,10 +268,12 @@ function createLookupBookTool(lookupBudget, subject = null) {
           return `CATALOG SEARCH — ${summary}. No verified textbooks available for this query at relevance ${TOOL_MIN_SIMILARITY}. Explain this limitation; do not substitute another source or topic, or invent citations.`;
         }
         const resultIds = vectorResults.map((result) => result.id);
-        const fullBooks = await prisma.book.findMany({
+        const candidates = await prisma.book.findMany({
           where: { id: { in: resultIds } },
           include: { authors: true },
         });
+        const fullBooks = await selectRelevantCatalogBooks(candidates, subject);
+        if (fullBooks.length === 0) return `CATALOG SEARCH — ${summary}. No candidates fit the actual course. Search another course topic; do not substitute books for another discipline.`;
         const orderById = new Map(resultIds.map((id, index) => [id, index]));
         const simById = new Map(vectorResults.map((r) => [r.id, Number(r.similarity) || 0]));
         // Recency bonus, not a hard year-sort: a book inside the window gets a
@@ -283,11 +286,13 @@ function createLookupBookTool(lookupBudget, subject = null) {
           (simById.get(book.id) ?? 0) +
           (book.publishYear && book.publishYear >= recencyCutoff ? REF_RECENCY_SIMILARITY_BONUS : 0);
         fullBooks.sort((a, b) => {
+          const campusFirst = Number(b.sourceTags?.includes(KOHA_TAG)) - Number(a.sourceTags?.includes(KOHA_TAG));
+          if (campusFirst !== 0) return campusFirst;
           const diff = scoreOf(b) - scoreOf(a);
           if (diff !== 0) return diff;
           return (orderById.get(a.id) ?? 0) - (orderById.get(b.id) ?? 0);
         });
-        const formatted = `CATALOG SEARCH — ${summary}. Cite only records below. A source with no matches must not be silently replaced.\n${formatCatalogBooks(fullBooks)}`;
+        const formatted = `CATALOG SEARCH — ${summary}. ${fullBooks.length} course-relevant candidates. Prioritize CSPC_LIBRARY; other sources are supplementary only. Cite only records below. A source with no matches must not be silently replaced.\n${formatCatalogBooks(fullBooks)}`;
         return lookupBudget.count >= MAX_BOOK_SEARCHES
           ? `${formatted}\ncan_search_again: false — you have enough results. Do NOT call lookupBook again. Produce the final JSON now.`
           : formatted;

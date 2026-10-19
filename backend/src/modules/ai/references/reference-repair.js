@@ -13,6 +13,7 @@
 const {
   KOHA_TAG,
   KOHA_MIN_CITES,
+  SUPP_MAX_CITES,
   REFERENCE_TOTAL_ENTRIES,
   TOPIC_MATCH_LIMIT,
   TOPIC_SEARCH_CONCURRENCY,
@@ -62,43 +63,18 @@ function resolveRefIdSelection(referenceText, catalogEntries) {
 }
 const { searchChunks, embedOne, findBooksByVectorSimilarity } = require("../../book-lookup");
 const { prisma } = require("../../../shared/lib/db");
-const { cosineSimilarity } = require("../utils/cosine-similarity");
+const { AppError } = require("../../../shared/utils/AppError");
+const { selectRelevantCatalogBooks } = require("./catalog-relevance");
 const { buildSubjectAuthorityLines } = require("./subject-anchor");
 
-// Subject floor: drop a book whose title does not anchor to the course
-// subject, even when its content matches a plan topic. Content matching
-// alone lets adjacent-domain books through. Measured: the wrong-books test
-// shipped 5 nursing titles through an IT-course repair. Title-vs-course
-// bands: 0.27-0.66 in-course, 0.02-0.24 wrong-domain.
-const SUBJECT_TITLE_ANCHOR_MIN_SIMILARITY = 0.20;
-
-// Find unique titles that anchor to the course subject.
-// Compute this set once per repair.
-// Titles absent from this set are off-course for this syllabus.
+// Topic similarity alone admits books aimed at unrelated professions.
+// Repair must assess candidates against the course just like lookupBook.
 async function findSubjectAnchoredTitles(titles, courseSubject) {
-  if (!courseSubject?.title && !courseSubject?.description) return null; // no subject data: filter disabled
-  const authorityLines = buildSubjectAuthorityLines(courseSubject);
+  if (!courseSubject?.title && !courseSubject?.description) return null;
   const unique = [...new Set(titles.filter(Boolean))];
   if (unique.length === 0) return null;
-  try {
-    const [authorityVectors, titleVectors] = await Promise.all([
-      Promise.all(authorityLines.map((line) => embedOne(line))),
-      Promise.all(unique.map((title) => embedOne(String(title).slice(0, 200)))),
-    ]);
-    const anchored = new Set(
-      unique.filter((_, index) =>
-        Math.max(...authorityVectors.map((av) => cosineSimilarity(titleVectors[index], av))) >=
-        SUBJECT_TITLE_ANCHOR_MIN_SIMILARITY,
-      ),
-    );
-    const rejected = unique.length - anchored.size;
-    if (rejected > 0) {
-      console.warn(`[ai/references] subject floor dropped ${rejected} catalog title(s) off the course subject: ${unique.filter((t) => !anchored.has(t)).slice(0, 3).join("; ").slice(0, 160)}`);
-    }
-    return anchored;
-  } catch (_) {
-    return null; // subject floor must never block the repair on its own failure
-  }
+  const books = await selectRelevantCatalogBooks(unique.map(title => ({ title })), courseSubject);
+  return new Set(books.map(book => book.title));
 }
 
 // Books whose content matches the uncovered topics, as catalog entries in
@@ -232,10 +208,19 @@ function findGroundedCatalogEntry(line, catalogEntries) {
   );
 }
 
-function limitCatalogCitations(lines, entries, limit) {
+function limitCatalogCitations(lines, entries, limit, requiredCampusMinimum = 0) {
   const requiredKoha = lines.filter(line => findGroundedCatalogEntry(line, entries)?.isKoha).slice(0, KOHA_MIN_CITES);
-  const selected = new Set([...new Set([...requiredKoha, ...lines])].slice(0, limit));
-  return lines.filter(line => selected.has(line));
+  const supplementary = new Set(lines.filter(line => !findGroundedCatalogEntry(line, entries)?.isKoha).slice(0, SUPP_MAX_CITES));
+  const eligible = lines.filter(line => findGroundedCatalogEntry(line, entries)?.isKoha || supplementary.has(line));
+  const selected = new Set([...new Set([...requiredKoha, ...eligible])].slice(0, limit));
+  const limited = [...new Set(lines.filter(line => selected.has(line)))];
+  const campusCount = new Set(limited.map(line => findGroundedCatalogEntry(line, entries)).filter(entry => entry?.isKoha).map(entry => normalizeTitle(entry.title))).size;
+  if (campusCount < requiredCampusMinimum) {
+    const error = new AppError(`The repaired reference list contains ${campusCount} distinct eligible CSPC Koha books; at least ${requiredCampusMinimum} are required. Retry reference generation or expand relevant catalog holdings. Supplementary sources cannot replace this minimum. Your saved references have not changed.`, 422);
+    error.reasonCode = "REFERENCE_MINIMUM_NOT_MET";
+    throw error;
+  }
+  return limited;
 }
 
 /**
@@ -300,11 +285,7 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     Array.isArray(planTopics) && planTopics.length > 0 && catalogEntries.length > 0
       ? await findRelevantCatalogTitles(planTopics)
       : null;
-  // Subject floor: anchor catalog titles (tool and topic-driven entries)
-  // to the course subject.
-  // Set to null when disabled, such as when subject data is missing
-  // or the anchor check fails.
-  // Never stop the repair pipeline if this check fails.
+  // Apply the same contextual eligibility rule to kept and restored books.
   const subjectAnchoredTitles = await findSubjectAnchoredTitles(
     [...catalogEntries.map((entry) => entry.title), ...topicEntries.map((entry) => entry.title)],
     courseSubject,
@@ -512,7 +493,7 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     // (deep in the pool array) never made the cut despite the verifier
     // flagging it (measured: "Data Management" stayed uncovered while its
     // 0.73-similarity book sat unused in the pool).
-    const guaranteedTopicEntries = pickGuaranteedTopicEntries(topicEntries);
+    const guaranteedTopicEntries = pickGuaranteedTopicEntries(topicEntries.filter(isRelevant));
     // Fill: guaranteed topic books first, then remaining KOHA entries until
     // the >=10 campus rule is met, supplementary toward ~15 total.
     const kohaNeeded = Math.max(0, KOHA_MIN_CITES - kohaKept);
@@ -520,31 +501,31 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     // campus rule, say so — the instructor must see a catalog limitation,
     // not a short list with no explanation (QA finding: 7 shipped silently).
     const kohaPool = [
-      ...topicEntries,
+      ...topicEntries.filter(isRelevant),
       ...catalogEntries.filter((entry) => entry.isKoha && isRelevant(entry)),
     ];
 
     let kohaPoolUnique = kohaPool.filter(
-      (entry, i) => kohaPool.findIndex((e) => e.title === entry.title) === i,
+      (entry, i) => !isTitleUsed(entry.title) && kohaPool.findIndex((e) => e.title === entry.title) === i,
     ).length;
 
     // Database backfill: when tool calls did not gather enough unique campus books,
     // query the catalog directly using the course subject embedding to satisfy the >=10 floor.
     if (courseSubject && (kohaKept + kohaPoolUnique) < KOHA_MIN_CITES) {
       try {
-        const subjectText = [courseSubject.title, courseSubject.code, courseSubject.description]
-          .filter(Boolean)
-          .join(" ")
-          .slice(0, 1000);
-        const subjectVec = await embedOne(subjectText);
-        const dbMatches = await findBooksByVectorSimilarity(subjectVec, {
-          limit: 25,
-          minSimilarity: 0.28,
-          sourceTag: KOHA_TAG,
-        });
+        // Title and description retrieve different holdings. A single mixed
+        // embedding missed eligible campus books and left the ten-book floor short.
+        const searches = await Promise.all(buildSubjectAuthorityLines(courseSubject).map(async text =>
+          findBooksByVectorSimilarity(await embedOne(text), {
+            limit: 100,
+            minSimilarity: 0.28,
+            sourceTag: KOHA_TAG,
+          }),
+        ));
+        const dbMatches = [...new Map(searches.flat().map(book => [book.id, book])).values()];
         if (dbMatches.length > 0) {
           const bookIds = dbMatches.map((b) => b.id).filter(Boolean);
-          const books = await fetchBooksInIdsOrder(bookIds);
+          const books = await selectRelevantCatalogBooks(await fetchBooksInIdsOrder(bookIds), courseSubject);
           for (const book of books) {
             const { title, authors } = splitTitleAuthors(book);
             if (isTitleUsed(title) || kohaPool.some((e) => e.title === title)) continue;
@@ -565,10 +546,11 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
             });
           }
           kohaPoolUnique = kohaPool.filter(
-            (entry, i) => kohaPool.findIndex((e) => e.title === entry.title) === i,
+            (entry, i) => !isTitleUsed(entry.title) && kohaPool.findIndex((e) => e.title === entry.title) === i,
           ).length;
         }
       } catch (err) {
+        if (err.reasonCode === "REFERENCE_RELEVANCE_UNAVAILABLE") throw err;
         console.warn(`[ai/references] fallback KOHA database fetch failed:`, err?.message);
       }
     }
@@ -578,30 +560,21 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     // Null years (backfill pending) sink below dated ones, never above.
     kohaPool.sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
     if (kohaKept + Math.min(kohaNeeded, kohaPoolUnique) < KOHA_MIN_CITES) {
-      console.warn(
-        `[ai/references] KOHA floor unreachable: ${kohaKept} kept + ${kohaPoolUnique} pool candidates < ${KOHA_MIN_CITES} (thin campus coverage for this course)`,
-      );
+      if (courseSubject?.title || courseSubject?.description) {
+        const error = new AppError(`Only ${kohaKept + kohaPoolUnique} eligible CSPC Koha books were found for this course; at least ${KOHA_MIN_CITES} are required. Expand the catalog's relevant holdings or retry reference generation. Supplementary sources cannot replace the campus minimum. Your saved references have not changed.`, 422);
+        error.reasonCode = "REFERENCE_MINIMUM_NOT_MET";
+        throw error;
+      }
     }
     // Total fill target: 15-entry list — but the KOHA >= 10 floor is the
     // school requirement and wins over the cap when they collide (QA finding:
     // with many kept lines, totalNeeded shrank BELOW kohaNeeded and the
     // campus books lost slots to the cap).
     const totalNeeded = Math.max(REFERENCE_TOTAL_ENTRIES - kept, kohaNeeded);
-    let supplementaryPool = catalogEntries.filter((entry) => !entry.isKoha && isRelevant(entry));
-    let kohaPoolForFill = kohaPool;
-    // Thin-pool fallback: when the relevance floor empties both pools, fall
-    // back to the unfiltered catalog so the References group still fills
-    // (the suggested-references section is a general list; per-topic
-    // grounding lives in the weekly plan).
-    const kohaPoolBeforeFallback = catalogEntries.filter((entry) => entry.isKoha);
-    if (kohaPool.length === 0 && supplementaryPool.length === 0 && kohaPoolBeforeFallback.length > 0) {
-      console.warn('[ai/references] relevance floor emptied the restore pools; falling back to the unfiltered campus pool');
-      kohaPoolForFill = kohaPoolBeforeFallback;
-      supplementaryPool = catalogEntries.filter((entry) => !entry.isKoha);
-    }
+    const supplementaryPool = catalogEntries.filter((entry) => !entry.isKoha && isRelevant(entry));
     const restoredRawLines = [
       ...takeFrom(guaranteedTopicEntries, guaranteedTopicEntries.length),
-      ...takeFrom(kohaPoolForFill, kohaNeeded),
+      ...takeFrom(kohaPool, kohaNeeded),
       ...takeFrom(supplementaryPool, Math.max(0, totalNeeded - kohaNeeded)),
       // KOHA pool short of the floor (thin campus coverage): fill from supp.
       ...takeFrom(supplementaryPool, kohaNeeded),
@@ -693,14 +666,14 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
         : "";
       // Reserve the campus minimum before applying the total limit so an
       // added coverage citation cannot squeeze a required Koha book out.
-      const limitedBookLines = limitCatalogCitations(bookLines, [...catalogEntries, ...kohaPool], bookLimit);
+      const limitedBookLines = limitCatalogCitations(bookLines, [...catalogEntries, ...kohaPool], bookLimit, courseSubject?.title || courseSubject?.description ? KOHA_MIN_CITES : 0);
       const booksHtml = limitedBookLines.length > 0
         ? `${variableEntry?.resourceContent === "references" ? "" : "<h4>References</h4>"}<ul>${limitedBookLines.map((l) => `<li>${humanizeReferenceEntries(l)}</li>`).join("")}</ul>`
         : "";
       result[key] = [toolsHtml, booksHtml].filter(Boolean).join("");
       return { kept: cappedGroundedLines.length, restored: restoredLines.length };
     }
-    result[key] = limitCatalogCitations([...cappedGroundedLines, ...restoredLines], [...catalogEntries, ...kohaPool], bookLimit).join("\n");
+    result[key] = limitCatalogCitations([...cappedGroundedLines, ...restoredLines], [...catalogEntries, ...kohaPool], bookLimit, courseSubject?.title || courseSubject?.description ? KOHA_MIN_CITES : 0).join("\n");
     return { kept: cappedGroundedLines.length, restored: restoredLines.length };
   }
   return null;

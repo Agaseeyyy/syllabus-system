@@ -142,6 +142,7 @@ async function postProcessSectionReferences(p) {
       }
       await rebuildCategorizedReferenceGroups(referenceKeys, entryByName, result, toolTexts, outlineTopics, repairSubject);
     } catch (verifyErr) {
+      if (["REFERENCE_RELEVANCE_UNAVAILABLE", "REFERENCE_MINIMUM_NOT_MET"].includes(verifyErr.reasonCode)) throw verifyErr;
       console.warn("[ai.service] references verification failed (non-blocking):", verifyErr?.message);
     }
     // Humanize author spans for parity with the chunked path. Runs outside
