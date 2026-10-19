@@ -147,6 +147,7 @@ export function LoopSectionEditor({
             .filter((field) => isAiEditableTemplateField(field))
             .map((field) => ({
               name: field.name,
+              defaultAlignment: field.defaultAlignment,
               label: field.label || toSafeHeaderCase(field.name),
             }))}
           anchorColumns={isGradingSection
@@ -155,6 +156,7 @@ export function LoopSectionEditor({
                 .filter((field) => !isAiEditableTemplateField(field))
                 .map((field) => ({
                   name: field.name,
+                  defaultAlignment: field.defaultAlignment,
                   label: field.label || toSafeHeaderCase(field.name),
                 }))}
           viewMode={viewMode}

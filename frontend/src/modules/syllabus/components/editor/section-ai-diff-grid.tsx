@@ -1,7 +1,7 @@
 "use client";
 
 import { Lock } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactNode, CSSProperties } from "react";
 import { Badge } from "@/shared/components/ui/badge";
 import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
 import {
@@ -107,7 +107,8 @@ export function SectionAiDiffGrid({
                     }
 
                     return (
-                      <td key={col.name} className="px-3 py-2 align-top min-w-55">
+                      <td key={col.name} className="px-3 py-2 align-top min-w-55"
+                        style={{ "--field-text-align": col.defaultAlignment } as CSSProperties}>
                         <div className="flex flex-col gap-1.5">
                             <AiFieldDiff
                               reviewFormatting={reviewFormatting}

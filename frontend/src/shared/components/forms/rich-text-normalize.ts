@@ -1,5 +1,3 @@
-const EMPTY_HTML = "<p></p>";
-
 /** Round widths to integer percentages, correcting the last column so the row sums to exactly 100. */
 function toPercentages(widths: number[], total: number): number[] {
   const percentages = widths.map((w) => Math.round((w / total) * 100));
@@ -47,7 +45,8 @@ function getLogicalColumnCount(tableInner: string): number {
 }
 
 export function normalizeEditorHtml(html: string): string {
-  if (!html || html === EMPTY_HTML) return "";
+  // Default paragraph alignment adds a style attribute even to a cleared field.
+  if (!html || /^<p(?:\s[^>]*)?><\/p>$/i.test(html)) return "";
   if (!html.includes("<table")) return html;
 
   // Normalize table column widths to proportional percentages so they remain

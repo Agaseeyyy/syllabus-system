@@ -65,6 +65,7 @@ function buildSlotManifest(classification) {
       tag,
       type: isBlock ? "blockText" : "inlineText",
       richText: Boolean(v.richText),
+      defaultAlignment: v.defaultAlignment,
       drawing: Number.isInteger(v.source?.drawingIndex),
       locked: Boolean(v.locked),
       // A region's blockId is the section heading the author wrote to anchor it
@@ -121,6 +122,7 @@ function buildSlotManifest(classification) {
         cellIndex: f.cellIndex,
         locked: Boolean(f.locked),
         richText: Boolean(f.richText),
+        defaultAlignment: f.defaultAlignment,
       })),
     });
   }

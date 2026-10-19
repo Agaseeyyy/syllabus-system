@@ -285,6 +285,46 @@ test("fill plan skips only merged requirement period cells and retains per-row t
   ]);
 });
 
+test("template compilation retains saved field and column alignment defaults", () => {
+  const { generateTaggedStructure } = require("../src/modules/templates/template-compile.service");
+  const classification = generateTaggedStructure({
+    variables: [{ name: "custom_title", defaultAlignment: "center", source: { blockId: "p_1" } }],
+    loops: [{ name: "custom_table", source: { tableBlockId: "tbl_1", templateRowIndex: 1 },
+      fields: [{ name: "custom_column", cellIndex: 0, defaultAlignment: "left" }] }],
+  });
+  const manifest = buildSlotManifest(classification);
+  assert.equal(classification.variables[0].defaultAlignment, "center");
+  assert.equal(classification.loops[0].fields[0].defaultAlignment, "left");
+  assert.equal(manifest.slots.scalars[0].defaultAlignment, "center");
+  assert.equal(manifest.slots.loops[0].fields[0].defaultAlignment, "left");
+});
+
+test("fill uses configured column alignment with legacy slots and preserves authored alignment", () => {
+  const argument = buildFillArgument("/tmp/template.docx", "/tmp/filled.docx", {
+    slots: { scalars: [], loops: [{ name: "renamed_table", fields: [{ name: "arbitrary_column", cellIndex: 0 }] }] },
+    structureLoops: [{ name: "renamed_table", fields: [{ name: "arbitrary_column", defaultAlignment: "left" }] }],
+    data: { renamed_table: [
+      { arbitrary_column: "<p>Compact text</p>" },
+      { arbitrary_column: '<p style="text-align:center">Authored choice</p>' },
+    ] },
+  });
+  assert.equal(argument.loops[0].rows[0].cells[0].paragraphs[0].jc, "left");
+  assert.equal(argument.loops[0].rows[1].cells[0].paragraphs[0].jc, "center");
+});
+
+test("field defaults cover embedded tables while unspecified inline fields keep template alignment", () => {
+  const argument = buildFillArgument("/tmp/template.docx", "/tmp/filled.docx", {
+    slots: { scalars: [{ name: "cover_title" }, { name: "assessment", type: "blockText" }], loops: [] },
+    structureVariables: [{ name: "assessment", defaultAlignment: "left" }],
+    data: { cover_title: "Course title", assessment: '<p>Introduction</p><table><tr><td>Body</td><td style="text-align:center">Heading</td></tr></table>' },
+  });
+  assert.equal(argument.scalars[0].align, undefined);
+  const blocks = argument.scalars[1].paragraphs;
+  assert.equal(blocks[0].jc, "left");
+  assert.equal(blocks[1].spans[0][0].paragraphs[0].jc, "left");
+  assert.equal(blocks[1].spans[0][1].paragraphs[0].jc, "center");
+});
+
 test("end-to-end: compile template and declarative fill on IT-4113", async () => {
   const templatePath = "/home/agaseeyyy/Downloads/IT-4113-Capstone-Project_new-format (1).docx";
   if (!fs.existsSync(templatePath)) return;
@@ -459,9 +499,8 @@ test("buildFillArgument carries rich text features (tables, page breaks, align, 
   );
   assert.ok(script.includes("function createRichTable"));
   assert.ok(script.includes("AddPageBreak()"));
-  // 525c04bc replaced the blanket SetJc(pData.jc) with normalizeJustification:
-  // keep justify only when the content explicitly asked for it.
-  assert.ok(script.includes("p.SetJc(explicitJc)") && script.includes('p.SetJc("left")'));
+  // Filled values default to justified alignment; explicit choices override it.
+  assert.ok(script.includes('p.SetJc(explicitJc || "both")'));
   assert.ok(script.includes('SetVertAlign("superscript")'));
   assert.ok(script.includes('SetVertAlign("subscript")'));
   assert.ok(script.includes("SetStrikeout(true)"));

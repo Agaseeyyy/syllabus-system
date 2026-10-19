@@ -161,7 +161,7 @@ function carryOverAiConfig(fresh, previous) {
     const prev = findPreviousField(previous.variables ?? [], v, variableKey);
     if (!prev) continue;
     if (prev?.aiConfig) v.aiConfig = prev.aiConfig;
-    for (const key of ["choiceCatalogKey", "choiceFallbackSource", "required"]) {
+    for (const key of ["choiceCatalogKey", "choiceFallbackSource", "required", "defaultAlignment"]) {
       if (prev?.[key] !== undefined) v[key] = prev[key];
     }
     if (identityToken(prev.binding) === identityToken(v.binding) && prev.valueSource !== undefined) {
@@ -181,7 +181,7 @@ function carryOverAiConfig(fresh, previous) {
     for (const field of l.fields ?? []) {
       const previousField = findPreviousField(prev.fields ?? [], field, (candidate) => String(candidate.cellIndex ?? ""));
       if (!previousField) continue;
-      for (const key of ["choiceCatalogKey", "choiceFallbackSource", "required"]) {
+      for (const key of ["choiceCatalogKey", "choiceFallbackSource", "required", "defaultAlignment"]) {
         if (previousField?.[key] !== undefined) field[key] = previousField[key];
       }
       if (identityToken(previousField.binding) === identityToken(field.binding) && previousField.valueSource !== undefined) {

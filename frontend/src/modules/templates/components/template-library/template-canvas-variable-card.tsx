@@ -1,6 +1,6 @@
 "use client";
 
-import { createGradingComputationTemplate, TEMPLATE_SECTION_ROLES, type TemplateSemanticRole } from "@syllabus-system/shared";
+import { createGradingComputationTemplate, TEMPLATE_SECTION_ROLES, type TemplateSemanticRole, type TemplateAlignment } from "@syllabus-system/shared";
 
 import {
   Bot,
@@ -35,10 +35,12 @@ import { TemplateChoiceListSelect } from "./template-choice-list-select";
 import { TemplateSemanticRoleField } from "./template-semantic-role-field";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
 import { FieldGroup } from "@/shared/components/ui/field";
+import { TemplateAlignmentSelect } from "./template-alignment-select";
 
 type CanvasVariable = TemplateDocumentSection["variables"][number];
 
 interface TemplateCanvasVariableCardProps {
+  onFieldAlignmentChange?: (fieldName: string, alignment: TemplateAlignment | undefined, loopName?: string) => void;
   onSemanticRoleChange: (id: string, role: TemplateSemanticRole) => void;
   variable: CanvasVariable;
   displayLabel?: string | null;
@@ -65,6 +67,7 @@ interface TemplateCanvasVariableCardProps {
 export function TemplateCanvasVariableCard({
   variable,
   onSemanticRoleChange,
+  onFieldAlignmentChange,
   displayLabel,
   includesDesignation = false,
   lockedFields,
@@ -265,12 +268,14 @@ export function TemplateCanvasVariableCard({
       </div>
 
       {/* Field Content Body */}
-      {variable.semantic && <Collapsible>
+      {(variable.semantic || onFieldAlignmentChange) && <Collapsible>
         <CollapsibleTrigger asChild><Button variant="outline" size="sm">Field mapping</Button></CollapsibleTrigger>
         <CollapsibleContent className="mt-3"><FieldGroup>
-          <TemplateSemanticRoleField mapping={variable.semantic} label="Field purpose"
+          {variable.semantic && <TemplateSemanticRoleField mapping={variable.semantic} label="Field purpose"
             roles={TEMPLATE_SECTION_ROLES.filter(role => role !== "learning_plan" && role !== "curriculum_matrix" && role !== "course_requirements")}
-            onChange={onSemanticRoleChange} />
+            onChange={onSemanticRoleChange} />}
+          {onFieldAlignmentChange && <TemplateAlignmentSelect label={label} value={variable.defaultAlignment}
+            onChange={alignment => onFieldAlignmentChange(variable.name, alignment)} />}
         </FieldGroup></CollapsibleContent>
       </Collapsible>}
       {isGradingComputation ? (
@@ -319,6 +324,7 @@ export function TemplateCanvasVariableCard({
       ) : isLocked ? (
         <div className="flex flex-col gap-1.5 pt-0.5">
           <CanvasEditableCell
+            defaultAlignment={variable.defaultAlignment}
             value={systemValue}
             isActive={activeCellKey === `var-${variable.name}`}
             onActivate={() => onActivateCell(`var-${variable.name}`)}

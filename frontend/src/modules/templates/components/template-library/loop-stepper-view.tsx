@@ -95,6 +95,7 @@ export function LoopStepperView({
                     </div>
                   ) : isColLocked ? (
                     <CanvasEditableCell
+                      defaultAlignment={col.defaultAlignment}
                       value={val}
                       isActive={activeCellKey === cellKey}
                       onActivate={() => onActivateCell(cellKey)}

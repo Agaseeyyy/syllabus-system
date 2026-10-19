@@ -23,6 +23,7 @@ import { RichTextToolbar } from "./rich-text-toolbar";
 import { normalizeEditorHtml } from "./rich-text-normalize";
 
 type RichTextEditorProps = {
+  defaultAlignment?: "left" | "center" | "right" | "justify";
   value: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
@@ -50,6 +51,7 @@ export function RichTextEditor({
   fieldLabel,
   fontFamily,
   autofocus,
+  defaultAlignment,
 }: RichTextEditorProps) {
   const lastEmitted = useRef(value);
   const emitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -95,6 +97,9 @@ export function RichTextEditor({
       // one on IndentParagraph or they shadow each other.
       TextAlign.configure({
         types: ["paragraph", "tableCell", "tableHeader", "heading"],
+        // Keep automatic defaults out of saved HTML so list/layout defaults
+        // remain distinguishable from an explicit toolbar alignment.
+        defaultAlignment: null,
       }),
       Table.configure({
         resizable: true,
@@ -131,12 +136,10 @@ export function RichTextEditor({
       },
       attributes: {
         class: cn(
-          "px-3 py-2 text-sm outline-none text-left",
+          "px-3 py-2 text-sm outline-none",
           variant === "inline" ? "min-h-10" : "min-h-24 rounded-b-lg"
         ),
-        ...(resolvedFont
-          ? { style: `font-family: ${resolvedFont};` }
-          : {}),
+        style: `text-align: ${defaultAlignment ?? "justify"};${resolvedFont ? `font-family: ${resolvedFont};` : ""}`,
       },
     },
     onUpdate({ editor }) {
@@ -239,7 +242,8 @@ export function RichTextEditor({
 
   return (
     <div
-      style={resolvedFont ? ({ "--rich-font": resolvedFont } as React.CSSProperties) : undefined}
+      style={{ "--rich-font": resolvedFont,
+        "--field-text-align": defaultAlignment } as React.CSSProperties}
       className={cn(
         "group min-w-0 max-w-full overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 font-(family-name:--rich-font) transition-all",
         disabled && "opacity-50",

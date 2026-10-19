@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type CSSProperties } from "react";
 import { richTextReviewUnits } from "@syllabus-system/shared";
 import { Check, X } from "lucide-react";
 import { Badge } from "@/shared/components/ui/badge";
@@ -328,6 +328,7 @@ function SectionContentDiff({
             return (
               <div
                 key={`${safeIndex}-${column.name}`}
+                style={{ "--field-text-align": column.defaultAlignment } as CSSProperties}
                 className={cn(
                   "flex flex-col gap-2 rounded-lg border border-border/70 p-3.5 bg-card/60 transition-colors shadow-2xs col-span-1 min-w-0 max-w-full overflow-hidden",
                   hasTable && "col-span-full",

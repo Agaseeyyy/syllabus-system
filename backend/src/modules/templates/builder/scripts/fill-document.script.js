@@ -38,15 +38,10 @@ function applyImportedTextStyle(r, rData) {
   }
 }
 
-// Template paragraphs often carry w:jc "both": justified body text in the
-// source document. Rich-text values cannot express justification (the editor
-// defaults to left), so a filled slot only keeps justify/distribute when the
-// content explicitly asked for it — otherwise it downgrades to left.
+// Filled fields use the same justified default as the editor. Explicit
+// content alignment still takes precedence over that default.
 function normalizeJustification(p, explicitJc) {
-  if (explicitJc) { try { p.SetJc(explicitJc); } catch (_eSet) {} return; }
-  var jc = "";
-  try { jc = String(p.GetJc ? p.GetJc() : ""); } catch (_eGet) {}
-  if (jc === "both" || jc === "distribute") { try { p.SetJc("left"); } catch (_eDown) {} }
+  try { p.SetJc(explicitJc || "both"); } catch (_eSet) {}
 }
 
 // Emphasis policy: block/loop/table runs are truthiness-only (an authored
@@ -196,7 +191,7 @@ function createRichTable(rows, colPercentages, spans) {
         }
         continue;
       }
-      if (p0 && cellSpan && cellSpan.align) normalizeJustification(p0, cellSpan.align);
+      if (p0) normalizeJustification(p0, cellSpan && cellSpan.align);
       if (p0 && p0.RemoveAllElements) p0.RemoveAllElements();
       var cellRuns = Object.prototype.toString.call(cellVal) === "[object Array]"
         ? cellVal
@@ -363,7 +358,7 @@ function fillInlineScalar(scalar, sdts) {
     }
     // The host paragraph keeps its own pPr for justification. Caps live in
     // the run style. Normalize it through the content control's parent.
-    if (hostPara) normalizeJustification(hostPara, scalar.align);
+    if (hostPara && scalar.align) normalizeJustification(hostPara, scalar.align);
   }
 }
 

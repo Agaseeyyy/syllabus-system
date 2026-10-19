@@ -10,6 +10,7 @@ import { cleanHtmlForDisplay } from "@/shared/utils/rich-text";
 import { cn } from "@/shared/utils/utils";
 
 export interface ClickToEditFieldProps {
+  defaultAlignment?: "left" | "center" | "right" | "justify";
   value: string;
   onChange: (value: string) => void;
   label: string;
@@ -49,6 +50,7 @@ export function ClickToEditField({
   className,
   onFocus,
   onBlur,
+  defaultAlignment,
 }: ClickToEditFieldProps) {
   const [isEditing, setIsEditing] = useState(false);
   const strVal = String(value ?? "");
@@ -64,6 +66,7 @@ export function ClickToEditField({
   return (
     <div
       id={fieldId ? `field-${fieldId}` : undefined}
+      style={defaultAlignment ? ({ "--field-text-align": defaultAlignment } as React.CSSProperties) : undefined}
       onFocus={onFocus}
       onClick={onFocus}
       onBlur={(e) => {
@@ -158,6 +161,7 @@ export function ClickToEditField({
         ) : isEditing || hasTable ? (
           <div className="rounded-md ring-2 ring-primary/40 shadow-xs bg-background">
             <RichTextEditor
+              defaultAlignment={defaultAlignment}
               value={strVal}
               onChange={onChange}
               onBlur={() => {

@@ -45,6 +45,7 @@ export function LoopRowFields({
                 const catalogKey = getChoiceCatalogKey(templateField) ?? "";
                 const catalog = choiceCatalogs.find((item) => item.key === catalogKey);
                 if (section.topicContentField === templateField.name) return <TopicSdgField value={value} onChange={field.onChange}
+                  defaultAlignment={templateField.defaultAlignment}
                   label={label} sectionId={section.id} rowIndex={rowIndex} control={control}
                   catalog={choiceCatalogs.find(item => item.key === "sdg")}
                   disabled={choiceDisabled || isLocked && !isEditableAutofillField(templateField)} />;
@@ -64,6 +65,7 @@ export function LoopRowFields({
                 }
                 return (
                   <ClickToEditField
+                    defaultAlignment={templateField.defaultAlignment}
                     label={label}
                     fieldId={`${section.id}-${rowIndex}-${templateField.name}`}
                     value={value}

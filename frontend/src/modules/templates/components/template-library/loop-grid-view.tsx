@@ -103,6 +103,7 @@ export function LoopGridView({
                             </div>
                           ) : isColLocked ? (
                             <CanvasEditableCell
+                              defaultAlignment={col.defaultAlignment}
                               value={val}
                               isActive={activeCellKey === cellKey}
                               onActivate={() => onActivateCell(cellKey)}

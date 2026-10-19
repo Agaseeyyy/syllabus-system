@@ -43,7 +43,7 @@ export function FieldText({ value }: { value: string }) {
     );
   }
   return (
-    <p className="text-xs leading-relaxed whitespace-pre-wrap">{value}</p>
+    <p className="rich-text-content text-xs leading-relaxed whitespace-pre-wrap">{value}</p>
   );
 }
 

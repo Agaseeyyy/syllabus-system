@@ -66,6 +66,7 @@ export function ListLoopFields({
                       ) : (
                         templateField.valueSource === "choice" ? (
                           <ClickToEditField
+                            defaultAlignment={templateField.defaultAlignment}
                             label={section.label}
                             value={String(field.value ?? "")}
                             onChange={field.onChange}
@@ -74,6 +75,7 @@ export function ListLoopFields({
                           />
                         ) : (
                           <RichTextEditor
+                            defaultAlignment={templateField.defaultAlignment}
                             value={String(field.value ?? "")}
                             onChange={field.onChange}
                             placeholder={`Enter ${section.label.toLowerCase()}`}

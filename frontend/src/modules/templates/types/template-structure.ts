@@ -2,6 +2,7 @@ import {
   TemplateConfigurationSchema,
   TemplateStructureSchema,
   type TemplateSemanticMapping,
+  type TemplateAlignment,
 } from "@syllabus-system/shared";
 import { z } from "zod";
 
@@ -18,6 +19,7 @@ export type AiConfig = {
 };
 
 export interface TemplateField {
+  defaultAlignment?: TemplateAlignment;
   semantic?: TemplateSemanticMapping;
   valueSource?: "template" | "program" | "course" | "grading" | "calendar" | "choice" | "user";
   choiceCatalogKey?: string;
@@ -62,6 +64,7 @@ export interface TemplateLoop {
 }
 
 export interface TemplateVariable {
+  defaultAlignment?: TemplateAlignment;
   semantic?: TemplateSemanticMapping;
   valueSource?: TemplateField["valueSource"];
   choiceCatalogKey?: string;

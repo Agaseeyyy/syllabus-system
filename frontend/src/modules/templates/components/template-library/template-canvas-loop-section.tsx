@@ -2,7 +2,7 @@
 
 import type { RequirementColumnRole, RequirementRowBinding } from "@syllabus-system/shared";
 
-import type { GradingColumnRole, GradingRowBinding, TemplateSemanticRole } from "@syllabus-system/shared";
+import type { GradingColumnRole, GradingRowBinding, TemplateSemanticRole, TemplateAlignment } from "@syllabus-system/shared";
 
 import type { Dispatch, SetStateAction } from "react";
 import { Bot, Table as TableIcon } from "lucide-react";
@@ -21,6 +21,7 @@ import { TemplateTableMappings, TemplateTableMappingsTrigger, getPolicyCellPlace
 type CanvasLoop = TemplateDocumentSection["loops"][number];
 
 interface TemplateCanvasLoopSectionProps extends CanvasLoopCellProps {
+  onFieldAlignmentChange?: (fieldName: string, alignment: TemplateAlignment | undefined, loopName?: string) => void;
   onSemanticRoleChange: (id: string, role: TemplateSemanticRole) => void;
   loop: CanvasLoop;
   onRequirementColumnRoleChange: (loopName: string, fieldName: string, role: RequirementColumnRole) => void;
@@ -44,6 +45,7 @@ interface TemplateCanvasLoopSectionProps extends CanvasLoopCellProps {
 export function TemplateCanvasLoopSection({
   loop,
   onSemanticRoleChange,
+  onFieldAlignmentChange,
   selectionLists,
   onGradingColumnRoleChange,
   onGradingRowBindingChange,
@@ -220,6 +222,7 @@ export function TemplateCanvasLoopSection({
       )}
 
         <TemplateTableMappings loop={loop} onSemanticRoleChange={onSemanticRoleChange}
+          onFieldAlignmentChange={onFieldAlignmentChange}
           onRequirementColumnRoleChange={onRequirementColumnRoleChange}
           onRequirementRowBindingChange={onRequirementRowBindingChange}
           onGradingColumnRoleChange={onGradingColumnRoleChange}

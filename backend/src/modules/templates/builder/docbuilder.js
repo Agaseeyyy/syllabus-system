@@ -7,6 +7,7 @@ const path = require("path");
 const AdmZip = require("adm-zip");
 const { AppError } = require("../../../shared/utils/AppError");
 const { getDocxDefaultFont } = require("../../../shared/utils/docx-font");
+const { normalizeDocxJustification } = require("../../../shared/utils/docx-justification");
 const { runStaticBuilderScript } = require("../docx/docbuilder-runtime");
 const {
   parseHtmlToRuns,
@@ -53,6 +54,22 @@ function assertRichTextSupported(html, slotName) {
   }
 }
 
+function applyDefaultAlignment(paragraphs, alignment) {
+  return paragraphs.map(paragraph => {
+    if (paragraph.type === "table") return { ...paragraph,
+      spans: paragraph.spans.map(row => row.map(cell => cell ? { ...cell,
+        paragraphs: applyDefaultAlignment(cell.paragraphs, cell.align ?? alignment),
+      } : cell)),
+    };
+    const fallback = paragraph.list || paragraph.hangIndent > 0 ? "left" : "both";
+    // Older editor defaults were serialized as explicit justification. Let
+    // list defaults replace that value for lists; keep
+    // center/right/left choices and configured template alignment intact.
+    const authoredAlignment = paragraph.jc === "both" && fallback === "left" ? undefined : paragraph.jc;
+    return paragraph.type ? paragraph : { ...paragraph, jc: authoredAlignment ?? alignment ?? fallback };
+  });
+}
+
 /**
  * Builds the JSON fill plan for compiled templates with semantic slots:
  * every slot resolved to its tag and pre-parsed content, ready for the
@@ -65,16 +82,19 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
     lockedFields = {},
     defaultFontFamily = "Arial",
     structureLoops = [],
+    structureVariables = [],
   } = options;
 
   const scalars = [];
   for (const scalar of slots.scalars || []) {
+    const defaultAlignment = structureVariables.find(variable => variable.name === scalar.name)?.defaultAlignment ?? scalar.defaultAlignment;
+    const defaultJc = defaultAlignment === "justify" ? "both" : defaultAlignment;
     const rawVal = data[scalar.name] ?? lockedFields[scalar.name] ?? "";
     const isBlock = scalar.type === "blockText";
     const tag = scalar.tag || (isBlock ? `s__block_${scalar.name}` : `s__${scalar.name}`);
 
     if (isBlock) {
-      scalars.push({ kind: "block", tag, drawing: scalar.drawing, paragraphs: parseHtmlToParagraphs(rawVal) });
+      scalars.push({ kind: "block", tag, drawing: scalar.drawing, paragraphs: applyDefaultAlignment(parseHtmlToParagraphs(rawVal), defaultJc) });
     } else {
       if (scalar.richText) assertRichTextSupported(String(rawVal ?? ""), scalar.name);
       // Same contract as the loop cells: tag-bearing values from the rich
@@ -87,13 +107,11 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
       // for a body-level page break below the element hosting this slot.
       const pageBreakAfter = parsedRuns.some((r) => r.pageBreak === true);
       const runs = pageBreakAfter ? parsedRuns.filter((r) => r.pageBreak !== true) : parsedRuns;
-      // An explicit text-align in the editor HTML is the content's own
-      // alignment choice; without one the fill script decides whether the
-      // template paragraph's justification survives.
+      // Explicit editor alignment overrides the standard justified default.
       const alignMatch = isHtml ? rawText.match(/text-align:\s*([a-z]+)/i) : null;
       const align = alignMatch
         ? ({ justify: "both", start: "left", end: "right" }[alignMatch[1].toLowerCase()] ?? alignMatch[1].toLowerCase())
-        : undefined;
+        : defaultJc;
       scalars.push({
         kind: "inline",
         tag,
@@ -106,6 +124,7 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
 
   const loops = [];
   for (const loop of slots.loops || []) {
+    const configuredLoop = structureLoops.find(entry => entry.name === loop.name);
     const tag = loop.tag || `s__loop_${loop.name}`;
     // Exact key contract: name-aliasing (course_ prefix, case-insensitive) is
     // silent drift acceptance — validateTemplateData already 400s on missing
@@ -145,6 +164,7 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
       } else {
         for (const field of loop.fields || []) {
           if (!field?.name) continue;
+          const defaultAlignment = configuredLoop?.fields?.find(column => column.name === field.name)?.defaultAlignment ?? field.defaultAlignment;
           // A vertical-merge continuation has no independent period cell; keep
           // its source content untouched while still writing that row's task and timeframe.
           if (field.binding === "requirement_period" && loop.requirementPeriodContinuations?.[rowIndex] === true) continue;
@@ -169,9 +189,9 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
           // Copied cell paragraphs can inherit justification and paragraph
           // gaps from table styles even when GetJc() has no direct value.
           // Set content defaults explicitly; authored HTML still takes priority.
-          cells.push({ colIdx, paragraphs: paragraphs.map(paragraph => paragraph.type === "pageBreak" ? paragraph : {
+          cells.push({ colIdx, paragraphs: applyDefaultAlignment(paragraphs, defaultAlignment === "justify" ? "both" : defaultAlignment)
+            .map(paragraph => paragraph.type === "pageBreak" ? paragraph : {
             ...paragraph,
-            jc: paragraph.jc ?? "left",
             spacing: { before: 0, after: 0, ...paragraph.spacing },
           }) });
         }
@@ -250,6 +270,7 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
       lockedFields: structure.lockedFields || {},
       defaultFontFamily,
       structureLoops: structure.loops || [],
+      structureVariables: structure.variables || [],
     });
 
     if (process.env.DEBUG_SCRIPT) {
@@ -259,7 +280,7 @@ async function buildDocumentWithDocbuilder(templatePath, arg2, arg3 = {}) {
     await runStaticBuilderScript(FILL_SCRIPT, argument, absPath);
 
     const docxBuffer = await fs.readFile(outputPath);
-    return { buffer: docxBuffer };
+    return { buffer: normalizeDocxJustification(docxBuffer) };
   } catch (err) {
     if (err instanceof AppError) throw err;
     // Document Builder prints uncaught script errors on its output stream; the

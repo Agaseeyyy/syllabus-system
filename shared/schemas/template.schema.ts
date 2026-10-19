@@ -2,6 +2,9 @@ import { z } from "zod";
 import { FieldValueSourceSchema } from "./syllabus-standards.schema.js";
 import { TEMPLATE_SECTION_ROLES, TEMPLATE_COLUMN_ROLES } from "../template-semantics.js";
 
+export const TemplateAlignmentSchema = z.enum(["left", "center", "right", "justify"]);
+export type TemplateAlignment = z.infer<typeof TemplateAlignmentSchema>;
+
 export const TemplateSemanticMappingSchema = z.object({
   id: z.string().uuid(),
   role: z.enum([...TEMPLATE_SECTION_ROLES, ...TEMPLATE_COLUMN_ROLES]),
@@ -47,6 +50,7 @@ export const TemplateStructureSchema = z.object({
       source: z.unknown().optional(),
       defaultOnly: z.boolean().optional(),
       richText: z.boolean().optional(),
+      defaultAlignment: TemplateAlignmentSchema.optional(),
       // Sample text lifted from the template's own paragraphs/tables at
       // analysis time. Generation prompts render it so the model matches the
       // template's format for rich sections.
@@ -102,6 +106,7 @@ export const TemplateStructureSchema = z.object({
           required: z.boolean().optional(),
           cellIndex: z.number().optional(),
           richText: z.boolean().optional(),
+          defaultAlignment: TemplateAlignmentSchema.optional(),
         }),
       ),
       aiConfig: AiConfigSchema.optional(),

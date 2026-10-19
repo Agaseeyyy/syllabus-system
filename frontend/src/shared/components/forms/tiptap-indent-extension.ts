@@ -51,20 +51,6 @@ export const IndentParagraph = Paragraph.extend<IndentOptions>({
           };
         },
       },
-      // Paragraph text alignment ("left" | "center" | "right" | "justify").
-      // Rendered as inline style so the backend's parseStyleTextAlign can
-      // read it straight from the stored HTML.
-      textAlign: {
-        default: null,
-        parseHTML: (element) => {
-          const value = element.style?.textAlign || "";
-          return ["left", "center", "right", "justify"].includes(value) ? value : null;
-        },
-        renderHTML: (attributes) => {
-          if (!attributes.textAlign) return {};
-          return { style: `text-align: ${attributes.textAlign};` };
-        },
-      },
     };
   },
 

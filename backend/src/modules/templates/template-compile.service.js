@@ -41,6 +41,7 @@ function generateTaggedStructure(classification) {
         required: variable.required,
         source: variable.source,
         richText: variable.richText,
+        defaultAlignment: variable.defaultAlignment,
         aiConfig: variable.aiConfig,
         autoNumbered: Boolean(variable.autoNumbered),
         // Template's own sample text (hydrated at analysis) travels with the
@@ -89,6 +90,7 @@ function generateTaggedStructure(classification) {
           choiceCatalogKey: field.choiceCatalogKey,
           required: field.required,
           richText: field.richText,
+          defaultAlignment: field.defaultAlignment,
         })),
       })),
     removeBlocks: classification.removeBlocks ?? [],

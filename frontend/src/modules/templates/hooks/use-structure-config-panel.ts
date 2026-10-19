@@ -2,7 +2,7 @@
 
 import { getTemplateColumnDefaults, type GradingRowBinding, type GradingColumnRole } from "@syllabus-system/shared";
 import { type RequirementRowBinding, type RequirementColumnRole } from "@syllabus-system/shared";
-import type { TemplateSemanticRole } from "@syllabus-system/shared";
+import type { TemplateSemanticRole, TemplateAlignment } from "@syllabus-system/shared";
 
 import { useState } from "react";
 
@@ -35,6 +35,7 @@ import {
 } from "@/modules/templates/utils/structure-config-mutations";
 
 export type StructureConfigPanelHandlers = {
+  setFieldAlignment: (fieldName: string, alignment: TemplateAlignment | undefined, loopName?: string) => void;
   setSemanticRole: (id: string, role: TemplateSemanticRole) => void;
   structure: TemplateStructure;
   lockedFields: LockedFieldsState;
@@ -303,6 +304,16 @@ export function useStructureConfigPanel({
     }));
   }
 
+  function setFieldAlignment(fieldName: string, alignment: TemplateAlignment | undefined, loopName?: string) {
+    setStructure(current => ({ ...current,
+      variables: current.variables.map(variable => !loopName && variable.name === fieldName
+        ? { ...variable, defaultAlignment: alignment } : variable),
+      loops: current.loops.map(loop => loop.name !== loopName ? loop : { ...loop,
+        fields: loop.fields.map(field => field.name === fieldName ? { ...field, defaultAlignment: alignment } : field),
+      }),
+    }));
+  }
+
   function handleFieldValueChange(variableName: string, value: string) {
     if (structure.variables.some(field => field.name === variableName && field.binding === "grading_computation")) {
       setStructure(current => ({ ...current, variables: current.variables.map(field => field.name === variableName ? { ...field, gradingTemplate: value } : field) }));
@@ -472,6 +483,7 @@ export function useStructureConfigPanel({
   }
 
   return {
+    setFieldAlignment,
     setSemanticRole,
     structure,
     lockedFields,

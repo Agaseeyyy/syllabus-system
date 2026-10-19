@@ -1,5 +1,5 @@
 import type { ProgramOutcome } from "./template";
-import type { TemplateSemanticMapping } from "@syllabus-system/shared";
+import type { TemplateSemanticMapping, TemplateAlignment } from "@syllabus-system/shared";
 
 export type AiConfig = {
   enabled: boolean;
@@ -8,6 +8,7 @@ export type AiConfig = {
 };
 
 export type TemplateField = {
+  defaultAlignment?: TemplateAlignment;
   semantic?: TemplateSemanticMapping;
   name: string;
   label?: string;

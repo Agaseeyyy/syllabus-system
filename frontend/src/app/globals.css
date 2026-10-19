@@ -336,6 +336,25 @@
 
 /* Rich text editor and rendered display tables */
 .tiptap,
+.ProseMirror {
+  text-align: justify;
+}
+.rich-text-content {
+  text-align: var(--field-text-align, justify);
+}
+.rich-text-content li,
+.ProseMirror li,
+.rich-text-content li p:not([style*="text-align"]),
+.ProseMirror li p:not([style*="text-align"]) {
+  text-align: var(--field-text-align, left);
+}
+.rich-text-content li p[style*="text-align: justify"],
+.rich-text-content li p[style*="text-align:justify"],
+.ProseMirror li p[style*="text-align: justify"],
+.ProseMirror li p[style*="text-align:justify"] {
+  text-align: var(--field-text-align, left) !important;
+}
+.tiptap,
 .tiptap *,
 .ProseMirror,
 .ProseMirror * {

@@ -4,6 +4,7 @@ import {
   type GradingColumnRole, type GradingRowBinding,
   type RequirementColumnRole, type RequirementRowBinding,
   TEMPLATE_SECTION_ROLES, TEMPLATE_COLUMN_ROLES, type TemplateSemanticRole,
+  type TemplateAlignment,
 } from "@syllabus-system/shared";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
@@ -13,6 +14,7 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import type { CanvasLoop, CanvasLoopColumn } from "./template-canvas-primitives";
 import { TemplateSemanticRoleField } from "./template-semantic-role-field";
+import { TemplateAlignmentSelect } from "./template-alignment-select";
 
 const gradingLabels = { classStanding: "Class Standing", examination: "Examination", project: "Project", total: "Total", template: "Assessment" };
 
@@ -38,7 +40,8 @@ export function TemplateTableMappingsTrigger() {
   return <CollapsibleTrigger asChild><Button variant="outline" size="sm" className="group">Table mappings<ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180" /></Button></CollapsibleTrigger>;
 }
 
-export function TemplateTableMappings({ loop, onSemanticRoleChange, onRequirementColumnRoleChange, onRequirementRowBindingChange, onGradingColumnRoleChange, onGradingRowBindingChange }: {
+export function TemplateTableMappings({ loop, onSemanticRoleChange, onFieldAlignmentChange, onRequirementColumnRoleChange, onRequirementRowBindingChange, onGradingColumnRoleChange, onGradingRowBindingChange }: {
+  onFieldAlignmentChange?: (fieldName: string, alignment: TemplateAlignment | undefined, loopName?: string) => void;
   loop: CanvasLoop;
   onSemanticRoleChange: (id: string, role: TemplateSemanticRole) => void;
   onRequirementColumnRoleChange: (loopName: string, fieldName: string, role: RequirementColumnRole) => void;
@@ -60,6 +63,9 @@ export function TemplateTableMappings({ loop, onSemanticRoleChange, onRequiremen
     <CollapsibleContent>
         <p className="my-3 text-xs text-muted-foreground">Map this table’s purpose and each column’s meaning. Labels can use any wording. Saving confirms these mappings for generation and validation.</p>
         <FieldGroup className="sm:grid sm:grid-cols-2">
+          {onFieldAlignmentChange && fields.map(field => <TemplateAlignmentSelect key={`alignment-${field.name}`}
+            label={field.label || field.name} value={field.defaultAlignment}
+            onChange={alignment => onFieldAlignmentChange(field.name, alignment, loop.name)} />)}
           {loop.semantic && <TemplateSemanticRoleField mapping={loop.semantic} label="Table purpose" roles={TEMPLATE_SECTION_ROLES} onChange={onSemanticRoleChange} />}
           {fields.map(field => {
             const id = `table-role-${loop.name}-${field.name}`;

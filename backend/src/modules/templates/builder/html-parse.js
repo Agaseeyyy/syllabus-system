@@ -131,7 +131,7 @@ function parseHtmlToRuns(html) {
 
 /**
  * Table columns are narrow, so semantic lists and typed numeric lists need a
- * compact, left-aligned hanging indent. Keep ordinary paragraph indents intact.
+ * compact hanging indent. Keep authored alignment and ordinary indents intact.
  */
 function scaleIndentsForTableCells(blocks) {
   for (const blk of blocks) {
@@ -142,7 +142,6 @@ function scaleIndentsForTableCells(blocks) {
       ? Number(blk.list.level) || 0
       : Math.round((Number(blk.indentLeft || 0) - 1440) / 720);
     const level = Math.min(8, Math.max(0, sourceLevel));
-    blk.jc = "left";
     blk.indentLeft = (level + 1) * 180;
     blk.hangIndent = 180;
   }
@@ -506,7 +505,8 @@ function parseHtmlToParagraphs(html) {
         const cellHtml = /^<th\b/i.test(tdM[0]) ? `<strong>${tdM[2]}</strong>` : tdM[2];
         const cellRuns = parseHtmlToRuns(cellHtml).filter((r) => (r.text || "") !== "");
         cells[column] = cellRuns.length ? cellRuns : [{ text: "" }];
-        const alignMatch = `${tdM[1]} ${tdM[2]}`.match(/text-align:\s*(left|right|center|justify)/i);
+        // A descendant paragraph's alignment must not become the cell default.
+        const alignMatch = tdM[1].match(/text-align:\s*(left|right|center|justify)/i);
         const align = alignMatch?.[1]?.toLowerCase();
         rowSpans[column] = {
           colspan,

@@ -65,6 +65,7 @@ export interface CanvasLoopViewProps extends CanvasLoopCellProps {
 }
 
 interface CanvasEditableCellProps {
+  defaultAlignment?: "left" | "center" | "right" | "justify";
   value: string;
   /** Whether the click-to-edit surface is the active cell (tables always edit inline). */
   isActive: boolean;
@@ -94,6 +95,7 @@ interface CanvasEditableCellProps {
  * editable so the embedded table stays reachable.
  */
 export function CanvasEditableCell({
+  defaultAlignment,
   value,
   isActive,
   onActivate,
@@ -116,6 +118,7 @@ export function CanvasEditableCell({
     return (
       <div className="rounded-md ring-2 ring-primary/40 shadow-xs bg-background">
         <RichTextEditor
+          defaultAlignment={defaultAlignment}
           value={value}
           onChange={onChange}
           onBlur={() => {
@@ -149,7 +152,7 @@ export function CanvasEditableCell({
       {value ? (
         <div
           className={cn(contentClassName, "font-(family-name:--rich-font)")}
-          style={fontFamily ? ({ "--rich-font": fontFamily } as CSSProperties) : undefined}
+          style={{ "--rich-font": fontFamily, "--field-text-align": defaultAlignment } as CSSProperties}
           dangerouslySetInnerHTML={{ __html: cleanHtmlForDisplay(value) }}
         />
       ) : (

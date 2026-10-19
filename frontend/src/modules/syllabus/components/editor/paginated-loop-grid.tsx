@@ -126,13 +126,15 @@ export function PaginatedLoopGrid({
                     }
 
                     return (
-                      <td key={`${rowIndex}-${col.name}`} className="px-3 py-1.5 align-top">
+                      <td key={`${rowIndex}-${col.name}`} className="px-3 py-1.5 align-top"
+                        style={col.defaultAlignment ? ({ "--field-text-align": col.defaultAlignment } as CSSProperties) : undefined}>
                         <Controller
                           name={name}
                           control={control}
                           render={({ field }) => {
                             const val = String(field.value ?? "");
                             if (section.topicContentField === col.name) return <TopicSdgField value={val} onChange={field.onChange}
+                              defaultAlignment={col.defaultAlignment}
                               label={col.label || toSafeHeaderCase(col.name)} sectionId={section.id} rowIndex={rowIndex} control={control}
                               catalog={choiceCatalogs.find(item => item.key === "sdg")}
                               disabled={choiceDisabled || isColLocked && !isEditableAutofillField(col)} />;
@@ -184,6 +186,7 @@ export function PaginatedLoopGrid({
                               return (
                                 <div className="rounded-md ring-2 ring-primary/40 shadow-xs bg-background">
                                   <RichTextEditor
+                                    defaultAlignment={col.defaultAlignment}
                                     value={val}
                                     onChange={field.onChange}
                                     onBlur={() => {

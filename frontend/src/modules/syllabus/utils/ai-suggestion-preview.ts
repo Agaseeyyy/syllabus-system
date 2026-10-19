@@ -1,7 +1,8 @@
 import { toSafeHeaderCase } from "@/shared/utils/utils";
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
+import type { TemplateAlignment } from "@syllabus-system/shared";
 
-export type LoopPreviewColumn = { name: string; label: string };
+export type LoopPreviewColumn = { name: string; label: string; defaultAlignment?: TemplateAlignment };
 
 export function nonEmptyValues(row: SyllabusLoopRow) {
   return Object.values(row).filter((v) => typeof v === "string" && v.trim().length > 0);

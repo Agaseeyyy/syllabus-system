@@ -1,4 +1,5 @@
 import { Controller } from "react-hook-form";
+import type { CSSProperties } from "react";
 import { FieldCard } from "@/shared/components/workspace/field-card";
 import { ClickToEditField } from "./click-to-edit-field";
 import type { EditableVariableSection } from "@/modules/syllabus/types/editor";
@@ -50,7 +51,7 @@ export function VariableSectionEditor({
               onFocus={onFocus}
               onBlur={onBlur}
             >
-              <SectionAiDiff
+              <div style={{ "--field-text-align": section.field.defaultAlignment } as CSSProperties}><SectionAiDiff
                 section={section}
                 pending={sectionAi.pendingForSection as string}
                 existing={
@@ -67,13 +68,14 @@ export function VariableSectionEditor({
                 reviewedFields={sectionAi.reviewedFields}
                 authorizedNodeIds={sectionAi.authorizedNodeIds}
                 operations={sectionAi.operations}
-              />
+              /></div>
             </FieldCard>
           );
         }
 
         return (
           <ClickToEditField
+            defaultAlignment={section.field.defaultAlignment}
             label={section.label}
             fieldId={section.id}
             value={String(field.value ?? "")}
