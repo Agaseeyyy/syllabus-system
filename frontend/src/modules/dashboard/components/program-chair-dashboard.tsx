@@ -47,8 +47,8 @@ function buildComplianceStats(stats: {
     {
       label: "Under Revision",
       percentage: pct(stats.underRevisionCount),
-      color: "text-chart-1",
-      dotColor: "bg-chart-1",
+      color: "text-destructive",
+      dotColor: "bg-destructive",
     },
   ];
 }

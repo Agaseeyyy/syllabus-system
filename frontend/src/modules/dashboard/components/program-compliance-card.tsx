@@ -34,8 +34,8 @@ const DEFAULT_STATS: ComplianceStat[] = [
   {
     label: "Under Revision",
     percentage: 0,
-    color: "text-chart-1",
-    dotColor: "bg-chart-1",
+    color: "text-destructive",
+    dotColor: "bg-destructive",
   },
 ];
 
