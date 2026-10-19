@@ -33,8 +33,8 @@ const THINKING_BUDGET_MULTIPLIER = 4;
 /**
  * Run one LLM call and validate its output. Tool-carrying calls disable
  * provider "thinking" (measured: relays choke on thinking + tools) and get a
- * prepareStep guard that revokes the tools once MAX_BOOK_SEARCHES calls were
- * made, so the model MUST produce text.
+ * prepareStep guard that bounds tool calls. Web-reference calls retain separate
+ * search/read budgets; existing calls retain their original total-call ceiling.
  * @param {object} options
  * @param {object} options.llmModel - ai-sdk model (tool-less variant)
  * @param {string} options.systemPrompt
@@ -75,12 +75,17 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
       ? {
           tools,
           stopWhen: stepCountIs(MAX_TOOL_STEPS),
-          // Lock behind the prompt guidance: after MAX_BOOK_SEARCHES tool
-          // calls, revoke tools so the model must emit text. The tool's own
-          // counter is the backstop; this is the lock.
           prepareStep: async ({ steps }) => {
-            const calls = (steps ?? []).flatMap((step) => step.toolCalls ?? []).length;
-            return calls >= MAX_BOOK_SEARCHES ? { toolChoice: "none" } : {};
+            const calls = (steps ?? []).flatMap((step) => step.toolCalls ?? []);
+            if (!tools.searchReferenceWeb && !tools.readReferencePage) return calls.length >= MAX_BOOK_SEARCHES ? { toolChoice: "none" } : {};
+            // Web discovery needs a search followed by page reads. Keep book
+            // search's original ceiling without revoking unrelated read tools.
+            const available = Object.keys(tools).filter(name => {
+              const count = calls.filter(call => call.toolName === name).length;
+              return name === "lookupBook" || name === "searchReferenceWeb" ? count < MAX_BOOK_SEARCHES
+                : name === "readReferencePage" ? count < 10 : true;
+            });
+            return available.length ? { activeTools: available } : { toolChoice: "none" };
           },
         }
       : {}),
