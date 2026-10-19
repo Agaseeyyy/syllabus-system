@@ -299,9 +299,9 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
   };
 
   const usedTitles = new Set();
-  const isTitleUsed = (title) => {
+  const isTitleUsed = (title, titles = usedTitles) => {
     const normalizedTitle = normalizeTitle(title);
-    return [...usedTitles].some(
+    return [...titles].some(
       (used) =>
         used === normalizedTitle ||
         // Fuzzy: KOHA variant records (editions, subtitle splits) differ in
@@ -470,7 +470,7 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
       // One line per book. The model repeats books with title or edition
       // variations; QA measured the same title kept 5 times when dedup only
       // covered the restore pool. matchedEntries is the dedup set.
-      if (matchedEntries.has(groundedEntry)) {
+      if (matchedEntries.has(groundedEntry) || isTitleUsed(groundedEntry.title)) {
         droppedDuplicates += 1;
         continue;
       }
@@ -500,18 +500,25 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     // KOHA floor visibility: when the pool cannot reach the school's >= 10
     // campus rule, say so — the instructor must see a catalog limitation,
     // not a short list with no explanation (QA finding: 7 shipped silently).
-    const kohaPool = [
+    const kohaPool = [];
+    const poolTitles = new Set(usedTitles);
+    // Count the same distinct books that takeFrom can actually restore.
+    // Variant catalog records must not make backfill appear unnecessary.
+    const addKohaEntries = entries => {
+      for (const entry of entries) {
+        if (isTitleUsed(entry.title, poolTitles)) continue;
+        poolTitles.add(normalizeTitle(entry.title));
+        kohaPool.push(entry);
+      }
+    };
+    addKohaEntries([
       ...topicEntries.filter(isRelevant),
       ...catalogEntries.filter((entry) => entry.isKoha && isRelevant(entry)),
-    ];
-
-    let kohaPoolUnique = kohaPool.filter(
-      (entry, i) => !isTitleUsed(entry.title) && kohaPool.findIndex((e) => e.title === entry.title) === i,
-    ).length;
+    ]);
 
     // Database backfill: when tool calls did not gather enough unique campus books,
     // query the catalog directly using the course subject embedding to satisfy the >=10 floor.
-    if (courseSubject && (kohaKept + kohaPoolUnique) < KOHA_MIN_CITES) {
+    if (courseSubject && (kohaKept + kohaPool.length) < KOHA_MIN_CITES) {
       try {
         // Title and description retrieve different holdings. A single mixed
         // embedding missed eligible campus books and left the ten-book floor short.
@@ -528,7 +535,6 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
           const books = await selectRelevantCatalogBooks(await fetchBooksInIdsOrder(bookIds), courseSubject);
           for (const book of books) {
             const { title, authors } = splitTitleAuthors(book);
-            if (isTitleUsed(title) || kohaPool.some((e) => e.title === title)) continue;
             const url = Array.isArray(book.sourceUrls) ? book.sourceUrls.find(Boolean) : undefined;
             const citation = buildCitationLine({
               authors,
@@ -537,17 +543,14 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
               title,
               url,
             });
-            kohaPool.push({
+            addKohaEntries([{
               title,
               citation,
               link: url ?? null,
               isKoha: true,
               year: book.publishYear ?? null,
-            });
+            }]);
           }
-          kohaPoolUnique = kohaPool.filter(
-            (entry, i) => !isTitleUsed(entry.title) && kohaPool.findIndex((e) => e.title === entry.title) === i,
-          ).length;
         }
       } catch (err) {
         if (err.reasonCode === "REFERENCE_RELEVANCE_UNAVAILABLE") throw err;
@@ -559,9 +562,9 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     // so among equally-eligible campus books the newer year restores first.
     // Null years (backfill pending) sink below dated ones, never above.
     kohaPool.sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
-    if (kohaKept + Math.min(kohaNeeded, kohaPoolUnique) < KOHA_MIN_CITES) {
+    if (kohaKept + Math.min(kohaNeeded, kohaPool.length) < KOHA_MIN_CITES) {
       if (courseSubject?.title || courseSubject?.description) {
-        const error = new AppError(`Only ${kohaKept + kohaPoolUnique} eligible CSPC Koha books were found for this course; at least ${KOHA_MIN_CITES} are required. Expand the catalog's relevant holdings or retry reference generation. Supplementary sources cannot replace the campus minimum. Your saved references have not changed.`, 422);
+        const error = new AppError(`Only ${kohaKept + kohaPool.length} eligible CSPC Koha books were found for this course; at least ${KOHA_MIN_CITES} are required. Expand the catalog's relevant holdings or retry reference generation. Supplementary sources cannot replace the campus minimum. Your saved references have not changed.`, 422);
         error.reasonCode = "REFERENCE_MINIMUM_NOT_MET";
         throw error;
       }
@@ -600,14 +603,8 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
         `[ai/references] repair normalized ${normalizedMetadata} lines to catalog citations, removed ${droppedDuplicates} duplicate lines`,
       );
     }
-    // Institutional target cap: a model transcribing 30 grounded books must
-    // not ship 30 lines — the ~15-entry rule applies to kept lines too, not
-    // just the restoration pool (QA finding: 30 transcribed -> 29 shipped).
-    const cappedGroundedLines =
-      groundedLines.length > REFERENCE_TOTAL_ENTRIES
-        ? (console.warn(`[ai/references] capped grounded lines ${groundedLines.length} -> ${REFERENCE_TOTAL_ENTRIES}`),
-          groundedLines.slice(0, REFERENCE_TOTAL_ENTRIES))
-        : groundedLines;
+    // Apply the limit only after reserving the Koha minimum. Truncating
+    // grounded lines here can discard campus books behind supplementary ones.
     // HTML-preserved sections reassemble with their group structure: tool
     // bullets under their original heading, book lines under a References
     // heading. Flat sections keep the flat join.
@@ -671,10 +668,10 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
         ? `${variableEntry?.resourceContent === "references" ? "" : "<h4>References</h4>"}<ul>${limitedBookLines.map((l) => `<li>${humanizeReferenceEntries(l)}</li>`).join("")}</ul>`
         : "";
       result[key] = [toolsHtml, booksHtml].filter(Boolean).join("");
-      return { kept: cappedGroundedLines.length, restored: restoredLines.length };
+      return { kept: groundedLines.length, restored: restoredLines.length };
     }
-    result[key] = limitCatalogCitations([...cappedGroundedLines, ...restoredLines], [...catalogEntries, ...kohaPool], bookLimit, courseSubject?.title || courseSubject?.description ? KOHA_MIN_CITES : 0).join("\n");
-    return { kept: cappedGroundedLines.length, restored: restoredLines.length };
+    result[key] = limitCatalogCitations([...groundedLines, ...restoredLines], [...catalogEntries, ...kohaPool], bookLimit, courseSubject?.title || courseSubject?.description ? KOHA_MIN_CITES : 0).join("\n");
+    return { kept: groundedLines.length, restored: restoredLines.length };
   }
   return null;
 }
