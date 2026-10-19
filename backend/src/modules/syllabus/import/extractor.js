@@ -258,6 +258,8 @@ function cellParagraphBlocks(text, format, cellId) {
     id: `${cellId}:p${index}`,
     html: serializeFormattedParagraph(texts[index], { ...paragraph, extraParagraphs: [] }),
     kind: "cell",
+    containerId: cellId,
+    blankParagraph: !texts[index].trim(),
     isSectionHeading: isSectionHeading(texts[index]),
   }));
 }
@@ -350,7 +352,9 @@ function buildImportSourceBlocks(sections) {
     const html = serializeSectionsForLlm([section]);
     if (!html) return [];
     const id = sourceBlockId(section, index);
-    const blocks = [{ id, html, kind: section.type, isSectionHeading: section.type === "paragraph" && isSectionHeading(section.fullText) }];
+    const blocks = [{ id, html, kind: section.type,
+      ...(section.type === "paragraph" ? { containerId: "body", blankParagraph: !String(section.fullText ?? "").trim() } : {}),
+      isSectionHeading: section.type === "paragraph" && isSectionHeading(section.fullText) }];
     if (section.type === "table") {
       for (let rowIndex = 0; rowIndex < (section.fullRows ?? []).length; rowIndex += 1) {
         for (let cellIndex = 0; cellIndex < section.fullRows[rowIndex].length; cellIndex += 1) {

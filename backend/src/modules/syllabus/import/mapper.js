@@ -301,7 +301,7 @@ async function sanitizeMapped(parsed, structure, { sourceBlockMap = new Map() } 
         if (selectedBlocks.some((block) => !block || !["cell", "paragraph"].includes(block.kind) || block.isSectionHeading)) {
           throw new AppError(`An imported cell in "${ln}" references an invalid source paragraph. Retry the import.`, 422);
         }
-        const text = selectedBlocks.length ? selectedBlocks.map((block) => block.html).join("\n")
+        const text = selectedBlocks.length ? preserveInternalBlankParagraphs(selectedBlocks, sourceBlockMap).map((block) => block.html).join("\n")
           : sourceCell?.kind === "cell" && !sourceCell.isSectionHeading
           ? sourceCell.html
           : val == null || typeof val === "object" ? "" : String(val);
@@ -351,6 +351,25 @@ function normalizeUnmapped(rawUnmapped) {
     .filter((item) => item.heading.trim() !== "" || item.excerpt.trim() !== "");
 }
 
+// Models select the meaningful paragraphs but can omit empty source blocks.
+// Restore only gaps made entirely of blank paragraphs in the same container.
+function preserveInternalBlankParagraphs(selectedBlocks, sourceBlockMap) {
+  const ordered = [...selectedBlocks].sort((left, right) => left.order - right.order);
+  const result = [];
+  for (let index = 0; index < ordered.length; index += 1) {
+    const current = ordered[index];
+    const previous = ordered[index - 1];
+    if (previous?.containerId && previous.containerId === current.containerId) {
+      const gap = [...sourceBlockMap.values()].filter(block => block.order > previous.order && block.order < current.order);
+      if (gap.every(block => block.containerId === current.containerId && block.blankParagraph)) {
+        result.push(...gap.sort((left, right) => left.order - right.order));
+      }
+    }
+    result.push(current);
+  }
+  return result;
+}
+
 function normalizeSourceBlockReferences(rawReferences, variables, sourceBlockMap) {
   if (!rawReferences || typeof rawReferences !== "object" || Array.isArray(rawReferences)) return new Map();
   const references = new Map();
@@ -369,7 +388,8 @@ function normalizeSourceBlockReferences(rawReferences, variables, sourceBlockMap
       return variableSourceKind(variable) === "region" || !isTable;
     });
     uniqueIds.sort((a, b) => sourceBlockMap.get(a).order - sourceBlockMap.get(b).order);
-    if (uniqueIds.length > 0) references.set(variable.name, uniqueIds);
+    if (uniqueIds.length > 0) references.set(variable.name,
+      preserveInternalBlankParagraphs(uniqueIds.map(id => sourceBlockMap.get(id)), sourceBlockMap).map(block => block.id));
   }
   return references;
 }
