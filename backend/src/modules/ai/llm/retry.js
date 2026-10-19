@@ -1,5 +1,5 @@
 const TRANSIENT_ERROR_PATTERN =
-  /timeout|timed out|unavailable|internal|5\d\d|rate.?limit|quota|too many requests|provider busy|请求数限制|频率限制|达到总请求/i;
+  /timeout|timed out|unavailable|internal server error|\bHTTP(?: status)?[:\s]+5\d\d\b|rate.?limit|quota|too many requests|provider busy|请求数限制|频率限制|达到总请求/i;
 const PROVIDER_BUSY_TEXT_PATTERN =
   /\b(429|rate.?limit|quota|insufficient balance|too many requests|busy)\b/i;
 // Long backoffs for provider rate-limit/busy bodies: 2s, 5s, 10s, 20s (+ jitter).
@@ -23,11 +23,22 @@ function looksLikeProviderBusyText(text) {
 }
 
 function isProviderBusyError(err) {
-  return err instanceof ProviderBusyError || err?.transient === "rate_limit";
+  if (err?.reasonCode) return false;
+  const status = err?.statusCode ?? err?.status;
+  if (typeof status === "number") return status === 429;
+  if (typeof status === "string" && status.startsWith("AI_")) return false;
+  return err instanceof ProviderBusyError || err?.transient === "rate_limit" ||
+    /rate.?limit|quota|too many requests|provider busy|请求数限制|频率限制|达到总请求/i.test(String(err?.message ?? ""));
 }
 
 function isTransientProviderError(err) {
-  return isProviderBusyError(err) || TRANSIENT_ERROR_PATTERN.test(String(err?.message ?? ""));
+  if (err?.reasonCode) return false;
+  const status = err?.statusCode ?? err?.status;
+  if (typeof status === "number") return [408, 429].includes(status) || status >= 500 && status <= 599;
+  if (typeof status === "string" && status.startsWith("AI_")) return false;
+  const code = err?.code ?? err?.cause?.code;
+  return isProviderBusyError(err) || ["ECONNRESET", "ECONNREFUSED", "ETIMEDOUT", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_SOCKET"].includes(code) ||
+    TRANSIENT_ERROR_PATTERN.test(String(err?.message ?? ""));
 }
 
 function sleep(ms) {

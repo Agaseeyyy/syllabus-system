@@ -907,9 +907,7 @@ async function generateSyllabusSuggestion(params) {
     } catch (err) {
       params.signal?.throwIfAborted();
       lastErr = err;
-      const msg = String(err?.message ?? "").toLowerCase();
-      const isBusy =
-        isProviderBusyError(err) || /rate.?limit|quota|too many requests|provider busy|请求数限制|频率限制|达到总请求/i.test(msg);
+      const isBusy = isProviderBusyError(err);
       if (isBusy) {
         if (busyRunRetries >= 1) throw err;
         busyRunRetries += 1;

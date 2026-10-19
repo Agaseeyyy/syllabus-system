@@ -169,11 +169,25 @@ function matchesWebCitation(text, record) {
   if (links.length !== 1 || links[0].replace(/[.,;)]*$/u, "") !== record.url.replace(/[.,;)]*$/u, "")) return false;
   const citation = normalize(text);
   const title = normalize(record.title);
-  if (!title || !(` ${citation} `).includes(` ${title} `)) return false;
   // Fetch provides no structured author/date metadata. Do not let model memory
   // fill those gaps. A title-first, undated citation remains verifiable.
   const allowed = new Set(normalize(`${record.title} ${record.url} n d`).split(/\s+/u));
-  return citation.split(/\s+/u).every(word => allowed.has(word));
+  if (title && (` ${citation} `).includes(` ${title} `) && citation.split(/\s+/u).every(word => allowed.has(word))) return true;
+  // A service's public name can differ from its browser title ("About …").
+  // Require the entire displayed name as a contiguous phrase in page evidence,
+  // rather than accepting arbitrary combinations of words from that page.
+  const label = normalize(String(text).replace(links[0], "").replace(/\(?n\.\s*d\.\)?/giu, ""));
+  return label.length >= 3 && label.length <= 200 && Boolean(record.content) &&
+    (` ${normalize(record.content)} `).includes(` ${label} `);
 }
 
-module.exports = { createWebReferenceTools, webReferenceCapability, matchesWebCitation };
+function resolveWebCitation(text, record) {
+  const links = String(text).match(/https?:\/\/[^\s]+/gu) ?? [];
+  if (links.length > 1) return null;
+  // The selected verified record owns the destination. A homepage needs its
+  // own retrieved record; model prose cannot replace an about-page URL.
+  const citation = links.length ? text.replace(links[0], record.url) : `${text.trim()} ${record.url}`;
+  return matchesWebCitation(citation, record) ? citation : null;
+}
+
+module.exports = { createWebReferenceTools, webReferenceCapability, matchesWebCitation, resolveWebCitation };

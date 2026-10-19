@@ -140,3 +140,35 @@ test("mapped reference cells retrieve verified books without changing other rows
   assert.equal(next[0].topic, original[0].topic);
   assert.deepEqual(next[1], original[1], "a citation in another topic row is not a duplicate in this cell");
 });
+
+test("online additions retain verified URLs, support evidenced service names and store provenance", async context => {
+  const webReferences = require("../src/modules/ai/references/web-reference-tools");
+  const record = { refId: "W507fixture", kind: "web", title: "About ACM DL", url: "https://dl.acm.org/about",
+    content: "The ACM Digital Library provides access to computing research.", retrievedAt: "2026-10-19T00:00:00.000Z" };
+  context.mock.method(webReferences, "webReferenceCapability", () => true);
+  context.mock.method(webReferences, "createWebReferenceTools", () => ({ tools: {}, records: new Map([[record.refId, record]]) }));
+  const modulePath = require.resolve("../src/modules/ai/generation/operation-run");
+  const savedModule = require.cache[modulePath];
+  delete require.cache[modulePath];
+  context.after(() => { if (savedModule) require.cache[modulePath] = savedModule; else delete require.cache[modulePath]; });
+  const { runOperationUpdate } = require(modulePath);
+  const { applyOperationGroup } = require("../src/modules/ai/generation/operation-executor");
+  const structure = { variables: [{ name: "resources", semantic: { id: "resource-id", role: "references", confirmed: true } }], loops: [] };
+  const original = "<h4>Digital libraries</h4><ul><li>Existing source.</li></ul><h4>Tools</h4><ul><li>Keep tool.</li></ul>";
+  const result = await runOperationUpdate({ instruction: "Add one scholarly database to Digital libraries.", keys: ["resources"], currentContents: { resources: original }, structure,
+    locked: new Set(), course: {}, curriculumContext: {}, callModel: async args => {
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const item = JSON.parse(args.syllabusPrompt).catalogue[0].targets.find(target => target.kind === "list_item");
+        return { outcome: "plan", message: null, webReferencesRequested: true, operations: [{ kind: "insert_text", targetId: item.id,
+          selectionIds: [], anchorId: null, position: "after", findText: null, mark: null, listType: null, count: 1, instruction: "Add one verified database service." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      return { values: [{ operationId: input.tasks[0].operation.id, value: { text: "ACM Digital Library. https://dl.acm.org/",
+        marks: [{ findText: "ACM Digital Library", mark: "italic" }], sourceIds: [record.refId] } }] };
+    } });
+  const group = result.groups[0];
+  assert.equal(applyOperationGroup(original, group.authorization, group.changes, structure), "<h4>Digital libraries</h4><ul><li>Existing source.</li><li><em>ACM Digital Library</em>. https://dl.acm.org/about</li></ul><h4>Tools</h4><ul><li>Keep tool.</li></ul>");
+  assert.deepEqual(group.metadata.referenceEvidence, [{ operationId: group.authorization.operations[0].id, ...record }]);
+  assert.equal(group.changes.values[0].value.sourceIds, undefined);
+});

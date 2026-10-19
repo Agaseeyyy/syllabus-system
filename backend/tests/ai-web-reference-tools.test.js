@@ -1,6 +1,6 @@
 const { test, beforeEach, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
-const { createWebReferenceTools, webReferenceCapability, matchesWebCitation } = require("../src/modules/ai/references/web-reference-tools");
+const { createWebReferenceTools, webReferenceCapability, matchesWebCitation, resolveWebCitation } = require("../src/modules/ai/references/web-reference-tools");
 
 let originalEnvironment;
 beforeEach(() => {
@@ -102,4 +102,36 @@ test("web citation formatting preserves its evidence title and URL without inven
   assert.equal(matchesWebCitation("Invented, A. Product documentation. (n.d.). https://example.com/docs", record), false);
   assert.equal(matchesWebCitation("Product documentation. (n.d.). https://example.com/other", record), false);
   assert.equal(matchesWebCitation("A trustworthy scholarly database. https://example.com/docs", record), false);
+});
+
+test("displayed service names must be contiguous phrases in retrieved evidence", () => {
+  const record = { title: "About ACM DL", url: "https://dl.acm.org/about",
+    content: "The ACM Digital Library provides access to computing research. Copyright 2026." };
+  assert.equal(matchesWebCitation("ACM Digital Library. https://dl.acm.org/about", record), true);
+  assert.equal(matchesWebCitation("ACM Digital Library. (n.d.). https://dl.acm.org/about", record), true);
+  assert.equal(matchesWebCitation("The world's best scholarly database. https://dl.acm.org/about", record), false);
+  assert.equal(matchesWebCitation("ACM Digital Library. (2026). https://dl.acm.org/about", record), false);
+  assert.equal(matchesWebCitation("ACM Digital Library. https://dl.acm.org/about", { ...record, content: "ACM provides research tools. Digital collections are available in this Library." }), false);
+});
+
+test("the selected verified record supplies the URL even when model prose guesses a homepage", () => {
+  const record = { title: "About ACM DL", url: "https://dl.acm.org/about", content: "The ACM Digital Library provides computing research." };
+  assert.equal(resolveWebCitation("ACM Digital Library. https://dl.acm.org/", record), "ACM Digital Library. https://dl.acm.org/about");
+  assert.equal(resolveWebCitation("ACM Digital Library.", record), "ACM Digital Library. https://dl.acm.org/about");
+  assert.equal(resolveWebCitation("Invented Database. https://dl.acm.org/", record), null);
+  assert.equal(resolveWebCitation("ACM Digital Library. https://dl.acm.org/ https://example.com/", record), null);
+});
+
+test("selecting a homepage requires a separately retrieved homepage record", async context => {
+  const requests = [];
+  context.mock.method(globalThis, "fetch", async (url, init) => {
+    requests.push(JSON.parse(init.body).url);
+    return Response.json({ title: "ACM Digital Library", content: "The ACM Digital Library provides computing research." });
+  });
+  const web = createWebReferenceTools();
+  const about = await web.tools.readReferencePage.execute({ url: "https://dl.acm.org/about" });
+  const home = await web.tools.readReferencePage.execute({ url: "https://dl.acm.org/" });
+  assert.notEqual(about.refId, home.refId);
+  assert.equal(resolveWebCitation("ACM Digital Library.", home), "ACM Digital Library. https://dl.acm.org/");
+  assert.deepEqual(requests, ["https://dl.acm.org/about", "https://dl.acm.org/"]);
 });
