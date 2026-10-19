@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useActionState, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
 import { TooltipProvider } from "@/shared/components/ui/tooltip";
@@ -73,7 +73,6 @@ export function TemplateStructureWorkspace({
   const [isSidebarDocked, setIsSidebarDocked] = useState(false);
   const [isPreviewDocked, setIsPreviewDocked] = useState(false);
   const [panelsMounted, setPanelsMounted] = useState(false);
-  const autoReanalysisStarted = useRef(false);
   useEffect(() => {
     const lg = window.matchMedia("(min-width: 1024px)");
     const xxl = window.matchMedia("(min-width: 1536px)");
@@ -102,6 +101,7 @@ export function TemplateStructureWorkspace({
     markDiffReviewed,
   } = useTemplateReanalysis({ templateId: template.id });
   const [isAiAnalyzingInitial, setIsAiAnalyzingInitial] = useState(false);
+  const [configurationError, setConfigurationError] = useState<string | null>(null);
 
   const hasInitialStructure = Boolean(
     (initialConfiguration?.structure?.variables?.length ?? 0) > 0 ||
@@ -114,7 +114,12 @@ export function TemplateStructureWorkspace({
   );
 
   const loadConfiguration = useCallback(async (templateId: string) => {
+    setConfigurationError(null);
     const existing = await getTemplateStructureAction(templateId);
+    if (!existing.success) {
+      setConfigurationError(existing.error || "Could not load the saved configuration. Reload this page to retry.");
+      return null;
+    }
     if (existing.success && existing.structure) {
       const hasVariables = (existing.structure.variables?.length ?? 0) > 0;
       const hasLoops = (existing.structure.loops?.length ?? 0) > 0;
@@ -151,7 +156,7 @@ export function TemplateStructureWorkspace({
     } finally {
       setIsAiAnalyzingInitial(false);
     }
-  }, []);
+  }, [template.structure?.analysisPending]);
 
   const { data: loadedConfig, loading: fetchingConfig } =
     useTemplateConfiguration<LoadedTemplateConfiguration>({
@@ -177,26 +182,6 @@ export function TemplateStructureWorkspace({
 
   const rawConfig = reanalyzedConfig ?? baseConfig;
   const loading = (!hasInitialStructure && fetchingConfig) || isReanalyzing;
-
-  useEffect(() => {
-    if (
-      !template.structure?.analysisPending ||
-      autoReanalysisStarted.current ||
-      !rawConfig?.structure?.analysisPending ||
-      isReanalyzing
-    ) return;
-
-    autoReanalysisStarted.current = true;
-    void handleReanalyze(
-      rawConfig.structure ?? null,
-      (rawConfig.lockedFields ?? {}) as LockedFieldsState,
-    );
-  }, [
-    template.structure?.analysisPending,
-    rawConfig,
-    isReanalyzing,
-    handleReanalyze,
-  ]);
 
   // Local interactive state hook
   const {
@@ -495,8 +480,8 @@ export function TemplateStructureWorkspace({
             ) : (
               <div className="flex-1 flex items-center justify-center p-12">
                 <TemplateSheetEmptyState
-                  title="No structure found"
-                  description="This template has not been configured with editable structure yet."
+                  title={configurationError ? "Could not load configuration" : "No structure found"}
+                  description={configurationError || "This template has not been configured with editable structure yet."}
                 />
               </div>
             )}

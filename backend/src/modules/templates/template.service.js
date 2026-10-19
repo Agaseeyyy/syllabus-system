@@ -230,11 +230,11 @@ async function buildDefaultFields(template, structure = template.structure, lock
   if (!sourcePath) return {};
   try {
     const semantic = await extractSemanticStructure(sourcePath, { includeFullText: false });
-    const probe = {
+    const probe = structuredClone({
       variables: (structure.variables ?? []).filter((v) => v?.name),
       loops: structure.loops ?? [],
       lockedFields: [],
-    };
+    });
     hydrateVariableExampleContent(probe, semantic);
     hydrateLoopDefaults(probe, semantic);
     const defaults = { ...lockedFields };
