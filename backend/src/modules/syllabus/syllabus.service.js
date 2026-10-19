@@ -646,7 +646,7 @@ async function generateSyllabusPdfPreview(id, contents, user) {
   };
 }
 
-async function deleteSyllabus({ ids, userId, actor }) {
+async function deleteSyllabus({ ids, userId, actor, allowArchived = false }) {
   if (!Array.isArray(ids) || ids.length === 0) {
     throw new AppError("Syllabus IDs must be a non-empty array.", 400);
   }
@@ -654,13 +654,19 @@ async function deleteSyllabus({ ids, userId, actor }) {
   if (!actorId) throw new AppError("Authentication required.", 401);
 
   const canDeleteAnySyllabus = [ROLES.ADMIN, ROLES.STAFF].includes(actor?.role);
+  if (allowArchived && !canDeleteAnySyllabus) {
+    throw new AppError("Only an administrator or dean staff can delete repository syllabi.", 403);
+  }
 
   const syllabi = await prisma.syllabus.findMany({
     where: { id: { in: ids } },
-    select: { creatorId: true },
+    select: { creatorId: true, archived: true },
   });
   if (!canDeleteAnySyllabus && syllabi.some((syllabus) => !isSyllabusOwner(syllabus, { id: actorId }))) {
     throw new AppError("Only the syllabus owner can delete this syllabus.", 403);
+  }
+  if (!allowArchived && syllabi.some((syllabus) => syllabus.archived === true)) {
+    throw new AppError("Archived syllabi cannot be deleted from My Syllabi. Manage them in Repository.", 409);
   }
 
   // Activity logs cascade-delete via the FK's ON DELETE CASCADE, so a single
@@ -671,6 +677,7 @@ async function deleteSyllabus({ ids, userId, actor }) {
         in: ids,
       },
       ...(!canDeleteAnySyllabus ? { creatorId: actorId } : {}),
+      ...(!allowArchived ? { OR: [{ archived: null }, { archived: false }] } : {}),
     },
   });
 

@@ -362,7 +362,7 @@ async function countTermSyllabi({ academicYear, semester, client = prisma }) {
 }
 
 async function deleteRepository(id, actor) {
-  return syllabusService.deleteSyllabus({ ids: [id], actor });
+  return syllabusService.deleteSyllabus({ ids: [id], actor, allowArchived: true });
 }
 
 module.exports = {

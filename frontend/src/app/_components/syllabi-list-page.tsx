@@ -17,7 +17,7 @@ export function syllabiListMetadata(titleSuffix: string): Metadata {
 export async function SyllabiListPage() {
   const user = await requireUser();
   const [result, templatesResult, curriculaResult] = await Promise.all([
-    getSyllabusList(true),
+    getSyllabusList(),
     getTemplates(),
     getCurricula(),
   ]);

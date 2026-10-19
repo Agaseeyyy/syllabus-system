@@ -43,7 +43,7 @@ function makeStub(chairProgramId = null) {
           return args.where.id.in
             .map((id) => syllabi.get(id))
             .filter(Boolean)
-            .map((row) => ({ creatorId: row.creatorId }));
+            .map((row) => ({ creatorId: row.creatorId, archived: row.archived }));
         }
         const rows = [...syllabi.values()].filter((row) => matches(row, args.where));
         if (args.orderBy) rows.sort((a, b) => sortCompare(a, b, args.orderBy));
@@ -53,7 +53,8 @@ function makeStub(chairProgramId = null) {
       deleteMany: async ({ where }) => {
         const ids = where.id.in.filter((id) => {
           const row = syllabi.get(id);
-          return row && (!where.creatorId || row.creatorId === where.creatorId);
+          return row && (!where.creatorId || row.creatorId === where.creatorId)
+            && (!where.OR || where.OR.some(clause => matches(row, clause)));
         });
         ids.forEach((id) => syllabi.delete(id));
         return { count: ids.length };
@@ -291,20 +292,73 @@ test("syllabus access still requires an authenticated user", async () => {
   assert.equal(await canViewSyllabus(viewableSyllabus(BSIT), null), false);
 });
 
-test("admin and dean staff can delete any repository syllabus", async () => {
+test("admin and dean staff can explicitly delete repository syllabi", async () => {
   for (const role of ["ADMIN", "STAFF"]) {
     const stub = seededStub();
     const { deleteSyllabus } = loadServiceWithStub(stub);
 
     const result = await deleteSyllabus({
-      ids: ["co-assigned"],
+      ids: ["own-archived"],
       userId: `${role.toLowerCase()}-1`,
       actor: { id: `${role.toLowerCase()}-1`, role },
+      allowArchived: true,
     });
 
     assert.equal(result.count, 1);
-    assert.equal(stub.syllabi.has("co-assigned"), false);
+    assert.equal(stub.syllabi.has("own-archived"), false);
   }
+});
+
+test("My Syllabi deletion rejects archived and mixed selections without deleting anything", async () => {
+  for (const role of ["INSTRUCTOR", "PC", "ADMIN", "STAFF"]) {
+    for (const ids of [["own-archived"], ["own-created", "own-archived"]]) {
+      const stub = seededStub();
+      const { deleteSyllabus } = loadServiceWithStub(stub);
+      await assert.rejects(
+        deleteSyllabus({ ids, actor: { id: PC, role } }),
+        error => error.status === 409,
+      );
+      assert.equal(stub.syllabi.has("own-created"), true);
+      assert.equal(stub.syllabi.has("own-archived"), true);
+    }
+  }
+});
+
+test("ordinary syllabus deletion still supports legacy null and false archived flags", async () => {
+  for (const archived of [null, false]) {
+    const stub = seededStub();
+    stub.syllabi.get("own-created").archived = archived;
+    const { deleteSyllabus } = loadServiceWithStub(stub);
+    const result = await deleteSyllabus({ ids: ["own-created"], userId: PC });
+    assert.equal(result.count, 1);
+    assert.equal(stub.syllabi.has("own-created"), false);
+  }
+});
+
+test("instructors and program chairs cannot opt into repository deletion", async () => {
+  for (const role of ["INSTRUCTOR", "PC"]) {
+    const stub = seededStub();
+    const { deleteSyllabus } = loadServiceWithStub(stub);
+    await assert.rejects(
+      deleteSyllabus({ ids: ["own-archived"], actor: { id: PC, role }, allowArchived: true }),
+      error => error.status === 403,
+    );
+    assert.equal(stub.syllabi.has("own-archived"), true);
+  }
+});
+
+test("a syllabus archived after the delete precheck is not deleted", async () => {
+  const stub = seededStub();
+  const findMany = stub.prisma.syllabus.findMany;
+  stub.prisma.syllabus.findMany = async args => {
+    const rows = await findMany(args);
+    stub.syllabi.get("own-created").archived = true;
+    return rows;
+  };
+  const { deleteSyllabus } = loadServiceWithStub(stub);
+  const result = await deleteSyllabus({ ids: ["own-created"], userId: PC });
+  assert.equal(result.count, 0);
+  assert.equal(stub.syllabi.has("own-created"), true);
 });
 
 test("instructors and program chairs cannot delete another owner's syllabus", async () => {
