@@ -152,6 +152,14 @@ function createRichTable(rows, colPercentages, spans) {
   // produced a transposed table and out-of-bounds GetRow calls.
   var tbl = Api.CreateTable(nRows, nCols);
   try { tbl.SetWidth("percent", 100); } catch (_eW) {}
+  // Match the rich editor's cell padding (0.35rem/0.6rem at 96 DPI) so the
+  // DOCX/PDF preview keeps the same internal table spacing as the field.
+  try {
+    tbl.SetTableCellMarginTop(84);
+    tbl.SetTableCellMarginBottom(84);
+    tbl.SetTableCellMarginLeft(144);
+    tbl.SetTableCellMarginRight(144);
+  } catch (_eMargin) {}
   var borders = ["Top", "Left", "Bottom", "Right", "InsideH", "InsideV"];
   for (var bi = 0; bi < borders.length; bi++) {
     try { tbl["SetTableBorder" + borders[bi]]("single", 4, 0, 0, 0, 0); } catch (_eB) {}
