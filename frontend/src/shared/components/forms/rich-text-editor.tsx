@@ -13,7 +13,7 @@ import { PageBreak } from "./tiptap-page-break";
 import TextAlign from "@tiptap/extension-text-align";
 import { Superscript, Subscript } from "./tiptap-sub-super-extensions";
 import { CustomBulletList, CustomOrderedList } from "./tiptap-custom-lists";
-import { ImportedTextStyle, ImportedParagraphSpacing } from "./tiptap-imported-formatting";
+import { ImportedTextStyle, ImportedParagraphSpacing, ImportedListSpacing } from "./tiptap-imported-formatting";
 import { useTemplateFont } from "./template-font-context";
 
 import { cn } from "@/shared/utils/utils";
@@ -86,6 +86,7 @@ export function RichTextEditor({
       CustomOrderedList,
       ImportedTextStyle,
       ImportedParagraphSpacing,
+      ImportedListSpacing,
       IndentParagraph.configure({
         indentSize: 20,
         maxIndent: 8,

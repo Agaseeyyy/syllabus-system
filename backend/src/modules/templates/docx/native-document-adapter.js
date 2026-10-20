@@ -207,7 +207,7 @@ function listDefinition(nativeDocument, paragraphProps, numberingState, paragrap
   const levels = asArray(abstract?.lvl);
   const baseLevel = levels.find((entry) => numericValue(entry.ilvl, -1) === declaredLevelIndex) ?? {};
   const baseIndent = numericValue(baseLevel.pPr?.ind?.left ?? baseLevel.pPr?.ind?.start, 0);
-  const paragraphIndentValue = numericValue(paragraphIndent, NaN);
+  const paragraphIndentValue = numericValue(paragraphIndent?.left ?? paragraphIndent?.start, NaN);
   let levelIndex = declaredLevelIndex;
 
   // Some Word documents keep numPr.ilvl at zero but express nested list depth
@@ -263,6 +263,11 @@ function listDefinition(nativeDocument, paragraphProps, numberingState, paragrap
     : (/%[1-9].*%[1-9]/.test(markerTemplate) ? "outline" : ({ lowerLetter: "alpha-lower", upperLetter: "alpha-upper", lowerRoman: "roman-lower", upperRoman: "roman-upper" }[format] ?? "decimal"));
   const visibleMarker = bullet ? marker : marker.replace(/\s+$/g, "");
   const prefix = visibleMarker + suffix;
+  const indentation = mergeProperties(paragraphProps.ind, level.pPr?.ind, paragraphIndent);
+  const indentLeft = numericValue(indentation.left ?? indentation.start, NaN) / 20;
+  const hanging = indentation.hanging != null
+    ? numericValue(indentation.hanging) / 20
+    : -numericValue(indentation.firstLine, 0) / 20;
   return {
     prefix,
     list: {
@@ -273,6 +278,8 @@ function listDefinition(nativeDocument, paragraphProps, numberingState, paragrap
       style,
       start: numericOrdinal(visibleMarker.replace(/[.)]+$/, "")),
       markerLength: prefix.length,
+      ...(Number.isFinite(indentLeft) && Math.abs(indentLeft) <= 2000 && hanging >= 0 && hanging <= 2000
+        ? { indentLeft, hanging } : {}),
     },
   };
 }
@@ -314,8 +321,7 @@ function paragraphModel(paragraph, nativeDocument, state, { bodyIndex, inShape =
   const rPr = paragraphRunProperties(paragraph, state.styles, state.defaultRunProperties);
   let runs = collectRuns(paragraph.content, rPr, state.styles);
   const paragraphIndent = mergeProperties(stylePPr, directPPr).ind;
-  const listIndent = numericValue(paragraphIndent?.left ?? paragraphIndent?.start, NaN);
-  const listInfo = listDefinition(nativeDocument, pPr, state.numberingState, listIndent);
+  const listInfo = listDefinition(nativeDocument, pPr, state.numberingState, paragraphIndent);
   if (listInfo) {
     if (runs.length) runs[0] = { ...runs[0], text: listInfo.prefix + runs[0].text };
     else runs = [{ text: listInfo.prefix }];

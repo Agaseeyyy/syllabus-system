@@ -52,6 +52,7 @@ function safeStyle(elementName, value) {
     const key = property?.trim().toLowerCase();
     const entry = valueParts.join(":").trim();
     if (!entry || /url\s*\(|expression\s*\(/i.test(entry)) continue;
+    if (["ol", "ul"].includes(elementName) && ["--list-indent", "--list-hanging"].includes(key) && /^-?\d+(?:\.\d+)?pt$/.test(entry) && Math.abs(parseFloat(entry)) <= 2000 && (key !== "--list-hanging" || parseFloat(entry) >= 0)) output.push(`${key}:${entry}`);
     if (key === "text-align" && /^(left|right|center|justify)$/i.test(entry)) {
       output.push(`text-align:${entry.toLowerCase()}`);
     }
@@ -104,6 +105,8 @@ async function sanitizeImportedHtml(value, { stripLeadingSeparator = false } = {
       } else if (tagName === "ol" && name === "start" && /^\d{1,6}$/.test(attribute.value)) {
         attrs.push({ name, value: attribute.value });
       } else if (["ul", "ol"].includes(tagName) && name === "data-list-style" && /^(disc|circle|square|dash|check|outline|decimal|alpha-lower|alpha-upper|roman-lower|roman-upper)$/.test(attribute.value)) {
+        attrs.push({ name, value: attribute.value });
+      } else if (["ul", "ol"].includes(tagName) && ["data-list-indent", "data-list-hanging"].includes(name) && /^-?\d+(?:\.\d+)?$/.test(attribute.value) && Math.abs(Number(attribute.value)) <= 2000 && (name !== "data-list-hanging" || Number(attribute.value) >= 0)) {
         attrs.push({ name, value: attribute.value });
       } else if (tagName === "a" && name === "href") {
         const href = safeHref(attribute.value);

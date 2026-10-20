@@ -95,11 +95,15 @@ function renderListParagraphs(paragraphs, renderParagraph) {
     const level = Math.min(Math.max(0, (list.level || 0) - baseLevel), stack.length);
     stack.length = Math.min(stack.length, level + 1);
     const parent = level > 0 ? stack[level - 1].items.at(-1).children : roots;
+    const parentIndent = level > 0 ? stack[level - 1].sourceIndent ?? 0 : 0;
+    const sourceIndent = list.indentLeft;
+    const indentLeft = Number.isFinite(sourceIndent) ? sourceIndent - parentIndent : undefined;
+    const hanging = Number.isFinite(list.hanging) ? list.hanging : 0;
     let current = stack[level];
     const style = list.style || ({ lowerLetter: "alpha-lower", upperLetter: "alpha-upper", lowerRoman: "roman-lower", upperRoman: "roman-upper" }[list.format]) || (list.kind === "bullet" ? "disc" : "decimal");
-    if (!current || current.kind !== list.kind || current.style !== style ||
+    if (!current || current.kind !== list.kind || current.style !== style || current.indentLeft !== indentLeft || current.hanging !== hanging ||
       (list.kind === "ordered" && list.start !== current.start + current.items.length)) {
-      current = { kind: list.kind, style, start: list.start || 1, items: [] };
+      current = { kind: list.kind, style, start: list.start || 1, sourceIndent, indentLeft, hanging, items: [] };
       parent.push(current);
       stack[level] = current;
     }
@@ -110,7 +114,9 @@ function renderListParagraphs(paragraphs, renderParagraph) {
       if (node.paragraph) return renderParagraph(node.paragraph);
       const tag = node.kind === "bullet" ? "ul" : "ol";
       const start = tag === "ol" ? ` start="${node.start}"` : "";
-      return `<${tag}${start} data-list-style="${node.style}">${node.items.map((item) => `<li>${renderParagraph(item.paragraph)}${render(item.children)}</li>`).join("")}</${tag}>`;
+      const spacing = Number.isFinite(node.indentLeft)
+        ? ` data-list-indent="${node.indentLeft}" data-list-hanging="${node.hanging}" style="--list-indent:${node.indentLeft}pt;--list-hanging:${node.hanging}pt"` : "";
+      return `<${tag}${start} data-list-style="${node.style}"${spacing}>${node.items.map((item) => `<li>${renderParagraph(item.paragraph)}${render(item.children)}</li>`).join("")}</${tag}>`;
     }).join("");
   }
   return render(roots);

@@ -1,5 +1,29 @@
 import { Extension, Mark } from "@tiptap/core";
 
+export const ImportedListSpacing = Extension.create({
+  name: "importedListSpacing",
+  addGlobalAttributes() {
+    return [{
+      types: ["orderedList", "bulletList"],
+      attributes: Object.fromEntries(["indent", "hanging"].map((name) => [
+        `importedList${name}`,
+        {
+          default: null,
+          parseHTML: (element: HTMLElement) => {
+            const value = element.getAttribute(`data-list-${name}`);
+            return value !== null && /^-?\d+(?:\.\d+)?$/.test(value) && Math.abs(Number(value)) <= 2000 && (name !== "hanging" || Number(value) >= 0) ? Number(value) : null;
+          },
+          renderHTML: (attributes: Record<string, unknown>) => {
+            const value = attributes[`importedList${name}`];
+            return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= 2000 && (name !== "hanging" || value >= 0)
+              ? { [`data-list-${name}`]: value, style: `--list-${name}:${value}pt` } : {};
+          },
+        },
+      ])),
+    }];
+  },
+});
+
 export const ImportedTextStyle = Mark.create({
   name: "importedTextStyle",
   addAttributes() {

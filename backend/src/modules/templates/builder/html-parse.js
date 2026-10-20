@@ -138,6 +138,7 @@ function scaleIndentsForTableCells(blocks) {
     if (!blk) continue;
     const syntheticList = !blk.list && Number(blk.hangIndent) > 0;
     if (!blk.list && !syntheticList) continue;
+    if (blk.list?.importedSpacing) continue;
     const sourceLevel = blk.list
       ? Number(blk.list.level) || 0
       : Math.round((Number(blk.indentLeft || 0) - 1440) / 720);
@@ -696,7 +697,13 @@ function parseHtmlToParagraphs(html) {
         const isOrdered = tag === "ol";
         const style = parseListStyle(attrs) || (isOrdered ? "outline" : "disc");
         const startMatch = String(attrs || "").match(/\bstart=["']?(\d+)/i);
-        listStack.push({ isOrdered, style, counter: startMatch ? Number(startMatch[1]) - 1 : 0 });
+        const indentMatch = String(attrs || "").match(/\bdata-list-indent=["'](-?\d+(?:\.\d+)?)["']/i);
+        const hangingMatch = String(attrs || "").match(/\bdata-list-hanging=["'](\d+(?:\.\d+)?)["']/i);
+        const importedSpacing = Boolean(indentMatch && Math.abs(Number(indentMatch[1])) <= 2000);
+        const parentIndent = listStack.at(-1)?.indentLeft ?? 0;
+        const indentLeft = importedSpacing ? parentIndent + Math.round(Number(indentMatch[1]) * 20) : listStack.length * 720 + 1440;
+        const hanging = hangingMatch && Number(hangingMatch[1]) <= 2000 ? Math.round(Number(hangingMatch[1]) * 20) : 360;
+        listStack.push({ isOrdered, style, counter: startMatch ? Number(startMatch[1]) - 1 : 0, indentLeft, hanging, importedSpacing });
       }
       continue;
     }
@@ -712,9 +719,9 @@ function parseHtmlToParagraphs(html) {
           : getUnorderedPrefix(depth, currentList.style);
         // Native numbering model: level 1 left = 1440, deeper steps 720,
         // hang 360 — matches syntheticIndentForText.
-        liPendingIndent = depth * 720 + 1440;
-        liPendingHang = 360;
-        liPendingList = { kind: currentList.isOrdered ? "ordered" : "bullet", level: depth, start: currentList.counter, style: currentList.style };
+        liPendingIndent = currentList.indentLeft;
+        liPendingHang = currentList.hanging;
+        liPendingList = { kind: currentList.isOrdered ? "ordered" : "bullet", level: depth, start: currentList.counter, style: currentList.style, ...(currentList.importedSpacing ? { importedSpacing: true } : {}) };
       }
       continue;
     }

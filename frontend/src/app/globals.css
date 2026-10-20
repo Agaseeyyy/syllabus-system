@@ -610,3 +610,10 @@ ol.list-style-outline > li::marker {
   line-height: 0;
 }
 
+.tiptap :is(ol, ul)[data-list-indent],
+.ProseMirror :is(ol, ul)[data-list-indent],
+.rich-text-content :is(ol, ul)[data-list-indent] {
+  margin-left: calc(var(--list-indent, 0pt) - var(--list-hanging, 18pt)) !important;
+  padding-left: var(--list-hanging, 18pt) !important;
+}
+
