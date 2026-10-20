@@ -117,15 +117,23 @@ function mockModel(strategyResponse, verifierResponse = verification()) {
   };
 }
 
-async function resolve({ instruction, mode = "full", includeKeys, strategyResponse, verifierResponse }) {
+async function resolve({
+  instruction,
+  mode = "full",
+  includeKeys,
+  strategyResponse,
+  verifierResponse,
+  structure: structureOverride,
+  currentContents: contentsOverride,
+}) {
   const { calls, callModel } = mockModel(strategyResponse, verifierResponse);
   const result = await resolveRequestStrategy({
     instruction,
     mode,
     targetSection: undefined,
     includeKeys,
-    currentContents,
-    structure,
+    currentContents: contentsOverride ?? currentContents,
+    structure: structureOverride ?? structure,
     course,
     callModel,
     llmModel: {},
@@ -270,6 +278,59 @@ test("reference refresh honors no-online and fills missing fields", async () => 
   assert.ok(result.sectionKeys.includes("grading_system"));
   assert.ok(result.fillMissingKeys.includes("course_requirements"));
   assert.ok(result.fillMissingKeys.includes("grading_system"));
+});
+
+test("combined grading criteria missing descriptions are regenerated in a fill request", async () => {
+  const gradingStructure = {
+    variables: [],
+    loops: [
+      {
+        name: "references",
+        label: "VI. REFERENCES",
+        aiConfig: { enabled: true },
+        semantic: { confirmed: true, role: "references" },
+        resourceContent: "references",
+        fields: [{ name: "citation", binding: "references", semantic: { role: "references" } }],
+      },
+      {
+        name: "grading_system",
+        label: "VIII. GRADING SYSTEM",
+        aiConfig: { enabled: true },
+        semantic: { confirmed: true, role: "grading_system" },
+        binding: "grading_system",
+        fields: [
+          { name: "criteria", binding: "grading_criteria", semantic: { role: "grading_criteria" } },
+          { name: "percentage", binding: "grading_percentage", semantic: { role: "grading_percentage" }, valueSource: "grading" },
+        ],
+        exampleRows: [
+          { criteria: "Class Standing (Deliverables, Participation, Attendance)", percentage: "40%" },
+          { criteria: "TOTAL", percentage: "100%" },
+        ],
+      },
+    ],
+  };
+  const gradingContents = {
+    references: [{ citation: "Kurose, J. (2021). Computer Networking." }],
+    grading_system: [
+      { criteria: "<p><strong>Class Standing</strong></p>", percentage: "40%" },
+      { criteria: "<p><strong>TOTAL</strong></p>", percentage: "100%" },
+    ],
+  };
+
+  const { result } = await resolve({
+    instruction: "make the references up to date, do not use online references, and fill other empty fields and update the necessary fields",
+    strategyResponse: strategy({
+      targets: [{ phrase: "references", keys: ["references"] }],
+      referenceSourcePolicy: "web_required",
+    }),
+    structure: gradingStructure,
+    currentContents: gradingContents,
+  });
+
+  assert.equal(result.strategy, "regenerate_sections");
+  assert.ok(result.sectionKeys.includes("grading_system"));
+  assert.ok(result.regenerateKeys.includes("grading_system"));
+  assert.equal(result.fillMissingKeys.includes("grading_system"), false);
 });
 
 test("an explicit selection cannot be widened by the model", async () => {

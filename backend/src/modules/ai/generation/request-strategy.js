@@ -54,9 +54,43 @@ function editableEntries(structure) {
   ];
 }
 
+function stripHtml(value) {
+  return String(value ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
+}
+
+// A combined grading criterion owns both its category label and its
+// course-specific description. A populated category-only cell still has a
+// content gap that the generic empty-field check cannot see.
+function gradingCriteriaNeedDescription(entry, rows) {
+  const role = entry?.semantic?.confirmed ? entry.semantic.role : null;
+  if (role !== "grading_system" && entry?.binding !== "grading_system") return false;
+  const fields = Array.isArray(entry.fields) ? entry.fields : [];
+  const criteriaField = fields.find(field =>
+    field.semantic?.role === "grading_criteria" || field.binding === "grading_criteria");
+  const descriptionField = fields.find(field =>
+    field.semantic?.role === "grading_description" || field.binding === "grading_description");
+  if (!criteriaField || descriptionField || !Array.isArray(rows)) return false;
+  const examples = Array.isArray(entry.exampleRows)
+    ? entry.exampleRows
+    : Array.isArray(entry.templateRows) ? entry.templateRows : [];
+  return rows.some((row, index) => {
+    const currentText = stripHtml(row?.[criteriaField.name]);
+    if (!currentText) return false;
+    const exampleText = stripHtml(examples[index]?.[criteriaField.name]);
+    if (!exampleText || /^TOTAL\b/i.test(exampleText)) return false;
+    return /\([^)]*\)/.test(exampleText) && !/\([^)]*\)/.test(currentText);
+  });
+}
+
 function sectionCatalog(structure, currentContents) {
   return editableEntries(structure).map(entry => {
     const fields = Array.isArray(entry.fields) ? entry.fields : [];
+    const hasMissingContent = Array.isArray(entry.fields)
+      ? !Array.isArray(currentContents?.[entry.name]) || currentContents[entry.name].length === 0 || currentContents[entry.name].some(row =>
+          fields.some(field => isAiEditableTemplateField(field, entry) && !hasContent(row?.[field.name])),
+        )
+      : !hasContent(currentContents?.[entry.name], entry);
+    const hasPartialContent = gradingCriteriaNeedDescription(entry, currentContents?.[entry.name]);
     return {
       key: entry.name,
       label: entry.label ?? entry.title ?? entry.name,
@@ -65,11 +99,8 @@ function sectionCatalog(structure, currentContents) {
       kind: Array.isArray(entry.fields) ? "table" : "field",
       populated: hasContent(currentContents?.[entry.name], findStructureEntry(structure, entry.name)),
       editableFieldRoles: fields.map(field => field.semantic?.role ?? field.binding).filter(Boolean),
-      hasMissingContent: Array.isArray(entry.fields)
-        ? !Array.isArray(currentContents?.[entry.name]) || currentContents[entry.name].length === 0 || currentContents[entry.name].some(row =>
-            fields.some(field => isAiEditableTemplateField(field, entry) && !hasContent(row?.[field.name])),
-          )
-        : !hasContent(currentContents?.[entry.name], entry),
+      hasMissingContent: hasMissingContent || hasPartialContent,
+      hasPartialContent,
     };
   });
 }
@@ -130,6 +161,7 @@ function clarification(message) {
 function buildFillPlan({ effectiveKeys, sections, requestedTermWeeks, referenceAction }) {
   const regenerateKeys = sections.filter(section => effectiveKeys.has(section.key) && (
     !section.populated ||
+    section.hasPartialContent ||
     (Number.isInteger(requestedTermWeeks) && isScheduleSection(section)) ||
     (["refresh", "replace"].includes(referenceAction) && isReferenceSection(section))
   )).map(section => section.key);
@@ -382,6 +414,7 @@ async function resolveRequestStrategy({
         "Extract requestedTermWeeks only when the instruction explicitly changes the instructional schedule length. Academic years and reference publication years are not term lengths.",
         "Reference action: refresh for up-to-date/latest/refresh; add for new sources; replace for replacing the collection; reformat for citation style or formatting. Set catalog_only when the instructor excludes online sources, web_required only for explicit online or web discovery, and catalog_verified otherwise.",
         "Set fillMissingRequested only when the instructor explicitly asks to fill, complete, or generate missing or empty content. Use preserve_existing when the instructor asks to keep current content or only fill missing fields; use rewrite_existing only when they explicitly authorize replacing populated content.",
+        "hasPartialContent means the section is populated but a required sub-part is missing, such as the descriptive text inside a combined grading criterion. Include it when the instructor asks to complete or update necessary content; regenerate it instead of treating it as merely missing empty fields.",
         "Common aliases: COs means course outcomes; TLM or teaching-learning matrix means the learning plan; POs or PLOs means program outcomes; references or bibliography means the references section; deliverables means course requirements.",
         "For requestMode section or segment, coverage must be selection or targets within the supplied keys. Never widen beyond the supplied selection.",
         "Confidence is 0-1 for the scope decision. Use lower confidence for mixed, ambiguous, or unresolved requests.",
