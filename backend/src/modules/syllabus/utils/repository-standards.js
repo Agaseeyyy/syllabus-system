@@ -1,3 +1,4 @@
+const parse5 = require("parse5");
 const { mapImportedTextToContents, stripDocLoopRows } = require("../import/mapper");
 const { collectImportedSelectionEvidence, resolveImportedSelections } = require("../import/selections");
 const { mapDocumentSdgs } = require("../../sdg");
@@ -6,13 +7,33 @@ const { isDeepStrictEqual } = require("node:util");
 const { setTimeout: delay } = require("node:timers/promises");
 const { AppError } = require("../../../shared/utils/AppError");
 
-// Repository values are already rich source blocks. Feed those blocks through
-// the import mapper so renamed fields and repeated bindings use the same path.
-async function prepareRepositoryStandards(source, structure, context) {
+const escape = value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+
+// Repository loop cells can contain several independent records in one cell
+// (for example eight CO paragraphs). The import mapper can split them only
+// when the source exposes paragraph-level block IDs, so mirror the DOCX
+// extractor's cell-paragraph contract here.
+function splitCellHtml(html, cellId) {
+  const value = String(html ?? "");
+  if (!value.trim()) return { cellHtml: "", blocks: [] };
+  const fragment = parse5.parseFragment(value);
+  const nodes = fragment.childNodes.filter(node => node.nodeName !== "#text" || String(node.value ?? "").trim());
+  const blocks = nodes.map((node, index) => ({
+    id: `${cellId}:p${index}`,
+    html: node.nodeName === "#text" ? escape(node.value) : parse5.serializeOuter(node),
+    kind: "cell",
+    containerId: cellId,
+    isSectionHeading: false,
+  }));
+  return {
+    cellHtml: blocks.map(block => `<div data-import-block-id="${escape(block.id)}">${block.html}</div>`).join(""),
+    blocks,
+  };
+}
+
+function buildRepositoryImportSource(source, sourceStructure) {
   const sourceBlocks = [];
   const sections = [];
-  const escape = value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-  const sourceStructure = source.template?.structure ?? {};
   for (const field of sourceStructure.variables ?? []) {
     const value = source.contents?.[field.name];
     if (typeof value !== "string" || !value.trim()) continue;
@@ -25,16 +46,26 @@ async function prepareRepositoryStandards(source, structure, context) {
     if (!Array.isArray(rows) || !rows.length) continue;
     const tableId = `repository_table_${sections.length}`;
     const fields = (loop.fields ?? []).filter(field => !field.name.startsWith("_"));
+    const cellBlocks = [];
     const tableRows = rows.map((row, rowIndex) => `<tr>${fields.map((field, columnIndex) => {
       const value = typeof row?.[field.name] === "string" ? row[field.name] : "";
       const id = `${tableId}_${rowIndex}_${columnIndex}`;
-      sourceBlocks.push({ id, html: value, kind: "cell", isSectionHeading: false });
-      return `<td data-import-cell-id="${id}">${value}</td>`;
+      const { cellHtml, blocks } = splitCellHtml(value, id);
+      cellBlocks.push({ id, html: value, kind: "cell", isSectionHeading: false }, ...blocks);
+      return `<td data-import-cell-id="${escape(id)}">${cellHtml}</td>`;
     }).join("")}</tr>`).join("\n");
     const html = `<table><tr>${fields.map(field => `<th>${escape(field.label || field.name)}</th>`).join("")}</tr>${tableRows}</table>`;
-    sourceBlocks.push({ id: tableId, html, kind: "table", isSectionHeading: false });
-    sections.push(`${JSON.stringify({ name: loop.name, label: loop.label, binding: loop.binding, semantic: loop.semantic, source: loop.source, fields })}\n<div data-import-block-id="${tableId}">${html}</div>`);
+    sourceBlocks.push({ id: tableId, html, kind: "table", isSectionHeading: false }, ...cellBlocks);
+    sections.push(`${JSON.stringify({ name: loop.name, label: loop.label, binding: loop.binding, semantic: loop.semantic, source: loop.source, fields })}\n<div data-import-block-id="${escape(tableId)}">${html}</div>`);
   }
+  return { sourceBlocks, sections };
+}
+
+// Repository values are already rich source blocks. Feed those blocks through
+// the import mapper so renamed fields and repeated bindings use the same path.
+async function prepareRepositoryStandards(source, structure, context) {
+  const sourceStructure = source.template?.structure ?? {};
+  const { sourceBlocks, sections } = buildRepositoryImportSource(source, sourceStructure);
   // Exact structure equality is deliberately conservative: a shared template id
   // alone does not prove that fields, bindings or layouts still match.
   const compatible = isDeepStrictEqual(sourceStructure, structure) &&
@@ -86,4 +117,4 @@ async function prepareRepositoryStandards(source, structure, context) {
   };
 }
 
-module.exports = { prepareRepositoryStandards };
+module.exports = { prepareRepositoryStandards, buildRepositoryImportSource, splitCellHtml };
