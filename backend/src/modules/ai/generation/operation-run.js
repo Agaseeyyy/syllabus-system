@@ -16,7 +16,17 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
   const planningContext = createDocumentContext({ contents: currentContents, structure, course, curriculumContext, callModel: contextCallModel, llmModel, signal });
   const { document, scopes, webReferencesRequested } = await resolveOperationScopes({ instruction, keys, currentContents, structure, locked, course, callModel, llmModel, signal, documentContext: planningContext, webReferencesAvailable: webReferenceCapability() });
   const web = webReferencesRequested ? createWebReferenceTools({ signal, onEvent }) : null;
-  if (web && scopes.flatMap(scope => scope.operations).reduce((count, operation) => count + operation.count, 0) > 10) throw failure("Online discovery can verify at most ten new sources per request. Request ten or fewer additions.", "CONSTRAINT_VIOLATION");
+  const webAdditionCount = scopes.flatMap(scope => scope.operations.map(operation => ({ scope, operation })))
+    .filter(({ scope, operation }) => {
+      if (operation.kind !== "insert_text") return false;
+      const target = document.targets.get(operation.targetId);
+      const owner = target?.owner ?? target;
+      const field = scope.definition.fields?.find(candidate => candidate.name === owner?.field);
+      return scope.definition.binding === "references" || scope.definition.semantic?.role === "references" ||
+        field?.semantic?.role === "references" || ["references", "mixed"].includes(scope.definition.resourceContent);
+    })
+    .reduce((count, { operation }) => count + operation.count, 0);
+  if (web && webAdditionCount > 10) throw failure("Online discovery can verify at most ten new sources per request. Request ten or fewer additions.", "CONSTRAINT_VIOLATION");
   const groups = [];
   // All scopes are frozen before any prose is generated. Multiple operations
   // remain one section group; the existing apply transaction owns persistence.
@@ -45,8 +55,9 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
       const field = scope.definition.fields?.find(field => field.name === owner.field);
       return ["insert_text", "replace_text"].includes(operation.kind) && (scope.definition.binding === "references" || scope.definition.semantic?.role === "references" || field?.semantic?.role === "references" || ["references", "mixed"].includes(scope.definition.resourceContent));
     }).map(task => task.operation.id));
-    if (web && generated.some(task => !referenceTasks.has(task.operation.id))) throw failure("Select a mapped references or Course Resources field for online reference additions.", "UNSUPPORTED_OPERATION");
-    if (web) for (const task of generated) {
+    const webReferenceTasks = generated.filter(task => referenceTasks.has(task.operation.id) && task.operation.kind === "insert_text");
+    if (web && webReferenceTasks.length === 0) throw failure("Select a mapped references or Course Resources insertion target for online reference additions.", "UNSUPPORTED_OPERATION");
+    if (web) for (const task of webReferenceTasks) {
       task.schema = z.object({ text: z.string(), marks: z.array(z.object({ findText: z.string().min(1), mark: z.enum(["bold", "italic", "underline", "strike"]) }).strict()).max(100), sourceIds: z.array(z.string().min(1)).length(task.operation.count) }).strict();
     }
     const outputSchema = z.object({ values: z.tuple(generated.map(task => z.object({ operationId: z.literal(task.operation.id), value: task.schema }).strict())) }).strict();

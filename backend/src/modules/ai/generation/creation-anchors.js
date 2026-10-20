@@ -42,6 +42,11 @@ function deriveCreationAnchors(structure, lockedFields, contents, selectedProgra
   const anchoredPOCount = resolveAnchoredPoCount(structure, contents, selectedPOs);
   let pinnedAny = false;
   for (const loop of structure?.loops ?? []) {
+    if (loop.semantic?.confirmed && loop.semantic.role === "course_outcomes" && anchoredPOCount > 0) {
+      expectedLoopRowCounts[loop.name] = anchoredPOCount;
+      pinnedAny = true;
+      continue;
+    }
     // Structural detection: alignment loops pin to PO count via
     // outcome+indicator/assessment fields, not name regex.
     if (isAlignmentStructuralLoop(loop) || isOutcomeBearingLoop(loop)) {

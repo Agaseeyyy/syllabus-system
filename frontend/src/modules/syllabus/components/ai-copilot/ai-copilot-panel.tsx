@@ -31,7 +31,7 @@ const CHUNK_LABELS: Record<string, string> = {
   learning_plan: "Learning plan",
   assessment: "Assessment and grading",
   references: "Library references",
-  section: "Selected sections",
+  section: "Updating relevant sections",
 };
 
 function prettifyChunk(name: string): string {

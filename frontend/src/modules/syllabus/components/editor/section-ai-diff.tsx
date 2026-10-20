@@ -146,6 +146,7 @@ function SectionContentDiff({
       <div className="flex flex-col gap-2 pt-0.5">
         <RichTextAiDiff current={hasExistingString ? existing as string : ""} suggested={pending}
           reviewGenerated={reviewWholeField}
+          wholeFieldKey={section.id}
           reviewFormatting={reviewFormatting}
           disabled={disabled} disabledHint={fieldReviewDisabledHint} reviewedFields={reviewedFields}
           renderReview={renderOperationReview ? (before, after) => renderOperationReview(before ? { rowId: null, field: null, path: before } : null, after ? { rowId: null, field: null, path: after } : null) : undefined}

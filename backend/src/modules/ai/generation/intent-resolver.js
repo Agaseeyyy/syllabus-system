@@ -68,4 +68,4 @@ function describeAuthorization(authorization) {
   return `Only the saved ${authorization.mode} targets in "${authorization.targetSection}" may change; preserve all other content.`;
 }
 
-module.exports = { resolveIntent, deriveAuthorization, normalizeSectionTarget, findStructureEntry, roleOfEntry, sectionRoleOf, sectionsWithRole, describeAuthorization };
+module.exports = { resolveIntent, deriveAuthorization, normalizeSectionTarget, findStructureEntry, roleOfEntry, sectionRoleOf, sectionsWithRole, hasContent, describeAuthorization };

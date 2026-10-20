@@ -186,7 +186,7 @@ function applyOperationGroup(value, authorization, changes, structure, reviewLoc
     for (const row of candidate) {
       if (originalRows.has(JSON.stringify(row)) || !week || !Number.isInteger(authorization.constraints?.termWeeks)) continue;
       const numbers = String(row[week.name] ?? "").match(/\d+/gu)?.map(Number) ?? [];
-      if (numbers.some(number => number < 1 || number > authorization.constraints.termWeeks)) throw operationError(`Requested weeks must fall between 1 and ${authorization.constraints.termWeeks}.`, "CONSTRAINT_VIOLATION");
+      if (numbers.some(number => number < 1 || number > authorization.constraints.termWeeks)) throw operationError(`Generated week values must fall between 1 and ${authorization.constraints.termWeeks}.`, "INVALID_GENERATION");
       if (numbers.some(number => authorization.constraints.careWeeks?.includes(number))) throw operationError("Instructional rows cannot be inserted into an institutional CARE week.", "CONSTRAINT_VIOLATION");
     }
   }

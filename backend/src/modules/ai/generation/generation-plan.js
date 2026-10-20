@@ -34,6 +34,7 @@ async function buildGenerationPlan(params) {
     includeKeys,
     currentContents,
     oldSyllabusContents,
+    requestedTermWeeks,
   } = params;
 
   const lockedFieldsForRun = context.template?.lockedFields ?? {};
@@ -43,6 +44,13 @@ async function buildGenerationPlan(params) {
     context.contents ?? currentContents ?? oldSyllabusContents ?? null,
     effectiveSelectedPO,
   );
+  if (Number.isInteger(requestedTermWeeks) && creationAnchors?.expectedLoopRowCounts) {
+    for (const loop of structure?.loops ?? []) {
+      if (loop.semantic?.confirmed && loop.semantic.role === "learning_plan") {
+        delete creationAnchors.expectedLoopRowCounts[loop.name];
+      }
+    }
+  }
   const resolvedLockedFields =
     creationAnchors?.resolvedLockedFields ?? lockedFieldsForRun;
   const schemaOptions = {
@@ -101,7 +109,13 @@ async function buildGenerationPlan(params) {
   try {
     systemSettings = await require("../../settings").getSettings();
   } catch (_) {}
-  const termWeeks = Number(systemSettings && systemSettings.termWeeks) || TERM_WEEKS;
+  const configuredTermWeeks = Number(systemSettings && systemSettings.termWeeks) || TERM_WEEKS;
+  if (Number.isInteger(requestedTermWeeks) && requestedTermWeeks > configuredTermWeeks) {
+    const error = new AppError(`The requested ${requestedTermWeeks}-week schedule exceeds the configured ${configuredTermWeeks}-week term.`, 422);
+    error.reasonCode = "CONSTRAINT_VIOLATION";
+    throw error;
+  }
+  const termWeeks = Number.isInteger(requestedTermWeeks) ? requestedTermWeeks : configuredTermWeeks;
   const semesterLabel = (systemSettings && systemSettings.semester) || "1st Semester";
   const academicYearLabel = (systemSettings && systemSettings.academicYear) || "";
   let semesterContext = semesterLabel;

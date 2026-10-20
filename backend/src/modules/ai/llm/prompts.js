@@ -70,10 +70,17 @@ function formatSelectedPO(selectedPO) {
           return `${index + 1}. ${po}`;
         }
 
-        const code = po.code ?? po.name ?? po.id ?? `PO${index + 1}`;
-        const description = po.description ?? po.label ?? po.outcome ?? "";
+        const code = po.id ?? po.displayCode ?? po.code ?? po.name ?? `PO${index + 1}`;
+        const description = po.text ?? po.description ?? po.label ?? po.outcome ?? "";
+        const indicators = Array.isArray(po.indicators)
+          ? po.indicators.map((indicator, indicatorIndex) => {
+              const indicatorCode = indicator?.id ?? indicator?.displayCode ?? indicator?.code ?? `PI${indicatorIndex + 1}`;
+              const indicatorText = indicator?.text ?? indicator?.description ?? indicator?.label ?? indicator?.outcome ?? "";
+              return `   - ${indicatorCode}: ${indicatorText}`;
+            }).join("\n")
+          : "";
 
-        return `${index + 1}. ${code}: ${description}`;
+        return `${index + 1}. ${code}: ${description}${indicators ? `\n${indicators}` : ""}`;
       })
       .join("\n");
   }
@@ -85,7 +92,7 @@ function programOutcomeIdentifiers(selectedPO) {
   if (!Array.isArray(selectedPO)) return [];
   return selectedPO.map((po, index) => {
     if (typeof po === "string") return `PO${index + 1}`;
-    const code = po?.code ?? po?.name ?? po?.id;
+    const code = po?.id ?? po?.displayCode ?? po?.code ?? po?.name;
     return typeof code === "string" && code.trim() ? code.trim() : `PO${index + 1}`;
   });
 }
@@ -101,7 +108,7 @@ function buildOutcomeVocabularyGuide(selectedPO) {
     selectedPO.some((po) =>
       typeof po === "string"
         ? po.trim().length > 0
-        : String(po?.description ?? po?.label ?? po?.outcome ?? "")
+        : String(po?.text ?? po?.description ?? po?.label ?? po?.outcome ?? "")
             .trim().length > 0,
     );
   return [
@@ -497,7 +504,7 @@ CRITICAL OUTPUT RULES:
 
 COURSE OUTCOMES:
 - Cover every selected PO with at least one measurable course outcome.
-- Typical count: min(${selectedPOCount}, 3) up to 15 outcomes across your curriculum loop rows.
+- Generate exactly ${selectedPOCount} course outcomes when selected POs are present: one measurable CO for each selected PO, in displayed PO order.
 - CO format: "CO<number>" followed by the outcome text. Use the prefix punctuation shown in TEMPLATE EXAMPLE ROWS (the template may write "CO1." or "CO1:"). Do NOT add inline PO annotations like "(PO1, PO2)" or "(Aligned PO: ...)".
 - Bold only the CO identifier and punctuation, for example "<p><strong>CO1:</strong> Apply problem-solving methods to computational problems.</p>". Apply the same convention to course indicators: "<p><strong>CI1:</strong> Produces outputs that satisfy the stated cases.</p>". Preserve the template's identifier spacing, numbering and punctuation; never bold the entire outcome or indicator statement.
 - Use measured Bloom's verbs: Explain, Identify, Recognize, Describe, Examine, Apply, Analyze, Demonstrate, Perform. Avoid verbs above this level unless the topic genuinely requires it.
@@ -586,7 +593,9 @@ ${jsonShapeGuide}
 function buildRowExpectationsBlock(loops) {
   const rowExpectations = loops
     .map((l) => {
-      const rows = Number(l.source && l.source.rowSpan) || Number(l.minRows) || null;
+      const rows = l.semantic?.confirmed && l.semantic.role === "course_outcomes"
+        ? null
+        : Number(l.source && l.source.rowSpan) || Number(l.minRows) || null;
       const fields = (l.fields || []).map((f) => f.label || f.name).join(", ");
       const rowsText = rows ? ("at least " + rows) : "all provided";
       return "- " + (l.label || l.name) + ": populate " + rowsText + " rows. Fields: " + fields + ".";

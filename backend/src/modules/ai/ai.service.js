@@ -25,6 +25,7 @@ const proposalService = require("./generation/proposal-service");
 const { persistFreshGenerationProposal } = require("./generation/fresh-generation-proposal");
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
+const { resolveRequestStrategy, mergeMissingGeneratedContent } = require("./generation/request-strategy");
 const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
 const { postProcessSectionReferences } = require("./generation/section-reference-postprocess");
 const { runGenerationGuards } = require("./guard/generation-guards");
@@ -445,6 +446,42 @@ async function runSyllabusSuggestion({
     }
   }
 
+  let requestStrategy = null;
+  if (instruction?.trim() && intent && !intent.isEmptySection) {
+    try {
+      requestStrategy = await resolveRequestStrategy({
+        instruction,
+        mode,
+        targetSection,
+        includeKeys,
+        currentContents,
+        structure,
+        course,
+        callModel: generateOnce,
+        llmModel,
+        signal,
+      });
+    } catch (error) {
+      if (signal?.aborted) throw signal.reason;
+      console.warn("[ai.service] request strategy unavailable; using document operations:", error.message);
+    }
+    if (requestStrategy?.strategy === "regenerate_full") {
+      intent = { ...intent, operation: "REGENERATE", authorization: null, regeneratePopulated: true };
+    } else if (requestStrategy?.strategy === "regenerate_sections") {
+      mode = "segment";
+      targetSection = undefined;
+      includeKeys = requestStrategy.sectionKeys;
+      intent = {
+        ...intent,
+        operation: "REGENERATE",
+        targetSection: includeKeys.length === 1 ? includeKeys[0] : null,
+        includeKeys,
+        authorization: null,
+        regeneratePopulated: true,
+      };
+    }
+  }
+
   const plan = await buildGenerationPlan({
     context,
     course,
@@ -456,6 +493,7 @@ async function runSyllabusSuggestion({
     currentContents,
     oldSyllabusContents,
     withBookLookup,
+    requestedTermWeeks: requestStrategy?.requestedTermWeeks,
   });
   const {
     resolvedLockedFields,
@@ -490,7 +528,7 @@ async function runSyllabusSuggestion({
   // it must produce a durable proposal for review, and must never fall through
   // to whole-draft regeneration (which would rewrite sections nobody asked
   // about). Fresh or empty targets keep the existing generation paths.
-  if (instruction?.trim() && intent && !intent.isEmptySection && intent.authorization) {
+  if (instruction?.trim() && intent && !intent.isEmptySection && intent.authorization && !intent.regeneratePopulated) {
     return await runAuthorizedUpdatePath({
       signal,
       intent,
@@ -590,7 +628,7 @@ async function runSyllabusSuggestion({
   // draft, which an instruction targeting existing content must not do.
   const enabledCount =
     (structure?.variables?.length || 0) + (structure?.loops?.length || 0);
-  const isPopulatedUpdateRun = Boolean(instruction?.trim()) && intent && !intent.isEmptySection;
+  const isPopulatedUpdateRun = Boolean(instruction?.trim()) && intent && !intent.isEmptySection && !intent.regeneratePopulated;
   if (mode === "full" && enabledCount > 3 && !isPopulatedUpdateRun) {
     const basePromptArgs = {
       curriculumContext,
@@ -686,7 +724,7 @@ async function runSyllabusSuggestion({
   // Refine is an in-place edit: the model may consolidate rows or recompute
   // weights despite the prompt guard. Restore the source row count and pin
   // numeric fields (same edit-run condition as the REWRITE TASK).
-  if (instruction?.trim() && !intent?.isEmptySection && Array.isArray(includeKeys) && includeKeys.length > 0) {
+  if (instruction?.trim() && !intent?.isEmptySection && !intent?.regeneratePopulated && Array.isArray(includeKeys) && includeKeys.length > 0) {
     if (intent?.operation !== "APPEND") {
       enforceEditRunStructure(result, currentContents, includeKeys);
     }
@@ -695,9 +733,9 @@ async function runSyllabusSuggestion({
   let proposal = null;
   const mapped = await mapDocumentSdgs(result, structure, { structured: true });
   if (mapped.issues.length) throw new AppError(`SDG annotations need review: ${mapped.issues.join(" ")}`, 422);
-  result = mapped.contents;
+  result = mergeMissingGeneratedContent({ generated: mapped.contents, currentContents, structure, strategy: requestStrategy });
   documentContext.validate(result);
-  if (intent?.operation === "REGENERATE" && !intent.authorization && (intent.isEmptySection || !instruction?.trim())) {
+  if (intent?.operation === "REGENERATE" && !intent.authorization && (intent.isEmptySection || intent.regeneratePopulated || !instruction?.trim())) {
     signal?.throwIfAborted();
     proposal = await persistFreshGenerationProposal({ suggestion: result, structure, currentContents,
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course });

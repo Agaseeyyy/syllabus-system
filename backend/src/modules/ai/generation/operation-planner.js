@@ -109,7 +109,6 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
       if (result.outcome === "unsupported") throw failure(result.message || "This edit is not supported. Use the editor toolbar or select an editable target.", "UNSUPPORTED_OPERATION");
       if (!result.operations.length) throw new Error(result.message || "The plan omitted the requested operations.");
       if (result.webReferencesRequested && !webReferencesAvailable) throw failure("External reference discovery is unavailable. Configure a DeepSeek search credential before adding online sources.", "UNSUPPORTED_OPERATION");
-      if (result.webReferencesRequested && result.operations.some(operation => operation.kind !== "insert_text")) throw failure("Online reference discovery currently supports additions to existing resource groups. Select an insertion target.", "UNSUPPORTED_OPERATION");
       const operations = result.operations.map(plan => ({ ...plan, id: `op_${randomUUID()}`, dependsOn: [] }));
       const groups = new Map();
       for (const operation of operations) {
@@ -148,6 +147,7 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
           "For a new criterion require meaningful descriptors at each existing rating level unless the user explicitly requests blanks. A request for an empty score does not authorize empty descriptors.",
           "A merge_cells operation preserves existing wording. A requested new merged label requires a following replace_text operation on the retained top-left cell. Reject a merge-only plan that omits that label change.",
           "A replace_text instruction can request text and marks together atomically. When rewriting citations into a named citation style, require the complete style (such as italic book titles and alphabetized APA reference lists); do not require extra format_text operations. An atomic whole-list replacement is valid for reordering, with all sources and item count preserved.",
+          "A replace_text operation with findText null is the server-defined complete cell or block replacement and is mechanically valid for an explicitly requested whole-target rewrite. Do not reject it merely because the target currently contains text.",
           "For converting an existing list between bullets and numbers, set_list on its list block is correct. Do not demand separate operations or targets for its items.",
         ] }),
       }));

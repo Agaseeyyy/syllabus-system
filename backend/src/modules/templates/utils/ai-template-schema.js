@@ -47,6 +47,8 @@ function loopFieldNames(loop) {
 function getLoopArrayBounds(loop, options = {}) {
   const loopName = loop?.name;
   const expectedCount = Number(options?.expectedLoopRowCounts?.[loopName]);
+  const binding = typeof loop?.binding === "string" ? loop.binding : "";
+  const semanticRole = loop?.semantic?.confirmed ? loop.semantic.role : "";
   if (["calendar", "grading"].includes(loop?.valueSource)) {
     const count = (loop.templateRows ?? loop.exampleRows ?? []).length;
     if (count) return { minItems: count, maxItems: count };
@@ -68,6 +70,15 @@ function getLoopArrayBounds(loop, options = {}) {
     return { minItems: 1, maxItems: 1 };
   }
 
+  // Course outcomes follow the selected PO count when creation anchors supply
+  // it. A request without selected outcomes retains the flexible fallback.
+  if (binding === "course_outcomes" || semanticRole === "course_outcomes") {
+    if (Number.isInteger(expectedCount) && expectedCount > 0) {
+      return { minItems: expectedCount, maxItems: expectedCount };
+    }
+    return { minItems: 2, maxItems: 15 };
+  }
+
   if (isTableInstructionLoop(loop)) {
     if (Number.isInteger(expectedCount) && expectedCount > 0) {
       return { minItems: Math.min(expectedCount, DEFAULT_LOOP_MIN), maxItems: Math.max(expectedCount, DEFAULT_LOOP_MAX) };
@@ -83,18 +94,6 @@ function getLoopArrayBounds(loop, options = {}) {
   // Bindings are the classifier's role decision; unbound loops take the
   // neutral defaults below. The name-pattern branches were deleted in
   // Phase 5 — a missing role is a re-analysis problem, not a guessing one.
-  const binding = typeof loop?.binding === "string" ? loop.binding : "";
-
-  // Course outcome count is flexible, not template-pinned. The instructor's
-  // selected PO count sets the floor (every PO needs at least one CO), and a
-  // generous ceiling leaves room for complex courses. The template rowSpan
-  // informs the floor only — it must not cap COs below what the course needs.
-  if (binding === "course_outcomes") {
-    const expected = Number.isInteger(expectedCount) && expectedCount > 0 ? expectedCount : 2;
-    const minItems = Math.max(2, expected);
-    return { minItems, maxItems: Math.max(15, minItems) };
-  }
-
   const minConfigured = MIN_LOOP_LENGTHS[loopName];
   if (typeof minConfigured === "number") {
     return {
