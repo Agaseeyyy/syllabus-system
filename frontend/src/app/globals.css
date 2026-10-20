@@ -623,3 +623,39 @@ ol.list-style-outline > li::marker {
   margin-left: calc(var(--list-indent, 0pt) - var(--list-hanging, 18pt) - var(--list-display-origin, 0pt)) !important;
 }
 
+.tiptap :is(ol, ul)[data-list-indent][data-list-origin],
+.ProseMirror :is(ol, ul)[data-list-indent][data-list-origin],
+.rich-text-content :is(ol, ul)[data-list-indent][data-list-origin] {
+  margin-left: calc(var(--list-indent, 0pt) - var(--list-hanging, 18pt) - var(--list-origin, 0pt)) !important;
+  --list-marker-type: decimal;
+}
+
+:is(.tiptap, .ProseMirror, .rich-text-content) :is(ol, ul)[data-list-origin] > li {
+  position: relative;
+}
+
+:is(.tiptap, .ProseMirror, .rich-text-content) :is(ol, ul)[data-list-origin] > li::marker {
+  content: "" !important;
+}
+
+:is(.tiptap, .ProseMirror, .rich-text-content) :is(ol, ul)[data-list-origin] > li::before {
+  content: counter(list-item, var(--list-marker-type)) ".";
+  position: absolute;
+  left: calc(-1 * var(--list-hanging, 18pt));
+  top: 0;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+:is(.tiptap, .ProseMirror, .rich-text-content) ol[data-list-origin][data-list-style="alpha-lower"] { --list-marker-type: lower-alpha; }
+:is(.tiptap, .ProseMirror, .rich-text-content) ol[data-list-origin][data-list-style="alpha-upper"] { --list-marker-type: upper-alpha; }
+:is(.tiptap, .ProseMirror, .rich-text-content) ol[data-list-origin][data-list-style="roman-lower"] { --list-marker-type: lower-roman; }
+:is(.tiptap, .ProseMirror, .rich-text-content) ol[data-list-origin][data-list-style="roman-upper"] { --list-marker-type: upper-roman; }
+:is(.tiptap, .ProseMirror, .rich-text-content) ol[data-list-origin][data-list-style="outline"] > li::before { content: counters(outline-item, ".") "."; }
+
+:is(.tiptap, .ProseMirror, .rich-text-content) ul[data-list-origin] > li::before { content: "•"; }
+:is(.tiptap, .ProseMirror, .rich-text-content) ul[data-list-origin][data-list-style="circle"] > li::before { content: "◦"; }
+:is(.tiptap, .ProseMirror, .rich-text-content) ul[data-list-origin][data-list-style="square"] > li::before { content: "▪"; }
+:is(.tiptap, .ProseMirror, .rich-text-content) ul[data-list-origin][data-list-style="dash"] > li::before { content: "–"; }
+:is(.tiptap, .ProseMirror, .rich-text-content) ul[data-list-origin][data-list-style="check"] > li::before { content: "✓"; }
+

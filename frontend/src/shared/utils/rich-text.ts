@@ -8,6 +8,7 @@ export function getImportedListDisplayOrigin(html: string): number {
   let listDepth = 0;
   let tableDepth = 0;
   const origins: number[] = [];
+  let fixedOrigin: number | undefined;
   for (const match of html.matchAll(/<(\/?)(ol|ul|table)\b([^>]*)>/gi)) {
     const closing = match[1] === "/";
     if (match[2].toLowerCase() === "table") {
@@ -15,6 +16,8 @@ export function getImportedListDisplayOrigin(html: string): number {
       continue;
     }
     if (!closing && listDepth === 0 && tableDepth === 0) {
+      const fixed = match[3].match(/\bdata-list-origin=["'](-?\d+(?:\.\d+)?)["']/i);
+      if (fixedOrigin === undefined && fixed && Math.abs(Number(fixed[1])) <= 2000) fixedOrigin = Number(fixed[1]);
       const indent = match[3].match(/\bdata-list-indent=["'](-?\d+(?:\.\d+)?)["']/i);
       const hanging = match[3].match(/\bdata-list-hanging=["'](\d+(?:\.\d+)?)["']/i);
       if (indent && Math.abs(Number(indent[1])) <= 2000) {
@@ -23,7 +26,7 @@ export function getImportedListDisplayOrigin(html: string): number {
     }
     listDepth = Math.max(0, listDepth + (closing ? -1 : 1));
   }
-  return origins.length ? Math.max(0, Math.min(...origins)) : 0;
+  return fixedOrigin ?? (origins.length ? Math.max(0, Math.min(...origins)) : 0);
 }
 
 export function plainTextToHtml(text: string): string {

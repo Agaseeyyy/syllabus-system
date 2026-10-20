@@ -90,7 +90,9 @@ export function WordRibbonToolbar({
       // preventDefault) moves focus out of the editor, firing tiptap blur —
       // which click-to-edit cells treat as "close the editor", unmounting it
       // before a dropdown option can be chosen.
-      onMouseDown={(e) => e.preventDefault()}
+      onMouseDown={(event) => {
+        if (event.currentTarget.contains(event.target as Node)) event.preventDefault();
+      }}
       data-word-ribbon-toolbar=""
     >
       {/* Left Group: MS Word Style Formatting Tools */}

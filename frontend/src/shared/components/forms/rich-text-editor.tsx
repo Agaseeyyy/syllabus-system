@@ -174,7 +174,7 @@ export function RichTextEditor({
           // both the portal wrapper and any trigger marked open — the popper
           // element can lag the click by a frame on first open.
           const popperOpen = !!document.querySelector(
-            "[data-radix-popper-content-wrapper], [data-word-ribbon-toolbar] [data-state='open']",
+            "[data-radix-popper-content-wrapper], [data-word-ribbon-toolbar] [data-state='open'], [data-list-spacing-dialog]",
           );
           if (ribbonHasFocus || popperOpen) return;
           onBlur?.();

@@ -1,6 +1,8 @@
 "use client";
 
 import type { Editor } from "@tiptap/react";
+import { useState } from "react";
+import { ListSpacingDialog } from "./list-spacing-dialog";
 import { List, ListOrdered, ChevronDown } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
@@ -11,6 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuGroup,
 } from "@/shared/components/ui/dropdown-menu";
 
 type RichTextListControlsProps = {
@@ -20,6 +23,7 @@ type RichTextListControlsProps = {
 
 // Bullet + numbered list toggles, each with a style-picker dropdown.
 export function RichTextListControls({ editor, disabled }: RichTextListControlsProps) {
+  const [spacingOpen, setSpacingOpen] = useState(false);
   return (
     <>
       {/* Bullet List with Marker Dropdown */}
@@ -102,6 +106,10 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
               <span className="font-mono text-sm">✓</span>
               <span>Checkmark</span>
             </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuItem disabled={disabled || !editor.isActive("bulletList")} onSelect={() => setSpacingOpen(true)}>Adjust List Spacing</DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -203,9 +211,14 @@ export function RichTextListControls({ editor, disabled }: RichTextListControlsP
               <span className="font-mono text-xs">I.</span>
               <span>Upper Roman (I, II, III)</span>
             </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuItem disabled={disabled || !editor.isActive("orderedList")} onSelect={() => setSpacingOpen(true)}>Adjust List Spacing</DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      {spacingOpen && <ListSpacingDialog editor={editor} onClose={() => setSpacingOpen(false)} />}
     </>
   );
 }

@@ -5,7 +5,7 @@ export const ImportedListSpacing = Extension.create({
   addGlobalAttributes() {
     return [{
       types: ["orderedList", "bulletList"],
-      attributes: Object.fromEntries(["indent", "hanging"].map((name) => [
+      attributes: Object.fromEntries(["indent", "hanging", "origin"].map((name) => [
         `importedList${name}`,
         {
           default: null,

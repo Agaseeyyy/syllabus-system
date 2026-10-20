@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
+import { ListSpacingDialog } from "./list-spacing-dialog";
 import type { Editor } from "@tiptap/react";
 import { List, ListOrdered, ChevronDown } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
@@ -11,6 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuGroup,
 } from "@/shared/components/ui/dropdown-menu";
 
 type RunEditorCommand = (callback: (ed: Editor) => void) => void;
@@ -47,6 +49,7 @@ export function WordRibbonListControls({
   isDisabled,
   runEditorCommand,
 }: WordRibbonListControlsProps) {
+  const [spacingOpen, setSpacingOpen] = useState(false);
   return (
     <>
       {/* Bullet List with Marker Dropdown */}
@@ -97,6 +100,10 @@ export function WordRibbonListControls({
                 <span>{label}</span>
               </DropdownMenuItem>
             ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuItem disabled={isDisabled || !editor?.isActive("bulletList")} onSelect={() => setSpacingOpen(true)}>Adjust List Spacing</DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -151,9 +158,14 @@ export function WordRibbonListControls({
                 {isDefault && <DropdownMenuSeparator />}
               </Fragment>
             ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuItem disabled={isDisabled || !editor?.isActive("orderedList")} onSelect={() => setSpacingOpen(true)}>Adjust List Spacing</DropdownMenuItem>
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      {spacingOpen && editor && <ListSpacingDialog editor={editor} onClose={() => setSpacingOpen(false)} />}
     </>
   );
 }
