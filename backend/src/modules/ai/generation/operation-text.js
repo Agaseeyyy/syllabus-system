@@ -90,8 +90,12 @@ function applyTextOperation(target, operation, value, selected = []) {
   let replacement = operation.kind === "delete_text" ? "" : value;
   if (operation.kind !== "format_text" && typeof replacement !== "string") throw new Error("Return plain replacement text for the selected operation.");
   if (operation.kind !== "format_text" && parse(String(replacement)).childNodes.some(child => child.tagName)) throw new Error("Text operations cannot introduce markup. Use a formatting or list operation.");
+  // A complete block replacement starts from unformatted text; requested marks
+  // are applied afterward. Embedded cells and list items retain their inline
+  // styling because their surrounding cell/list semantics own that formatting.
+  const preserveInlineFormatting = ["embedded_cell", "list_item"].includes(target.kind);
   if (operation.kind === "replace_text" && operation.findText === null
-    && (!["block", "embedded_cell", "list_item"].includes(target.kind) || ["ul", "ol"].includes(node.nodeName))) {
+    && (!preserveInlineFormatting || ["ul", "ol"].includes(node.nodeName))) {
     const hasBlocks = node.childNodes?.some(child => ["p", "div", "ul", "ol", "table"].includes(child.nodeName));
     const paragraphs = replacement.split(/\n\s*\n/u);
     if (["ul", "ol"].includes(node.nodeName)) {

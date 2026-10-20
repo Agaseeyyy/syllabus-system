@@ -27,6 +27,17 @@ test("complete descriptor replacement retains its paragraph and inline styling",
   assert.equal(a.apply([replace], [{ operationId: replace.id, value: "Observable descriptor." }]), source.replace("Old descriptor.", "Observable descriptor."));
 });
 
+test("complete block replacement removes stale inline formatting before applying requested marks", () => {
+  const a = setup('<p><strong>CO1:</strong> Old statement.</p>');
+  const block = a.targets.find(target => target.kind === "block");
+  const replace = a.operation("replace_text", block);
+  const output = a.apply([replace], [{ operationId: replace.id, value: {
+    text: "CO1: New statement.",
+    marks: [{ findText: "CO1:", mark: "bold" }],
+  } }]);
+  assert.equal(output, '<p><strong>CO1:</strong> New statement.</p>');
+});
+
 test("inserted criteria inherit the anchor styling instead of the following total row", () => {
   const a = setup('<table><tr><td><p style="font-size:11pt">Existing</p></td><td><p><span style="font-family:Arial">Descriptor</span></p></td></tr><tr><td colspan="2"><p><strong>Total</strong></p></td></tr></table>');
   const insert = a.operation("insert_rows", a.targets.find(target => target.kind === "embedded_table"), { anchorId: a.targets.find(target => target.kind === "embedded_row").id, position: "after" });
