@@ -26,6 +26,7 @@ const { persistFreshGenerationProposal } = require("./generation/fresh-generatio
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
 const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent } = require("./generation/request-strategy");
+const { ensureTableSeparationInContents } = require("./generation/table-spacing");
 const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
 const { postProcessSectionReferences } = require("./generation/section-reference-postprocess");
 const { runGenerationGuards } = require("./guard/generation-guards");
@@ -691,7 +692,7 @@ async function runSyllabusSuggestion({
     });
     const mapping = await mapDocumentSdgs(chunkedResult, structure, { structured: true });
     if (mapping.issues.length) throw new AppError(`SDG annotations need review: ${mapping.issues.join(" ")}`, 422);
-    chunkedResult = mapping.contents;
+    chunkedResult = ensureTableSeparationInContents(mapping.contents, structure);
     // The generateSyllabusSuggestion wrapper owns caching with one key. The
     // inner key once desynced from it when academicYear or semester was
     // null, storing results twice (QA finding).
@@ -765,6 +766,7 @@ async function runSyllabusSuggestion({
   const mapped = await mapDocumentSdgs(result, structure, { structured: true });
   if (mapped.issues.length) throw new AppError(`SDG annotations need review: ${mapped.issues.join(" ")}`, 422);
   result = mergeMissingGeneratedContent({ generated: mapped.contents, currentContents, structure, strategy: requestStrategy });
+  result = ensureTableSeparationInContents(result, structure);
   documentContext.validate(result);
   if (intent?.operation === "REGENERATE" && !intent.authorization && (intent.isEmptySection || intent.regeneratePopulated || !instruction?.trim())) {
     signal?.throwIfAborted();
