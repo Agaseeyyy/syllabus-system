@@ -7,9 +7,79 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("path");
 
-const { runsToHtml, alignToCss } = require(
+const { runsToHtml, alignToCss, paragraphsToHtml } = require(
   path.resolve(__dirname, "..", "src", "modules", "templates", "docx", "run-format-html.js"),
 );
+
+test("matching typed outline children become editable nested lists without mutating source", () => {
+  const { parseHtmlToParagraphs } = require("../src/modules/templates/builder/html-parse");
+  const paragraphs = [
+    { runs: [{ text: "7. Parent" }], list: { id: "7", kind: "ordered", style: "decimal", level: 0, start: 7, markerLength: 3, indentLeft: 72, hanging: 18 } },
+    { indLeft: 99, runs: [{ text: "7." }, { text: "1. First", bold: true }] },
+    { indLeft: 99, runs: [{ text: "7.2. Second" }] },
+    { runs: [{ text: "8. Next" }], list: { id: "7", kind: "ordered", style: "decimal", level: 0, start: 8, markerLength: 3, indentLeft: 72, hanging: 18 } },
+  ];
+  const original = JSON.stringify(paragraphs);
+  const html = paragraphsToHtml(paragraphs);
+  assert.equal(JSON.stringify(paragraphs), original);
+  assert.equal((html.match(/data-list-style="outline"/g) ?? []).length, 2);
+  assert.match(html, /<strong>First<\/strong>/);
+  const blocks = parseHtmlToParagraphs(html);
+  assert.deepEqual(blocks.map(block => block.runs.map(run => run.text).join("")), ["7. Parent", "7.1. First", "7.2. Second", "8. Next"]);
+});
+
+test("typed child inference leaves isolated, unrelated and nonconsecutive numbers untouched", () => {
+  const parent = { runs: [{ text: "7. Parent" }], list: { id: "7", kind: "ordered", style: "decimal", level: 0, start: 7, markerLength: 3 } };
+  for (const texts of [["7.1. Alone"], ["8.1. Other", "8.2. Other"], ["7.1. First", "7.3. Gap"], ["3.14 is pi", "3.15 is not"]]) {
+    const html = paragraphsToHtml([parent, ...texts.map(text => ({ runs: [{ text }] }))]);
+    assert.doesNotMatch(html, /data-list-style="outline"/);
+    for (const text of texts) assert.ok(html.includes(text));
+  }
+});
+
+test("fresh template nested lists retain relative HTML spacing and absolute export spacing", () => {
+  const { parseHtmlToParagraphs } = require("../src/modules/templates/builder/html-parse");
+  const paragraphs = [
+    { runs: [{ text: "1. Parent" }], list: { id: "1", kind: "ordered", style: "decimal", level: 0, start: 1, markerLength: 3, indentLeft: 54, hanging: 18 } },
+    { runs: [{ text: "1.1 Child" }], list: { id: "1", kind: "ordered", style: "outline", level: 1, start: 1, markerLength: 4, indentLeft: 72, hanging: 18, trailingDot: false } },
+    { runs: [{ text: "1.1.1. Grandchild" }], list: { id: "1", kind: "ordered", style: "outline", level: 2, start: 1, markerLength: 7, indentLeft: 90, hanging: 12 } },
+    { runs: [{ text: "2. Parent" }], list: { id: "1", kind: "ordered", style: "decimal", level: 0, start: 2, markerLength: 3, indentLeft: 54, hanging: 18 } },
+  ];
+  const html = paragraphsToHtml(paragraphs);
+  assert.match(html, /data-list-indent="54" data-list-hanging="18"/);
+  assert.match(html, /data-list-trailing-dot="false"/);
+  assert.match(html, /data-list-indent="18" data-list-hanging="12"/);
+  assert.deepEqual(parseHtmlToParagraphs(html).map(block => [block.indentLeft, block.hangIndent]), [[1080, 360], [1440, 360], [1800, 240], [1080, 360]]);
+});
+
+test("native outline punctuation survives fresh analysis and export parsing", () => {
+  const { toSemanticStructure } = require("../src/modules/templates/docx/native-document-adapter");
+  const { parseHtmlToParagraphs } = require("../src/modules/templates/builder/html-parse");
+  const { sections } = toSemanticStructure({
+    content: [0, 1].map((level) => ({ type: "paragraph", pPr: { numPr: { numId: "1", ilvl: level } }, content: [{ type: "run", content: [level ? "Child" : "Parent"] }] })),
+    numbering: {
+      num: { "1": { abstractNumId: "1" } },
+      abstractNum: { "1": { lvl: [
+        { ilvl: 0, start: 2, numFmt: { val: "decimal" }, lvlText: "%1.", pPr: { ind: { left: 1080, firstLine: -360 } } },
+        { ilvl: 1, start: 1, numFmt: { val: "decimal" }, lvlText: "%1.%2", pPr: { ind: { left: 1440, firstLine: -360 } } },
+      ] } },
+    },
+  });
+  assert.equal(sections[1].list.trailingDot, false);
+  const blocks = parseHtmlToParagraphs(paragraphsToHtml(sections));
+  assert.equal(blocks[1].list.trailingDot, false);
+  assert.equal(blocks[1].indentLeft, 1440);
+  assert.equal(blocks[1].hangIndent, 360);
+  assert.match(blocks[1].runs[0].text, /^2\.1 Child/);
+});
+
+test("template list spacing changes retain numbering restarts without changing unannotated lists", () => {
+  const paragraphs = [36, 54].map((indentLeft, index) => ({ runs: [{ text: `${index + 1}. Item` }], list: { id: "1", kind: "ordered", style: "decimal", level: 0, start: index + 1, markerLength: 3, indentLeft, hanging: 18 } }));
+  const html = paragraphsToHtml(paragraphs);
+  assert.match(html, /start="2"/);
+  assert.equal((html.match(/data-list-indent=/g) || []).length, 2);
+  assert.equal(paragraphsToHtml([{ runs: [{ text: "1. Item" }], list: { id: "1", kind: "ordered", level: 0, start: 1, markerLength: 3 } }]), '<ol data-list-style="decimal" class="list-style-decimal"><li>Item</li></ol>');
+});
 const { parseHtmlToRuns } = require(
   path.resolve(__dirname, "..", "src", "modules", "templates", "builder", "html-parse.js"),
 );

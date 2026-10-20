@@ -4,19 +4,71 @@ import StarterKit from "@tiptap/starter-kit";
 import { afterEach, expect, it } from "vitest";
 import { CustomBulletList, CustomOrderedList } from "@/shared/components/forms/tiptap-custom-lists";
 import { ImportedListSpacing } from "@/shared/components/forms/tiptap-imported-formatting";
+import { IndentParagraph } from "@/shared/components/forms/tiptap-indent-extension";
 import { applyListSpacing, getCurrentListSpacing } from "@/shared/components/forms/tiptap-list-spacing";
 import { getImportedListDisplayOrigin } from "@/shared/utils/rich-text";
 
 const require = createRequire(import.meta.url);
 const { parseHtmlToParagraphs } = require("../../backend/src/modules/templates/builder/html-parse");
+const { paragraphsToHtml } = require("../../backend/src/modules/templates/docx/run-format-html");
 let editor: Editor;
 afterEach(() => editor?.destroy());
 
 function createEditor(content: string) {
-  editor = new Editor({ extensions: [StarterKit.configure({ orderedList: false, bulletList: false, trailingNode: false }), CustomOrderedList, CustomBulletList, ImportedListSpacing], content });
+  editor = new Editor({ extensions: [StarterKit.configure({ paragraph: false, orderedList: false, bulletList: false, trailingNode: false }), IndentParagraph, CustomOrderedList, CustomBulletList, ImportedListSpacing], content });
   editor.commands.setTextSelection(3);
   return editor;
 }
+
+it("continues imported typed children as outline numbering after Enter and indentation", () => {
+  createEditor(paragraphsToHtml([
+    { runs: [{ text: "7. Parent" }], list: { id: "7", kind: "ordered", style: "decimal", level: 0, start: 7, markerLength: 3 } },
+    { runs: [{ text: "7.1. First" }] },
+    { runs: [{ text: "7.2. Second" }] },
+  ]));
+  editor.state.doc.descendants((node, position) => {
+    if (node.isText && node.text === "Second") editor.commands.setTextSelection(position + node.nodeSize);
+  });
+  expect(editor.commands.splitListItem("listItem")).toBe(true);
+  editor.commands.insertContent("Third");
+  let blocks = parseHtmlToParagraphs(editor.getHTML());
+  expect(blocks.at(-1).runs.map((run: { text: string }) => run.text).join("")).toBe("7.3. Third");
+  editor.state.doc.descendants((node, position) => {
+    if (node.isText && node.text === "Parent") editor.commands.setTextSelection(position + node.nodeSize);
+  });
+  expect(editor.commands.splitListItem("listItem")).toBe(true);
+  editor.commands.insertContent("New child");
+  expect(editor.commands.sinkListItem("listItem")).toBe(true);
+  blocks = parseHtmlToParagraphs(editor.getHTML());
+  expect(blocks.find((block: { runs: { text: string }[] }) => block.runs.some(run => run.text.includes("New child"))).runs.map((run: { text: string }) => run.text).join("")).toBe("7.1. New child");
+});
+
+it("includes a decimal parent's number when Tab creates an outline child in existing content", () => {
+  createEditor('<ol start="7" data-list-style="decimal"><li><p>Parent</p></li><li><p>First</p></li><li><p>Second</p></li><li><p>Next parent</p></li></ol>');
+  let from = 0;
+  let to = 0;
+  editor.state.doc.descendants((node, position) => {
+    if (node.isText && node.text === "First") from = position;
+    if (node.isText && node.text === "Second") to = position + node.nodeSize;
+  });
+  editor.commands.setTextSelection({ from, to });
+  const before = editor.getHTML();
+  expect(editor.can().indent()).toBe(true);
+  expect(editor.getHTML()).toBe(before);
+  expect(editor.commands.indent()).toBe(true);
+  expect(parseHtmlToParagraphs(editor.getHTML()).map((block: { runs: { text: string }[] }) => block.runs.map(run => run.text).join(""))).toEqual(["7. Parent", "7.1. First", "7.2. Second", "8. Next parent"]);
+  expect(editor.commands.undo()).toBe(true);
+  expect(editor.getHTML()).toBe(before);
+});
+
+it("keeps an existing independent decimal child list when indenting another item", () => {
+  createEditor('<ol start="7" data-list-style="decimal"><li><p>Parent</p><ol data-list-style="decimal"><li><p>First</p></li></ol></li><li><p>Second</p></li></ol>');
+  editor.state.doc.descendants((node, position) => {
+    if (node.isText && node.text === "Second") editor.commands.setTextSelection(position);
+  });
+  expect(editor.commands.indent()).toBe(true);
+  expect(parseHtmlToParagraphs(editor.getHTML()).map((block: { runs: { text: string }[] }) => block.runs.map(run => run.text).join(""))).toEqual(["7. Parent", "1. First", "2. Second"]);
+});
 
 it("adjusts the current list in field coordinates without rebasing other lists", () => {
   createEditor('<ol start="2" data-list-style="alpha-upper" data-list-indent="49.65" data-list-hanging="18"><li><p>Heading</p></li></ol><ol data-list-style="decimal" data-list-indent="90" data-list-hanging="18"><li><p>Reference</p></li></ol>');

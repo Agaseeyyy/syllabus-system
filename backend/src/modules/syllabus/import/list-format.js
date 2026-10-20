@@ -101,9 +101,9 @@ function renderListParagraphs(paragraphs, renderParagraph) {
     const hanging = Number.isFinite(list.hanging) ? list.hanging : 0;
     let current = stack[level];
     const style = list.style || ({ lowerLetter: "alpha-lower", upperLetter: "alpha-upper", lowerRoman: "roman-lower", upperRoman: "roman-upper" }[list.format]) || (list.kind === "bullet" ? "disc" : "decimal");
-    if (!current || current.kind !== list.kind || current.style !== style || current.indentLeft !== indentLeft || current.hanging !== hanging ||
+    if (!current || current.kind !== list.kind || current.style !== style || current.indentLeft !== indentLeft || current.hanging !== hanging || current.trailingDot !== list.trailingDot ||
       (list.kind === "ordered" && list.start !== current.start + current.items.length)) {
-      current = { kind: list.kind, style, start: list.start || 1, sourceIndent, indentLeft, hanging, items: [] };
+      current = { kind: list.kind, style, start: list.start || 1, sourceIndent, indentLeft, hanging, trailingDot: list.trailingDot, items: [] };
       parent.push(current);
       stack[level] = current;
     }
@@ -116,7 +116,8 @@ function renderListParagraphs(paragraphs, renderParagraph) {
       const start = tag === "ol" ? ` start="${node.start}"` : "";
       const spacing = Number.isFinite(node.indentLeft)
         ? ` data-list-indent="${node.indentLeft}" data-list-hanging="${node.hanging}" style="--list-indent:${node.indentLeft}pt;--list-hanging:${node.hanging}pt"` : "";
-      return `<${tag}${start} data-list-style="${node.style}"${spacing}>${node.items.map((item) => `<li>${renderParagraph(item.paragraph)}${render(item.children)}</li>`).join("")}</${tag}>`;
+      const punctuation = node.trailingDot === false ? ' data-list-trailing-dot="false"' : "";
+      return `<${tag}${start} data-list-style="${node.style}"${spacing}${punctuation}>${node.items.map((item) => `<li>${renderParagraph(item.paragraph)}${render(item.children)}</li>`).join("")}</${tag}>`;
     }).join("");
   }
   return render(roots);

@@ -61,3 +61,10 @@ test("invalid imported list spacing is discarded", async () => {
   const { resources } = await sanitizeMapped({ resources: '<ol data-list-indent="Infinity" data-list-hanging="-18" style="--list-indent:url(evil)"><li>Item</li></ol>' }, { variables: [{ name: "resources", isEditable: true }] });
   assert.doesNotMatch(resources, /data-list-indent|data-list-hanging|--list-indent/);
 });
+
+test("source outline punctuation survives import sanitization", async () => {
+  const html = renderListParagraphs([{ text: "Child", list: { kind: "ordered", style: "outline", level: 1, start: 1, indentLeft: 72, hanging: 18, trailingDot: false } }], ({ text }) => `<p>${text}</p>`);
+  const { resources } = await sanitizeMapped({ resources: html }, { variables: [{ name: "resources", isEditable: true }] });
+  assert.match(resources, /data-list-trailing-dot="false"/);
+  assert.equal(parseHtmlToParagraphs(resources)[0].list.trailingDot, false);
+});

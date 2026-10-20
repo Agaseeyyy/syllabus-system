@@ -5,6 +5,18 @@ import { CustomBulletList, CustomOrderedList } from "@/shared/components/forms/t
 import { ImportedListSpacing } from "@/shared/components/forms/tiptap-imported-formatting";
 import { getImportedListDisplayOrigin } from "@/shared/utils/rich-text";
 
+it("retains source outline punctuation when reopening nested lists", () => {
+  const editor = new Editor({ extensions: [StarterKit.configure({ trailingNode: false }), ImportedListSpacing], content: '<ol><li><p>Parent</p><ol data-list-trailing-dot="false"><li><p>Child</p></li></ol></li></ol>' });
+  try {
+    const html = editor.getHTML();
+    editor.commands.setContent(html);
+    expect(editor.view.dom.querySelector("ol ol")?.getAttribute("data-list-trailing-dot")).toBe("false");
+    expect(editor.getHTML()).toBe(html);
+  } finally {
+    editor.destroy();
+  }
+});
+
 it("removes only the shared outer marker offset for field display", () => {
   const html = '<ol data-list-indent="49.65" data-list-hanging="18"><li>A</li></ol><ol data-list-indent="70.9" data-list-hanging="18"><li>Tool</li></ol><ol data-list-indent="49.65" data-list-hanging="18"><li>B</li></ol><ol data-list-indent="90" data-list-hanging="18"><li>Reference</li></ol>';
   expect(getImportedListDisplayOrigin(html)).toBeCloseTo(31.65);

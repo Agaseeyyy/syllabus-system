@@ -60,7 +60,25 @@ export const IndentParagraph = Paragraph.extend<IndentOptions>({
       ...this.parent?.(),
       indent: () =>
         ({ state, dispatch, commands }) => {
+          const sourceList = findParentNodeClosestToPos(state.selection.$from, (node) => node.type.name === "orderedList");
+          const itemIndex = sourceList ? state.selection.$from.index(sourceList.depth) : 0;
+          const existingChild = itemIndex > 0 ? sourceList?.node.child(itemIndex - 1).lastChild : null;
+          const createsNumericOutline = sourceList && ["decimal", "outline"].includes(sourceList.node.attrs.listStyle)
+            && existingChild?.type.name !== "orderedList";
           if (commands.sinkListItem && commands.sinkListItem("listItem")) {
+            const { $from } = state.selection;
+            const list = findParentNodeClosestToPos($from, (node) => node.type.name === "orderedList");
+            if (list && (createsNumericOutline || list.node.attrs.listStyle === "outline")) {
+              for (let depth = list.depth; depth > 0; depth -= 1) {
+                const ancestor = $from.node(depth);
+                if (ancestor.type.name === "bulletList") break;
+                if (ancestor.type.name !== "orderedList") continue;
+                if (!["decimal", "outline"].includes(ancestor.attrs.listStyle)) break;
+                if (ancestor.attrs.listStyle === "decimal" && dispatch) {
+                  state.tr.setNodeMarkup($from.before(depth), undefined, { ...ancestor.attrs, listStyle: "outline" });
+                }
+              }
+            }
             return true;
           }
 

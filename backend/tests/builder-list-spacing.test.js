@@ -29,6 +29,7 @@ test("generated list paragraphs suppress inherited gaps and retain explicit user
 test("outline export explicitly configures decimal markers and only outline ancestors", () => {
   const { parseHtmlToParagraphs } = require("../src/modules/templates/builder/html-parse");
   const cases = [
+    { html: '<ol data-list-style="outline" start="2"><li><p>Parent</p><ol data-list-style="outline" data-list-trailing-dot="false"><li><p>Child</p></li></ol></li></ol>', expected: [["decimal", "%1.", 2], ["decimal", "2.%2", 1]] },
     { html: '<ol data-list-style="alpha-upper"><li><p>Heading</p><ol data-list-style="outline"><li><p>Tool</p></li><li><p>Next tool</p></li></ol></li></ol>', expected: [["upperLetter", "%1.", 1], ["decimal", "%2.", 1], ["decimal", "%2.", 2]] },
     { html: '<ol data-list-style="outline" start="3"><li><p>Parent</p><ol data-list-style="outline"><li><p>Child</p><ol data-list-style="outline"><li><p>Grandchild</p></li></ol></li></ol></li></ol>', expected: [["decimal", "%1.", 3], ["decimal", "3.%2.", 1], ["decimal", "3.1.%3.", 1]] },
     { html: '<ol data-list-style="alpha-upper"><li><p>Heading</p><ol data-list-style="decimal"><li><p>Tool</p></li></ol></li></ol>', expected: [["upperLetter", "%1.", 1], ["decimal", "%2.", 1]] },
@@ -47,7 +48,9 @@ test("outline export explicitly configures decimal markers and only outline ance
     });
     vm.runInContext(paragraphFunction, context);
     for (const paragraph of parseHtmlToParagraphs(html)) {
-      context.fillParagraph({ SetIndLeft() {}, SetIndFirstLine() {}, SetNumbering() {}, SetSpacingBefore() {}, SetSpacingAfter() {}, AddElement() {} }, paragraph, "Arial", false);
+      const tabs = [];
+      context.fillParagraph({ SetIndLeft() {}, SetIndFirstLine() {}, SetNumbering() {}, SetSpacingBefore() {}, SetSpacingAfter() {}, AddElement() {}, SetTabs(positions, alignments) { tabs.push([Array.from(positions), Array.from(alignments)]); } }, paragraph, "Arial", false);
+      assert.deepEqual(tabs, [[[paragraph.indentLeft], ["left"]]]);
     }
     assert.deepEqual(applied, expected);
   }

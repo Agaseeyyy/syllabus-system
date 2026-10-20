@@ -378,7 +378,7 @@ function parseHtmlToParagraphs(html) {
     for (let i = 0; i <= depth && i < listStack.length; i++) {
       if (listStack[i].isOrdered && listStack[i].style === "outline") nums.push(listStack[i].counter || 1);
     }
-    return `${nums.join(".")}. `;
+    return `${nums.join(".")}${listStack[depth]?.trailingDot === false ? "" : "."} `;
   }
 
   function getUnorderedPrefix(depth, style) {
@@ -703,7 +703,8 @@ function parseHtmlToParagraphs(html) {
         const parentIndent = listStack.at(-1)?.indentLeft ?? 0;
         const indentLeft = importedSpacing ? parentIndent + Math.round(Number(indentMatch[1]) * 20) : listStack.length * 720 + 1440;
         const hanging = hangingMatch && Number(hangingMatch[1]) <= 2000 ? Math.round(Number(hangingMatch[1]) * 20) : 360;
-        listStack.push({ isOrdered, style, counter: startMatch ? Number(startMatch[1]) - 1 : 0, indentLeft, hanging, importedSpacing });
+        const trailingDot = !/\bdata-list-trailing-dot=["']false["']/i.test(String(attrs || ""));
+        listStack.push({ isOrdered, style, counter: startMatch ? Number(startMatch[1]) - 1 : 0, indentLeft, hanging, importedSpacing, trailingDot });
       }
       continue;
     }
@@ -723,6 +724,7 @@ function parseHtmlToParagraphs(html) {
         liPendingHang = currentList.hanging;
         liPendingList = { kind: currentList.isOrdered ? "ordered" : "bullet", level: depth, start: currentList.counter, style: currentList.style, ...(currentList.importedSpacing ? { importedSpacing: true } : {}) };
         if (currentList.isOrdered && currentList.style === "outline") {
+          if (currentList.trailingDot === false) liPendingList.trailingDot = false;
           liPendingList.outlineAncestors = listStack.slice(0, depth)
             .filter((list) => list.isOrdered && list.style === "outline")
             .map((list) => list.counter || 1);

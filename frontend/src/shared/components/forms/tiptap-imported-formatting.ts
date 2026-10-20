@@ -5,7 +5,8 @@ export const ImportedListSpacing = Extension.create({
   addGlobalAttributes() {
     return [{
       types: ["orderedList", "bulletList"],
-      attributes: Object.fromEntries(["indent", "hanging", "origin"].map((name) => [
+      attributes: {
+        ...Object.fromEntries(["indent", "hanging", "origin"].map((name) => [
         `importedList${name}`,
         {
           default: null,
@@ -19,7 +20,13 @@ export const ImportedListSpacing = Extension.create({
               ? { [`data-list-${name}`]: value, style: `--list-${name}:${value}pt` } : {};
           },
         },
-      ])),
+        ])),
+        outlineTrailingDot: {
+          default: null,
+          parseHTML: (element: HTMLElement) => element.getAttribute("data-list-trailing-dot") === "false" ? false : null,
+          renderHTML: (attributes: Record<string, unknown>) => attributes.outlineTrailingDot === false ? { "data-list-trailing-dot": "false" } : {},
+        },
+      },
     }];
   },
 });

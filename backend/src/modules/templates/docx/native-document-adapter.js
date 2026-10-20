@@ -278,6 +278,7 @@ function listDefinition(nativeDocument, paragraphProps, numberingState, paragrap
       style,
       start: numericOrdinal(visibleMarker.replace(/[.)]+$/, "")),
       markerLength: prefix.length,
+      ...(style === "outline" && /\d$/.test(visibleMarker) ? { trailingDot: false } : {}),
       ...(Number.isFinite(indentLeft) && Math.abs(indentLeft) <= 2000 && hanging >= 0 && hanging <= 2000
         ? { indentLeft, hanging } : {}),
     },

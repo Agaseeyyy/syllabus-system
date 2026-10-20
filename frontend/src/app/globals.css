@@ -556,6 +556,10 @@ ol.list-style-outline > li::marker {
   color: inherit;
 }
 
+:is(.tiptap, .ProseMirror, .rich-text-content) ol[data-list-style="outline"][data-list-trailing-dot="false"]:not([data-list-origin]) > li::marker {
+  content: counters(outline-item, ".") " " !important;
+}
+
 /* 2. Specific Ordered List Styles */
 .tiptap ol.list-style-decimal, .ProseMirror ol.list-style-decimal, ol.list-style-decimal {
   list-style-type: decimal !important;
@@ -652,6 +656,7 @@ ol.list-style-outline > li::marker {
 :is(.tiptap, .ProseMirror, .rich-text-content) ol[data-list-origin][data-list-style="roman-lower"] { --list-marker-type: lower-roman; }
 :is(.tiptap, .ProseMirror, .rich-text-content) ol[data-list-origin][data-list-style="roman-upper"] { --list-marker-type: upper-roman; }
 :is(.tiptap, .ProseMirror, .rich-text-content) ol[data-list-origin][data-list-style="outline"] > li::before { content: counters(outline-item, ".") "."; }
+:is(.tiptap, .ProseMirror, .rich-text-content) ol[data-list-origin][data-list-style="outline"][data-list-trailing-dot="false"] > li::before { content: counters(outline-item, "."); }
 
 :is(.tiptap, .ProseMirror, .rich-text-content) ul[data-list-origin] > li::before { content: "•"; }
 :is(.tiptap, .ProseMirror, .rich-text-content) ul[data-list-origin][data-list-style="circle"] > li::before { content: "◦"; }

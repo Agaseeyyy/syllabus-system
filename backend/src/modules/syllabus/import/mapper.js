@@ -111,6 +111,8 @@ async function sanitizeImportedHtml(value, { stripLeadingSeparator = false } = {
       } else if (tagName === "a" && name === "href") {
         const href = safeHref(attribute.value);
         if (href) attrs.push({ name, value: href });
+      } else if (tagName === "ol" && name === "data-list-trailing-dot" && attribute.value === "false") {
+        attrs.push({ name, value: "false" });
       } else if (name === "style") {
         const style = safeStyle(tagName, attribute.value);
         if (style) attrs.push({ name, value: style });

@@ -107,6 +107,7 @@ function fillParagraph(p, pData, fontFamily, clearInheritedNumbering, templateTe
     else {
       var outlineAncestors = pData.list.style === "outline" ? pData.list.outlineAncestors || [] : [];
       var numberToken = outlineAncestors.length ? outlineAncestors.join(".") + "." + levelToken : levelToken;
+      if (pData.list.style === "outline" && pData.list.trailingDot === false) numberToken = numberToken.replace(/\.$/, "");
       listLevel.SetCustomType(numberTypes[pData.list.style] || "decimal", numberToken, "left");
     }
     // Numbering glyphs have separate text properties from the paragraph runs.
@@ -117,6 +118,7 @@ function fillParagraph(p, pData, fontFamily, clearInheritedNumbering, templateTe
     }
     listLevel.SetStart(pData.list.start || 1);
     p.SetNumbering(listLevel);
+    if (leftIndent > 0) p.SetTabs([leftIndent], ["left"]);
     // Numbering styles carry their own indentation; use the cell-adjusted
     // paragraph indentation after assigning the semantic numbering.
     p.SetIndLeft(leftIndent);
