@@ -399,7 +399,7 @@ function recoverMatchedRegionSections(variables, sourceBlockMap, references) {
     .filter((block) => block.kind !== "cell")
     .sort((a, b) => a.order - b.order);
   for (const variable of variables) {
-    if (variableSourceKind(variable) !== "region") continue;
+    if (!canImportVariable(variable) || variableSourceKind(variable) !== "region") continue;
     const expectedTitles = [variable.label, variable.source?.sectionTitle]
       .filter(Boolean)
       .map(normalizeSectionTitle);
@@ -594,7 +594,7 @@ function applyStoredDefaultsToContents(contents, structure, lockedFields) {
   for (const [key, value] of Object.entries(lockedFields ?? {})) {
     const variable = (structure?.variables ?? []).find(field => field.name === key);
     if (variable?.valueSource && variable.valueSource !== "template") continue;
-    if (variableNames.has(key) && next[key] === "") {
+    if (variableNames.has(key) && (variable.locked || next[key] === "")) {
       next[key] = value;
       continue;
     }
@@ -610,6 +610,10 @@ function applyStoredDefaultsToContents(contents, structure, lockedFields) {
       // Grading labels and weights resolve from row bindings and settings.
       // A legacy locked snapshot can also contain unrelated course examples.
       if (loop?.binding === "grading_system" || loop?.valueSource === "grading") continue;
+      if (loop?.locked) {
+        next[key] = value;
+        continue;
+      }
       // Snapshots may carry example values for every column. Use them to fill
       // blanks and preserve lock values, but never replace imported editable
       // cells with the template's example rows.

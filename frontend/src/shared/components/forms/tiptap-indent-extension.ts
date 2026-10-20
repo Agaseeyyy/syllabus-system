@@ -1,3 +1,4 @@
+import { findParentNodeClosestToPos } from "@tiptap/core";
 import Paragraph from "@tiptap/extension-paragraph";
 
 export interface IndentOptions {
@@ -59,7 +60,6 @@ export const IndentParagraph = Paragraph.extend<IndentOptions>({
       ...this.parent?.(),
       indent: () =>
         ({ state, dispatch, commands }) => {
-          // If cursor is inside a list item, sink/nest the list item
           if (commands.sinkListItem && commands.sinkListItem("listItem")) {
             return true;
           }
@@ -79,6 +79,7 @@ export const IndentParagraph = Paragraph.extend<IndentOptions>({
           };
 
           if (selection.empty) {
+            if (findParentNodeClosestToPos(selection.$from, (node) => node.type.name === "listItem")) return false;
             const pos = selection.$from.before();
             const node = state.doc.nodeAt(pos);
             if (node && node.type.name === this.name) {
@@ -86,6 +87,7 @@ export const IndentParagraph = Paragraph.extend<IndentOptions>({
             }
           } else {
             state.doc.nodesBetween(selection.from, selection.to, (node, pos) => {
+              if (node.type.name === "listItem") return false;
               if (node.type.name !== this.name) return true;
               applyIndent(pos, node);
               return false;
@@ -101,7 +103,6 @@ export const IndentParagraph = Paragraph.extend<IndentOptions>({
       outdent:
         () =>
         ({ state, dispatch, commands }) => {
-          // If cursor is inside a nested list item, lift/outdent the list item
           if (commands.liftListItem && commands.liftListItem("listItem")) {
             return true;
           }
@@ -121,6 +122,7 @@ export const IndentParagraph = Paragraph.extend<IndentOptions>({
           };
 
           if (selection.empty) {
+            if (findParentNodeClosestToPos(selection.$from, (node) => node.type.name === "listItem")) return false;
             const pos = selection.$from.before();
             const node = state.doc.nodeAt(pos);
             if (node && node.type.name === this.name) {
@@ -128,6 +130,7 @@ export const IndentParagraph = Paragraph.extend<IndentOptions>({
             }
           } else {
             state.doc.nodesBetween(selection.from, selection.to, (node, pos) => {
+              if (node.type.name === "listItem") return false;
               if (node.type.name !== this.name) return true;
               applyOutdent(pos, node);
               return false;

@@ -209,6 +209,62 @@ test("source cell references preserve formatting for course fields despite their
   assert.equal(result.contents.overview, sourceValues.overview);
 });
 
+test("section recovery cannot import over locked template regions", async () => {
+  const regionStructure = { variables: [
+    { name: "institutional_note", label: "Classroom Policies", locked: true, valueSource: "template",
+      source: { blockId: "template_heading", endBlockId: "template_end", sectionTitle: "VII. CLASSROOM POLICIES" } },
+    { name: "resources", label: "Course Resources",
+      source: { blockId: "resources_heading", endBlockId: "resources_end", sectionTitle: "VIII. COURSE RESOURCES" } },
+  ], loops: [] };
+  const result = await withModelResponse({ institutional_note: "Imported policies",
+    _sourceBlocks: { institutional_note: ["policies"] } }, () => mapImportedTextToContents({
+    rawText: "Imported document", structure: regionStructure, sourceBlocks: [
+      { id: "policy_heading", kind: "paragraph", isSectionHeading: true, html: "<p>VII. CLASSROOM POLICIES</p>" },
+      { id: "policies", kind: "paragraph", html: "<p>Imported policies</p>" },
+      { id: "resource_heading", kind: "paragraph", isSectionHeading: true, html: "<p>VIII. COURSE RESOURCES</p>" },
+      { id: "resources", kind: "paragraph", html: "<p>Imported resources</p>" },
+      { id: "next_heading", kind: "paragraph", isSectionHeading: true, html: "<p>IX. SIGNATURES</p>" },
+    ],
+  }));
+  assert.equal(result.contents.institutional_note, "");
+  assert.equal(result.contents.resources, "<p>Imported resources</p>");
+  const storedPolicy = '<p><strong>Saved institutional policy</strong></p><ol><li>Saved rule</li></ol>';
+  const contents = applyStoredDefaultsToContents(result.contents, regionStructure, { institutional_note: storedPolicy });
+  assert.equal(contents.institutional_note, storedPolicy);
+});
+
+test("stored template locks override incoming values while editable and managed fields retain their values", () => {
+  const templateStructure = { variables: [
+    { name: "policy", locked: true, valueSource: "template" },
+    { name: "legacy_policy", locked: true },
+    { name: "empty_policy", locked: true, valueSource: "template" },
+    { name: "resources", locked: false, valueSource: "template" },
+    { name: "overview", locked: true, valueSource: "course" },
+    { name: "selection", locked: true, valueSource: "choice" },
+  ], loops: [] };
+  const incoming = { policy: "Imported policy", legacy_policy: "Imported legacy policy", empty_policy: "Imported text",
+    resources: "Imported resources", overview: "Imported description", selection: "Imported choice" };
+  const result = applyStoredDefaultsToContents(incoming, templateStructure, {
+    policy: "Saved policy", legacy_policy: "Saved legacy policy", empty_policy: "",
+    resources: "Example resources", overview: "Example description", selection: "Example choice",
+  });
+  assert.deepEqual(result, { ...incoming, policy: "Saved policy", legacy_policy: "Saved legacy policy", empty_policy: "" });
+  assert.equal(incoming.policy, "Imported policy");
+});
+
+test("locked template tables retain saved rows while partial locks preserve editable imported cells", () => {
+  const templateStructure = { variables: [], loops: [
+    { name: "policies", locked: true, fields: [{ name: "rule", locked: false }] },
+    { name: "requirements", fields: [{ name: "label", locked: true }, { name: "details", locked: false }] },
+  ] };
+  const result = applyStoredDefaultsToContents({ policies: [{ rule: "Imported rule" }, { rule: "Extra rule" }],
+    requirements: [{ label: "Imported label", details: "Imported details" }] }, templateStructure, {
+    policies: [{ rule: "Saved rule" }], requirements: [{ label: "Saved label", details: "Example details" }],
+  });
+  assert.deepEqual(result.policies, [{ rule: "Saved rule" }]);
+  assert.deepEqual(result.requirements, [{ label: "Saved label", details: "Imported details" }]);
+});
+
 test("creation emphasizes only the cover title, independent of variable names", () => {
   const result = applyCourseMetadataToContents({}, structure, { course: { title: "Research & Computing" } }, { boldCourseTitle: true });
   assert.equal(result.cover_heading, "<p><strong>Research &amp; Computing</strong></p>");
