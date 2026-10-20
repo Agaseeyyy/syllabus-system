@@ -121,6 +121,7 @@ function buildSyllabusPrompt(args) {
     effectiveSelectedPO,
     formulaHostKey,
     resolvedLockedFields,
+    partialContentKeys,
   } = args;
   const promptArgs = {
     curriculumContext,
@@ -138,6 +139,7 @@ function buildSyllabusPrompt(args) {
     selectedPO: effectiveSelectedPO,
     formulaHostKey,
     lockedFields: resolvedLockedFields,
+    partialContentKeys,
   };
   return shouldUseRevision
     ? getRevisionPrompt({ ...promptArgs, oldSyllabusContents: revisionBaseContents || currentContents })
@@ -615,6 +617,7 @@ async function runSyllabusSuggestion({
     effectiveSelectedPO,
     formulaHostKey,
     resolvedLockedFields,
+    partialContentKeys: requestStrategy?.partialContentKeys,
   });
 
   // Register the book-lookup tool when any AI-enabled template entry (loop

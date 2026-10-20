@@ -28,12 +28,13 @@ test('an authored scalar or existing table structure is not an empty editor', ()
 });
 
 const { getSyllabusPrompt } = require('../src/modules/ai/llm/prompts');
-function prompt(contents, instruction = 'Generate the selected sections.') {
+function prompt(contents, instruction = 'Generate the selected sections.', extra = {}) {
   return getSyllabusPrompt({
     curriculumContext: { weeks: 17, programs: [], onsitePct: 70, offsitePct: 30 },
     courseTitle: 'Computing', courseDescription: 'Computing concepts and applications.',
     instruction, includeKeys: ['renamed_table'], currentContents: contents,
     structure, contextSections: {}, selectedPO: [], lockedFields: {},
+    ...extra,
   });
 }
 test('fresh chunk prompts do not freeze empty scaffold row counts', () => {
@@ -53,6 +54,15 @@ test('fresh chunk keeps other generated sections as context', () => {
   assert.match(output, /Confirmed course outcome\./);
   assert.doesNotMatch(output, /REWRITE TASK/);
 });
+test('partial grading content receives an explicit completion instruction', () => {
+  const output = prompt({ renamed_table: [] }, 'Fill the missing grading descriptions.', {
+    partialContentKeys: ['grading_system'],
+  });
+  assert.match(output, /PARTIAL CONTENT/);
+  assert.match(output, /combined grading criterion/);
+  assert.match(output, /grading_system/);
+});
+
 test('an empty request without a custom instruction does not become an edit', () => {
   assert.doesNotMatch(prompt({ renamed_table: [{ authored: '' }] }, ''), /REWRITE TASK/);
 });

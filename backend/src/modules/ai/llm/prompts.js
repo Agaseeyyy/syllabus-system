@@ -913,6 +913,12 @@ function buildSectionFocusContext(targetSection, includeKeys) {
       : "";
 }
 
+function buildPartialContentBlock(partialContentKeys) {
+  return Array.isArray(partialContentKeys) && partialContentKeys.length > 0
+    ? `\n\nPARTIAL CONTENT — these sections are populated but incomplete: ${partialContentKeys.join(", ")}. For a combined grading criterion, the cell currently contains only its category label. Rewrite each criterion cell as "<strong>Category</strong> (course-specific description)" using Course Requirements and the current course context. Preserve the category labels, percentages, row count and row order. Do not return those criterion cells unchanged. TOTAL has no description.`
+    : "";
+}
+
 function buildContextSectionsText(contextSections) {
   return contextSections && typeof contextSections === "object" && Object.keys(contextSections).length > 0
     ? `\n\nPREVIOUSLY GENERATED SECTIONS (AUTHORITATIVE CONTENT — already-final parts of this same syllabus; your output MUST stay consistent with them):\n${Object.entries(contextSections)
@@ -941,6 +947,7 @@ function getSyllabusPrompt({
   formulaHostKey,
   lockedFields,
   mandatoryBookQueries,
+  partialContentKeys,
 }) {
   const programNames = getProgramNames(curriculumContext);
   // Mid-term CARE week: the week after the midterm exam, so an 18-week term
@@ -1000,6 +1007,7 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
       : `\n\nREWRITE TASK — the sections named in Focus are the target of this edit, NOT locked content. Rewrite them in place. Preserve the structure exactly: keep the same number of rows, in the same order, and keep every numeric value unchanged (assessment weights/percentages, weeks, credit units, counts) — do NOT merge, split, reorder, add, or drop rows, and do NOT recompute or "consolidate" any number, even if the instruction seems to invite it. Preserve outcome numbering and PO/CO mapping. Only the wording may change: rewrite the text fields to follow the instructor instruction. Do not return a row unchanged unless it already satisfies the instruction.`
     : "";
   const sectionContext = buildSectionFocusContext(targetSection, includeKeys);
+  const partialContentContext = buildPartialContentBlock(partialContentKeys);
   const instructionContext = instruction?.trim()
     ? `\nInstructor instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.\nNO INSTRUCTION IMAGERY: do not use vocabulary or imagery from the instruction in topic titles, weekly titles, or bullets. Do not use metaphors, analogies, or decorative terms even on valid topics. Use only words from the course description for topic text.${isEditRun ? " This ban covers subject vocabulary only — it never restricts tone, register, or word choice when the instruction asks for a style change." : ""}${instructionConflictBlock ?? ""}`
     : "";
@@ -1021,7 +1029,7 @@ Term: ${curriculumContext.weeks} weeks\nSemester / Academic Year: ${semesterCont
 Flexible Learning Split: ${onsitePct}% Onsite / ${offsitePct}% Offsite
 Course Title: ${courseTitle}
 Course Description: ${courseDescription}${syllabusCourseGuard}${mandatoryQueriesBlock}
-IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${instructionContext}${editContext}${draftContext}${contextSectionsText}${coAlignmentBlock}${gradingAlignmentBlock}
+IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${instructionContext}${editContext}${partialContentContext}${draftContext}${contextSectionsText}${coAlignmentBlock}${gradingAlignmentBlock}
 
 This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning split. When filling TLA (Teaching-Learning Activities) fields:
 - Onsite activities = face-to-face classroom sessions
@@ -1050,6 +1058,7 @@ function getRevisionPrompt({
   selectedPO,
   formulaHostKey,
   lockedFields,
+  partialContentKeys,
 }) {
   const programNames = getProgramNames(curriculumContext);
   // Mid-term CARE week: the week after the midterm exam, so an 18-week term
@@ -1076,6 +1085,7 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
     ? `\n\nCURRENT DRAFT CONTENTS (if any):\n${JSON.stringify(currentContents, null, 2)}`
     : "";
   const sectionContext = buildSectionFocusContext(targetSection, includeKeys);
+  const partialContentContext = buildPartialContentBlock(partialContentKeys);
   const instructionContext = instruction?.trim()
     ? `\nInstructor revision instruction (GUIDANCE): ${instruction.trim()}\nThe course description's concepts are your ONLY palette. Use this instruction to choose WEIGHTS within that palette — more weeks on one listed topic, a project in a listed topic, tone, or grading emphasis. If the instruction names any topic, technology, language, or framework the course description does not mention, DROP that item and apply the rest. Topics outside the course description must never appear anywhere in your output.\nNO INSTRUCTION IMAGERY: do not borrow the instruction's vocabulary or imagery (metaphors, analogies, "cosmic/celestial/stellar"-style flavor) into topic or weekly titles and bullets — even as decoration on an otherwise on-course topic. Topic text uses only the course description's own words.${instructionConflictBlock ?? ""}`
     : "";
@@ -1091,7 +1101,7 @@ Term: ${curriculumContext.weeks} weeks\nSemester / Academic Year: ${semesterCont
 Flexible Learning Split: ${onsitePct}% Onsite / ${offsitePct}% Offsite
 Course Title: ${courseTitle}
 Course Description: ${courseDescription}${revisionCourseGuard}
-IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${oldSyllabusText}${currentText}${instructionContext}${contextSectionsText}${coAlignmentBlock}${gradingAlignmentBlock}
+IMPORTANT: Course Outcomes (COs) must describe concepts, processes, and competencies — NOT specific technologies, programming languages, frameworks, or tools mentioned in the course description.${sectionContext}${oldSyllabusText}${currentText}${instructionContext}${partialContentContext}${contextSectionsText}${coAlignmentBlock}${gradingAlignmentBlock}
 
 This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning split. When filling TLA (Teaching-Learning Activities) fields:
 - Onsite activities = face-to-face classroom sessions

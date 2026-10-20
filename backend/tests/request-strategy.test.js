@@ -330,6 +330,7 @@ test("combined grading criteria missing descriptions are regenerated in a fill r
   assert.equal(result.strategy, "regenerate_sections");
   assert.ok(result.sectionKeys.includes("grading_system"));
   assert.ok(result.regenerateKeys.includes("grading_system"));
+  assert.ok(result.partialContentKeys.includes("grading_system"));
   assert.equal(result.fillMissingKeys.includes("grading_system"), false);
 });
 

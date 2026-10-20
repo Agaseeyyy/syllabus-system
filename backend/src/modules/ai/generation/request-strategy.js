@@ -330,6 +330,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     action,
     sectionKeys,
     scopeKeys: strategy === "operations" ? [...effectiveKeys] : [],
+    partialContentKeys: [...effectiveKeys].filter(key => sectionByKey.get(key)?.hasPartialContent),
     requestedTermWeeks,
     referenceAction,
     referenceSourcePolicy,
