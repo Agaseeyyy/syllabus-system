@@ -49,6 +49,37 @@ function silenceDiagnostics() {
 // Fake one streamText call. Raw scripted text goes through the REAL
 // parse-and-validate path, so strictness failures are the production ones.
 function fakeGenerateOnce(args) {
+  // Scope routing runs before the edit pipeline. Answer it without consuming
+  // the scripted operation/generation responses this test file asserts on.
+  if (args.schemaOptions?.mode === "request_strategy") {
+    if (String(args.systemPrompt).includes("Independently verify")) {
+      const proposed = JSON.parse(args.syllabusPrompt).proposed ?? {};
+      return Promise.resolve({
+        approved: true,
+        coverage: proposed.coverage ?? "selection",
+        wholeDocumentEvidence: proposed.wholeDocumentEvidence ?? null,
+        targetKeys: proposed.targetKeys ?? [],
+        excludedKeys: proposed.excludedKeys ?? [],
+        action: proposed.action ?? "edit",
+        confidence: 0.9,
+        reason: "",
+      });
+    }
+    return Promise.resolve({
+      coverage: "selection",
+      wholeDocumentEvidence: null,
+      targets: [],
+      excludedKeys: [],
+      unresolvedTargets: [],
+      action: "edit",
+      requestedTermWeeks: null,
+      referenceAction: "none",
+      referenceSourcePolicy: "catalog_verified",
+      existingContentPolicy: "preserve_existing",
+      fillMissingRequested: false,
+      confidence: 0.9,
+    });
+  }
   provider.calls.push(args);
   args.toolCollector?.push(...provider.toolTexts);
   const index = Math.min(provider.calls.length - 1, provider.raw.length - 1);

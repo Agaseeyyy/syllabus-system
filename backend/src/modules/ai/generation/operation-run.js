@@ -12,9 +12,12 @@ const { createLookupBookTool, parseCatalogEntries } = require("../references");
 const { matchesFormattedCitation, normalizeTitle } = require("../references/citation-matching");
 const { createWebReferenceTools, webReferenceCapability, resolveWebCitation } = require("../references/web-reference-tools");
 
+const NO_ONLINE_PATTERN = /\b(?:no|not|don't|do not|without|avoid|exclude|excluding|disable)\b[^.]{0,50}\b(?:online|web|internet|urls?|websites?|external sources?)\b/i;
+
 async function runOperationUpdate({ instruction, keys, currentContents, structure, locked, course, curriculumContext, callModel, contextCallModel = callModel, llmModel, onEvent, signal }) {
   const planningContext = createDocumentContext({ contents: currentContents, structure, course, curriculumContext, callModel: contextCallModel, llmModel, signal });
-  const { document, scopes, webReferencesRequested } = await resolveOperationScopes({ instruction, keys, currentContents, structure, locked, course, callModel, llmModel, signal, documentContext: planningContext, webReferencesAvailable: webReferenceCapability() });
+  const { document, scopes, webReferencesRequested: requestedWebReferences } = await resolveOperationScopes({ instruction, keys, currentContents, structure, locked, course, callModel, llmModel, signal, documentContext: planningContext, webReferencesAvailable: webReferenceCapability() });
+  const webReferencesRequested = requestedWebReferences && !NO_ONLINE_PATTERN.test(instruction);
   const web = webReferencesRequested ? createWebReferenceTools({ signal, onEvent }) : null;
   const webAdditionCount = scopes.flatMap(scope => scope.operations.map(operation => ({ scope, operation })))
     .filter(({ scope, operation }) => {

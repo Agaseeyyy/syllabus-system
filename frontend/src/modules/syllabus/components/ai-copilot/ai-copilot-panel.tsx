@@ -211,7 +211,7 @@ export function AICopilotPanel({
                 options={scopeOptions}
                 value={selectedSectionIds}
                 onChange={onSelectedSectionIdsChange}
-                placeholder="Select sections (default: complete syllabus)…"
+                placeholder="Select sections (optional)…"
                 disabled={!canUseAi || busy}
               />
 
@@ -221,7 +221,7 @@ export function AICopilotPanel({
                   title={
                     scoped
                       ? `Generating ${selectedSectionIds.length} section${selectedSectionIds.length > 1 ? "s" : ""}`
-                      : "Generating complete syllabus draft"
+                      : "Generating syllabus update"
                   }
                   subtitle="SAM creates OBE-aligned content from course details and program outcomes."
                   steps={liveSteps ?? FALLBACK_STEPS}
@@ -246,7 +246,7 @@ export function AICopilotPanel({
                   className="mb-1 shrink-0"
                   disabled={!canUseAi || busy}
                   onClick={() => void onGenerateFullDraft()}
-                  aria-label={scoped ? "Generate selected sections" : "Generate complete draft"}
+                  aria-label={scoped ? "Generate selected sections" : "Generate syllabus update"}
                 >
                   {busy ? <Spinner /> : <Send className="size-4" aria-hidden />}
                 </Button>

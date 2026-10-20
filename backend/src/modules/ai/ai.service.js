@@ -25,7 +25,7 @@ const proposalService = require("./generation/proposal-service");
 const { persistFreshGenerationProposal } = require("./generation/fresh-generation-proposal");
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
-const { resolveRequestStrategy, mergeMissingGeneratedContent } = require("./generation/request-strategy");
+const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent } = require("./generation/request-strategy");
 const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
 const { postProcessSectionReferences } = require("./generation/section-reference-postprocess");
 const { runGenerationGuards } = require("./guard/generation-guards");
@@ -463,11 +463,26 @@ async function runSyllabusSuggestion({
       });
     } catch (error) {
       if (signal?.aborted) throw signal.reason;
-      console.warn("[ai.service] request strategy unavailable; using document operations:", error.message);
+      if (error?.requiresClarification) throw error;
+      requestStrategy = fallbackRequestStrategy({ instruction, mode });
+      if (requestStrategy) {
+        console.warn("[ai.service] request strategy unavailable; using explicit full-request fallback:", error.message);
+      } else {
+        console.warn("[ai.service] request strategy unavailable; using document operations:", error.message);
+      }
+    }
+    if (requestStrategy?.requiresClarification) {
+      onEvent?.("clarification", requestStrategy.clarificationPrompt);
+      const error = new AppError(requestStrategy.clarificationPrompt, 422);
+      error.requiresClarification = true;
+      throw error;
     }
     if (requestStrategy?.strategy === "regenerate_full") {
       intent = { ...intent, operation: "REGENERATE", authorization: null, regeneratePopulated: true };
     } else if (requestStrategy?.strategy === "regenerate_sections") {
+      if (!requestStrategy.sectionKeys?.length) {
+        throw new AppError("The request strategy did not select a section to regenerate.", 422);
+      }
       mode = "segment";
       targetSection = undefined;
       includeKeys = requestStrategy.sectionKeys;
@@ -478,6 +493,19 @@ async function runSyllabusSuggestion({
         includeKeys,
         authorization: null,
         regeneratePopulated: true,
+      };
+    } else if (requestStrategy?.scopeKeys?.length) {
+      const scopedKeys = requestStrategy.scopeKeys;
+      mode = scopedKeys.length === 1 ? "section" : "segment";
+      targetSection = scopedKeys.length === 1 ? scopedKeys[0] : undefined;
+      includeKeys = scopedKeys;
+      intent = {
+        ...intent,
+        operation: "REFINE",
+        targetSection: scopedKeys.length === 1 ? scopedKeys[0] : null,
+        includeKeys: scopedKeys,
+        authorization: { mode: "semantic_update", targetSection: scopedKeys.length === 1 ? scopedKeys[0] : null },
+        authorizationSummary: `Resolve the requested changes within ${scopedKeys.join(", ")}; preserve unrelated content and managed values.`,
       };
     }
   }
