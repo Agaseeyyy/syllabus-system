@@ -199,7 +199,7 @@ async function getPublicSyllabusPdfBuffer(token) {
 
   await ensureCacheDir();
 
-  const cacheKey = `${syllabus.id}-${syllabus.updatedAt.getTime()}-${syllabus.standardsSnapshot?.revision ?? "legacy"}-layout-v8.pdf`;
+  const cacheKey = `${syllabus.id}-${syllabus.updatedAt.getTime()}-${syllabus.standardsSnapshot?.revision ?? "legacy"}-layout-v9.pdf`;
   const cacheFilePath = path.join(PDF_CACHE_DIR, cacheKey);
 
   // Check cache hit

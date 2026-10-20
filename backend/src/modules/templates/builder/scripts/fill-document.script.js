@@ -366,9 +366,18 @@ function fillInlineScalar(scalar, sdts) {
     for (var ri = 0; ri < runs.length; ri++) {
       ctl.Push(makeInlineRun(runs[ri], textPr));
     }
-    // The host paragraph keeps its own pPr for justification. Caps live in
-    // the run style. Normalize it through the content control's parent.
-    if (hostPara && scalar.align) normalizeJustification(hostPara, scalar.align);
+    // The host paragraph keeps its own pPr. Preserve centered/right-aligned
+    // metadata, but do not let inherited full justification stretch values
+    // such as multiple email addresses after automatic wrapping.
+    if (hostPara && scalar.align) {
+      normalizeJustification(hostPara, scalar.align);
+    } else if (hostPara && scalar.downgradeInheritedJustification) {
+      var hostJc = "";
+      try { hostJc = String(hostPara.GetJc ? hostPara.GetJc() : ""); } catch (_eGetJc) {}
+      if (hostJc === "both" || hostJc === "distribute") {
+        try { hostPara.SetJc("left"); } catch (_eSetLeft) {}
+      }
+    }
   }
 }
 

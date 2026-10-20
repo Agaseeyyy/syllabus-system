@@ -40,6 +40,7 @@ function resolveSlotsFromTemplate(templatePath, structure) {
 // dropped from the filled document, so unsupported markup is an error.
 const VALUE_TAG_RE = /<\s*\/?\s*([a-zA-Z0-9]+)[^>]*>/g;
 const SUPPORTED_VALUE_TAGS = new Set(["b", "strong", "i", "em", "u", "s", "strike", "sup", "sub", "br", "p", "div", "span"]);
+const JUSTIFIED_INLINE_BINDINGS = new Set(["course_description"]);
 function assertRichTextSupported(html, slotName) {
   VALUE_TAG_RE.lastIndex = 0;
   let m;
@@ -107,16 +108,18 @@ function buildFillArgument(templatePath, outputPath, options = {}) {
       // for a body-level page break below the element hosting this slot.
       const pageBreakAfter = parsedRuns.some((r) => r.pageBreak === true);
       const runs = pageBreakAfter ? parsedRuns.filter((r) => r.pageBreak !== true) : parsedRuns;
-      // Explicit editor alignment overrides the standard justified default.
+      // Explicit editor/template alignment wins. Only semantic prose defaults
+      // to justification; line-oriented metadata keeps the source alignment.
       const alignMatch = isHtml ? rawText.match(/text-align:\s*([a-z]+)/i) : null;
       const align = alignMatch
         ? ({ justify: "both", start: "left", end: "right" }[alignMatch[1].toLowerCase()] ?? alignMatch[1].toLowerCase())
-        : defaultJc;
+        : defaultJc ?? (JUSTIFIED_INLINE_BINDINGS.has(scalar.binding) ? "both" : undefined);
       scalars.push({
         kind: "inline",
         tag,
         runs,
         ...(align ? { align } : {}),
+        ...(!align ? { downgradeInheritedJustification: true } : {}),
         ...(pageBreakAfter ? { pageBreakAfter: true } : {}),
       });
     }
