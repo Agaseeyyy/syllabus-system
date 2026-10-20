@@ -97,3 +97,31 @@ it("rejects stale targets and read-only editors", () => {
   editor.setEditable(false);
   expect(applyListSpacing(editor, getCurrentListSpacing(editor)!, 0, 18)).toBe(false);
 });
+
+it("changes nested outline numbering to decimal without changing its lettered heading", () => {
+  createEditor('<ol data-list-style="alpha-upper"><li><p>Heading</p><ol data-list-style="outline"><li><p>Tool one</p></li><li><p>Tool two</p></li></ol></li></ol>');
+  editor.state.doc.descendants((node, position) => { if (node.isText && node.text === "Tool one") editor.commands.setTextSelection(position); });
+  expect(editor.commands.setOrderedListStyle("decimal")).toBe(true);
+  expect(editor.state.doc.firstChild?.attrs.listStyle).toBe("alpha-upper");
+  expect(getCurrentListSpacing(editor)?.node.attrs.listStyle).toBe("decimal");
+  expect(parseHtmlToParagraphs(editor.getHTML()).map((block: { list: { style: string } }) => block.list.style)).toEqual(["alpha-upper", "decimal", "decimal"]);
+});
+
+it("retains decimal numbering after toggling off/on and nesting tools under a heading", () => {
+  createEditor('<ol data-list-style="alpha-upper"><li><p>Heading</p></li><li><p>Tool one</p></li><li><p>Tool two</p></li></ol>');
+  let from = 0;
+  let to = 0;
+  editor.state.doc.descendants((node, position) => {
+    if (node.isText && node.text === "Tool one") from = position;
+    if (node.isText && node.text === "Tool two") to = position + node.nodeSize;
+  });
+  editor.commands.setTextSelection({ from, to });
+  expect(editor.commands.toggleOrderedList()).toBe(true);
+  expect(editor.commands.toggleOrderedList()).toBe(true);
+  expect(editor.commands.sinkListItem("listItem")).toBe(true);
+  expect(editor.commands.setOrderedListStyle("decimal")).toBe(true);
+  const html = editor.getHTML();
+  editor.commands.setContent(html);
+  expect(editor.getHTML()).toBe(html);
+  expect(parseHtmlToParagraphs(html).map((block: { list: { style: string } }) => block.list.style)).toEqual(["alpha-upper", "decimal", "decimal"]);
+});

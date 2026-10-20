@@ -376,7 +376,7 @@ function parseHtmlToParagraphs(html) {
     // Default: Outline hierarchical numbering (1., 1.1, 1.1.1)
     const nums = [];
     for (let i = 0; i <= depth && i < listStack.length; i++) {
-      nums.push(listStack[i].counter || 1);
+      if (listStack[i].isOrdered && listStack[i].style === "outline") nums.push(listStack[i].counter || 1);
     }
     return `${nums.join(".")}. `;
   }
@@ -722,6 +722,11 @@ function parseHtmlToParagraphs(html) {
         liPendingIndent = currentList.indentLeft;
         liPendingHang = currentList.hanging;
         liPendingList = { kind: currentList.isOrdered ? "ordered" : "bullet", level: depth, start: currentList.counter, style: currentList.style, ...(currentList.importedSpacing ? { importedSpacing: true } : {}) };
+        if (currentList.isOrdered && currentList.style === "outline") {
+          liPendingList.outlineAncestors = listStack.slice(0, depth)
+            .filter((list) => list.isOrdered && list.style === "outline")
+            .map((list) => list.counter || 1);
+        }
       }
       continue;
     }

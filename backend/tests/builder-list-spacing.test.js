@@ -10,7 +10,7 @@ const paragraphFunction = script.slice(script.indexOf("function fillParagraph(")
 test("generated list paragraphs suppress inherited gaps and retain explicit user spacing", () => {
   const context = vm.createContext({
     normalizeJustification() {},
-    doc: { CreateNumbering: () => ({ GetLevel: () => ({ SetStart() {}, SetCustomType() {} }) }) },
+    doc: { CreateNumbering: () => ({ GetLevel: () => ({ SetStart() {}, SetCustomType() {}, GetTextPr: () => ({ SetFontFamily() {} }) }) }) },
   });
   vm.runInContext(paragraphFunction, context);
   for (const spacing of [undefined, { before: 100, after: 160 }]) {
@@ -24,4 +24,31 @@ test("generated list paragraphs suppress inherited gaps and retain explicit user
   context.fillParagraph({ SetIndLeft() {}, SetIndFirstLine() {}, SetSpacingBefore(value) { ordinarySpacing.before = value; },
     SetSpacingAfter(value) { ordinarySpacing.after = value; } }, {}, "Arial", false);
   assert.deepEqual(ordinarySpacing, {}, "ordinary paragraphs keep the document's paragraph style");
+});
+
+test("outline export explicitly configures decimal markers and only outline ancestors", () => {
+  const { parseHtmlToParagraphs } = require("../src/modules/templates/builder/html-parse");
+  const cases = [
+    { html: '<ol data-list-style="alpha-upper"><li><p>Heading</p><ol data-list-style="outline"><li><p>Tool</p></li><li><p>Next tool</p></li></ol></li></ol>', expected: [["upperLetter", "%1.", 1], ["decimal", "%2.", 1], ["decimal", "%2.", 2]] },
+    { html: '<ol data-list-style="outline" start="3"><li><p>Parent</p><ol data-list-style="outline"><li><p>Child</p><ol data-list-style="outline"><li><p>Grandchild</p></li></ol></li></ol></li></ol>', expected: [["decimal", "%1.", 3], ["decimal", "3.%2.", 1], ["decimal", "3.1.%3.", 1]] },
+    { html: '<ol data-list-style="alpha-upper"><li><p>Heading</p><ol data-list-style="decimal"><li><p>Tool</p></li></ol></li></ol>', expected: [["upperLetter", "%1.", 1], ["decimal", "%2.", 1]] },
+  ];
+  for (const { html, expected } of cases) {
+    const applied = [];
+    let marker;
+    const context = vm.createContext({
+      normalizeJustification() {},
+      makeTextRun: (run) => run,
+      doc: { CreateNumbering: () => ({ GetLevel: () => ({
+        SetCustomType(format, token) { marker = [format, token]; },
+        SetStart(start) { applied.push([...marker, start]); },
+        GetTextPr: () => ({ SetFontFamily() {} }),
+      }) }) },
+    });
+    vm.runInContext(paragraphFunction, context);
+    for (const paragraph of parseHtmlToParagraphs(html)) {
+      context.fillParagraph({ SetIndLeft() {}, SetIndFirstLine() {}, SetNumbering() {}, SetSpacingBefore() {}, SetSpacingAfter() {}, AddElement() {} }, paragraph, "Arial", false);
+    }
+    assert.deepEqual(applied, expected);
+  }
 });
