@@ -4,6 +4,28 @@ export function isHtml(value: unknown) {
   return typeof value === "string" && /<[a-z][\s\S]*>/i.test(value);
 }
 
+export function getImportedListDisplayOrigin(html: string): number {
+  let listDepth = 0;
+  let tableDepth = 0;
+  const origins: number[] = [];
+  for (const match of html.matchAll(/<(\/?)(ol|ul|table)\b([^>]*)>/gi)) {
+    const closing = match[1] === "/";
+    if (match[2].toLowerCase() === "table") {
+      tableDepth += closing ? -1 : 1;
+      continue;
+    }
+    if (!closing && listDepth === 0 && tableDepth === 0) {
+      const indent = match[3].match(/\bdata-list-indent=["'](-?\d+(?:\.\d+)?)["']/i);
+      const hanging = match[3].match(/\bdata-list-hanging=["'](\d+(?:\.\d+)?)["']/i);
+      if (indent && Math.abs(Number(indent[1])) <= 2000) {
+        origins.push(Number(indent[1]) - (hanging ? Number(hanging[1]) : 18));
+      }
+    }
+    listDepth = Math.max(0, listDepth + (closing ? -1 : 1));
+  }
+  return origins.length ? Math.max(0, Math.min(...origins)) : 0;
+}
+
 export function plainTextToHtml(text: string): string {
   if (!text) return text;
   if (isHtml(text)) return text;

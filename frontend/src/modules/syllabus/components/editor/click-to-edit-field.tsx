@@ -6,7 +6,7 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { RichTextEditor } from "@/shared/components/forms/rich-text-editor";
 import { useTemplateFont } from "@/shared/components/forms/template-font-context";
-import { cleanHtmlForDisplay } from "@/shared/utils/rich-text";
+import { cleanHtmlForDisplay, getImportedListDisplayOrigin } from "@/shared/utils/rich-text";
 import { cn } from "@/shared/utils/utils";
 
 export interface ClickToEditFieldProps {
@@ -66,7 +66,7 @@ export function ClickToEditField({
   return (
     <div
       id={fieldId ? `field-${fieldId}` : undefined}
-      style={defaultAlignment ? ({ "--field-text-align": defaultAlignment } as React.CSSProperties) : undefined}
+      style={{ "--field-text-align": defaultAlignment, "--list-display-origin": `${getImportedListDisplayOrigin(strVal)}pt` } as React.CSSProperties}
       onFocus={onFocus}
       onClick={onFocus}
       onBlur={(e) => {

@@ -24,7 +24,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
-import { cleanHtmlForDisplay } from "@/shared/utils/rich-text";
+import { cleanHtmlForDisplay, getImportedListDisplayOrigin } from "@/shared/utils/rich-text";
 import { cn } from "@/shared/utils/utils";
 import { getFieldBehaviorLabel } from "./field-behavior-label";
 import type { TemplateDocumentSection } from "@/modules/templates/utils/template-document-sections";
@@ -152,7 +152,7 @@ export function CanvasEditableCell({
       {value ? (
         <div
           className={cn(contentClassName, "font-(family-name:--rich-font)")}
-          style={{ "--rich-font": fontFamily, "--field-text-align": defaultAlignment } as CSSProperties}
+          style={{ "--rich-font": fontFamily, "--field-text-align": defaultAlignment, "--list-display-origin": `${getImportedListDisplayOrigin(value)}pt` } as CSSProperties}
           dangerouslySetInnerHTML={{ __html: cleanHtmlForDisplay(value) }}
         />
       ) : (

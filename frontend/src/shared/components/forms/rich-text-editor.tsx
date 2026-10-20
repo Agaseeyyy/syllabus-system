@@ -17,7 +17,7 @@ import { ImportedTextStyle, ImportedParagraphSpacing, ImportedListSpacing } from
 import { useTemplateFont } from "./template-font-context";
 
 import { cn } from "@/shared/utils/utils";
-import { plainTextToHtml, getActiveMarks, normalizeContentTypography } from "@/shared/utils/rich-text";
+import { plainTextToHtml, getActiveMarks, normalizeContentTypography, getImportedListDisplayOrigin } from "@/shared/utils/rich-text";
 import { useActiveEditorOptional } from "./active-editor-context";
 import { RichTextToolbar } from "./rich-text-toolbar";
 import { normalizeEditorHtml } from "./rich-text-normalize";
@@ -244,6 +244,7 @@ export function RichTextEditor({
   return (
     <div
       style={{ "--rich-font": resolvedFont,
+        "--list-display-origin": `${getImportedListDisplayOrigin(value)}pt`,
         "--field-text-align": defaultAlignment } as React.CSSProperties}
       className={cn(
         "group min-w-0 max-w-full overflow-hidden rounded-lg border border-input bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 font-(family-name:--rich-font) transition-all",

@@ -3,6 +3,24 @@ import StarterKit from "@tiptap/starter-kit";
 import { expect, it } from "vitest";
 import { CustomBulletList, CustomOrderedList } from "@/shared/components/forms/tiptap-custom-lists";
 import { ImportedListSpacing } from "@/shared/components/forms/tiptap-imported-formatting";
+import { getImportedListDisplayOrigin } from "@/shared/utils/rich-text";
+
+it("removes only the shared outer marker offset for field display", () => {
+  const html = '<ol data-list-indent="49.65" data-list-hanging="18"><li>A</li></ol><ol data-list-indent="70.9" data-list-hanging="18"><li>Tool</li></ol><ol data-list-indent="49.65" data-list-hanging="18"><li>B</li></ol><ol data-list-indent="90" data-list-hanging="18"><li>Reference</li></ol>';
+  expect(getImportedListDisplayOrigin(html)).toBeCloseTo(31.65);
+  expect(70.9 - 18 - getImportedListDisplayOrigin(html)).toBeCloseTo(21.25);
+  expect(90 - 18 - getImportedListDisplayOrigin(html)).toBeCloseTo(40.35);
+  expect(html).toContain('data-list-indent="90"');
+});
+
+it("does not use nested or table-cell offsets as the field origin", () => {
+  expect(getImportedListDisplayOrigin('<table><tr><td><ol data-list-indent="4" data-list-hanging="2"><li>Cell</li></ol></td></tr></table><ol data-list-indent="54" data-list-hanging="18"><li>Parent<ul data-list-indent="12" data-list-hanging="6"><li>Child</li></ul></li></ol>')).toBe(36);
+});
+
+it("leaves unannotated lists and lists already at the field edge unchanged", () => {
+  expect(getImportedListDisplayOrigin('<ol><li>Ordinary</li></ol>')).toBe(0);
+  expect(getImportedListDisplayOrigin('<ol data-list-indent="12" data-list-hanging="18"><li>Item</li></ol>')).toBe(0);
+});
 
 it("preserves independent imported list positions and numbering when reopening content", () => {
   const extensions = [StarterKit.configure({ orderedList: false, bulletList: false, trailingNode: false }), CustomOrderedList, CustomBulletList, ImportedListSpacing];
