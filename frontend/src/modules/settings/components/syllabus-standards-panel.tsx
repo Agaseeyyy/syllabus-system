@@ -10,6 +10,8 @@ import { ProgramStandardsEditor } from "./program-standards-editor";
 import { ChoiceCatalogEditor } from "./choice-catalog-editor";
 import { SharedStandardsEditor } from "./shared-standards-editor";
 import { SyllabusPoliciesEditor } from "./syllabus-policies-editor";
+import { CourseOutcomeStandardsEditor } from "./course-outcome-standards-editor";
+import { ProgramStandardsWorkspace } from "./program-standards-workspace";
 
 export async function SyllabusStandardsPanel() {
   const [result, session, settings] = await Promise.all([
@@ -24,7 +26,14 @@ export async function SyllabusStandardsPanel() {
         <AlertDescription>{result.error}</AlertDescription>
       </Alert>
     );
-  const { programs, catalogs, templates } = result.data;
+  const {
+    programs,
+    catalogs,
+    courseOutcomeCatalogs,
+    coursesByProgram,
+    courseOutcomeError,
+    templates,
+  } = result.data;
   const canManageShared = session.user.role === "ADMIN" || session.user.role === "STAFF";
   const canManageProgramOutcomes = session.user.role === "ADMIN" || session.user.role === "PC";
   const canManageProgramChair = canManageProgramOutcomes || session.user.role === "STAFF";
@@ -89,39 +98,70 @@ export async function SyllabusStandardsPanel() {
                   outcome and program indicator catalogs.
                 </p>
               </div>
+              {courseOutcomeError && canManageProgramOutcomes && (
+                <Alert variant="destructive">
+                  <AlertTitle>Course outcomes unavailable</AlertTitle>
+                  <AlertDescription>{courseOutcomeError}</AlertDescription>
+                </Alert>
+              )}
               <div className="flex flex-col gap-3">
-                {programs.map((program) => (
-                  <details
-                    key={program.id}
-                    className="group rounded-lg border bg-card open:shadow-sm"
-                  >
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
-                      <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                        <span className="font-medium">{program.name}</span>
-                        <Badge variant="outline">
-                          {canManageProgramOutcomes
-                            ? `Revision ${program.standards.revision}`
-                            : "Chair signatory editable"}
-                        </Badge>
-                        <span className="text-xs text-muted-foreground">
-                          {program.standards.outcomes.length} outcomes
+                {programs.map((program) => {
+                  const programCourseCatalogs = courseOutcomeCatalogs.filter(
+                    (catalog) => catalog.programId === program.id,
+                  );
+
+                  return (
+                    <details
+                      key={program.id}
+                      className="group rounded-lg border bg-card open:shadow-sm"
+                    >
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&::-webkit-details-marker]:hidden">
+                        <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="font-medium">{program.name}</span>
+                          <Badge variant="outline">
+                            {canManageProgramOutcomes
+                              ? `Revision ${program.standards.revision}`
+                              : "Chair signatory editable"}
+                          </Badge>
+                          <span className="text-xs text-muted-foreground">
+                            {program.standards.outcomes.length} outcomes
+                          </span>
                         </span>
-                      </span>
-                      <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-                    </summary>
-                    <Separator />
-                    <div className="px-4 py-4">
-                      <ProgramStandardsEditor
-                        key={`${program.id}-${program.standards.revision}`}
-                        name={program.name}
-                        standards={program.standards}
-                        canEditChair={canManageProgramChair}
-                        canEditOutcomes={canManageProgramOutcomes}
-                        showHeading={false}
-                      />
-                    </div>
-                  </details>
-                ))}
+                        <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+                      </summary>
+                      <Separator />
+                      <div className="px-4 py-4">
+                        <ProgramStandardsWorkspace
+                          programOutcomeCount={program.standards.outcomes.length}
+                          courseCount={(coursesByProgram[program.id] ?? []).length}
+                          programStandards={
+                            <ProgramStandardsEditor
+                              key={`${program.id}-${program.standards.revision}`}
+                              name={program.name}
+                              standards={program.standards}
+                              canEditChair={canManageProgramChair}
+                              canEditOutcomes={canManageProgramOutcomes}
+                              showHeading={false}
+                            />
+                          }
+                          courseOutcomes={
+                            canManageProgramOutcomes ? (
+                              <CourseOutcomeStandardsEditor
+                                key={`${program.id}-${programCourseCatalogs
+                                  .map((catalog) => `${catalog.courseId}:${catalog.revision}`)
+                                  .join("|")}`}
+                                programId={program.id}
+                                courses={coursesByProgram[program.id] ?? []}
+                                catalogs={programCourseCatalogs}
+                                canEdit
+                              />
+                            ) : undefined
+                          }
+                        />
+                      </div>
+                    </details>
+                  );
+                })}
               </div>
             </div>
           ) : (

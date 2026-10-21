@@ -4,9 +4,15 @@ import { updateTag } from "next/cache";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
-import type { ChoiceCatalog, ProgramStandards, Signatory } from "../types/standards";
+import type {
+  ChoiceCatalog,
+  CourseOutcomeCatalog,
+  ProgramStandards,
+  Signatory,
+} from "../types/standards";
 import {
   ChoiceCatalogInputSchema,
+  CourseOutcomeCatalogInputSchema,
   ProgramSyllabusSettingsInputSchema,
   SharedSyllabusPoliciesSchema,
 } from "@syllabus-system/shared";
@@ -35,6 +41,20 @@ async function save(path: string, body: unknown, method = "PATCH") {
       error: "Could not connect to the server. Retry saving your changes.",
     };
   }
+}
+
+export async function saveCourseOutcomeCatalog(
+  input: Pick<CourseOutcomeCatalog, "programId" | "courseId" | "items" | "revision">,
+) {
+  await requireUser(["ADMIN", "PC"]);
+  const validated = CourseOutcomeCatalogInputSchema.safeParse(input);
+  if (!validated.success) {
+    return {
+      ok: false as const,
+      error: validated.error.issues[0]?.message ?? "Check the course outcomes.",
+    };
+  }
+  return save("/course-outcomes", validated.data, "PUT");
 }
 
 export async function saveProgramStandards(input: ProgramStandards) {

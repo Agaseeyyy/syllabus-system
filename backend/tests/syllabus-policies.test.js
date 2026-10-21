@@ -308,6 +308,7 @@ test("AI can author task cells but cannot generate period labels, timeframes, or
 });
 
 test("creation context selects reusable semester schedules across academic years", async () => {
+  let courseOutcomeCatalog = null;
   let shared = {
     academicYear: "2028-2029",
     semester: "2nd Semester",
@@ -326,6 +327,7 @@ test("creation context selects reusable semester schedules across academic years
     systemSettings: { findUnique: async () => shared },
     programSyllabusSettings: { findUnique: async () => ({ outcomes: [], revision: 1, chair: {} }) },
     choiceCatalog: { findMany: async () => [] },
+    courseOutcomeCatalog: { findUnique: async () => courseOutcomeCatalog },
   };
   const params = {
     courseId: "course",
@@ -353,6 +355,14 @@ test("creation context selects reusable semester schedules across academic years
   };
   const revised = await creationContext(params, client);
   assert.notEqual(updated.revision, revised.revision);
+  courseOutcomeCatalog = {
+    id: "course-outcomes",
+    revision: 1,
+    items: [{ id: "co-1", code: "CO1", text: "Design a system." }],
+  };
+  const withCourseOutcomes = await creationContext(params, client);
+  assert.deepEqual(withCourseOutcomes.courseOutcomes, courseOutcomeCatalog.items);
+  assert.notEqual(revised.revision, withCourseOutcomes.revision);
 });
 
 test("creation context prefers a semester schedule and falls back to the latest legacy schedule", async () => {
@@ -379,6 +389,7 @@ test("creation context prefers a semester schedule and falls back to the latest 
     systemSettings: { findUnique: async () => shared },
     programSyllabusSettings: { findUnique: async () => ({ outcomes: [], revision: 1, chair: {} }) },
     choiceCatalog: { findMany: async () => [] },
+    courseOutcomeCatalog: { findUnique: async () => null },
   };
   const params = {
     courseId: "course",

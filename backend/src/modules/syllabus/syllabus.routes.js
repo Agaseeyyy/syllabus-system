@@ -32,6 +32,14 @@ router.post("/:id/sdg-suggestions", requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLE
     res.json(await require("./services/sdg-suggestions.service").suggestSyllabusSdgs(req.params.id, req.user, contents));
   } catch (error) { next(error); }
 });
+router.post("/:id/course-outcome-suggestions", requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), async (req, res, next) => {
+  try {
+    const { Syllabus } = require("@syllabus-system/shared");
+    const { contents } = Syllabus.pick({ contents: true }).parse(req.body ?? {});
+    res.json(await require("./services/course-outcome-suggestions.service")
+      .suggestSyllabusCourseOutcomes(req.params.id, req.user, contents));
+  } catch (error) { next(error); }
+});
 router.get("/creation-context", requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), async (req, res, next) => {
   try {
     const { creationContext } = require("./services/standards.service");

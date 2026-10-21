@@ -23,10 +23,13 @@ async function creationContext(
   if (!placement) throw new AppError("This course is not placed in the selected curriculum.", 400);
   if (actor) await assertCanCreateForPlacement({ actor, placement });
   const programId = placement.curriculum.programId;
-  const [shared, programSettings, catalogs] = await Promise.all([
+  const [shared, programSettings, catalogs, courseOutcomeCatalog] = await Promise.all([
     client.systemSettings.findUnique({ where: { id: "default" } }),
     settings.getProgramSettings(programId, client),
     settings.getChoiceCatalogs(programId, client),
+    client.courseOutcomeCatalog.findUnique({
+      where: { programId_courseId: { programId, courseId } },
+    }),
   ]);
   const effectiveTemplateId = templateId ?? shared?.defaultTemplateId ?? null;
   const template = effectiveTemplateId
@@ -104,6 +107,7 @@ async function creationContext(
         placement.instructors.map((instructor) => [instructor.id, instructor.name]).sort(),
         placement.course.classes.map((component) => [component.type, component.hours]).sort(),
         catalogs.map((catalog) => [catalog.id, catalog.revision]).sort(),
+        [courseOutcomeCatalog?.id ?? null, courseOutcomeCatalog?.revision ?? null],
         scheduleYear,
         scheduleSemester,
         shared?.gradingProfiles,
@@ -116,6 +120,7 @@ async function creationContext(
     templateId: effectiveTemplateId,
     programSettings,
     outcomes: programSettings.outcomes,
+    courseOutcomes: Array.isArray(courseOutcomeCatalog?.items) ? courseOutcomeCatalog.items : [],
     choiceCatalogs,
     grading: settings.courseGrading(placement.course.classes, shared?.gradingProfiles ?? undefined),
     requirementSchedule,

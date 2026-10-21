@@ -30,7 +30,13 @@ import {
   FieldTitle,
 } from "@/shared/components/ui/field";
 import { StandardChoiceFields } from "../create-syllabus/standard-choice-fields";
+import { CourseOutcomeSelections } from "./course-outcome-selections";
 import { updateSyllabusSelections } from "../../actions/update-syllabus.action";
+import {
+  buildCourseOutcomeRows,
+  findCourseOutcomeLoop,
+  findSelectedCourseOutcomeIds,
+} from "../../utils/course-outcome-rows";
 import type { SyllabusDraft } from "../../types/syllabus";
 import type { SyllabusDraftFormValues } from "../../types/wizard";
 
@@ -58,6 +64,7 @@ export function DraftStandardsSelections({
   const context = syllabi.standardsContext;
   const [outcomeIds, setOutcomeIds] = useState(syllabi.selectedProgramOutcomeIds ?? []);
   const [choices, setChoices] = useState(syllabi.choiceSelections ?? {});
+  const [courseOutcomeIds, setCourseOutcomeIds] = useState<string[]>([]);
   const [openedRevision, setOpenedRevision] = useState(syllabi.standardsRevision ?? undefined);
   const [activeTab, setActiveTab] = useState("outcomes");
   const [pending, startTransition] = useTransition();
@@ -65,6 +72,29 @@ export function DraftStandardsSelections({
     if (!open) return;
     setOutcomeIds(syllabi.selectedProgramOutcomeIds ?? []);
     const contents = form.getValues("contents");
+    const courseOutcomeLoop = findCourseOutcomeLoop(syllabi.template.structure);
+    const catalogItems = context?.courseOutcomes ?? [];
+    let storedCourseOutcomeIds: string[] = [];
+    try {
+      const parsed = JSON.parse(String(contents._courseOutcomeIds ?? "[]"));
+      if (Array.isArray(parsed)) {
+        storedCourseOutcomeIds = parsed.filter(
+          (id): id is string =>
+            typeof id === "string" && catalogItems.some((item) => item.id === id),
+        );
+      }
+    } catch {
+      storedCourseOutcomeIds = [];
+    }
+    if (!storedCourseOutcomeIds.length && courseOutcomeLoop) {
+      const rows = contents[courseOutcomeLoop.name];
+      storedCourseOutcomeIds = findSelectedCourseOutcomeIds({
+        loop: courseOutcomeLoop,
+        rows: Array.isArray(rows) ? rows : [],
+        items: catalogItems,
+      });
+    }
+    setCourseOutcomeIds(storedCourseOutcomeIds);
     const mapping = readSdgMapping(contents[COURSE_SDG_MAPPING]);
     const currentSdgIds =
       mapping &&
@@ -85,6 +115,8 @@ export function DraftStandardsSelections({
   }, [open, suggestedSdgIds]);
   const router = useRouter();
   if (!context?.templateId) return null;
+  const courseOutcomeLoop = findCourseOutcomeLoop(syllabi.template.structure);
+  const hasCourseOutcomes = Boolean(courseOutcomeLoop && context.courseOutcomes.length);
   const requiredChoicesSelected = context.choiceCatalogs.every((catalog) =>
     catalog.requiredFields.every((field) => (choices[field]?.length ?? 0) > 0),
   );
@@ -133,6 +165,14 @@ export function DraftStandardsSelections({
                     {outcomeIds.length}
                   </Badge>
                 </TabsTrigger>
+                {hasCourseOutcomes && (
+                  <TabsTrigger value="course-outcomes">
+                    Course outcomes{" "}
+                    <Badge variant="secondary" size="sm">
+                      {courseOutcomeIds.length}
+                    </Badge>
+                  </TabsTrigger>
+                )}
                 {context.choiceCatalogs.length > 0 && (
                   <TabsTrigger value="choices">
                     {hasSdgChoices ? "SDGs & choices" : "Other choices"}
@@ -219,6 +259,19 @@ export function DraftStandardsSelections({
                 )}
               </div>
             </TabsContent>
+            {hasCourseOutcomes && courseOutcomeLoop && (
+              <TabsContent value="course-outcomes" className="min-h-0 overflow-y-auto">
+                <CourseOutcomeSelections
+                  syllabusId={syllabi.id}
+                  form={form}
+                  loop={courseOutcomeLoop}
+                  items={context.courseOutcomes}
+                  selectedIds={courseOutcomeIds}
+                  onChange={setCourseOutcomeIds}
+                  disabled={pending}
+                />
+              </TabsContent>
+            )}
             <TabsContent value="choices" className="min-h-0 overflow-y-auto">
               <div className="flex flex-col gap-5 px-4 py-4">
                 <StandardChoiceFields
@@ -285,9 +338,33 @@ export function DraftStandardsSelections({
                     // A selections write patches the whole draft, so it must carry the same
                     // baseline autosave uses; drain first to avoid racing an in-flight save.
                     const drained = await drainInflightSaves?.();
+                    let nextContents = form.getValues("contents");
+                    if (courseOutcomeIds.length && courseOutcomeLoop) {
+                      const selectedItems = courseOutcomeIds.flatMap((id) => {
+                        const item = context.courseOutcomes.find((outcome) => outcome.id === id);
+                        return item ? [item] : [];
+                      });
+                      try {
+                        nextContents = {
+                          ...nextContents,
+                          [courseOutcomeLoop.name]: buildCourseOutcomeRows({
+                            loop: courseOutcomeLoop,
+                            items: selectedItems,
+                          }),
+                          _courseOutcomeIds: JSON.stringify(courseOutcomeIds),
+                        };
+                      } catch (error) {
+                        toast.error(
+                          error instanceof Error
+                            ? error.message
+                            : "This template's Course Outcomes section could not be mapped.",
+                        );
+                        return;
+                      }
+                    }
                     const result = await updateSyllabusSelections(
                       syllabi.id,
-                      form.getValues("contents"),
+                      nextContents,
                       outcomeIds,
                       choices,
                       openedRevision,

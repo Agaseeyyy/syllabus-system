@@ -6,7 +6,12 @@ import { headers } from "next/headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
 import { API_BASE_URL } from "@/shared/lib/api";
 import type { ApiResult } from "@/shared/lib/fetch-result";
-import type { ChoiceCatalog, ProgramStandards } from "../types/standards";
+import type {
+  ChoiceCatalog,
+  CourseOption,
+  CourseOutcomeCatalog,
+  ProgramStandards,
+} from "../types/standards";
 
 type TemplateChoiceField = {
   name: string;
@@ -20,6 +25,9 @@ type TemplateChoiceField = {
 export type StandardsSettingsData = {
   programs: { id: string; name: string; code?: string; standards: ProgramStandards }[];
   catalogs: ChoiceCatalog[];
+  courseOutcomeCatalogs: CourseOutcomeCatalog[];
+  coursesByProgram: Record<string, CourseOption[]>;
+  courseOutcomeError?: string;
   templates: {
     id: string;
     name: string;
@@ -32,9 +40,10 @@ async function fetchStandards(cookie: string): Promise<ApiResult<StandardsSettin
   "use cache";
   cacheTag("syllabus-standards", "settings", "templates");
   try {
-    const [programResponse, catalogResponse, templateResponse] = await Promise.all([
+    const [programResponse, catalogResponse, courseOutcomeResponse, templateResponse] = await Promise.all([
       fetch(`${API_BASE_URL}/v1/settings/programs`, { headers: { cookie } }),
       fetch(`${API_BASE_URL}/v1/settings/choice-catalogs`, { headers: { cookie } }),
+      fetch(`${API_BASE_URL}/v1/settings/course-outcomes`, { headers: { cookie } }),
       fetch(`${API_BASE_URL}/v1/templates`, { headers: { cookie } }),
     ]);
     if (!programResponse.ok || !catalogResponse.ok) {
@@ -57,6 +66,12 @@ async function fetchStandards(cookie: string): Promise<ApiResult<StandardsSettin
       }),
     );
     const catalogs = (await catalogResponse.json()) as ChoiceCatalog[];
+    const courseOutcomes = courseOutcomeResponse.ok
+      ? ((await courseOutcomeResponse.json()) as {
+          catalogs: CourseOutcomeCatalog[];
+          coursesByProgram: Record<string, CourseOption[]>;
+        })
+      : { catalogs: [], coursesByProgram: {} };
     const templateRecords = templateResponse.ok ? await templateResponse.json() : [];
     const templates = Array.isArray(templateRecords)
       ? templateRecords
@@ -66,6 +81,11 @@ async function fetchStandards(cookie: string): Promise<ApiResult<StandardsSettin
       data: {
         programs: records.filter((record) => record !== null),
         catalogs,
+        courseOutcomeCatalogs: courseOutcomes.catalogs,
+        coursesByProgram: courseOutcomes.coursesByProgram,
+        ...(!courseOutcomeResponse.ok
+          ? { courseOutcomeError: "Course outcome lists are unavailable. Refresh the page to retry." }
+          : {}),
         templates,
       },
     };

@@ -143,6 +143,7 @@ model Program {
   curricula Curriculum[]
   syllabusSettings ProgramSyllabusSettings?
   choiceCatalogs ChoiceCatalog[]
+  courseOutcomeCatalogs CourseOutcomeCatalog[]
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
@@ -172,6 +173,7 @@ model Courses {
   classes     ClassComponent[]
   curriculum  CurriculumCourse[]
   syllabi     Syllabus[]
+  courseOutcomeCatalogs CourseOutcomeCatalog[]
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
 
@@ -413,6 +415,22 @@ model ChoiceCatalog {
   @@unique([key, scopeKey])
   @@index([programId])
   @@map("choice_catalog")
+}
+
+model CourseOutcomeCatalog {
+  id          String   @id @default(cuid())
+  programId   String
+  courseId    String
+  program     Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  course      Courses  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  items       Json
+  revision    Int      @default(1)
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  @@unique([programId, courseId])
+  @@index([courseId])
+  @@map("course_outcome_catalog")
 }
 
 model Book {

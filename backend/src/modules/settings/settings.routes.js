@@ -15,6 +15,9 @@ router.route("/choice-catalogs")
   .get(readers, standards.listChoiceCatalogs)
   .post(requireRole(ROLES.ADMIN, ROLES.STAFF, ROLES.PC), standards.saveChoiceCatalog);
 router.patch("/choice-catalogs/:id", requireRole(ROLES.ADMIN, ROLES.STAFF, ROLES.PC), standards.saveChoiceCatalog);
+router.route("/course-outcomes")
+  .get(requireRole(ROLES.ADMIN, ROLES.STAFF, ROLES.PC), standards.listCourseOutcomeCatalogs)
+  .put(requireRole(ROLES.PC), standards.saveCourseOutcomeCatalog);
 
 router
   .route("/")

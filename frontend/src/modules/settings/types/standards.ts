@@ -23,3 +23,13 @@ export type ChoiceCatalog = {
   revision: number;
   archived?: boolean;
 };
+export type CourseOutcomeItem = { id: string; code: string; text: string };
+export type CourseOutcomeCatalog = {
+  id: string;
+  programId: string;
+  courseId: string;
+  items: CourseOutcomeItem[];
+  revision: number;
+  updatedAt?: string;
+};
+export type CourseOption = { id: string; courseCode: string; title: string };

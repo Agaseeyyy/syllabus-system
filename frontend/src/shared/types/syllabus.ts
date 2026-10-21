@@ -63,6 +63,8 @@ export type SyllabusLoopRow = {
 
 export type SyllabusContents = Record<string, string | SyllabusLoopRow[]>;
 
+export type CourseOutcomeItem = { id: string; code: string; text: string };
+
 export type SyllabusChoiceCatalog = {
   key: string;
   label: string;
@@ -106,6 +108,7 @@ export type SyllabusDraft = {
     programId: string;
     templateId: string | null;
     outcomes: { id: string; code: string; text: string; indicators: { id: string; code: string; text: string }[] }[];
+    courseOutcomes: CourseOutcomeItem[];
     choiceCatalogs: SyllabusChoiceCatalog[];
     grading: { type: string; classStanding: number; examination: number; project: number };
     signatories: Record<string, { name: string; designation: string }>;

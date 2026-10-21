@@ -4,6 +4,7 @@ const { ROLES } = require("../../shared/constants/roles");
 const {
   ProgramSyllabusSettingsInputSchema,
   ChoiceCatalogInputSchema,
+  CourseOutcomeCatalogInputSchema,
   SignatorySchema,
   COURSE_GRADING_RULES,
   GradingProfilesSchema,
@@ -12,22 +13,22 @@ const {
 
 const { SDG_CATALOG } = require("../sdg");
 
-async function listPrograms(actor) {
+async function listPrograms(actor, client = prisma) {
   if (!actor?.id) throw new AppError("Sign in to read program settings.", 401);
   let where = {};
   if (actor.role === ROLES.PC) {
-    const user = await prisma.user.findUnique({ where: { id: actor.id }, select: { programId: true } });
+    const user = await client.user.findUnique({ where: { id: actor.id }, select: { programId: true } });
     where = { id: user?.programId ?? "" };
   } else if (actor.role === ROLES.INSTRUCTOR) {
     where = { curricula: { some: { courses: { some: { instructors: { some: { id: actor.id } } } } } } };
   } else if (![ROLES.ADMIN, ROLES.STAFF].includes(actor.role)) {
     throw new AppError("Your role cannot read program settings.", 403);
   }
-  return prisma.program.findMany({ where, select: { id: true, name: true }, orderBy: { name: "asc" } });
+  return client.program.findMany({ where, select: { id: true, name: true }, orderBy: { name: "asc" } });
 }
 
-async function assertProgramAccess(programId, actor) {
-  const programs = await listPrograms(actor);
+async function assertProgramAccess(programId, actor, client = prisma) {
+  const programs = await listPrograms(actor, client);
   if (!programs.some(program => program.id === programId)) {
     throw new AppError("You cannot access settings for this program.", 403);
   }
@@ -148,6 +149,86 @@ async function saveChoiceCatalog(id, input, actor) {
   });
 }
 
+async function listCourseOutcomeCatalogs(actor, client = prisma) {
+  const programs = await listPrograms(actor, client);
+  const programIds = programs.map((program) => program.id);
+  if (!programIds.length) return { catalogs: [], coursesByProgram: {} };
+
+  const [catalogs, placements] = await Promise.all([
+    client.courseOutcomeCatalog.findMany({
+      where: { programId: { in: programIds } },
+      orderBy: { programId: "asc" },
+    }),
+    client.curriculumCourse.findMany({
+      where: { curriculum: { programId: { in: programIds } } },
+      select: {
+        curriculum: { select: { programId: true } },
+        course: { select: { id: true, courseCode: true, title: true } },
+      },
+    }),
+  ]);
+
+  const coursesByProgram = Object.fromEntries(programIds.map((programId) => [programId, []]));
+  const seen = new Set();
+  for (const placement of placements) {
+    const programId = placement.curriculum.programId;
+    const key = `${programId}:${placement.course.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    coursesByProgram[programId].push(placement.course);
+  }
+  for (const courses of Object.values(coursesByProgram)) {
+    courses.sort((left, right) => left.courseCode.localeCompare(right.courseCode));
+  }
+  return { catalogs, coursesByProgram };
+}
+
+async function saveCourseOutcomeCatalog(input, actor, client = prisma) {
+  if (![ROLES.PC, ROLES.ADMIN].includes(actor?.role)) {
+    throw new AppError("Only the program chair or an administrator can change course outcomes.", 403);
+  }
+  const data = CourseOutcomeCatalogInputSchema.parse(input);
+  await assertProgramAccess(data.programId, actor, client);
+  const placement = await client.curriculumCourse.findFirst({
+    where: { courseId: data.courseId, curriculum: { programId: data.programId } },
+    select: { id: true },
+  });
+  if (!placement) {
+    throw new AppError("Place this course in one of the program's curricula first.", 400);
+  }
+
+  const where = { programId_courseId: { programId: data.programId, courseId: data.courseId } };
+  const existing = await client.courseOutcomeCatalog.findUnique({ where });
+  if ((existing?.revision ?? 0) !== data.revision) {
+    throw new AppError("Course outcomes changed. Reload before saving.", 409);
+  }
+  if (!existing) {
+    try {
+      return await client.courseOutcomeCatalog.create({
+        data: {
+          programId: data.programId,
+          courseId: data.courseId,
+          items: data.items,
+          updatedById: actor.id,
+        },
+      });
+    } catch (error) {
+      if (error?.code === "P2002") {
+        throw new AppError("Course outcomes changed. Reload before saving.", 409);
+      }
+      throw error;
+    }
+  }
+  const updated = await client.courseOutcomeCatalog.updateMany({
+    where: { id: existing.id, revision: data.revision },
+    data: { items: data.items, revision: { increment: 1 }, updatedById: actor.id },
+  });
+  if (updated.count !== 1) {
+    throw new AppError("Course outcomes changed. Reload before saving.", 409);
+  }
+  return client.courseOutcomeCatalog.findUnique({ where });
+}
+
 function courseGrading(classes = [], profiles = COURSE_GRADING_RULES) {
   const isLab = classes.some(component => component.type === "LAB" && Number(component.hours) > 0);
   const type = isLab ? "LAB" : "NON_LAB";
@@ -191,4 +272,5 @@ async function buildSharedStandardsUpdate({ defaultTemplateId, sharedSignatories
 module.exports = {
   listPrograms, readProgramSettings, getProgramSettings, updateProgramSettings,
   getChoiceCatalogs, listChoiceCatalogs, saveChoiceCatalog, courseGrading, buildSharedStandardsUpdate,
+  listCourseOutcomeCatalogs, saveCourseOutcomeCatalog,
 };

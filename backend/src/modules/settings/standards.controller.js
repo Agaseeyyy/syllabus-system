@@ -15,5 +15,19 @@ async function listChoiceCatalogs(req, res, next) {
 async function saveChoiceCatalog(req, res, next) {
   try { res.json(await standards.saveChoiceCatalog(req.params.id, req.body, req.user)); } catch (error) { next(error); }
 }
+async function listCourseOutcomeCatalogs(req, res, next) {
+  try { res.json(await standards.listCourseOutcomeCatalogs(req.user)); } catch (error) { next(error); }
+}
+async function saveCourseOutcomeCatalog(req, res, next) {
+  try { res.json(await standards.saveCourseOutcomeCatalog(req.body, req.user)); } catch (error) { next(error); }
+}
 
-module.exports = { listPrograms, getProgramSettings, updateProgramSettings, listChoiceCatalogs, saveChoiceCatalog };
+module.exports = {
+  listPrograms,
+  getProgramSettings,
+  updateProgramSettings,
+  listChoiceCatalogs,
+  saveChoiceCatalog,
+  listCourseOutcomeCatalogs,
+  saveCourseOutcomeCatalog,
+};

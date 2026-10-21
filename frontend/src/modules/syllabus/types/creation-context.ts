@@ -1,3 +1,5 @@
+import type { CourseOutcomeItem } from "@/shared/types/syllabus";
+
 export type SyllabusCreationContext = {
   programId: string;
   templateId: string | null;
@@ -7,6 +9,7 @@ export type SyllabusCreationContext = {
     text: string;
     indicators: { id: string; code: string; text: string }[];
   }[];
+  courseOutcomes: CourseOutcomeItem[];
   choiceCatalogs: {
     key: string;
     label: string;

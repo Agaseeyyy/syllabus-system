@@ -86,8 +86,34 @@ export const ChoiceCatalogInputSchema = z.object({
 
 export const ChoiceSelectionsSchema = z.record(z.string(), z.array(catalogId).max(500));
 
+export const CourseOutcomeItemSchema = z.object({
+  id: catalogId,
+  code: z.string().trim().min(1).max(50),
+  text: catalogText,
+});
+
+export const CourseOutcomeCatalogItemsSchema = z
+  .array(CourseOutcomeItemSchema)
+  .max(50)
+  .superRefine((items, ctx) => {
+    if (new Set(items.map((item) => item.id)).size !== items.length) {
+      ctx.addIssue({ code: "custom", message: "Outcome IDs must be unique." });
+    }
+    if (new Set(items.map((item) => item.code.toLowerCase())).size !== items.length) {
+      ctx.addIssue({ code: "custom", message: "Outcome codes must be unique." });
+    }
+  });
+
+export const CourseOutcomeCatalogInputSchema = z.object({
+  programId: catalogId,
+  courseId: catalogId,
+  items: CourseOutcomeCatalogItemsSchema,
+  revision: z.number().int().nonnegative(),
+});
+
 export type ProgramSyllabusSettingsInput = z.infer<typeof ProgramSyllabusSettingsInputSchema>;
 export type ChoiceCatalogInput = z.infer<typeof ChoiceCatalogInputSchema>;
+export type CourseOutcomeCatalogInput = z.infer<typeof CourseOutcomeCatalogInputSchema>;
 export type FieldValueSource = z.infer<typeof FieldValueSourceSchema>;
 
 const GradingProfileSchema = z
