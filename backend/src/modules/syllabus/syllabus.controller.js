@@ -13,10 +13,18 @@ const { CONTENT_TYPE_HEADER, PDF_MIME_TYPE } = require("../../shared/constants/h
 async function listSyllabus(req, res, next) {
   try {
     const syllabus = await syllabusService.listSyllabus({
+      actor: req.user,
       courseId: req.query.courseId,
       curriculumId: req.query.curriculumId,
       academicYear: req.query.academicYear,
       includeArchived: req.query.includeArchived === "true",
+      q: req.query.q,
+      scope: req.query.scope,
+      status: req.query.status,
+      semester: req.query.semester,
+      sort: req.query.sort,
+      page: req.query.page,
+      pageSize: req.query.pageSize,
     });
     res.json(syllabus);
   } catch (err) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { Eye, Pencil, Trash2, ArchiveIcon, Share2, GitCompare } from "lucide-react";
@@ -7,19 +8,36 @@ import { type ColumnDef } from "@tanstack/react-table";
 import { toast } from "sonner";
 
 import { Checkbox } from "@/shared/components/ui/checkbox";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarGroup,
+  AvatarGroupCount,
+  AvatarImage,
+} from "@/shared/components/ui/avatar";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/shared/components/ui/tooltip";
 import { useSyllabusDetailHref } from "@/shared/hooks/use-syllabus-detail-href";
 import { ActionMenu } from "@/shared/components/ui/action-menu";
 import {
   StatusBadge,
   CourseCodeBadge,
 } from "@/shared/components/data-display/status-badge";
-import { getOrdinalSuffix, toUiSyllabusStatus } from "@/shared/utils/utils";
+import { SortHeader } from "@/shared/components/data-display/sort-header";
+import { getInitials } from "@/shared/utils/initials";
+import { getOrdinalSuffix, toUiSyllabusStatus, cn } from "@/shared/utils/utils";
 
 import type { InstructorSyllabus } from "@/modules/syllabus/types/instructor-syllabus";
+import type { SyllabiSortField } from "@/modules/syllabus/types/syllabi-list";
 import { setSyllabusPublicShare } from "@/modules/syllabus/actions/set-public-share.action";
 
 type UseSyllabiColumnsParams = {
   currentUserId: string;
+  sort: string;
+  onSort: (field: SyllabiSortField) => void;
   onDeleteClick: (id: string) => void;
   onArchiveClick: (id: string) => void;
   onCompare: (syllabus: InstructorSyllabus) => void;
@@ -125,8 +143,84 @@ export function getSyllabusActionItems(
   return items;
 }
 
+const MAX_VISIBLE_INSTRUCTORS = 3;
+
+function InstructorAvatarTooltip({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Tooltip open={open} onOpenChange={setOpen}>
+      <TooltipTrigger asChild>
+        <span
+          className={cn("inline-flex cursor-help", className)}
+          tabIndex={0}
+          aria-label={label}
+          data-prevent-row-click
+          onClick={() => setOpen(true)}
+        >
+          {children}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={6}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+function SyllabusInstructors({
+  instructors,
+  currentUserId,
+}: {
+  instructors: InstructorSyllabus["instructors"];
+  currentUserId: string;
+}) {
+  if (instructors.length === 0) {
+    return <span className="text-xs text-muted-foreground">Unassigned</span>;
+  }
+
+  const visible = instructors.slice(0, MAX_VISIBLE_INSTRUCTORS);
+  const overflow = instructors.slice(MAX_VISIBLE_INSTRUCTORS);
+
+  return (
+    <AvatarGroup className="w-fit">
+      {visible.map((instructor) => (
+        <InstructorAvatarTooltip
+          key={instructor.id}
+          label={instructor.name + (instructor.id === currentUserId ? " (you)" : "")}
+          className="rounded-full ring-2 ring-background"
+        >
+          <Avatar size="sm">
+            {instructor.image ? (
+              <AvatarImage src={instructor.image} alt={instructor.name} />
+            ) : null}
+            <AvatarFallback>{getInitials(instructor.name)}</AvatarFallback>
+          </Avatar>
+        </InstructorAvatarTooltip>
+      ))}
+      {overflow.length > 0 ? (
+        <InstructorAvatarTooltip
+          label={overflow.map((instructor) => instructor.name).join(", ")}
+        >
+          <AvatarGroupCount>+{overflow.length}</AvatarGroupCount>
+        </InstructorAvatarTooltip>
+      ) : null}
+    </AvatarGroup>
+  );
+}
+
 export function useSyllabiColumns({
   currentUserId,
+  sort,
+  onSort,
   onDeleteClick,
   onArchiveClick,
   onCompare,
@@ -182,7 +276,14 @@ export function useSyllabiColumns({
     },
     {
       id: "courseCode",
-      header: "COURSE CODE",
+      header: () => (
+        <SortHeader
+          label="COURSE CODE"
+          field="courseCode"
+          sort={sort}
+          onSort={onSort}
+        />
+      ),
       cell: ({ row }) => (
         <CourseCodeBadge
           code={row.original.courses.courseCode}
@@ -192,7 +293,14 @@ export function useSyllabiColumns({
     },
     {
       id: "courseTitle",
-      header: "COURSE TITLE",
+      header: () => (
+        <SortHeader
+          label="COURSE TITLE"
+          field="courseTitle"
+          sort={sort}
+          onSort={onSort}
+        />
+      ),
       cell: ({ row }) => (
         <div className="min-w-45">
           <div className="font-medium text-foreground leading-snug">
@@ -210,8 +318,26 @@ export function useSyllabiColumns({
       ),
     },
     {
+      id: "instructors",
+      header: "INSTRUCTORS",
+      cell: ({ row }) => (
+        <SyllabusInstructors
+          instructors={row.original.instructors}
+          currentUserId={currentUserId}
+        />
+      ),
+      enableSorting: false,
+    },
+    {
       id: "semester",
-      header: "SEMESTER",
+      header: () => (
+        <SortHeader
+          label="SEMESTER"
+          field="semester"
+          sort={sort}
+          onSort={onSort}
+        />
+      ),
       cell: ({ row }) => (
         <span className="text-sm text-foreground whitespace-nowrap">
           {row.original.semester}
@@ -227,7 +353,14 @@ export function useSyllabiColumns({
     },
     {
       id: "lastModified",
-      header: "LAST MODIFIED",
+      header: () => (
+        <SortHeader
+          label="LAST MODIFIED"
+          field="lastModified"
+          sort={sort}
+          onSort={onSort}
+        />
+      ),
       cell: ({ row }) => (
         <div className="whitespace-nowrap">
           <div className="text-sm text-foreground">

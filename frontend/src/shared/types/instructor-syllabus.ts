@@ -29,5 +29,6 @@ export type InstructorSyllabus = {
   instructors: {
     id: string;
     name: string;
+    image?: string | null;
   }[];
 };

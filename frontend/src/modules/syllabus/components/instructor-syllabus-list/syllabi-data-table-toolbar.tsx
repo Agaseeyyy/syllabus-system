@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Search, Plus, Trash2, Users } from "lucide-react";
+import { Search, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/shared/components/ui/button";
+import { Badge } from "@/shared/components/ui/badge";
+import { CardTitle } from "@/shared/components/ui/card";
+import { cn } from "@/shared/utils/utils";
 import { ImportSyllabusDialog } from "@/modules/syllabus/components/import-syllabus-dialog";
 import { ReviseFromRepositoryDialog } from "@/modules/syllabus/components/revise-from-repository-dialog";
 import { DataViewToolbar } from "@/shared/components/data-display/data-view-toolbar";
@@ -22,19 +24,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import type { InstructorSyllabusStatus } from "@/modules/syllabus/types/instructor-syllabus";
 import type { CurriculumOption } from "@/modules/syllabus/types/curriculum";
+import type { SyllabiListState } from "@/modules/syllabus/types/syllabi-list";
 import type { Template } from "@/shared/types/template";
 
 type SyllabiDataTableToolbarProps = {
-  onSearchChange: (value: string) => void;
-  statusFilter: "all" | InstructorSyllabusStatus;
-  onStatusChange: (value: string) => void;
-  ayFilter: string;
-  onAyFilterChange: (value: string) => void;
+  query: SyllabiListState;
+  counts: { mine: number; all: number };
   academicYears: string[];
-  mySyllabiOnly: boolean;
-  onMySyllabiChange: () => void;
+  semesters: string[];
+  searchQuery: string;
+  onSearchChange: (value: string) => void;
+  buildHref: (overrides: Record<string, string | undefined>) => string;
+  onStatusChange: (value: string) => void;
+  onAyFilterChange: (value: string) => void;
+  onSemesterChange: (value: string) => void;
   rowSelectionCount: number;
   onBulkDeleteClick: () => void;
   currentPath: string;
@@ -43,45 +47,138 @@ type SyllabiDataTableToolbarProps = {
 };
 
 export function SyllabiDataTableToolbar({
-  onSearchChange,
-  statusFilter,
-  onStatusChange,
-  ayFilter,
-  onAyFilterChange,
+  query,
+  counts,
   academicYears,
-  mySyllabiOnly,
-  onMySyllabiChange,
+  semesters,
+  searchQuery,
+  onSearchChange,
+  buildHref,
+  onStatusChange,
+  onAyFilterChange,
+  onSemesterChange,
   rowSelectionCount,
   onBulkDeleteClick,
   currentPath,
   templates,
   curricula,
 }: SyllabiDataTableToolbarProps) {
+  // Keep the effective setting visible even when no syllabus exists for it yet.
+  const ayOptions =
+    query.academicYear !== "all" && !academicYears.includes(query.academicYear)
+      ? [query.academicYear, ...academicYears]
+      : academicYears;
+  const semesterOptions =
+    query.semester !== "all" && !semesters.includes(query.semester)
+      ? [query.semester, ...semesters]
+      : semesters;
+
   return (
-    <div>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <CardTitle>
+              {query.scope === "mine" ? "My Syllabi" : "All Syllabi"}
+            </CardTitle>
+            <Badge variant="outline" size="sm" tint="chart-1" semibold>
+              {counts[query.scope]}
+            </Badge>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {query.scope === "mine"
+              ? "Syllabi you created or are assigned to teach."
+              : "Every syllabus across all faculty and programs."}{" "}
+            <span className="font-medium text-foreground">
+              {query.academicYear === "all"
+                ? "All academic years"
+                : `AY ${query.academicYear}`}
+              {" · "}
+              {query.semester === "all" ? "All semesters" : query.semester}
+            </span>
+          </p>
+        </div>
+
+        <div className="flex w-full flex-col items-stretch gap-2 sm:flex-row sm:items-center lg:w-auto">
+          <Button asChild className="w-full sm:w-auto sm:order-last">
+            <Link href={`${currentPath}/create-syllabus`}>
+              <Plus data-icon="inline-start" />
+              New Syllabus
+            </Link>
+          </Button>
+          <ImportSyllabusDialog
+            triggerLabel="Import from File"
+            variant="outline"
+            className="w-full sm:w-auto"
+            templates={templates}
+            curricula={curricula}
+          />
+          <ReviseFromRepositoryDialog
+            triggerLabel="Revise from Repository"
+            variant="outline"
+            className="w-full sm:w-auto"
+            templates={templates}
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <nav
+          aria-label="Syllabus scope"
+          className="flex w-fit items-center gap-1 rounded-lg border border-border/70 bg-card/50 p-1"
+        >
+          <ScopeTab
+            href={buildHref({ scope: undefined, page: undefined })}
+            active={query.scope === "mine"}
+            label="My Syllabi"
+            count={counts.mine}
+          />
+          <ScopeTab
+            href={buildHref({ scope: "all", page: undefined })}
+            active={query.scope === "all"}
+            label="All Syllabi"
+            count={counts.all}
+          />
+        </nav>
+
+        {rowSelectionCount > 0 ? (
+          <Button variant="destructive" onClick={onBulkDeleteClick}>
+            <Trash2 className="w-4 h-4 mr-2" />
+            Delete Selected ({rowSelectionCount})
+          </Button>
+        ) : null}
+      </div>
+
       <DataViewToolbar
         start={
           <>
-            <div className="w-full sm:w-auto sm:min-w-50 sm:max-w-xs flex-1">
-              <InputGroup className="w-full">
-                <InputGroupAddon>
-                  <InputGroupText>
-                    <Search />
-                  </InputGroupText>
-                </InputGroupAddon>
-                <SyllabiSearchInput onSearchChange={onSearchChange} />
-              </InputGroup>
-            </div>
+            <InputGroup className="w-full sm:w-auto sm:min-w-50 sm:max-w-xs flex-1">
+              <InputGroupAddon>
+                <InputGroupText>
+                  <Search />
+                </InputGroupText>
+              </InputGroupAddon>
+              <InputGroupInput
+                className="w-full"
+                placeholder="Search by code or title..."
+                aria-label="Search syllabi"
+                value={searchQuery}
+                onChange={(event) => onSearchChange(event.target.value)}
+              />
+            </InputGroup>
 
-            <div className="grid grid-cols-2 gap-2 w-full sm:flex sm:w-auto">
-              <Select value={ayFilter} onValueChange={onAyFilterChange}>
-                <SelectTrigger className="w-full sm:w-38.75">
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+              <Select value={query.academicYear} onValueChange={onAyFilterChange}>
+                <SelectTrigger
+                  aria-label="Filter by academic year"
+                  className="w-full sm:w-40"
+                >
                   <SelectValue placeholder="All A.Y." />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectItem value="all">All A.Y.</SelectItem>
-                    {academicYears.map((ay) => (
+                    <SelectItem value="all">All academic years</SelectItem>
+                    {ayOptions.map((ay) => (
                       <SelectItem key={ay} value={ay}>
                         AY {ay}
                       </SelectItem>
@@ -90,13 +187,35 @@ export function SyllabiDataTableToolbar({
                 </SelectContent>
               </Select>
 
-              <Select value={statusFilter} onValueChange={onStatusChange}>
-                <SelectTrigger className="w-full sm:w-37">
-                  <SelectValue placeholder="All Statuses" />
+              <Select value={query.semester} onValueChange={onSemesterChange}>
+                <SelectTrigger
+                  aria-label="Filter by semester"
+                  className="w-full sm:w-38"
+                >
+                  <SelectValue placeholder="All semesters" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectItem value="all">All Statuses</SelectItem>
+                    <SelectItem value="all">All semesters</SelectItem>
+                    {semesterOptions.map((semester) => (
+                      <SelectItem key={semester} value={semester}>
+                        {semester}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+
+              <Select value={query.status} onValueChange={onStatusChange}>
+                <SelectTrigger
+                  aria-label="Filter by status"
+                  className="col-span-2 w-full sm:w-37"
+                >
+                  <SelectValue placeholder="All statuses" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value="all">All statuses</SelectItem>
                     <SelectItem value="DRAFT">Draft</SelectItem>
                     <SelectItem value="PENDING">Pending Review</SelectItem>
                     <SelectItem value="APPROVED">Approved</SelectItem>
@@ -105,76 +224,37 @@ export function SyllabiDataTableToolbar({
                 </SelectContent>
               </Select>
             </div>
-
-            <Button
-              type="button"
-              variant={mySyllabiOnly ? "accent-ghost" : "outline"}
-              onClick={onMySyllabiChange}
-              aria-pressed={mySyllabiOnly}
-              title="Show only syllabi you created"
-              className="w-full sm:w-auto"
-            >
-              <Users data-icon="inline-start" /> My syllabi
-            </Button>
           </>
-        }
-        end={
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-            {rowSelectionCount > 0 && (
-              <Button
-                variant="destructive"
-                onClick={onBulkDeleteClick}
-                className="w-full sm:w-auto"
-              >
-                <Trash2 className="w-4 h-4 mr-2" />
-                Delete Selected ({rowSelectionCount})
-              </Button>
-            )}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-              <Button asChild className="w-full sm:w-auto sm:order-last">
-                <Link href={`${currentPath}/create-syllabus`}>
-                  <Plus data-icon="inline-start" />
-                  New Syllabus
-                </Link>
-              </Button>
-              <ImportSyllabusDialog
-                triggerLabel="Import from File"
-                variant="outline"
-                className="w-full sm:w-auto"
-                templates={templates}
-                curricula={curricula}
-              />
-              <ReviseFromRepositoryDialog
-                triggerLabel="Revise from Repository"
-                variant="outline"
-                className="w-full sm:w-auto"
-                templates={templates}
-              />
-            </div>
-          </div>
         }
       />
     </div>
   );
 }
 
-function SyllabiSearchInput({ onSearchChange }: {
-  onSearchChange: (value: string) => void;
+function ScopeTab({
+  href,
+  active,
+  label,
+  count,
+}: {
+  href: string;
+  active: boolean;
+  label: string;
+  count: number;
 }) {
-  const [search, setSearch] = useState("");
-
-  // Keep keystrokes local so table rows and dialogs do not render while typing.
-  useEffect(() => {
-    const timer = setTimeout(() => onSearchChange(search), 250);
-    return () => clearTimeout(timer);
-  }, [search, onSearchChange]);
-
   return (
-    <InputGroupInput
-      className="w-full"
-      placeholder="Search by code or title..."
-      value={search}
-      onChange={(event) => setSearch(event.target.value)}
-    />
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+        active
+          ? "bg-primary text-primary-foreground"
+          : "text-muted-foreground hover:bg-muted hover:text-foreground",
+      )}
+    >
+      {label}
+      <span className="ml-1.5 text-xs opacity-70">{count}</span>
+    </Link>
   );
 }

@@ -9,6 +9,9 @@ import { DataTable } from "@/shared/components/data-display/data-table";
 import { DataTableCard } from "@/shared/components/data-display/data-table-card";
 import { ConfirmDeleteDialog } from "@/shared/components/feedback/confirm-delete-dialog";
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
+import { useDebouncedSearch } from "@/shared/hooks/use-debounced-search";
+import { buildQueueHref } from "@/shared/lib/queue-href";
+import { queuePaginationProps } from "@/shared/lib/queue-pagination";
 import { deleteSyllabus } from "@/modules/syllabus/actions/delete-syllabus.action";
 import { addToRepository } from "@/modules/syllabus/actions/add-to-repository.action";
 import {
@@ -26,33 +29,41 @@ import {
   getSyllabusActionItems,
   copySyllabusPublicShareLink,
 } from "@/modules/syllabus/hooks/use-syllabi-columns";
-import type {
-  InstructorSyllabus,
-  InstructorSyllabusStatus,
-} from "@/modules/syllabus/types/instructor-syllabus";
+import type { InstructorSyllabus } from "@/modules/syllabus/types/instructor-syllabus";
 import type { CurriculumOption } from "@/modules/syllabus/types/curriculum";
+import type {
+  SyllabiListState,
+  SyllabiSortField,
+} from "@/modules/syllabus/types/syllabi-list";
+import { SYLLABI_DEFAULT_SORT } from "@/modules/syllabus/types/syllabi-list";
 
-export function SyllabiDataTable({
-  data: initialData,
-  templates,
-  curricula,
-  currentUserId,
-}: {
+type SyllabiDataTableProps = {
   data: InstructorSyllabus[];
+  total: number;
+  page: number;
+  pageSize: number;
+  counts: { mine: number; all: number };
+  academicYears: string[];
+  semesters: string[];
+  query: SyllabiListState;
   templates: Template[];
   curricula: CurriculumOption[];
   currentUserId: string;
-}) {
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<
-    "all" | InstructorSyllabusStatus
-  >("all");
-  const [ayFilter, setAyFilter] = useState("all");
-  const [mySyllabiOnly, setMySyllabiOnly] = useState(false);
-  const [pagination, setPagination] = useState({
-    pageIndex: 0,
-    pageSize: 8,
-  });
+};
+
+export function SyllabiDataTable({
+  data,
+  total,
+  page,
+  pageSize,
+  counts,
+  academicYears,
+  semesters,
+  query,
+  templates,
+  curricula,
+  currentUserId,
+}: SyllabiDataTableProps) {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [idsToDelete, setIdsToDelete] = useState<string[]>([]);
@@ -63,84 +74,44 @@ export function SyllabiDataTable({
   const router = useRouter();
   const detailHref = useSyllabusDetailHref();
 
-  const academicYears = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          initialData
-            .map((item) => item.academicYear)
-            .filter((year): year is string => Boolean(year)),
-        ),
-      ),
-    [initialData],
+  // Every filter, sort, and page change is a server navigation; the URL stays
+  // the single source of truth so its cache entry is the only list state.
+  const buildHref = useCallback(
+    (overrides: Record<string, string | undefined>) =>
+      buildQueueHref(currentPath, {
+        scope: query.scope === "all" ? "all" : undefined,
+        q: query.q || undefined,
+        status: query.status === "all" ? undefined : query.status,
+        ay: query.academicYear || undefined,
+        semester: query.semester || undefined,
+        sort: query.sort === SYLLABI_DEFAULT_SORT ? undefined : query.sort,
+        page: undefined,
+        ...overrides,
+      }),
+    [currentPath, query],
   );
+
+  const pushHref = useCallback(
+    (overrides: Record<string, string | undefined>) => {
+      setRowSelection({});
+      router.push(buildHref(overrides));
+    },
+    [buildHref, router],
+  );
+
+  const [queryDraft, setQueryDraft] = useDebouncedSearch(query.q, pushHref);
 
   const compareCandidates = useMemo<CompareCandidate[]>(
     () =>
-      initialData.map((item) => ({
+      data.map((item) => ({
         id: item.id,
         courseCode: item.courses.courseCode,
         title: item.courses.title,
         academicYear: item.academicYear,
         semester: item.semester,
       })),
-    [initialData],
+    [data],
   );
-
-  const filteredData = useMemo(() => {
-    let result = initialData;
-
-    if (mySyllabiOnly) {
-      result = result.filter(
-        (item) =>
-          item.creatorId === currentUserId ||
-          item.instructors.some((instructor) => instructor.id === currentUserId),
-      );
-    }
-
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      result = result.filter(
-        (item) =>
-          item.courses.courseCode.toLowerCase().includes(q) ||
-          item.courses.title.toLowerCase().includes(q),
-      );
-    }
-
-    if (statusFilter !== "all") {
-      result = result.filter((item) => item.status === statusFilter);
-    }
-
-    if (ayFilter !== "all") {
-      result = result.filter((item) => item.academicYear === ayFilter);
-    }
-
-    return result;
-  }, [initialData, currentUserId, mySyllabiOnly, search, statusFilter, ayFilter]);
-
-  const handleSearchChange = useCallback((value: string) => {
-    setSearch(value);
-    setRowSelection({});
-    setPagination((p) => ({ ...p, pageIndex: 0 }));
-  }, []);
-
-  function handleStatusChange(value: string) {
-    setStatusFilter(value as "all" | InstructorSyllabusStatus);
-    setRowSelection({});
-    setPagination((p) => ({ ...p, pageIndex: 0 }));
-  }
-
-  function handleAyFilterChange(value: string) {
-    setAyFilter(value);
-    setRowSelection({});
-    setPagination((p) => ({ ...p, pageIndex: 0 }));
-  }
-
-  function handleMySyllabiChange() {
-    setMySyllabiOnly((current) => !current);
-    setRowSelection({});
-    setPagination((p) => ({ ...p, pageIndex: 0 }));
-  }
 
   function handleDeleteClick(id: string) {
     setIdsToDelete([id]);
@@ -157,11 +128,39 @@ export function SyllabiDataTable({
     [],
   );
 
+  function handleStatusChange(value: string) {
+    pushHref({ status: value === "all" ? undefined : value });
+  }
+
+  function handleAyFilterChange(value: string) {
+    pushHref({ ay: value });
+  }
+
+  function handleSemesterChange(value: string) {
+    pushHref({ semester: value });
+  }
+
+  const handleSort = useCallback(
+    (field: SyllabiSortField) => {
+      const [currentField, currentDirection] = query.sort.split(":");
+      const direction =
+        currentField === field
+          ? currentDirection === "asc"
+            ? "desc"
+            : "asc"
+          : field === "lastModified"
+            ? "desc"
+            : "asc";
+      pushHref({ sort: `${field}:${direction}` });
+    },
+    [query.sort, pushHref],
+  );
+
   function handleBulkDeleteClick() {
-    const selectedIndices = Object.keys(rowSelection).map(Number);
-    const selectedIds = selectedIndices
-      .map((index) => filteredData[index])
-      .filter((item) => item?.creatorId === currentUserId)
+    const selectedIds = Object.keys(rowSelection)
+      .map(Number)
+      .map((index) => data[index])
+      .filter((item): item is InstructorSyllabus => item?.creatorId === currentUserId)
       .map((item) => item.id);
     if (!selectedIds.length) return;
     setIdsToDelete(selectedIds);
@@ -189,6 +188,8 @@ export function SyllabiDataTable({
 
   const columns = useSyllabiColumns({
     currentUserId,
+    sort: query.sort,
+    onSort: handleSort,
     onDeleteClick: handleDeleteClick,
     onArchiveClick: handleArchiveClick,
     onCompare: handleCompareClick,
@@ -214,20 +215,28 @@ export function SyllabiDataTable({
     [router, detailHref, handleCompareClick],
   );
 
+  const emptyLabel = query.q
+    ? "No syllabi match your search."
+    : query.scope === "mine"
+      ? "You have no syllabi for the selected filters."
+      : "No syllabi found for the selected filters.";
+
   return (
     <>
       <div className="flex flex-col gap-4">
         <DataTableCard
           headerContent={
             <SyllabiDataTableToolbar
-              onSearchChange={handleSearchChange}
-              statusFilter={statusFilter}
-              onStatusChange={handleStatusChange}
-              ayFilter={ayFilter}
-              onAyFilterChange={handleAyFilterChange}
+              query={query}
+              counts={counts}
               academicYears={academicYears}
-              mySyllabiOnly={mySyllabiOnly}
-              onMySyllabiChange={handleMySyllabiChange}
+              semesters={semesters}
+              searchQuery={queryDraft}
+              onSearchChange={setQueryDraft}
+              buildHref={buildHref}
+              onStatusChange={handleStatusChange}
+              onAyFilterChange={handleAyFilterChange}
+              onSemesterChange={handleSemesterChange}
               rowSelectionCount={Object.keys(rowSelection).length}
               onBulkDeleteClick={handleBulkDeleteClick}
               currentPath={currentPath}
@@ -238,16 +247,16 @@ export function SyllabiDataTable({
         >
           <DataTable
             columns={columns}
-            data={filteredData}
-            emptyLabel="No syllabi found."
-            pagination={pagination}
-            onPaginationChange={setPagination}
-            paginationLabel={(start, end, total) =>
-              `Showing ${start}-${end} of ${total} syllabi`
+            data={data}
+            emptyLabel={emptyLabel}
+            paginationLabel={(start, end, count) =>
+              `Showing ${start}-${end} of ${count} syllabi`
             }
+            rowCount={total}
             rowSelection={rowSelection}
             onRowSelectionChange={setRowSelection}
             isRowSelectable={(row) => row.creatorId === currentUserId}
+            {...queuePaginationProps(page, pageSize, pushHref)}
             onRowClick={(row) => {
               router.push(detailHref(row.original.id));
             }}

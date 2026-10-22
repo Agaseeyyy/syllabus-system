@@ -21,81 +21,106 @@ const { resolveSelectedProgramOutcomes, matchSourcePosToCatalog } = require("./u
 const programScopeService = require("../../shared/lib/program-scope");
 const { hasManagedFields } = settingsService;
 const { resolveSyllabusStandards } = require("./services/standards.service");
+const {
+  NOT_ARCHIVED,
+  SYLLABUS_SELECT,
+  buildSyllabusFilters,
+  buildScopeFilter,
+  clampPage,
+  mapSyllabus,
+  parseOrderBy,
+  sortSemesters,
+} = require("./syllabus.query");
 
 async function listSyllabus({
+  actor,
   courseId,
   curriculumId,
   academicYear,
   includeArchived = false,
-}) {
+  q,
+  scope,
+  status,
+  semester,
+  sort,
+  page,
+  pageSize,
+} = {}) {
   // Syllabi are readable across owners and academic terms for reference.
-  const filters = [];
-  if (!includeArchived) filters.push({ OR: [{ archived: null }, { archived: false }] });
-  if (courseId) filters.push({ courseId });
-  if (curriculumId) filters.push({ curriculumId });
-  if (academicYear) filters.push({ academicYear });
+  const baseFilters = [];
+  if (!includeArchived) baseFilters.push(NOT_ARCHIVED);
+  baseFilters.push(
+    ...buildSyllabusFilters({
+      q,
+      status,
+      academicYear,
+      semester,
+      courseId,
+      curriculumId,
+    }),
+  );
 
-  const syllabus = await prisma.syllabus.findMany({
-    select: {
-      id: true,
-      creatorId: true,
-      status: true,
-      updatedAt: true,
-      archived: true,
-      academicYear: true,
-      semester: true,
-      yearLevel: true,
-      selectedProgramOutcomes: true,
-      courses: {
-        select: {
-          id: true,
-          courseCode: true,
-          title: true,
-          units: true,
-        },
-      },
-      curriculum: {
-        select: {
-          id: true,
-          name: true,
-          program: {
-            select: {
-              id: true,
-              name: true,
-            },
-          },
-        },
-      },
-      instructors: {
-        select: {
-          id: true,
-          name: true,
-          image: true,
-        },
-      },
-    },
-    where: filters.length ? { AND: filters } : undefined,
-  });
+  const scopeFilter = buildScopeFilter(actor, scope);
+  const where = {
+    AND: [...baseFilters, ...(scopeFilter ? [scopeFilter] : [])],
+  };
+  const orderBy = parseOrderBy(sort);
 
-  return syllabus.map((item) => ({
-    id: item.id,
-    creatorId: item.creatorId,
-    status: item.status,
-    updatedAt: item.updatedAt,
-    archived: item.archived,
-    academicYear: item.academicYear,
-    semester: item.semester,
-    yearLevel: item.yearLevel,
-    courses: {
-      id: item.courses.id,
-      courseCode: item.courses.courseCode,
-      title: item.courses.title,
-      units: item.courses.units,
-    },
-    programs: item.curriculum?.program ? [item.curriculum.program] : [],
-    curriculum: item.curriculum,
-    instructors: item.instructors,
-  }));
+  // Draft pickers and detail pages omit paging and keep the bare-array shape.
+  if (page === undefined && pageSize === undefined) {
+    const rows = await prisma.syllabus.findMany({
+      where,
+      select: SYLLABUS_SELECT,
+      orderBy,
+    });
+    return rows.map(mapSyllabus);
+  }
+
+  const pagination = clampPage({ page, pageSize });
+  const mineFilter = buildScopeFilter(actor, "mine");
+  const facetFilters = includeArchived ? [] : [NOT_ARCHIVED];
+  if (scopeFilter) facetFilters.push(scopeFilter);
+
+  const [rows, total, mineCount, allCount, academicYearRows, semesterRows] =
+    await Promise.all([
+      prisma.syllabus.findMany({
+        where,
+        select: SYLLABUS_SELECT,
+        orderBy,
+        skip: pagination.skip,
+        take: pagination.pageSize,
+      }),
+      prisma.syllabus.count({ where }),
+      // Scope tab counts use every active filter except the scope itself, so
+      // switching tabs keeps the search and term context.
+      mineFilter
+        ? prisma.syllabus.count({ where: { AND: [...baseFilters, mineFilter] } })
+        : Promise.resolve(0),
+      prisma.syllabus.count({ where: { AND: baseFilters } }),
+      prisma.syllabus.findMany({
+        where: { AND: facetFilters },
+        distinct: ["academicYear"],
+        select: { academicYear: true },
+        orderBy: { academicYear: "desc" },
+      }),
+      prisma.syllabus.findMany({
+        where: { AND: facetFilters },
+        distinct: ["semester"],
+        select: { semester: true },
+      }),
+    ]);
+
+  return {
+    syllabi: rows.map(mapSyllabus),
+    total,
+    page: pagination.page,
+    pageSize: pagination.pageSize,
+    counts: { mine: mineCount, all: allCount },
+    academicYears: academicYearRows
+      .map((row) => row.academicYear)
+      .filter(Boolean),
+    semesters: sortSemesters(semesterRows.map((row) => row.semester)),
+  };
 }
 
 // The curriculum row decides semester, year level, description, prerequisites,
