@@ -2,6 +2,7 @@ import { IconDashboard, IconClipboardList, IconUsers } from "@tabler/icons-react
 import { BookOpen, FolderKanban, LayoutTemplate, FileText, Settings } from "lucide-react";
 import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
 import { SidebarWelcome } from "@/shared/components/navigation/sidebar-welcome";
+import { ROLE_LABELS } from "@/shared/constants/roles";
 import type { NavItem } from "@/shared/components/layouts/app-sidebar";
 
 const navItems: NavItem[] = [
@@ -49,6 +50,7 @@ export function ProgramChairSidebar({
       navItems={items}
       brand={{ type: "image", src: "/img/logo.png", alt: "logo" }}
       brandName={<SidebarWelcome />}
+      subtitle={ROLE_LABELS.PC}
       {...props}
     />
   );

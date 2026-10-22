@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { AppSidebar } from "@/shared/components/layouts/app-sidebar";
 import { SidebarWelcome } from "@/shared/components/navigation/sidebar-welcome";
+import { ROLE_LABELS } from "@/shared/constants/roles";
 import type { NavGroup } from "@/shared/components/layouts/app-sidebar";
 
 const navGroups: NavGroup[] = [
@@ -72,7 +73,7 @@ export function AdminSidebar({
       navGroups={navGroups}
       brand={{ type: "image", src: "/img/logo.png", alt: "logo" }}
       brandName={<SidebarWelcome />}
-      subtitle="ADMIN CONSOLE"
+      subtitle={ROLE_LABELS.ADMIN}
     />
   );
 }

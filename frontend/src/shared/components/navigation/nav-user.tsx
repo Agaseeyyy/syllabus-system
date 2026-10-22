@@ -27,7 +27,6 @@ export function NavUser({
     name: string;
     email: string;
     avatar: string;
-    role: string;
   };
   logout: () => void;
 }) {
@@ -50,11 +49,9 @@ export function NavUser({
                   <span className="truncate font-medium">
                     {user.email || "jane@cspc.edu.ph"}
                   </span>
-                  {user.role ? (
-                    <span className="truncate text-xs text-muted-foreground">
-                      {user.role}
-                    </span>
-                  ) : null}
+                  <span className="truncate text-xs text-muted-foreground">
+                    {user.name || "Jane Doe"}
+                  </span>
                 </div>
                 <IconDotsVertical className="ml-auto size-4 group-data-[collapsible=icon]:hidden" />
               </SidebarMenuButton>
@@ -81,11 +78,6 @@ export function NavUser({
                     <span className="truncate font-medium">
                       {user.name || "Jane Doe"}
                     </span>
-                    {user.role ? (
-                      <span className="truncate text-xs text-muted-foreground">
-                        {user.role}
-                      </span>
-                    ) : null}
                     <span className="truncate text-xs text-muted-foreground">
                       {user.email || "jane@cspc.edu.ph"}
                     </span>

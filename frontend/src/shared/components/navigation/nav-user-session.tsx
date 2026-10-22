@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useTopLoader } from "nextjs-toploader";
 
 import { NavUser } from "@/shared/components/navigation/nav-user";
-import { ROLE_LABELS } from "@/shared/constants/roles";
 import { authClient } from "@/shared/lib/auth/auth-client";
 
 const emptySubscribe = () => () => {};
@@ -21,12 +20,10 @@ export function NavUserSession() {
     () => true,
     () => false,
   );
-  const role = isMounted ? session?.user.role : undefined;
   const user = {
     name: isMounted ? (session?.user.name ?? "") : "",
     email: isMounted ? (session?.user.email ?? "") : "",
     avatar: isMounted ? (session?.user.image ?? "") : "",
-    role: role ? ROLE_LABELS[role] : "",
   };
 
   async function handleLogout() {
