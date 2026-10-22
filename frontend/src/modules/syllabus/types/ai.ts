@@ -33,7 +33,7 @@ export type AiUpdateGroup = {
   targetRowIndex?: number;
   targetKey?: string;
   changes: unknown;
-  authorization?: { mode: string };
+  authorization?: { mode: string; plannedWrites?: readonly { fieldKey: string; rowId: string | null }[] };
   metadata?: Record<string, unknown>;
 };
 
@@ -124,12 +124,15 @@ export type GenerationEvent = {
     | "aligned"
     | "deduped"
     | "degraded"
+    | "no_changes"
     | "done"
     | "failed";
   message: string;
 };
 
 export type SyllabusAiSuggestion = {
+  noChanges?: boolean;
+  message?: string;
   standardsRevision?: string;
   mode: "full" | "section" | "segment";
   targetSection?: string;

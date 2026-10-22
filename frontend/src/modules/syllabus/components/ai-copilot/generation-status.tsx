@@ -68,7 +68,8 @@ export function GenerationStatus({
 }) {
   const guardEvent = eventFind(events, "guard_rejected");
   const guardFlagEvent = eventFind(events, "guard_flagged");
-  const doneEvent = eventFind(events, "done");
+  const noChangesEvent = eventFind(events, "no_changes");
+  const doneEvent = noChangesEvent ?? eventFind(events, "done");
   const failedEvent = eventFind(events, "failed");
 
   const narration = useMemo(
@@ -164,10 +165,12 @@ export function GenerationStatus({
             aria-hidden
           />
           <span className="text-foreground">
-            {summaryParts.join(" · ")}.{" "}
-            <span className="text-muted-foreground">
-              Review the suggestions below before you apply them.
-            </span>
+            {noChangesEvent ? noChangesEvent.message : `${summaryParts.join(" · ")}. `}
+            {!noChangesEvent && (
+              <span className="text-muted-foreground">
+                Review the suggestions below before you apply them.
+              </span>
+            )}
           </span>
         </div>
       </>

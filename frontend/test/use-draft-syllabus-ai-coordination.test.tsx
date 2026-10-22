@@ -4,7 +4,7 @@
 // install a jsdom global manually, so they execute deterministically here too.
 import "./jsdom-env";
 
-import { act, renderHook } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
 import { useForm } from "react-hook-form";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -58,6 +58,7 @@ vi.mock("@/modules/syllabus/hooks/use-suggested-books", () => ({
   }),
 }));
 
+import { GenerationStatus } from "@/modules/syllabus/components/ai-copilot/generation-status";
 import { useDraftSyllabusAi } from "@/modules/syllabus/hooks/use-draft-syllabus-ai";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
@@ -152,6 +153,47 @@ beforeEach(() => {
 });
 
 describe("useDraftSyllabusAi — save/apply coordination", () => {
+  it.each(["No updates are needed for the selected fields.", undefined])(
+    "shows a no-change result without creating reviewable suggestions (%s)", async (message) => {
+      const ctx = setup();
+      const before = structuredClone(ctx.formRef().getValues("contents"));
+      mocks.start.mockResolvedValue({ ok: true, jobId: "no-change-job" });
+      mocks.poll.mockResolvedValue({ ok: true, status: "done", partialSuggestion: null,
+        events: [{ at: "2026-10-22T00:00:00.000Z", type: "done", message: "Draft completed." }],
+        result: { mode: "full", suggestion: {}, proposal: null, noChanges: true, message } });
+      let succeeded = false;
+      await act(async () => { succeeded = await ctx.result.current.runGenerate("Preserve all existing fields."); });
+      const expected = message ?? "No changes are needed within the verified field scope.";
+      expect(succeeded).toBe(true);
+      expect(ctx.formRef().getValues("contents")).toEqual(before);
+      expect(ctx.result.current.pendingSectionCount).toBe(0);
+      expect(ctx.result.current.pendingAiByKey).toEqual({});
+      expect(mocks.apply).not.toHaveBeenCalled();
+      expect(mocks.toast.message).toHaveBeenCalledExactlyOnceWith(expected);
+      expect(ctx.result.current.generationEvents).toContainEqual(expect.objectContaining({ type: "no_changes", message: expected }));
+      render(<GenerationStatus events={ctx.result.current.generationEvents} isBusy={false} finalSectionCount={0} />);
+      expect(screen.getByRole("status").textContent).toBe(expected);
+      expect(screen.queryByText(/Draft generated|Review the suggestions below|skipped metadata/)).toBeNull();
+    },
+  );
+
+  it("removes stale suggestions and their proposal when the next request needs no changes", async () => {
+    const ctx = setup();
+    mocks.start.mockResolvedValue({ ok: true, jobId: "job" });
+    mocks.poll.mockResolvedValueOnce({ ok: true, status: "done", events: [], partialSuggestion: null,
+      result: { mode: "full", suggestion: { learning_plan: [{ topic: "Recursion" }] }, proposal: PROPOSAL } });
+    await act(async () => { await ctx.result.current.runGenerate("Refine this section"); });
+    expect(ctx.result.current.currentProposal?.proposalId).toBe(PROPOSAL.proposalId);
+    expect(ctx.result.current.pendingSectionCount).toBe(1);
+    mocks.poll.mockResolvedValueOnce({ ok: true, status: "done", events: [], partialSuggestion: null,
+      result: { mode: "full", suggestion: {}, proposal: null, noChanges: true } });
+    await act(async () => { await ctx.result.current.runGenerate("Preserve everything"); });
+    expect(ctx.result.current.currentProposal).toBeNull();
+    expect(ctx.result.current.pendingSectionCount).toBe(0);
+    expect(ctx.result.current.pendingSuggestionSectionIds.size).toBe(0);
+    expect(mocks.apply).not.toHaveBeenCalled();
+  });
+
   it("resumes polling the same job after authentication expires without regenerating", async () => {
     const ctx = setup();
     mocks.start.mockResolvedValue({ ok: true, jobId: "existing-job" });

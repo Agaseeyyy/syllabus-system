@@ -378,6 +378,17 @@ export function useDraftSyllabusAi({
         setClarificationPrompt(prompt);
       }
 
+      if (data.noChanges) {
+        // A new request has already cleared the prior proposal. Its old
+        // suggestions must not remain actionable without that authorization.
+        setPendingByKey({});
+        setPendingRevisions({});
+        const message = data.message ?? "No changes are needed within the verified field scope.";
+        setGenerationEvents(events => [...events, { at: new Date().toISOString(), type: "no_changes", message }]);
+        toast.message(message);
+        return true;
+      }
+
       // Store server proposal if present
       if (data.proposal) {
         setCurrentProposal(data.proposal);

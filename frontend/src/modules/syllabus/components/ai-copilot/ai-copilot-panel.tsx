@@ -96,7 +96,7 @@ export function AICopilotPanel({
   const assistScrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const hasResult = Boolean(clarificationPrompt) || generationEvents.some(event =>
-      ["done", "failed", "guard_rejected"].includes(event.type));
+      ["done", "no_changes", "failed", "guard_rejected"].includes(event.type));
     if (tab !== "assist" || isGeneratingFull || !hasResult) return;
     const viewport = assistScrollRef.current?.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
     if (viewport) viewport.scrollTop = viewport.scrollHeight;

@@ -65,6 +65,7 @@ export function buildSectionAiBindings(
   const groups = source.proposal?.groups.filter(group => group.targetSection === section.id) ?? [];
   const reviewWholeField = groups.length === 1 && (groups[0].authorization?.mode === "section_text" ||
     groups[0].operation === "REGENERATE" && !groups[0].authorization && typeof groups[0].changes === "string");
+  const reviewAtomicField = reviewWholeField && Boolean(groups[0].authorization?.plannedWrites?.length);
   const canReviewFields = groups.length === 1 && (["REFINE", "REGENERATE"].includes(groups[0].operation) || reviewWholeField);
   return {
     pendingForSection: pending as unknown as string & never[],
@@ -80,7 +81,9 @@ export function buildSectionAiBindings(
           : undefined,
     onAcceptSectionPending: () => onAcceptPendingKey?.(section.id),
     onRejectSectionPending: () => onRejectPendingKey?.(section.id),
-    onReviewFieldPending: (rowIndex, field, decision, nodeIds, operationIds) => onAcceptPendingKey?.(section.id, { rowIndex, field, decision, nodeIds, operationIds }),
+    // Planned scalar values are verified as a whole; paragraph/cell choices
+    // would create a hybrid that the saved authorization does not permit.
+    onReviewFieldPending: reviewAtomicField ? undefined : (rowIndex, field, decision, nodeIds, operationIds) => onAcceptPendingKey?.(section.id, { rowIndex, field, decision, nodeIds, operationIds }),
     reviewWholeField,
     fieldReviewDisabledHint: !source.proposal ? source.isGenerating
       ? "Field review is available when generation finishes."
