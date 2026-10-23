@@ -50,12 +50,12 @@ test("an in-flight draft save cannot replace the snapshot frozen by submission",
   assert.deepEqual(row.standardsSnapshot, { revision: "submitted" });
 });
 
-test("AI receives unsaved authored cells with authoritative managed fields and rejects stale revisions", async t => {
+test("AI receives unsaved authored autofill and user cells with authoritative catalog fields and rejects stale revisions", async t => {
   const structure = {
-    variables: [{ name: "chair", valueSource: "program", binding: "program_chair_name" }],
-    loops: [{ name: "outcomes", fields: [
-      { name: "po", valueSource: "program", binding: "program_outcomes" },
-      { name: "activity", valueSource: "user" },
+    variables: [{ name: "chair", valueSource: "program", binding: "program_chair_name", semantic: { id: "11111111-1111-4111-8111-111111111111", role: "generic", confirmed: true } }],
+    loops: [{ name: "outcomes", semantic: { id: "22222222-2222-4222-8222-222222222222", role: "program_outcomes", confirmed: true }, fields: [
+      { name: "po", valueSource: "program", binding: "program_outcomes", semantic: { id: "33333333-3333-4333-8333-333333333333", role: "program_outcome", confirmed: true } },
+      { name: "activity", valueSource: "user", semantic: { id: "44444444-4444-4444-8444-444444444444", role: "generic", confirmed: true } },
     ] }],
   };
   const context = {
@@ -91,7 +91,7 @@ test("AI receives unsaved authored cells with authoritative managed fields and r
   t.mock.method(jobs, "updateJob", () => {});
   t.mock.method(jobs, "addJobEvent", () => {});
   const controller = require("../src/modules/ai/ai.controller");
-  const incoming = { chair: "Forged Chair", outcomes: [{ po: "Forged PO", activity: "New unsaved exercise" }] };
+  const incoming = { chair: "Authored Chair", outcomes: [{ po: "Forged PO", activity: "New unsaved exercise" }] };
   const req = { body: { syllabusId: "syllabus", currentContents: incoming, standardsRevision: "current", baseUpdatedAt: "2000-01-01T00:00:00.000Z" }, user: { id: "teacher", role: "INSTRUCTOR" } };
   const res = { status() { return this; }, json() {} };
   t.mock.method(console, "error", () => {});
@@ -120,16 +120,16 @@ test("AI receives unsaved authored cells with authoritative managed fields and r
     (error) => { throw error; },
   );
   assert.equal(generated.baseUpdatedAt, "2026-10-10T00:00:00.000Z");
-  assert.equal(generated.currentContents.chair, "Current Chair");
+  assert.equal(generated.currentContents.chair, "Authored Chair");
   assert.equal(generated.currentContents.outcomes[0].po, "<p><strong>PO1:</strong> Apply computing methods</p>");
   assert.equal(generated.currentContents.outcomes[0].activity, "New unsaved exercise");
-  assert.equal(incoming.chair, "Forged Chair");
+  assert.equal(incoming.chair, "Authored Chair");
 
   // The worker reloads context after enqueueing; that reload must retain editor input too.
   const { loadGenerationContext } = require("../src/modules/ai/generation/generation-context-gate");
   const worker = await loadGenerationContext(generated);
   assert.equal(worker.context.contents.outcomes[0].activity, "New unsaved exercise");
-  assert.equal(worker.context.contents.chair, "Current Chair");
+  assert.equal(worker.context.contents.chair, "Authored Chair");
   await assert.rejects(loadGenerationContext({ ...generated, standardsRevision: "stale" }), error => error.status === 409);
 
   generated = null;
