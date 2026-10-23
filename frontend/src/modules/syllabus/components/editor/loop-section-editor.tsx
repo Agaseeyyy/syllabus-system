@@ -166,6 +166,7 @@ export function LoopSectionEditor({
           onReviewField={sectionAi.onReviewFieldPending}
           disabled={sectionAi.isApplyingSuggestion}
           fieldReviewDisabledHint={sectionAi.fieldReviewDisabledHint}
+          linkedReview={sectionAi.linkedReview}
           reviewedFields={sectionAi.reviewedFields}
           operations={sectionAi.operations}
         />

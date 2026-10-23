@@ -368,6 +368,38 @@ describe("useDraftSyllabusAi — save/apply coordination", () => {
     expect(ctx.result.current.pendingAiByKey).toEqual({});
   });
 
+  it.each([false, true])("applies linked schedules together and retains explicit rejections (reject first: %s)", async rejectFirst => {
+    const syllabus = makeSyllabus();
+    syllabus.template.structure.loops!.push({ name: "requirements", fields: [{ name: "topic" }] });
+    syllabus.template.structure.variables = [{ name: "notes", valueSource: "user" }];
+    syllabus.contents.requirements = [{ topic: "Original requirements" }];
+    syllabus.contents.notes = "Original notes";
+    const sections: EditableSyllabusSection[] = [...SECTIONS, { ...SECTIONS[0], id: "requirements", label: "Requirements" },
+      { id: "notes", kind: "variable", label: "Notes", sectionTitle: "Notes", field: { name: "notes" }, aiConfig: { enabled: true } }];
+    const ctx = setup(syllabus, undefined, sections);
+    const suggestion = { learning_plan: [{ topic: "Updated schedule" }], requirements: [{ topic: "Updated requirements" }], notes: "Updated notes" };
+    const bundle = [{ sectionKey: "learning_plan" }, { sectionKey: "requirements" }];
+    const proposal = { ...PROPOSAL, groups: Object.keys(suggestion).map(targetSection => ({ id: targetSection,
+      targetSection, operation: "REGENERATE", changes: suggestion[targetSection as keyof typeof suggestion],
+      metadata: { plannerVersion: 5, contextReadKeys: Object.keys(suggestion), ...(targetSection === "notes" ? {} : { scheduleBundle: bundle }) } })) };
+    mocks.start.mockResolvedValue({ ok: true, jobId: "job" });
+    mocks.poll.mockResolvedValue({ ok: true, status: "done", events: [], result: { mode: "full", suggestion, proposal } });
+    await act(async () => { await ctx.result.current.runGenerate("Complete and reschedule the syllabus"); });
+    if (rejectFirst) {
+      act(() => { ctx.result.current.rejectPendingKey("requirements"); });
+      expect(Object.keys(ctx.result.current.pendingAiByKey)).toEqual(["notes"]);
+      expect(mocks.apply).not.toHaveBeenCalled();
+    }
+    const contents = rejectFirst ? { ...syllabus.contents, notes: suggestion.notes } : suggestion;
+    mocks.apply.mockResolvedValue({ ok: true, contents, updatedAt: "2026-10-11T08:00:00.000Z" });
+    await act(async () => { await ctx.result.current.acceptPendingKey(rejectFirst ? "notes" : "learning_plan"); });
+    expect(mocks.apply).toHaveBeenCalledExactlyOnceWith({ syllabusId: "syl-1", proposalId: "prop-1",
+      groupIds: rejectFirst ? ["notes"] : ["learning_plan", "requirements", "notes"],
+      rejectedGroupIds: rejectFirst ? ["learning_plan", "requirements"] : [] });
+    expect(ctx.result.current.pendingAiByKey).toEqual({});
+    expect(ctx.formRef().getValues("contents")).toEqual(contents);
+  });
+
   it("retains the pending suggestion and leaves the editor untouched when apply conflicts", async () => {
     const ctx = setup();
     mocks.start.mockResolvedValue({ ok: true, jobId: "job-1" });

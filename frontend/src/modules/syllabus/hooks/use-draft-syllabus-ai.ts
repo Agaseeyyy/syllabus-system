@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState, useRef, useEffect } from "react";
 import { useWatch, type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { restoreRichTextReviewUnit } from "@syllabus-system/shared";
+import { getScheduleReviewSections } from "../utils/ai-schedule-review";
 
 import {
   startSyllabusGeneration,
@@ -513,11 +514,13 @@ export function useDraftSyllabusAi({
         }
 
         const proposal = proposalRef.current;
+        const linkedReview = getScheduleReviewSections(proposal, sectionId, Object.keys(pendingByKey));
+        const sectionIdsToApply = fieldDecision ? [sectionId] : linkedReview?.accept ?? [sectionId];
         const matchedGroups =
-          proposal?.groups?.filter((g) => g.targetSection === sectionId) ?? [];
+          proposal?.groups?.filter((g) => sectionIdsToApply.includes(g.targetSection) && !acceptedGroupIds.current.has(g.id)) ?? [];
 
         if (proposal && matchedGroups.length > 0) {
-          if (fieldDecision && matchedGroups.length !== 1) {
+          if (fieldDecision && (matchedGroups.length !== 1 || matchedGroups[0].metadata?.scheduleBundle)) {
             toast.error("These changes are linked. Review and accept them as a section.");
             return;
           }
@@ -587,12 +590,12 @@ export function useDraftSyllabusAi({
           }
 
           // Record as accepted so no resurrection occurs
-          acceptedSectionKeys.current.add(sectionId);
+          for (const key of sectionIdsToApply) acceptedSectionKeys.current.add(key);
           for (const gid of groupIdsToApply) acceptedGroupIds.current.add(gid);
 
           setPendingByKey((prev) => {
             const next = { ...prev };
-            delete next[sectionId];
+            for (const key of sectionIdsToApply) delete next[key];
             return next;
           });
 
@@ -674,13 +677,14 @@ export function useDraftSyllabusAi({
   );
 
   const rejectPendingKey = useCallback((sectionId: string) => {
-    rejectedSectionKeys.current.add(sectionId);
+    const keys = getScheduleReviewSections(proposalRef.current, sectionId, Object.keys(pendingByKey))?.reject ?? [sectionId];
+    for (const key of keys) rejectedSectionKeys.current.add(key);
     setPendingByKey((prev) => {
       const nextPending = { ...prev };
-      delete nextPending[sectionId];
+      for (const key of keys) delete nextPending[key];
       return nextPending;
     });
-  }, []);
+  }, [pendingByKey]);
 
   const acceptAllPending = useCallback(async () => {
     const keys = Object.keys(pendingAiByKey);

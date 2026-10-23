@@ -5,6 +5,7 @@ import { richTextReviewUnits } from "@syllabus-system/shared";
 import { Check, X } from "lucide-react";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 import { FocusCardStepper } from "@/shared/components/workspace/focus-card-stepper";
 import { cn, toSafeHeaderCase } from "@/shared/utils/utils";
 import { fixedLoopEntryLabel } from "@/shared/utils/section-pagination";
@@ -46,6 +47,7 @@ export type SectionAiDiffProps = {
   onReviewField?: (rowIndex: number, field: string, decision: "accept" | "reject", nodeIds?: string[], operationIds?: string[]) => void;
   disabled?: boolean;
   fieldReviewDisabledHint?: string;
+  linkedReview?: { acceptLabels: string[]; rejectLabels: string[] };
   reviewWholeField?: boolean;
   reviewedFields?: Record<string, "accept" | "reject">;
   authorizedNodeIds?: string[];
@@ -56,7 +58,17 @@ export type SectionAiDiffProps = {
 export function SectionAiDiff(props: SectionAiDiffProps) {
   if (!props.operations?.length && !hasAiContentChanges(props.existing, props.pending,
     props.loopPreviewColumns?.map(column => column.name), props.reviewFormatting ?? true)) return null;
-  if (!props.operations?.length) return <SectionContentDiff {...props} />;
+  if (!props.operations?.length) return <>
+    {props.linkedReview && <Alert role="note">
+      <AlertTitle>Review linked sections together</AlertTitle>
+      <AlertDescription className="grid gap-2">
+        <span>Accept or reject {props.linkedReview.rejectLabels.join(" and ")} together.</span>
+        {props.linkedReview.acceptLabels.length > props.linkedReview.rejectLabels.length &&
+          <span>Accepting also applies these pending sections from the same draft: {props.linkedReview.acceptLabels.filter(label => !props.linkedReview!.rejectLabels.includes(label)).join(", ")}.</span>}
+      </AlertDescription>
+    </Alert>}
+    <SectionContentDiff {...props} />
+  </>;
   let existing = props.existing;
   let pending = props.pending;
   if (Array.isArray(existing) && Array.isArray(pending) && existing.every(row => row._rowId) && pending.every(row => row._rowId)) {
@@ -113,6 +125,7 @@ function SectionContentDiff({
   authorizedNodeIds,
   viewMode,
   onViewModeChange,
+  linkedReview,
 }: SectionAiDiffProps) {
   const pendingRows = Array.isArray(pending) ? pending : [];
   const existingRows = Array.isArray(existing) ? existing : [];
@@ -160,14 +173,14 @@ function SectionContentDiff({
   if (Array.isArray(pending) && !multiColumn) {
     return (
       <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/25 px-3.5 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/25 px-3.5 py-2">
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-foreground">{section.label}</span>
             <Badge variant="outline" size="sm">
               {pendingRows.length} {pendingRows.length === 1 ? "row" : "rows"}
             </Badge>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Button
               type="button"
               size="sm"
@@ -175,10 +188,10 @@ function SectionContentDiff({
               onClick={onAccept}
               disabled={disabled}
               className="cursor-pointer"
-              title="Accept suggestion"
+              title={linkedReview ? "Apply all listed linked sections" : "Accept suggestion"}
             >
               <Check className="size-3.5" />
-              <span>Accept section</span>
+              <span>{linkedReview ? `Accept linked sections (${linkedReview.acceptLabels.length})` : "Accept section"}</span>
             </Button>
             <Button
               type="button"
@@ -187,10 +200,10 @@ function SectionContentDiff({
               onClick={onReject}
               disabled={disabled}
               className="cursor-pointer"
-              title="Reject suggestion"
+              title={linkedReview ? "Reject the linked schedule changes" : "Reject suggestion"}
             >
               <X className="size-3.5" />
-              <span>Reject section</span>
+              <span>{linkedReview ? `Reject linked sections (${linkedReview.rejectLabels.length})` : "Reject section"}</span>
             </Button>
           </div>
         </div>
@@ -267,7 +280,7 @@ function SectionContentDiff({
           ) : null
         }
         extraControls={
-          <div className="flex items-center gap-1.5 ml-auto sm:ml-0">
+          <div className="flex flex-wrap items-center gap-1.5 ml-auto sm:ml-0">
             <Button
               type="button"
               size="sm"
@@ -275,10 +288,10 @@ function SectionContentDiff({
               onClick={onAccept}
               disabled={disabled}
               className="cursor-pointer"
-              title="Accept suggestions for this section"
+              title={linkedReview ? "Apply all listed linked sections" : "Accept suggestions for this section"}
             >
               <Check className="size-3.5" />
-              <span>Accept section</span>
+              <span>{linkedReview ? `Accept linked sections (${linkedReview.acceptLabels.length})` : "Accept section"}</span>
             </Button>
             <Button
               type="button"
@@ -287,10 +300,10 @@ function SectionContentDiff({
               onClick={onReject}
               disabled={disabled}
               className="cursor-pointer"
-              title="Reject suggestions for this section"
+              title={linkedReview ? "Reject the linked schedule changes" : "Reject suggestions for this section"}
             >
               <X className="size-3.5" />
-              <span>Reject section</span>
+              <span>{linkedReview ? `Reject linked sections (${linkedReview.rejectLabels.length})` : "Reject section"}</span>
             </Button>
           </div>
         }

@@ -1,6 +1,8 @@
 import { isAiCopilotEligibleSection } from "@/modules/syllabus/utils/ai-copilot";
 import { existingHasContent } from "@/modules/syllabus/utils/mappers/ai-suggestion-loop-normalizer";
 import { filterSuggestionToAiCopilotEligibleSections } from "@/modules/syllabus/utils/mappers/ai-suggestion-pick";
+import { getScheduleReviewSections } from "../../utils/ai-schedule-review";
+import { toSafeHeaderCase } from "@/shared/utils/utils";
 
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
@@ -44,6 +46,7 @@ export interface SectionAiSource {
   isApplyingSuggestion?: boolean;
   proposal?: AiUpdateProposal | null;
   isGenerating?: boolean;
+  sections?: readonly EditableSyllabusSection[];
 }
 
 export function buildSectionAiBindings(
@@ -63,6 +66,9 @@ export function buildSectionAiBindings(
   const existing = currentContents[section.id];
   const hasExisting = existingHasContent(existing as never) ? (existing as never) : undefined;
   const groups = source.proposal?.groups.filter(group => group.targetSection === section.id) ?? [];
+  const linked = getScheduleReviewSections(source.proposal, section.id, Object.keys(pendingAiByKey));
+  const label = (key: string) => source.sections?.find(entry => entry.id === key)?.label ?? toSafeHeaderCase(key.replaceAll("_", " "));
+  const scheduled = groups.some(group => group.metadata?.scheduleBundle);
   const reviewWholeField = groups.length === 1 && (groups[0].authorization?.mode === "section_text" ||
     groups[0].operation === "REGENERATE" && !groups[0].authorization && typeof groups[0].changes === "string");
   const reviewAtomicField = reviewWholeField && Boolean(groups[0].authorization?.plannedWrites?.length);
@@ -83,12 +89,14 @@ export function buildSectionAiBindings(
     onRejectSectionPending: () => onRejectPendingKey?.(section.id),
     // Planned scalar values are verified as a whole; paragraph/cell choices
     // would create a hybrid that the saved authorization does not permit.
-    onReviewFieldPending: reviewAtomicField ? undefined : (rowIndex, field, decision, nodeIds, operationIds) => onAcceptPendingKey?.(section.id, { rowIndex, field, decision, nodeIds, operationIds }),
+    onReviewFieldPending: reviewAtomicField || scheduled ? undefined : (rowIndex, field, decision, nodeIds, operationIds) => onAcceptPendingKey?.(section.id, { rowIndex, field, decision, nodeIds, operationIds }),
+    linkedReview: linked ? { acceptLabels: linked.accept.map(label), rejectLabels: linked.reject.map(label) } : undefined,
     reviewWholeField,
     fieldReviewDisabledHint: !source.proposal ? source.isGenerating
       ? "Field review is available when generation finishes."
       : "This result has no saved review proposal. Generate it again to review fields."
-      : !canReviewFields ? "These changes must be reviewed together as a section." : undefined,
+      : scheduled ? "Review the scheduled table and its linked changes together."
+        : !canReviewFields ? "These changes must be reviewed together as a section." : undefined,
     authorizedNodeIds: ((groups[0]?.changes as { edits?: { nodeId: string }[] } | undefined)?.edits ?? []).map(edit => edit.nodeId),
     operations: groups[0]?.metadata?.operations as AiOperationReview[] | undefined,
     reviewedFields: groups[0]?.metadata?.fieldReview as Record<string, "accept" | "reject"> | undefined,

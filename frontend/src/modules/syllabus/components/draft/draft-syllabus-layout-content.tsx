@@ -131,6 +131,7 @@ export function DraftSyllabusLayoutContent({
   );
 
   const aiSource = {
+    sections: allSections,
     pendingAiByKey,
     currentContents,
     poCount,
