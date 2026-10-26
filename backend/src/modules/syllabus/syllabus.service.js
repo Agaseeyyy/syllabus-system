@@ -291,7 +291,7 @@ async function createDraft(data, options = {}) {
           semester,
           yearLevel,
         },
-        { boldCourseTitle: true },
+        { boldCourseTitle: true, seedPreparedBy: true },
       ),
       instructors: {
         connect: instructorIds.map((id) => ({ id })),

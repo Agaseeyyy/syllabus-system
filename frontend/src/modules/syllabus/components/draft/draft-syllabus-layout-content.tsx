@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { Lock, Table as TableIcon, Unlock } from "lucide-react";
+import { isEditableAutofillField } from "@syllabus-system/shared";
 
 import { DraftNavigationFooter } from "./draft-navigation-footer";
 import { SectionRevisionRemarks } from "./section-revision-remarks";
@@ -253,7 +254,7 @@ export function DraftSyllabusLayoutContent({
                       label: v.label || toSafeHeaderCase(v.name),
                       kind: "variable",
                       field: v,
-                      readOnly: Boolean(v.locked),
+                      readOnly: !isEditableAutofillField(v) && (v.valueSource ? v.valueSource !== "user" : Boolean(v.locked)),
                       aiConfig: v.aiConfig,
                     };
                     const bindings = buildSectionAiBindings(varSec, aiSource);
@@ -266,7 +267,7 @@ export function DraftSyllabusLayoutContent({
                         label: designation.label || toSafeHeaderCase(designation.name),
                         kind: "variable" as const,
                         field: designation,
-                        readOnly: Boolean(designation.locked),
+                        readOnly: !isEditableAutofillField(designation) && (designation.valueSource ? designation.valueSource !== "user" : Boolean(designation.locked)),
                         aiConfig: designation.aiConfig,
                       };
 

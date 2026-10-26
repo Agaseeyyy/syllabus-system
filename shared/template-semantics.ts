@@ -39,10 +39,8 @@ export function getTopicContentField<T extends { semantic?: { role?: string; id?
   return fields.length === 1 ? fields[0] : undefined;
 }
 
-// Source ownership supplies defaults; it does not make syllabus content fixed.
 export function isEditableAutofillField(field: { valueSource?: string; binding?: string }) {
-  return field.valueSource === "course" || field.valueSource === "program" ||
-    field.valueSource === "grading" || field.valueSource === "calendar";
+  return field.valueSource === "course" && field.binding === "course_description";
 }
 
 // Human editing of an autofill default does not authorize AI to replace it.

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { mergeAiSuggestion, hasAiAuthoredContent } from "@/modules/syllabus/utils/mappers/ai-suggestion-merge";
 import type { TemplateStructure } from "@/modules/syllabus/types/syllabus";
+import { getEditableSections, isLoopFieldReadOnly } from "@/modules/syllabus/utils/syllabus-sections";
+import { isEditableAutofillField } from "@syllabus-system/shared";
 
 const structure: TemplateStructure = { variables: [
   { name: "auto_title", locked: false, valueSource: "course" },
@@ -13,6 +15,33 @@ const structure: TemplateStructure = { variables: [
 ] }] };
 const contents = { auto_title: "Course title", fixed_note: "Institution note", authored_note: "",
   renamed_grid: [{ first_column: "Midterm", middle_column: "", last_column: "August to October", _rowId: "stable-row", _sdgIds: "[]" }] };
+
+describe("human autofill editing", () => {
+  it("keeps every managed scalar read-only except a bound course description", () => {
+    const variables: TemplateStructure["variables"] = [
+      { name: "title", binding: "course_title", valueSource: "course", locked: false },
+      { name: "code", binding: "course_code", valueSource: "course", locked: false },
+      { name: "units", binding: "credit_units", valueSource: "course", locked: false },
+      { name: "program", valueSource: "program", locked: false },
+      { name: "grading", valueSource: "grading", locked: false },
+      { name: "year", valueSource: "calendar", locked: false },
+      { name: "renamed_overview", binding: "course_description", valueSource: "course", locked: false },
+      { name: "course_description", binding: "user_input", valueSource: "template", locked: true },
+      { name: "consultation", valueSource: "user", locked: false },
+    ];
+    const sections = getEditableSections({ variables, loops: [] });
+    expect(sections.map(section => section.kind === "variable" && section.readOnly)).toEqual([true, true, true, true, true, true, false, true, false]);
+    expect(variables.filter(isEditableAutofillField).map(field => field.name)).toEqual(["renamed_overview"]);
+  });
+
+  it("locks managed loop columns while retaining user-authored columns and choices", () => {
+    const loop = structure.loops![0];
+    expect(loop.fields!.map(field => isLoopFieldReadOnly(loop, field))).toEqual([true, false, true]);
+    expect(isLoopFieldReadOnly(loop, { name: "outcome", valueSource: "program", locked: false })).toBe(true);
+    expect(isLoopFieldReadOnly(loop, { name: "choice", valueSource: "choice", locked: false })).toBe(false);
+    expect(isLoopFieldReadOnly({ ...loop, valueSource: "grading" }, { name: "percentage", locked: false })).toBe(true);
+  });
+});
 
 describe("AI suggestion ownership", () => {
   it("does not treat managed defaults or private row metadata as authored content", () => {
