@@ -423,7 +423,7 @@ async function resolveRequestStrategy({
   // The classification call is the interpreter. When it fails or answers with
   // output the schema rejects, the semantic regexes interpret instead of the
   // request collapsing to a single dominant action (or to nothing).
-  let raw = null;
+  let raw;
   try {
     raw = STRATEGY_SCHEMA.parse(await callModel({
       llmModel,

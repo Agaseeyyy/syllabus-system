@@ -61,10 +61,12 @@ export function SectionAiDiff(props: SectionAiDiffProps) {
   if (!props.operations?.length) return <>
     {props.linkedReview && <Alert role="note">
       <AlertTitle>Review linked sections together</AlertTitle>
-      <AlertDescription className="grid gap-2">
-        <span>Accept or reject {props.linkedReview.rejectLabels.join(" and ")} together.</span>
-        {props.linkedReview.acceptLabels.length > props.linkedReview.rejectLabels.length &&
-          <span>Accepting also applies these pending sections from the same draft: {props.linkedReview.acceptLabels.filter(label => !props.linkedReview!.rejectLabels.includes(label)).join(", ")}.</span>}
+      <AlertDescription>
+        <div className="grid gap-2">
+          <span>Accept or reject {props.linkedReview.rejectLabels.join(" and ")} together.</span>
+          {props.linkedReview.acceptLabels.length > props.linkedReview.rejectLabels.length &&
+            <span>Accepting also applies these pending sections from the same draft: {props.linkedReview.acceptLabels.filter(label => !props.linkedReview!.rejectLabels.includes(label)).join(", ")}.</span>}
+        </div>
       </AlertDescription>
     </Alert>}
     <SectionContentDiff {...props} />
