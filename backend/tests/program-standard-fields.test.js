@@ -236,7 +236,7 @@ test("snapshot merging restores catalog outcomes while retaining unlocked author
   assert.equal(frozen.outcomes[0].activity, "Authored");
 });
 
-test("snapshot merging restores explicitly locked autofill fields and catalog indicators", () => {
+test("snapshot merging keeps locked autofill edits and restores catalog indicators", () => {
   const initial = resolve();
   const lockedStructure = {
     ...structure,
@@ -249,9 +249,11 @@ test("snapshot merging restores explicitly locked autofill fields and catalog in
   const contents = { ...initial.contents, chair: "Edited chair", outcomes: initial.contents.outcomes.map(row =>
     ({ ...row, pi: "Edited indicator", activity: "Edited activity" })) };
   const frozen = applySnapshot(contents, lockedStructure, snapshot, initial.snapshot);
-  assert.equal(frozen.chair, initial.snapshot.managedValues.chair);
+  // A locked flag does not make an editable autofill value curriculum-owned, so
+  // the authored wording survives. Only the program indicator is catalog data.
+  assert.equal(frozen.chair, "Edited chair");
   assert.equal(frozen.outcomes[0].pi, initial.snapshot.managedValues.outcomes[0].pi);
-  assert.equal(frozen.outcomes[0].activity, "Managed activity");
+  assert.equal(frozen.outcomes[0].activity, "Edited activity");
 });
 
 test("choices resolve labels, reject unknown fields and mark retired options incomplete", () => {

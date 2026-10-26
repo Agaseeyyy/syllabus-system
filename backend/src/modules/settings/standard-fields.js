@@ -48,7 +48,10 @@ function selectedOutcomeValues(outcomes, selectedIds, issues) {
 }
 
 function canOverrideAutofill(field) {
-  return !field?.locked && !["program_outcomes", "program_indicators"].includes(field?.binding) &&
+  // Program outcomes and indicators are curriculum-owned identities, not
+  // instructor prose: a forged cell there must never survive a refresh. Every
+  // other editable autofill field keeps the authored override, locked or not.
+  return !["program_outcomes", "program_indicators"].includes(field?.binding) &&
     isEditableAutofillField(field ?? {});
 }
 
