@@ -1,0 +1,92 @@
+"use strict";
+// Read-only live probe: creates a DISPOSABLE draft from a source syllabus,
+// optionally blanks named fields, runs generation against a backend, prints
+// the proposal. Never applies; never mutates the source.
+
+const crypto = require("node:crypto");
+const API = process.env.QA_API_ROOT || "http://localhost:5001";
+const SOURCE_ID = process.env.SOURCE;
+const EMAIL = process.env.QA_EMAIL || "qa-instructor@cspc.edu.ph";
+const PASSWORD = process.env.QA_PASSWORD || "QAPassword123!";
+const MODE = process.env.MODE || "full";
+const INCLUDE = process.env.INCLUDE ? process.env.INCLUDE.split(",").map(s => s.trim()).filter(Boolean) : undefined;
+const INSTRUCTION = process.env.INSTRUCTION;
+const POLL_MS = 2500;
+const JOB_TIMEOUT_MS = Number(process.env.JOB_TIMEOUT_MS || 8 * 60 * 1000);
+
+let cookie = "";
+async function signIn() {
+  const response = await fetch(`${API}/api/auth/sign-in/email`, {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: "http://localhost:3000" },
+    body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
+  });
+  if (!response.ok) throw new Error(`sign-in failed ${response.status}: ${(await response.text()).slice(0, 200)}`);
+  cookie = response.headers.getSetCookie().map(v => v.split(";")[0]).join("; ");
+}
+async function request(endpoint, body, method = body === undefined ? "GET" : "POST") {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const response = await fetch(API + endpoint, {
+      method,
+      headers: { "content-type": "application/json", cookie, origin: "http://localhost:3000" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const setCookies = response.headers.getSetCookie?.() ?? [];
+    if (setCookies.length) cookie = setCookies.map(v => v.split(";")[0]).join("; ");
+    const payload = await response.json().catch(() => ({}));
+    if (response.status === 401 && attempt === 0) { await signIn(); continue; }
+    if (!response.ok) { const e = new Error(`HTTP ${response.status}: ${JSON.stringify(payload).slice(0, 1500)}`); e.status = response.status; throw e; }
+    return payload;
+  }
+}
+
+function blank(contents, specs) {
+  for (const spec of specs) {
+    if (!spec) continue;
+    if (spec.includes(".")) { const [section, key] = spec.split("."); const row = Number(key); if (Number.isNaN(row)) { if (Array.isArray(contents[section])) contents[section].forEach(r => { if (r && key in r) r[key] = ""; }); else contents[spec] = ""; } else if (Array.isArray(contents[section]) && contents[section][row]) { const [field] = Object.keys(contents[section][row]).filter(k => !k.startsWith("_")); if (field) contents[section][row][field] = ""; } }
+    else contents[spec] = Array.isArray(contents[spec]) ? [] : "";
+  }
+}
+
+(async () => {
+  if (!SOURCE_ID) throw new Error("SOURCE id required");
+  await signIn();
+  const source = await request(`/api/v1/syllabus/${SOURCE_ID}`);
+  let created;
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const year = crypto.randomInt(3000, 9000);
+    try {
+      created = await request("/api/v1/syllabus/draft", { courseId: source.courseId, curriculumId: source.curriculumId, templateId: source.template.id,
+        academicYear: `${year}-${year + 1}`, semester: source.semester, yearLevel: source.yearLevel,
+        selectedProgramOutcomeIds: source.selectedProgramOutcomeIds, selectedProgramOutcomes: source.selectedProgramOutcomes, choiceSelections: source.choiceSelections });
+      break;
+    } catch (e) { if (e.status !== 409 || attempt === 9) throw e; }
+  }
+  const draftId = created?.resources?.id ?? created?.id;
+  if (!draftId) throw new Error("Draft creation did not return an id");
+  let draft = await request(`/api/v1/syllabus/${draftId}`);
+  const contents = { ...(draft.contents ?? {}), ...structuredClone(source.contents ?? {}) };
+  delete contents._revisionMeta;
+  const specs = process.env.BLANK ? process.env.BLANK.split(",").map(s => s.trim()).filter(Boolean) : [];
+  blank(contents, specs);
+  await request(`/api/v1/syllabus/${draftId}`, { contents, expectedUpdatedAt: draft.updatedAt }, "PATCH");
+  draft = await request(`/api/v1/syllabus/${draftId}`);
+  console.log(`DISPOSABLE draft ${draftId} blanked=${JSON.stringify(specs)} mode=${MODE}${INCLUDE ? ` include=${INCLUDE}` : ""} instruction=${INSTRUCTION === undefined ? "(empty)" : JSON.stringify(INSTRUCTION)}`);
+
+  const gen = await request("/api/v1/ai/generate-syllabus", { syllabusId: draft.id, mode: MODE, includeKeys: INCLUDE, currentContents: draft.contents,
+    instruction: INSTRUCTION, withBookLookup: true, standardsRevision: draft.standardsSnapshot?.revision, baseUpdatedAt: draft.updatedAt, requestId: crypto.randomUUID() });
+  let job; const startedAt = Date.now();
+  do { job = await request(`/api/v1/ai/generate-syllabus/${gen.jobId}`);
+    if (["done", "failed"].includes(job.status)) break;
+    if (Date.now() - startedAt > JOB_TIMEOUT_MS) { console.log("TIMEOUT"); break; }
+    await new Promise(r => setTimeout(r, POLL_MS));
+  } while (true);
+
+  const proposal = job.result?.proposal ?? job.proposal ?? null;
+  console.log(`RESULT status=${job.status} mode=${job.result?.mode} noChanges=${!!job.result?.noChanges} clarify=${!!(job.requiresClarification || job.result?.requiresClarification)} seconds=${((Date.now() - startedAt) / 1000).toFixed(0)}`);
+  if (job.error || job.result?.message) console.log("MESSAGE", String(job.error ?? job.result.message).slice(0, 400));
+  if (job.result?.clarificationPrompt) console.log("CLARIFICATION", job.result.clarificationPrompt.slice(0, 300));
+  console.log("GROUPS", JSON.stringify((proposal?.groups ?? []).map(g => ({ section: g.targetSection, operation: g.operation, authMode: g.authorization?.mode,
+    changed: g.targetSection in (job.result?.suggestion ?? {}) ? (Array.isArray(job.result.suggestion[g.targetSection]) ? `${job.result.suggestion[g.targetSection].length} rows` : "text") : "(none)" })), null, 1));
+  console.log(`CLEANUP: DELETE /api/v1/syllabus/ [${draftId}]`);
+})().catch(e => { console.error("ERROR", e.message); process.exit(1); });
