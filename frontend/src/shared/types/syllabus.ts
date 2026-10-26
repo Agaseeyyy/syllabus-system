@@ -105,6 +105,7 @@ export type SyllabusDraft = {
   standardsSnapshot?: { rowIdentities?: Record<string, string[]> } | null;
   standardsReadiness?: string[];
   standardsContext?: {
+    courseDescription?: string;
     programId: string;
     templateId: string | null;
     outcomes: { id: string; code: string; text: string; indicators: { id: string; code: string; text: string }[] }[];

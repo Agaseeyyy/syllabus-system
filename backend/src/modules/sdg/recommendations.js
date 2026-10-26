@@ -3,6 +3,7 @@ const { z } = require("zod");
 const { getDatabaseConfiguredModel } = require("../../shared/lib/llm-client");
 const { AppError } = require("../../shared/utils/AppError");
 const { SDG_CATALOG } = require("./catalog");
+const { hasSdgEvidenceText } = require("@syllabus-system/shared");
 
 const recommendationSchema = z.object({ suggestions: z.array(z.object({
   id: z.enum(SDG_CATALOG.options.map(option => option.id)),
@@ -10,7 +11,7 @@ const recommendationSchema = z.object({ suggestions: z.array(z.object({
 })).max(5) });
 
 async function suggestCourseSdgs({ title, description, topics }) {
-  if (!String(description ?? "").trim() && !topics?.length) {
+  if (!hasSdgEvidenceText(description) && !topics?.some(hasSdgEvidenceText)) {
     throw new AppError("Add a course description or topic content before requesting SDG suggestions.", 422);
   }
   const response = await generateText({

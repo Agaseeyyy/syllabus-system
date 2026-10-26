@@ -7,7 +7,7 @@ import { authHeaders } from "@/shared/lib/auth-headers";
 
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import { requireUser } from "@/shared/lib/auth/require-user";
-import { ChoiceSelectionsSchema } from "@syllabus-system/shared";
+import { ChoiceSelectionsSchema, COURSE_SDG_SELECTION } from "@syllabus-system/shared";
 import { z } from "zod";
 
 async function patchSyllabus(id: string, body: Record<string, unknown>) {
@@ -18,10 +18,11 @@ async function patchSyllabus(id: string, body: Record<string, unknown>) {
   });
 }
 
-export async function updateSyllabusSelections(id: string, contents: SyllabusContents, selectedProgramOutcomeIds: string[], choiceSelections: Record<string, string[]>, standardsRevision?: string, expectedUpdatedAt?: string) {
+export async function updateSyllabusSelections(id: string, contents: SyllabusContents, selectedProgramOutcomeIds: string[], choiceSelections: Record<string, string[]>, standardsRevision?: string, expectedUpdatedAt?: string, completeCreationReview = false) {
   await requireUser();
   const validated = z.object({ selectedProgramOutcomeIds: z.array(z.string().min(1)).max(100), choiceSelections: ChoiceSelectionsSchema }).safeParse({ selectedProgramOutcomeIds, choiceSelections });
   if (!validated.success) return { ok: false as const, error: "Check program outcomes and selection lists." };
+  if (completeCreationReview && !validated.data.choiceSelections[COURSE_SDG_SELECTION]?.length) return { ok: false as const, error: "Select at least one course SDG to continue." };
   try {
     const response = await patchSyllabus(id, { contents, ...validated.data, ...(standardsRevision ? { standardsRevision } : {}), ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) });
     const data = await response.json();
@@ -203,10 +204,13 @@ export async function updateSyllabusProgramOutcomes(
   contents: Record<string, unknown>,
   selectedProgramOutcomes: { id: string; text: string }[],
   expectedUpdatedAt?: string,
+  choiceSelections?: Record<string, string[]>,
 ): Promise<{ ok: boolean; error?: string }> {
   await requireUser();
+  if (choiceSelections && !choiceSelections[COURSE_SDG_SELECTION]?.length) return { ok: false, error: "Select at least one course SDG to continue." };
   try {
-    const res = await patchSyllabus(id, { contents, selectedProgramOutcomes, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) });
+    const choices = choiceSelections ? { choiceSelections: ChoiceSelectionsSchema.parse(choiceSelections) } : {};
+    const res = await patchSyllabus(id, { contents, selectedProgramOutcomes, ...choices, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) });
 
     if (!res.ok) {
       const txt = await res.text().catch(() => res.statusText);

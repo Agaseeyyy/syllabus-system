@@ -26,6 +26,12 @@ function getCourseSdgIds(structure, choices = {}, contents = {}) {
     readSdgMapping(contents[COURSE_SDG_MAPPING])?.ids ?? []));
 }
 
+function assertCourseSdgSelection(structure, choices, contents) {
+  const ids = getCourseSdgIds(structure, choices, contents);
+  if (!ids.length) throw new AppError("Select at least one course SDG before continuing or submitting for review.", 422);
+  return ids;
+}
+
 function textOf(node) {
   return node.nodeName === "#text" ? node.value : (node.childNodes ?? []).map(textOf).join(" ");
 }
@@ -125,4 +131,4 @@ function validateSdgContents(contents, structure) {
   return resolveTopicSdgs(contents, structure, courseIds).contents;
 }
 
-module.exports = { getCourseSdgIds, parseSdgIds, resolveTopicSdgs, validateSdgContents, removeSdgAnnotation };
+module.exports = { getCourseSdgIds, assertCourseSdgSelection, parseSdgIds, resolveTopicSdgs, validateSdgContents, removeSdgAnnotation };

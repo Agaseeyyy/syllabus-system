@@ -18,6 +18,13 @@ const importUpload = multer({
 });
 
 const router = Router();
+router.post("/creation-sdg-suggestions", requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), async (req, res, next) => {
+  try {
+    const { Syllabus } = require("@syllabus-system/shared");
+    const input = Syllabus.pick({ courseId: true, curriculumId: true, courseDescription: true }).parse(req.body ?? {});
+    res.json(await require("./services/sdg-suggestions.service").suggestCreationSdgs(input, req.user));
+  } catch (error) { next(error); }
+});
 router.post("/:id/sdg-mapping", requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), async (req, res, next) => {
   try {
     const { Syllabus } = require("@syllabus-system/shared");

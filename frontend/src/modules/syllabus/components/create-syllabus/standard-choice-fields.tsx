@@ -26,13 +26,14 @@ export function StandardChoiceFields({
     <div className="flex flex-col gap-6">
       {catalogs.flatMap((catalog) =>
         catalog.fieldNames.map((fieldName) => (
-          <FieldSet key={`${catalog.key}-${fieldName}`} disabled={disabled}>
+          <FieldSet key={`${catalog.key}-${fieldName}`} id={catalog.key === "sdg" ? "course-sdg-options" : undefined} disabled={disabled}>
             <FieldLegend>
-              {catalog.label}
+              {catalog.key === "sdg" ? "Course SDGs" : catalog.label}
               {catalog.requiredFields.includes(fieldName) ? " (required)" : " (optional)"}
             </FieldLegend>
             <FieldDescription>
               {catalog.selectionMode === "single" ? "Select one choice." : "Select all that apply."}
+              {catalog.key === "sdg" && ` ${(selections[fieldName] ?? []).length} selected. Select at least one course SDG to continue; SAM suggestions require your acceptance.`}
             </FieldDescription>
             <FieldGroup data-slot="checkbox-group">
               {catalog.options
