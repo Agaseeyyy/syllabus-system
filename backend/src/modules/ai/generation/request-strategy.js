@@ -131,6 +131,13 @@ function isReferenceSection(section) {
     section.editableFieldRoles.includes("references");
 }
 
+// A section whose whole purpose is the bibliography, as opposed to a table that
+// merely carries a citation column. Only the former may be rewritten wholesale
+// when the instructor forbade changing existing content.
+function isReferenceCollection(section) {
+  return ["references", "mixed"].includes(section.resourceContent) || section.semanticRole === "references";
+}
+
 function isScheduleSection(section) {
   return section.semanticRole === "learning_plan" ||
     section.editableFieldRoles.includes("week_range") ||
@@ -141,13 +148,20 @@ function clarification(message) {
   return { requiresClarification: true, clarificationPrompt: message };
 }
 
-function buildFillPlan({ effectiveKeys, sections, requestedTermWeeks, referenceAction }) {
-  const regenerateKeys = sections.filter(section => effectiveKeys.has(section.key) && (
-    !section.populated ||
-    section.hasPartialContent ||
+function buildFillPlan({ effectiveKeys, sections, requestedTermWeeks, referenceAction, preserveExplicit }) {
+  // An explicit instructor "do not change existing content" directive is a hard
+  // limit on what may round-trip: a populated section is completed cell by cell
+  // by the fill-merge consumer instead, so authored wording stays verbatim. What
+  // still regenerates is the work the request actually asked for — an explicitly
+  // rebuilt schedule, the bibliography collection, and a grading table whose
+  // combined criteria need descriptions. A citation column inside a mixed
+  // academic table is not a bibliography collection, so refreshing references
+  // must not rewrite its whole table.
+  const structuralRewrite = section =>
     (Number.isInteger(requestedTermWeeks) && isScheduleSection(section)) ||
-    (["refresh", "replace"].includes(referenceAction) && isReferenceSection(section))
-  )).map(section => section.key);
+    (["refresh", "replace"].includes(referenceAction) && (preserveExplicit ? isReferenceCollection(section) : isReferenceSection(section)));
+  const regenerates = section => !section.populated || section.hasPartialContent || structuralRewrite(section);
+  const regenerateKeys = sections.filter(section => effectiveKeys.has(section.key) && regenerates(section)).map(section => section.key);
   const fillMissingKeys = sections.filter(section =>
     effectiveKeys.has(section.key) &&
     section.populated &&
@@ -305,6 +319,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
       sections,
       requestedTermWeeks,
       referenceAction,
+      preserveExplicit,
     }));
     sectionKeys = unique([...regenerateKeys, ...fillMissingKeys]);
     if (sectionKeys.length === 0) {
@@ -572,6 +587,18 @@ function preservedContentKeys(strategy) {
 
 function mergeMissingGeneratedContent({ generated, currentContents, structure, strategy }) {
   const protectedKeys = preservedContentKeys(strategy);
+  // The instructor's own "do not change existing content" directive is
+  // document-wide, not limited to the sections the request named: everything
+  // the run did not deliberately rebuild keeps its stored wording, and model
+  // output may only ever complete an empty cell. Paired with a fill request, as
+  // above, so a bounded wording edit is never merged back into a no-op.
+  if (strategy?.preserveExplicit && strategy?.fillMissingRequested) {
+    const regenerated = new Set(strategy.regenerateKeys ?? []);
+    for (const entry of editableEntries(structure)) {
+      if (!regenerated.has(entry.name) && !protectedKeys.includes(entry.name) &&
+        hasContent(currentContents?.[entry.name], entry)) protectedKeys.push(entry.name);
+    }
+  }
   if (protectedKeys.length === 0) return generated;
   const merged = { ...generated };
   for (const key of protectedKeys) {

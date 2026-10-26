@@ -434,6 +434,30 @@ test("preserveExplicit forces populated-content preservation when results merge"
   assert.equal(refreshed.references[0].citation, "Kurose, J. (2024). Computer Networking.");
 });
 
+test("an explicit preserve directive protects populated sections outside the requested scope", () => {
+  const merged = mergeMissingGeneratedContent({
+    generated: {
+      references: [{ citation: "Kurose, J. (2024). Computer Networking." }],
+      learning_plan: [{ week: "Weeks 1-2", topic: "Rewritten topic the instructor never asked about" }],
+      grading_system: [{ category: "Exams", percentage: "60%" }, { category: "Projects", percentage: "40%" }],
+    },
+    currentContents,
+    structure,
+    strategy: {
+      preserveExplicit: true,
+      fillMissingRequested: true,
+      sectionKeys: ["references", "grading_system"],
+      regenerateKeys: ["references"],
+      fillMissingKeys: ["grading_system"],
+    },
+  });
+
+  // A citation column inside a mixed table is not the bibliography collection,
+  // so refreshing references never rewrites the topics beside it.
+  assert.equal(merged.learning_plan[0].topic, "Networking overview");
+  assert.equal(merged.grading_system[1].percentage, "40%");
+});
+
 test("combined grading criteria missing descriptions are regenerated in a fill request", async () => {
   const gradingStructure = {
     variables: [],

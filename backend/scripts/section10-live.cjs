@@ -84,7 +84,33 @@ function blank(contents, specs) {
 
   const proposal = job.result?.proposal ?? job.proposal ?? null;
   console.log(`RESULT status=${job.status} mode=${job.result?.mode} noChanges=${!!job.result?.noChanges} clarify=${!!(job.requiresClarification || job.result?.requiresClarification)} seconds=${((Date.now() - startedAt) / 1000).toFixed(0)}`);
-  if (job.error || job.result?.message) console.log("MESSAGE", String(job.error ?? job.result.message).slice(0, 400));
+  // Cell-level verdict against the pre-run draft: an authored cell that comes
+  // back changed is a rewrite, which is what delta routing must make impossible.
+  const before = draft.contents ?? {};
+  const after = job.result?.suggestion ?? {};
+  const structure = (source.template?.structure?.loops ?? []).concat(source.template?.structure?.variables ?? []);
+  for (const key of Object.keys(after)) {
+    const entry = structure.find(item => item.name === key);
+    const rewritten = [];
+    let identical = 0; let filled = 0;
+    if (Array.isArray(after[key])) {
+      const fields = (entry?.fields ?? []).map(field => field.name);
+      after[key].forEach((row, index) => {
+        const previous = Array.isArray(before[key]) ? before[key][index] : undefined;
+        for (const field of fields) {
+          const was = String(previous?.[field] ?? "").trim(); const now = String(row?.[field] ?? "").trim();
+          if (!was && now) filled += 1;
+          else if (was && was !== now) rewritten.push(`${key}[${index}].${field}: "${was.slice(0, 40)}"`);
+          else if (was) identical += 1;
+        }
+      });
+    } else {
+      const was = String(before[key] ?? "").trim(); const now = String(after[key] ?? "").trim();
+      if (!was && now) filled = 1; else if (was && was !== now) rewritten.push(`${key}: rewritten`); else if (was) identical = 1;
+    }
+    console.log(`CELLS ${key} preserved=${identical} filled=${filled} rewritten=${rewritten.length}${rewritten.length ? ` -> ${rewritten.join(" | ").slice(0, 400)}` : ""}`);
+  }
+  if (job.error || job.result?.message) console.log("MESSAGE", String(job.error ?? job.result.message).slice(0, 1600));
   if (job.result?.clarificationPrompt) console.log("CLARIFICATION", job.result.clarificationPrompt.slice(0, 300));
   console.log("GROUPS", JSON.stringify((proposal?.groups ?? []).map(g => ({ section: g.targetSection, operation: g.operation, authMode: g.authorization?.mode,
     changed: g.targetSection in (job.result?.suggestion ?? {}) ? (Array.isArray(job.result.suggestion[g.targetSection]) ? `${job.result.suggestion[g.targetSection].length} rows` : "text") : "(none)" })), null, 1));
