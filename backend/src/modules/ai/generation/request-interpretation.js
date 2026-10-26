@@ -1,0 +1,144 @@
+"use strict";
+
+/**
+ * Deterministic instruction interpretation for the AI request pipeline.
+ *
+ * Two kinds of pattern live here and they are deliberately NOT equals:
+ *
+ *  - SYNTAX, first-class: term-week extraction and the explicit no-online
+ *    restriction. Both read what the instructor literally said; neither guesses
+ *    an action, and the no-online rule only ever *narrows* what may happen.
+ *  - SEMANTICS, subordinate: whole-document scope, reference refresh, fill,
+ *    preservation, rewrite. These are intent guesses, so `resolveInterpretation`
+ *    makes them a fallback and a low-confidence supplement only. A confident
+ *    LLM classification is never overridden by a regex.
+ */
+
+// Same band the scope verifier uses: below it the classification is treated as
+// a hint that the regexes may still complete.
+const CONFIDENT_MODEL_THRESHOLD = 0.75;
+
+const WHOLE_DOCUMENT_PATTERN = /\b(?:the\s+)?(?:complete|entire|whole|all)\s+(?:the\s+)?(?:course\s+)?(?:syllabus|sections?|document|draft)\b|\bacross\s+(?:the\s+)?(?:complete\s+)?syllabus\b|\bthroughout\s+(?:the\s+)?(?:course|syllabus|curriculum)\b/i;
+const NEGATED_WHOLE_PATTERN = /\b(?:not|don't|do not|never|without|except|excluding|exclude)\b[^.]{0,60}\b(?:complete|entire|whole|all)\b[^.]{0,30}\b(?:syllabus|sections?|document|course|curriculum)\b/i;
+const EXPLICIT_EXCLUSION_PATTERN = /\b(?:except|excluding|exclude)\b/i;
+const NO_ONLINE_PATTERN = /\b(?:no|not|don't|do not|without|avoid|exclude|excluding|disable)\b[^.]{0,50}\b(?:online|web|internet|urls?|websites?|external sources?)\b/i;
+const REFERENCE_MENTION_PATTERN = /\b(?:references?|bibliography|citations?)\b/i;
+const REFERENCE_REFRESH_PATTERN = /\b(?:references?|bibliography|citations?)\b[^.]{0,60}\b(?:up[- ]to[- ]date|latest|current|recent|refresh|updated?)\b|\b(?:update|refresh|modernize|replace)\b[^.]{0,40}\b(?:references?|bibliography|citations?)\b/i;
+const REFERENCE_COMPOUND_PATTERN = /\b(?:add|insert|append|include new)\b/i;
+const REFERENCE_ADD_PATTERN = /\b(?:add|insert|append|include|suggest)\b[^.]{0,40}\b(?:references?|bibliography|citations?|sources?)\b/i;
+const FILL_MISSING_PATTERN = /\b(?:fill|complete|generate)\b[^.]{0,40}\b(?:empty|missing|blank|unfilled)\b|\b(?:empty|missing|blank)\b[^.]{0,20}\b(?:fields?|cells?|content)\b/i;
+const FILL_ALL_PATTERN = /\b(?:other|remaining|rest|elsewhere|all|across|throughout)\b[^.]{0,30}\b(?:empty|missing|blank|fields?|sections?)\b|\b(?:empty|missing|blank)\b[^.]{0,30}\b(?:other|remaining|rest|elsewhere)\b/i;
+const PRESERVE_PATTERN = /\b(?:preserve|retain|do not (?:change|modify|rewrite)|fill only|only fill)\b/i;
+const REWRITE_PATTERN = /\b(?:rewrite|regenerate|rebuild|replace|redo)\b/i;
+const TERM_WEEK_PATTERNS = [
+  /\b(?:number of weeks|term length|term weeks)\b\s*(?:to|of|at|is|=|:)?\s*(\d{1,2})\b/i,
+  /\b(\d{1,2})\s*[- ]?\s*weeks?\b/i,
+];
+
+function extractRequestedTermWeeks(instruction) {
+  if (!instruction) return null;
+  for (const pattern of TERM_WEEK_PATTERNS) {
+    const match = String(instruction).match(pattern);
+    if (!match) continue;
+    const value = Number(match[1]);
+    if (Number.isInteger(value) && value >= 1 && value <= 60) return value;
+  }
+  return null;
+}
+
+function interpretRequestSemantics(instruction) {
+  const text = String(instruction ?? "");
+  const wholeDocument = WHOLE_DOCUMENT_PATTERN.test(text) && !NEGATED_WHOLE_PATTERN.test(text);
+  const refreshesReferences = REFERENCE_REFRESH_PATTERN.test(text) && !REFERENCE_COMPOUND_PATTERN.test(text);
+  return {
+    wholeDocument,
+    wholeDocumentEvidence: wholeDocument ? text.match(WHOLE_DOCUMENT_PATTERN)[0] : null,
+    excludesSections: EXPLICIT_EXCLUSION_PATTERN.test(text),
+    noOnline: NO_ONLINE_PATTERN.test(text),
+    referenceAction: !REFERENCE_MENTION_PATTERN.test(text)
+      ? "none"
+      : refreshesReferences
+        ? "refresh"
+        : REFERENCE_ADD_PATTERN.test(text) ? "add" : "none",
+    fillMissing: FILL_MISSING_PATTERN.test(text),
+    fillAll: FILL_ALL_PATTERN.test(text),
+    preserveExplicit: PRESERVE_PATTERN.test(text),
+    rewriteExplicit: REWRITE_PATTERN.test(text),
+    requestedTermWeeks: extractRequestedTermWeeks(text),
+  };
+}
+
+/**
+ * Hallucination guard, first-class in either direction: it can only *narrow* a
+ * claimed whole-document scope back to the request's real targets, so it stays
+ * active even when the model classification is trusted.
+ */
+function hasWholeDocumentEvidence(instruction, evidence) {
+  if (interpretRequestSemantics(instruction).wholeDocument) return true;
+  const quote = String(evidence ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+  if (!quote) return false;
+  const text = String(instruction ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+  return text.includes(quote) && WHOLE_DOCUMENT_PATTERN.test(quote);
+}
+
+/**
+ * Merge the model's typed facets with the regex interpretation.
+ *
+ * mode "model"     — confident classification: the model decides the semantics.
+ * mode "supplement"— weak classification: the model keeps any facet it actually
+ *                    reported; the regexes only fill the ones left at default.
+ * mode "regex"     — no usable model output: the regexes interpret alone.
+ */
+function resolveInterpretation({ raw, instruction, interpretationMode }) {
+  const semantics = interpretRequestSemantics(instruction);
+  const confidence = raw?.confidence ?? 0.5;
+  const mode = interpretationMode ?? (raw == null
+    ? "regex"
+    : confidence >= CONFIDENT_MODEL_THRESHOLD ? "model" : "supplement");
+
+  const facet = (modelValue, regexValue, defaultValue) => {
+    if (mode === "regex") return regexValue;
+    if (mode === "model") return modelValue ?? defaultValue;
+    return modelValue && modelValue !== defaultValue ? modelValue : regexValue;
+  };
+
+  const referenceAction = facet(raw?.referenceAction, semantics.referenceAction, "none");
+  const fillMissingRequested = facet(raw?.fillMissingRequested, semantics.fillMissing, false);
+  const preserveExplicit = facet(raw?.preserveExplicit, semantics.preserveExplicit, false);
+  const fillAll = mode === "model"
+    ? raw?.fillMissingScope === "document"
+    : semantics.fillAll || raw?.fillMissingScope === "document";
+
+  // An explicit "do not change" directive outranks the model's own content
+  // policy: it is a restriction, so honoring it can never over-apply work.
+  const modelPolicy = raw?.existingContentPolicy ?? "preserve_existing";
+  const existingContentPolicy = preserveExplicit
+    ? "preserve_existing"
+    : mode !== "model" && (semantics.preserveExplicit || (fillMissingRequested && !semantics.rewriteExplicit))
+      ? "preserve_existing"
+      : modelPolicy;
+
+  return {
+    mode,
+    confidence,
+    referenceAction,
+    // An explicit ban on online sources is enforced regardless of the model.
+    referenceSourcePolicy: semantics.noOnline
+      ? "catalog_only"
+      : raw?.referenceSourcePolicy ?? "catalog_verified",
+    existingContentPolicy,
+    fillMissingRequested,
+    fillAll,
+    preserveExplicit,
+    forceWholeCoverage: mode !== "model" && semantics.wholeDocument,
+    requestedTermWeeks: raw?.requestedTermWeeks ?? semantics.requestedTermWeeks,
+    wholeDocumentEvidence: raw?.wholeDocumentEvidence ?? semantics.wholeDocumentEvidence,
+  };
+}
+
+module.exports = {
+  extractRequestedTermWeeks,
+  hasWholeDocumentEvidence,
+  interpretRequestSemantics,
+  resolveInterpretation,
+};

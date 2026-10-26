@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const {
   resolveRequestStrategy,
   fallbackRequestStrategy,
+  mergeMissingGeneratedContent,
   extractRequestedTermWeeks,
 } = require("../src/modules/ai/generation/request-strategy");
 
@@ -85,6 +86,8 @@ function strategy(overrides = {}) {
     referenceSourcePolicy: "catalog_verified",
     existingContentPolicy: "preserve_existing",
     fillMissingRequested: false,
+    fillMissingScope: "targets",
+    preserveExplicit: false,
     confidence: 0.9,
     ...overrides,
   };
@@ -110,6 +113,9 @@ function mockModel(strategyResponse, verifierResponse = verification()) {
     calls,
     callModel: async args => {
       calls.push(args);
+      // An Error here stands in for a model call that fails or answers with
+      // output the strategy schema rejects.
+      if (strategyResponse instanceof Error) throw strategyResponse;
       return String(args.systemPrompt).includes("Independently verify")
         ? verifierResponse
         : strategyResponse;
@@ -173,8 +179,12 @@ test("explicit complete-syllabus refine stays full despite fill-only flags", asy
   const { result, calls } = await resolve({
     instruction,
     strategyResponse: strategy({
-      coverage: "targets",
+      coverage: "whole",
+      wholeDocumentEvidence: "complete syllabus",
+      action: "regenerate_full",
       fillMissingRequested: true,
+      fillMissingScope: "document",
+      preserveExplicit: true,
       existingContentPolicy: "preserve_existing",
     }),
     verifierResponse: verification({
@@ -230,6 +240,7 @@ test("a document-wide fill request targets sections with missing content", async
     strategyResponse: strategy({
       targets: [],
       fillMissingRequested: true,
+      fillMissingScope: "document",
       existingContentPolicy: "preserve_existing",
     }),
   });
@@ -258,26 +269,169 @@ test("a week-count change regenerates the schedule-bearing sections", async () =
   assert.equal(calls.length, 1);
 });
 
-test("reference refresh honors no-online and fills missing fields", async () => {
-  const { result } = await resolve({
+test("a compound model answer refreshes references, fills blanks, and preserves content", async () => {
+  const { result, calls } = await resolve({
     instruction: "make the references up to date, do not use online references for now, and fill other empty fields",
     strategyResponse: strategy({
       targets: [{ phrase: "references", keys: ["references"] }],
-      referenceAction: "none",
+      referenceAction: "refresh",
+      // The model missed the explicit no-online ban; that syntax-level
+      // restriction is enforced regardless of the classification.
       referenceSourcePolicy: "web_required",
-      fillMissingRequested: false,
+      fillMissingRequested: true,
+      fillMissingScope: "document",
       existingContentPolicy: "preserve_existing",
+      preserveExplicit: true,
     }),
   });
 
+  assert.equal(calls.length, 1);
+  assert.equal(result.interpretationMode, "model");
   assert.equal(result.strategy, "regenerate_sections");
   assert.equal(result.referenceAction, "refresh");
   assert.equal(result.referenceSourcePolicy, "catalog_only");
+  assert.equal(result.preserveExplicit, true);
   assert.ok(result.sectionKeys.includes("references"));
   assert.ok(result.sectionKeys.includes("course_requirements"));
   assert.ok(result.sectionKeys.includes("grading_system"));
   assert.ok(result.fillMissingKeys.includes("course_requirements"));
   assert.ok(result.fillMissingKeys.includes("grading_system"));
+  assert.ok(result.regenerateKeys.includes("references"));
+});
+
+test("a confident classification is not overridden by the semantic regexes", async () => {
+  const { result } = await resolve({
+    // Wording a regex used to read as a reference refresh plus a document fill.
+    instruction: "update the references section, then list all empty fields in the form",
+    strategyResponse: strategy({
+      targets: [{ phrase: "references", keys: ["references"] }],
+      action: "edit",
+    }),
+  });
+
+  assert.equal(result.interpretationMode, "model");
+  assert.equal(result.referenceAction, "none");
+  assert.equal(result.fillMissingRequested, false);
+  assert.equal(result.strategy, "operations");
+  assert.deepEqual(result.scopeKeys, ["references"]);
+});
+
+test("an unconfident classification keeps the facets the regexes still supply", async () => {
+  const { result } = await resolve({
+    instruction: "update the references to recent sources and fill the remaining empty fields",
+    strategyResponse: strategy({
+      targets: [{ phrase: "references", keys: ["references"] }],
+      confidence: 0.6,
+    }),
+    verifierResponse: verification({ targetKeys: ["references"] }),
+  });
+
+  assert.equal(result.interpretationMode, "supplement");
+  assert.equal(result.referenceAction, "refresh");
+  assert.equal(result.fillMissingRequested, true);
+  assert.ok(result.sectionKeys.includes("references"));
+});
+
+test("preserveExplicit outranks a model-side rewrite preference", async () => {
+  const { result } = await resolve({
+    instruction: "refresh the references, fill other empty fields, and do not change existing topics",
+    strategyResponse: strategy({
+      targets: [{ phrase: "references", keys: ["references"] }],
+      referenceAction: "refresh",
+      fillMissingRequested: true,
+      fillMissingScope: "document",
+      existingContentPolicy: "rewrite_existing",
+      preserveExplicit: true,
+    }),
+  });
+
+  assert.equal(result.existingContentPolicy, "preserve_existing");
+  assert.ok(result.regenerateKeys.includes("references"));
+  assert.equal(result.sectionKeys.includes("course_outcomes"), false);
+});
+
+test("a failed classification falls back to the rule interpretation", async () => {
+  const { result, calls } = await resolve({
+    instruction: "Update the references to sources from the last five years. Fill other empty fields. Do not change existing topics.",
+    strategyResponse: new Error("model unavailable"),
+  });
+
+  assert.equal(calls.length, 1);
+  assert.equal(result.fallback, true);
+  assert.equal(result.interpretationMode, "regex");
+  assert.equal(result.referenceAction, "refresh");
+  assert.equal(result.fillMissingRequested, true);
+  assert.equal(result.preserveExplicit, true);
+  assert.ok(result.regenerateKeys.includes("references"));
+  assert.ok(result.fillMissingKeys.includes("course_requirements"));
+  assert.equal(result.sectionKeys.includes("course_outcomes"), false);
+});
+
+test("a schema-invalid classification falls back to the rule interpretation", async () => {
+  const { result } = await resolve({
+    instruction: "adjust the number of weeks to 19",
+    strategyResponse: strategy({ coverage: "sometimes" }),
+  });
+
+  assert.equal(result.fallback, true);
+  assert.equal(result.requestedTermWeeks, 19);
+  assert.ok(result.sectionKeys.includes("learning_plan"));
+});
+
+test("preserveExplicit forces populated-content preservation when results merge", () => {
+  const generated = {
+    course_outcomes: [{ outcome: "CO1. Rewritten by the model." }],
+    course_requirements: [{ timeframe: "Weeks 1-2", tasks: "Report, 10%" }],
+  };
+
+  // A fill request paired with an explicit preserve directive: populated cells
+  // are kept and only blanks are taken from the generated content.
+  const preserved = mergeMissingGeneratedContent({
+    generated,
+    currentContents,
+    structure,
+    strategy: {
+      preserveExplicit: true,
+      fillMissingRequested: true,
+      scopeKeys: ["course_outcomes"],
+      regenerateKeys: [],
+    },
+  });
+  assert.equal(preserved.course_outcomes[0].outcome, currentContents.course_outcomes[0].outcome);
+
+  const filled = mergeMissingGeneratedContent({
+    generated,
+    currentContents,
+    structure,
+    strategy: { fillMissingKeys: ["course_requirements"] },
+  });
+  assert.equal(filled.course_requirements[0].tasks, "Report, 10%");
+
+  // A bounded edit with no fill request is not merged back, or the preserve
+  // directive would silently turn the edit into a no-op.
+  const edited = mergeMissingGeneratedContent({
+    generated,
+    currentContents,
+    structure,
+    strategy: { preserveExplicit: true, scopeKeys: ["course_outcomes"], regenerateKeys: [] },
+  });
+  assert.equal(edited.course_outcomes[0].outcome, "CO1. Rewritten by the model.");
+
+  // A section the plan regenerates on purpose is never merged back.
+  const refreshed = mergeMissingGeneratedContent({
+    generated: { ...generated, references: [{ citation: "Kurose, J. (2024). Computer Networking." }] },
+    currentContents,
+    structure,
+    strategy: {
+      preserveExplicit: true,
+      fillMissingRequested: true,
+      scopeKeys: [],
+      sectionKeys: ["references"],
+      regenerateKeys: ["references"],
+      fillMissingKeys: [],
+    },
+  });
+  assert.equal(refreshed.references[0].citation, "Kurose, J. (2024). Computer Networking.");
 });
 
 test("combined grading criteria missing descriptions are regenerated in a fill request", async () => {
@@ -320,8 +474,15 @@ test("combined grading criteria missing descriptions are regenerated in a fill r
   const { result } = await resolve({
     instruction: "make the references up to date, do not use online references, and fill other empty fields and update the necessary fields",
     strategyResponse: strategy({
-      targets: [{ phrase: "references", keys: ["references"] }],
+      targets: [
+        { phrase: "references", keys: ["references"] },
+        { phrase: "the necessary fields", keys: ["grading_system"] },
+      ],
+      referenceAction: "refresh",
       referenceSourcePolicy: "web_required",
+      fillMissingRequested: true,
+      fillMissingScope: "document",
+      preserveExplicit: true,
     }),
     structure: gradingStructure,
     currentContents: gradingContents,
@@ -383,11 +544,30 @@ test("the verifier corrects an ambiguous cross-syllabus phrase to a bounded targ
   assert.equal(result.verified, false);
 });
 
+test("fallbackRequestStrategy interprets a compound request when a catalogue exists", () => {
+  const policy = fallbackRequestStrategy({
+    instruction: "Update the references to recent sources. Fill other empty fields. Do not change existing topics.",
+    mode: "full",
+    structure,
+    currentContents,
+  });
+
+  assert.equal(policy.fallback, true);
+  assert.equal(policy.interpretationMode, "regex");
+  assert.equal(policy.referenceAction, "refresh");
+  assert.equal(policy.fillMissingRequested, true);
+  assert.equal(policy.preserveExplicit, true);
+  assert.ok(policy.regenerateKeys.includes("references"));
+  assert.ok(policy.fillMissingKeys.includes("grading_system"));
+  assert.equal(policy.sectionKeys.includes("course_outcomes"), false);
+});
+
 test("fallback only preserves explicit whole-document requests", () => {
   const full = fallbackRequestStrategy({
     instruction: "Complete the syllabus and adjust the number of weeks to 19.",
     mode: "full",
   });
+
   assert.equal(full.strategy, "regenerate_full");
   assert.equal(full.requestedTermWeeks, 19);
 

@@ -467,7 +467,7 @@ async function runSyllabusSuggestion({
     } catch (error) {
       if (signal?.aborted) throw signal.reason;
       if (error?.requiresClarification) throw error;
-      requestStrategy = fallbackRequestStrategy({ instruction, mode });
+      requestStrategy = fallbackRequestStrategy({ instruction, mode, structure, currentContents });
       if (requestStrategy) {
         console.warn("[ai.service] request strategy unavailable; using explicit full-request fallback:", error.message);
       } else {
@@ -508,7 +508,11 @@ async function runSyllabusSuggestion({
         targetSection: scopedKeys.length === 1 ? scopedKeys[0] : null,
         includeKeys: scopedKeys,
         authorization: { mode: "semantic_update", targetSection: scopedKeys.length === 1 ? scopedKeys[0] : null },
-        authorizationSummary: `Resolve the requested changes within ${scopedKeys.join(", ")}; preserve unrelated content and managed values.`,
+        // An explicit instructor "do not change" directive is a hard constraint
+        // on the bounded edit, not a preference in the prompt wording.
+        authorizationSummary: requestStrategy.preserveExplicit
+          ? `Apply only the changes this request asks for within ${scopedKeys.join(", ")}; the instructor forbade changing existing content, so keep every populated cell, row count and row order verbatim and only complete what is empty. Preserve unrelated content and managed values.`
+          : `Resolve the requested changes within ${scopedKeys.join(", ")}; preserve unrelated content and managed values.`,
       };
     }
   }
