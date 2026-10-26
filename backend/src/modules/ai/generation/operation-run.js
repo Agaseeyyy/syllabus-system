@@ -8,7 +8,8 @@ const { generationSchemaFor, applyOperationGroup } = require("./operation-execut
 const { textOf, parse, escape } = require("./operation-document");
 const { createDocumentContext } = require("./document-context");
 const proposalService = require("./proposal-service");
-const { createLookupBookTool, parseCatalogEntries } = require("../references");
+const { createLookupBookTool, parseCatalogEntries, findOutOfWindowCitations } = require("../references");
+const { referenceYearWindow } = require("./request-interpretation");
 const { matchesFormattedCitation, normalizeTitle } = require("../references/citation-matching");
 const { createWebReferenceTools, webReferenceCapability, resolveWebCitation } = require("../references/web-reference-tools");
 
@@ -18,6 +19,8 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
   const planningContext = createDocumentContext({ contents: currentContents, structure, course, curriculumContext, callModel: contextCallModel, llmModel, signal });
   const { document, scopes, webReferencesRequested: requestedWebReferences } = await resolveOperationScopes({ instruction, keys, currentContents, structure, locked, course, callModel, llmModel, signal, documentContext: planningContext, webReferencesAvailable: webReferenceCapability() });
   const webReferencesRequested = requestedWebReferences && !NO_ONLINE_PATTERN.test(instruction);
+  // A window the instructor named literally is a floor the additions must obey.
+  const referenceYearFloor = referenceYearWindow(instruction);
   const web = webReferencesRequested ? createWebReferenceTools({ signal, onEvent }) : null;
   const webAdditionCount = scopes.flatMap(scope => scope.operations.map(operation => ({ scope, operation })))
     .filter(({ scope, operation }) => {
@@ -69,7 +72,7 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
     const context = createDocumentContext({ contents: currentContents, structure, course, curriculumContext, callModel: contextCallModel, llmModel, signal });
     if (web) Object.assign(context.tools, web.tools);
     if (referenceTasks.size) {
-      const lookup = createLookupBookTool({ count: 0 }, { title: course.title, code: course.courseCode, description: course.description });
+      const lookup = createLookupBookTool({ count: 0 }, { title: course.title, code: course.courseCode, description: course.description }, { yearFloor: referenceYearFloor });
       context.tools.lookupBook = { ...lookup, execute: async args => {
         signal?.throwIfAborted();
         const response = await lookup.execute(args);
@@ -164,6 +167,8 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
             const identities = entries.map(entry => entry.refId || entry.citation);
             const duplicates = entries.filter((entry, index) => identities.indexOf(identities[index]) !== index || existingReferenceText.includes(lines[index]) || entry.url && existingReferenceText.includes(entry.url) || normalizedExisting.includes(` ${normalizeTitle(entry.title)} `) || selected.has(identities[index]));
             if (duplicates.length) throw new Error(`Reference additions must not duplicate existing or newly selected citations. These sources are already present: ${duplicates.map(entry => entry.title || entry.citation).join("; ")}. Select different verified sources; existingReferenceContent contains the complete current list.`);
+            const stale = findOutOfWindowCitations(lines, referenceYearFloor);
+            if (stale.length) throw new Error(`Reference additions must stay inside the window this request named (from ${referenceYearFloor} onward). Replace these out-of-window entries with verified catalog records published in or after that year, keeping every other entry: ${stale.map(line => line.slice(0, 70)).join(" | ")}.`);
             identities.forEach(identity => selected.add(identity));
             selectedCitations.set(owner.id, selected);
             // Each verified citation is a separate entry, not a line break

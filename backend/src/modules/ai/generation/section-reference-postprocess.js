@@ -22,18 +22,23 @@ const {
   clearUnverifiableReferencesOnOutage,
 } = require("./reference-postprocess");
 const { stripAllEmptyRows } = require("./output-quality");
+const { referenceYearWindow } = require("./request-interpretation");
 
 /**
  * Verify grounded references, retry once with gap feedback, then repair
  * deterministically from the catalog when gaps remain. Mutates result.
  */
 async function verifyAndRetryReferences(p, plan) {
-  const { result, toolTexts, llmCallArgs, onEvent } = p;
+  const { result, toolTexts, llmCallArgs, onEvent, instruction } = p;
   const { referenceKeys, verifyChunk, outlineTopics, repairSubject, entryByName } = plan;
+  // A window the instructor named literally ("the last five years") is a hard
+  // floor for citations, not just the standing recency quota.
+  const yearFloor = referenceYearWindow(instruction);
 
   const refFeedback = await verifyReferencesCoverage(verifyChunk, result, {
     seedTopics: outlineTopics,
     toolTexts,
+    yearFloor,
   });
   if (!refFeedback) return;
 
@@ -61,6 +66,7 @@ async function verifyAndRetryReferences(p, plan) {
     seedTopics: outlineTopics,
     toolTexts,
     final: true,
+    yearFloor,
     onUncoveredTopics: (topics) => { uncoveredTopics = topics; },
   });
   if (!postCheck) return;

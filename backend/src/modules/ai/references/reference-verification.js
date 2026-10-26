@@ -108,6 +108,20 @@ function countRecentBookCitations(lines, windowYears) {
   return { recent, undated };
 }
 
+// Citations that name a year older than an explicitly requested window. An
+// instructor who asked for "sources from the last five years" means it: the
+// standing quota only guarantees some recent entries, it never forbids an old
+// one, so out-of-window titles must be sent back for replacement while they are
+// still cheap to swap. Undated citations are left to the quota rule above.
+function findOutOfWindowCitations(lines, yearFloor) {
+  if (!Number.isInteger(yearFloor)) return [];
+  return lines.filter((line) => {
+    if (!isBookCitationLine(line)) return false;
+    const match = line.match(/\b(1[89]\d{2}|20\d{2})\b/);
+    return match && Number(match[1]) < yearFloor;
+  });
+}
+
 // Classify citation lines by catalog matches and source balance.
 // Priority order: exact link ID, then title substring match.
 function classifyCitationLines(citationLines, { titlesByNormalized, isKohaByLinkId }) {
@@ -207,7 +221,7 @@ async function findUncoveredTopics(seedTopics, citationLines) {
  *     them to drive its topic-based restore pool.
  * @returns {string} feedback text for the retry, "" when the chunk passes
  */
-async function verifyReferencesCoverage(chunk, result, { seedTopics, toolTexts = [], final = false, onUncoveredTopics = null }) {
+async function verifyReferencesCoverage(chunk, result, { seedTopics, toolTexts = [], final = false, yearFloor = null, onUncoveredTopics = null }) {
   const problems = [];
 
   // 1. Zero-lookup guard: references MUST come from real catalog results.
@@ -272,6 +286,16 @@ async function verifyReferencesCoverage(chunk, result, { seedTopics, toolTexts =
         problems.push(`recency: ${recent} within ${REF_RECENCY_WINDOW_YEARS} years, ${undated} undated`);
       }
     }
+    const stale = findOutOfWindowCitations(citationLines, yearFloor);
+    if (stale.length > 0) {
+      if (!final) {
+        problems.push(
+          `OUT-OF-WINDOW CITATIONS REJECTED — this request named sources published from ${yearFloor} onward. Replace these with catalog records inside that window: ${stale.map((line) => line.slice(0, 70)).join(" | ")}.`,
+        );
+      } else {
+        problems.push(`out of window: ${stale.length} before ${yearFloor}`);
+      }
+    }
     if (final) {
       problems.push(`koha share: ${kohaCitations} campus / ${supplementaryCitations} supplementary`);
     }
@@ -288,5 +312,6 @@ async function verifyReferencesCoverage(chunk, result, { seedTopics, toolTexts =
 module.exports = {
   isAcademicTopic,
   isBookCitationLine,
+  findOutOfWindowCitations,
   verifyReferencesCoverage,
 };

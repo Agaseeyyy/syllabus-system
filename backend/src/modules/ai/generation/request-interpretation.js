@@ -46,6 +46,27 @@ function extractRequestedTermWeeks(instruction) {
   return null;
 }
 
+// Syntax-level recency request: the instructor literally named a window ("the
+// last five years", "since 2021"). Read literally like the term-week rule, and
+// only ever narrows what may be cited — "recent" alone never arms it, because
+// that word is already the standing quota.
+const WINDOW_NUMBER_WORDS = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  eleven: 11, twelve: 12, fifteen: 15, twenty: 20, twentyfive: 25, thirty: 30,
+};
+
+function referenceYearWindow(instruction, currentYear = new Date().getFullYear()) {
+  if (!instruction) return null;
+  const relative = /\b(?:within\s+the\s+|last|past|previous)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|twentyfive|thirty)\s+years?\b/i
+    .exec(String(instruction));
+  if (relative) {
+    const value = Number(relative[1]) || WINDOW_NUMBER_WORDS[relative[1].toLowerCase()];
+    if (Number.isInteger(value) && value >= 1 && value <= 60) return currentYear - value;
+  }
+  const since = /\b(?:since|from)\s+(19\d{2}|20\d{2})\b/i.exec(String(instruction));
+  return since ? Number(since[1]) : null;
+}
+
 function interpretRequestSemantics(instruction) {
   const text = String(instruction ?? "");
   const wholeDocument = WHOLE_DOCUMENT_PATTERN.test(text) && !NEGATED_WHOLE_PATTERN.test(text);
@@ -138,6 +159,7 @@ function resolveInterpretation({ raw, instruction, interpretationMode }) {
 
 module.exports = {
   extractRequestedTermWeeks,
+  referenceYearWindow,
   hasWholeDocumentEvidence,
   interpretRequestSemantics,
   resolveInterpretation,

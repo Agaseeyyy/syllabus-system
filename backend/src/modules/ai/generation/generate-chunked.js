@@ -28,6 +28,7 @@ const {
   anchoredTopicTexts,
   parseCatalogEntries,
 } = require("../references");
+const { referenceYearWindow } = require("./request-interpretation");
 const { scrubInstructionBleed } = require("../guard/instruction-scrub");
 const { rebuildCategorizedReferenceGroups, clearUnverifiableReferencesOnOutage, resolveReferenceSelections } = require("./reference-postprocess");
 const { alignPlanReferencesToCitedBooks } = require("../references/plan-reference-alignment");
@@ -90,6 +91,10 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       onEvent?.(type, message);
     } catch (_) {}
   };
+  // A recency window the instructor named literally ("the last five years") is a
+  // hard floor for this run, not just the standing quota: it withholds older
+  // catalog records and rejects citations that fall outside it.
+  const referenceYearFloor = referenceYearWindow(basePromptArgs.instruction);
   // sectionOrder holds the real content keys (variable/loop names) when the
   // template is classification-enriched; fallback to variables and loops.
   const fallbackKeys = [
@@ -208,7 +213,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           // Rebuild the tool with the actual weekly topics (plan merged by
           // now) as extra gate lines. Max-over-lines similarity separates
           // on-course from off-course queries (measured 0.50 vs 0.25).
-          ? { ...tools, lookupBook: createLookupBookTool(lookupBudget, { ...lookupSubject, topicLines: subjectTopicLines }) }
+          ? { ...tools, lookupBook: createLookupBookTool(lookupBudget, { ...lookupSubject, topicLines: subjectTopicLines }, { yearFloor: referenceYearFloor }) }
           : tools)
       : {}) };
     // References chunk is a transcription task (copy Citation lines verbatim)
@@ -267,6 +272,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       refFeedback = await verifyReferencesCoverage(chunk, result, {
         seedTopics: verifyTopics ?? seedTopics,
         toolTexts: chunkToolTexts,
+        yearFloor: referenceYearFloor,
       });
     }
     if (defects.length > 0 || refFeedback || rubricErrors.length > 0) {
@@ -318,6 +324,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
             seedTopics: verifyTopics ?? seedTopics,
             toolTexts: chunkToolTexts,
             final: true,
+            yearFloor: referenceYearFloor,
             onUncoveredTopics: (topics) => { uncoveredTopicsAfterRetry = topics; },
           });
           if (postCheck) {

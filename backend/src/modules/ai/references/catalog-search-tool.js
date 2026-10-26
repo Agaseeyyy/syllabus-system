@@ -201,7 +201,7 @@ function formatCoverageFeedback(records) {
  *   off-course topics cannot pass the gate.
  * @returns {object} ai-sdk tool definition
  */
-function createLookupBookTool(lookupBudget, subject = null) {
+function createLookupBookTool(lookupBudget, subject = null, { yearFloor = null } = {}) {
   // Embed once per tool: authoritative lines, then draft topics. Draft
   // topics are untrusted; only ones anchored to the course join the gate
   // set, so they cannot carry a query through it.
@@ -339,8 +339,18 @@ function createLookupBookTool(lookupBudget, subject = null) {
           where: { id: { in: resultIds } },
           include: { authors: true },
         });
-        const fullBooks = await selectRelevantCatalogBooks(candidates, subject);
-        if (fullBooks.length === 0) return withCoverage(`CATALOG SEARCH — ${summary}. No candidates fit the actual course. Search another course topic; do not substitute books for another discipline.`);
+        let fullBooks = await selectRelevantCatalogBooks(candidates, subject);
+        // A recency window the instructor named literally removes older records
+        // before they can be chosen, retried, or restored from the repair pool.
+        // Undated candidates stay: they are neither inside nor outside, and the
+        // standing quota already pressures the list toward dated recent titles.
+        const excludedByWindow = Number.isInteger(yearFloor)
+          ? fullBooks.filter((book) => book.publishYear && book.publishYear < yearFloor).length
+          : 0;
+        if (Number.isInteger(yearFloor)) {
+          fullBooks = fullBooks.filter((book) => !book.publishYear || book.publishYear >= yearFloor);
+        }
+        if (fullBooks.length === 0) return withCoverage(`CATALOG SEARCH — ${summary}. ${excludedByWindow > 0 ? `Every candidate for this topic is published before ${yearFloor}, outside the window this request named. Search another course topic rather than citing an out-of-window source.` : `No candidates fit the actual course. Search another course topic; do not substitute books for another `} discipline.`);
         const orderById = new Map(resultIds.map((id, index) => [id, index]));
         const simById = new Map(vectorResults.map((r) => [r.id, Number(r.similarity) || 0]));
         // Recency bonus, not a hard year-sort: a book inside the window gets a
@@ -359,7 +369,7 @@ function createLookupBookTool(lookupBudget, subject = null) {
           if (diff !== 0) return diff;
           return (orderById.get(a.id) ?? 0) - (orderById.get(b.id) ?? 0);
         });
-        const formatted = `CATALOG SEARCH — ${summary}. ${fullBooks.length} course-relevant candidates. Prioritize CSPC_LIBRARY; other sources are supplementary only. Cite only records below. A source with no matches must not be silently replaced.\n${formatCatalogBooks(fullBooks)}`;
+        const formatted = `CATALOG SEARCH — ${summary}. ${fullBooks.length} course-relevant candidates${excludedByWindow > 0 ? ` (${excludedByWindow} published before ${yearFloor} were withheld: this request named a recency window)` : ""}. Prioritize CSPC_LIBRARY; other sources are supplementary only. Cite only records below. A source with no matches must not be silently replaced.\n${formatCatalogBooks(fullBooks)}`;
         // Re-parse the composed text: the coverage counts must be built from
         // exactly the RefIds the verifier and repair will later resolve.
         const annotated = withCoverage(formatted, parseCatalogEntries([formatted]));

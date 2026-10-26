@@ -26,6 +26,7 @@ const { buildContentDeltaTask, contentNodes } = require("./content-edit");
 const { resolveEditScopes } = require("./edit-scope");
 const { createDocumentContext } = require("./document-context");
 const { createLookupBookTool, parseCatalogEntries, anchoredTopicTexts, MAX_BOOK_SEARCHES } = require("../references");
+const { referenceYearWindow } = require("./request-interpretation");
 const {
   buildAppendDeltaSchema,
   buildAppendPrompt,
@@ -331,7 +332,7 @@ async function runAuthorizedUpdate({
         code: course.courseCode ?? null,
         description: course.description ?? null,
       };
-      const lookup = deps?.lookupBook ?? createLookupBookTool({ count: 0 }, subject).execute;
+      const lookup = deps?.lookupBook ?? createLookupBookTool({ count: 0 }, subject, { yearFloor: referenceYearWindow(instruction) }).execute;
       const topics = proposalService.dependencySectionsFor(key, structure)
         .filter((section) => sectionRoleOf(section, structure) === "learning_plan")
         .flatMap((section) => {
@@ -409,7 +410,7 @@ async function runAuthorizedUpdate({
               title: course?.title ?? null,
               code: course?.courseCode ?? null,
               description: course?.description ?? null,
-            }),
+            }, { yearFloor: referenceYearWindow(instruction) }),
           } : {}) },
           toolCollector: toolTexts,
         });

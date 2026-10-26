@@ -21,7 +21,7 @@ test.beforeEach(context => {
   delete require.cache[modulePath];
   context.after(() => { if (savedModule) require.cache[modulePath] = savedModule; else delete require.cache[modulePath]; });
   // Bind after each test installs its repository mocks below.
-  createLookupBookTool = () => require(modulePath).createLookupBookTool({ count: 0 });
+  createLookupBookTool = (options) => require(modulePath).createLookupBookTool({ count: 0 }, null, options);
 });
 
 test("ten Koha results do not crowd supplementary sources out of the tool", async context => {
@@ -138,4 +138,45 @@ test("coverage line precedes the search-limit stop signal", async context => {
   context.mock.method(booksRepository, "findMany", async () => [book]);
   const output = await require("../src/modules/ai/references/catalog-search-tool").createLookupBookTool({ count: 4 }).execute({ query: "networks" });
   assert.ok(output.indexOf("COVERAGE SO FAR") < output.indexOf("can_search_again: false"));
+});
+
+test("a recency window the instructor named literally becomes a year floor", () => {
+  const { referenceYearWindow } = require("../src/modules/ai/generation/request-interpretation");
+  assert.equal(referenceYearWindow("Update references to sources from the last five years.", 2026), 2021);
+  assert.equal(referenceYearWindow("Use sources within the last 10 years", 2026), 2016);
+  assert.equal(referenceYearWindow("cite books published since 2021", 2026), 2021);
+  // "recent" alone is the standing quota, not a window the run may enforce.
+  assert.equal(referenceYearWindow("Make the references recent.", 2026), null);
+  assert.equal(referenceYearWindow("", 2026), null);
+});
+
+test("citations outside the requested window are named for replacement", () => {
+  const { findOutOfWindowCitations } = require("../src/modules/ai/references/reference-verification");
+  const lines = [
+    "Tanenbaum, A. (2021). Computer Networks. 7th ed.",
+    "Kurose, J. (2019). Computer Networking: A Top-Down Approach.",
+    "Network Fundamentals (unknown year).",
+  ];
+  assert.deepEqual(findOutOfWindowCitations(lines, 2021), [lines[1]]);
+  assert.deepEqual(findOutOfWindowCitations(lines, null), []);
+});
+
+test("a named recency window withholds older catalog records from the lookup result", async context => {
+  const books = [
+    { id: "old", title: "Legacy networking primer", sourceTags: ["CSPC_LIBRARY"], publishYear: 2016 },
+    { id: "new", title: "Modern computing systems", sourceTags: ["CSPC_LIBRARY"], publishYear: 2023 },
+    { id: "undated", title: "Course survival handbook", sourceTags: ["OPEN_ALEX"] },
+  ];
+  context.mock.method(lookup, "findBooksByVectorSimilarity", async (_vector, options) =>
+    books.filter((book) => book.sourceTags.includes(options.sourceTag)).map((book) => ({ id: book.id, similarity: 0.7 })));
+  context.mock.method(booksRepository, "findMany", async () => books);
+  const output = await createLookupBookTool({ yearFloor: 2021 }).execute({ query: "computing" });
+  // The out-of-window title never reaches the model, so it cannot be cited,
+  // retried, or restored from the repair pool later in the run. Undated records
+  // stay: they are neither inside nor outside the window.
+  assert.equal(parseCatalogEntries([output]).length, 2);
+  assert.doesNotMatch(output, /Legacy networking primer/);
+  assert.match(output, /Modern computing systems/);
+  assert.match(output, /Course survival handbook/);
+  assert.match(output, /1 published before 2021 were withheld/i);
 });

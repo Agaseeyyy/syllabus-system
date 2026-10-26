@@ -26,6 +26,7 @@ const { persistFreshGenerationProposal } = require("./generation/fresh-generatio
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
 const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent } = require("./generation/request-strategy");
+const { referenceYearWindow } = require("./generation/request-interpretation");
 const { ensureTableSeparationInContents } = require("./generation/table-spacing");
 const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
 const { postProcessSectionReferences } = require("./generation/section-reference-postprocess");
@@ -651,7 +652,7 @@ async function runSyllabusSuggestion({
         structure,
       ),
     };
-    tools.lookupBook = createLookupBookTool(lookupBudget, lookupSubject);
+    tools.lookupBook = createLookupBookTool(lookupBudget, lookupSubject, { yearFloor: referenceYearWindow(instruction) });
     // Carried separately (never inside `tools` — streamText must only see
     // real tool objects) so the chunked references pass can rebuild the
     // tool with the generated weekly topics as extra gate lines.
@@ -737,6 +738,7 @@ async function runSyllabusSuggestion({
     result,
     structure,
     toolTexts,
+    instruction,
     llmCallArgs: { llmModel, systemPrompt, syllabusPrompt: syllabusPrompt + documentContext.prompt, zodSchema, structure, schemaOptions, tools },
     collectAnchoredOutlineTopicTexts,
     course,
