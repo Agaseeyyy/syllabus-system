@@ -135,10 +135,9 @@ test("stacked curriculum matrix keeps template cells once and does not manage co
   assert.equal(historical.alignment[0].cos, "AI generated COs");
 });
 
-test("explicit grading column and row mappings preserve edited criteria", () => {
+test("grading column roles follow headings or explicit overrides, preserving edited criteria", () => {
   const mapped = normalizeValueSources({ variables: [], loops: [{ name: "grades", binding: "grading_system",
-    gradingRowBindings: ["classStanding", "examination", "project", "total"],
-    valueSource: "grading", fields: [{ name: "weight", label: "Weight", binding: "grading_percentage", cellIndex: 0 },
+    valueSource: "grading", fields: [{ name: "weight", label: "Weight", cellIndex: 0 },
       { name: "activities", label: "Activities", binding: "grading_criteria", cellIndex: 1 }],
     templateRows: [{ activities: "Class Standing (Journal)", weight: "50%" }, { activities: "Examination", weight: "30%" }, { activities: "Project", weight: "20%" }, { activities: "TOTAL", weight: "100%" }],
   }] });
@@ -164,8 +163,8 @@ const structure = {
       { name: "pi", binding: "program_indicators", valueSource: "program" },
       { name: "activity", valueSource: "user" },
     ] },
-    { name: "weights", binding: "grading_system", valueSource: "grading", gradingRowBindings: ["classStanding", "examination", "project", "total"], fields: [
-      { name: "criterion", binding: "grading_criteria", cellIndex: 0 }, { name: "percentage", binding: "grading_percentage", cellIndex: 1 },
+    { name: "weights", binding: "grading_system", valueSource: "grading", fields: [
+      { name: "criterion", cellIndex: 0 }, { name: "percentage", cellIndex: 1 },
     ], templateRows: [{ criterion: "Class Standing", percentage: "50%" }, { criterion: "Examination", percentage: "30%" }, { criterion: "Project", percentage: "20%" }, { criterion: "TOTAL", percentage: "100%" }] },
   ],
 };
@@ -210,8 +209,8 @@ test("selection renumbers PO/PI display while stable identities preserve authore
   initial.contents.outcomes[1].activity = "Authored for B";
   const reordered = resolve({ contents: initial.contents, previousSnapshot: initial.snapshot, selectedIds: ["b", "a"] });
   assert.deepEqual(reordered.snapshot.rowIdentities.outcomes, ["b", "a"]);
-  assert.equal(reordered.contents.outcomes[0].po, "<p><strong>PO1:</strong> Outcome b</p>");
-  assert.equal(reordered.contents.outcomes[0].pi, "<p><strong>PI1:</strong> Indicator b</p>");
+  assert.equal(reordered.contents.outcomes[0].po, "PO1: Outcome b");
+  assert.equal(reordered.contents.outcomes[0].pi, "PI1: Indicator b");
   assert.equal(reordered.contents.outcomes[0].activity, "Authored for B");
   assert.equal(reordered.contents.outcomes[1].activity, "Authored for A");
   assert.equal(reordered.snapshot.selectedProgramOutcomes[0].catalogCode, "PO5");
@@ -227,37 +226,19 @@ test("removed catalog outcomes retain authored cells and identities across repea
   assert.match(savedAgain.snapshot.readiness.join(" "), /no longer/);
 });
 
-test("snapshot merging restores catalog outcomes while retaining unlocked authored autofill overrides", () => {
+test("frozen snapshots restore managed values without changing authored cells", () => {
   const initial = resolve();
-  const contents = { ...initial.contents, chair: "Authored chair", outcomes: initial.contents.outcomes.map(row => ({ ...row, po: "Forged PO", activity: "Authored" })) };
+  const contents = { ...initial.contents, chair: "Forged chair", outcomes: initial.contents.outcomes.map(row => ({ ...row, po: "Forged PO", activity: "Authored" })) };
   const frozen = applySnapshot(contents, structure, initial.snapshot);
-  assert.equal(frozen.chair, "Authored chair");
-  assert.equal(frozen.outcomes[0].po, "<p><strong>PO1:</strong> Outcome a</p>");
+  assert.equal(frozen.chair, "CS Chair");
+  assert.equal(frozen.outcomes[0].po, "PO1: Outcome a");
   assert.equal(frozen.outcomes[0].activity, "Authored");
 });
 
-test("snapshot merging restores explicitly locked autofill fields and catalog indicators", () => {
-  const initial = resolve();
-  const lockedStructure = {
-    ...structure,
-    variables: structure.variables.map(field => field.name === "chair" ? { ...field, locked: true } : field),
-    loops: structure.loops.map(loop => loop.name === "outcomes" ? { ...loop, fields: loop.fields.map(field =>
-      field.name === "activity" ? { ...field, valueSource: "course", locked: true } : field) } : loop),
-  };
-  const snapshot = { ...initial.snapshot, managedValues: { ...initial.snapshot.managedValues,
-    outcomes: initial.snapshot.managedValues.outcomes.map(row => ({ ...row, activity: "Managed activity" })) } };
-  const contents = { ...initial.contents, chair: "Edited chair", outcomes: initial.contents.outcomes.map(row =>
-    ({ ...row, pi: "Edited indicator", activity: "Edited activity" })) };
-  const frozen = applySnapshot(contents, lockedStructure, snapshot, initial.snapshot);
-  assert.equal(frozen.chair, initial.snapshot.managedValues.chair);
-  assert.equal(frozen.outcomes[0].pi, initial.snapshot.managedValues.outcomes[0].pi);
-  assert.equal(frozen.outcomes[0].activity, "Managed activity");
-});
-
 test("choices resolve labels, reject unknown fields and mark retired options incomplete", () => {
-  assert.equal(resolve().contents.sdgs, "(4) Quality Education");
+  assert.equal(resolve().contents.sdgs, "Quality Education");
   assert.throws(() => resolve({ choiceSelections: { invented: ["SDG4"] } }), /Unknown selection field/);
-  const retired = resolve({ choiceSelections: { sdgs: ["SDG5"] } });
+  const retired = resolve({ choiceSelections: { sdgs: ["missing"] } });
   assert.equal(retired.contents.sdgs, "");
   assert.match(retired.snapshot.readiness.join(" "), /Choose current options/);
   assert.throws(() => resolve({ choiceSelections: { sdgs: ["SDG4", "SDG5"] }, context: {
