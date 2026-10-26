@@ -83,3 +83,32 @@ test('chunk prompts carry the ported alignment, authoring-contract, and self-che
     assert.match(output, /SELF-CHECK BEFORE RETURNING/);
   }
 });
+
+// Document case (no UI selection): draft creation seeds grading weights and
+// calendar rows on every fresh syllabus; that policy scaffolding must not make
+// the document look authored and reroute a preference prompt to revision.
+const docStructure = {
+  variables: [{ name: 'notes', semantic: { id: 'n1', confirmed: true, role: 'generic' } }],
+  loops: [
+    { name: 'grading_system', valueSource: 'grading', aiConfig: { enabled: true }, fields: [
+      { name: 'criteria' }, { name: 'percentage' },
+    ] },
+    { name: 'learning_plan', aiConfig: { enabled: true }, fields: [{ name: 'topic' }] },
+  ],
+};
+function resolveDoc(contents, instruction = 'Project-based weeks, emphasize networking labs.') {
+  return resolveIntent({ instruction, includeKeys: undefined, currentContents: contents, structure: docStructure });
+}
+test('seeded policy tables keep a fresh document fresh for an instructed full generation', () => {
+  const intent = resolveDoc({ notes: '', learning_plan: [{ _rowId: 'r', topic: '' }],
+    grading_system: [{ criteria: '<strong>Class Standing</strong>', percentage: '<p>40%</p>' }] });
+  assert.equal(intent.isEmptySection, true);
+  assert.equal(intent.operation, 'REGENERATE');
+  assert.equal(intent.authorization, null);
+});
+test('instructor-typed content makes the document authored even with the same seeded scaffolding', () => {
+  const intent = resolveDoc({ notes: 'Weeks cover subnetting.', learning_plan: [{ topic: '' }],
+    grading_system: [{ criteria: 'Class Standing', percentage: '40%' }] });
+  assert.equal(intent.isEmptySection, false);
+  assert.equal(intent.operation, 'REFINE');
+});

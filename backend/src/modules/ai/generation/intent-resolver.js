@@ -41,6 +41,22 @@ function hasContent(value, entry) {
   return Boolean(textOf(root).trim()) || ["table", "img", "video", "audio"].some(tag => descendants(root, tag).length > 0);
 }
 
+// Freshness must measure what the instructor authored, not what draft creation
+// seeded. valueSource-marked sections are filled from course records, program
+// data, grading policy, the calendar, or pickers on every new draft; counting
+// them as content sent every instructed request on a blank syllabus down the
+// revision path. "user" sources are typed input and still count.
+function isSystemFilledEntry(entry) {
+  return Boolean(entry?.valueSource) && entry.valueSource !== "user";
+}
+
+function hasAuthoredContent(currentContents, keys, structure) {
+  return keys.some(key => {
+    const entry = findStructureEntry(structure, key);
+    return !isSystemFilledEntry(entry) && hasContent(currentContents?.[key], entry);
+  });
+}
+
 function deriveAuthorization({ targetSection, currentContents, structure }) {
   return { authorization: hasContent(currentContents?.[targetSection], findStructureEntry(structure, targetSection)) ? { mode: "semantic_update", targetSection } : null };
 }
@@ -53,7 +69,13 @@ function resolveIntent({ instruction, selectedTargetSection, includeKeys, curren
   const editable = [...(structure?.variables ?? []).filter(isAiEnabledVariable), ...(structure?.loops ?? []).filter(isAiEnabledLoop)].map(entry => entry.name);
   if (keys.some(key => !editable.includes(key))) return { rejected: true, reason: "One of the selected sections is managed or AI editing is disabled. Select editable content." };
   const candidates = keys.length ? keys : editable;
-  const isEmptySection = !candidates.some(key => hasContent(currentContents[key], findStructureEntry(structure, key)));
+  // A UI selection is the authoritative scope signal: emptiness stays a plain
+  // content test there. Only the no-selection document case measures what the
+  // instructor authored, so policy-seeded scaffolds cannot masquerade as an
+  // edited syllabus and reroute a fresh draft's preference prompt to revision.
+  const isEmptySection = keys.length
+    ? !candidates.some(key => hasContent(currentContents[key], findStructureEntry(structure, key)))
+    : !hasAuthoredContent(currentContents, candidates, structure);
   const targetSection = keys.length === 1 ? keys[0] : null;
   return {
     operation: isEmptySection ? "REGENERATE" : "REFINE", targetSection, includeKeys: keys.length ? keys : null,
@@ -68,4 +90,4 @@ function describeAuthorization(authorization) {
   return `Only the saved ${authorization.mode} targets in "${authorization.targetSection}" may change; preserve all other content.`;
 }
 
-module.exports = { resolveIntent, deriveAuthorization, normalizeSectionTarget, findStructureEntry, roleOfEntry, sectionRoleOf, sectionsWithRole, hasContent, describeAuthorization };
+module.exports = { resolveIntent, deriveAuthorization, hasAuthoredContent, isSystemFilledEntry, normalizeSectionTarget, findStructureEntry, roleOfEntry, sectionRoleOf, sectionsWithRole, hasContent, describeAuthorization };
