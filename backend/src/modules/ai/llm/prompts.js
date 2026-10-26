@@ -751,11 +751,20 @@ function getAcademicQualityBlock(structure, extra = {}) {
     "- Content areas: specific topics, not generic labels.\n" +
     "- Teaching-learning activities: name established pedagogical strategies (e.g., interactive discussion, case analysis, laboratory work, peer review).\n" +
     "- Assessment tasks: specific, measurable, and aligned with the outcome of the same row (constructive alignment).\n" +
+    "- Assessment names and descriptions state a concrete student task, performance, or deliverable — never the outcome statement restated (verbatim outcome text belongs only in the designated outcome/alignment cells).\n" +
+    "- Sequence teaching and practice before the assessment that measures them; every generated outcome has meaningful assessment evidence.\n" +
     "- Resources/references: real, verifiable materials with author, year, title, publisher.\n" +
     "- Time frames: week ranges relative to the term (e.g., Week 1, Week 2-4).\n" +
     "- Grading/assessment weights: numeric percentages summing to 100%.\n" +
     "- Rich-text sections: complete HTML (paragraphs, lists, tables) - never empty.\n" +
-    "- Formal academic register appropriate for a higher-education syllabus."
+    "- Formal academic register appropriate for a higher-education syllabus." +
+    // Ported from the tool-driven coordinator prompt: one explicit authoring
+    // contract (out-of-scope populated values stay byte-identical) plus the
+    // pre-return self-check that kept tool-driven output aligned.
+    "\nAUTHORING CONTRACT (STRICT):\n" +
+    "- The instruction and focus express exactly one authoring contract. Complete generation fills every editable field in scope; a revision, fill, or refinement changes only what the request authorizes, and every other populated value — outcomes, indicators, requirements, descriptions — stays byte-identical. A populated value outside the authorized changes that seems wrong stays unchanged.\n" +
+    "\nSELF-CHECK BEFORE RETURNING:\n" +
+    "- Each indicator names observable evidence for its outcome; each assessment names an actual task or deliverable whose content was taught or practised earlier; requirements, assessment descriptions, and rubrics describe compatible expectations; no populated value outside the authorized changes was modified; full generation leaves no editable field blank."
   );
 }
 

@@ -66,3 +66,20 @@ test('partial grading content receives an explicit completion instruction', () =
 test('an empty request without a custom instruction does not become an edit', () => {
   assert.doesNotMatch(prompt({ renamed_table: [{ authored: '' }] }, ''), /REWRITE TASK/);
 });
+
+test('chunk prompts carry the ported alignment, authoring-contract, and self-check rules', () => {
+  const { getRevisionPrompt } = require('../src/modules/ai/llm/prompts');
+  const args = {
+    curriculumContext: { weeks: 17, programs: [], onsitePct: 70, offsitePct: 30 },
+    courseTitle: 'Computing', courseDescription: 'Computing concepts and applications.',
+    instruction: '', includeKeys: ['renamed_table'], currentContents: { renamed_table: [{ authored: '' }] },
+    structure, contextSections: {}, selectedPO: [], lockedFields: {},
+  };
+  for (const output of [getSyllabusPrompt(args), getRevisionPrompt({ ...args, oldSyllabusContents: null })]) {
+    assert.match(output, /never the outcome statement restated/);
+    assert.match(output, /Sequence teaching and practice before the assessment/);
+    assert.match(output, /AUTHORING CONTRACT \(STRICT\)/);
+    assert.match(output, /stays byte-identical/);
+    assert.match(output, /SELF-CHECK BEFORE RETURNING/);
+  }
+});
