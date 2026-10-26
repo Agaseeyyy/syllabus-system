@@ -11,7 +11,16 @@ const { formatCatalogBooks } = require("./catalog-format");
 const { cosineSimilarity } = require("../utils/cosine-similarity");
 const { buildSubjectAuthorityLines } = require("./subject-anchor");
 const { selectRelevantCatalogBooks } = require("./catalog-relevance");
-const { KOHA_TAG, CATALOG_SOURCE_TAGS, REF_RECENCY_WINDOW_YEARS, REF_RECENCY_SIMILARITY_BONUS } = require("./constants");
+const { parseCatalogEntries } = require("./citation-matching");
+const {
+  KOHA_TAG,
+  CATALOG_SOURCE_TAGS,
+  KOHA_MIN_CITES,
+  REFERENCE_TOTAL_ENTRIES,
+  REF_MIN_RECENT_ENTRIES,
+  REF_RECENCY_WINDOW_YEARS,
+  REF_RECENCY_SIMILARITY_BONUS,
+} = require("./constants");
 
 // Hard cap on lookupBook calls, enforced twice: an app-level counter in the
 // tool returns a stop signal, and prepareStep revokes the tool in the LLM call.
@@ -146,8 +155,44 @@ function isFreeOfInstructionBleed(topicText, instruction, courseText) {
 }
 
 /**
+ * One-line cumulative coverage report appended to every lookupBook result that
+ * returned records. A model that cannot see how much of the quota it already
+ * holds re-issues near-identical queries and burns its search budget on titles
+ * it has already been given; naming the distinct records returned so far plus
+ * the remaining minimums turns the later searches into gap-filling.
+ * Counts are of RETURNED records, not of citations, so this can never
+ * contradict reference-verification, which counts the shipped lines.
+ * @param {Iterable<object>} records - distinct catalog entries returned so far
+ *   (parseCatalogEntries shape: {refId, isKoha, year})
+ * @returns {string} feedback line, "" when nothing has been returned yet
+ */
+function formatCoverageFeedback(records) {
+  const entries = [...records];
+  if (entries.length === 0) return "";
+  const recentYearFrom = new Date().getFullYear() - REF_RECENCY_WINDOW_YEARS;
+  const koha = entries.filter((entry) => entry.isKoha).length;
+  const recent = entries.filter(
+    (entry) => Number.isInteger(entry.year) && entry.year >= recentYearFrom,
+  ).length;
+  // "N short" only while a floor is unmet — "0 short" is noise the model reads
+  // as a remaining requirement.
+  const gap = (target, actual) => {
+    const short = Math.max(0, target - actual);
+    return short > 0 ? `, ${short} short of ${target}` : `, minimum ${target} met`;
+  };
+  return (
+    `COVERAGE SO FAR (records returned, not yet citations): ` +
+    `${koha} distinct ${KOHA_TAG}${gap(KOHA_MIN_CITES, koha)}; ` +
+    `${recent} published within ${REF_RECENCY_WINDOW_YEARS} years${gap(REF_MIN_RECENT_ENTRIES, recent)}; ` +
+    `${entries.length} distinct titles available for ~${REFERENCE_TOTAL_ENTRIES} entries. ` +
+    `Do not repeat a query that only returns titles you already have — search an uncovered topic that can add new ones.`
+  );
+}
+
+/**
  * Create the lookupBook tool bound to a shared search budget.
- * @param {{count: number}} lookupBudget - mutable counter, reset by the caller per chunk/call
+ * @param {{count: number}} lookupBudget - mutable counter, reset by the caller per chunk/call;
+ *   a cumulative coverage accumulator is attached to it and resets with it
  * @param {{title?: string|null, code?: string|null, description?: string|null, topicLines?: string[]}} [subject]
  *   the course this generation is for; omit to disable the subject gate.
  *   topicLines are untrusted model-drafted topics: they join the relevance
@@ -209,6 +254,24 @@ function createLookupBookTool(lookupBudget, subject = null) {
     return anchoredDraftVectorListPromise;
   };
 
+  // Distinct records returned inside this search budget, keyed by RefId, so
+  // every result can report cumulative coverage rather than only its own page.
+  // Stored on the budget because the caller reuses one tool instance across
+  // chunks; reset with the counter so a new chunk is never told it already
+  // holds books.
+  const coverageById = lookupBudget.coverageById ?? (lookupBudget.coverageById = new Map());
+  let lastCount = 0;
+  // Record what a result returned, then append the coverage line. Text is
+  // returned untouched when the budget holds nothing yet, keeping the
+  // rejection and outage paths as terse as they were.
+  const withCoverage = (text, newEntries = []) => {
+    for (const entry of newEntries) {
+      if (entry.refId) coverageById.set(entry.refId, entry);
+    }
+    const feedback = formatCoverageFeedback(coverageById.values());
+    return feedback ? `${text}\n${feedback}` : text;
+  };
+
   return tool({
     description:
       "Search stored books for a course topic. Set sourceTags to the instructor's requested catalog sources; omit it to search CSPC_LIBRARY (Koha), OPEN_ALEX and OAPEN independently. Source names are filters, not query topics. Query only with course topics and terminology. Never substitute a different source when the requested source has no matches.",
@@ -217,7 +280,11 @@ function createLookupBookTool(lookupBudget, subject = null) {
       sourceTags: z.array(z.enum(CATALOG_SOURCE_TAGS)).min(1).optional().describe("Requested catalog sources only. Omit for all three sources. Koha/institutional library means CSPC_LIBRARY; OpenAlex means OPEN_ALEX."),
     }),
     execute: async ({ query, sourceTags }) => {
+      // The caller resets `count` to 0 for each chunk: a counter that moved
+      // backwards means a new search budget started, so coverage restarts too.
+      if (lookupBudget.count < lastCount) coverageById.clear();
       lookupBudget.count += 1;
+      lastCount = lookupBudget.count;
       if (lookupBudget.count > MAX_BOOK_SEARCHES) {
         return "BOOK_SEARCH_LIMIT_REACHED: no more searches. Use the books already collected and produce the final JSON now. Do NOT call lookupBook again.";
       }
@@ -265,7 +332,7 @@ function createLookupBookTool(lookupBudget, subject = null) {
         }
         const vectorResults = [...byId.values()];
         if (vectorResults.length === 0) {
-          return `CATALOG SEARCH — ${summary}. No verified textbooks available for this query at relevance ${TOOL_MIN_SIMILARITY}. Explain this limitation; do not substitute another source or topic, or invent citations.`;
+          return withCoverage(`CATALOG SEARCH — ${summary}. No verified textbooks available for this query at relevance ${TOOL_MIN_SIMILARITY}. Explain this limitation; do not substitute another source or topic, or invent citations.`);
         }
         const resultIds = vectorResults.map((result) => result.id);
         const candidates = await prisma.book.findMany({
@@ -273,7 +340,7 @@ function createLookupBookTool(lookupBudget, subject = null) {
           include: { authors: true },
         });
         const fullBooks = await selectRelevantCatalogBooks(candidates, subject);
-        if (fullBooks.length === 0) return `CATALOG SEARCH — ${summary}. No candidates fit the actual course. Search another course topic; do not substitute books for another discipline.`;
+        if (fullBooks.length === 0) return withCoverage(`CATALOG SEARCH — ${summary}. No candidates fit the actual course. Search another course topic; do not substitute books for another discipline.`);
         const orderById = new Map(resultIds.map((id, index) => [id, index]));
         const simById = new Map(vectorResults.map((r) => [r.id, Number(r.similarity) || 0]));
         // Recency bonus, not a hard year-sort: a book inside the window gets a
@@ -293,9 +360,12 @@ function createLookupBookTool(lookupBudget, subject = null) {
           return (orderById.get(a.id) ?? 0) - (orderById.get(b.id) ?? 0);
         });
         const formatted = `CATALOG SEARCH — ${summary}. ${fullBooks.length} course-relevant candidates. Prioritize CSPC_LIBRARY; other sources are supplementary only. Cite only records below. A source with no matches must not be silently replaced.\n${formatCatalogBooks(fullBooks)}`;
+        // Re-parse the composed text: the coverage counts must be built from
+        // exactly the RefIds the verifier and repair will later resolve.
+        const annotated = withCoverage(formatted, parseCatalogEntries([formatted]));
         return lookupBudget.count >= MAX_BOOK_SEARCHES
-          ? `${formatted}\ncan_search_again: false — you have enough results. Do NOT call lookupBook again. Produce the final JSON now.`
-          : formatted;
+          ? `${annotated}\ncan_search_again: false — you have enough results. Do NOT call lookupBook again. Produce the final JSON now.`
+          : annotated;
       } catch (err) {
         return `Error searching books for query "${query}": ${err.message}`;
       }

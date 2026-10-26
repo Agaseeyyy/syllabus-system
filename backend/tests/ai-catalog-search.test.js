@@ -98,3 +98,44 @@ test("coverage backfill respects a selected 13-book list without losing the Koha
   assert.equal(limited.filter(line => line.includes("biblionumber=")).length, 10);
   assert.equal(limited.filter(line => line.includes("doi.org/")).length, 3);
 });
+
+test("search results report cumulative distinct coverage and reset with the chunk budget", async context => {
+  const recentYear = new Date().getFullYear() - 1;
+  const catalog = [
+    { id: "k1", title: "Computing networks primer", sourceTags: ["CSPC_LIBRARY"], publishYear: recentYear, sourceUrls: ["https://library.example/?biblionumber=11"] },
+    { id: "k2", title: "Operating systems essentials", sourceTags: ["CSPC_LIBRARY"], publishYear: recentYear - 20, sourceUrls: ["https://library.example/?biblionumber=12"] },
+    { id: "k3", title: "Database design handbook", sourceTags: ["CSPC_LIBRARY"], publishYear: recentYear, sourceUrls: ["https://library.example/?biblionumber=13"] },
+  ];
+  let pool = catalog.slice(0, 2);
+  context.mock.method(lookup, "findBooksByVectorSimilarity", async (_vector, options) =>
+    pool.filter(book => book.sourceTags.includes(options.sourceTag)).map(book => ({ id: book.id, similarity: .7 })));
+  context.mock.method(booksRepository, "findMany", async () => pool);
+  // One tool instance over a shared budget: the caller reuses it across chunks
+  // and resets only `count`, so coverage must accumulate and reset the same way.
+  const budget = { count: 0 };
+  const tool = require("../src/modules/ai/references/catalog-search-tool").createLookupBookTool(budget);
+
+  const first = await tool.execute({ query: "networks" });
+  assert.match(first, /COVERAGE SO FAR \(records returned, not yet citations\): 2 distinct CSPC_LIBRARY, 8 short of 10/);
+  assert.match(first, /1 published within 5 years, 4 short of 5/);
+
+  // Overlapping titles must not be counted twice when a later query re-returns
+  // them alongside one new book.
+  pool = catalog;
+  const second = await tool.execute({ query: "databases" });
+  assert.match(second, /3 distinct CSPC_LIBRARY, 7 short of 10/);
+  assert.match(second, /2 published within 5 years, 3 short of 5/);
+
+  budget.count = 0;
+  pool = catalog.slice(0, 1);
+  const third = await tool.execute({ query: "networks again" });
+  assert.match(third, /^CATALOG SEARCH[\s\S]*1 distinct CSPC_LIBRARY, 9 short of 10/);
+});
+
+test("coverage line precedes the search-limit stop signal", async context => {
+  const book = { id: "k1", title: "Computing networks primer", sourceTags: ["CSPC_LIBRARY"], publishYear: new Date().getFullYear(), sourceUrls: ["https://library.example/?biblionumber=11"] };
+  context.mock.method(lookup, "findBooksByVectorSimilarity", async () => [{ id: book.id, similarity: .7 }]);
+  context.mock.method(booksRepository, "findMany", async () => [book]);
+  const output = await require("../src/modules/ai/references/catalog-search-tool").createLookupBookTool({ count: 4 }).execute({ query: "networks" });
+  assert.ok(output.indexOf("COVERAGE SO FAR") < output.indexOf("can_search_again: false"));
+});
