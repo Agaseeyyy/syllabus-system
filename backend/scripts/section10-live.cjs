@@ -76,11 +76,11 @@ function blank(contents, specs) {
   const gen = await request("/api/v1/ai/generate-syllabus", { syllabusId: draft.id, mode: MODE, includeKeys: INCLUDE, currentContents: draft.contents,
     instruction: INSTRUCTION, withBookLookup: true, standardsRevision: draft.standardsSnapshot?.revision, baseUpdatedAt: draft.updatedAt, requestId: crypto.randomUUID() });
   let job; const startedAt = Date.now();
-  do { job = await request(`/api/v1/ai/generate-syllabus/${gen.jobId}`);
+  for (;;) { job = await request(`/api/v1/ai/generate-syllabus/${gen.jobId}`);
     if (["done", "failed"].includes(job.status)) break;
     if (Date.now() - startedAt > JOB_TIMEOUT_MS) { console.log("TIMEOUT"); break; }
     await new Promise(r => setTimeout(r, POLL_MS));
-  } while (true);
+  }
 
   const proposal = job.result?.proposal ?? job.proposal ?? null;
   console.log(`RESULT status=${job.status} mode=${job.result?.mode} noChanges=${!!job.result?.noChanges} clarify=${!!(job.requiresClarification || job.result?.requiresClarification)} seconds=${((Date.now() - startedAt) / 1000).toFixed(0)}`);
@@ -109,6 +109,13 @@ function blank(contents, specs) {
       if (!was && now) filled = 1; else if (was && was !== now) rewritten.push(`${key}: rewritten`); else if (was) identical = 1;
     }
     console.log(`CELLS ${key} preserved=${identical} filled=${filled} rewritten=${rewritten.length}${rewritten.length ? ` -> ${rewritten.join(" | ").slice(0, 400)}` : ""}`);
+  }
+  // Recency evidence: the years a reference refresh actually produced.
+  for (const [key, value] of Object.entries(after)) {
+    if (typeof value === "string" && /reference/i.test(key)) {
+      const years = [...value.matchAll(/\b(?:19|20)\d{2}\b/g)].map(match => match[0]);
+      console.log(`REF_YEARS ${key} ${JSON.stringify([...new Set(years)])}`);
+    }
   }
   if (job.error || job.result?.message) console.log("MESSAGE", String(job.error ?? job.result.message).slice(0, 1600));
   if (job.result?.clarificationPrompt) console.log("CLARIFICATION", job.result.clarificationPrompt.slice(0, 300));
