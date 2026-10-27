@@ -28,7 +28,10 @@ const REFERENCE_COMPOUND_PATTERN = /\b(?:add|insert|append|include new)\b/i;
 const REFERENCE_ADD_PATTERN = /\b(?:add|insert|append|include|suggest)\b[^.]{0,40}\b(?:references?|bibliography|citations?|sources?)\b/i;
 const FILL_MISSING_PATTERN = /\b(?:fill|complete|generate)\b[^.]{0,40}\b(?:empty|missing|blank|unfilled)\b|\b(?:empty|missing|blank)\b[^.]{0,20}\b(?:fields?|cells?|content)\b/i;
 const FILL_ALL_PATTERN = /\b(?:other|remaining|rest|elsewhere|all|across|throughout)\b[^.]{0,30}\b(?:empty|missing|blank|fields?|sections?)\b|\b(?:empty|missing|blank)\b[^.]{0,30}\b(?:other|remaining|rest|elsewhere)\b/i;
-const PRESERVE_PATTERN = /\b(?:preserve|retain|do not (?:change|modify|rewrite)|fill only|only fill)\b/i;
+// "fill only <these>" is not a preservation phrase: narrowing comes from the
+// classifier's typed scope and column facets, and a fill request without a
+// rewrite already leaves existing content alone.
+const PRESERVE_PATTERN = /\b(?:preserve|retain|do not (?:change|modify|rewrite))\b/i;
 const REWRITE_PATTERN = /\b(?:rewrite|regenerate|rebuild|replace|redo)\b/i;
 const TERM_WEEK_PATTERNS = [
   /\b(?:number of weeks|term length|term weeks)\b\s*(?:to|of|at|is|=|:)?\s*(\d{1,2})\b/i,
