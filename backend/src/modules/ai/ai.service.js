@@ -25,7 +25,7 @@ const proposalService = require("./generation/proposal-service");
 const { persistFreshGenerationProposal } = require("./generation/fresh-generation-proposal");
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
-const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS } = require("./generation/request-strategy");
+const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS, planEngineSplit } = require("./generation/request-strategy");
 const { referenceYearWindow } = require("./generation/request-interpretation");
 const { ensureTableSeparationInContents } = require("./generation/table-spacing");
 const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
@@ -547,9 +547,12 @@ async function runSyllabusSuggestion({
   // beyond that it is the slow path this design exists to avoid, and the request
   // keeps today's single route. A rebuild claimed over content that also receives
   // an append is mutually destructive, so it asks instead of guessing.
-  const ownershipEntries = Object.entries(requestStrategy?.sectionOwnership ?? {});
-  const opsOwned = ownershipEntries.filter(([, entry]) => entry.owner === OWNER_BOUNDED_OPS).map(([key]) => key);
-  const ownershipConflicts = ownershipEntries.filter(([, entry]) => entry.conflict).map(([key]) => key);
+  const { multiEngine, opsOwned, bulkKeys: bulkScopeKeys, conflicts: ownershipConflicts } = planEngineSplit({
+    strategy: requestStrategy,
+    flag: process.env.AI_MULTI_ENGINE,
+    hasInstruction: Boolean(instruction?.trim()),
+    scopeKeys: includeKeys ?? (targetSection ? [targetSection] : []),
+  });
   if (process.env.AI_MULTI_ENGINE === "1" && instruction?.trim() && ownershipConflicts.length > 0) {
     const message = `This request both rebuilds and adds to ${ownershipConflicts.join(", ")}, which cannot both hold. Should the existing content be rebuilt or kept?`;
     onEvent?.("clarification", message);
@@ -557,9 +560,6 @@ async function runSyllabusSuggestion({
     error.requiresClarification = true;
     throw error;
   }
-  const bulkScopeKeys = [...(includeKeys ?? (targetSection ? [targetSection] : []))].filter(key => !opsOwned.includes(key));
-  const multiEngine = process.env.AI_MULTI_ENGINE === "1" && Boolean(instruction?.trim())
-    && opsOwned.length > 0 && opsOwned.length <= 3 && ownershipConflicts.length === 0 && bulkScopeKeys.length > 0;
   if (multiEngine) {
     mode = bulkScopeKeys.length === 1 ? "section" : "segment";
     targetSection = bulkScopeKeys.length === 1 ? bulkScopeKeys[0] : undefined;

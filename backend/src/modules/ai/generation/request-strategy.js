@@ -189,6 +189,28 @@ function sectionFacets(section, plan) {
   return unique(facets);
 }
 
+// The two-engine routing decision, kept out of the service so it can be tested
+// directly: which sections the bounded engine must own, which the bulk engine
+// keeps, and whether the request is safe to split at all.
+//
+// A conflict is raised when one section needs a wholesale rebuild and an append
+// in the same request — mutually destructive, so the instructor is asked. The
+// operations phase is capped: past a few sections it is the slow path the split
+// exists to avoid, and the request keeps the single-engine route instead of
+// becoming quietly slower.
+const MAX_OPS_PHASE_SECTIONS = 3;
+
+function planEngineSplit({ strategy, flag, hasInstruction, scopeKeys }) {
+  const ownership = strategy?.sectionOwnership ?? {};
+  const entries = Object.entries(ownership);
+  const conflicts = entries.filter(([, entry]) => entry.conflict).map(([key]) => key);
+  const opsOwned = entries.filter(([, entry]) => entry.owner === OWNER_BOUNDED_OPS).map(([key]) => key);
+  const bulkKeys = scopeKeys.filter(key => !opsOwned.includes(key));
+  const multiEngine = flag === "1" && hasInstruction && conflicts.length === 0
+    && opsOwned.length > 0 && opsOwned.length <= MAX_OPS_PHASE_SECTIONS && bulkKeys.length > 0;
+  return { multiEngine, opsOwned, bulkKeys, conflicts };
+}
+
 function clarification(message) {
   return { requiresClarification: true, clarificationPrompt: message };
 }
@@ -783,6 +805,7 @@ module.exports = {
   mergeMissingGeneratedContent,
   extractRequestedTermWeeks,
   resolveSectionOwnership,
+  planEngineSplit,
   OWNER_BULK_REGENERATE,
   OWNER_BULK_FILL,
   OWNER_BOUNDED_OPS,

@@ -684,7 +684,7 @@ test("a column name that is not in the template cannot silence a fill", async ()
   assert.equal(merged.learning_plan[1].topic, "Data link layer");
 });
 
-const { resolveSectionOwnership, OWNER_BULK_REGENERATE, OWNER_BULK_FILL, OWNER_BOUNDED_OPS } =
+const { resolveSectionOwnership, planEngineSplit, OWNER_BULK_REGENERATE, OWNER_BULK_FILL, OWNER_BOUNDED_OPS } =
   require("../src/modules/ai/generation/request-strategy");
 
 const section = (key, overrides = {}) => ({
@@ -764,4 +764,26 @@ test("an unqualified append targets the dedicated collection, not every citation
   assert.equal(both.plan_d.owner, OWNER_BULK_FILL);
   // With no collection in scope, the table that carries citations may receive it.
   assert.equal(owned([mixed], { referenceAction: "add" }).plan_d.owner, OWNER_BOUNDED_OPS);
+});
+
+test("the split decision assigns engines per section and refuses unsafe shapes", () => {
+  const strategy = {
+    sectionOwnership: {
+      refs: { owner: OWNER_BOUNDED_OPS, facets: ["append_or_restyle"], basis: "declared" },
+      plan: { owner: OWNER_BULK_FILL, facets: ["fill"], basis: "declared" },
+    },
+  };
+  const base = { strategy, flag: "1", hasInstruction: true, scopeKeys: ["refs", "plan"] };
+  assert.deepEqual(planEngineSplit(base), { multiEngine: true, opsOwned: ["refs"], bulkKeys: ["plan"], conflicts: [] });
+  // Without the flag, or without an instruction, the single-engine route stands.
+  assert.equal(planEngineSplit({ ...base, flag: undefined }).multiEngine, false);
+  assert.equal(planEngineSplit({ ...base, hasInstruction: false }).multiEngine, false);
+  // Handing a wide scope to the bounded engine is slower than the route it
+  // replaces, so the split is refused rather than quietly accepted.
+  const many = { sectionOwnership: Object.fromEntries(["a", "b", "c", "d"].map(key => [key, { owner: OWNER_BOUNDED_OPS }])) };
+  assert.equal(planEngineSplit({ ...base, strategy: many, scopeKeys: ["a", "b", "c", "d"] }).multiEngine, false);
+  const conflicting = { sectionOwnership: { refs: { owner: OWNER_BOUNDED_OPS }, plan: { conflict: true } } };
+  const verdict = planEngineSplit({ ...base, strategy: conflicting, scopeKeys: ["refs", "plan"] });
+  assert.deepEqual(verdict.conflicts, ["plan"]);
+  assert.equal(verdict.multiEngine, false);
 });
