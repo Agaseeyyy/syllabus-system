@@ -793,3 +793,31 @@ test("restyling a reference list is bulk work while appending stays bounded", ()
   assert.equal(owned([collection], { referenceAction: "add" }).refs_e.owner, OWNER_BOUNDED_OPS);
   assert.equal(owned([collection], { referenceAction: "reformat" }).refs_e.owner, OWNER_BULK_REGENERATE);
 });
+
+test("a references-only request leaves a citation-column section out of scope", async () => {
+  const wideStructure = {
+    ...structure,
+    loops: [
+      ...structure.loops,
+      {
+        name: "plan_x", label: "V. LEARNING PLAN X", aiConfig: { enabled: true },
+        fields: [
+          { name: "topic", binding: "learning_content", semantic: { role: "learning_content" } },
+          { name: "refs", binding: "references", semantic: { role: "references" } },
+        ],
+      },
+    ],
+  };
+  const { result } = await resolve({
+    instruction: "Reformat the references to IEEE style.",
+    strategyResponse: strategy({ referenceAction: "reformat" }),
+    structure: wideStructure,
+    currentContents: { ...currentContents, plan_x: [{ topic: "Authored topic", refs: "" }] },
+  });
+
+  // Scope membership is the invariant; which engine serves it follows from that.
+  const scoped = new Set([...(result.sectionKeys ?? []), ...(result.scopeKeys ?? []),
+    ...(result.regenerateKeys ?? []), ...(result.fillMissingKeys ?? [])]);
+  assert.ok(scoped.has("references"), "the declared bibliography stays in scope");
+  assert.equal(scoped.has("plan_x"), false, "a table that only carries a citation column is not pulled in");
+});

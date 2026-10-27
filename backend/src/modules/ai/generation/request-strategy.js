@@ -188,7 +188,7 @@ function sectionFacets(section, plan) {
     plan.hasDedicatedCollection === true
       ? isDedicatedReferenceCollection(section)
       : Boolean(referenceTargetBasis(section)))) facets.push("append_or_restyle");
-  if (plan.referenceAction === "reformat" && isReferenceCollection(section)) facets.push("rebuild");
+  if (plan.referenceAction === "reformat" && isDedicatedReferenceCollection(section)) facets.push("rebuild");
   // No bounded-edit facet: the classifier's `action` field defaults to "edit"
   // for almost every request, so reading it here would hand ownership to the
   // operations engine for work that is really a blank-fill or a rebuild. A
@@ -414,7 +414,14 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   }
 
   if (["refresh", "replace", "add", "reformat"].includes(referenceAction)) {
-    const referenceKeys = sections.filter(isReferenceSection).map(section => section.key);
+    // A reference action addresses the bibliography. A section that merely
+    // carries a citation column is not one, and pulling it into scope lets a
+    // references-only request regenerate a whole schedule — so dedicated
+    // collections win when the template declares any, and the broader match is
+    // the fallback for templates that declare none.
+    const declaredCollections = sections.filter(isDedicatedReferenceCollection);
+    const referenceKeys = (declaredCollections.length > 0 ? declaredCollections : sections.filter(isReferenceSection))
+      .map(section => section.key);
     if (referenceKeys.length === 0) {
       return clarification("I can update references, but this template has no section identified as references. Map or select the reference section first.");
     }
