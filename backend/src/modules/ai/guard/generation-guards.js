@@ -52,6 +52,7 @@ async function runGenerationGuards({ course, effectiveCourseDescription, instruc
       ...(signal ? { signal } : {}),
       instruction,
       selectedContent: scopedContentEdit ? selectedContent : null,
+      existingTopics: gateTopicLines,
       course: {
         title: course?.title,
         code: course?.courseCode,
