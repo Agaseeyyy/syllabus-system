@@ -65,7 +65,7 @@ function blank(contents, specs) {
   const draftId = created?.resources?.id ?? created?.id;
   if (!draftId) throw new Error("Draft creation did not return an id");
   let draft = await request(`/api/v1/syllabus/${draftId}`);
-  const contents = { ...(draft.contents ?? {}), ...structuredClone(source.contents ?? {}) };
+  const contents = { ...(draft.contents ?? {}), ...(process.env.COPY_SOURCE === "0" ? {} : structuredClone(source.contents ?? {})) };
   delete contents._revisionMeta;
   const specs = process.env.BLANK ? process.env.BLANK.split(",").map(s => s.trim()).filter(Boolean) : [];
   blank(contents, specs);
@@ -127,6 +127,27 @@ function blank(contents, specs) {
   }
   console.log("GROUPS", JSON.stringify((proposal?.groups ?? []).map(g => ({ section: g.targetSection, operation: g.operation, authMode: g.authorization?.mode,
     changed: g.targetSection in (job.result?.suggestion ?? {}) ? (Array.isArray(job.result.suggestion[g.targetSection]) ? `${job.result.suggestion[g.targetSection].length} rows` : "text") : "(none)" })), null, 1));
+  // Opt-in: accept everything the proposal contains, the way the review screen's
+  // "accept remaining" does, and report what the draft looks like afterwards. The
+  // draft is disposable, so this never touches the source syllabus.
+  if (process.env.APPLY === "1" && proposal?.proposalId) {
+    const groupIds = (proposal.groups ?? []).map(group => group.id);
+    const applied = await request(`/api/v1/syllabus/${draftId}/ai-updates/${proposal.proposalId}/apply`, { groupIds });
+    console.log(`APPLIED groups=${groupIds.length} message=${JSON.stringify(applied?.message ?? null)}`);
+    const measure = value => Array.isArray(value) ? `${value.length} rows` : `${String(value ?? "").length} chars`;
+    for (const key of [...new Set((proposal.groups ?? []).map(group => group.targetSection))]) {
+      console.log(`APPLIED_CELLS ${key} before=${measure(draft.contents?.[key])} after=${measure(applied?.contents?.[key])}`);
+    }
+  }
+  if (process.env.DEBUG_HASH === "1") {
+    const { hashSectionContent } = require("../src/modules/ai/generation/proposal-service");
+    for (const group of proposal?.groups ?? []) {
+      const deps = group.baseline?.dependencyHashes ?? {};
+      const compare = Object.fromEntries(Object.entries(deps).map(([key, value]) =>
+        [key, { captured: value, draftNow: hashSectionContent(draft.contents?.[key]), same: value === hashSectionContent(draft.contents?.[key]) }]));
+      console.log(`HASH ${group.targetSection} targetSame=${group.baseline?.targetHash === hashSectionContent(draft.contents?.[group.targetSection])} deps=${JSON.stringify(compare)}`);
+    }
+  }
   console.log("LEDGER", JSON.stringify(proposal?.unfulfilledFacets ?? proposal?.metadata?.unfulfilledFacets ?? job.result?.unfulfilledFacets ?? []).slice(0, 600));
   console.log(`CLEANUP: DELETE /api/v1/syllabus/ [${draftId}]`);
 })().catch(e => { console.error("ERROR", e.message); process.exit(1); });
