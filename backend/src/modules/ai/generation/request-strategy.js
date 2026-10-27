@@ -171,11 +171,17 @@ function sectionFacets(section, plan) {
     ? [plan.referenceAction] : []);
   // Restyling or rebuilding the whole collection is one duty: rewrite the list,
   // keeping every entry it already holds.
-  const restylesCollection = ["refresh", "replace", "reformat"].some(action => referenceActions.includes(action)) &&
+  // A style restyle is defined as "keep every entry this list already holds and
+  // rewrite how it looks", so appending to it in the same request composes.
+  // Refreshing or replacing means discarding the entries — an explicit "add these
+  // exact sources" alongside it is genuinely contradictory, so that stays a rebuild.
+  const restylesCollection = referenceActions.includes("reformat") &&
     (plan.preserveExplicit ? isReferenceCollection(section) : isReferenceSection(section));
   const rebuild = !section.populated ||
     section.hasPartialContent ||
     (Number.isInteger(plan.requestedTermWeeks) && isScheduleSection(section)) ||
+    (["refresh", "replace"].some(action => referenceActions.includes(action)) &&
+      (plan.preserveExplicit ? isReferenceCollection(section) : isReferenceSection(section))) ||
     plan.wholeDocument === true ||
     plan.rewriteExisting === true;
   if (rebuild) facets.push("rebuild");

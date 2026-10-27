@@ -748,6 +748,13 @@ test("restyling and extending one collection is one engine's job, not a conflict
   const guarded = owned([structural], { referenceActions: ["reformat", "add"] }).misc_f;
   assert.equal(guarded.basis, "structural");
   assert.equal(guarded.conflict, true);
+
+  // Discarding the list and appending named sources to it are contradictory, so
+  // only a style restyle composes; a replace or refresh still has to be settled.
+  const replaced = owned([collection], { referenceActions: ["replace", "add"] }).refs_d;
+  assert.equal(replaced.owner, null);
+  assert.equal(replaced.conflict, true);
+  assert.equal(owned([collection], { referenceActions: ["refresh", "add"] }).refs_d.conflict, true);
 });
 
 test("a reference request can carry several verbs without losing one", () => {
