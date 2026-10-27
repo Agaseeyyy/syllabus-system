@@ -60,6 +60,30 @@ function weekNumberFrom(value) {
   return match ? parseInt(match[0], 10) : NaN;
 }
 
+// Violations for the week cells a change actually rewrites. One rule for every
+// caller: the operations executor throws it, proposal validation collects it.
+function weekViolations({ candidate = [], originals = [], weekField, termWeeks, careWeeks = [] }) {
+  if (!weekField || !Number.isInteger(termWeeks)) return [];
+  const violations = [];
+  const byRowId = new Map(originals.filter(row => row?._rowId).map(row => [row._rowId, row]));
+  for (let index = 0; index < candidate.length; index += 1) {
+    const row = candidate[index];
+    if (!row || typeof row !== "object") continue;
+    const original = (row._rowId && byRowId.get(row._rowId)) || originals[index];
+    const before = original ? String(original[weekField] ?? "") : null;
+    const after = String(row[weekField] ?? "");
+    if (before !== null && before === after) continue;
+    const span = weekSpanFrom(after);
+    if (!span) continue;
+    if (span.start < 1 || span.end > termWeeks) {
+      violations.push({ reasonCode: "INVALID_GENERATION", message: `Generated week values must fall between 1 and ${termWeeks}.` });
+    } else if (careWeeks.some(weekNumber => weekNumber >= span.start && weekNumber <= span.end)) {
+      violations.push({ reasonCode: "CONSTRAINT_VIOLATION", message: "Instructional rows cannot be inserted into an institutional CARE week." });
+    }
+  }
+  return violations;
+}
+
 // The week span a cell NAMES (Week 5, Weeks 2-3, bare 2-3), after stripping
 // markup: rich-text cells carry inline CSS (margin-top:0pt) and contact-hour
 // counts, none of which are week numbers.
@@ -607,6 +631,7 @@ module.exports = {
   hashValue,
   weekNumberFrom,
   weekSpanFrom,
+  weekViolations,
   normalizeText,
   itemFingerprint,
   rowContentFingerprint,

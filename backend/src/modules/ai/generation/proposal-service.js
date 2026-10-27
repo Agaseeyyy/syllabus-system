@@ -12,6 +12,7 @@ const {
   collectAuthorizedCells,
   hashValue,
   weekNumberFrom,
+  weekViolations,
 } = require("./delta-validator");
 const { applyGroupToContents, dedupeAdditions } = require("./delta-merger");
 const { learningPlanColumnRoles, fieldByMeaning } = require("../../templates");
@@ -514,6 +515,23 @@ function validateProposal(proposal, currentContents, options = {}) {
     if (group.operation === "REGENERATE" && Array.isArray(targetEntry?.fields) &&
       Array.isArray(group.changes) && group.changes.length < (targetEntry.minRows ?? 1)) {
       errors.push(`Table "${group.targetSection}" needs at least ${targetEntry.minRows ?? 1} row(s). Generate a new suggestion; the saved table must not be replaced with an incomplete result.`);
+    }
+
+    // A week column the template declares is bounded by the term in EVERY
+    // section, not only the learning plan: an outline carrying a Week 20 row is
+    // as invalid as a plan with one. Plan appends keep their own validator.
+    const weekFieldName = Array.isArray(targetEntry?.fields) ? fieldByMeaning(targetEntry.fields, "week_range") : null;
+    const planAppendChecked = weekFieldName && isLearningPlanSection(group.targetSection, structure) &&
+      (!group.authorization || group.authorization.mode === "append_rows");
+    if (weekFieldName && Array.isArray(group.changes) && !planAppendChecked) {
+      const groupConstraints = options.constraints ?? group.constraints ?? {};
+      for (const violation of weekViolations({
+        candidate: group.changes,
+        originals: Array.isArray(baseline[group.targetSection]) ? baseline[group.targetSection] : [],
+        weekField: weekFieldName,
+        termWeeks: groupConstraints.termWeeks,
+        careWeeks: groupConstraints.careWeeks ?? [],
+      })) errors.push(violation.message);
     }
 
     // Domain validation of the delta BEFORE merging (raw delta first —

@@ -882,3 +882,26 @@ test("SEG03: constraints resolve per group so the learning plan keeps its CARE-w
   assert.equal(validRun.candidateContents.learning_plan.length, contents.learning_plan.length + 1);
   assert.equal(validRun.candidateContents.notes, "<p>Attendance policy.</p><p>Consultation: Monday.</p>");
 });
+
+test("term bounds apply to every declared week column, not only the learning plan", () => {
+  const structure = { variables: [], loops: [{
+    name: "outline",
+    semantic: { id: "outline-uuid", role: "course_outline", confirmed: true },
+    fields: [{ name: "weeks", binding: "week_range" }, { name: "topics", binding: "learning_content" }],
+  }] };
+  const baseline = { outline: [{ weeks: '<p style="margin-top:0pt">Week 18</p>', topics: "Old topic" }] };
+  const group = weeks => ({
+    id: "g1", operation: "REGENERATE", targetSection: "outline",
+    authorization: { mode: "section_rows", targetSection: "outline", fields: ["weeks", "topics"] },
+    constraints: { termWeeks: 19 },
+    changes: [{ weeks, topics: "New topic" }],
+  });
+  assert.equal(proposalService.validateProposal({ groups: [group("Week 19")] }, baseline, { structure }).valid, true);
+  const outOfTerm = proposalService.validateProposal({ groups: [group("Week 20")] }, baseline, { structure });
+  assert.equal(outOfTerm.valid, false);
+  assert.match(outOfTerm.errors.join(" "), /between 1 and 19/);
+  // An untouched week cell is not part of the edit, so its digits are not judged.
+  assert.equal(proposalService.validateProposal({
+    groups: [{ ...group('<p style="margin-top:0pt">Week 18</p>'), changes: [{ weeks: '<p style="margin-top:0pt">Week 18</p>', topics: "Revised" }] }],
+  }, baseline, { structure }).valid, true);
+});

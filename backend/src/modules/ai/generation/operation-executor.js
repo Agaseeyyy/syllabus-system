@@ -4,7 +4,7 @@ const { DocumentOperationSchema, getTopicContentField } = require("@syllabus-sys
 const { buildOperationDocument, tableGrid, render, parse, textOf } = require("./operation-document");
 const { applyTextOperation, ReplacementTextSchema } = require("./operation-text");
 const { applyTableOperation } = require("./operation-tables");
-const { weekSpanFrom } = require("./delta-validator");
+const { weekViolations } = require("./delta-validator");
 
 function operationError(message, reasonCode = "INVALID_PLAN") {
   const error = new Error(message);
@@ -89,25 +89,10 @@ function applyRegularRows(document, table, operation, payload) {
 }
 
 // Only the week cells this edit actually changes are judged, and only by the
-// week range each names. weekSpanFrom ignores incidental digits (inline CSS,
-// contact hours); an untouched cell is not part of the edit at all.
-function assertWeekChanges({ candidate, originals = [], weekField, termWeeks, careWeeks = [] }) {
-  if (!weekField || !Number.isInteger(termWeeks)) return;
-  const byRowId = new Map(originals.filter(row => row?._rowId).map(row => [row._rowId, row]));
-  for (let index = 0; index < candidate.length; index += 1) {
-    const row = candidate[index];
-    if (!row || typeof row !== "object") continue;
-    const original = (row._rowId && byRowId.get(row._rowId)) || originals[index];
-    const before = original ? String(original[weekField] ?? "") : null;
-    const after = String(row[weekField] ?? "");
-    if (before !== null && before === after) continue;
-    const span = weekSpanFrom(after);
-    if (!span) continue;
-    if (span.start < 1 || span.end > termWeeks) throw operationError(`Generated week values must fall between 1 and ${termWeeks}.`, "INVALID_GENERATION");
-    if (careWeeks.some(weekNumber => weekNumber >= span.start && weekNumber <= span.end)) {
-      throw operationError("Instructional rows cannot be inserted into an institutional CARE week.", "CONSTRAINT_VIOLATION");
-    }
-  }
+// week range each names (see weekViolations).
+function assertWeekChanges(args) {
+  const violation = weekViolations(args)[0];
+  if (violation) throw operationError(violation.message, violation.reasonCode);
 }
 
 function applyOperationGroup(value, authorization, changes, structure, reviewLocations) {
