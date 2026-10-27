@@ -52,26 +52,35 @@ function blank(contents, specs) {
   if (!SOURCE_ID) throw new Error("SOURCE id required");
   await signIn();
   const source = await request(`/api/v1/syllabus/${SOURCE_ID}`);
-  let created;
-  for (let attempt = 0; attempt < 10; attempt += 1) {
-    const year = crypto.randomInt(3000, 9000);
-    try {
-      created = await request("/api/v1/syllabus/draft", { courseId: source.courseId, curriculumId: source.curriculumId, templateId: source.template.id,
-        academicYear: `${year}-${year + 1}`, semester: source.semester, yearLevel: source.yearLevel,
-        selectedProgramOutcomeIds: source.selectedProgramOutcomeIds, selectedProgramOutcomes: source.selectedProgramOutcomes, choiceSelections: source.choiceSelections });
-      break;
-    } catch (e) { if (e.status !== 409 || attempt === 9) throw e; }
+  // EXISTING=<draft id> reuses a draft instead of creating one, so a two-step
+  // flow (generate, apply, then edit the saved result) can be walked as a user
+  // would. Drafts are never deleted by this probe; the cleanup line is a hint.
+  let draftId = process.env.EXISTING;
+  if (!draftId) {
+    let created;
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const year = crypto.randomInt(3000, 9000);
+      try {
+        created = await request("/api/v1/syllabus/draft", { courseId: source.courseId, curriculumId: source.curriculumId, templateId: source.template.id,
+          academicYear: `${year}-${year + 1}`, semester: source.semester, yearLevel: source.yearLevel,
+          selectedProgramOutcomeIds: source.selectedProgramOutcomeIds, selectedProgramOutcomes: source.selectedProgramOutcomes, choiceSelections: source.choiceSelections });
+        break;
+      } catch (e) { if (e.status !== 409 || attempt === 9) throw e; }
+    }
+    draftId = created?.resources?.id ?? created?.id;
   }
-  const draftId = created?.resources?.id ?? created?.id;
   if (!draftId) throw new Error("Draft creation did not return an id");
   let draft = await request(`/api/v1/syllabus/${draftId}`);
-  const contents = { ...(draft.contents ?? {}), ...(process.env.COPY_SOURCE === "0" ? {} : structuredClone(source.contents ?? {})) };
-  delete contents._revisionMeta;
   const specs = process.env.BLANK ? process.env.BLANK.split(",").map(s => s.trim()).filter(Boolean) : [];
-  blank(contents, specs);
-  await request(`/api/v1/syllabus/${draftId}`, { contents, expectedUpdatedAt: draft.updatedAt }, "PATCH");
-  draft = await request(`/api/v1/syllabus/${draftId}`);
-  console.log(`DISPOSABLE draft ${draftId} blanked=${JSON.stringify(specs)} mode=${MODE}${INCLUDE ? ` include=${INCLUDE}` : ""} instruction=${INSTRUCTION === undefined ? "(empty)" : JSON.stringify(INSTRUCTION)}`);
+  const seedContents = !process.env.EXISTING || specs.length > 0;
+  if (seedContents) {
+    const contents = { ...(draft.contents ?? {}), ...(process.env.COPY_SOURCE === "0" || process.env.EXISTING ? {} : structuredClone(source.contents ?? {})) };
+    delete contents._revisionMeta;
+    blank(contents, specs);
+    await request(`/api/v1/syllabus/${draftId}`, { contents, expectedUpdatedAt: draft.updatedAt }, "PATCH");
+    draft = await request(`/api/v1/syllabus/${draftId}`);
+  }
+  console.log(`DISPOSABLE draft ${draftId} blanked=${JSON.stringify(specs)} existing=${Boolean(process.env.EXISTING)} mode=${MODE}${INCLUDE ? ` include=${INCLUDE}` : ""} instruction=${INSTRUCTION === undefined ? "(empty)" : JSON.stringify(INSTRUCTION)}`);
 
   const gen = await request("/api/v1/ai/generate-syllabus", { syllabusId: draft.id, mode: MODE, includeKeys: INCLUDE, currentContents: draft.contents,
     instruction: INSTRUCTION, withBookLookup: true, standardsRevision: draft.standardsSnapshot?.revision, baseUpdatedAt: draft.updatedAt, requestId: crypto.randomUUID() });
