@@ -851,7 +851,7 @@ test("PIPE06: apply is idempotent and a repeated requestId reuses the stored pro
   }
 });
 
-test("PIPE07: a populated full-mode instruction yields a proposal, never whole-draft regeneration", async () => {
+test("PIPE07: a populated full-mode instruction is served section by section, never as a whole-draft rewrite", async () => {
   // A wide template: more than three AI sections is exactly the shape that
   // takes the chunked whole-draft route when no authorization is in force.
   const wideStructure = {
@@ -881,7 +881,9 @@ test("PIPE07: a populated full-mode instruction yields a proposal, never whole-d
       mode: "full",
       instruction: appendInstruction(3, ["graph traversal", "shortest paths", "dynamic programming"]),
     });
-    assert.equal(provider.chunkedCalls.length, 0, "a whole-draft rewrite is never a fallback");
+    assert.equal(provider.chunkedCalls.length, 0, "every facet of this request belongs to one section, which the bounded engine owns");
+    assert.equal(new Set(result.proposal.groups.map(group => group.targetSection)).size, 1,
+      "section-by-section routing moves exactly the sections the request addresses");
     assert.equal(result.proposal.groups[0].authorization.mode, "append_rows");
     assert.equal(db.aiUpdates.size, 1);
     assert.deepEqual(db.state.contents, draft.contents, "generation writes nothing to the draft");
