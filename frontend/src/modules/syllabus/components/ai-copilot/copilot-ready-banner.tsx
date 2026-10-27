@@ -7,12 +7,16 @@ import { Button } from "@/shared/components/ui/button";
 
 type CopilotReadyBannerProps = {
   pendingSectionCount: number;
+  // Parts of the request the server could not deliver. They belong beside the
+  // suggestions, not in a toast that disappears before it is read.
+  shortfalls?: string[];
   onReviewSuggestions: () => void;
   onAcceptAllPending: () => void;
 };
 
 export function CopilotReadyBanner({
   pendingSectionCount,
+  shortfalls,
   onReviewSuggestions,
   onAcceptAllPending,
 }: CopilotReadyBannerProps) {
@@ -38,6 +42,11 @@ export function CopilotReadyBanner({
           <X className="size-3.5" />
         </Button>
       </div>
+      {shortfalls && shortfalls.length > 0 ? (
+        <p className="text-xs text-muted-foreground" role="status">
+          {shortfalls.join(" ")}
+        </p>
+      ) : null}
       <div className="flex gap-2">
         <Button type="button" size="sm" className="flex-1" onClick={onReviewSuggestions}>
           Review sections

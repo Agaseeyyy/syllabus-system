@@ -82,6 +82,7 @@ export function AICopilotPanel({
   onReviewSuggestions,
   onAcceptAllPending,
   clarificationPrompt,
+  unfulfilledFacets,
   latestRequest,
 
   suggestedBooks = [],
@@ -202,6 +203,7 @@ export function AICopilotPanel({
               {pendingSectionCount > 0 ? (
                 <CopilotReadyBanner
                   pendingSectionCount={pendingSectionCount}
+                  shortfalls={unfulfilledFacets?.map(facet => facet.reason)}
                   onReviewSuggestions={onReviewSuggestions}
                   onAcceptAllPending={onAcceptAllPending}
                 />

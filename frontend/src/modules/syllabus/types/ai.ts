@@ -102,6 +102,7 @@ export type AICopilotPanelProps = {
   onReviewSuggestions: () => void;
   onAcceptAllPending: () => void;
   clarificationPrompt?: string | null;
+  unfulfilledFacets?: AiUnfulfilledFacet[];
   onDismissClarification?: () => void;
 
   // --- Chunk 4: Suggested books panel ---
