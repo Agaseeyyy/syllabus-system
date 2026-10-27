@@ -905,8 +905,11 @@ async function runSyllabusSuggestion({
       currentContents,
     });
 
+    // Every target of an instructed plan run is a full-section replacement, so
+    // each gets its own concrete contract; only a specific operation intent keeps
+    // its single authorized target.
+    const semanticPlan = intent.authorization?.mode === "semantic_update";
     const concreteGroupAuthorization = (key) => {
-      if (intent.authorization?.mode !== "semantic_update") return intent.authorization;
       const loop = findStructureEntry(structure, key);
       if (!Array.isArray(loop?.fields)) return { mode: "section_text", targetSection: key };
       const fields = loop.fields.filter(field => isAiEditableTemplateField(field, loop)).map(field => field.name);
@@ -922,7 +925,7 @@ async function runSyllabusSuggestion({
         // A plan-path group carries the whole section, and a concrete section
         // authorization only permits REGENERATE — recording it as REFINE made a
         // valid replacement fail review validation.
-        operation: key === effectiveTarget && intent.authorization?.mode === "semantic_update" ? "REGENERATE" : intent.operation,
+        operation: semanticPlan ? "REGENERATE" : intent.operation,
         targetSection: key,
         minimumAdditions: key === effectiveTarget ? intent.minimumAdditions : undefined,
         // Server-owned scope only when the instruction pinned one. A whole-text
@@ -931,7 +934,7 @@ async function runSyllabusSuggestion({
         // A proposal group needs a concrete review contract. `semantic_update`
         // describes the intent, not the edit the reviewer is asked to decide on,
         // so the group carries the section shape it will be applied with.
-        authorization: key === effectiveTarget ? concreteGroupAuthorization(key) : null,
+        authorization: semanticPlan ? concreteGroupAuthorization(key) : key === effectiveTarget ? intent.authorization : null,
         authorizationSummary: key === effectiveTarget ? intent.authorizationSummary : null,
         constraints: constraintsFor(key),
         changes: value,
