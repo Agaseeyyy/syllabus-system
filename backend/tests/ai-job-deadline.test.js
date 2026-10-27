@@ -19,7 +19,9 @@ test("an editing deadline aborts work and ignores a late result", async context 
   await controller.generateSyllabusSuggestion({ body: { courseId: "course", instruction: "Revise this sentence" }, user: { id: "instructor" } }, res, error => { throw error; });
   const job = store.getJob(response.jobId);
   assert.equal(job.status, "running");
-  context.mock.timers.tick(8 * 60 * 1000 + 1);
+  // Two sequential engines per instructed request, so the ceiling is one value
+  // sized for both phases rather than an eight-minute single-pass budget.
+  context.mock.timers.tick(12 * 60 * 1000 + 1);
   assert.equal(signal.aborted, true);
   assert.equal(job.status, "failed");
   assert.equal(job.reasonCode, "DEADLINE_EXCEEDED");
