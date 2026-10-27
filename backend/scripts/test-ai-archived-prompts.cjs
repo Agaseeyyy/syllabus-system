@@ -9,11 +9,14 @@ const repo = path.resolve(__dirname, "../..");
 const api = process.env.QA_API_ROOT || "http://localhost:5000";
 const output = process.env.QA_OUTPUT || path.join(repo, "test-results", "ai-archived-prompts-" + new Date().toISOString().replaceAll(":", "-"));
 const concurrency = Number(process.env.QA_CONCURRENCY || 12);
-const sourceId = "cmv71gjm70000odseln26thpy";
+const sourceId = process.env.QA_SOURCE_ID || "cmv71gjm70000odseln26thpy";
 const replayFrom = process.env.QA_REPLAY_FROM;
 const cqi = "continuous_quality_improvement_measures";
 const rubric = "course_assessment_measures";
-const aliases = { opaque_matrix: "learning_plan", course_assessment_measures_rubrics: rubric };
+const aliases = { opaque_matrix: "learning_plan", course_assessment_measures_rubrics: rubric,
+  // Renamed by later templates; the prompt text is still replayed verbatim.
+  course_outline_and_timeframe: "course_outline",
+  constructive_alignment_matrix_course_outcomes: "course_outcomes_alignment" };
 const catalog = JSON.parse(fs.readFileSync(path.join(repo, "test-results/ai-testing/catalog.json")));
 const cases = [];
 let cookie, signingIn, source;
@@ -58,6 +61,21 @@ function save() {
   const counts = results.reduce((all, row) => (all[row.outcome] = (all[row.outcome] || 0) + 1, all), {});
   const cards = report.results.map(row => '<details><summary><strong>' + escape(row.id + " · " + row.originalId) + '</strong> · ' + escape(row.outcome) + '</summary><h3>Original prompt</h3><p class="message">' + escape(row.instruction) + '</p><p>Fixture: ' + escape(row.fixtureNote) + '</p><p>' + escape(row.message) + '</p><h3>Checks and actual model output</h3><pre>' + escape(JSON.stringify(row, null, 2)) + '</pre></details>').join("");
   fs.writeFileSync(path.join(output, "report.html"), '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>All archived prompts · Live replay</title><style>body{font:15px/1.55 system-ui;background:#f4f7fa;color:#17212b;max-width:1120px;margin:38px auto;padding:0 24px}header,section,details{background:white;border:1px solid #d7e0e8;border-radius:12px;padding:20px;margin:16px 0}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101a25;color:#eef3f8;padding:16px;max-height:500px;overflow:auto}.message{white-space:pre-wrap}h1{font-size:30px}</style></head><body><header><h1>All archived prompts · Live replay</h1><p>' + results.length + '/' + cases.length + ' cases recorded · concurrency ' + concurrency + ' · actual configured model through the copilot API.</p><p>Each distinct archived prompt is replayed verbatim. A returned proposal is not claimed as proof that every instruction was followed. Inspect the output and fixture notes.</p><pre>' + escape(JSON.stringify(counts, null, 2)) + '</pre></header>' + cards + '</body></html>');
+}
+
+function normalizeArchivedFixture(structure, contents) {
+  // An archive predates the current template: loops gained columns and whole
+  // tables. Missing required cells become empty strings (the same shape an empty
+  // authored cell has) so the fixture can be saved and reworked by the engines.
+  const { getEditableContentFields } = require("../src/modules/templates/structure/field-helpers");
+  for (const loop of structure?.loops ?? []) {
+    if (!Array.isArray(contents[loop.name])) contents[loop.name] = [];
+    const fields = getEditableContentFields(loop.fields ?? []);
+    for (const row of contents[loop.name]) {
+      if (!row || typeof row !== "object") continue;
+      for (const field of fields) if (row[field.name] === undefined || row[field.name] === null) row[field.name] = "";
+    }
+  }
 }
 
 function legacyFixture(item, contents) {
@@ -128,16 +146,34 @@ async function prepare() {
     } else if (item.origin === "program-standard-fields") item.fixtureNote = legacyFixture(item, contents);
     else item.fixtureNote = "Current source-course fixture; historical browser prompt replayed unchanged.";
     const rawKeys = item.raw.keys || [item.raw.key || item.raw.section || rubric];
+    // A fixture archived under an older template can lack variables the current
+    // template requires. Fill those from the source draft; archived values win.
+    for (const key of Object.keys(source.contents ?? {})) {
+      if (!(key in contents) && !key.startsWith("_")) contents[key] = structuredClone(source.contents[key]);
+    }
+    normalizeArchivedFixture(source.template.structure, contents);
     item.keys = [...new Set(rawKeys.map(key => aliases[key] || key).filter(key => key in contents))];
     if (!item.keys.length) item.keys = [rubric];
     const fingerprint = hash(contents);
     if (!fixtures.has(fingerprint)) {
-      const year = crypto.randomInt(5000, 9500);
-      const created = await request("/api/v1/syllabus/draft", { courseId: source.courseId, curriculumId: source.curriculumId, templateId: source.template.id, academicYear: `${year}-${year + 1}`, semester: source.semester, yearLevel: source.yearLevel, selectedProgramOutcomeIds: source.selectedProgramOutcomeIds, choiceSelections: source.choiceSelections });
+      let created;
+      for (let attempt = 0; attempt < 8 && !created; attempt += 1) {
+        const year = crypto.randomInt(5000, 9500);
+        try {
+          created = await request("/api/v1/syllabus/draft", { courseId: source.courseId, curriculumId: source.curriculumId, templateId: source.template.id, academicYear: `${year}-${year + 1}`, semester: source.semester, yearLevel: source.yearLevel, selectedProgramOutcomeIds: source.selectedProgramOutcomeIds, choiceSelections: source.choiceSelections });
+        } catch (error) {
+          // An interrupted earlier run can already own that random year.
+          if (attempt < 7 && /HTTP 409/.test(error.message)) continue;
+          throw error;
+        }
+      }
       const draft = created.resources;
       if (!draft?.id) throw new Error("QA draft creation did not return a resource ID");
       let baseline = await request("/api/v1/syllabus/" + draft.id);
-      if (baseline.template.id !== source.template.id) throw new Error("Current settings selected a different template; inspect before replay.");
+      if (baseline.template.id !== source.template.id) {
+        if (process.env.QA_ALLOW_TEMPLATE_DRIFT !== "1") throw new Error("Current settings selected a different template; inspect before replay.");
+        item.templateDrift = { source: source.template.id, selected: baseline.template.id };
+      }
       await request("/api/v1/syllabus/" + draft.id, { contents, expectedUpdatedAt: baseline.updatedAt }, "PATCH");
       baseline = await request("/api/v1/syllabus/" + draft.id);
       fixtures.set(fingerprint, baseline);
