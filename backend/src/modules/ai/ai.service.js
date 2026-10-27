@@ -527,7 +527,7 @@ async function runSyllabusSuggestion({
   // Scope is the part of routing an instructor can only judge from the result,
   // so record what the plan actually opened: which strategy carried the request,
   // which keys regenerate, which only receive blank-cell completion.
-  console.info(`[ai.service] plan scope ${JSON.stringify({ strategy: requestStrategy?.strategy, coverage: requestStrategy?.coverage, referenceAction: requestStrategy?.referenceAction, preserveExplicit: requestStrategy?.preserveExplicit, fillMissingRequested: requestStrategy?.fillMissingRequested, includeKeys, regenerateKeys: requestStrategy?.regenerateKeys, fillMissingKeys: requestStrategy?.fillMissingKeys, fillFieldKeys: requestStrategy?.fillFieldKeys, scopeKeys: requestStrategy?.scopeKeys })}`);
+  console.info(`[ai.service] plan scope ${JSON.stringify({ strategy: requestStrategy?.strategy, coverage: requestStrategy?.coverage, referenceAction: requestStrategy?.referenceAction, referenceActions: requestStrategy?.referenceActions, preserveExplicit: requestStrategy?.preserveExplicit, fillMissingRequested: requestStrategy?.fillMissingRequested, includeKeys, regenerateKeys: requestStrategy?.regenerateKeys, fillMissingKeys: requestStrategy?.fillMissingKeys, fillFieldKeys: requestStrategy?.fillFieldKeys, scopeKeys: requestStrategy?.scopeKeys })}`);
   // Ownership vs the single engine this run will actually use. Nothing routes on
   // it yet: the drift is the evidence that a facet is being dropped or an
   // expensive engine is being asked for section-wide work.

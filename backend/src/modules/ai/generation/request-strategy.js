@@ -36,7 +36,7 @@ const STRATEGY_SCHEMA = z.object({
   unresolvedTargets: z.array(z.string()).max(20).default([]),
   action: z.enum(["edit", "rewrite_sections", "regenerate_full", "structural"]),
   requestedTermWeeks: z.number().int().min(1).max(60).nullable().default(null),
-  referenceAction: z.enum(["none", "refresh", "add", "replace", "reformat"]).default("none"),
+  referenceActions: z.array(z.enum(["refresh", "add", "replace", "reformat"])).max(4).default([]),
   referenceSourcePolicy: z.enum(["catalog_verified", "catalog_only", "web_required"]).default("catalog_verified"),
   existingContentPolicy: z.enum(["preserve_existing", "rewrite_existing"]).default("preserve_existing"),
   fillMissingRequested: z.boolean().default(false),
@@ -164,31 +164,38 @@ function isScheduleSection(section) {
 // the ownership map cannot disagree about what a section was asked for.
 function sectionFacets(section, plan) {
   const facets = [];
+  // A request can ask for several things of the same reference list — restyle it
+  // AND extend it — so the facet is a set, not one verb: collapsing it onto the
+  // dominant action silently dropped whichever the model did not name.
+  const referenceActions = plan.referenceActions ?? (plan.referenceAction && plan.referenceAction !== "none"
+    ? [plan.referenceAction] : []);
+  // Restyling or rebuilding the whole collection is one duty: rewrite the list,
+  // keeping every entry it already holds.
+  const restylesCollection = ["refresh", "replace", "reformat"].some(action => referenceActions.includes(action)) &&
+    (plan.preserveExplicit ? isReferenceCollection(section) : isReferenceSection(section));
   const rebuild = !section.populated ||
     section.hasPartialContent ||
     (Number.isInteger(plan.requestedTermWeeks) && isScheduleSection(section)) ||
-    (["refresh", "replace"].includes(plan.referenceAction) &&
-      (plan.preserveExplicit ? isReferenceCollection(section) : isReferenceSection(section))) ||
     plan.wholeDocument === true ||
     plan.rewriteExisting === true;
   if (rebuild) facets.push("rebuild");
+  if (restylesCollection) facets.push("restyle_collection");
   if (section.populated && section.hasMissingContent) facets.push("fill");
   // An unqualified append names the dedicated collection. A template with none
   // can still receive sources in a column that carries them — but never both at
   // once, or "add three references" would spread appends across every table with
   // a citation column.
-  // Only an append belongs to the bounded engine: it adds entries and leaves the
-  // existing ones untouched. Restyling a whole list is a rewrite of the same
+  // Only a bare append belongs to the bounded engine: it adds entries and leaves
+  // the existing ones untouched. Restyling a whole list is a rewrite of the same
   // target, which the bulk path already governs with "preserve every source and
   // the item count" — asking the bounded engine to do it instead collides with
   // the verified-citation matcher, whose tolerance is calibrated for light
   // formatting changes, not a different citation style (measured live: an IEEE
   // rewrite of an APA list was rejected as invented bibliographic detail).
-  if (plan.referenceAction === "add" && (
+  if (referenceActions.includes("add") && (
     plan.hasDedicatedCollection === true
       ? isDedicatedReferenceCollection(section)
       : Boolean(referenceTargetBasis(section)))) facets.push("append_or_restyle");
-  if (plan.referenceAction === "reformat" && isDedicatedReferenceCollection(section)) facets.push("rebuild");
   // No bounded-edit facet: the classifier's `action` field defaults to "edit"
   // for almost every request, so reading it here would hand ownership to the
   // operations engine for work that is really a blank-fill or a rebuild. A
@@ -267,10 +274,26 @@ function resolveSectionOwnership({ sections, plan }) {
     const basis = section.semanticRole || section.resourceContent ? "declared" : "structural";
     const wantsOps = facets.includes("append_or_restyle");
     const wantsRebuild = facets.includes("rebuild");
+    const wantsRestyle = facets.includes("restyle_collection");
+    // Rewriting a populated section is the one authority that must be declared,
+    // never inferred from a name or a content shape.
+    const rebuildAuthorized = !section.populated || basis === "declared";
 
-    // Rebuilding a populated collection and appending to it in one request are
-    // mutually destructive — one discards the entries the other keeps. An empty
-    // section has nothing to preserve, so it is not a conflict.
+    // Restyle the list AND extend it is one job for one engine: a single bulk
+    // rewrite keeps the entries it already holds, applies the requested style,
+    // and carries the new verified sources with it. Splitting it across two
+    // engines would let apply order decide which half survived.
+    if (wantsOps && wantsRestyle) {
+      ownership[section.key] = rebuildAuthorized
+        ? { owner: OWNER_BULK_REGENERATE, facets, basis, composed: true }
+        : { owner: null, facets, basis, conflict: true };
+      continue;
+    }
+
+    // Rebuilding a populated section for another reason (a structural schedule
+    // rebuild, a whole-document rewrite) and appending to it in one request are
+    // mutually destructive, so the instructor is asked. An empty section has
+    // nothing to preserve and is not a conflict.
     if (wantsOps && wantsRebuild && section.populated) {
       ownership[section.key] = { owner: null, facets, basis, conflict: true };
       continue;
@@ -279,11 +302,11 @@ function resolveSectionOwnership({ sections, plan }) {
       ownership[section.key] = { owner: OWNER_BOUNDED_OPS, facets, basis };
       continue;
     }
-    if (wantsRebuild && (!section.populated || basis === "declared")) {
+    if ((wantsRebuild || wantsRestyle) && rebuildAuthorized) {
       ownership[section.key] = { owner: OWNER_BULK_REGENERATE, facets, basis };
       continue;
     }
-    if (wantsRebuild) {
+    if (wantsRebuild || wantsRestyle) {
       // A populated section with only structural evidence never earns a
       // wholesale rewrite: asking is correct, silently filling is not.
       ownership[section.key] = { owner: null, facets, basis, conflict: true };
@@ -294,7 +317,7 @@ function resolveSectionOwnership({ sections, plan }) {
   return ownership;
 }
 
-function buildFillPlan({ effectiveKeys, sections, requestedTermWeeks, referenceAction, preserveExplicit }) {
+function buildFillPlan({ effectiveKeys, sections, requestedTermWeeks, referenceActions, referenceAction, preserveExplicit }) {
   // An explicit instructor "do not change existing content" directive is a hard
   // limit on what may round-trip: a populated section is completed cell by cell
   // by the fill-merge consumer instead, so authored wording stays verbatim. What
@@ -309,9 +332,9 @@ function buildFillPlan({ effectiveKeys, sections, requestedTermWeeks, referenceA
   // passed here: this plan only splits work the request already authorized.
   const facetsByKey = new Map(sections
     .filter(section => effectiveKeys.has(section.key))
-    .map(section => [section.key, sectionFacets(section, { requestedTermWeeks, referenceAction, preserveExplicit })]));
+    .map(section => [section.key, sectionFacets(section, { requestedTermWeeks, referenceActions, referenceAction, preserveExplicit })]));
   const regenerateKeys = [...facetsByKey]
-    .filter(([, facets]) => facets.includes("rebuild"))
+    .filter(([, facets]) => facets.includes("rebuild") || facets.includes("restyle_collection"))
     .map(([key]) => key);
   const fillMissingKeys = [...facetsByKey]
     .filter(([key, facets]) => facets.includes("fill") && !regenerateKeys.includes(key))
@@ -332,6 +355,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     forceWholeCoverage,
     preserveExplicit,
     referenceAction,
+    referenceActions,
     referenceSourcePolicy,
     requestedTermWeeks,
   } = interpretation;
@@ -490,6 +514,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
       sections,
       requestedTermWeeks,
       referenceAction,
+      referenceActions,
       preserveExplicit,
     }));
     sectionKeys = unique([...regenerateKeys, ...fillMissingKeys]);
@@ -513,6 +538,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     sections: scopedSections,
     plan: {
       referenceAction,
+      referenceActions,
       requestedTermWeeks,
       preserveExplicit,
       wholeDocument: coverage === "whole",
@@ -529,6 +555,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     partialContentKeys: [...effectiveKeys].filter(key => sectionByKey.get(key)?.hasPartialContent),
     requestedTermWeeks,
     referenceAction,
+    referenceActions,
     referenceSourcePolicy,
     existingContentPolicy,
     fillMissingRequested,
@@ -578,6 +605,7 @@ function proposedScope(policy, raw, structure, sections) {
     wholeDocumentEvidence: raw?.wholeDocumentEvidence,
     requestedTermWeeks: policy.requestedTermWeeks,
     referenceAction: policy.referenceAction,
+    referenceActions: policy.referenceActions ?? [],
     referenceSourcePolicy: policy.referenceSourcePolicy,
     fillMissingRequested: policy.fillMissingRequested,
     preserveExplicit: policy.preserveExplicit,
@@ -637,10 +665,10 @@ async function resolveRequestStrategy({
           "Action: edit for bounded wording or content changes; rewrite_sections when a named section must be rebuilt coherently; structural for schedule length, row, reference collection, or other structural changes; regenerate_full only for an explicit whole-document regeneration.",
           "When coverage is whole and the instructor also names focus targets or exclusions, record the focus in targets and the exclusions in excludedKeys. Do not silently drop either.",
           "Extract requestedTermWeeks only when the instruction explicitly changes the instructional schedule length. Academic years and reference publication years are not term lengths.",
-          "Reference action: refresh for up-to-date/latest/refresh; add for new sources; replace for replacing the collection; reformat for citation style or formatting. Set catalog_only when the instructor excludes online sources, web_required only for explicit online or web discovery, and catalog_verified otherwise.",
+          "Reference actions: list every verb the instruction uses — refresh for up-to-date/latest/refresh, add for new sources, replace for replacing the collection, reformat for citation style or formatting. \"Reformat the list to IEEE and add two recent sources\" is [reformat, add], not one of the two. Set catalog_only when the instructor excludes online sources, web_required only for explicit online or web discovery, and catalog_verified otherwise.",
           "Set fillMissingRequested only when the instructor explicitly asks to fill, complete, or generate missing or empty content. Set fillMissingScope=document when they mean the empty fields anywhere in the syllabus (every blank field, the whole syllabus), and fillMissingScope=targets when they mean the sections this request names. A narrowing word (only, just, nothing else, besides) in front of named content is always targets, even if other blanks exist elsewhere: fill the empty assessment task cells only means the assessment cells.",
           "Set preserveExplicit=true when the instruction contains a do-not-change, do-not-modify, do-not-rewrite, preserve, retain, or fill-only directive about content that already exists. It is independent of every other facet.",
-          "The facets are independent, not alternatives. A compound instruction must set every facet it asks for in one response: \"Update the references to recent sources, fill the empty fields, and do not change existing topics\" is referenceAction=refresh plus fillMissingRequested=true plus preserveExplicit=true, never just one of them.",
+          "The facets are independent, not alternatives. A compound instruction must set every facet it asks for in one response: \"Update the references to recent sources, fill the empty fields, and do not change existing topics\" is referenceActions=[refresh] plus fillMissingRequested=true plus preserveExplicit=true, never just one of them.",
           "Use preserve_existing when the instructor asks to keep current content or only fill missing fields; use rewrite_existing only when they explicitly authorize replacing populated content.",
           "hasPartialContent means the section is populated but a required sub-part is missing, such as the descriptive text inside a combined grading criterion. Include it when the instructor asks to complete or update necessary content; regenerate it instead of treating it as merely missing empty fields.",
           "Common aliases: COs means course outcomes; TLM or teaching-learning matrix means the learning plan; POs or PLOs means program outcomes; references or bibliography means the references section; deliverables means course requirements.",
@@ -748,6 +776,7 @@ function fallbackRequestStrategy({ instruction, mode, structure, currentContents
       scopeKeys: [],
       requestedTermWeeks: semantics.requestedTermWeeks,
       referenceAction: "none",
+      referenceActions: [],
       referenceSourcePolicy: semantics.noOnline ? "catalog_only" : "catalog_verified",
       existingContentPolicy: "preserve_existing",
       preserveExplicit: semantics.preserveExplicit,

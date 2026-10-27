@@ -82,7 +82,7 @@ function strategy(overrides = {}) {
     unresolvedTargets: [],
     action: "edit",
     requestedTermWeeks: null,
-    referenceAction: "none",
+    referenceActions: [],
     referenceSourcePolicy: "catalog_verified",
     existingContentPolicy: "preserve_existing",
     fillMissingRequested: false,
@@ -274,7 +274,7 @@ test("a compound model answer refreshes references, fills blanks, and preserves 
     instruction: "make the references up to date, do not use online references for now, and fill other empty fields",
     strategyResponse: strategy({
       targets: [{ phrase: "references", keys: ["references"] }],
-      referenceAction: "refresh",
+      referenceActions: ["refresh"],
       // The model missed the explicit no-online ban; that syntax-level
       // restriction is enforced regardless of the classification.
       referenceSourcePolicy: "web_required",
@@ -337,7 +337,7 @@ test("preserveExplicit outranks a model-side rewrite preference", async () => {
     instruction: "refresh the references, fill other empty fields, and do not change existing topics",
     strategyResponse: strategy({
       targets: [{ phrase: "references", keys: ["references"] }],
-      referenceAction: "refresh",
+      referenceActions: ["refresh"],
       fillMissingRequested: true,
       fillMissingScope: "document",
       existingContentPolicy: "rewrite_existing",
@@ -502,7 +502,7 @@ test("combined grading criteria missing descriptions are regenerated in a fill r
         { phrase: "references", keys: ["references"] },
         { phrase: "the necessary fields", keys: ["grading_system"] },
       ],
-      referenceAction: "refresh",
+      referenceActions: ["refresh"],
       referenceSourcePolicy: "web_required",
       fillMissingRequested: true,
       fillMissingScope: "document",
@@ -686,6 +686,7 @@ test("a column name that is not in the template cannot silence a fill", async ()
 
 const { resolveSectionOwnership, planEngineSplit, OWNER_BULK_REGENERATE, OWNER_BULK_FILL, OWNER_BOUNDED_OPS } =
   require("../src/modules/ai/generation/request-strategy");
+const { resolveInterpretation } = require("../src/modules/ai/generation/request-interpretation");
 
 const section = (key, overrides = {}) => ({
   key, label: key, semanticRole: null, resourceContent: null, kind: "field",
@@ -693,7 +694,7 @@ const section = (key, overrides = {}) => ({
 });
 
 const owned = (sections, plan = {}) => {
-  const facetPlan = { referenceAction: "none", requestedTermWeeks: null, preserveExplicit: false, ...plan };
+  const facetPlan = { referenceActions: [], requestedTermWeeks: null, preserveExplicit: false, ...plan };
   return resolveSectionOwnership({ sections, plan: facetPlan });
 };
 
@@ -702,9 +703,9 @@ test("ownership assigns one engine per facet set, from declared semantics only",
   const columnHolder = section("plan_a", { kind: "table", editableFieldRoles: ["learning_content"], hasMissingContent: true });
   const emptySection = section("outcome_a", { populated: false, hasMissingContent: true });
 
-  assert.deepEqual(owned([collection], { referenceAction: "add" }).refs_a,
+  assert.deepEqual(owned([collection], { referenceActions: ["add"] }).refs_a,
     { owner: OWNER_BOUNDED_OPS, facets: ["append_or_restyle"], basis: "declared" });
-  assert.equal(owned([collection], { referenceAction: "refresh", preserveExplicit: true }).refs_a.owner, OWNER_BULK_REGENERATE);
+  assert.equal(owned([collection], { referenceActions: ["refresh"], preserveExplicit: true }).refs_a.owner, OWNER_BULK_REGENERATE);
   assert.equal(owned([columnHolder], {}).plan_a.owner, OWNER_BULK_FILL);
   assert.equal(owned([emptySection], {}).outcome_a.owner, OWNER_BULK_REGENERATE);
   assert.equal(owned([section("plan_b", { semanticRole: "learning_plan", kind: "table", hasMissingContent: true })], { wholeDocument: true }).plan_b.owner,
@@ -718,19 +719,58 @@ test("ownership assigns one engine per facet set, from declared semantics only",
 
 test("appending and rebuilding the same populated collection conflicts instead of guessing", () => {
   const collection = section("refs_b", { semanticRole: "references" });
-  const entry = owned([collection], { referenceAction: "add", wholeDocument: true }).refs_b;
+  const entry = owned([collection], { referenceActions: ["add"], wholeDocument: true }).refs_b;
   assert.equal(entry.owner, null);
   assert.equal(entry.conflict, true);
   // An empty collection has nothing to preserve, so it is not a conflict.
   const fresh = section("refs_c", { semanticRole: "references", populated: false });
-  assert.equal(owned([fresh], { referenceAction: "add", wholeDocument: true }).refs_c.owner, OWNER_BOUNDED_OPS);
+  assert.equal(owned([fresh], { referenceActions: ["add"], wholeDocument: true }).refs_c.owner, OWNER_BOUNDED_OPS);
 });
 
 test("structural evidence alone never earns a wholesale rebuild of populated content", () => {
   const citationColumn = section("misc_a", { kind: "table", editableFieldRoles: ["references"], hasMissingContent: true });
-  const entry = owned([citationColumn], { referenceAction: "refresh" }).misc_a;
+  const entry = owned([citationColumn], { referenceActions: ["refresh"] }).misc_a;
   assert.equal(entry.basis, "structural");
   assert.equal(entry.conflict, true);
+});
+
+test("restyling and extending one collection is one engine's job, not a conflict", () => {
+  const collection = section("refs_d", { semanticRole: "references" });
+  const composed = owned([collection], { referenceActions: ["reformat", "add"] }).refs_d;
+  assert.equal(composed.owner, OWNER_BULK_REGENERATE);
+  assert.equal(composed.composed, true);
+  assert.notEqual(composed.conflict, true);
+  assert.deepEqual(composed.facets, ["restyle_collection", "append_or_restyle"]);
+
+  // Composition never widens authority: a restyle claimed only from a column's
+  // name still asks rather than rewriting populated content.
+  const structural = section("misc_f", { kind: "table", editableFieldRoles: ["references"], hasMissingContent: true });
+  const guarded = owned([structural], { referenceActions: ["reformat", "add"] }).misc_f;
+  assert.equal(guarded.basis, "structural");
+  assert.equal(guarded.conflict, true);
+});
+
+test("a reference request can carry several verbs without losing one", () => {
+  const both = resolveInterpretation({
+    raw: { referenceActions: ["reformat", "add"], confidence: 0.9 },
+    instruction: "Reformat the reference list to IEEE and add two recent sources.",
+    interpretationMode: "model",
+  });
+  assert.deepEqual(both.referenceActions, ["reformat", "add"]);
+  assert.equal(both.referenceAction, "reformat", "the collection rewrite decides the engine");
+
+  // With no usable model answer the rule tables read both verbs from one sentence.
+  const regex = resolveInterpretation({
+    raw: null,
+    instruction: "Refresh the bibliography and add two sources on the same topics.",
+    interpretationMode: "regex",
+  });
+  assert.deepEqual(regex.referenceActions, ["refresh", "add"]);
+  assert.equal(regex.referenceAction, "refresh");
+
+  const none = resolveInterpretation({ raw: null, instruction: "Fill the empty cells.", interpretationMode: "regex" });
+  assert.deepEqual(none.referenceActions, []);
+  assert.equal(none.referenceAction, "none");
 });
 
 test("the resolved strategy carries the ownership map its facets imply", async () => {
@@ -745,7 +785,7 @@ test("the resolved strategy carries the ownership map its facets imply", async (
         { phrase: "references", keys: ["references"], fieldKeys: [] },
         { phrase: "learning plan", keys: ["learning_plan"], fieldKeys: [] },
       ],
-      referenceAction: "add",
+      referenceActions: ["add"],
       fillMissingRequested: true,
       preserveExplicit: true,
     }),
@@ -759,11 +799,11 @@ test("the resolved strategy carries the ownership map its facets imply", async (
 test("an unqualified append targets the dedicated collection, not every citation column", () => {
   const collection = section("refs_d", { semanticRole: "references" });
   const mixed = section("plan_d", { kind: "table", resourceContent: "mixed", editableFieldRoles: ["references"], hasMissingContent: true });
-  const both = owned([collection, mixed], { referenceAction: "add" });
+  const both = owned([collection, mixed], { referenceActions: ["add"] });
   assert.equal(both.refs_d.owner, OWNER_BOUNDED_OPS);
   assert.equal(both.plan_d.owner, OWNER_BULK_FILL);
   // With no collection in scope, the table that carries citations may receive it.
-  assert.equal(owned([mixed], { referenceAction: "add" }).plan_d.owner, OWNER_BOUNDED_OPS);
+  assert.equal(owned([mixed], { referenceActions: ["add"] }).plan_d.owner, OWNER_BOUNDED_OPS);
 });
 
 test("the split decision assigns engines per section and refuses unsafe shapes", () => {
@@ -806,8 +846,8 @@ test("the split decision assigns engines per section and refuses unsafe shapes",
 
 test("restyling a reference list is bulk work while appending stays bounded", () => {
   const collection = section("refs_e", { semanticRole: "references" });
-  assert.equal(owned([collection], { referenceAction: "add" }).refs_e.owner, OWNER_BOUNDED_OPS);
-  assert.equal(owned([collection], { referenceAction: "reformat" }).refs_e.owner, OWNER_BULK_REGENERATE);
+  assert.equal(owned([collection], { referenceActions: ["add"] }).refs_e.owner, OWNER_BOUNDED_OPS);
+  assert.equal(owned([collection], { referenceActions: ["reformat"] }).refs_e.owner, OWNER_BULK_REGENERATE);
 });
 
 test("a references-only request leaves a citation-column section out of scope", async () => {
@@ -826,7 +866,7 @@ test("a references-only request leaves a citation-column section out of scope", 
   };
   const { result } = await resolve({
     instruction: "Reformat the references to IEEE style.",
-    strategyResponse: strategy({ referenceAction: "reformat" }),
+    strategyResponse: strategy({ referenceActions: ["reformat"] }),
     structure: wideStructure,
     currentContents: { ...currentContents, plan_x: [{ topic: "Authored topic", refs: "" }] },
   });

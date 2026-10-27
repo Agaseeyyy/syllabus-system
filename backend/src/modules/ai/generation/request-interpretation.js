@@ -24,10 +24,13 @@ const EXPLICIT_EXCLUSION_PATTERN = /\b(?:except|excluding|exclude)\b/i;
 const NO_ONLINE_PATTERN = /\b(?:no|not|don't|do not|without|avoid|exclude|excluding|disable)\b[^.]{0,50}\b(?:online|web|internet|urls?|websites?|external sources?)\b/i;
 const REFERENCE_MENTION_PATTERN = /\b(?:references?|bibliography|citations?)\b/i;
 const REFERENCE_REFRESH_PATTERN = /\b(?:references?|bibliography|citations?)\b[^.]{0,60}\b(?:up[- ]to[- ]date|latest|current|recent|refresh|updated?)\b|\b(?:update|refresh|modernize|replace)\b[^.]{0,40}\b(?:references?|bibliography|citations?)\b/i;
-const REFERENCE_COMPOUND_PATTERN = /\b(?:add|insert|append|include new)\b/i;
 const REFERENCE_ADD_PATTERN = /\b(?:add|insert|append|include|suggest)\b[^.]{0,40}\b(?:references?|bibliography|citations?|sources?)\b/i;
 const FILL_MISSING_PATTERN = /\b(?:fill|complete|generate)\b[^.]{0,40}\b(?:empty|missing|blank|unfilled)\b|\b(?:empty|missing|blank)\b[^.]{0,20}\b(?:fields?|cells?|content)\b/i;
 const FILL_ALL_PATTERN = /\b(?:other|remaining|rest|elsewhere|all|across|throughout)\b[^.]{0,30}\b(?:empty|missing|blank|fields?|sections?)\b|\b(?:empty|missing|blank)\b[^.]{0,30}\b(?:other|remaining|rest|elsewhere)\b/i;
+// Which verb decides the engine when a request carries several: a rewrite of the
+// whole collection (style or currency) outranks an append into it.
+const REFERENCE_ACTION_PRIORITY = ["reformat", "refresh", "replace", "add"];
+
 // "fill only <these>" is not a preservation phrase: narrowing comes from the
 // classifier's typed scope and column facets, and a fill request without a
 // rewrite already leaves existing content alone.
@@ -73,17 +76,26 @@ function referenceYearWindow(instruction, currentYear = new Date().getFullYear()
 function interpretRequestSemantics(instruction) {
   const text = String(instruction ?? "");
   const wholeDocument = WHOLE_DOCUMENT_PATTERN.test(text) && !NEGATED_WHOLE_PATTERN.test(text);
-  const refreshesReferences = REFERENCE_REFRESH_PATTERN.test(text) && !REFERENCE_COMPOUND_PATTERN.test(text);
+  // A sentence that both modernizes the list and asks for new sources means both.
+  // Suppressing the refresh read whenever "add" appeared was how a compound
+  // reference request lost one of its verbs; the facet is a set now, so the two
+  // readings coexist.
+  const refreshesReferences = REFERENCE_REFRESH_PATTERN.test(text);
   return {
     wholeDocument,
     wholeDocumentEvidence: wholeDocument ? text.match(WHOLE_DOCUMENT_PATTERN)[0] : null,
     excludesSections: EXPLICIT_EXCLUSION_PATTERN.test(text),
     noOnline: NO_ONLINE_PATTERN.test(text),
-    referenceAction: !REFERENCE_MENTION_PATTERN.test(text)
-      ? "none"
-      : refreshesReferences
-        ? "refresh"
-        : REFERENCE_ADD_PATTERN.test(text) ? "add" : "none",
+    // A rule table can see both verbs in one sentence, so it emits the set rather
+    // than choosing a winner. A style change is not derivable from wording alone
+    // ("update the references" reads the same as "refresh"), so it stays with the
+    // classifier.
+    referenceActions: !REFERENCE_MENTION_PATTERN.test(text)
+      ? []
+      : [...new Set([
+        ...(refreshesReferences ? ["refresh"] : []),
+        ...(REFERENCE_ADD_PATTERN.test(text) ? ["add"] : []),
+      ])],
     fillMissing: FILL_MISSING_PATTERN.test(text),
     fillAll: FILL_ALL_PATTERN.test(text),
     preserveExplicit: PRESERVE_PATTERN.test(text),
@@ -126,7 +138,17 @@ function resolveInterpretation({ raw, instruction, interpretationMode }) {
     return modelValue && modelValue !== defaultValue ? modelValue : regexValue;
   };
 
-  const referenceAction = facet(raw?.referenceAction, semantics.referenceAction, "none");
+  // Reference work is a set: "restyle the list to IEEE and add two more sources"
+  // asks for both, and picking one verb would silently drop the other. The single
+  // action consumers keep using is the set's primary — the collection-level
+  // rewrite wins over an append, because the rewrite is what decides the engine.
+  const modelActions = Array.isArray(raw?.referenceActions) ? raw.referenceActions : [];
+  const referenceActions = mode === "regex"
+    ? semantics.referenceActions
+    : mode === "supplement" && modelActions.length === 0
+      ? semantics.referenceActions
+      : modelActions;
+  const referenceAction = REFERENCE_ACTION_PRIORITY.find(action => referenceActions.includes(action)) ?? "none";
   const fillMissingRequested = facet(raw?.fillMissingRequested, semantics.fillMissing, false);
   const preserveExplicit = facet(raw?.preserveExplicit, semantics.preserveExplicit, false);
   // Widening the work is decided by the classifier's typed facet, never by the
@@ -152,6 +174,7 @@ function resolveInterpretation({ raw, instruction, interpretationMode }) {
     mode,
     confidence,
     referenceAction,
+    referenceActions,
     // An explicit ban on online sources is enforced regardless of the model.
     referenceSourcePolicy: semantics.noOnline
       ? "catalog_only"
