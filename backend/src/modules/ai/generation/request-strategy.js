@@ -14,6 +14,10 @@ const {
 const TARGET_SCHEMA = z.object({
   phrase: z.string().min(1),
   keys: z.array(z.string()).max(10),
+  // Content named inside a section ("only the assessment task cells"). Empty
+  // means the whole section, which is what every request that never names a
+  // column still resolves to.
+  fieldKeys: z.array(z.string()).max(10).default([]),
 }).strict();
 
 // The model extracts the request's meaning. Execution policy is decided below
@@ -104,6 +108,10 @@ function sectionCatalog(structure, currentContents) {
       kind: Array.isArray(entry.fields) ? "table" : "field",
       populated: hasContent(currentContents?.[entry.name], findStructureEntry(structure, entry.name)),
       editableFieldRoles: fields.map(field => field.semantic?.role ?? field.binding).filter(Boolean),
+      // Named so the classifier can limit work to a column inside a section;
+      // only editable columns are offered, and only their labels.
+      editableFields: fields.filter(field => isAiEditableTemplateField(field, entry))
+        .map(field => field.label ?? field.title ?? field.name),
       hasMissingContent: hasMissingContent || hasPartialContent,
       hasPartialContent,
     };
@@ -197,6 +205,22 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     .flatMap(target => target.keys ?? [])
     .map(key => normalizeRequestedKey(key, structure, sections)))
     .filter(key => available.has(key));
+  // A target may name content *inside* a section ("only the assessment task
+  // cells"). Column labels are resolved against the template's own fields, so a
+  // name the classifier invents is dropped rather than silently switching the
+  // fill off, and a section whose named columns all miss stays whole.
+  const columnSlug = value => normalizeText(value).replace(/[^a-z0-9]+/g, " ");
+  const fillFieldKeys = {};
+  for (const target of raw?.targets ?? []) {
+    const wanted = unique((target.fieldKeys ?? []).map(columnSlug));
+    if (wanted.length === 0) continue;
+    for (const key of unique((target.keys ?? []).map(name => normalizeRequestedKey(name, structure, sections)).filter(name => available.has(name)))) {
+      const allowed = (findStructureEntry(structure, key)?.fields ?? [])
+        .filter(field => wanted.includes(columnSlug(field.name)) || wanted.includes(columnSlug(field.label ?? "")))
+        .map(field => field.name);
+      if (allowed.length > 0) fillFieldKeys[key] = unique([...(fillFieldKeys[key] ?? []), ...allowed]);
+    }
+  }
   const excludedKeys = new Set((raw?.excludedKeys ?? [])
     .map(key => normalizeRequestedKey(key, structure, sections))
     .filter(key => available.has(key)));
@@ -345,6 +369,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     referenceSourcePolicy,
     existingContentPolicy,
     fillMissingRequested,
+    fillFieldKeys,
     preserveExplicit,
     regenerateKeys,
     fillMissingKeys,
@@ -443,6 +468,7 @@ async function resolveRequestStrategy({
         sections,
         rules: [
           "Coverage is the breadth the instructor explicitly requests. Use whole only when the instruction explicitly covers the complete, entire, or whole syllabus, or all sections; quote that phrase in wholeDocumentEvidence. Use targets when the instruction names specific sections, outcomes, schedules, references, or other bounded content. Use selection only when the request is understood through requestMode rather than a named target.",
+          "Set targets[].fieldKeys to the columns that the instruction limits work to inside a named section: 'fill only the empty assessment task cells' names the assessment column of every section carrying it. Copy the column name or label from the catalogue. Leave fieldKeys empty when the instructor named only the section, or spoke of its content generally — an empty list means the whole section, so never narrow a section on a guess and never widen one with a column name that is not in the catalogue.",
           "The verbs refine, improve, update, adjust, fix, or complete do not by themselves make a request whole-scope. A request to refine existing COs is coverage=targets for the course outcomes section, not whole.",
           "Map every requested target phrase to exact section keys from sections. Use semanticRole, editableFieldRoles, label, and resourceContent. Put phrases that cannot be mapped in unresolvedTargets; do not guess.",
           "Action: edit for bounded wording or content changes; rewrite_sections when a named section must be rebuilt coherently; structural for schedule length, row, reference collection, or other structural changes; regenerate_full only for an explicit whole-document regeneration.",
@@ -507,7 +533,14 @@ async function resolveRequestStrategy({
           ...raw,
           coverage: verifier.coverage,
           wholeDocumentEvidence: verifier.wholeDocumentEvidence,
-          targets: verifier.targetKeys.map(key => ({ phrase: key, keys: [key] })),
+          targets: verifier.targetKeys.map(key => ({
+            phrase: key,
+            keys: [key],
+            // The verifier re-decides which sections are in scope and never sees
+            // columns, so the columns the first pass resolved follow their
+            // section instead of being widened away.
+            fieldKeys: policy.fillFieldKeys?.[key] ?? [],
+          })),
           excludedKeys: verifier.excludedKeys,
           action: verifier.action,
           confidence: verifier.confidence,
@@ -612,8 +645,12 @@ function mergeMissingGeneratedContent({ generated, currentContents, structure, s
     merged[key] = current.map((row, index) => {
       const next = { ...row };
       const generatedRow = candidate[index] ?? {};
+      // A request that named columns inside this section is answered only in
+      // those columns; the rest of the section stays as authored.
+      const namedColumns = strategy?.fillFieldKeys?.[key];
       for (const field of entry.fields) {
         if (!isAiEditableTemplateField(field, entry)) continue;
+        if (Array.isArray(namedColumns) && namedColumns.length > 0 && !namedColumns.includes(field.name)) continue;
         if (!hasContent(row?.[field.name]) && hasContent(generatedRow?.[field.name])) {
           next[field.name] = generatedRow[field.name];
         }

@@ -626,3 +626,60 @@ test("the rule tables cannot widen a fill the classifier scoped to named targets
   assert.ok(result.fillMissingKeys.includes("course_requirements"));
   assert.equal(result.fillMissingKeys.includes("grading_system"), false);
 });
+
+test("a column named inside a section narrows the fill to that column", async () => {
+  const contents = { ...currentContents, learning_plan: [
+    { week: "Weeks 1-2", topic: "Networking overview" },
+    { week: "", topic: "" },
+  ] };
+  const { result } = await resolve({
+    instruction: "Fill only the empty topic cells in the learning plan.",
+    strategyResponse: strategy({
+      targets: [{ phrase: "learning plan", keys: ["learning_plan"], fieldKeys: ["topic"] }],
+      fillMissingRequested: true,
+    }),
+    currentContents: contents,
+  });
+  assert.deepEqual(result.fillFieldKeys, { learning_plan: ["topic"] });
+
+  const merged = mergeMissingGeneratedContent({
+    generated: { learning_plan: [
+      { week: "Weeks 1-2", topic: "Networking overview" },
+      { week: "Weeks 3-4", topic: "Data link layer" },
+    ] },
+    currentContents: contents,
+    structure,
+    strategy: result,
+  });
+  assert.equal(merged.learning_plan[1].topic, "Data link layer");
+  assert.equal(merged.learning_plan[1].week, "");
+});
+
+test("a column name that is not in the template cannot silence a fill", async () => {
+  const contents = { ...currentContents, learning_plan: [
+    { week: "Weeks 1-2", topic: "Networking overview" },
+    { week: "", topic: "" },
+  ] };
+  const { result } = await resolve({
+    instruction: "Fill only the empty mission cells in the learning plan.",
+    strategyResponse: strategy({
+      targets: [{ phrase: "learning plan", keys: ["learning_plan"], fieldKeys: ["missions"] }],
+      fillMissingRequested: true,
+    }),
+    currentContents: contents,
+  });
+  assert.deepEqual(result.fillFieldKeys, {});
+  assert.ok(result.fillMissingKeys.includes("learning_plan"));
+
+  const merged = mergeMissingGeneratedContent({
+    generated: { learning_plan: [
+      { week: "Weeks 1-2", topic: "Networking overview" },
+      { week: "Weeks 3-4", topic: "Data link layer" },
+    ] },
+    currentContents: contents,
+    structure,
+    strategy: result,
+  });
+  assert.equal(merged.learning_plan[1].week, "Weeks 3-4");
+  assert.equal(merged.learning_plan[1].topic, "Data link layer");
+});

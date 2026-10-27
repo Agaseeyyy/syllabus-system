@@ -521,7 +521,7 @@ async function runSyllabusSuggestion({
   // Scope is the part of routing an instructor can only judge from the result,
   // so record what the plan actually opened: which strategy carried the request,
   // which keys regenerate, which only receive blank-cell completion.
-  console.info(`[ai.service] plan scope ${JSON.stringify({ strategy: requestStrategy?.strategy, coverage: requestStrategy?.coverage, referenceAction: requestStrategy?.referenceAction, preserveExplicit: requestStrategy?.preserveExplicit, fillMissingRequested: requestStrategy?.fillMissingRequested, includeKeys, regenerateKeys: requestStrategy?.regenerateKeys, fillMissingKeys: requestStrategy?.fillMissingKeys, scopeKeys: requestStrategy?.scopeKeys })}`);
+  console.info(`[ai.service] plan scope ${JSON.stringify({ strategy: requestStrategy?.strategy, coverage: requestStrategy?.coverage, referenceAction: requestStrategy?.referenceAction, preserveExplicit: requestStrategy?.preserveExplicit, fillMissingRequested: requestStrategy?.fillMissingRequested, includeKeys, regenerateKeys: requestStrategy?.regenerateKeys, fillMissingKeys: requestStrategy?.fillMissingKeys, fillFieldKeys: requestStrategy?.fillFieldKeys, scopeKeys: requestStrategy?.scopeKeys })}`);
 
   const plan = await buildGenerationPlan({
     context,
