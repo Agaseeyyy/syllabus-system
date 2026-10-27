@@ -547,7 +547,7 @@ async function runSyllabusSuggestion({
   // beyond that it is the slow path this design exists to avoid, and the request
   // keeps today's single route. A rebuild claimed over content that also receives
   // an append is mutually destructive, so it asks instead of guessing.
-  const { multiEngine, opsOwned, bulkKeys: bulkScopeKeys, conflicts: ownershipConflicts } = planEngineSplit({
+  const { multiEngine, opsOwned, bulkKeys: bulkScopeKeys, conflicts: ownershipConflicts, opsRouteBlocked } = planEngineSplit({
     strategy: requestStrategy,
     flag: process.env.AI_MULTI_ENGINE,
     hasInstruction: Boolean(instruction?.trim()),
@@ -663,7 +663,7 @@ async function runSyllabusSuggestion({
     if (phase.failure) unfulfilledFacets = [phase.failure];
   }
 
-  if (!multiEngine && instruction?.trim() && intent && !intent.isEmptySection && intent.authorization && !intent.regeneratePopulated) {
+  if (!multiEngine && !opsRouteBlocked && instruction?.trim() && intent && !intent.isEmptySection && intent.authorization && !intent.regeneratePopulated) {
     return await runAuthorizedUpdatePath({
       citationLedger,
       signal,
@@ -765,7 +765,7 @@ async function runSyllabusSuggestion({
   // draft, which an instruction targeting existing content must not do.
   const enabledCount =
     (structure?.variables?.length || 0) + (structure?.loops?.length || 0);
-  const isPopulatedUpdateRun = Boolean(instruction?.trim()) && intent && !intent.isEmptySection && !intent.regeneratePopulated;
+  const isPopulatedUpdateRun = Boolean(instruction?.trim()) && intent && !intent.isEmptySection && !intent.regeneratePopulated && !opsRouteBlocked;
   if (mode === "full" && enabledCount > 3 && !isPopulatedUpdateRun) {
     const basePromptArgs = {
       curriculumContext,
@@ -942,7 +942,7 @@ async function runSyllabusSuggestion({
     });
 
     if (Array.isArray(proposal.groups) && proposal.groups.length > 0) {
-      const updatePath = Boolean(instruction?.trim()) && !intent.isEmptySection;
+      const updatePath = Boolean(instruction?.trim()) && !intent.isEmptySection && !opsRouteBlocked;
       const val = proposalService.validateProposal(proposal, currentContents ?? {}, {
         structure,
         constraintGroups: true,

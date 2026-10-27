@@ -213,10 +213,20 @@ function planEngineSplit({ strategy, flag, hasInstruction, scopeKeys }) {
   const entries = Object.entries(ownership);
   const conflicts = entries.filter(([, entry]) => entry.conflict).map(([key]) => key);
   const opsOwned = entries.filter(([, entry]) => entry.owner === OWNER_BOUNDED_OPS).map(([key]) => key);
+  const bulkOwned = entries.filter(([, entry]) => entry.owner === OWNER_BULK_REGENERATE || entry.owner === OWNER_BULK_FILL)
+    .map(([key]) => key);
   const bulkKeys = scopeKeys.filter(key => !opsOwned.includes(key));
   const multiEngine = flag === "1" && hasInstruction && conflicts.length === 0
     && opsOwned.length > 0 && opsOwned.length <= MAX_OPS_PHASE_SECTIONS && bulkKeys.length > 0;
-  return { multiEngine, opsOwned, bulkKeys, conflicts };
+  // Ownership is a constraint, not only a split. A section the capability table
+  // gives to the bulk engine must not be taken by the operations engine just
+  // because the classifier called the whole request an edit — measured live, a
+  // blank weekly matrix routed to bounded edits invented weeks past the term and
+  // the proposal was refused. Sections with no facet at all (a named-cell edit)
+  // stay unclaimed, so this never blocks the work the bounded engine owns by
+  // default.
+  const opsRouteBlocked = flag === "1" && hasInstruction && bulkOwned.length > 0 && opsOwned.length === 0;
+  return { multiEngine, opsOwned, bulkKeys, conflicts, opsRouteBlocked };
 }
 
 function clarification(message) {
