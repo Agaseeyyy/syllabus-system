@@ -52,6 +52,26 @@ function extractRequestedTermWeeks(instruction) {
   return null;
 }
 
+// Literal week citations in the request ("week 8", "weeks 2-3"), separate from
+// a term-length change. A request may cite several weeks; every one is read.
+function extractWeekReferences(instruction) {
+  const references = [];
+  for (const match of String(instruction ?? "").matchAll(/\bweeks?\s*(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?/gi)) {
+    const start = Number(match[1]);
+    const end = match[2] ? Number(match[2]) : start;
+    if (Number.isInteger(start) && Number.isInteger(end)) references.push({ start, end });
+  }
+  return references;
+}
+
+// A week the instructor named is as bounded by the term as a generated one.
+// Asking to change the term length is the only way to reach a later week, so
+// that request exempts itself from this check.
+function outOfTermWeekReference(instruction, termWeeks, requestedTermWeeks = null) {
+  if (!Number.isInteger(termWeeks) || termWeeks < 1 || Number.isInteger(requestedTermWeeks)) return null;
+  return extractWeekReferences(instruction).find(reference => Math.max(reference.start, reference.end) > termWeeks) ?? null;
+}
+
 // Syntax-level recency request: the instructor literally named a window ("the
 // last five years", "since 2021"). Read literally like the term-week rule, and
 // only ever narrows what may be cited — "recent" alone never arms it, because
@@ -191,6 +211,8 @@ function resolveInterpretation({ raw, instruction, interpretationMode }) {
 
 module.exports = {
   extractRequestedTermWeeks,
+  extractWeekReferences,
+  outOfTermWeekReference,
   referenceYearWindow,
   hasWholeDocumentEvidence,
   interpretRequestSemantics,

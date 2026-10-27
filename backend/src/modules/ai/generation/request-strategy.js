@@ -6,6 +6,8 @@ const { isAiEditableTemplateField } = require("@syllabus-system/shared");
 const { findStructureEntry, hasContent, normalizeSectionTarget } = require("./intent-resolver");
 const {
   extractRequestedTermWeeks,
+  extractWeekReferences,
+  outOfTermWeekReference,
   hasWholeDocumentEvidence,
   interpretRequestSemantics,
   resolveInterpretation,
@@ -872,6 +874,8 @@ module.exports = {
   fallbackRequestStrategy,
   mergeMissingGeneratedContent,
   extractRequestedTermWeeks,
+  extractWeekReferences,
+  outOfTermWeekReference,
   resolveSectionOwnership,
   planEngineSplit,
   OWNER_BULK_REGENERATE,

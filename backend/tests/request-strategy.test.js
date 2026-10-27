@@ -6,6 +6,8 @@ const {
   fallbackRequestStrategy,
   mergeMissingGeneratedContent,
   extractRequestedTermWeeks,
+  extractWeekReferences,
+  outOfTermWeekReference,
 } = require("../src/modules/ai/generation/request-strategy");
 
 const structure = {
@@ -605,6 +607,19 @@ test("term-week extraction ignores week ranges and academic years", () => {
   assert.equal(extractRequestedTermWeeks("make it a 19-week term"), 19);
   assert.equal(extractRequestedTermWeeks("weeks 17 - 18 cover networking"), null);
   assert.equal(extractRequestedTermWeeks("academic year 2026-2027"), null);
+});
+
+test("literal week citations are read and bounded by the term", () => {
+  assert.deepEqual(extractWeekReferences("add a row labelled Week 25"), [{ start: 25, end: 25 }]);
+  assert.deepEqual(extractWeekReferences("revise weeks 2-3 and week 8"), [{ start: 2, end: 3 }, { start: 8, end: 8 }]);
+  assert.deepEqual(extractWeekReferences("24 contact hours across 19 weeks"), []);
+  assert.deepEqual(extractWeekReferences("academic year 2026-2027"), []);
+
+  assert.deepEqual(outOfTermWeekReference("set the last row to Week 25", 19), { start: 25, end: 25 });
+  assert.deepEqual(outOfTermWeekReference("plan weeks 18-20", 19), { start: 18, end: 20 });
+  assert.equal(outOfTermWeekReference("revise week 8", 19), null);
+  assert.equal(outOfTermWeekReference("revise week 8", 19, 25), null);
+  assert.equal(outOfTermWeekReference("Week 25", null), null);
 });
 
 test("the rule tables cannot widen a fill the classifier scoped to named targets", async () => {

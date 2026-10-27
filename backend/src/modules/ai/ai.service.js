@@ -28,7 +28,7 @@ const { isAiEditableTemplateField } = require("@syllabus-system/shared");
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
 const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS, planEngineSplit } = require("./generation/request-strategy");
-const { referenceYearWindow } = require("./generation/request-interpretation");
+const { referenceYearWindow, outOfTermWeekReference } = require("./generation/request-interpretation");
 const { sectionUnchanged } = require("./generation/delta-validator");
 const { ensureTableSeparationInContents } = require("./generation/table-spacing");
 const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
@@ -594,6 +594,25 @@ async function runSyllabusSuggestion({
     curriculumContext,
     includesReferences,
   } = plan;
+
+  // A literal week the instructor named is bounded by the course term before
+  // any generation starts: the model cannot honour an impossible week, and
+  // silently capping it would rewrite the section for a request it could not
+  // deliver. Asking to change the term length exempts the request.
+  const outOfTermWeek = outOfTermWeekReference(
+    instruction,
+    Number(curriculumContext?.weeks),
+    requestStrategy?.requestedTermWeeks,
+  );
+  if (outOfTermWeek) {
+    const label = outOfTermWeek.start === outOfTermWeek.end
+      ? `Week ${outOfTermWeek.start}`
+      : `Weeks ${outOfTermWeek.start}-${outOfTermWeek.end}`;
+    const termWeeks = Number(curriculumContext.weeks);
+    const message = `${label} is outside the course term (${termWeeks} weeks). Use a week within 1-${termWeeks}, or change the term length first.`;
+    onEvent?.("rejected", message);
+    throw new AppError(message, 422);
+  }
 
   const guardFlag = await runGenerationGuards({
     signal,
