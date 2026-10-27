@@ -795,7 +795,7 @@ async function runSyllabusSuggestion({
     // inner key once desynced from it when academicYear or semester was
     // null, storing results twice (QA finding).
     signal?.throwIfAborted();
-    const proposal = syllabusId ? await persistFreshGenerationProposal({ priorGroups,
+    const proposal = syllabusId ? await persistFreshGenerationProposal({ priorGroups, excludeSections: opsOwned,
       suggestion: chunkedResult, structure, currentContents, syllabusId, actorId,
       baseUpdatedAt, standardsRevision, requestId, instruction, course,
     }) : null;
@@ -870,7 +870,7 @@ async function runSyllabusSuggestion({
   documentContext.validate(result);
   if (intent?.operation === "REGENERATE" && !intent.authorization && (intent.isEmptySection || intent.regeneratePopulated || !instruction?.trim())) {
     signal?.throwIfAborted();
-    proposal = await persistFreshGenerationProposal({ priorGroups, suggestion: result, structure, currentContents,
+    proposal = await persistFreshGenerationProposal({ priorGroups, excludeSections: opsOwned, suggestion: result, structure, currentContents,
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course });
   } else if (intent) {
     const effectiveTarget = intent.targetSection || targetSection || (includeKeys && includeKeys[0]);
@@ -959,7 +959,7 @@ async function runSyllabusSuggestion({
 
   if (!proposal && syllabusId && !intent) {
     signal?.throwIfAborted();
-    proposal = await persistFreshGenerationProposal({ priorGroups, suggestion: result, structure, currentContents,
+    proposal = await persistFreshGenerationProposal({ priorGroups, excludeSections: opsOwned, suggestion: result, structure, currentContents,
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course });
     for (const group of proposal.groups) result[group.targetSection] = group.changes;
   }

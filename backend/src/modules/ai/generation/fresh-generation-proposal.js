@@ -5,10 +5,15 @@ const { isAiEditableTemplateField, TOPIC_SDG_IDS, TOPIC_SDG_MAPPING } = require(
 const { AppError } = require("../../../shared/utils/AppError");
 
 // Full-generation review uses the same durable baseline and apply path as edits.
-async function persistFreshGenerationProposal({ suggestion, structure, currentContents, priorGroups = [], ...context }) {
+async function persistFreshGenerationProposal({ suggestion, structure, currentContents, priorGroups = [], excludeSections = [], ...context }) {
+  // Sections another engine owns for this request. Generation scope is derived
+  // from the template (a reference-like entry registers everywhere), so the
+  // generator can still produce content for them; it is dropped here rather
+  // than allowed to collide with the group that owns it.
+  const excluded = new Set(excludeSections);
   const groups = [];
   for (const entry of [...(structure?.variables ?? []), ...(structure?.loops ?? [])]) {
-    if (!Object.hasOwn(suggestion, entry.name)) continue;
+    if (!Object.hasOwn(suggestion, entry.name) || excluded.has(entry.name)) continue;
     const isLoop = Array.isArray(entry.fields);
     const fields = isLoop ? entry.fields.filter(field => isAiEditableTemplateField(field, entry)) : [];
     if (isLoop ? fields.length === 0 : !isAiEditableTemplateField(entry)) continue;

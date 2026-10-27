@@ -1062,3 +1062,22 @@ test("PIPE11: the SDG preview uses mapped IDs instead of stale candidate IDs", a
     db.restore();
   }
 });
+
+test("a merged proposal drops bulk content for sections the bounded engine owns", async () => {
+  const draft = createDraft();
+  withDb(draft);
+  const { persistFreshGenerationProposal } = require("../src/modules/ai/generation/fresh-generation-proposal");
+  const proposal = await persistFreshGenerationProposal({
+    suggestion: { notes: "<p>Generated notes</p>", course_outcomes: structuredClone(ORIGINAL_OUTCOMES) },
+    structure: draft.template.structure,
+    currentContents: draft.contents,
+    syllabusId: draft.id,
+    actorId: "user_instructor",
+    baseUpdatedAt: draft.updatedAt.toISOString(),
+    standardsRevision: "rev_1",
+    template: draft.template.structure,
+    course: draft.courses,
+    excludeSections: ["notes"],
+  });
+  assert.deepEqual(proposal.groups.map(group => group.targetSection), ["course_outcomes"]);
+});
