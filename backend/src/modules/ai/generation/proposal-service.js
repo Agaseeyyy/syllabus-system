@@ -14,7 +14,7 @@ const {
   weekNumberFrom,
 } = require("./delta-validator");
 const { applyGroupToContents, dedupeAdditions } = require("./delta-merger");
-const { learningPlanColumnRoles } = require("../../templates");
+const { learningPlanColumnRoles, fieldByMeaning } = require("../../templates");
 const {
   sectionRoleOf,
   sectionsWithRole,
@@ -549,8 +549,11 @@ function validateProposal(proposal, currentContents, options = {}) {
         if (!lpCheck.valid) errors.push(...lpCheck.errors);
       } else if (role === "course_outcomes" && (!group.authorization || group.authorization.mode === "append_rows")) {
         const fields = findStructureEntry(structure, group.targetSection)?.fields ?? [];
-        const codeField = fields.find((field) => /^(code|co_?code|outcome_?code)$/i.test(field.name))?.name;
-        const descriptionField = fields.find((field) => field.binding === "course_outcomes" || /description|statement|outcome/i.test(field.name) && field.name !== codeField)?.name;
+        // Which column holds the code and which holds the statement is whatever
+        // the template declares; a name pattern here once read a cell that was
+        // not an outcome code at all.
+        const codeField = fieldByMeaning(fields, "outcome_code");
+        const descriptionField = fieldByMeaning(fields, "course_outcome") ?? fieldByMeaning(fields, "course_outcomes");
         const existingOutcomes = Array.isArray(baseline[group.targetSection])
           ? baseline[group.targetSection]
           : [];

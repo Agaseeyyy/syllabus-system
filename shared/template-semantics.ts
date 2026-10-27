@@ -69,7 +69,7 @@ export const TEMPLATE_SECTION_ROLES = [
 
 export const TEMPLATE_COLUMN_ROLES = [
   "generic", "week_range", "learning_content", "learning_outcome",
-  "program_outcome", "program_indicator", "course_outcome", "outcome_indicator",
+  "program_outcome", "program_indicator", "course_outcome", "outcome_indicator", "outcome_code",
   "core_value", "institutional_learning_outcome", "program_educational_objective",
   "learning_activity", "assessment", "resources", "references",
   "care_week_flag", "grading_category", "grading_criteria",

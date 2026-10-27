@@ -35,6 +35,7 @@ const {
 // The synthetic fixture template declares these columns for those meanings;
 // the engine never guesses a column name, so tests must state the declaration.
 const PLAN_COLUMNS = { requiredFields: ["week", "topic"], weekField: "week", careWeekField: "row_type" };
+const OUTCOME_COLUMNS = { codeField: "code", descriptionField: "description" };
 
 // Shared Synthetic CS101 Fixtures as specified in Plan Section 6
 function getSyntheticFixtures() {
@@ -346,6 +347,7 @@ test("CO01: Add CO3 preserving CO1 and CO2", () => {
   const { contents, originalOutcomes } = getSyntheticFixtures();
   const newOutcome = [{ code: "CO3", description: "Implement Python automation scripts" }];
   const val = validateCourseOutcomesDelta({
+    ...OUTCOME_COLUMNS,
     newOutcomes: newOutcome,
     existingOutcomes: originalOutcomes,
     minimumAdditions: 1,
@@ -383,6 +385,7 @@ test("CO05: Duplicate course outcome codes rejected", () => {
   const { originalOutcomes } = getSyntheticFixtures();
   const duplicateCode = [{ code: "CO1", description: "Another algorithm outcome" }];
   const val = validateCourseOutcomesDelta({
+    ...OUTCOME_COLUMNS,
     newOutcomes: duplicateCode,
     existingOutcomes: originalOutcomes,
   });

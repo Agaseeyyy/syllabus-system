@@ -152,7 +152,7 @@ function createMockSyllabus(overrides = {}) {
             name: "course_outcomes",
             semantic: { id: "outcomes-id", role: "course_outcomes", confirmed: true },
             binding: "course_outcomes",
-            fields: [{ name: "code" }, { name: "description" }],
+            fields: [{ name: "code", binding: "outcome_code" }, { name: "description", binding: "course_outcomes" }],
           },
         ],
       },

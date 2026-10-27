@@ -23,6 +23,7 @@ const {
   isAlignmentStructuralLoop,
   isLearningPlanLoop,
   learningPlanColumnRoles,
+  fieldByMeaning,
 } = require("./utils/ai-template-schema");
 const { poAnchorText } = require("./structure/program-outcomes");
 const {
@@ -84,6 +85,7 @@ module.exports = {
   isLearningPlanLoop,
   // Learning-plan column roles, resolved from actual template fields
   learningPlanColumnRoles,
+  fieldByMeaning,
   // Outcome anchoring
   poAnchorText,
   isAnchorBasedLoop,

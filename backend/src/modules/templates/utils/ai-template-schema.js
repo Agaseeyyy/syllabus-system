@@ -184,7 +184,7 @@ function columnMeaning(field) {
   return typeof field?.binding === "string" ? field.binding : null;
 }
 
-function namedFieldByMeaning(fields, meaning) {
+function fieldByMeaning(fields, meaning) {
   return fields.find(field => columnMeaning(field) === meaning)?.name ?? null;
 }
 
@@ -193,10 +193,10 @@ function learningPlanColumnRoles(loop) {
     .map((f) => (typeof f === "string" ? { name: f } : f))
     .filter((f) => f?.name);
   return {
-    weekField: namedFieldByMeaning(fields, "week_range"),
-    topicField: namedFieldByMeaning(fields, "learning_content"),
-    careWeekField: namedFieldByMeaning(fields, "care_week_flag"),
-    referencesField: namedFieldByMeaning(fields, "references"),
+    weekField: fieldByMeaning(fields, "week_range"),
+    topicField: fieldByMeaning(fields, "learning_content"),
+    careWeekField: fieldByMeaning(fields, "care_week_flag"),
+    referencesField: fieldByMeaning(fields, "references"),
   };
 }
 
@@ -514,4 +514,5 @@ module.exports = {
   isAlignmentStructuralLoop,
   isLearningPlanLoop,
   learningPlanColumnRoles,
+  fieldByMeaning,
 };

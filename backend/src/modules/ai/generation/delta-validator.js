@@ -160,11 +160,21 @@ function validateCourseOutcomesDelta({
   newOutcomes,
   existingOutcomes = [],
   minimumAdditions,
-  codeField = "code",
-  descriptionField = "description",
+  codeField = null,
+  descriptionField = null,
 }) {
   if (!Array.isArray(newOutcomes)) {
     return { valid: false, errors: ["New outcomes must be an array."] };
+  }
+  // An outcome row is a row of the template's own table, so the statement
+  // column has to be declared to be read. A code column is optional — plenty of
+  // templates number outcomes in prose only — so its absence just drops the
+  // uniqueness check instead of reading some other cell.
+  if (descriptionField === null && newOutcomes.some(outcome => typeof outcome !== "string")) {
+    return {
+      valid: false,
+      errors: ["This template does not declare which column carries the course outcome statement, so new outcomes cannot be validated. Confirm the column meanings in the template editor and retry."],
+    };
   }
 
   const errors = [];
@@ -172,9 +182,9 @@ function validateCourseOutcomesDelta({
   const existingTexts = new Set();
 
   for (const item of existingOutcomes) {
-    const code = typeof item === "string" ? item.split(/[:\s]/)[0] : item?.[codeField];
+    const code = typeof item === "string" ? item.split(/[:\s]/)[0] : codeField === null ? undefined : item?.[codeField];
     if (code) existingCodes.add(code.toUpperCase());
-    const text = typeof item === "string" ? item : item?.[descriptionField] ?? item?.statement;
+    const text = typeof item === "string" ? item : item?.[descriptionField];
     if (text) existingTexts.add(normalizeText(text));
   }
 
@@ -183,8 +193,8 @@ function validateCourseOutcomesDelta({
 
   for (let i = 0; i < newOutcomes.length; i++) {
     const outcome = newOutcomes[i];
-    const code = typeof outcome === "string" ? outcome.split(/[:\s]/)[0] : outcome?.[codeField];
-    const text = typeof outcome === "string" ? outcome : outcome?.[descriptionField] ?? outcome?.statement;
+    const code = typeof outcome === "string" ? outcome.split(/[:\s]/)[0] : codeField === null ? undefined : outcome?.[codeField];
+    const text = typeof outcome === "string" ? outcome : outcome?.[descriptionField];
 
     if (!text || String(text).trim() === "") {
       errors.push(`Outcome ${i} is missing description text.`);
