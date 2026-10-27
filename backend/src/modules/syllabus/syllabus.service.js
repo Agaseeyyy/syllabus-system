@@ -15,7 +15,7 @@ const {
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const { getPlacementTermBlockMessage } = require("../../shared/utils/academic-term");
 const { SyllabusStatus } = require("../../shared/lib/db/generated/prisma");
-const { Syllabus } = require("@syllabus-system/shared");
+const { Syllabus, COURSE_DESCRIPTION_EVIDENCE } = require("@syllabus-system/shared");
 const { applyStoredDefaultsToContents } = require("./import/mapper");
 const { resolveSelectedProgramOutcomes, matchSourcePosToCatalog } = require("./utils/program-outcomes");
 const programScopeService = require("../../shared/lib/program-scope");
@@ -229,6 +229,7 @@ async function createDraft(data, options = {}) {
     template.structure,
     template.lockedFields,
   );
+  require("../sdg").assertCourseSdgSelection(template.structure, parsedData.data.choiceSelections, buildContent);
 
   const { findProgramOutcomesInLockedFields } = require("../templates");
   const availablePOs = findProgramOutcomesInLockedFields(template.lockedFields);
@@ -291,7 +292,7 @@ async function createDraft(data, options = {}) {
           semester,
           yearLevel,
         },
-        { boldCourseTitle: true },
+        { boldCourseTitle: true, seedPreparedBy: true },
       ),
       instructors: {
         connect: instructorIds.map((id) => ({ id })),
@@ -301,10 +302,14 @@ async function createDraft(data, options = {}) {
     selectedProgramOutcomeIds, standardsRevision, strict: true,
   });
   if (standards.snapshot) {
-    createData.contents = standards.contents;
     createData.standardsSnapshot = standards.snapshot;
     createData.selectedProgramOutcomes = standards.selectedProgramOutcomes;
     createData.choiceSelections = standards.snapshot.choiceSelections;
+  }
+  createData.contents = standards.contents;
+  if (parsedData.data.courseDescription !== undefined) {
+    const description = template.structure.variables?.find(field => field.binding === "course_description");
+    createData.contents[description?.name ?? COURSE_DESCRIPTION_EVIDENCE] = parsedData.data.courseDescription;
   }
   const syllabus = await prisma.syllabus.create({
     data: createData,

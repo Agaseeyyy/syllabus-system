@@ -43,7 +43,7 @@ async function creationContext(
     fieldNames: catalog.key === "sdg" ? [COURSE_SDG_SELECTION] : choiceFields
       .filter((field) => getChoiceCatalogKey(field) === catalog.key)
       .map((field) => field.name),
-    requiredFields: catalog.key === "sdg" ? [] : choiceFields
+    requiredFields: catalog.key === "sdg" ? [COURSE_SDG_SELECTION] : choiceFields
       .filter((field) => field.required && getChoiceCatalogKey(field) === catalog.key)
       .map((field) => field.name),
   }));
@@ -118,6 +118,7 @@ async function creationContext(
   return {
     programId,
     templateId: effectiveTemplateId,
+    courseDescription: placement.courseDescription ?? "",
     programSettings,
     outcomes: programSettings.outcomes,
     courseOutcomes: Array.isArray(courseOutcomeCatalog?.items) ? courseOutcomeCatalog.items : [],

@@ -121,7 +121,7 @@ function resolveCourseMetadataForVariable(variable, meta) {
   return valueForMetaBinding(variable.binding, meta);
 }
 
-function formatCourseTitleAsBold(value) {
+function formatMetadataParagraph(value, bold = false) {
   const text = String(value ?? "");
   if (!text.trim()) return text;
 
@@ -132,7 +132,7 @@ function formatCourseTitleAsBold(value) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;")
     .replace(/\r\n?|\n/g, "<br>");
-  return `<p><strong>${escaped}</strong></p>`;
+  return bold ? `<p><strong>${escaped}</strong></p>` : `<p>${escaped}</p>`;
 }
 
 function applyCourseMetadataToContents(contents, structure, meta, options = {}) {
@@ -154,6 +154,15 @@ function applyCourseMetadataToContents(contents, structure, meta, options = {}) 
       cur === null ||
       (typeof cur === "string" && cur.replace(/<[^>]*>/g, "").replace(/&nbsp;|&#160;/gi, " ").trim() === "");
 
+    if (options.seedPreparedBy && isEmpty && !v.locked && v.valueSource === "user" && v.binding === "sign_off" &&
+      (v.source?.signatoryRole === "prepared" || v.name === "prepared_by")) {
+      const instructors = meta?.curriculum?.instructors ?? meta?.course?.instructors ?? [];
+      next[v.name] = instructors.filter(instructor => String(instructor.name ?? "").trim()).map(instructor =>
+        formatMetadataParagraph(String(instructor.name).toUpperCase(), true) + formatMetadataParagraph(String(instructor.title ?? instructor.designation ?? "").toUpperCase()),
+      ).join("");
+      continue;
+    }
+
     const bound = resolveCourseMetadataForVariable(v, meta);
     if (bound !== undefined) {
       const isBlankBound = typeof bound === "string" && bound.trim() === "";
@@ -167,7 +176,7 @@ function applyCourseMetadataToContents(contents, structure, meta, options = {}) 
       // Repeated title cells share the metadata binding, but only the cover
       // paragraph receives the creation-time emphasis.
       if (boldCourseTitle && isCourseTitle && !Number.isInteger(v.source?.cellIndex) && !isBlankBound) {
-        next[v.name] = formatCourseTitleAsBold(bound);
+        next[v.name] = formatMetadataParagraph(String(bound).toUpperCase(), true);
       } else if (isEmpty || (overwrite && !deferToDoc)) {
         next[v.name] = bound;
       }

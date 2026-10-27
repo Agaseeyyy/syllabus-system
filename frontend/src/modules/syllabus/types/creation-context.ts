@@ -3,6 +3,7 @@ import type { CourseOutcomeItem } from "@/shared/types/syllabus";
 export type SyllabusCreationContext = {
   programId: string;
   templateId: string | null;
+  courseDescription?: string;
   outcomes: {
     id: string;
     code: string;

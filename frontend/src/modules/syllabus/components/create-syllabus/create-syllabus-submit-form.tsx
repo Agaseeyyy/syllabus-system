@@ -13,6 +13,7 @@ type CreateSyllabusSubmitFormProps = {
   disabled: boolean;
   selectedProgramOutcomeIds?: string[];
   choiceSelections?: Record<string, string[]>;
+  courseDescription?: string;
 };
 
 export function CreateSyllabusSubmitForm({
@@ -24,9 +25,11 @@ export function CreateSyllabusSubmitForm({
   disabled,
   selectedProgramOutcomeIds,
   choiceSelections,
+  courseDescription,
 }: CreateSyllabusSubmitFormProps) {
   return (
     <form action={action}>
+      {courseDescription !== undefined && <input type="hidden" name="courseDescription" value={courseDescription} />}
       <input type="hidden" name="courseId" value={courseId} />
       <input type="hidden" name="templateId" value={templateId} />
       <input type="hidden" name="curriculumId" value={curriculumId ?? ""} />
@@ -48,7 +51,7 @@ export function CreateSyllabusSubmitForm({
             </span>
           </TooltipTrigger>
           <TooltipContent side="top" sideOffset={6}>
-            Select at least one program outcome to create the draft.
+            Select the required program outcomes and at least one course SDG to create the draft.
           </TooltipContent>
         </Tooltip>
       ) : (

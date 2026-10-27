@@ -9,6 +9,7 @@ export const Syllabus = z.object({
   archived: z.boolean().optional(),
   deprecated: z.boolean().optional(),
   contents: z.json("Contents must be a valid JSON object").optional(),
+  courseDescription: z.string().max(20000).optional(),
   selectedProgramOutcomes: z.json().optional(),
   selectedProgramOutcomeIds: z.array(z.string().min(1)).max(100).optional(),
   choiceSelections: ChoiceSelectionsSchema.optional(),

@@ -138,6 +138,50 @@ test("course metadata autofill resolves variables by binding, not by name", () =
   assert.equal(contents.course_title, "");
 });
 
+test("cover course titles are uppercase and bold without changing Course Information titles", () => {
+  const structure = { variables: [
+    { name: "cover_title", binding: "course_title" },
+    { name: "information_title", binding: "course_title", source: { cellIndex: 2 } },
+  ], loops: [] };
+  const result = applyCourseMetadataToContents({}, structure, META, { boldCourseTitle: true });
+  assert.equal(result.cover_title, "<p><strong>ENTERPRISE CODING AND CODE PRACTICES</strong></p>");
+  assert.equal(result.information_title, META.course.title);
+});
+
+test("creation seeds editable Prepared By from assigned instructors with bold names and ranks below", () => {
+  const structure = { variables: [{ name: "prepared_by", binding: "sign_off", valueSource: "user", locked: false, richText: true }], loops: [] };
+  const metadata = { curriculum: { instructors: [
+    { name: "Ana & Cruz", title: "Assistant Professor <II>" },
+    { name: "Ben Reyes", title: null },
+  ] } };
+  const result = applyCourseMetadataToContents({}, structure, metadata, { seedPreparedBy: true });
+  assert.equal(result.prepared_by, "<p><strong>ANA &amp; CRUZ</strong></p><p>ASSISTANT PROFESSOR &lt;II&gt;</p><p><strong>BEN REYES</strong></p>");
+  assert.equal(structure.variables[0].locked, false);
+  assert.equal(structure.variables[0].valueSource, "user");
+});
+
+test("Prepared By creation defaults preserve authored credentials and do not affect other signers", () => {
+  const structure = { variables: [
+    { name: "prepared_by", binding: "sign_off", valueSource: "user", locked: false },
+    { name: "other_signer", binding: "sign_off", valueSource: "user", source: { signatoryRole: "other" } },
+    { name: "fixed_preparer", binding: "sign_off", valueSource: "template", locked: true, source: { signatoryRole: "prepared" } },
+  ], loops: [] };
+  const authored = "<p><strong>Ana Cruz, PhD</strong></p><p>Professor III</p>";
+  const initial = { prepared_by: authored, fixed_preparer: "Institution signer" };
+  const result = applyCourseMetadataToContents(initial, structure, META, { seedPreparedBy: true, overwrite: true });
+  assert.equal(result.prepared_by, authored);
+  assert.equal(result.other_signer, "");
+  assert.equal(result.fixed_preparer, "Institution signer");
+  assert.equal(applyCourseMetadataToContents({}, structure, META).prepared_by, "");
+});
+
+test("Prepared By handles renamed anchors, empty assignments and blank rich text without inventing ranks", () => {
+  const structure = { variables: [{ name: "faculty_signature", binding: "sign_off", valueSource: "user", source: { signatoryRole: "prepared" } }], loops: [] };
+  assert.equal(applyCourseMetadataToContents({}, structure, { curriculum: { instructors: [] } }, { seedPreparedBy: true }).faculty_signature, "");
+  const result = applyCourseMetadataToContents({ faculty_signature: "<p>&nbsp;</p>" }, structure, { curriculum: { instructors: [{ name: "Ana Cruz" }] } }, { seedPreparedBy: true });
+  assert.equal(result.faculty_signature, "<p><strong>ANA CRUZ</strong></p>");
+});
+
 test("prerequisites binding renders combined Pre/Co with a slash, or None", () => {
   const structure = {
     variables: [{ name: "pre_co_cell", binding: "prerequisites" }],

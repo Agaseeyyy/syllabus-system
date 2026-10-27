@@ -58,14 +58,17 @@ export async function createSyllabus(
   };
 
   try {
-    const selections = formData.has("selectedProgramOutcomeIds") ? {
+    const selections = {
+      ...(formData.has("selectedProgramOutcomeIds") ? {
       selectedProgramOutcomeIds: z.array(z.string().min(1)).max(100).parse(JSON.parse(String(formData.get("selectedProgramOutcomeIds")))),
+      } : {}),
       choiceSelections: ChoiceSelectionsSchema.parse(JSON.parse(String(formData.get("choiceSelections") ?? "{}"))),
-    } : {};
+    };
+    const courseDescription = formData.has("courseDescription") ? z.string().max(20000).parse(formData.get("courseDescription")) : undefined;
     const res = await fetch(`${API_BASE_URL}/v1/syllabus`, {
       method: "POST",
       headers: await authHeaders(),
-      body: JSON.stringify({ ...body, ...selections }),
+      body: JSON.stringify({ ...body, ...selections, courseDescription }),
     });
 
     if (!res.ok) {

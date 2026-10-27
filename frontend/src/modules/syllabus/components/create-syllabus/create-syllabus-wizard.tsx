@@ -36,6 +36,10 @@ import { Field, FieldLabel } from "@/shared/components/ui/field";
 import { cn } from "@/shared/utils/utils";
 import type { SyllabusDraft } from "../../types/syllabus";
 import { updateSyllabusSelections, updateSyllabusProgramOutcomes } from "../../actions/update-syllabus.action";
+import { COURSE_SDG_SELECTION, COURSE_SDG_IDS, COURSE_DESCRIPTION_EVIDENCE, getSdgRecommendationEvidence, readSdgIds } from "@syllabus-system/shared";
+import { ClickToEditField } from "../editor/click-to-edit-field";
+import { SdgRecommendations } from "../sdg-recommendations";
+import { requestCreationSdgSuggestions, requestSdgSuggestions } from "../../actions/sdg-suggestions.action";
 
 function getStepVariants(direction: 1 | -1) {
   const easeOut: Easing = "easeOut";
@@ -88,7 +92,11 @@ export function CreateSyllabusWizard({
   const [context, setContext] = useState<SyllabusCreationContext | null>(importedDraft?.standardsContext ?? null);
   const [contextError, setContextError] = useState("");
   const [contextRequest, setContextRequest] = useState(0);
-  const [choiceSelections, setChoiceSelections] = useState<Record<string, string[]>>(importedDraft?.choiceSelections ?? {});
+  const [choiceSelections, setChoiceSelections] = useState<Record<string, string[]>>(() => ({
+    ...importedDraft?.choiceSelections,
+    [COURSE_SDG_SELECTION]: importedDraft?.choiceSelections?.[COURSE_SDG_SELECTION] ?? readSdgIds(importedDraft?.contents[COURSE_SDG_IDS]),
+  }));
+  const [descriptionOverride, setDescriptionOverride] = useState<string>();
   const [template, setTemplate] = useState(
     () => importedDraft?.template.id ?? sharedDefaultTemplateId ?? (templateId && templates.some((t) => t.id === templateId) ? templateId : ""),
   );
@@ -105,10 +113,10 @@ export function CreateSyllabusWizard({
   const selectedCourse = courses.find((c) => c.id === selectedCourseId);
   const placementIds = selectedCourse?.curriculumIds ?? (selectedCourse?.curriculumId ? [selectedCourse.curriculumId] : []);
   const placementId = importedDraft?.curriculumId ?? (placementIds.includes(selectedCurriculumId) ? selectedCurriculumId : placementIds.length === 1 ? placementIds[0] : "");
-  const loadingContext = !importedDraft && !!selectedCourseId && !!placementId && !context && !contextError;
+  const loadingContext = !!selectedCourseId && !!placementId && !context && !contextError;
   useEffect(() => {
     let active = true;
-    if (importedDraft) return;
+    if (importedDraft?.standardsContext) return;
     if (!selectedCourseId || !placementId) return;
     void getCreationContext(selectedCourseId, placementId).then((result) => {
       if (!active) return;
@@ -118,7 +126,14 @@ export function CreateSyllabusWizard({
     });
     return () => { active = false; };
   }, [selectedCourseId, placementId, contextRequest, importedDraft]);
-  const isSharedTemplate = !!context?.templateId;
+  const isSharedTemplate = !!context?.templateId && (!importedDraft || !!importedDraft.standardsContext?.templateId);
+  const importedEvidence = importedDraft ? getSdgRecommendationEvidence(importedDraft.template.structure, importedDraft.contents) : undefined;
+  const courseDescription = descriptionOverride ?? (importedEvidence?.description || context?.courseDescription || "");
+  const descriptionField = importedDraft?.template.structure.variables?.find(field => field.binding === "course_description");
+  const reviewContents = { ...importedDraft?.contents, [descriptionField?.name ?? COURSE_DESCRIPTION_EVIDENCE]: courseDescription };
+  const evidence = getSdgRecommendationEvidence(importedDraft?.template.structure ?? {}, reviewContents);
+  const sdgCatalog = context?.choiceCatalogs.find(catalog => catalog.key === "sdg");
+  const courseSdgIds = choiceSelections[COURSE_SDG_SELECTION] ?? [];
   const selectedTemplate = templates.find((t) => t.id === template);
   const availableOutcomes = isSharedTemplate ? context.outcomes : selectedTemplate?.programOutcomes ?? [];
   const selectedProgramOutcomes = availableOutcomes
@@ -145,6 +160,7 @@ export function CreateSyllabusWizard({
     setContextError("");
     setSelectedOutcomeIds([]);
     setChoiceSelections({});
+    setDescriptionOverride(undefined);
     setContextRequest((current) => current + 1);
   }
   function handlePlacementChange(placement: string) {
@@ -153,6 +169,7 @@ export function CreateSyllabusWizard({
     setContextError("");
     setSelectedOutcomeIds([]);
     setChoiceSelections({});
+    setDescriptionOverride(undefined);
   }
 
   useActionFeedback({
@@ -169,8 +186,8 @@ export function CreateSyllabusWizard({
 
   const standardsReady = !loadingContext && !contextError &&
     (isSharedTemplate ? context.readiness.length === 0 : !!context || !!importedDraft);
-  const hasChoices = isSharedTemplate && context.choiceCatalogs.some(catalog => catalog.fieldNames.length > 0);
-  const requiredChoicesSelected = !isSharedTemplate || context.choiceCatalogs.every((catalog) => catalog.requiredFields.every((field) => (choiceSelections[field]?.length ?? 0) > 0));
+  const hasChoices = !!context?.choiceCatalogs.some(catalog => catalog.fieldNames.length > 0);
+  const requiredChoicesSelected = courseDescription.length <= 20000 && courseSdgIds.length > 0 && !!context && context.choiceCatalogs.every((catalog) => catalog.requiredFields.every((field) => (choiceSelections[field]?.length ?? 0) > 0));
   const courseSelectionReady =
     !!importedDraft ||
     (!!selectedCourse && !selectedCourse.locked && !selectedCourse.creationDisabledReason);
@@ -204,13 +221,13 @@ export function CreateSyllabusWizard({
   }
 
   function handleSaveImportedSelections() {
-    if (!importedDraft) return;
+    if (!importedDraft || !canNext) return;
     setReviewError("");
     startSavingReview(async () => {
       const result = isSharedTemplate
-        ? await updateSyllabusSelections(importedDraft.id, importedDraft.contents, selectedOutcomeIds,
-          choiceSelections, context?.revision, importedDraft.updatedAt ?? undefined)
-        : await updateSyllabusProgramOutcomes(importedDraft.id, importedDraft.contents, selectedProgramOutcomes, importedDraft.updatedAt ?? undefined);
+        ? await updateSyllabusSelections(importedDraft.id, reviewContents, selectedOutcomeIds,
+          choiceSelections, context?.revision, importedDraft.updatedAt ?? undefined, true)
+        : await updateSyllabusProgramOutcomes(importedDraft.id, reviewContents, selectedProgramOutcomes, importedDraft.updatedAt ?? undefined, choiceSelections);
       if (!result.ok) { setReviewError(result.error ?? "Could not save selections. Retry your changes."); return; }
       router.push(detailHref(importedDraft.id, { edit: true }));
     });
@@ -319,7 +336,24 @@ export function CreateSyllabusWizard({
                   availableOutcomes={availableOutcomes}
                   selectedOutcomeIds={selectedOutcomeIds}
                   onSelectedOutcomeIdsChange={setSelectedOutcomeIds}
-                /></div>{hasChoices && <div className="overflow-y-auto px-1 pb-4"><StandardChoiceFields catalogs={context.choiceCatalogs} selections={choiceSelections} onChange={(fieldName, ids) => setChoiceSelections((current) => ({ ...current, [fieldName]: ids }))} disabled={isPending} /></div>}</div>
+                /></div>{hasChoices && <div className="flex flex-col gap-6 overflow-y-auto px-1 pb-4">
+                  <div className="flex flex-col gap-2">
+                    <h2 className="text-sm font-semibold">Course SDGs — Required · {courseSdgIds.length} selected</h2>
+                    <p className="text-xs text-muted-foreground">Select at least one goal using SAM suggestions or the official catalog.</p>
+                    <a href="#course-sdg-options" className="text-xs underline underline-offset-4">Select SDGs manually</a>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <ClickToEditField label="Course description" defaultAlignment="left" value={courseDescription} onChange={setDescriptionOverride} readOnly={isPending} placeholder="Add a course description for SAM recommendations…" />
+                    <p className="text-xs text-muted-foreground">Changes apply to this syllabus only, not the course catalog.</p>
+                    {courseDescription.length > 20000 && <p role="alert" className="text-xs text-destructive">Keep the course description within 20,000 characters.</p>}
+                  </div>
+                  {sdgCatalog && <SdgRecommendations key={`${selectedCourseId}:${placementId}:${importedDraft?.id ?? "new"}`}
+                    options={sdgCatalog.options} selectedIds={courseSdgIds} evidenceKey={JSON.stringify([selectedCourseId, placementId, evidence.description, evidence.topics])}
+                    hasEvidence={evidence.hasEvidence && courseDescription.length <= 20000} disabled={isPending}
+                    request={() => importedDraft ? requestSdgSuggestions(importedDraft.id, reviewContents) : requestCreationSdgSuggestions(selectedCourseId, placementId, courseDescription)}
+                    onSelect={ids => setChoiceSelections(current => ({ ...current, [COURSE_SDG_SELECTION]: ids }))} />}
+                  <StandardChoiceFields catalogs={context!.choiceCatalogs} selections={choiceSelections} onChange={(fieldName, ids) => setChoiceSelections((current) => ({ ...current, [fieldName]: ids }))} disabled={isPending} />
+                </div>}</div>
               )}
             </motion.div>
           </AnimatePresence>
@@ -387,8 +421,9 @@ export function CreateSyllabusWizard({
               curriculumId={placementId}
               selectedProgramOutcomes={selectedProgramOutcomes}
               selectedProgramOutcomeIds={isSharedTemplate ? selectedOutcomeIds : undefined}
-              choiceSelections={isSharedTemplate ? choiceSelections : undefined}
-              disabled={isPending || !canNext}
+              choiceSelections={choiceSelections}
+              courseDescription={descriptionOverride}
+              disabled={isPending || !canNext || courseDescription.length > 20000}
             />
           )}
         </motion.div>
