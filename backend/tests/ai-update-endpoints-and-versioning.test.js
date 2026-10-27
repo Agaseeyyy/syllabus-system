@@ -1233,7 +1233,7 @@ test("a mixed proposal is reviewed and applied in one request", async () => {
   const db = withDb(syllabus);
   try {
     const proposal = await persistMixedProposal(syllabus, fixture);
-    const { html, proposedPlan } = fixture;
+    const { html } = fixture;
     const request = { syllabusId: syllabus.id, proposalId: proposal.proposalId, groupIds: ["ops", "bulk"], user: { id: "user_instructor", role: "INSTRUCTOR" } };
 
     const applied = await db.apply({
