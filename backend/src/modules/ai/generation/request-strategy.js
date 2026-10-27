@@ -177,10 +177,18 @@ function sectionFacets(section, plan) {
   // can still receive sources in a column that carries them — but never both at
   // once, or "add three references" would spread appends across every table with
   // a citation column.
-  if (["add", "reformat"].includes(plan.referenceAction) && (
+  // Only an append belongs to the bounded engine: it adds entries and leaves the
+  // existing ones untouched. Restyling a whole list is a rewrite of the same
+  // target, which the bulk path already governs with "preserve every source and
+  // the item count" — asking the bounded engine to do it instead collides with
+  // the verified-citation matcher, whose tolerance is calibrated for light
+  // formatting changes, not a different citation style (measured live: an IEEE
+  // rewrite of an APA list was rejected as invented bibliographic detail).
+  if (plan.referenceAction === "add" && (
     plan.hasDedicatedCollection === true
       ? isDedicatedReferenceCollection(section)
       : Boolean(referenceTargetBasis(section)))) facets.push("append_or_restyle");
+  if (plan.referenceAction === "reformat" && isReferenceCollection(section)) facets.push("rebuild");
   // No bounded-edit facet: the classifier's `action` field defaults to "edit"
   // for almost every request, so reading it here would hand ownership to the
   // operations engine for work that is really a blank-fill or a rebuild. A

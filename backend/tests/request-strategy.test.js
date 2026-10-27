@@ -787,3 +787,9 @@ test("the split decision assigns engines per section and refuses unsafe shapes",
   assert.deepEqual(verdict.conflicts, ["plan"]);
   assert.equal(verdict.multiEngine, false);
 });
+
+test("restyling a reference list is bulk work while appending stays bounded", () => {
+  const collection = section("refs_e", { semanticRole: "references" });
+  assert.equal(owned([collection], { referenceAction: "add" }).refs_e.owner, OWNER_BOUNDED_OPS);
+  assert.equal(owned([collection], { referenceAction: "reformat" }).refs_e.owner, OWNER_BULK_REGENERATE);
+});
