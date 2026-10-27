@@ -1083,3 +1083,27 @@ test("a merged proposal drops bulk content for sections the bounded engine owns"
   });
   assert.deepEqual(proposal.groups.map(group => group.targetSection), ["course_outcomes"]);
 });
+
+test("one section may not be claimed by both engines in a merged proposal", async () => {
+  // Field-level review requires exactly one group per section, and apply order
+  // would otherwise silently decide which engine's content wins.
+  const draft = createDraft();
+  const db = withDb(draft);
+  const { persistFreshGenerationProposal } = require("../src/modules/ai/generation/fresh-generation-proposal");
+  await assert.rejects(() => persistFreshGenerationProposal({
+    suggestion: { notes: "<p>Bulk notes</p>" },
+    structure: draft.template.structure,
+    currentContents: draft.contents,
+    syllabusId: draft.id,
+    actorId: "user_instructor",
+    baseUpdatedAt: draft.updatedAt.toISOString(),
+    standardsRevision: "rev_1",
+    template: draft.template.structure,
+    course: draft.courses,
+    priorGroups: [{
+      id: "group_1", operation: "REFINE", targetSection: "notes",
+      authorization: { mode: "section_text", targetSection: "notes" }, changes: "<p>Bounded notes</p>",
+    }],
+  }), /Two engines claimed the same section/);
+  assert.equal(db.aiUpdates.size, 0, "a colliding merge stores nothing");
+});
