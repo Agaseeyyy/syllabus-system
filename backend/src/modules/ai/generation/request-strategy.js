@@ -92,7 +92,15 @@ function gradingCriteriaNeedDescription(entry, rows) {
 }
 
 function sectionCatalog(structure, currentContents) {
-  return editableEntries(structure).map(entry => {
+  // A section with nothing the AI may write is not a candidate for any facet:
+  // offering it to the classifier let a fill request target it, and generation
+  // then aborted the whole run with "no editable template fields". Locked
+  // tables stay out of the catalogue the same way fixed fields do.
+  return editableEntries(structure)
+    .filter(entry => Array.isArray(entry.fields)
+      ? entry.fields.some(field => isAiEditableTemplateField(field, entry))
+      : isAiEditableTemplateField(entry))
+    .map(entry => {
     const fields = Array.isArray(entry.fields) ? entry.fields : [];
     const hasMissingContent = Array.isArray(entry.fields)
       ? !Array.isArray(currentContents?.[entry.name]) || currentContents[entry.name].length === 0 || currentContents[entry.name].some(row =>

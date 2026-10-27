@@ -803,6 +803,32 @@ test("the resolved strategy carries the ownership map its facets imply", async (
   assert.equal(result.sectionOwnership.course_outcomes, undefined);
 });
 
+test("a table with nothing the AI may write is never offered as a target", async () => {
+  // Locked tables used to reach the classifier, which could target them for a
+  // fill; generation then aborted the whole request with "no editable template
+  // fields". They are not candidates, so neither scope nor ownership names them.
+  const lockedTable = {
+    name: "locked_matrix", label: "Locked Matrix", binding: "table_instruction",
+    semantic: { id: "locked-id", role: "generic", confirmed: true },
+    fields: [
+      { name: "a", binding: "week_range", locked: true },
+      { name: "b", binding: "learning_content", locked: true },
+    ],
+  };
+  const { result } = await resolve({
+    instruction: "Fill the empty cells in the locked matrix.",
+    strategyResponse: strategy({
+      targets: [{ phrase: "locked matrix", keys: ["locked_matrix"], fieldKeys: [] }],
+      fillMissingRequested: true,
+      fillMissingScope: "targets",
+    }),
+    structure: { ...structure, loops: [...structure.loops, lockedTable] },
+    currentContents: { ...currentContents, locked_matrix: [{ a: "", b: "" }] },
+  });
+  assert.equal(result.sectionOwnership?.locked_matrix, undefined);
+  assert.equal((result.includeKeys ?? []).includes("locked_matrix"), false);
+});
+
 test("an unqualified append targets the dedicated collection, not every citation column", () => {
   const collection = section("refs_d", { semanticRole: "references" });
   const mixed = section("plan_d", { kind: "table", resourceContent: "mixed", editableFieldRoles: ["references"], hasMissingContent: true });
