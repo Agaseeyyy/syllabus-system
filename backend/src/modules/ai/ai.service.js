@@ -23,6 +23,8 @@ const updateRun = require("./generation/update-run");
 const intentResolver = require("./generation/intent-resolver");
 const proposalService = require("./generation/proposal-service");
 const { persistFreshGenerationProposal } = require("./generation/fresh-generation-proposal");
+const { findStructureEntry } = require("./generation/intent-resolver");
+const { isAiEditableTemplateField } = require("@syllabus-system/shared");
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
 const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS, planEngineSplit } = require("./generation/request-strategy");
@@ -903,6 +905,14 @@ async function runSyllabusSuggestion({
       currentContents,
     });
 
+    const concreteGroupAuthorization = (key) => {
+      if (intent.authorization?.mode !== "semantic_update") return intent.authorization;
+      const loop = findStructureEntry(structure, key);
+      if (!Array.isArray(loop?.fields)) return { mode: "section_text", targetSection: key };
+      const fields = loop.fields.filter(field => isAiEditableTemplateField(field, loop)).map(field => field.name);
+      return { mode: "section_rows", targetSection: key, fields };
+    };
+
     const groups = targets.filter(Boolean).map((key, index) => {
       const value = Object.prototype.hasOwnProperty.call(result ?? {}, key)
         ? result[key]
@@ -915,7 +925,10 @@ async function runSyllabusSuggestion({
         // Server-owned scope only when the instruction pinned one. A whole-text
         // re-emission with no instruction-derived range stays unauthorized and
         // validation rejects it — it is never re-derived from the model output.
-        authorization: key === effectiveTarget ? intent.authorization : null,
+        // A proposal group needs a concrete review contract. `semantic_update`
+        // describes the intent, not the edit the reviewer is asked to decide on,
+        // so the group carries the section shape it will be applied with.
+        authorization: key === effectiveTarget ? concreteGroupAuthorization(key) : null,
         authorizationSummary: key === effectiveTarget ? intent.authorizationSummary : null,
         constraints: constraintsFor(key),
         changes: value,
