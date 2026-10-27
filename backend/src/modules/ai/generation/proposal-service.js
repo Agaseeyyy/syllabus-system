@@ -14,7 +14,7 @@ const {
   weekNumberFrom,
 } = require("./delta-validator");
 const { applyGroupToContents, dedupeAdditions } = require("./delta-merger");
-const { learningPlanColumnRoles, ROW_TYPE_FIELD } = require("../../templates");
+const { learningPlanColumnRoles } = require("../../templates");
 const {
   sectionRoleOf,
   sectionsWithRole,
@@ -282,30 +282,28 @@ function deriveSectionConstraints({
   const termWeeks = Number.isInteger(weeks) && weeks > 0 ? weeks : undefined;
 
   const isPlan = isLearningPlanSection(targetSection, structure);
-  // Column roles come from the template's actual fields, so a matrix that
-  // calls its columns "duration"/"content_area" still yields CARE weeks.
+  // CARE weeks are read out of the columns the template DECLARES for them, so a
+  // matrix naming its columns "duration"/"content_area" still yields the right
+  // weeks — and a template that declares no marker column yields none instead of
+  // classifying rows by a name or a word inside the topic text.
   const columns = isPlan
     ? learningPlanColumnRoles(findStructureEntry(structure, targetSection))
     : {};
-  const weekField = columns.weekField ?? "week";
-  const topicField = columns.topicField ?? "topic";
-  const careField = columns.careWeekField ?? ROW_TYPE_FIELD;
+  const weekField = columns.weekField ?? null;
+  const careField = columns.careWeekField ?? null;
 
   const careWeeks = new Set();
   const rows = Array.isArray(currentContents?.[targetSection])
     ? currentContents[targetSection]
     : [];
-  for (const row of rows) {
-    if (!row || typeof row !== "object") continue;
-    const isCare =
-      row[careField] === "care_week" ||
-      row[careField] === true ||
-      row.row_type === "care_week" ||
-      row.rowType === "care_week" ||
-      /\bcare\b/i.test(String(row[topicField] ?? ""));
-    if (!isCare) continue;
-    const n = weekNumberFrom(row[weekField] ?? row.weekNumber ?? row.week_no);
-    if (!Number.isNaN(n)) careWeeks.add(n);
+  if (weekField !== null && careField !== null) {
+    for (const row of rows) {
+      if (!row || typeof row !== "object") continue;
+      const isCare = row[careField] === "care_week" || row[careField] === true;
+      if (!isCare) continue;
+      const n = weekNumberFrom(row[weekField]);
+      if (!Number.isNaN(n)) careWeeks.add(n);
+    }
   }
 
   return {
@@ -544,9 +542,8 @@ function validateProposal(proposal, currentContents, options = {}) {
           targetSection: group.targetSection,
           ...(loop ? {
             requiredFields: [columns.weekField, columns.topicField].filter(Boolean),
-            weekField: columns.weekField ?? "week",
-            topicField: columns.topicField ?? "topic",
-            careWeekField: columns.careWeekField ?? ROW_TYPE_FIELD,
+            weekField: columns.weekField,
+            careWeekField: columns.careWeekField,
           } : {}),
         });
         if (!lpCheck.valid) errors.push(...lpCheck.errors);

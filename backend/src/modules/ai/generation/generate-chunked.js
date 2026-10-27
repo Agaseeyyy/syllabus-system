@@ -18,7 +18,7 @@ const { getSystemPrompt, getSyllabusPrompt, getRevisionPrompt, pickFormulaHostKe
 const { generateChunkWithRetry } = require("../llm/llm-call");
 const { CHUNK_NAMES, estimateTokensForChunk, classifyKeysToChunks, deriveTopicQueries, collectPlanTopics } = require("./chunk-planner");
 const { activeLoopsFor, findPartialRowDefects, findRubricStructureErrors, buildQualityFeedback } = require("./output-quality");
-const { buildZodSchema, buildJsonShapeGuide, editableVariableNames, editableLoops, lockedFieldNames } = require("../../templates");
+const { buildZodSchema, buildJsonShapeGuide, editableVariableNames, editableLoops, lockedFieldNames, learningPlanColumnRoles } = require("../../templates");
 const { setTtfbTimeoutOverride } = require("../../../shared/lib/llm-client");
 const { AppError } = require("../../../shared/utils/AppError");
 const {
@@ -595,10 +595,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       },
     );
     const mappedPlan = entryByName.get(planLoopKey);
-    const alignmentColumns = mappedPlan?.semantic?.confirmed ? {
-      topicField: mappedPlan.fields.find(field => field.semantic?.role === "learning_content")?.name,
-      referencesField: mappedPlan.fields.find(field => field.semantic?.role === "references")?.name,
-    } : undefined;
+    const alignmentColumns = mappedPlan ? learningPlanColumnRoles(mappedPlan) : undefined;
     if (referencesTextKey && planLoopKey) {
       const alignment = await alignPlanReferencesToCitedBooks(
         mergedResult[planLoopKey],

@@ -143,8 +143,8 @@ function createMockSyllabus(overrides = {}) {
             semantic: { id: "learning-plan-id", role: "learning_plan", confirmed: true },
             binding: "table_instruction",
             fields: [
-              { name: "week" },
-              { name: "topic" },
+              { name: "week", binding: "week_range" },
+              { name: "topic", binding: "learning_content" },
               { name: "row_type", binding: "care_week_flag" },
             ],
           },

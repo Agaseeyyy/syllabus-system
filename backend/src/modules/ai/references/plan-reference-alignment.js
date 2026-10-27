@@ -92,13 +92,17 @@ function citationLinesFromReferenceText(referenceText) {
  *
  * @param {Array<object>} planRows - the learning plan loop rows (objects with
  *   content_area and a references-like cell)
- * @param {object} fieldNames - which row fields carry topic and citation:
- *   { topicField?: string, referencesField?: string } (defaults: content_area / references)
+ * @param {object} fieldNames - which row fields carry topic and citation, taken
+ *   from the columns the template DECLARES for those meanings:
+ *   { topicField?: string, referencesField?: string }. When either is absent
+ *   nothing is aligned — writing to a guessed column name would invent a cell
+ *   the template does not have.
  * @param {string} referenceText - the verified reference list (one entry per line)
  * @returns {{aligned: number, kept: number, unmatched: string[]}|null}
  */
-async function alignPlanReferencesToCitedBooks(planRows, referenceText, { topicField = "content_area", referencesField = "references" } = {}) {
+async function alignPlanReferencesToCitedBooks(planRows, referenceText, { topicField = null, referencesField = null } = {}) {
   if (!Array.isArray(planRows) || planRows.length === 0) return null;
+  if (topicField === null || referencesField === null) return null;
   const citationLines = citationLinesFromReferenceText(referenceText);
   if (citationLines.length === 0) return null;
 

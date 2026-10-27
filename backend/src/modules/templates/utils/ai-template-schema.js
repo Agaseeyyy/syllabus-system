@@ -174,14 +174,29 @@ function isLearningPlanLoop(loop) {
   return isTableInstructionLoop(loop);
 }
 
+// What a column MEANS is whatever the template declares for it: a confirmed
+// semantic role, else the binding the author chose (the same convention
+// isCareWeekFlagField uses). A column's name never declares anything — the
+// engine has guessed "week"/"topic"/"references" before and written into cells
+// the template does not have.
+function columnMeaning(field) {
+  if (field?.semantic?.confirmed) return field.semantic.role ?? null;
+  return typeof field?.binding === "string" ? field.binding : null;
+}
+
+function namedFieldByMeaning(fields, meaning) {
+  return fields.find(field => columnMeaning(field) === meaning)?.name ?? null;
+}
+
 function learningPlanColumnRoles(loop) {
   const fields = (loop?.fields ?? [])
     .map((f) => (typeof f === "string" ? { name: f } : f))
     .filter((f) => f?.name);
   return {
-    weekField: fields.find(field => field.semantic?.confirmed && field.semantic.role === "week_range")?.name ?? null,
-    topicField: fields.find(field => field.semantic?.confirmed && field.semantic.role === "learning_content")?.name ?? null,
-    careWeekField: fields.find(field => field.semantic?.confirmed && field.semantic.role === "care_week_flag")?.name ?? null,
+    weekField: namedFieldByMeaning(fields, "week_range"),
+    topicField: namedFieldByMeaning(fields, "learning_content"),
+    careWeekField: namedFieldByMeaning(fields, "care_week_flag"),
+    referencesField: namedFieldByMeaning(fields, "references"),
   };
 }
 

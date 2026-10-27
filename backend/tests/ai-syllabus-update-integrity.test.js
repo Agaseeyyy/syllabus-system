@@ -32,6 +32,10 @@ const {
   appendReferences,
 } = require("../src/modules/ai/generation/html-adapters");
 
+// The synthetic fixture template declares these columns for those meanings;
+// the engine never guesses a column name, so tests must state the declaration.
+const PLAN_COLUMNS = { requiredFields: ["week", "topic"], weekField: "week", careWeekField: "row_type" };
+
 // Shared Synthetic CS101 Fixtures as specified in Plan Section 6
 function getSyntheticFixtures() {
   const course = {
@@ -106,6 +110,7 @@ test("LP01: Normal three-row append produces exact chronological order and prese
   const val = validateLearningPlanDelta({
     newRows: newFixtureN,
     existingRows: originalPlan,
+    ...PLAN_COLUMNS,
     minimumAdditions: intent.minimumAdditions,
     termWeeks: 18,
     careWeeks: [9, 18],
@@ -144,6 +149,7 @@ test("LP02: Only two outputs when three requested is rejected without padding", 
   ];
 
   const val = validateLearningPlanDelta({
+    ...PLAN_COLUMNS,
     newRows: partialOutput,
     existingRows: originalPlan,
     minimumAdditions: 3,
@@ -209,6 +215,7 @@ test("LP05: 14 existing rows + exactly 3 additions becomes 17 without truncation
   ];
 
   const val = validateLearningPlanDelta({
+    ...PLAN_COLUMNS,
     newRows: new3,
     existingRows: existing14,
     minimumAdditions: 3,
@@ -229,6 +236,7 @@ test("LP06: Three activities sharing Week 6 without rescheduling", () => {
   ];
 
   const val = validateLearningPlanDelta({
+    ...PLAN_COLUMNS,
     newRows: threeWeek6,
     existingRows: originalPlan,
     minimumAdditions: 3,
@@ -277,6 +285,7 @@ test("LP10: Week 19 rejected (exceeds term length)", () => {
   const { originalPlan } = getSyntheticFixtures();
   const week19Row = [{ week: "Week 19", topic: "Post-term review", row_type: "normal" }];
   const val = validateLearningPlanDelta({
+    ...PLAN_COLUMNS,
     newRows: week19Row,
     existingRows: originalPlan,
     termWeeks: 18,
@@ -289,6 +298,7 @@ test("LP11: Instructional activity during CARE week rejected", () => {
   const { originalPlan } = getSyntheticFixtures();
   const careWeekActivity = [{ week: "Week 9", topic: "Midterm Algorithm Exam", row_type: "normal" }];
   const val = validateLearningPlanDelta({
+    ...PLAN_COLUMNS,
     newRows: careWeekActivity,
     existingRows: originalPlan,
     careWeeks: [9, 18],

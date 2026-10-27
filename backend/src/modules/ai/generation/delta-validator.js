@@ -65,6 +65,11 @@ function weekNumberFrom(value) {
  * termWeeks/careWeeks are NOT defaulted: the caller must pass the authoritative
  * course/template context values; when absent the corresponding checks are
  * skipped rather than invented.
+ * weekField/careWeekField are the column names the template DECLARES for those
+ * meanings — never a guessed name, because writing into or reading from a
+ * column the template does not have corrupts unrelated cells. Meanings the
+ * template does not declare are reported as a gap, not validated against a
+ * name that happens to exist.
  */
 function validateLearningPlanDelta({
   newRows,
@@ -72,16 +77,21 @@ function validateLearningPlanDelta({
   minimumAdditions,
   termWeeks,
   careWeeks,
-  requiredFields = ["week", "topic"],
-  weekField = "week",
-  topicField = "topic",
-  careWeekField = "row_type",
+  requiredFields = [],
+  weekField = null,
+  careWeekField = null,
 }) {
   if (!Array.isArray(newRows)) {
     return { valid: false, errors: ["New rows must be an array."] };
   }
 
   const errors = [];
+  if (weekField === null) {
+    return {
+      valid: false,
+      errors: ["This template does not declare which column carries the week range, so new schedule rows cannot be validated. Confirm the column meanings in the template editor and retry."],
+    };
+  }
   const existingFingerprints = new Set(existingRows.map(rowContentFingerprint));
   const seenNewFingerprints = new Set();
   const qualifyingRows = [];
@@ -100,7 +110,7 @@ function validateLearningPlanDelta({
       }
     }
 
-    const rawWeek = row[weekField] ?? row.weekNumber ?? row.week_no;
+    const rawWeek = row[weekField];
     const weekNum = weekNumberFrom(rawWeek);
     const weekRange = String(rawWeek ?? "").match(/(?:weeks?\s*)?(\d+)\s*[-–]\s*(\d+)/i);
     const weekEnd = weekRange ? Number(weekRange[2]) : weekNum;
@@ -115,14 +125,16 @@ function validateLearningPlanDelta({
 
     if (Array.isArray(careWeeks) && careWeeks.length > 0) {
       const isCareWeek = careWeeks.some((week) => week >= weekNum && week <= weekEnd);
-      const isCareRow =
-        row[careWeekField] === "care_week" ||
-        row.rowType === "care_week" ||
-        /\bcare\b/i.test(String(row[topicField] ?? ""));
-      if (isCareWeek && !isCareRow) {
-        errors.push(
-          `Week ${weekNum} is an institutional CARE week. Regular instructional activities cannot be scheduled during CARE week.`,
-        );
+      if (isCareWeek) {
+        if (careWeekField === null) {
+          errors.push(`Week ${weekNum} is an institutional CARE week, but this template does not declare a CARE-week column, so the row cannot be verified. Confirm the column meanings in the template editor and retry.`);
+          continue;
+        }
+        if (row[careWeekField] !== "care_week") {
+          errors.push(
+            `Week ${weekNum} is an institutional CARE week. Regular instructional activities cannot be scheduled during CARE week.`,
+          );
+        }
       }
     }
 
