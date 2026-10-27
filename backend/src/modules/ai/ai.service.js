@@ -25,7 +25,7 @@ const proposalService = require("./generation/proposal-service");
 const { persistFreshGenerationProposal } = require("./generation/fresh-generation-proposal");
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
-const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent } = require("./generation/request-strategy");
+const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS } = require("./generation/request-strategy");
 const { referenceYearWindow } = require("./generation/request-interpretation");
 const { ensureTableSeparationInContents } = require("./generation/table-spacing");
 const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
@@ -522,6 +522,17 @@ async function runSyllabusSuggestion({
   // so record what the plan actually opened: which strategy carried the request,
   // which keys regenerate, which only receive blank-cell completion.
   console.info(`[ai.service] plan scope ${JSON.stringify({ strategy: requestStrategy?.strategy, coverage: requestStrategy?.coverage, referenceAction: requestStrategy?.referenceAction, preserveExplicit: requestStrategy?.preserveExplicit, fillMissingRequested: requestStrategy?.fillMissingRequested, includeKeys, regenerateKeys: requestStrategy?.regenerateKeys, fillMissingKeys: requestStrategy?.fillMissingKeys, fillFieldKeys: requestStrategy?.fillFieldKeys, scopeKeys: requestStrategy?.scopeKeys })}`);
+  // Ownership vs the single engine this run will actually use. Nothing routes on
+  // it yet: the drift is the evidence that a facet is being dropped or an
+  // expensive engine is being asked for section-wide work.
+  const bulkRoute = requestStrategy?.strategy?.startsWith("regenerate") ?? false;
+  const ownershipDrift = Object.entries(requestStrategy?.sectionOwnership ?? {}).flatMap(([key, entry]) => {
+    if (entry.conflict) return [`${key}:conflict(${entry.facets.join("+")})`];
+    const route = bulkRoute ? "bulk" : "ops";
+    const wanted = entry.owner === OWNER_BOUNDED_OPS ? "ops" : "bulk";
+    return wanted === route ? [] : [`${key}:${entry.owner}->routed_${route}`];
+  });
+  if (ownershipDrift.length > 0) console.info(`[ai.service] ownership drift ${JSON.stringify(ownershipDrift)}`);
 
   const plan = await buildGenerationPlan({
     context,

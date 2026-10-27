@@ -146,14 +146,112 @@ function isReferenceCollection(section) {
   return ["references", "mixed"].includes(section.resourceContent) || section.semanticRole === "references";
 }
 
+// The collection itself, not a table that mixes sources into its rows. An
+// unqualified "add references" names this and nothing else.
+function isDedicatedReferenceCollection(section) {
+  return section.resourceContent === "references" || section.semanticRole === "references";
+}
+
 function isScheduleSection(section) {
   return section.semanticRole === "learning_plan" ||
     section.editableFieldRoles.includes("week_range") ||
     section.editableFieldRoles.includes("requirement_timeframe");
 }
 
+// Everything the request wants done to one section, derived from the resolved
+// facets and the template's own declarations — never from which engine the
+// routing happens to pick. Both consumers below read this, so the fill plan and
+// the ownership map cannot disagree about what a section was asked for.
+function sectionFacets(section, plan) {
+  const facets = [];
+  const rebuild = !section.populated ||
+    section.hasPartialContent ||
+    (Number.isInteger(plan.requestedTermWeeks) && isScheduleSection(section)) ||
+    (["refresh", "replace"].includes(plan.referenceAction) &&
+      (plan.preserveExplicit ? isReferenceCollection(section) : isReferenceSection(section))) ||
+    plan.wholeDocument === true ||
+    plan.rewriteExisting === true;
+  if (rebuild) facets.push("rebuild");
+  if (section.populated && section.hasMissingContent) facets.push("fill");
+  // An unqualified append names the dedicated collection. A template with none
+  // can still receive sources in a column that carries them — but never both at
+  // once, or "add three references" would spread appends across every table with
+  // a citation column.
+  if (["add", "reformat"].includes(plan.referenceAction) && (
+    plan.hasDedicatedCollection === true
+      ? isDedicatedReferenceCollection(section)
+      : Boolean(referenceTargetBasis(section)))) facets.push("append_or_restyle");
+  // No bounded-edit facet: the classifier's `action` field defaults to "edit"
+  // for almost every request, so reading it here would hand ownership to the
+  // operations engine for work that is really a blank-fill or a rebuild. A
+  // populated section with none of these facets is simply not owned yet, and the
+  // drift log shows the route taking it anyway.
+  return unique(facets);
+}
+
 function clarification(message) {
   return { requiresClarification: true, clarificationPrompt: message };
+}
+
+// Which engine can express everything the request wants done to one section. A
+// section gets exactly one owner: a bulk group replaces the section wholesale
+// while a bounded group preserves it, so two groups on one section would let
+// apply order decide the winner — and the review surface stops offering
+// field-level review for a section that carries more than one group.
+//
+// Ownership reads only template-declared semantics (a confirmed role, declared
+// resourceContent, column bindings) and content shape — never a section key, a
+// label fragment, or a column name, because those rules break on templates
+// nobody has looked at. `basis` records how the decision was reached so an
+// unclassified template can be held to the stricter policy instead of quietly
+// widening: a declared signal may assign any owner, a structural one may assign
+// only reversible work (completing blanks, appending), and rebuilding populated
+// content without a declared signal is a conflict for the caller to clarify.
+const OWNER_BULK_REGENERATE = "bulk_regenerate";
+const OWNER_BULK_FILL = "bulk_fill_merge";
+const OWNER_BOUNDED_OPS = "bounded_ops";
+
+// A section that can receive an append or a restyle of its source list.
+function referenceTargetBasis(section) {
+  if (isReferenceCollection(section)) return "declared";
+  if (isReferenceSection(section)) return "structural";
+  return null;
+}
+
+function resolveSectionOwnership({ sections, plan }) {
+  const ownership = {};
+  const scopedPlan = { ...plan, hasDedicatedCollection: sections.some(isDedicatedReferenceCollection) };
+  for (const section of sections) {
+    const facets = sectionFacets(section, scopedPlan);
+    if (facets.length === 0) continue;
+    const basis = section.semanticRole || section.resourceContent ? "declared" : "structural";
+    const wantsOps = facets.includes("append_or_restyle");
+    const wantsRebuild = facets.includes("rebuild");
+
+    // Rebuilding a populated collection and appending to it in one request are
+    // mutually destructive — one discards the entries the other keeps. An empty
+    // section has nothing to preserve, so it is not a conflict.
+    if (wantsOps && wantsRebuild && section.populated) {
+      ownership[section.key] = { owner: null, facets, basis, conflict: true };
+      continue;
+    }
+    if (wantsOps) {
+      ownership[section.key] = { owner: OWNER_BOUNDED_OPS, facets, basis };
+      continue;
+    }
+    if (wantsRebuild && (!section.populated || basis === "declared")) {
+      ownership[section.key] = { owner: OWNER_BULK_REGENERATE, facets, basis };
+      continue;
+    }
+    if (wantsRebuild) {
+      // A populated section with only structural evidence never earns a
+      // wholesale rewrite: asking is correct, silently filling is not.
+      ownership[section.key] = { owner: null, facets, basis, conflict: true };
+      continue;
+    }
+    ownership[section.key] = { owner: OWNER_BULK_FILL, facets, basis };
+  }
+  return ownership;
 }
 
 function buildFillPlan({ effectiveKeys, sections, requestedTermWeeks, referenceAction, preserveExplicit }) {
@@ -165,17 +263,19 @@ function buildFillPlan({ effectiveKeys, sections, requestedTermWeeks, referenceA
   // combined criteria need descriptions. A citation column inside a mixed
   // academic table is not a bibliography collection, so refreshing references
   // must not rewrite its whole table.
-  const structuralRewrite = section =>
-    (Number.isInteger(requestedTermWeeks) && isScheduleSection(section)) ||
-    (["refresh", "replace"].includes(referenceAction) && (preserveExplicit ? isReferenceCollection(section) : isReferenceSection(section)));
-  const regenerates = section => !section.populated || section.hasPartialContent || structuralRewrite(section);
-  const regenerateKeys = sections.filter(section => effectiveKeys.has(section.key) && regenerates(section)).map(section => section.key);
-  const fillMissingKeys = sections.filter(section =>
-    effectiveKeys.has(section.key) &&
-    section.populated &&
-    section.hasMissingContent &&
-    !regenerateKeys.includes(section.key),
-  ).map(section => section.key);
+  // The same facet function the ownership map reads, so the fill plan and the
+  // routing decision cannot disagree about what a section was asked for. Whole
+  // document scope and an explicit rewrite authorization are deliberately not
+  // passed here: this plan only splits work the request already authorized.
+  const facetsByKey = new Map(sections
+    .filter(section => effectiveKeys.has(section.key))
+    .map(section => [section.key, sectionFacets(section, { requestedTermWeeks, referenceAction, preserveExplicit })]));
+  const regenerateKeys = [...facetsByKey]
+    .filter(([, facets]) => facets.includes("rebuild"))
+    .map(([key]) => key);
+  const fillMissingKeys = [...facetsByKey]
+    .filter(([key, facets]) => facets.includes("fill") && !regenerateKeys.includes(key))
+    .map(([key]) => key);
   return { regenerateKeys: unique(regenerateKeys), fillMissingKeys: unique(fillMissingKeys) };
 }
 
@@ -358,9 +458,25 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
       ? (structural ? "structural" : "rewrite_sections")
       : "edit";
 
+  // Resolved from the facets themselves, not from the single route chosen above,
+  // so a facet that today's one-engine routing silently drops still shows up:
+  // this map is the evidence the two-phase runner needs, and nothing consumes it
+  // for routing yet.
+  const sectionOwnership = resolveSectionOwnership({
+    sections: scopedSections,
+    plan: {
+      referenceAction,
+      requestedTermWeeks,
+      preserveExplicit,
+      wholeDocument: coverage === "whole",
+      rewriteExisting: existingContentPolicy === "rewrite_existing",
+    },
+  });
+
   return {
     strategy,
     action,
+    sectionOwnership,
     sectionKeys,
     scopeKeys: strategy === "operations" ? [...effectiveKeys] : [],
     partialContentKeys: [...effectiveKeys].filter(key => sectionByKey.get(key)?.hasPartialContent),
@@ -666,4 +782,8 @@ module.exports = {
   fallbackRequestStrategy,
   mergeMissingGeneratedContent,
   extractRequestedTermWeeks,
+  resolveSectionOwnership,
+  OWNER_BULK_REGENERATE,
+  OWNER_BULK_FILL,
+  OWNER_BOUNDED_OPS,
 };

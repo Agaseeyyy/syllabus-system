@@ -683,3 +683,85 @@ test("a column name that is not in the template cannot silence a fill", async ()
   assert.equal(merged.learning_plan[1].week, "Weeks 3-4");
   assert.equal(merged.learning_plan[1].topic, "Data link layer");
 });
+
+const { resolveSectionOwnership, OWNER_BULK_REGENERATE, OWNER_BULK_FILL, OWNER_BOUNDED_OPS } =
+  require("../src/modules/ai/generation/request-strategy");
+
+const section = (key, overrides = {}) => ({
+  key, label: key, semanticRole: null, resourceContent: null, kind: "field",
+  populated: true, editableFieldRoles: [], hasMissingContent: false, hasPartialContent: false, ...overrides,
+});
+
+const owned = (sections, plan = {}) => {
+  const facetPlan = { referenceAction: "none", requestedTermWeeks: null, preserveExplicit: false, ...plan };
+  return resolveSectionOwnership({ sections, plan: facetPlan });
+};
+
+test("ownership assigns one engine per facet set, from declared semantics only", () => {
+  const collection = section("refs_a", { semanticRole: "references" });
+  const columnHolder = section("plan_a", { kind: "table", editableFieldRoles: ["learning_content"], hasMissingContent: true });
+  const emptySection = section("outcome_a", { populated: false, hasMissingContent: true });
+
+  assert.deepEqual(owned([collection], { referenceAction: "add" }).refs_a,
+    { owner: OWNER_BOUNDED_OPS, facets: ["append_or_restyle"], basis: "declared" });
+  assert.equal(owned([collection], { referenceAction: "refresh", preserveExplicit: true }).refs_a.owner, OWNER_BULK_REGENERATE);
+  assert.equal(owned([columnHolder], {}).plan_a.owner, OWNER_BULK_FILL);
+  assert.equal(owned([emptySection], {}).outcome_a.owner, OWNER_BULK_REGENERATE);
+  assert.equal(owned([section("plan_b", { semanticRole: "learning_plan", kind: "table", hasMissingContent: true })], { wholeDocument: true }).plan_b.owner,
+    OWNER_BULK_REGENERATE);
+  // Whole-document coverage claimed over a populated section nobody classified
+  // is not a licence to rewrite it.
+  const unclaimed = owned([columnHolder], { wholeDocument: true }).plan_a;
+  assert.equal(unclaimed.owner, null);
+  assert.equal(unclaimed.conflict, true);
+});
+
+test("appending and rebuilding the same populated collection conflicts instead of guessing", () => {
+  const collection = section("refs_b", { semanticRole: "references" });
+  const entry = owned([collection], { referenceAction: "add", wholeDocument: true }).refs_b;
+  assert.equal(entry.owner, null);
+  assert.equal(entry.conflict, true);
+  // An empty collection has nothing to preserve, so it is not a conflict.
+  const fresh = section("refs_c", { semanticRole: "references", populated: false });
+  assert.equal(owned([fresh], { referenceAction: "add", wholeDocument: true }).refs_c.owner, OWNER_BOUNDED_OPS);
+});
+
+test("structural evidence alone never earns a wholesale rebuild of populated content", () => {
+  const citationColumn = section("misc_a", { kind: "table", editableFieldRoles: ["references"], hasMissingContent: true });
+  const entry = owned([citationColumn], { referenceAction: "refresh" }).misc_a;
+  assert.equal(entry.basis, "structural");
+  assert.equal(entry.conflict, true);
+});
+
+test("the resolved strategy carries the ownership map its facets imply", async () => {
+  const contents = {
+    ...currentContents,
+    learning_plan: [{ week: "Weeks 1-2", topic: "" }],
+  };
+  const { result } = await resolve({
+    instruction: "Add three recent references about networking. Fill the empty cells in the learning plan. Keep the course outline as it is.",
+    strategyResponse: strategy({
+      targets: [
+        { phrase: "references", keys: ["references"], fieldKeys: [] },
+        { phrase: "learning plan", keys: ["learning_plan"], fieldKeys: [] },
+      ],
+      referenceAction: "add",
+      fillMissingRequested: true,
+      preserveExplicit: true,
+    }),
+    currentContents: contents,
+  });
+  assert.equal(result.sectionOwnership.references.owner, OWNER_BOUNDED_OPS);
+  assert.equal(result.sectionOwnership.learning_plan.owner, OWNER_BULK_FILL);
+  assert.equal(result.sectionOwnership.course_outcomes, undefined);
+});
+
+test("an unqualified append targets the dedicated collection, not every citation column", () => {
+  const collection = section("refs_d", { semanticRole: "references" });
+  const mixed = section("plan_d", { kind: "table", resourceContent: "mixed", editableFieldRoles: ["references"], hasMissingContent: true });
+  const both = owned([collection, mixed], { referenceAction: "add" });
+  assert.equal(both.refs_d.owner, OWNER_BOUNDED_OPS);
+  assert.equal(both.plan_d.owner, OWNER_BULK_FILL);
+  // With no collection in scope, the table that carries citations may receive it.
+  assert.equal(owned([mixed], { referenceAction: "add" }).plan_d.owner, OWNER_BOUNDED_OPS);
+});
