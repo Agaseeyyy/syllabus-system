@@ -221,7 +221,7 @@ async function findUncoveredTopics(seedTopics, citationLines) {
  *     them to drive its topic-based restore pool.
  * @returns {string} feedback text for the retry, "" when the chunk passes
  */
-async function verifyReferencesCoverage(chunk, result, { seedTopics, toolTexts = [], final = false, yearFloor = null, onUncoveredTopics = null }) {
+async function verifyReferencesCoverage(chunk, result, { seedTopics, toolTexts = [], final = false, yearFloor = null, ledger = null, onUncoveredTopics = null }) {
   const problems = [];
 
   // 1. Zero-lookup guard: references MUST come from real catalog results.
@@ -273,6 +273,17 @@ async function verifyReferencesCoverage(chunk, result, { seedTopics, toolTexts =
       problems.push(
         `CITATION SOURCE BALANCE REJECTED — provide ~15 entries total: at least ${KOHA_MIN_CITES} from ${KOHA_TAG} (campus library) results and at most ${SUPP_MAX_CITES} from supplementary sources. Current: ${kohaCitations} campus-library / ${supplementaryCitations} supplementary out of ${citationLines.length} entries. The lookupBook results are sorted campus-library-first — cite more of the CSPC_LIBRARY entries and drop non-returned books. Do NOT pad the list beyond 15 entries.`,
       );
+    }
+    // A source already supplied by the other engine in this run is a duplicate
+    // the instructor would have to delete by hand, so it is repaired while the
+    // model can still swap it and only logged if it persists.
+    const claimed = ledger ? ledger.claimed(citationLines) : [];
+    if (claimed.length > 0) {
+      if (!final) {
+        problems.push(`DUPLICATE CITATIONS REJECTED — these sources were already added elsewhere in this request; choose different verified records: ${claimed.map((line) => line.slice(0, 70)).join(" | ")}.`);
+      } else {
+        problems.push(`__log_only__citation duplicated across the request: ${claimed.length}`);
+      }
     }
     // Recency: an undated citation cannot be verified as current, so a list
     // that leans on them fails the institutional rule regardless of its size.

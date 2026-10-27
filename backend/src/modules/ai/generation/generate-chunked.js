@@ -83,7 +83,7 @@ function chunkUsesThinking(chunk, thinkingChunks) {
  * @param {Function} [options.onPartial] - final-on-delivery sections callback (merged so far) for early user review
  * @returns {Promise<object>} merged suggestion object
  */
-async function generateFullChunked({ llmModel, basePromptArgs, structure, schemaOptions, tools, lookupBudget, lookupSubject = null, contextSections, lockedFields, onProgress, onEvent = null, onPartial = null }) {
+async function generateFullChunked({ llmModel, basePromptArgs, structure, schemaOptions, tools, lookupBudget, citationLedger = null, lookupSubject = null, contextSections, lockedFields, onProgress, onEvent = null, onPartial = null }) {
   // Pipeline decision events → job history → AI panel. Fires-and-forgets:
   // event logging must never break generation.
   const emitEvent = (type, message) => {
@@ -273,6 +273,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         seedTopics: verifyTopics ?? seedTopics,
         toolTexts: chunkToolTexts,
         yearFloor: referenceYearFloor,
+        ledger: citationLedger,
       });
     }
     if (defects.length > 0 || refFeedback || rubricErrors.length > 0) {
@@ -325,6 +326,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
             toolTexts: chunkToolTexts,
             final: true,
             yearFloor: referenceYearFloor,
+            ledger: citationLedger,
             onUncoveredTopics: (topics) => { uncoveredTopicsAfterRetry = topics; },
           });
           if (postCheck) {

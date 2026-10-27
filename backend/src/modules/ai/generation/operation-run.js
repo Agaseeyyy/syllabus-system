@@ -15,7 +15,7 @@ const { createWebReferenceTools, webReferenceCapability, resolveWebCitation } = 
 
 const NO_ONLINE_PATTERN = /\b(?:no|not|don't|do not|without|avoid|exclude|excluding|disable)\b[^.]{0,50}\b(?:online|web|internet|urls?|websites?|external sources?)\b/i;
 
-async function runOperationUpdate({ instruction, keys, currentContents, structure, locked, course, curriculumContext, callModel, contextCallModel = callModel, llmModel, onEvent, signal }) {
+async function runOperationUpdate({ instruction, keys, currentContents, structure, locked, course, curriculumContext, callModel, contextCallModel = callModel, llmModel, onEvent, signal, citationLedger = null }) {
   const planningContext = createDocumentContext({ contents: currentContents, structure, course, curriculumContext, callModel: contextCallModel, llmModel, signal });
   const { document, scopes, webReferencesRequested: requestedWebReferences } = await resolveOperationScopes({ instruction, keys, currentContents, structure, locked, course, callModel, llmModel, signal, documentContext: planningContext, webReferencesAvailable: webReferenceCapability() });
   const webReferencesRequested = requestedWebReferences && !NO_ONLINE_PATTERN.test(instruction);
@@ -165,12 +165,15 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
             const normalizedExisting = ` ${normalizeTitle(existingReferenceText)} `;
             const selected = selectedCitations.get(owner.id) ?? new Set();
             const identities = entries.map(entry => entry.refId || entry.citation);
-            const duplicates = entries.filter((entry, index) => identities.indexOf(identities[index]) !== index || existingReferenceText.includes(lines[index]) || entry.url && existingReferenceText.includes(entry.url) || normalizedExisting.includes(` ${normalizeTitle(entry.title)} `) || selected.has(identities[index]));
+            const duplicates = entries.filter((entry, index) => identities.indexOf(identities[index]) !== index || existingReferenceText.includes(lines[index]) || entry.url && existingReferenceText.includes(entry.url) || normalizedExisting.includes(` ${normalizeTitle(entry.title)} `) || selected.has(identities[index]) || citationLedger?.claimed([lines[index]]).length > 0);
             if (duplicates.length) throw new Error(`Reference additions must not duplicate existing or newly selected citations. These sources are already present: ${duplicates.map(entry => entry.title || entry.citation).join("; ")}. Select different verified sources; existingReferenceContent contains the complete current list.`);
             const stale = findOutOfWindowCitations(lines, referenceYearFloor);
             if (stale.length) throw new Error(`Reference additions must stay inside the window this request named (from ${referenceYearFloor} onward). Replace these out-of-window entries with verified catalog records published in or after that year, keeping every other entry: ${stale.map(line => line.slice(0, 70)).join(" | ")}.`);
             identities.forEach(identity => selected.add(identity));
             selectedCitations.set(owner.id, selected);
+            // Claimed for the whole run: a bulk reference list generated after
+            // this must not hand the instructor the same source twice.
+            entries.forEach(entry => citationLedger?.claim(entry));
             // Each verified citation is a separate entry, not a line break
             // inside one bullet. The text executor preserves this boundary.
             if (web) entries.forEach(entry => referenceEvidence.push({ operationId: task.operation.id, ...entry }));

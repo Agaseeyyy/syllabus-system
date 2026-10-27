@@ -38,9 +38,8 @@ const {
   getCachedFinalSuggestion,
   setCachedFinalSuggestion,
 } = require("./generation/suggestion-cache");
-const {
-  createLookupBookTool,
-} = require("./references");
+const { createLookupBookTool } = require("./references");
+const { createCitationLedger } = require("./references/citation-ledger");
 const { scrubInstructionBleed } = require("./guard/instruction-scrub");
 const {
   activeLoopsFor,
@@ -228,6 +227,7 @@ async function generateSingleCallWithQualityRetry({
 // proposal: nothing outside the authorized target can be reached, and a run that
 // cannot fill its authorization ends as an error rather than a rewrite.
 async function runAuthorizedUpdatePath({
+  citationLedger = null,
   signal,
   intent,
   instruction,
@@ -279,6 +279,7 @@ async function runAuthorizedUpdatePath({
 
   const { groups } = await updateRun.runAuthorizedUpdate({
     operationVersion: deps?.operationVersion ?? 3,
+    citationLedger,
     signal,
     instruction,
     operation: intent.operation,
@@ -576,12 +577,17 @@ async function runSyllabusSuggestion({
     onEvent,
   });
 
+  // One record of every source this request has been given, shared by both
+  // engines so the same book cannot be offered twice in one proposal.
+  const citationLedger = createCitationLedger();
+
   // A populated target with a frozen authorization is an UPDATE, in every mode:
   // it must produce a durable proposal for review, and must never fall through
   // to whole-draft regeneration (which would rewrite sections nobody asked
   // about). Fresh or empty targets keep the existing generation paths.
   if (instruction?.trim() && intent && !intent.isEmptySection && intent.authorization && !intent.regeneratePopulated) {
     return await runAuthorizedUpdatePath({
+      citationLedger,
       signal,
       intent,
       instruction,
@@ -698,6 +704,7 @@ async function runSyllabusSuggestion({
     };
     const chunkedModel = getVercelModel({});
     let chunkedResult = await generateFullChunked({
+      citationLedger,
       llmModel: chunkedModel,
       basePromptArgs,
       structure,
@@ -751,6 +758,7 @@ async function runSyllabusSuggestion({
     loops,
   });
   await postProcessSectionReferences({
+    citationLedger,
     result,
     structure,
     toolTexts,

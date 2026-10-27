@@ -26,6 +26,7 @@ const { buildContentDeltaTask, contentNodes } = require("./content-edit");
 const { resolveEditScopes } = require("./edit-scope");
 const { createDocumentContext } = require("./document-context");
 const { createLookupBookTool, parseCatalogEntries, anchoredTopicTexts, MAX_BOOK_SEARCHES } = require("../references");
+const { createCitationLedger } = require("../references/citation-ledger");
 const { referenceYearWindow } = require("./request-interpretation");
 const {
   buildAppendDeltaSchema,
@@ -262,6 +263,8 @@ async function runAuthorizedUpdate({
   signal,
   onEvent = null,
   deps = null,
+  // Shared across both engines of one run; a caller without one still gets a private ledger.
+  citationLedger = deps?.citationLedger ?? createCitationLedger(),
 }) {
   const callModel = deps?.callModel ?? defaultCallModel;
   const locked = lockedFieldNames({ lockedFields });
@@ -280,7 +283,7 @@ async function runAuthorizedUpdate({
     }
     const executeModel = deps?.callModel ?? (args => aiQueue.enqueue({ signal, fn: () => llmCall.generateOnce({ ...args, signal }) }));
     return require("./operation-run").runOperationUpdate({ instruction, keys, currentContents, structure, locked, course, curriculumContext, callModel: executeModel,
-      contextCallModel: deps?.callModel ?? llmCall.generateOnce, llmModel, onEvent, signal });
+      contextCallModel: deps?.callModel ?? llmCall.generateOnce, llmModel, onEvent, signal, citationLedger });
   }
 
   // One shape-based resolver freezes targets before replacement generation.
@@ -347,7 +350,7 @@ async function runAuthorizedUpdate({
       for (const query of [...new Set(queries)].slice(0, MAX_BOOK_SEARCHES)) {
         const result = await lookup({ query: query.slice(0, 200) });
         for (const entry of parseCatalogEntries([result])) {
-          if (entry.refId && entry.citation && !String(currentContents[key]).includes(entry.citation)) {
+          if (entry.refId && entry.citation && !String(currentContents[key]).includes(entry.citation) && citationLedger?.claimed([entry.citation]).length === 0) {
             catalog.set(entry.refId, entry.citation);
           }
         }
@@ -365,6 +368,9 @@ async function runAuthorizedUpdate({
       });
       task.ground = (output) => {
         const citations = [...new Set(output.refIds.map((refId) => catalog.get(refId)).filter(Boolean))];
+        // Claimed for the whole run, so a later bulk reference list cannot hand
+        // the instructor the same source twice.
+        output.refIds.forEach(refId => citationLedger?.claim({ refId, citation: catalog.get(refId) }));
         return { changes: { citations }, error: citations.length < floor ? [`Select at least ${floor} unique server-verified RefIds.`] : null };
       };
     }

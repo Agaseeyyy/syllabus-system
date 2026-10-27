@@ -29,7 +29,7 @@ const { referenceYearWindow } = require("./request-interpretation");
  * deterministically from the catalog when gaps remain. Mutates result.
  */
 async function verifyAndRetryReferences(p, plan) {
-  const { result, toolTexts, llmCallArgs, onEvent, instruction } = p;
+  const { result, toolTexts, llmCallArgs, onEvent, instruction, citationLedger } = p;
   const { referenceKeys, verifyChunk, outlineTopics, repairSubject, entryByName } = plan;
   // A window the instructor named literally ("the last five years") is a hard
   // floor for citations, not just the standing recency quota.
@@ -39,6 +39,7 @@ async function verifyAndRetryReferences(p, plan) {
     seedTopics: outlineTopics,
     toolTexts,
     yearFloor,
+    ledger: citationLedger,
   });
   if (!refFeedback) return;
 
@@ -67,6 +68,7 @@ async function verifyAndRetryReferences(p, plan) {
     toolTexts,
     final: true,
     yearFloor,
+    ledger: citationLedger,
     onUncoveredTopics: (topics) => { uncoveredTopics = topics; },
   });
   if (!postCheck) return;
