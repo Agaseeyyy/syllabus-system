@@ -37,6 +37,7 @@ const STRATEGY_SCHEMA = z.object({
   excludedKeys: z.array(z.string()).max(50).default([]),
   unresolvedTargets: z.array(z.string()).max(20).default([]),
   action: z.enum(["edit", "rewrite_sections", "regenerate_full", "structural"]),
+  structuralScope: z.enum(["rows", "columns", "table", "schedule", "references", "other"]).default("other"),
   requestedTermWeeks: z.number().int().min(1).max(60).nullable().default(null),
   referenceActions: z.array(z.enum(["refresh", "add", "replace", "reformat"])).max(4).default([]),
   referenceSourcePolicy: z.enum(["catalog_verified", "catalog_only", "web_required"]).default("catalog_verified"),
@@ -196,7 +197,11 @@ function sectionFacets(section, plan) {
     plan.rewriteExisting === true;
   if (rebuild) facets.push("rebuild");
   if (restylesCollection) facets.push("restyle_collection");
-  if (section.populated && section.hasMissingContent) facets.push("fill");
+  // Filling is a request, not a content shape: a blank cell alone does not make
+  // a bounded edit a fill job, and claiming it for the bulk engine blocked the
+  // operations engine from formatting or reshaping a section that happens to
+  // have an empty cell.
+  if (section.populated && section.hasMissingContent && plan.fillRequested === true) facets.push("fill");
   // An unqualified append names the dedicated collection. A template with none
   // can still receive sources in a column that carries them — but never both at
   // once, or "add three references" would spread appends across every table with
@@ -348,7 +353,7 @@ function buildFillPlan({ effectiveKeys, sections, requestedTermWeeks, referenceA
   // passed here: this plan only splits work the request already authorized.
   const facetsByKey = new Map(sections
     .filter(section => effectiveKeys.has(section.key))
-    .map(section => [section.key, sectionFacets(section, { requestedTermWeeks, referenceActions, referenceAction, preserveExplicit })]));
+    .map(section => [section.key, sectionFacets(section, { fillRequested: true, requestedTermWeeks, referenceActions, referenceAction, preserveExplicit })]));
   const regenerateKeys = [...facetsByKey]
     .filter(([, facets]) => facets.includes("rebuild") || facets.includes("restyle_collection"))
     .map(([key]) => key);
@@ -495,16 +500,23 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
 
   const scopedSections = [...effectiveKeys].map(key => sectionByKey.get(key)).filter(Boolean);
   const anyPopulated = scopedSections.some(section => section.populated);
-  const structural = raw?.action === "structural" ||
-    Number.isInteger(requestedTermWeeks) ||
-    ["refresh", "replace"].includes(referenceAction);
+  const collectionRebuild = ["refresh", "replace"].includes(referenceAction);
+  const termRebuild = Number.isInteger(requestedTermWeeks);
+  const structural = raw?.action === "structural" || termRebuild || collectionRebuild;
+  // A table/list shape change is expressible as bounded operations on a
+  // populated section. Routing it to regeneration is what turned "add a row"
+  // into a whole-section rewrite the model never fulfilled, so it keeps the
+  // bounded engine. Schedule and collection rebuilds stay with regeneration,
+  // which owns those rewrites.
+  const operationalStructural = raw?.action === "structural" &&
+    ["rows", "columns"].includes(raw?.structuralScope) && !termRebuild && !collectionRebuild;
 
   let strategy;
   if (coverage === "whole") {
     strategy = "regenerate_full";
   } else if (fillMissingRequested && existingContentPolicy === "preserve_existing") {
     strategy = "regenerate_sections";
-  } else if (raw?.action === "rewrite_sections" || raw?.action === "regenerate_full" || structural) {
+  } else if (raw?.action === "rewrite_sections" || raw?.action === "regenerate_full" || (structural && !operationalStructural)) {
     strategy = "regenerate_sections";
   } else if (anyPopulated) {
     strategy = "operations";
@@ -557,6 +569,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
       referenceActions,
       requestedTermWeeks,
       preserveExplicit,
+      fillRequested: fillMissingRequested,
       wholeDocument: coverage === "whole",
       rewriteExisting: existingContentPolicy === "rewrite_existing",
     },
@@ -678,7 +691,8 @@ async function resolveRequestStrategy({
           "Set targets[].fieldKeys to the columns that the instruction limits work to inside a named section: 'fill only the empty assessment task cells' names the assessment column of every section carrying it. Copy the column name or label from the catalogue. Leave fieldKeys empty when the instructor named only the section, or spoke of its content generally — an empty list means the whole section, so never narrow a section on a guess and never widen one with a column name that is not in the catalogue.",
           "The verbs refine, improve, update, adjust, fix, or complete do not by themselves make a request whole-scope. A request to refine existing COs is coverage=targets for the course outcomes section, not whole.",
           "Map every requested target phrase to exact section keys from sections. Use semanticRole, editableFieldRoles, label, and resourceContent. Put phrases that cannot be mapped in unresolvedTargets; do not guess.",
-          "Action: edit for bounded wording or content changes; rewrite_sections when a named section must be rebuilt coherently; structural for schedule length, row, reference collection, or other structural changes; regenerate_full only for an explicit whole-document regeneration.",
+          "Action: edit for bounded wording, content, or formatting changes; rewrite_sections when a named section must be rebuilt coherently; structural for schedule length, row/column/table shape, reference collection, or other structural changes; regenerate_full only for an explicit whole-document regeneration.",
+          "When action is structural, set structuralScope: rows or columns for changes to a table or list's shape (insert, delete, move, merge, renumber), table when the whole table must be rebuilt, schedule for a term-length or week-schedule rebuild, references for rebuilding a bibliography collection, and other otherwise.",
           "When coverage is whole and the instructor also names focus targets or exclusions, record the focus in targets and the exclusions in excludedKeys. Do not silently drop either.",
           "Extract requestedTermWeeks only when the instruction explicitly changes the instructional schedule length. Academic years and reference publication years are not term lengths.",
           "Reference actions: list every verb the instruction uses — refresh for up-to-date/latest/refresh, add for new sources, replace for replacing the collection, reformat for citation style or formatting. \"Reformat the list to IEEE and add two recent sources\" is [reformat, add], not one of the two. Set catalog_only when the instructor excludes online sources, web_required only for explicit online or web discovery, and catalog_verified otherwise.",

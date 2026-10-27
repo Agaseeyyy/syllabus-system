@@ -622,6 +622,51 @@ test("literal week citations are read and bounded by the term", () => {
   assert.equal(outOfTermWeekReference("Week 25", null), null);
 });
 
+test("a row-shape structural request stays on the bounded engine", async () => {
+  const { result } = await resolve({
+    instruction: "add a new row after weeks 1-2 about troubleshooting",
+    strategyResponse: strategy({
+      action: "structural",
+      structuralScope: "rows",
+      targets: [{ phrase: "learning plan", keys: ["learning_plan"] }],
+    }),
+  });
+  assert.equal(result.strategy, "operations");
+  assert.deepEqual(result.scopeKeys, ["learning_plan"]);
+});
+
+test("schedule and collection rebuilds keep whole-section regeneration", async () => {
+  const schedule = await resolve({
+    instruction: "add a new row for week 20",
+    strategyResponse: strategy({
+      action: "structural",
+      structuralScope: "rows",
+      requestedTermWeeks: 20,
+      targets: [{ phrase: "learning plan", keys: ["learning_plan"] }],
+    }),
+  });
+  assert.equal(schedule.result.strategy, "regenerate_sections");
+
+  const rebuild = await resolve({
+    instruction: "rework the learning plan table",
+    strategyResponse: strategy({
+      action: "structural",
+      structuralScope: "table",
+      targets: [{ phrase: "learning plan", keys: ["learning_plan"] }],
+    }),
+  });
+  assert.equal(rebuild.result.strategy, "regenerate_sections");
+
+  const unknown = await resolve({
+    instruction: "rework the learning plan",
+    strategyResponse: strategy({
+      action: "structural",
+      targets: [{ phrase: "learning plan", keys: ["learning_plan"] }],
+    }),
+  });
+  assert.equal(unknown.result.strategy, "regenerate_sections");
+});
+
 test("the rule tables cannot widen a fill the classifier scoped to named targets", async () => {
   const { result } = await resolve({
     instruction: "Fill the other empty cells in the course requirements only.",
@@ -721,7 +766,7 @@ test("ownership assigns one engine per facet set, from declared semantics only",
   assert.deepEqual(owned([collection], { referenceActions: ["add"] }).refs_a,
     { owner: OWNER_BOUNDED_OPS, facets: ["append_or_restyle"], basis: "declared" });
   assert.equal(owned([collection], { referenceActions: ["refresh"], preserveExplicit: true }).refs_a.owner, OWNER_BULK_REGENERATE);
-  assert.equal(owned([columnHolder], {}).plan_a.owner, OWNER_BULK_FILL);
+  assert.equal(owned([columnHolder], { fillRequested: true }).plan_a.owner, OWNER_BULK_FILL);
   assert.equal(owned([emptySection], {}).outcome_a.owner, OWNER_BULK_REGENERATE);
   assert.equal(owned([section("plan_b", { semanticRole: "learning_plan", kind: "table", hasMissingContent: true })], { wholeDocument: true }).plan_b.owner,
     OWNER_BULK_REGENERATE);
@@ -849,9 +894,20 @@ test("an unqualified append targets the dedicated collection, not every citation
   const mixed = section("plan_d", { kind: "table", resourceContent: "mixed", editableFieldRoles: ["references"], hasMissingContent: true });
   const both = owned([collection, mixed], { referenceActions: ["add"] });
   assert.equal(both.refs_d.owner, OWNER_BOUNDED_OPS);
-  assert.equal(both.plan_d.owner, OWNER_BULK_FILL);
+  // An append request never claims an empty cell in a mixed table: filling is a
+  // request, not a content shape.
+  assert.equal(both.plan_d, undefined);
+  assert.equal(owned([collection, mixed], { referenceActions: ["add"], fillRequested: true }).plan_d.owner, OWNER_BULK_FILL);
   // With no collection in scope, the table that carries citations may receive it.
   assert.equal(owned([mixed], { referenceActions: ["add"] }).plan_d.owner, OWNER_BOUNDED_OPS);
+});
+
+test("a blank cell does not hand a bounded edit to the fill engine", () => {
+  const holder = section("plan_e", { kind: "table", editableFieldRoles: ["learning_content"], hasMissingContent: true });
+  const ownership = owned([holder], {});
+  assert.equal(ownership.plan_e, undefined);
+  const split = planEngineSplit({ strategy: { sectionOwnership: ownership }, hasInstruction: true, scopeKeys: ["plan_e"] });
+  assert.equal(split.opsRouteBlocked, false);
 });
 
 test("the split decision assigns engines per section and refuses unsafe shapes", () => {

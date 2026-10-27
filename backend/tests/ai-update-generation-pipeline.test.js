@@ -401,8 +401,8 @@ test("Real Learning Plan fields append three distinct rows and reject unchanged 
     assert.equal(db.aiUpdates.size, 1, "no unchanged proposal persisted");
     assert.deepEqual(db.state.contents, applied.contents);
     scriptOutputs([JSON.stringify({ newRows: [row(20, "Outside term")] })], { scope: { clarification: null, plans: [{ sectionId: "learning_plan", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1, requiredValues: [{ field: "time_frame_and_contact_hours", value: "Week 20" }] }] } });
-    await assert.rejects(ai.generateSyllabusSuggestion(generationParams(db.state, { targetSection: "learning_plan", instruction: "Add one new Python row in Week 20." })), /exceeds the configured term length/);
-    assert.equal(provider.calls.length, 2, "an out-of-term request cannot be silently rescheduled by the model");
+    await assert.rejects(ai.generateSyllabusSuggestion(generationParams(db.state, { targetSection: "learning_plan", instruction: "Add one new Python row in Week 20." })), /outside the course term/);
+    assert.equal(provider.calls.length, 0, "an out-of-term request is rejected before any generation call");
     assert.equal(db.aiUpdates.size, 1);
   } finally { db.restore(); }
 });
