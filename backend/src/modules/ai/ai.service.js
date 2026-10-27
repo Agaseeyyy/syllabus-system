@@ -919,7 +919,10 @@ async function runSyllabusSuggestion({
         : pickSection(result, key)[key];
       return {
         id: `group_${index + 1}`,
-        operation: intent.operation,
+        // A plan-path group carries the whole section, and a concrete section
+        // authorization only permits REGENERATE — recording it as REFINE made a
+        // valid replacement fail review validation.
+        operation: key === effectiveTarget && intent.authorization?.mode === "semantic_update" ? "REGENERATE" : intent.operation,
         targetSection: key,
         minimumAdditions: key === effectiveTarget ? intent.minimumAdditions : undefined,
         // Server-owned scope only when the instruction pinned one. A whole-text
