@@ -1172,3 +1172,22 @@ test("v3 formatted list replacements accept one entry and reject another without
     assert.equal(db.state.contents.opaque_sources, html.replace("Original A", "<em>Title 0</em>."));
   } finally { db.restore(); }
 });
+
+test("a merged proposal carries the review contract per group", () => {
+  const syllabus = createMockSyllabus();
+  const proposal = proposalService.createProposal({
+    syllabusId: syllabus.id, actorId: "user_instructor", baseUpdatedAt: BASE_UPDATED_AT.toISOString(),
+    template: syllabus.template.structure, course: syllabus.courses, baselineContents: syllabus.contents,
+    groups: [
+      { id: "ops", operation: "REFINE", targetSection: "course_description",
+        authorization: { mode: "document_operations", targetSection: "course_description", operations: [] }, changes: {} },
+      { id: "bulk", operation: "REGENERATE", targetSection: "learning_plan",
+        authorization: { mode: "section_rows", targetSection: "learning_plan", fields: [] }, changes: [] },
+    ],
+  });
+
+  // The proposal-wide value stays the maximum for older clients, while each group
+  // carries the contract the client must shape its decision from.
+  assert.equal(proposal.contractVersion, 3);
+  assert.deepEqual(proposal.groups.map(group => group.contractVersion), [3, 2]);
+});

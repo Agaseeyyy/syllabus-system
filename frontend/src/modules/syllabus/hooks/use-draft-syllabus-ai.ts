@@ -527,13 +527,17 @@ export function useDraftSyllabusAi({
           // SERVER PROPOSAL GROUP ACCEPTANCE:
           // POST /v1/syllabus/:id/ai-updates/:proposalId/apply
           // Body: groupIds only! No browser contents replacement!
+          // Per-group contract: a merged proposal can hold an operations group and a
+          // regenerated section at once, so the decision shape follows the group the
+          // instructor is reviewing, not the proposal-wide maximum.
+          const groupContract = matchedGroups[0]?.contractVersion ?? proposal.contractVersion;
           const groupIdsToApply = matchedGroups.map((g) => g.id);
           const result = await applyAiUpdateProposal({
             syllabusId: syllabi.id,
             proposalId: proposal.proposalId,
             groupIds: groupIdsToApply,
             rejectedGroupIds: proposal.groups.filter(group => rejectedSectionKeys.current.has(group.targetSection) && !acceptedGroupIds.current.has(group.id)).map(group => group.id),
-            ...(fieldDecision ? proposal.contractVersion === 3
+            ...(fieldDecision ? groupContract === 3
               ? { operationDecisions: (fieldDecision.operationIds ?? [fieldDecision.field]).map(operationId => ({ groupId: matchedGroups[0].id, operationId, decision: fieldDecision.decision })) }
               : { fieldDecisions: [{ ...fieldDecision, groupId: matchedGroups[0].id }] } : {}),
           });
@@ -564,7 +568,7 @@ export function useDraftSyllabusAi({
           }
 
           if (fieldDecision && result.proposal?.groups.some(group => group.targetSection === sectionId)) {
-            if (proposal.contractVersion === 3) {
+            if (groupContract === 3) {
               if (result.suggestion?.[sectionId] !== undefined) setPendingByKey(previous => ({ ...previous, [sectionId]: result.suggestion![sectionId]! }));
               toast.success(result.fieldReviewStaged ? "Edit reviewed. Linked changes will apply together." : fieldDecision.decision === "accept" ? "Applied and saved edit." : "Rejected edit.");
               return;

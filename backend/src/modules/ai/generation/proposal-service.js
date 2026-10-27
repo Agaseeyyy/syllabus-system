@@ -366,6 +366,11 @@ function decorateGroup(rawGroup, { baselineContents, constraints, structure }) {
     if (groupConstraints) group.constraints = groupConstraints;
   }
 
+  // Review contract per group. A merged proposal can carry both engines, and the
+  // decision payload each group needs follows the group, not the proposal: an
+  // operations group answers per operation, everything else per field or cell.
+  group.contractVersion = authorization?.mode === "document_operations" ? 3 : 2;
+
   return group;
 }
 
@@ -428,6 +433,9 @@ function createProposal({
     contextHash: undefined,
     promptVersion,
     model: model || undefined,
+    // Compatibility maximum: authoritative value is now per group. Kept as the
+    // highest version present so a client that has not adopted per-group
+    // decisions still sees an operations-capable proposal as v3.
     contractVersion: proposalGroups.some(group => group.authorization?.mode === "document_operations") ? 3 : 2,
     requiresClarification: Boolean(intent?.requiresClarification),
     clarificationPrompt: intent?.clarificationPrompt || null,

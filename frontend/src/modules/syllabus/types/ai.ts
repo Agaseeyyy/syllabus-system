@@ -26,6 +26,9 @@ export type AiUpdateOperation =
   | "REGENERATE";
 
 export type AiUpdateGroup = {
+  // Review contract for this group; a proposal may merge both engines, so the
+  // decision shape follows the group rather than the proposal-wide value.
+  contractVersion?: 2 | 3;
   id: string;
   operation: AiUpdateOperation;
   targetSection: string;
