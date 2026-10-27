@@ -87,6 +87,42 @@ function applyRegularRows(document, table, operation, payload) {
   }
 }
 
+// Read the week range a cell NAMES (e.g. "Weeks 2-3", "Week 5"), never every
+// digit it contains: rich-text cells carry inline CSS (margin-top:0pt) and
+// contact-hour counts, none of which are week numbers.
+function weekSpanOf(text) {
+  const plain = String(text ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ");
+  const named = plain.match(/\bweeks?\s*(\d+)(?:\s*[-–]\s*(\d+))?/i);
+  const bare = plain.trim().match(/^(\d+)(?:\s*[-–]\s*(\d+))?$/);
+  const match = named ?? bare;
+  if (!match) return null;
+  const start = Number(match[1]);
+  const end = match[2] ? Number(match[2]) : start;
+  return Number.isInteger(start) && Number.isInteger(end) && end >= start ? { start, end } : null;
+}
+
+// Only the week cells this edit actually changes are judged, and only by the
+// week range each names. An untouched cell's incidental digits (inline CSS,
+// contact hours) and a styled cell's styling are not week numbers.
+function assertWeekChanges({ candidate, originals = [], weekField, termWeeks, careWeeks = [] }) {
+  if (!weekField || !Number.isInteger(termWeeks)) return;
+  const byRowId = new Map(originals.filter(row => row?._rowId).map(row => [row._rowId, row]));
+  for (let index = 0; index < candidate.length; index += 1) {
+    const row = candidate[index];
+    if (!row || typeof row !== "object") continue;
+    const original = (row._rowId && byRowId.get(row._rowId)) || originals[index];
+    const before = original ? String(original[weekField] ?? "") : null;
+    const after = String(row[weekField] ?? "");
+    if (before !== null && before === after) continue;
+    const span = weekSpanOf(after);
+    if (!span) continue;
+    if (span.start < 1 || span.end > termWeeks) throw operationError(`Generated week values must fall between 1 and ${termWeeks}.`, "INVALID_GENERATION");
+    if (careWeeks.some(weekNumber => weekNumber >= span.start && weekNumber <= span.end)) {
+      throw operationError("Instructional rows cannot be inserted into an institutional CARE week.", "CONSTRAINT_VIOLATION");
+    }
+  }
+}
+
 function applyOperationGroup(value, authorization, changes, structure, reviewLocations) {
   const operations = authorization.operations.map(operation => DocumentOperationSchema.parse(operation));
   const key = authorization.targetSection;
@@ -182,12 +218,14 @@ function applyOperationGroup(value, authorization, changes, structure, reviewLoc
   }
   if (Array.isArray(candidate)) {
     const week = definition.fields?.find(field => field.semantic?.role === "week_range" || field.binding === "week_range");
-    const originalRows = new Set((Array.isArray(value) ? value : []).map(row => JSON.stringify(row)));
-    for (const row of candidate) {
-      if (originalRows.has(JSON.stringify(row)) || !week || !Number.isInteger(authorization.constraints?.termWeeks)) continue;
-      const numbers = String(row[week.name] ?? "").match(/\d+/gu)?.map(Number) ?? [];
-      if (numbers.some(number => number < 1 || number > authorization.constraints.termWeeks)) throw operationError(`Generated week values must fall between 1 and ${authorization.constraints.termWeeks}.`, "INVALID_GENERATION");
-      if (numbers.some(number => authorization.constraints.careWeeks?.includes(number))) throw operationError("Instructional rows cannot be inserted into an institutional CARE week.", "CONSTRAINT_VIOLATION");
+    if (week) {
+      assertWeekChanges({
+        candidate,
+        originals: Array.isArray(value) ? value : [],
+        weekField: week.name,
+        termWeeks: authorization.constraints?.termWeeks,
+        careWeeks: authorization.constraints?.careWeeks ?? [],
+      });
     }
   }
   return candidate;
@@ -201,4 +239,4 @@ function operationReviewMetadata(group, value, structure) {
     location: locations.find(location => location.id === operation.id) }));
 }
 
-module.exports = { applyOperationGroup, generationSchemaFor, validateOperationTarget, operationError, operationReviewMetadata };
+module.exports = { applyOperationGroup, generationSchemaFor, validateOperationTarget, operationError, operationReviewMetadata, weekSpanOf, assertWeekChanges };

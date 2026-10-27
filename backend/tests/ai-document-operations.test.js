@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { buildOperationDocument, descendants, parse, tableGrid } = require("../src/modules/ai/generation/operation-document");
-const { applyOperationGroup } = require("../src/modules/ai/generation/operation-executor");
+const { applyOperationGroup, weekSpanOf, assertWeekChanges } = require("../src/modules/ai/generation/operation-executor");
 
 const definition = { name: "renamed", label: "Any heading", semantic: { id: "section-uuid", role: "generic", confirmed: true } };
 const structure = { variables: [definition], loops: [] };
@@ -459,4 +459,38 @@ test("formatted text replacement is atomic and preserves list geometry and unrel
   assert.equal(a.apply([replace], [{ operationId: replace.id, value: payload }]), '<h4>Any heading</h4><ul><li>Author, A. (2024). <em>Computing foundations</em>. Publisher.</li><li>Keep source</li></ul>');
   assert.throws(() => a.apply([replace], [{ operationId: replace.id, value: { ...payload, marks: [{ findText: "Missing title", mark: "italic" }] } }]), /missing or repeated/);
   assert.throws(() => a.apply([replace], [{ operationId: replace.id, value: { ...payload, marks: [{ findText: "Computing foundations", mark: "red" }] } }]), /Invalid/);
+});
+
+test("week spans are read from the words that name them, not every digit in the cell", () => {
+  assert.deepEqual(weekSpanOf("Week 1"), { start: 1, end: 1 });
+  assert.deepEqual(weekSpanOf("Weeks 2-3 (10 contact hours)"), { start: 2, end: 3 });
+  // Rich-text cells carry inline CSS: 0pt and 1.15 are styles, not weeks.
+  assert.deepEqual(weekSpanOf('<p style="margin-top:0pt;line-height:1.15">Week 1</p>'), { start: 1, end: 1 });
+  assert.deepEqual(weekSpanOf("Week 1 (5 lecture + 24 lab hours)"), { start: 1, end: 1 });
+  assert.deepEqual(weekSpanOf("4"), { start: 4, end: 4 });
+  assert.deepEqual(weekSpanOf("5-6"), { start: 5, end: 6 });
+  assert.equal(weekSpanOf("Orientation and course policy"), null);
+  assert.equal(weekSpanOf(""), null);
+});
+
+test("only week cells the edit changes are judged, and only by the weeks they name", () => {
+  const originals = [
+    { _rowId: "r1", weeks: '<p style="margin-top:0pt;line-height:1.15">Week 1</p>', outcome: "Old outcome" },
+    { _rowId: "r2", weeks: "Weeks 2-3 (10 contact hours)", outcome: "Keep" },
+  ];
+  // Editing a different cell leaves the styled week cell alone.
+  assert.doesNotThrow(() => assertWeekChanges({
+    candidate: originals.map((row, index) => index === 0 ? { ...row, outcome: "Revised outcome" } : row),
+    originals, weekField: "weeks", termWeeks: 19,
+  }));
+  // A week cell the edit does change is still bounded by the term.
+  assert.throws(() => assertWeekChanges({
+    candidate: [{ ...originals[0], weeks: "Week 20" }, originals[1]],
+    originals, weekField: "weeks", termWeeks: 19,
+  }), /between 1 and 19/);
+  // CARE weeks reject a changed row whose named range overlaps one.
+  assert.throws(() => assertWeekChanges({
+    candidate: [{ ...originals[0], weeks: "Weeks 9-10" }, originals[1]],
+    originals, weekField: "weeks", termWeeks: 19, careWeeks: [9],
+  }), /CARE week/);
 });
