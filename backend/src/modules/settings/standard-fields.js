@@ -47,20 +47,12 @@ function selectedOutcomeValues(outcomes, selectedIds, issues) {
   return selected;
 }
 
-function canOverrideAutofill(field) {
-  // Program outcomes and indicators are curriculum-owned identities, not
-  // instructor prose: a forged cell there must never survive a refresh. Every
-  // other editable autofill field keeps the authored override, locked or not.
-  return !["program_outcomes", "program_indicators"].includes(field?.binding) &&
-    isEditableAutofillField(field ?? {});
-}
-
 function applySnapshot(contents, structure, snapshot, previousSnapshot = snapshot, importedRowIdentities = {}, { restoreTemplateValues = false } = {}) {
   const next = { ...contents };
   for (const [name, managedValue] of Object.entries(snapshot?.managedValues ?? {})) {
     if (!Array.isArray(managedValue)) {
       const field = structure.variables?.find(field => field.name === name);
-      const hasOverride = canOverrideAutofill(field) && previousSnapshot &&
+      const hasOverride = isEditableAutofillField(field) && previousSnapshot &&
         Object.hasOwn(contents, name) && contents[name] !== previousSnapshot.managedValues?.[name];
       if (!hasOverride) next[name] = managedValue;
       continue;
@@ -94,7 +86,7 @@ function applySnapshot(contents, structure, snapshot, previousSnapshot = snapsho
       const resolvedRow = { ...row, ...managedRow };
       const previousManagedRow = previousSnapshot?.managedValues?.[name]?.[previousIndex];
       for (const field of loop.fields ?? []) {
-        if (canOverrideAutofill(field) && previousSnapshot && previousRow &&
+        if (isEditableAutofillField(field) && previousSnapshot && previousRow &&
           Object.hasOwn(previousRow, field.name) && previousRow[field.name] !== previousManagedRow?.[field.name]) {
           resolvedRow[field.name] = previousRow[field.name];
         }

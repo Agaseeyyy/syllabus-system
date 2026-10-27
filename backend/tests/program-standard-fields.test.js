@@ -227,16 +227,17 @@ test("removed catalog outcomes retain authored cells and identities across repea
   assert.match(savedAgain.snapshot.readiness.join(" "), /no longer/);
 });
 
-test("snapshot merging restores catalog outcomes while retaining unlocked authored autofill overrides", () => {
+test("snapshot merging restores catalog values while keeping user-authored cells", () => {
   const initial = resolve();
   const contents = { ...initial.contents, chair: "Authored chair", outcomes: initial.contents.outcomes.map(row => ({ ...row, po: "Forged PO", activity: "Authored" })) };
   const frozen = applySnapshot(contents, structure, initial.snapshot);
-  assert.equal(frozen.chair, "Authored chair");
+  // Managed catalog values are curriculum-owned; only user-authored cells survive.
+  assert.equal(frozen.chair, "CS Chair");
   assert.equal(frozen.outcomes[0].po, "<p><strong>PO1:</strong> Outcome a</p>");
   assert.equal(frozen.outcomes[0].activity, "Authored");
 });
 
-test("snapshot merging keeps locked autofill edits and restores catalog indicators", () => {
+test("snapshot merging restores catalog values even when their fields were edited", () => {
   const initial = resolve();
   const lockedStructure = {
     ...structure,
@@ -249,11 +250,11 @@ test("snapshot merging keeps locked autofill edits and restores catalog indicato
   const contents = { ...initial.contents, chair: "Edited chair", outcomes: initial.contents.outcomes.map(row =>
     ({ ...row, pi: "Edited indicator", activity: "Edited activity" })) };
   const frozen = applySnapshot(contents, lockedStructure, snapshot, initial.snapshot);
-  // A locked flag does not make an editable autofill value curriculum-owned, so
-  // the authored wording survives. Only the program indicator is catalog data.
-  assert.equal(frozen.chair, "Edited chair");
+  // Catalog values win for every managed source; locked flags do not turn an
+  // edited cell into authored content.
+  assert.equal(frozen.chair, "CS Chair");
   assert.equal(frozen.outcomes[0].pi, initial.snapshot.managedValues.outcomes[0].pi);
-  assert.equal(frozen.outcomes[0].activity, "Edited activity");
+  assert.equal(frozen.outcomes[0].activity, "Managed activity");
 });
 
 test("choices resolve labels, reject unknown fields and mark retired options incomplete", () => {

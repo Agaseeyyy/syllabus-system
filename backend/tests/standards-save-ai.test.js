@@ -91,7 +91,7 @@ test("AI receives unsaved authored autofill and user cells with authoritative ca
   t.mock.method(jobs, "updateJob", () => {});
   t.mock.method(jobs, "addJobEvent", () => {});
   const controller = require("../src/modules/ai/ai.controller");
-  const incoming = { chair: "Authored Chair", outcomes: [{ po: "Forged PO", activity: "New unsaved exercise" }] };
+  const incoming = { chair: "Forged Chair", outcomes: [{ po: "Forged PO", activity: "New unsaved exercise" }] };
   const req = { body: { syllabusId: "syllabus", currentContents: incoming, standardsRevision: "current", baseUpdatedAt: "2000-01-01T00:00:00.000Z" }, user: { id: "teacher", role: "INSTRUCTOR" } };
   const res = { status() { return this; }, json() {} };
   t.mock.method(console, "error", () => {});
@@ -120,16 +120,17 @@ test("AI receives unsaved authored autofill and user cells with authoritative ca
     (error) => { throw error; },
   );
   assert.equal(generated.baseUpdatedAt, "2026-10-10T00:00:00.000Z");
-  assert.equal(generated.currentContents.chair, "Authored Chair");
+  assert.equal(generated.currentContents.chair, "Current Chair");
   assert.equal(generated.currentContents.outcomes[0].po, "<p><strong>PO1:</strong> Apply computing methods</p>");
   assert.equal(generated.currentContents.outcomes[0].activity, "New unsaved exercise");
-  assert.equal(incoming.chair, "Authored Chair");
+  assert.equal(incoming.chair, "Forged Chair");
 
-  // The worker reloads context after enqueueing; that reload must retain editor input too.
+  // The worker reloads context after enqueueing; that reload keeps user-authored
+  // cells but restores catalog-owned values.
   const { loadGenerationContext } = require("../src/modules/ai/generation/generation-context-gate");
   const worker = await loadGenerationContext(generated);
   assert.equal(worker.context.contents.outcomes[0].activity, "New unsaved exercise");
-  assert.equal(worker.context.contents.chair, "Authored Chair");
+  assert.equal(worker.context.contents.chair, "Current Chair");
   await assert.rejects(loadGenerationContext({ ...generated, standardsRevision: "stale" }), error => error.status === 409);
 
   generated = null;
