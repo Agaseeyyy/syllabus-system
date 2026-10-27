@@ -127,5 +127,6 @@ function blank(contents, specs) {
   }
   console.log("GROUPS", JSON.stringify((proposal?.groups ?? []).map(g => ({ section: g.targetSection, operation: g.operation, authMode: g.authorization?.mode,
     changed: g.targetSection in (job.result?.suggestion ?? {}) ? (Array.isArray(job.result.suggestion[g.targetSection]) ? `${job.result.suggestion[g.targetSection].length} rows` : "text") : "(none)" })), null, 1));
+  console.log("LEDGER", JSON.stringify(proposal?.unfulfilledFacets ?? proposal?.metadata?.unfulfilledFacets ?? job.result?.unfulfilledFacets ?? []).slice(0, 600));
   console.log(`CLEANUP: DELETE /api/v1/syllabus/ [${draftId}]`);
 })().catch(e => { console.error("ERROR", e.message); process.exit(1); });

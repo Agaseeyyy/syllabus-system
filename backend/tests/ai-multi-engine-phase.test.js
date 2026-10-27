@@ -35,3 +35,16 @@ test("a successful phase hands back its groups with no failure", async () => {
   assert.deepEqual(phase.groups, [{ id: "g1" }]);
   assert.equal(phase.failure, null);
 });
+
+test("a phase that plans nothing for the sections it owns is reported, not treated as success", async () => {
+  const events = [];
+  const phase = await runBoundedPhase({
+    sections: ["references"],
+    onEvent: (type, message) => events.push([type, message]),
+    runPhase: async () => ({ groups: [] }),
+  });
+  assert.deepEqual(phase.groups, []);
+  assert.deepEqual(phase.failure.sections, ["references"]);
+  assert.match(phase.failure.reason, /No edit could be planned/);
+  assert.deepEqual(events.map(([type]) => type), ["partial_result"]);
+});

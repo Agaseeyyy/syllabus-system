@@ -61,9 +61,18 @@ export type AiUpdateProposal = {
   contractVersion: 2 | 3;
   requiresClarification: boolean;
   clarificationPrompt?: string | null;
+  // Parts of the instructor's request the server could not deliver. The review
+  // is complete for what it covers and incomplete for these, and says so.
+  unfulfilledFacets?: AiUnfulfilledFacet[];
   groups: AiUpdateGroup[];
   expiresAt?: string;
   createdAt?: string;
+};
+
+export type AiUnfulfilledFacet = {
+  phase: string;
+  sections: string[];
+  reason: string;
 };
 
 export type AiUpdateReceipt = {

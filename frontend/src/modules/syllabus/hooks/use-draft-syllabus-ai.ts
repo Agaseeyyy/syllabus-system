@@ -434,6 +434,15 @@ export function useDraftSyllabusAi({
       }
 
       setPendingByKey((prev) => ({ ...prev, ...finalScoped }));
+      const shortfalls = data.proposal?.unfulfilledFacets ?? [];
+      if (shortfalls.length > 0) {
+        toast.message(
+          `${shortfalls.length === 1 ? "One part of your request was skipped" : `${shortfalls.length} parts of your request were skipped`}: ${shortfalls
+            .map((facet) => facet.reason)
+            .join(" ")
+            .slice(0, 300)}`,
+        );
+      }
       setPendingRevisions((previous) => ({
         ...previous,
         ...Object.fromEntries(
