@@ -29,7 +29,7 @@ import { createSyllabus } from "@/modules/syllabus/actions/create-syllabus.actio
 import { useActionFeedback } from "@/shared/hooks/use-action-feedback";
 import { getCreationContext } from "../../actions/get-creation-context.action";
 import type { SyllabusCreationContext } from "../../types/creation-context";
-import { StandardChoiceFields } from "./standard-choice-fields";
+import { CreationSdgPanel } from "./creation-sdg-panel";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { Field, FieldLabel } from "@/shared/components/ui/field";
@@ -37,8 +37,6 @@ import { cn } from "@/shared/utils/utils";
 import type { SyllabusDraft } from "../../types/syllabus";
 import { updateSyllabusSelections, updateSyllabusProgramOutcomes } from "../../actions/update-syllabus.action";
 import { COURSE_SDG_SELECTION, COURSE_SDG_IDS, COURSE_DESCRIPTION_EVIDENCE, getSdgRecommendationEvidence, readSdgIds } from "@syllabus-system/shared";
-import { ClickToEditField } from "../editor/click-to-edit-field";
-import { SdgRecommendations } from "../sdg-recommendations";
 import { requestCreationSdgSuggestions, requestSdgSuggestions } from "../../actions/sdg-suggestions.action";
 
 function getStepVariants(direction: 1 | -1) {
@@ -132,7 +130,6 @@ export function CreateSyllabusWizard({
   const descriptionField = importedDraft?.template.structure.variables?.find(field => field.binding === "course_description");
   const reviewContents = { ...importedDraft?.contents, [descriptionField?.name ?? COURSE_DESCRIPTION_EVIDENCE]: courseDescription };
   const evidence = getSdgRecommendationEvidence(importedDraft?.template.structure ?? {}, reviewContents);
-  const sdgCatalog = context?.choiceCatalogs.find(catalog => catalog.key === "sdg");
   const courseSdgIds = choiceSelections[COURSE_SDG_SELECTION] ?? [];
   const selectedTemplate = templates.find((t) => t.id === template);
   const availableOutcomes = isSharedTemplate ? context.outcomes : selectedTemplate?.programOutcomes ?? [];
@@ -336,24 +333,13 @@ export function CreateSyllabusWizard({
                   availableOutcomes={availableOutcomes}
                   selectedOutcomeIds={selectedOutcomeIds}
                   onSelectedOutcomeIdsChange={setSelectedOutcomeIds}
-                /></div>{hasChoices && <div className="flex flex-col gap-6 overflow-y-auto px-1 pb-4">
-                  <div className="flex flex-col gap-2">
-                    <h2 className="text-sm font-semibold">Course SDGs — Required · {courseSdgIds.length} selected</h2>
-                    <p className="text-xs text-muted-foreground">Select at least one goal using SAM suggestions or the official catalog.</p>
-                    <a href="#course-sdg-options" className="text-xs underline underline-offset-4">Select SDGs manually</a>
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <ClickToEditField label="Course description" defaultAlignment="left" value={courseDescription} onChange={setDescriptionOverride} readOnly={isPending} placeholder="Add a course description for SAM recommendations…" />
-                    <p className="text-xs text-muted-foreground">Changes apply to this syllabus only, not the course catalog.</p>
-                    {courseDescription.length > 20000 && <p role="alert" className="text-xs text-destructive">Keep the course description within 20,000 characters.</p>}
-                  </div>
-                  {sdgCatalog && <SdgRecommendations key={`${selectedCourseId}:${placementId}:${importedDraft?.id ?? "new"}`}
-                    options={sdgCatalog.options} selectedIds={courseSdgIds} evidenceKey={JSON.stringify([selectedCourseId, placementId, evidence.description, evidence.topics])}
-                    hasEvidence={evidence.hasEvidence && courseDescription.length <= 20000} disabled={isPending}
-                    request={() => importedDraft ? requestSdgSuggestions(importedDraft.id, reviewContents) : requestCreationSdgSuggestions(selectedCourseId, placementId, courseDescription)}
-                    onSelect={ids => setChoiceSelections(current => ({ ...current, [COURSE_SDG_SELECTION]: ids }))} />}
-                  <StandardChoiceFields catalogs={context!.choiceCatalogs} selections={choiceSelections} onChange={(fieldName, ids) => setChoiceSelections((current) => ({ ...current, [fieldName]: ids }))} disabled={isPending} />
-                </div>}</div>
+                /></div>{hasChoices && <CreationSdgPanel key={`${selectedCourseId}:${placementId}:${importedDraft?.id ?? "new"}`}
+                  catalogs={context!.choiceCatalogs} selections={choiceSelections}
+                  onChange={(fieldName, ids) => setChoiceSelections(current => ({ ...current, [fieldName]: ids }))}
+                  courseDescription={courseDescription} onDescriptionChange={setDescriptionOverride}
+                  evidenceKey={JSON.stringify([selectedCourseId, placementId, evidence.description, evidence.topics])}
+                  hasEvidence={evidence.hasEvidence} disabled={isPending}
+                  request={() => importedDraft ? requestSdgSuggestions(importedDraft.id, reviewContents) : requestCreationSdgSuggestions(selectedCourseId, placementId, courseDescription)} />}</div>
               )}
             </motion.div>
           </AnimatePresence>
