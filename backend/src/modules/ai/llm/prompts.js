@@ -3,6 +3,7 @@ const {
   isAiEnabledLoop,
   editableLoopFields,
   isLoopFullyLocked,
+  learningPlanColumnRoles,
 } = require("../../templates");
 const { getGradingColumnRole, GRADING_ROW_LABELS } = require("@syllabus-system/shared");
 const { parseFragment } = require("parse5");
@@ -428,7 +429,16 @@ function buildLearningPlanGuardBlock(structure) {
   // TEMPLATE EXAMPLE ROWS name the institution's real methods and tools.
   // No hardcoded tool list — a second institution's template carries its
   // own toolkit the same way.
-  return `\nLEARNING PLAN GUARD (STRICT):\n${perLoop}\n- Each non-CARE row (row_type != "care_week" and topic not containing "CARE") MUST list at least one teaching method/tool in the teaching-learning activities field. Use the methods and tools the TEMPLATE EXAMPLE ROWS shows for this institution, plus course-specific ones from the learning plan's resources cells. Vary the methods across rows.\n- Each non-CARE row MUST cite at least one real source in the references field. Copy the citation in the same format as the TEMPLATE EXAMPLE ROWS references cells and the references section: full author names, year, title. Short "Author Year" forms like "O'Regan 2021" are WRONG here. CARE rows (row_type=="care_week" or topic contains "CARE") are exempt from the citation requirement.\n- Teaching-learning-activity cells must be 1-6 newline-separated short labels (2-5 words each) naming concrete tools/methods. Many template rows carry a single label. Follow TEMPLATE EXAMPLE ROWS. Vary combinations across rows.`;
+  // CARE weeks are addressed through the marker column the template declares
+  // for them; naming "row_type" here told the model to fill a column a
+  // differently built template does not have, and to treat a topic that merely
+  // says "care" as a CARE week.
+  const markers = [...new Set(loops.map(loop => learningPlanColumnRoles(loop).careWeekField).filter(Boolean))];
+  const regularRow = markers.length > 0 ? ` (${markers.map(marker => `"${marker}" != "care_week"`).join(" and ")})` : "";
+  const careRow = markers.length > 0
+    ? `CARE rows (${markers.map(marker => `"${marker}" == "care_week"`).join(" or ")}) are exempt`
+    : "CARE rows (only templates with a CARE-week marker column can hold one) are exempt";
+  return `\nLEARNING PLAN GUARD (STRICT):\n${perLoop}\n- Each non-CARE row${regularRow} MUST list at least one teaching method/tool in the teaching-learning activities field. Use the methods and tools the TEMPLATE EXAMPLE ROWS shows for this institution, plus course-specific ones from the learning plan's resources cells. Vary the methods across rows.\n- Each non-CARE row${regularRow} MUST cite at least one real source in the references field. Copy the citation in the same format as the TEMPLATE EXAMPLE ROWS references cells and the references section: full author names, year, title. Short "Author Year" forms like "O'Regan 2021" are WRONG here. ${careRow} from the citation requirement.\n- Teaching-learning-activity cells must be 1-6 newline-separated short labels (2-5 words each) naming concrete tools/methods. Many template rows carry a single label. Follow TEMPLATE EXAMPLE ROWS. Vary combinations across rows.`;
 }
 
 function isOutlineLoop(loop) {
@@ -478,6 +488,18 @@ function getSystemPrompt({
 // 18 weeks -> Week 10. 19 weeks -> Week 10. 20 weeks -> Week 11.
 const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 1) + 1;
 
+// CARE weeks are a property of the template, not of a column called "row_type"
+// or a week column called "duration": name whatever the template declares, and
+// say nothing about care weeks when it declares no marker column.
+const planLoops = (structure?.loops ?? []).filter(isLearningPlanLoop);
+const quoteColumns = (names) => names.map(name => `"${name}"`).join(" or ");
+const careMarkers = [...new Set(planLoops.map(loop => learningPlanColumnRoles(loop).careWeekField).filter(Boolean))];
+const weekColumns = [...new Set(planLoops.map(loop => learningPlanColumnRoles(loop).weekField).filter(Boolean))];
+const careWeekGuidance = careMarkers.length === 0
+  ? "- Do not create care-week rows: this template's weekly matrix declares no CARE-week marker column."
+  : `- Set ${quoteColumns(careMarkers)} to "normal" for regular instructional blocks and "care_week" only for institutional care-week breaks.
+- Include exactly TWO "care_week" rows: one at "Week ${midtermWeek}" (mid-term CARE Week) and one at "Week ${curriculumContext.weeks}" (final CARE Week). A care-week row sets ${quoteColumns(careMarkers)} to "care_week"${weekColumns.length > 0 ? `, ${quoteColumns(weekColumns)} to "Week ${midtermWeek}" or "Week ${curriculumContext.weeks}" respectively,` : ","} and all other content fields to the care-week text used by TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). These care weeks are institutional consultation periods for reviewing class standing and addressing missed requirements. If TEMPLATE EXAMPLE ROWS shows a different care-week week number, follow the template.`;
+
   return `You are an expert OBE curriculum designer for ${programNames}, Year ${curriculumContext.yearLevel}.
 
 Generate a ${curriculumContext.weeks}-week syllabus with these rules:
@@ -523,9 +545,7 @@ WEEKLY / TEACHING–LEARNING ROWS (when your template has a TLM-style matrix):
 - DEPENDENCY-BASED PROGRESSION: Structure the weekly plan according to a logical learning curve. Teach foundational concepts and independent components in the first half of the term. Do not introduce complex system integrations, multi-component connections, or advanced applications until the students have mastered the individual building blocks. During your planning/thinking phase, explicitly map out the course's prerequisite dependencies to ensure the week-by-week sequence is realistic for a student.
 - CRITICAL: The first weekly block (Week 1) MUST be reserved for Course Orientation. Include orientation content (grading policies, classroom rules, VMG) alongside the first introductory topic for the course.
 - Where the template separates onsite vs offsite, objectives, topics, and assessment, fill those strings clearly (onsite = in-class; offsite = independent study).
-- If the TLM row shape includes "row_type", set it to "normal" for regular instructional blocks and "care_week" only for institutional care-week breaks.
-- When the OUTPUT JSON SHAPE includes "row_type", you MUST include exactly TWO "care_week" rows: one at "Week ${midtermWeek}" (mid-term CARE Week) and one at "Week ${curriculumContext.weeks}" (final CARE Week). A care-week row must have "duration" set to "Week ${midtermWeek}" or "Week ${curriculumContext.weeks}" respectively, "row_type" set to "care_week", and all other content fields set to the care-week text used by TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). These care weeks are institutional consultation periods for reviewing class standing and addressing missed requirements. If TEMPLATE EXAMPLE ROWS shows a different care-week week number, follow the template.
-- Do not create care-week rows when the OUTPUT JSON SHAPE has no "row_type" key.
+${careWeekGuidance}
 
 LEARNING OBJECTIVES (multi-line text fields):
 - One or more measurable objectives per row when applicable.
