@@ -5,7 +5,7 @@ const { isAiEditableTemplateField, TOPIC_SDG_IDS, TOPIC_SDG_MAPPING } = require(
 const { AppError } = require("../../../shared/utils/AppError");
 
 // Full-generation review uses the same durable baseline and apply path as edits.
-async function persistFreshGenerationProposal({ suggestion, structure, currentContents, ...context }) {
+async function persistFreshGenerationProposal({ suggestion, structure, currentContents, priorGroups = [], ...context }) {
   const groups = [];
   for (const entry of [...(structure?.variables ?? []), ...(structure?.loops ?? [])]) {
     if (!Object.hasOwn(suggestion, entry.name)) continue;
@@ -33,8 +33,18 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
       changes,
     });
   }
+  // A section may be written by one engine per proposal: apply order would
+  // otherwise decide the winner, and the review surface stops offering
+  // field-level review once a section carries two groups. Ids are renumbered
+  // across the merge because both engines number their own groups from one.
+  const merged = [...priorGroups, ...groups];
+  const ownedSections = merged.map(group => group.targetSection);
+  if (new Set(ownedSections).size !== ownedSections.length) {
+    throw new AppError("Two engines claimed the same section for one request. Nothing was saved.", 500);
+  }
   const proposal = proposalService.createProposal({ ...context, template: structure,
-    baselineContents: currentContents, groups });
+    baselineContents: currentContents,
+    groups: merged.map((group, index) => ({ ...group, id: `group_${index + 1}` })) });
   const validation = proposalService.validateProposal(proposal, currentContents ?? {}, { structure });
   if (!validation.valid) {
     throw new AppError(`Generated draft failed review validation: ${validation.errors.join(" ")}`, 422);

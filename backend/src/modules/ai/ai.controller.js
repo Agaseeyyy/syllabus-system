@@ -10,7 +10,13 @@ function runJob(job) {
     controller.abort(error);
     jobStore.addJobEvent(job.id, "failed", error.message);
     jobStore.updateJob(job.id, { status: "failed", error: error.message, reasonCode: error.reasonCode });
-  }, 8 * 60 * 1000) : null;
+  // The guard bounds wall-clock burn for one instructed request. A request the
+  // router splits across two engines does that work twice over — the operations
+  // phase plans and verifies, then the bulk phase generates — so its ceiling
+  // scales with the phases instead of failing a request that is proceeding
+  // normally. Measured: a split fill-plus-append needed 481s and was cut off at
+  // 480s with both phases still making progress.
+  }, (process.env.AI_MULTI_ENGINE === "1" ? 12 : 8) * 60 * 1000) : null;
   jobStore.updateJob(job.id, { status: "running" });
   aiService
     .generateSyllabusSuggestion({

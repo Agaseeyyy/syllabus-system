@@ -228,6 +228,9 @@ async function generateSingleCallWithQualityRetry({
 // cannot fill its authorization ends as an error rather than a rewrite.
 async function runAuthorizedUpdatePath({
   citationLedger = null,
+  // Handed back for a merged proposal instead of persisted on its own, so one
+  // request yields exactly one review even when both engines contribute.
+  groupsOnly = false,
   signal,
   intent,
   instruction,
@@ -348,15 +351,16 @@ async function runAuthorizedUpdatePath({
   for (const group of proposal.groups) group.metadata = { ...group.metadata,
     sdgMappings: mappedTopics.mappings.filter(mapping => mapping.section === group.targetSection) };
 
-  signal?.throwIfAborted();
-  const persisted = await proposalService.persistProposal(proposal);
-
   const preview = {};
   for (const group of groups) {
     if (Object.prototype.hasOwnProperty.call(resolvedTopicContents ?? {}, group.targetSection)) {
       preview[group.targetSection] = resolvedTopicContents[group.targetSection];
     }
   }
+  if (groupsOnly) return { groups: proposal.groups, suggestion: preview };
+
+  signal?.throwIfAborted();
+  const persisted = await proposalService.persistProposal(proposal);
   try {
     onProgress?.({ steps: ["update"], done: ["update"], current: null, total: 1 });
   } catch (_) {}
@@ -535,6 +539,34 @@ async function runSyllabusSuggestion({
   });
   if (ownershipDrift.length > 0) console.info(`[ai.service] ownership drift ${JSON.stringify(ownershipDrift)}`);
 
+  // Two engines, one proposal. A section whose facets only the bounded engine
+  // can express — append without discarding the list, restyle, a named-cell
+  // edit — is planned there and leaves the bulk scope, so neither engine rewrites
+  // the other's section. Three sections is the ceiling for the operations phase:
+  // beyond that it is the slow path this design exists to avoid, and the request
+  // keeps today's single route. A rebuild claimed over content that also receives
+  // an append is mutually destructive, so it asks instead of guessing.
+  const ownershipEntries = Object.entries(requestStrategy?.sectionOwnership ?? {});
+  const opsOwned = ownershipEntries.filter(([, entry]) => entry.owner === OWNER_BOUNDED_OPS).map(([key]) => key);
+  const ownershipConflicts = ownershipEntries.filter(([, entry]) => entry.conflict).map(([key]) => key);
+  if (process.env.AI_MULTI_ENGINE === "1" && instruction?.trim() && ownershipConflicts.length > 0) {
+    const message = `This request both rebuilds and adds to ${ownershipConflicts.join(", ")}, which cannot both hold. Should the existing content be rebuilt or kept?`;
+    onEvent?.("clarification", message);
+    const error = new AppError(message, 422);
+    error.requiresClarification = true;
+    throw error;
+  }
+  const bulkScopeKeys = [...(includeKeys ?? (targetSection ? [targetSection] : []))].filter(key => !opsOwned.includes(key));
+  const multiEngine = process.env.AI_MULTI_ENGINE === "1" && Boolean(instruction?.trim())
+    && opsOwned.length > 0 && opsOwned.length <= 3 && ownershipConflicts.length === 0 && bulkScopeKeys.length > 0;
+  if (multiEngine) {
+    mode = bulkScopeKeys.length === 1 ? "section" : "segment";
+    targetSection = bulkScopeKeys.length === 1 ? bulkScopeKeys[0] : undefined;
+    includeKeys = bulkScopeKeys;
+    intent = { ...intent, targetSection, includeKeys: bulkScopeKeys };
+    console.info(`[ai.service] multi-engine split ${JSON.stringify({ ops: opsOwned, bulk: bulkScopeKeys })}`);
+  }
+
   const plan = await buildGenerationPlan({
     context,
     course,
@@ -585,7 +617,45 @@ async function runSyllabusSuggestion({
   // it must produce a durable proposal for review, and must never fall through
   // to whole-draft regeneration (which would rewrite sections nobody asked
   // about). Fresh or empty targets keep the existing generation paths.
-  if (instruction?.trim() && intent && !intent.isEmptySection && intent.authorization && !intent.regeneratePopulated) {
+  let priorGroups = [];
+  if (multiEngine) {
+    // The operations phase must know its catalogue is partial. Handed the raw
+    // request, it correctly refuses: the instruction names content that belongs
+    // to the bulk phase and is absent from the sections it may edit. The user's
+    // own words stay verbatim below the note.
+    const scopeNote = "[This step covers only the selected sections of the request; the rest is carried out in the same run by another step.]\n";
+    priorGroups = (await runAuthorizedUpdatePath({
+      citationLedger,
+      signal,
+      intent: {
+        ...intent,
+        operation: "REFINE",
+        targetSection: opsOwned.length === 1 ? opsOwned[0] : null,
+        includeKeys: opsOwned,
+        authorization: { mode: "semantic_update", targetSection: opsOwned.length === 1 ? opsOwned[0] : null },
+      },
+      syllabusId,
+      actorId,
+      baseUpdatedAt,
+      standardsRevision,
+      requestId,
+      mode: opsOwned.length === 1 ? "section" : "segment",
+      includeKeys: opsOwned,
+      currentContents,
+      structure,
+      course: { ...course, description: effectiveCourseDescription },
+      curriculumContext,
+      resolvedLockedFields,
+      llmModel,
+      onProgress,
+      onEvent,
+      deps,
+      instruction: scopeNote + instruction,
+      groupsOnly: true,
+    })).groups;
+  }
+
+  if (!multiEngine && instruction?.trim() && intent && !intent.isEmptySection && intent.authorization && !intent.regeneratePopulated) {
     return await runAuthorizedUpdatePath({
       citationLedger,
       signal,
@@ -725,7 +795,7 @@ async function runSyllabusSuggestion({
     // inner key once desynced from it when academicYear or semester was
     // null, storing results twice (QA finding).
     signal?.throwIfAborted();
-    const proposal = syllabusId ? await persistFreshGenerationProposal({
+    const proposal = syllabusId ? await persistFreshGenerationProposal({ priorGroups,
       suggestion: chunkedResult, structure, currentContents, syllabusId, actorId,
       baseUpdatedAt, standardsRevision, requestId, instruction, course,
     }) : null;
@@ -800,7 +870,7 @@ async function runSyllabusSuggestion({
   documentContext.validate(result);
   if (intent?.operation === "REGENERATE" && !intent.authorization && (intent.isEmptySection || intent.regeneratePopulated || !instruction?.trim())) {
     signal?.throwIfAborted();
-    proposal = await persistFreshGenerationProposal({ suggestion: result, structure, currentContents,
+    proposal = await persistFreshGenerationProposal({ priorGroups, suggestion: result, structure, currentContents,
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course });
   } else if (intent) {
     const effectiveTarget = intent.targetSection || targetSection || (includeKeys && includeKeys[0]);
@@ -889,7 +959,7 @@ async function runSyllabusSuggestion({
 
   if (!proposal && syllabusId && !intent) {
     signal?.throwIfAborted();
-    proposal = await persistFreshGenerationProposal({ suggestion: result, structure, currentContents,
+    proposal = await persistFreshGenerationProposal({ priorGroups, suggestion: result, structure, currentContents,
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course });
     for (const group of proposal.groups) result[group.targetSection] = group.changes;
   }
