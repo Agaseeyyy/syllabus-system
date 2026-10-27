@@ -4,19 +4,20 @@ const jobStore = require("./jobStore");
 
 function runJob(job) {
   const controller = new AbortController();
-  const deadline = job.params.instruction?.trim() ? setTimeout(() => {
-    const error = new Error("This editing request exceeded eight minutes. No late proposal will be applied. Try fewer operations.");
-    error.reasonCode = "DEADLINE_EXCEEDED";
-    controller.abort(error);
-    jobStore.addJobEvent(job.id, "failed", error.message);
-    jobStore.updateJob(job.id, { status: "failed", error: error.message, reasonCode: error.reasonCode });
   // The guard bounds wall-clock burn for one instructed request. A request the
   // router splits across two engines does that work twice over — the operations
   // phase plans and verifies, then the bulk phase generates — so its ceiling
   // scales with the phases instead of failing a request that is proceeding
   // normally. Measured: a split fill-plus-append needed 481s and was cut off at
   // 480s with both phases still making progress.
-  }, (process.env.AI_MULTI_ENGINE === "1" ? 12 : 8) * 60 * 1000) : null;
+  const deadlineMinutes = 12;
+  const deadline = job.params.instruction?.trim() ? setTimeout(() => {
+    const error = new Error(`This editing request exceeded ${deadlineMinutes} minutes. No late proposal will be applied. Try fewer operations.`);
+    error.reasonCode = "DEADLINE_EXCEEDED";
+    controller.abort(error);
+    jobStore.addJobEvent(job.id, "failed", error.message);
+    jobStore.updateJob(job.id, { status: "failed", error: error.message, reasonCode: error.reasonCode });
+  }, deadlineMinutes * 60 * 1000) : null;
   jobStore.updateJob(job.id, { status: "running" });
   aiService
     .generateSyllabusSuggestion({

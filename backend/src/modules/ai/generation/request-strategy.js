@@ -210,9 +210,9 @@ function sectionFacets(section, plan) {
   return unique(facets);
 }
 
-// The two-engine routing decision, kept out of the service so it can be tested
-// directly: which sections the bounded engine must own, which the bulk engine
-// keeps, and whether the request is safe to split at all.
+// The routing decision, kept out of the service so it can be tested directly:
+// which sections the bounded engine must own, which the bulk engine keeps, and
+// whether the request is safe to split at all.
 //
 // A conflict is raised when one section needs a wholesale rebuild and an append
 // in the same request — mutually destructive, so the instructor is asked. The
@@ -221,7 +221,7 @@ function sectionFacets(section, plan) {
 // becoming quietly slower.
 const MAX_OPS_PHASE_SECTIONS = 3;
 
-function planEngineSplit({ strategy, flag, hasInstruction, scopeKeys }) {
+function planEngineSplit({ strategy, hasInstruction, scopeKeys }) {
   const ownership = strategy?.sectionOwnership ?? {};
   const entries = Object.entries(ownership);
   const conflicts = entries.filter(([, entry]) => entry.conflict).map(([key]) => key);
@@ -229,7 +229,7 @@ function planEngineSplit({ strategy, flag, hasInstruction, scopeKeys }) {
   const bulkOwned = entries.filter(([, entry]) => entry.owner === OWNER_BULK_REGENERATE || entry.owner === OWNER_BULK_FILL)
     .map(([key]) => key);
   const bulkKeys = scopeKeys.filter(key => !opsOwned.includes(key));
-  const multiEngine = flag === "1" && hasInstruction && conflicts.length === 0
+  const multiEngine = hasInstruction && conflicts.length === 0
     && opsOwned.length > 0 && opsOwned.length <= MAX_OPS_PHASE_SECTIONS && bulkKeys.length > 0;
   // Ownership is a constraint, not only a split. A section the capability table
   // gives to the bulk engine must not be taken by the operations engine just
@@ -238,7 +238,7 @@ function planEngineSplit({ strategy, flag, hasInstruction, scopeKeys }) {
   // the proposal was refused. Sections with no facet at all (a named-cell edit)
   // stay unclaimed, so this never blocks the work the bounded engine owns by
   // default.
-  const opsRouteBlocked = flag === "1" && hasInstruction && bulkOwned.length > 0 && opsOwned.length === 0;
+  const opsRouteBlocked = hasInstruction && bulkOwned.length > 0 && opsOwned.length === 0;
   return { multiEngine, opsOwned, bulkKeys, conflicts, opsRouteBlocked };
 }
 

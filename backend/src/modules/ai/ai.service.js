@@ -549,11 +549,10 @@ async function runSyllabusSuggestion({
   // an append is mutually destructive, so it asks instead of guessing.
   const { multiEngine, opsOwned, bulkKeys: bulkScopeKeys, conflicts: ownershipConflicts, opsRouteBlocked } = planEngineSplit({
     strategy: requestStrategy,
-    flag: process.env.AI_MULTI_ENGINE,
     hasInstruction: Boolean(instruction?.trim()),
     scopeKeys: includeKeys ?? (targetSection ? [targetSection] : []),
   });
-  if (process.env.AI_MULTI_ENGINE === "1" && instruction?.trim() && ownershipConflicts.length > 0) {
+  if (instruction?.trim() && ownershipConflicts.length > 0) {
     const message = `This request both rebuilds and adds to ${ownershipConflicts.join(", ")}, which cannot both hold. Should the existing content be rebuilt or kept?`;
     onEvent?.("clarification", message);
     const error = new AppError(message, 422);

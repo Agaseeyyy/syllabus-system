@@ -820,22 +820,21 @@ test("the split decision assigns engines per section and refuses unsafe shapes",
       plan: { owner: OWNER_BULK_FILL, facets: ["fill"], basis: "declared" },
     },
   };
-  const base = { strategy, flag: "1", hasInstruction: true, scopeKeys: ["refs", "plan"] };
+  const base = { strategy, hasInstruction: true, scopeKeys: ["refs", "plan"] };
   assert.deepEqual(planEngineSplit(base), {
     multiEngine: true, opsOwned: ["refs"], bulkKeys: ["plan"], conflicts: [], opsRouteBlocked: false,
   });
-  // Without the flag, or without an instruction, the single-engine route stands.
-  assert.equal(planEngineSplit({ ...base, flag: undefined }).multiEngine, false);
+  // Without an instruction there are no facets to split, so one engine stands.
   assert.equal(planEngineSplit({ ...base, hasInstruction: false }).multiEngine, false);
   // Ownership also constrains the single-engine route: work the table hands to
   // the bulk engine is not offered to the bounded engine just because the
   // classifier called the request an edit.
   const bulkOnly = {
     strategy: { sectionOwnership: { plan: { owner: OWNER_BULK_REGENERATE, facets: ["rebuild"], basis: "declared" } } },
-    flag: "1", hasInstruction: true, scopeKeys: [],
+    hasInstruction: true, scopeKeys: [],
   };
   assert.equal(planEngineSplit(bulkOnly).opsRouteBlocked, true);
-  assert.equal(planEngineSplit({ ...bulkOnly, flag: undefined }).opsRouteBlocked, false);
+  assert.equal(planEngineSplit({ ...bulkOnly, hasInstruction: false }).opsRouteBlocked, false);
   // A section with no facet at all is unclaimed, so a named-cell edit keeps its
   // engine instead of being blocked.
   assert.equal(planEngineSplit({
