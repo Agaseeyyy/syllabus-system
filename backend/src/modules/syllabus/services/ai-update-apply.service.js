@@ -553,10 +553,16 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, re
 }
 
 async function applyAiUpdate({ syllabusId, proposalId, groupIds, rejectedGroupIds, fieldDecisions, operationDecisions, user }) {
-  if (operationDecisions?.length) {
-    if (fieldDecisions?.length) throw new AppError("Review fields or operations in one request, not both.", 400);
-    fieldDecisions = operationDecisions.map(({ groupId, operationId, decision }) => ({ groupId, rowIndex: 0, field: operationId, decision }));
-  }
+  // One review action can address groups written by both engines: a mixed proposal
+  // carries cell choices for the bulk pass and operation ids for the bounded pass.
+  // They merge into one list here because each group is reviewed by the reviewer
+  // its own authorization mode names, and a decision aimed at the wrong kind of
+  // group still fails inside it — so refusing the combination added no safety.
+  const submitted = [
+    ...(fieldDecisions ?? []),
+    ...(operationDecisions ?? []).map(({ groupId, operationId, decision }) => ({ groupId, rowIndex: 0, field: operationId, decision })),
+  ];
+  if (submitted.length > 0) fieldDecisions = submitted;
   // Authorization precedes every database touch.
   if (!user || !user.id) throw new AppError("Authentication required.", 401);
 

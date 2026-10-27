@@ -1191,3 +1191,54 @@ test("a merged proposal carries the review contract per group", () => {
   assert.equal(proposal.contractVersion, 3);
   assert.deepEqual(proposal.groups.map(group => group.contractVersion), [3, 2]);
 });
+
+// The routing exists to produce exactly this shape: one request, one proposal, two
+// engines. Reviewing it is the instructor's next click, so both decision shapes
+// have to survive one apply call and be honored per group.
+test("a mixed proposal is reviewed and applied in one request", async () => {
+  const { buildOperationDocument } = require("../src/modules/ai/generation/operation-document");
+  const syllabus = createMockSyllabus();
+  const definition = { name: "opaque_rubrics", richText: true, semantic: { id: "opaque-uuid", role: "generic", confirmed: true } };
+  syllabus.template.structure.variables = [definition];
+  const html = "<table><tr><td>Original A</td><td>Original B</td></tr></table>";
+  syllabus.contents.opaque_rubrics = html;
+  const doc = buildOperationDocument({ contents: syllabus.contents, structure: syllabus.template.structure, keys: [definition.name] });
+  const cell = [...doc.targets.values()].find(target => target.kind === "embedded_cell");
+  const operations = [{ id: "op-0", kind: "replace_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null, mark: null, listType: null, count: 1, instruction: "Rewrite the cell", dependsOn: [] }];
+  const proposedPlan = syllabus.contents.learning_plan.map((row, index) =>
+    index < 2 ? { ...row, topic: `Rebuilt ${row.topic}` } : row);
+
+  const db = withDb(syllabus);
+  try {
+    const proposal = await proposalService.persistProposal(proposalService.createProposal({
+      syllabusId: syllabus.id, actorId: "user_instructor", baseUpdatedAt: BASE_UPDATED_AT.toISOString(), standardsRevision: "rev_1",
+      template: syllabus.template.structure, course: syllabus.courses, baselineContents: syllabus.contents,
+      groups: [
+        { id: "ops", operation: "REFINE", targetSection: definition.name,
+          authorization: { mode: "document_operations", targetSection: definition.name, definition, operations },
+          changes: { values: [{ operationId: "op-0", value: "New rubric cell" }] } },
+        { id: "bulk", operation: "REGENERATE", targetSection: "learning_plan",
+          authorization: { mode: "section_rows", targetSection: "learning_plan", fields: ["topic"] },
+          changes: proposedPlan },
+      ],
+    }));
+    const request = { syllabusId: syllabus.id, proposalId: proposal.proposalId, groupIds: ["ops", "bulk"], user: { id: "user_instructor", role: "INSTRUCTOR" } };
+
+    const applied = await db.apply({
+      ...request,
+      operationDecisions: [{ groupId: "ops", operationId: "op-0", decision: "accept" }],
+      fieldDecisions: [
+        { groupId: "bulk", rowIndex: 0, field: "topic", decision: "accept" },
+        { groupId: "bulk", rowIndex: 1, field: "topic", decision: "reject" },
+      ],
+    });
+
+    assert.equal(applied.contents.opaque_rubrics, html.replace("Original A", "New rubric cell"));
+    assert.equal(applied.contents.learning_plan[0].topic, "Rebuilt Orientation");
+    assert.equal(applied.contents.learning_plan[1].topic, syllabus.contents.learning_plan[1].topic, "a rejected cell keeps the instructor's own wording");
+    assert.equal(applied.contents.learning_plan[2].topic, syllabus.contents.learning_plan[2].topic);
+    assert.deepEqual(applied.contents.course_outcomes, syllabus.contents.course_outcomes, "no other section moves");
+  } finally {
+    db.restore();
+  }
+});
