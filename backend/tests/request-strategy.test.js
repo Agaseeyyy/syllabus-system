@@ -606,3 +606,23 @@ test("term-week extraction ignores week ranges and academic years", () => {
   assert.equal(extractRequestedTermWeeks("weeks 17 - 18 cover networking"), null);
   assert.equal(extractRequestedTermWeeks("academic year 2026-2027"), null);
 });
+
+test("the rule tables cannot widen a fill the classifier scoped to named targets", async () => {
+  const { result } = await resolve({
+    instruction: "Fill the other empty cells in the course requirements only.",
+    strategyResponse: strategy({
+      targets: [{ phrase: "course requirements", keys: ["course_requirements"] }],
+      fillMissingRequested: true,
+      fillMissingScope: "targets",
+      confidence: 0.6,
+    }),
+  });
+
+  // "other empty cells" matches the widening rule, and an unconfident
+  // classification is supplemented per-facet — but the facet that owns scope
+  // stays the model's, so no unnamed section joins the fill.
+  assert.equal(result.interpretationMode, "supplement");
+  assert.equal(result.coverage, "targets");
+  assert.ok(result.fillMissingKeys.includes("course_requirements"));
+  assert.equal(result.fillMissingKeys.includes("grading_system"), false);
+});

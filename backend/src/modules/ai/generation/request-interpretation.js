@@ -126,9 +126,15 @@ function resolveInterpretation({ raw, instruction, interpretationMode }) {
   const referenceAction = facet(raw?.referenceAction, semantics.referenceAction, "none");
   const fillMissingRequested = facet(raw?.fillMissingRequested, semantics.fillMissing, false);
   const preserveExplicit = facet(raw?.preserveExplicit, semantics.preserveExplicit, false);
-  const fillAll = mode === "model"
-    ? raw?.fillMissingScope === "document"
-    : semantics.fillAll || raw?.fillMissingScope === "document";
+  // Widening the work is decided by the classifier's typed facet, never by the
+  // rule tables reading a word like "other" and outvoting a `targets` answer —
+  // that is how "fill only the assessment cells" ended up filling the document.
+  // The tables keep their original role: the interpreter of last resort when no
+  // usable model output exists, and a source of restrictions, which can only
+  // shrink scope.
+  const fillAll = mode === "regex"
+    ? semantics.fillAll || raw?.fillMissingScope === "document"
+    : raw?.fillMissingScope === "document";
 
   // An explicit "do not change" directive outranks the model's own content
   // policy: it is a restriction, so honoring it can never over-apply work.
