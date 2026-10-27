@@ -238,7 +238,7 @@ function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
 
 function validationFailure(rawText, zodError) {
   logBadPayload(rawText);
-  return new AppError(
+  const error = new AppError(
     `AI output failed validation: ${zodError.issues
       .map((issue) =>
         [issue.path.length ? issue.path.join(".") : null, issue.message]
@@ -248,6 +248,11 @@ function validationFailure(rawText, zodError) {
       .join("; ")}`,
     502,
   );
+  // A schema miss is content, not transport. Re-sending the identical prompt
+  // cannot fix it, so the transport retry wrapper must not burn its budget on
+  // it — the callers that can add rejection feedback own the retry.
+  error.status = "AI_INVALID_OUTPUT";
+  return error;
 }
 
 module.exports = {
