@@ -119,6 +119,12 @@ function blank(contents, specs) {
   }
   if (job.error || job.result?.message) console.log("MESSAGE", String(job.error ?? job.result.message).slice(0, 1600));
   if (job.result?.clarificationPrompt) console.log("CLARIFICATION", job.result.clarificationPrompt.slice(0, 300));
+  for (const g of proposal?.groups ?? []) {
+    if (g.authorization?.mode !== "document_operations") continue;
+    const values = g.changes?.values ?? [];
+    console.log(`OPS ${g.targetSection} kinds=${JSON.stringify((g.authorization.operations ?? []).map(o => o.kind))} values=${values.length}`);
+    for (const value of values) console.log(`  VALUE ${JSON.stringify(typeof value.value === "string" ? value.value : value.value?.text ?? value.value).slice(0, 220)}`);
+  }
   console.log("GROUPS", JSON.stringify((proposal?.groups ?? []).map(g => ({ section: g.targetSection, operation: g.operation, authMode: g.authorization?.mode,
     changed: g.targetSection in (job.result?.suggestion ?? {}) ? (Array.isArray(job.result.suggestion[g.targetSection]) ? `${job.result.suggestion[g.targetSection].length} rows` : "text") : "(none)" })), null, 1));
   console.log(`CLEANUP: DELETE /api/v1/syllabus/ [${draftId}]`);
