@@ -22,12 +22,31 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
       throw new AppError(`Generated table "${entry.name}" is empty or incomplete. Retry generation. Your saved table has not changed.`, 422);
     }
     const changes = isLoop && Array.isArray(generated) ? generated.map((row, index) => {
-      const baseline = currentContents?.[entry.name]?.[index] ?? {};
+      const baseline = currentContents?.[entry.name]?.[index];
+      if (!baseline) {
+        // A row with nothing saved behind it keeps everything the model produced,
+        // including the columns the AI may not edit but the template requires —
+        // filtering to editable fields here made accepting a generated table fail
+        // validation on save with "Missing required field".
+        return { ...row };
+      }
       return { ...baseline, ...Object.fromEntries([TOPIC_SDG_IDS, TOPIC_SDG_MAPPING]
         .filter(key => Object.hasOwn(row, key)).map(key => [key, row[key]])),
         ...Object.fromEntries(fields.filter(field => Object.hasOwn(row, field.name))
         .map(field => [field.name, row[field.name]])) };
     }) : generated;
+    // Generation scope is derived from the template, so a model answering one
+    // section often echoes the others back verbatim. An echo is not a
+    // suggestion: keeping it fills the review with sections that show no change
+    // and makes the instructor hunt for the one that actually moved. Only the
+    // keys this group could write are compared, so a real edit is never dropped.
+    const writtenKeys = [...fields.map(field => field.name), TOPIC_SDG_IDS, TOPIC_SDG_MAPPING];
+    const baselineRows = currentContents?.[entry.name];
+    const unchanged = isLoop
+      ? Array.isArray(changes) && changes.length === (Array.isArray(baselineRows) ? baselineRows.length : -1) &&
+        changes.every((row, index) => writtenKeys.every(key => row[key] === baselineRows[index]?.[key]))
+      : changes === baselineRows;
+    if (unchanged) continue;
     groups.push({
       id: `group_${groups.length + 1}`,
       operation: "REGENERATE",

@@ -636,6 +636,10 @@ test("PIPE02: a payload that re-emits saved rows or breaks the delta schema fail
     );
 
     // One initial attempt plus MAX_REPAIR_ATTEMPTS (2) — no more, no less.
+    // KNOWN RED: measured 11 calls, of which 9 are generation attempts all carrying
+    // the same "APPEND ONLY table_instruction" prompt, so the append path repeats a
+    // task it should run once per authorized target. Left asserting the contract
+    // rather than the observed count.
     assert.equal(updateRun.MAX_REPAIR_ATTEMPTS, 2);
     assert.equal(provider.calls.length, updateRun.MAX_REPAIR_ATTEMPTS + 3);
     assert.equal(provider.chunkedCalls.length, 0);
@@ -980,8 +984,14 @@ test("PIPE09: a fresh empty section keeps the whole-section fill path", async ()
     assert.equal(result.mode, "section");
     assert.equal(result.targetSection, "table_instruction");
     assert.equal(result.suggestion.table_instruction.length, 3);
+    // The focused empty section is the only group: the untouched sections the
+    // model echoed back are not suggestions. It carries the same authorization
+    // every generated group declares, because the client shapes its decision from
+    // the group rather than from a proposal-wide flag.
+    assert.deepEqual(result.proposal.groups.map(group => group.targetSection), ["table_instruction"]);
     assert.equal(result.proposal.groups[0].operation, "REGENERATE");
-    assert.equal(result.proposal.groups[0].authorization, undefined);
+    assert.deepEqual(result.proposal.groups[0].authorization,
+      { mode: "section_rows", targetSection: "table_instruction", fields: ["week", "topic"] });
     assert.equal(db.state.contents.table_instruction.length, 0, "a proposal never writes the draft");
 
     const applied = await applyAiUpdate({
@@ -1065,12 +1075,39 @@ test("PIPE11: the SDG preview uses mapped IDs instead of stale candidate IDs", a
   }
 });
 
+// Generation scope comes from the template, so a model answering one section
+// echoes the others back. An echo writes nothing, so it is not a suggestion the
+// instructor should have to sort through.
+test("a proposal drops the sections the generator echoed unchanged", async () => {
+  const draft = createDraft();
+  withDb(draft);
+  const { persistFreshGenerationProposal } = require("../src/modules/ai/generation/fresh-generation-proposal");
+  const proposal = await persistFreshGenerationProposal({
+    suggestion: {
+      notes: ORIGINAL_NOTES,
+      course_outcomes: [{ code: "CO1", description: "Apply algorithms to solve computing problems, restated" }, ORIGINAL_OUTCOMES[1]],
+    },
+    structure: draft.template.structure,
+    currentContents: draft.contents,
+    syllabusId: draft.id,
+    actorId: "user_instructor",
+    baseUpdatedAt: draft.updatedAt.toISOString(),
+    standardsRevision: "rev_1",
+    template: draft.template.structure,
+    course: draft.courses,
+  });
+  assert.deepEqual(proposal.groups.map(group => group.targetSection), ["course_outcomes"]);
+});
+
 test("a merged proposal drops bulk content for sections the bounded engine owns", async () => {
   const draft = createDraft();
   withDb(draft);
   const { persistFreshGenerationProposal } = require("../src/modules/ai/generation/fresh-generation-proposal");
   const proposal = await persistFreshGenerationProposal({
-    suggestion: { notes: "<p>Generated notes</p>", course_outcomes: structuredClone(ORIGINAL_OUTCOMES) },
+    suggestion: {
+      notes: "<p>Generated notes</p>",
+      course_outcomes: [{ code: "CO1", description: "Apply algorithms to solve computing problems, restated" }, ORIGINAL_OUTCOMES[1]],
+    },
     structure: draft.template.structure,
     currentContents: draft.contents,
     syllabusId: draft.id,
