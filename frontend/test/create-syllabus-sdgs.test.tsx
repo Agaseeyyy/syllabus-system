@@ -39,10 +39,36 @@ for (const role of ["admin", "dean-staff", "program-chair", "instructors"]) it(`
   expect(button.disabled).toBe(true);
   expect(mocks.suggest).toHaveBeenCalledWith("draft", expect.objectContaining({ overview: "Imported web systems description" }));
   fireEvent.change(screen.getByRole("textbox", { name: "Course description" }), { target: { value: "Updated description" } });
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Select manually" }), { button: 0, ctrlKey: false });
   fireEvent.click(screen.getByRole("checkbox"));
   expect(button.disabled).toBe(false);
   fireEvent.click(button);
   await waitFor(() => expect(mocks.save).toHaveBeenCalledWith("draft", expect.objectContaining({ overview: "Updated description" }), ["po"], { _courseSdgs: ["SDG9"] }, "revision", draft.updatedAt, true));
+});
+
+it("switches between manual choices and suggestions without losing selections, description or results", async () => {
+  render(<CreateSyllabusWizard courses={[]} templates={[]} curricula={[]} importedDraft={draft} />);
+  await screen.findByText("Develops digital infrastructure.");
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Select manually" }), { button: 0, ctrlKey: false });
+  expect(screen.queryByRole("textbox", { name: "Course description" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Suggested course SDGs" })).toBeNull();
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Suggest SDGs" }), { button: 0, ctrlKey: false });
+  expect(screen.getByRole("textbox", { name: "Course description" })).toBeTruthy();
+  expect(screen.getByText("Develops digital infrastructure.")).toBeTruthy();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(mocks.suggest).toHaveBeenCalledOnce();
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Select manually" }), { button: 0, ctrlKey: false });
+  expect(screen.getByRole("checkbox").getAttribute("aria-checked")).toBe("true");
+  expect(document.querySelectorAll('[data-slot="scroll-area-viewport"]').length).toBeGreaterThanOrEqual(2);
+});
+
+it("opens existing selections in manual mode without automatically requesting recommendations", () => {
+  render(<CreateSyllabusWizard courses={[]} templates={[]} curricula={[]} importedDraft={{ ...draft, choiceSelections: { _courseSdgs: ["SDG9"] } }} />);
+  expect(screen.getByRole("checkbox").getAttribute("aria-checked")).toBe("true");
+  expect(screen.queryByRole("textbox", { name: "Course description" })).toBeNull();
+  expect(mocks.suggest).not.toHaveBeenCalled();
 });
 
 it("manual creation recommends before creating a draft and keeps description edits in the submit form", async () => {
