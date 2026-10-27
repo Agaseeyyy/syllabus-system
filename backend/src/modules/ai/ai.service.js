@@ -40,6 +40,7 @@ const {
 } = require("./generation/suggestion-cache");
 const { createLookupBookTool } = require("./references");
 const { createCitationLedger } = require("./references/citation-ledger");
+const { runBoundedPhase } = require("./generation/multi-engine-phase");
 const { scrubInstructionBleed } = require("./guard/instruction-scrub");
 const {
   activeLoopsFor,
@@ -618,13 +619,17 @@ async function runSyllabusSuggestion({
   // to whole-draft regeneration (which would rewrite sections nobody asked
   // about). Fresh or empty targets keep the existing generation paths.
   let priorGroups = [];
+  let unfulfilledFacets = [];
   if (multiEngine) {
     // The operations phase must know its catalogue is partial. Handed the raw
     // request, it correctly refuses: the instruction names content that belongs
     // to the bulk phase and is absent from the sections it may edit. The user's
     // own words stay verbatim below the note.
     const scopeNote = "[This step covers only the selected sections of the request; the rest is carried out in the same run by another step.]\n";
-    priorGroups = (await runAuthorizedUpdatePath({
+    const phase = await runBoundedPhase({
+      sections: opsOwned,
+      onEvent,
+      runPhase: () => runAuthorizedUpdatePath({
       citationLedger,
       signal,
       intent: {
@@ -652,7 +657,10 @@ async function runSyllabusSuggestion({
       deps,
       instruction: scopeNote + instruction,
       groupsOnly: true,
-    })).groups;
+    }),
+    });
+    priorGroups = phase.groups;
+    if (phase.failure) unfulfilledFacets = [phase.failure];
   }
 
   if (!multiEngine && instruction?.trim() && intent && !intent.isEmptySection && intent.authorization && !intent.regeneratePopulated) {
@@ -795,7 +803,7 @@ async function runSyllabusSuggestion({
     // inner key once desynced from it when academicYear or semester was
     // null, storing results twice (QA finding).
     signal?.throwIfAborted();
-    const proposal = syllabusId ? await persistFreshGenerationProposal({ priorGroups, excludeSections: opsOwned,
+    const proposal = syllabusId ? await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsOwned,
       suggestion: chunkedResult, structure, currentContents, syllabusId, actorId,
       baseUpdatedAt, standardsRevision, requestId, instruction, course,
     }) : null;
@@ -870,7 +878,7 @@ async function runSyllabusSuggestion({
   documentContext.validate(result);
   if (intent?.operation === "REGENERATE" && !intent.authorization && (intent.isEmptySection || intent.regeneratePopulated || !instruction?.trim())) {
     signal?.throwIfAborted();
-    proposal = await persistFreshGenerationProposal({ priorGroups, excludeSections: opsOwned, suggestion: result, structure, currentContents,
+    proposal = await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsOwned, suggestion: result, structure, currentContents,
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course });
   } else if (intent) {
     const effectiveTarget = intent.targetSection || targetSection || (includeKeys && includeKeys[0]);
@@ -959,7 +967,7 @@ async function runSyllabusSuggestion({
 
   if (!proposal && syllabusId && !intent) {
     signal?.throwIfAborted();
-    proposal = await persistFreshGenerationProposal({ priorGroups, excludeSections: opsOwned, suggestion: result, structure, currentContents,
+    proposal = await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsOwned, suggestion: result, structure, currentContents,
       syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course });
     for (const group of proposal.groups) result[group.targetSection] = group.changes;
   }

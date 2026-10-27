@@ -5,7 +5,7 @@ const { isAiEditableTemplateField, TOPIC_SDG_IDS, TOPIC_SDG_MAPPING } = require(
 const { AppError } = require("../../../shared/utils/AppError");
 
 // Full-generation review uses the same durable baseline and apply path as edits.
-async function persistFreshGenerationProposal({ suggestion, structure, currentContents, priorGroups = [], excludeSections = [], ...context }) {
+async function persistFreshGenerationProposal({ suggestion, structure, currentContents, priorGroups = [], excludeSections = [], unfulfilledFacets = [], ...context }) {
   // Sections another engine owns for this request. Generation scope is derived
   // from the template (a reference-like entry registers everywhere), so the
   // generator can still produce content for them; it is dropped here rather
@@ -43,13 +43,19 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
   // field-level review once a section carries two groups. Ids are renumbered
   // across the merge because both engines number their own groups from one.
   const merged = [...priorGroups, ...groups];
+  // Nothing survived: report the phase failure rather than an empty proposal the
+  // instructor would have to interpret.
+  if (merged.length === 0) {
+    throw new AppError(unfulfilledFacets?.[0]?.reason ?? "The request produced no reviewable changes. Nothing was saved.", 422);
+  }
   const ownedSections = merged.map(group => group.targetSection);
   if (new Set(ownedSections).size !== ownedSections.length) {
     throw new AppError("Two engines claimed the same section for one request. Nothing was saved.", 500);
   }
   const proposal = proposalService.createProposal({ ...context, template: structure,
     baselineContents: currentContents,
-    groups: merged.map((group, index) => ({ ...group, id: `group_${index + 1}` })) });
+    groups: merged.map((group, index) => ({ ...group, id: `group_${index + 1}` })),
+    unfulfilledFacets });
   const validation = proposalService.validateProposal(proposal, currentContents ?? {}, { structure });
   if (!validation.valid) {
     throw new AppError(`Generated draft failed review validation: ${validation.errors.join(" ")}`, 422);

@@ -390,6 +390,7 @@ function createProposal({
   groups = null,
   promptVersion = "2.0",
   model = null,
+  unfulfilledFacets = null,
 }) {
   const proposalId = `prop_${crypto.randomBytes(12).toString("hex")}`;
   const now = new Date();
@@ -433,7 +434,11 @@ function createProposal({
     contextHash: undefined,
     promptVersion,
     model: model || undefined,
-    // Compatibility maximum: authoritative value is now per group. Kept as the
+      // Facets this request could not deliver, carried with the review so the
+    // instructor sees an incomplete proposal as incomplete.
+    unfulfilledFacets: unfulfilledFacets?.length ? unfulfilledFacets : undefined,
+
+  // Compatibility maximum: authoritative value is now per group. Kept as the
     // highest version present so a client that has not adopted per-group
     // decisions still sees an operations-capable proposal as v3.
     contractVersion: proposalGroups.some(group => group.authorization?.mode === "document_operations") ? 3 : 2,
