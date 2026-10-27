@@ -83,6 +83,7 @@ export function AICopilotPanel({
   onAcceptAllPending,
   clarificationPrompt,
   unfulfilledFacets,
+  failureMessage,
   latestRequest,
 
   suggestedBooks = [],
@@ -195,6 +196,7 @@ export function AICopilotPanel({
                   isBusy={busy}
                   finalSectionCount={pendingSectionCount || undefined}
                   clarificationPrompt={clarificationPrompt}
+                  failureMessage={failureMessage}
                 />
               </div>
             </ScrollArea>

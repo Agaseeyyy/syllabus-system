@@ -106,6 +106,9 @@ export function useDraftSyllabusAi({
   const [currentProposal, setCurrentProposal] = useState<AiUpdateProposal | null>(null);
   const proposalRef = useRef<AiUpdateProposal | null>(null);
   const [clarificationPrompt, setClarificationPrompt] = useState<string | null>(null);
+  // The job error in full: event messages are summarised for the progress log,
+  // and a failure reason cut at a fixed width reads as a broken sentence.
+  const [failureMessage, setFailureMessage] = useState<string | null>(null);
   const [latestRequest, setLatestRequest] = useState<string | null>(null);
 
   const currentUpdatedAtRef = useRef<string>(
@@ -255,6 +258,7 @@ export function useDraftSyllabusAi({
       setIsGenerating(true);
       setGenerationProgress(null);
       setGenerationEvents([]);
+      setFailureMessage(null);
 
       const requestId =
         typeof crypto !== "undefined" && crypto.randomUUID
@@ -280,6 +284,7 @@ export function useDraftSyllabusAi({
       if (!started.ok) {
         setIsGenerating(false);
         setGenerationEvents([{ at: new Date().toISOString(), type: "failed", message: started.error }]);
+        setFailureMessage(started.error ?? null);
         toast.error(started.error);
         return false;
       }
@@ -366,6 +371,7 @@ export function useDraftSyllabusAi({
 
       if (!data) {
         setGenerationEvents((events) => events.some((event) => event.type === "failed") ? events : [...events, { at: new Date().toISOString(), type: "failed", message: failed ?? "Generation failed." }]);
+        setFailureMessage(failed ?? null);
         toast.error(failed ?? "Generation failed. Try again.");
         return false;
       }
@@ -870,6 +876,7 @@ export function useDraftSyllabusAi({
     reviewPendingSuggestions,
     currentProposal,
     clarificationPrompt,
+    failureMessage,
     latestRequest,
     setClarificationPrompt,
 

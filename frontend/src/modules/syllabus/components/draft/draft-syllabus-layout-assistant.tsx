@@ -68,6 +68,7 @@ export function buildDraftCopilotProps({
     onAcceptAllPending: ai.acceptAllPending,
     clarificationPrompt: ai.clarificationPrompt,
     unfulfilledFacets: ai.currentProposal?.unfulfilledFacets,
+    failureMessage: ai.failureMessage,
     latestRequest: ai.latestRequest,
     onDismissClarification: () => ai.setClarificationPrompt(null),
 

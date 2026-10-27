@@ -60,11 +60,13 @@ export function GenerationStatus({
   isBusy = false,
   finalSectionCount,
   clarificationPrompt,
+  failureMessage,
 }: {
   events: GenerationEvent[];
   isBusy?: boolean;
   finalSectionCount?: number;
   clarificationPrompt?: string | null;
+  failureMessage?: string | null;
 }) {
   const guardEvent = eventFind(events, "guard_rejected");
   const guardFlagEvent = eventFind(events, "guard_flagged");
@@ -139,8 +141,8 @@ export function GenerationStatus({
         role="alert"
       >
         <AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
-        <span className="text-foreground">
-          {failedEvent.message}
+        <span className="text-foreground break-words">
+          {failureMessage || failedEvent.message}
         </span>
       </div>
     );
