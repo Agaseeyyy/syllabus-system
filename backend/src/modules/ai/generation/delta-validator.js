@@ -49,6 +49,17 @@ function deepEquals(a, b) {
   return canonicalSerialize(a) === canonicalSerialize(b);
 }
 
+// A section the model echoed back is not a proposed change. Fingerprints ignore
+// server-issued identities, so rewriting rows with the same teaching content is
+// still unchanged; any real edit (wording, order, count) breaks the match.
+function sectionUnchanged(candidate, baseline) {
+  if (Array.isArray(candidate) && Array.isArray(baseline)) {
+    return candidate.length === baseline.length && candidate.every((row, index) =>
+      rowContentFingerprint(row) === rowContentFingerprint(baseline[index]));
+  }
+  return deepEquals(candidate, baseline);
+}
+
 function hashValue(value) {
   if (value === undefined) return undefined;
   return crypto.createHash("sha256").update(canonicalSerialize(value)).digest("hex").slice(0, 16);
@@ -628,6 +639,7 @@ function verifyPreservationInvariants({
 module.exports = {
   canonicalSerialize,
   deepEquals,
+  sectionUnchanged,
   hashValue,
   weekNumberFrom,
   weekSpanFrom,

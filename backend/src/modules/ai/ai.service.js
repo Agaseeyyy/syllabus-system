@@ -29,6 +29,7 @@ const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
 const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS, planEngineSplit } = require("./generation/request-strategy");
 const { referenceYearWindow } = require("./generation/request-interpretation");
+const { sectionUnchanged } = require("./generation/delta-validator");
 const { ensureTableSeparationInContents } = require("./generation/table-spacing");
 const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
 const { postProcessSectionReferences } = require("./generation/section-reference-postprocess");
@@ -941,6 +942,28 @@ async function runSyllabusSuggestion({
       };
     });
 
+    // An echoed section is not a proposed change: it would reach review as a
+    // section that shows nothing, and the job would still report success. The
+    // operations phase, when it ran, is already valid work, so only the echoed
+    // bulk groups are dropped and carried as a named shortfall.
+    const reviewable = semanticPlan
+      ? groups.filter((group) => {
+        const unchanged = sectionUnchanged(group.changes, currentContents?.[group.targetSection]);
+        if (unchanged) unfulfilledFacets.push({
+          facet: "content_change",
+          sectionKey: group.targetSection,
+          reason: `The instruction asked to update "${group.targetSection}", but the generated content is identical to the saved draft.`,
+        });
+        return !unchanged;
+      })
+      : groups;
+    if (semanticPlan && reviewable.length === 0 && priorGroups.length === 0) {
+      throw new AppError(unfulfilledFacets[0]?.reason ?? "The request produced no reviewable changes. Nothing was saved.", 422);
+    }
+    const proposalGroups = semanticPlan
+      ? [...priorGroups, ...reviewable].map((group, index) => ({ ...group, id: `group_${index + 1}` }))
+      : groups;
+
     const constraints = constraintsFor(effectiveTarget);
 
     proposal = proposalService.createProposal({
@@ -955,8 +978,9 @@ async function runSyllabusSuggestion({
       baselineContents: currentContents,
       constraints,
       intent,
-      groups: groups.length > 0 ? groups : null,
-      changes: groups[0]?.changes ?? null,
+      groups: proposalGroups.length > 0 ? proposalGroups : null,
+      changes: proposalGroups[0]?.changes ?? null,
+      unfulfilledFacets,
     });
 
     if (Array.isArray(proposal.groups) && proposal.groups.length > 0) {

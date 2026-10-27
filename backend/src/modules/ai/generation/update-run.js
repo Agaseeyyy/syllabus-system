@@ -21,7 +21,7 @@ const llmCall = require("../llm/llm-call");
 const { describeAuthorization, sectionRoleOf } = require("./intent-resolver");
 const proposalService = require("./proposal-service");
 const deltaPrompts = require("./delta-prompts");
-const { deepEquals, rowContentFingerprint, weekNumberFrom } = require("./delta-validator");
+const { sectionUnchanged, weekNumberFrom } = require("./delta-validator");
 const { buildContentDeltaTask, contentNodes } = require("./content-edit");
 const { resolveEditScopes } = require("./edit-scope");
 const { createDocumentContext } = require("./document-context");
@@ -468,10 +468,7 @@ async function runAuthorizedUpdate({
         }
       }
       const candidate = check.candidateContents?.[key];
-      const unchanged = Array.isArray(candidate) && Array.isArray(currentContents[key])
-        ? candidate.length === currentContents[key].length && candidate.every((row, index) =>
-          rowContentFingerprint(row) === rowContentFingerprint(currentContents[key][index]))
-        : deepEquals(candidate, currentContents[key]);
+      const unchanged = sectionUnchanged(candidate, currentContents[key]);
       if (check.valid && operation === "REGENERATE" && unchanged) {
         check.valid = false;
         check.errors.push("The generated section is unchanged. No new version was created.");

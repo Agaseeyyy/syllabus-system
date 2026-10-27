@@ -16,6 +16,7 @@ const {
   validateReferencesDelta,
   verifyPreservationInvariants,
   itemFingerprint,
+  sectionUnchanged,
 } = deltaValidator;
 const {
   mergeLearningPlanRows,
@@ -904,4 +905,20 @@ test("term bounds apply to every declared week column, not only the learning pla
   assert.equal(proposalService.validateProposal({
     groups: [{ ...group('<p style="margin-top:0pt">Week 18</p>'), changes: [{ weeks: '<p style="margin-top:0pt">Week 18</p>', topics: "Revised" }] }],
   }, baseline, { structure }).valid, true);
+});
+
+test("an echoed section is unchanged even when server identities differ", () => {
+  const baseline = [
+    { _rowId: "row-a", week: "Week 1", topic: "<p>Intro</p>" },
+    { _rowId: "row-b", week: "Week 2", topic: "<p>Loops</p>" },
+  ];
+  assert.equal(sectionUnchanged([
+    { _rowId: "row-1", _sdgIds: "[]", week: "Week 1", topic: "<p>Intro</p>" },
+    { _rowId: "row-2", week: "Week 2", topic: "<p>Loops</p>" },
+  ], baseline), true);
+  assert.equal(sectionUnchanged([{ ...baseline[0], topic: "<p>Intro and setup</p>" }, baseline[1]], baseline), false);
+  assert.equal(sectionUnchanged([baseline[0]], baseline), false);
+  assert.equal(sectionUnchanged([{ ...baseline[0], _sdgIds: "17" }, baseline[1]], baseline), false);
+  assert.equal(sectionUnchanged("<p>Same</p>", "<p>Same</p>"), true);
+  assert.equal(sectionUnchanged("<p>Changed</p>", "<p>Same</p>"), false);
 });
