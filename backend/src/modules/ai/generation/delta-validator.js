@@ -60,6 +60,20 @@ function weekNumberFrom(value) {
   return match ? parseInt(match[0], 10) : NaN;
 }
 
+// The week span a cell NAMES (Week 5, Weeks 2-3, bare 2-3), after stripping
+// markup: rich-text cells carry inline CSS (margin-top:0pt) and contact-hour
+// counts, none of which are week numbers.
+function weekSpanFrom(value) {
+  const plain = String(value ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ");
+  const named = plain.match(/\bweeks?\s*(\d+)(?:\s*[-–]\s*(\d+))?/i);
+  const bare = plain.trim().match(/^(\d+)(?:\s*[-–]\s*(\d+))?$/);
+  const match = named ?? bare;
+  if (!match) return null;
+  const start = Number(match[1]);
+  const end = match[2] ? Number(match[2]) : start;
+  return Number.isInteger(start) && Number.isInteger(end) ? { start, end } : null;
+}
+
 /**
  * Validates new Learning Plan rows against institutional invariants.
  * termWeeks/careWeeks are NOT defaulted: the caller must pass the authoritative
@@ -111,9 +125,9 @@ function validateLearningPlanDelta({
     }
 
     const rawWeek = row[weekField];
-    const weekNum = weekNumberFrom(rawWeek);
-    const weekRange = String(rawWeek ?? "").match(/(?:weeks?\s*)?(\d+)\s*[-–]\s*(\d+)/i);
-    const weekEnd = weekRange ? Number(weekRange[2]) : weekNum;
+    const span = weekSpanFrom(rawWeek);
+    const weekNum = span?.start ?? weekNumberFrom(rawWeek);
+    const weekEnd = span?.end ?? weekNum;
 
     if (Number.isNaN(weekNum) || weekNum < 1) {
       errors.push(`Row ${i} has invalid week "${rawWeek}". Week must be a positive integer.`);
@@ -592,6 +606,7 @@ module.exports = {
   deepEquals,
   hashValue,
   weekNumberFrom,
+  weekSpanFrom,
   normalizeText,
   itemFingerprint,
   rowContentFingerprint,

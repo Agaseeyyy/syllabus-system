@@ -4,6 +4,7 @@ const { DocumentOperationSchema, getTopicContentField } = require("@syllabus-sys
 const { buildOperationDocument, tableGrid, render, parse, textOf } = require("./operation-document");
 const { applyTextOperation, ReplacementTextSchema } = require("./operation-text");
 const { applyTableOperation } = require("./operation-tables");
+const { weekSpanFrom } = require("./delta-validator");
 
 function operationError(message, reasonCode = "INVALID_PLAN") {
   const error = new Error(message);
@@ -87,23 +88,9 @@ function applyRegularRows(document, table, operation, payload) {
   }
 }
 
-// Read the week range a cell NAMES (e.g. "Weeks 2-3", "Week 5"), never every
-// digit it contains: rich-text cells carry inline CSS (margin-top:0pt) and
-// contact-hour counts, none of which are week numbers.
-function weekSpanOf(text) {
-  const plain = String(text ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ");
-  const named = plain.match(/\bweeks?\s*(\d+)(?:\s*[-–]\s*(\d+))?/i);
-  const bare = plain.trim().match(/^(\d+)(?:\s*[-–]\s*(\d+))?$/);
-  const match = named ?? bare;
-  if (!match) return null;
-  const start = Number(match[1]);
-  const end = match[2] ? Number(match[2]) : start;
-  return Number.isInteger(start) && Number.isInteger(end) && end >= start ? { start, end } : null;
-}
-
 // Only the week cells this edit actually changes are judged, and only by the
-// week range each names. An untouched cell's incidental digits (inline CSS,
-// contact hours) and a styled cell's styling are not week numbers.
+// week range each names. weekSpanFrom ignores incidental digits (inline CSS,
+// contact hours); an untouched cell is not part of the edit at all.
 function assertWeekChanges({ candidate, originals = [], weekField, termWeeks, careWeeks = [] }) {
   if (!weekField || !Number.isInteger(termWeeks)) return;
   const byRowId = new Map(originals.filter(row => row?._rowId).map(row => [row._rowId, row]));
@@ -114,7 +101,7 @@ function assertWeekChanges({ candidate, originals = [], weekField, termWeeks, ca
     const before = original ? String(original[weekField] ?? "") : null;
     const after = String(row[weekField] ?? "");
     if (before !== null && before === after) continue;
-    const span = weekSpanOf(after);
+    const span = weekSpanFrom(after);
     if (!span) continue;
     if (span.start < 1 || span.end > termWeeks) throw operationError(`Generated week values must fall between 1 and ${termWeeks}.`, "INVALID_GENERATION");
     if (careWeeks.some(weekNumber => weekNumber >= span.start && weekNumber <= span.end)) {
@@ -239,4 +226,4 @@ function operationReviewMetadata(group, value, structure) {
     location: locations.find(location => location.id === operation.id) }));
 }
 
-module.exports = { applyOperationGroup, generationSchemaFor, validateOperationTarget, operationError, operationReviewMetadata, weekSpanOf, assertWeekChanges };
+module.exports = { applyOperationGroup, generationSchemaFor, validateOperationTarget, operationError, operationReviewMetadata, assertWeekChanges };

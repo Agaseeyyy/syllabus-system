@@ -1,7 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { buildOperationDocument, descendants, parse, tableGrid } = require("../src/modules/ai/generation/operation-document");
-const { applyOperationGroup, weekSpanOf, assertWeekChanges } = require("../src/modules/ai/generation/operation-executor");
+const { applyOperationGroup, assertWeekChanges } = require("../src/modules/ai/generation/operation-executor");
+const { weekSpanFrom } = require("../src/modules/ai/generation/delta-validator");
 
 const definition = { name: "renamed", label: "Any heading", semantic: { id: "section-uuid", role: "generic", confirmed: true } };
 const structure = { variables: [definition], loops: [] };
@@ -462,15 +463,15 @@ test("formatted text replacement is atomic and preserves list geometry and unrel
 });
 
 test("week spans are read from the words that name them, not every digit in the cell", () => {
-  assert.deepEqual(weekSpanOf("Week 1"), { start: 1, end: 1 });
-  assert.deepEqual(weekSpanOf("Weeks 2-3 (10 contact hours)"), { start: 2, end: 3 });
+  assert.deepEqual(weekSpanFrom("Week 1"), { start: 1, end: 1 });
+  assert.deepEqual(weekSpanFrom("Weeks 2-3 (10 contact hours)"), { start: 2, end: 3 });
   // Rich-text cells carry inline CSS: 0pt and 1.15 are styles, not weeks.
-  assert.deepEqual(weekSpanOf('<p style="margin-top:0pt;line-height:1.15">Week 1</p>'), { start: 1, end: 1 });
-  assert.deepEqual(weekSpanOf("Week 1 (5 lecture + 24 lab hours)"), { start: 1, end: 1 });
-  assert.deepEqual(weekSpanOf("4"), { start: 4, end: 4 });
-  assert.deepEqual(weekSpanOf("5-6"), { start: 5, end: 6 });
-  assert.equal(weekSpanOf("Orientation and course policy"), null);
-  assert.equal(weekSpanOf(""), null);
+  assert.deepEqual(weekSpanFrom('<p style="margin-top:0pt;line-height:1.15">Week 1</p>'), { start: 1, end: 1 });
+  assert.deepEqual(weekSpanFrom("Week 1 (5 lecture + 24 lab hours)"), { start: 1, end: 1 });
+  assert.deepEqual(weekSpanFrom("4"), { start: 4, end: 4 });
+  assert.deepEqual(weekSpanFrom("5-6"), { start: 5, end: 6 });
+  assert.equal(weekSpanFrom("Orientation and course policy"), null);
+  assert.equal(weekSpanFrom(""), null);
 });
 
 test("only week cells the edit changes are judged, and only by the weeks they name", () => {
