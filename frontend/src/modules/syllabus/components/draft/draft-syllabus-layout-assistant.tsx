@@ -7,6 +7,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
 import { AICopilotPanel } from "@/modules/syllabus/components/ai-copilot/ai-copilot-panel";
 import { isAiCopilotEligibleSection } from "@/modules/syllabus/utils/ai-copilot";
+import { computeScheduleCoverage } from "@/modules/syllabus/utils/schedule-coverage";
 import type { useDraftSyllabusAi } from "@/modules/syllabus/hooks/use-draft-syllabus-ai";
 import type { useDraftSyllabusNavigation } from "@/modules/syllabus/hooks/use-draft-syllabus-navigation";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
@@ -23,11 +24,15 @@ export function buildDraftCopilotProps({
   sections,
   activeSection,
   syllabi,
+  contents,
+  termWeeks,
 }: {
   ai: DraftAiApi;
   sections: DraftNavigation["sections"];
   activeSection: DraftNavigation["activeSection"];
   syllabi: SyllabusDraft;
+  contents: SyllabusDraft["contents"];
+  termWeeks?: number;
 }) {
   const eligibleSections = sections.filter(isAiCopilotEligibleSection);
   // Label the scope options with the same document-section title the sidebar
@@ -71,6 +76,7 @@ export function buildDraftCopilotProps({
     failureMessage: ai.failureMessage,
     latestRequest: ai.latestRequest,
     onDismissClarification: () => ai.setClarificationPrompt(null),
+    scheduleCoverage: computeScheduleCoverage({ contents, structure: syllabi.template?.structure, termWeeks }),
 
     suggestedBooks: ai.suggestedBooks,
     isSuggestingBooks: ai.isSuggestingBooks,

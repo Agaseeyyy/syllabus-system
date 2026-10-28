@@ -84,6 +84,7 @@ export async function SyllabusDetailPage({
             initialComments={initialComments}
             initialSectionId={section}
             submitClosed={submitClosed}
+            termWeeks={settingsResult.ok ? settingsResult.data.termWeeks : undefined}
           />
         ) : (
           <SyllabusRepositoryComparison

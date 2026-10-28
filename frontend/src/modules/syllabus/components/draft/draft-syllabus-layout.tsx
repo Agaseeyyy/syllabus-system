@@ -47,6 +47,7 @@ export function DraftSyllabusLayout({
   breadcrumbLabel,
   aiEnabled = true,
   submitClosed = false,
+  termWeeks,
 }: {
   syllabi: SyllabusDraft;
   readOnly?: boolean;
@@ -56,6 +57,7 @@ export function DraftSyllabusLayout({
   breadcrumbLabel?: string;
   aiEnabled?: boolean;
   submitClosed?: boolean;
+  termWeeks?: number;
 }) {
   const syllabiListHref = useSyllabusDetailBase();
   const router = useRouter();
@@ -239,7 +241,7 @@ export function DraftSyllabusLayout({
   };
 
   const copilotProps = {
-    ...buildDraftCopilotProps({ ai, sections, activeSection, syllabi }),
+    ...buildDraftCopilotProps({ ai, sections, activeSection, syllabi, contents: watchedContents, termWeeks }),
     courseSdgSuggestions: (
       <CourseSdgSuggestions syllabi={syllabi} form={form} disabled={effectiveReadOnly}
         onReview={(ids) => { setSuggestedSdgIds(ids); setSelectionsOpen(true); }} />

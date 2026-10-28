@@ -4,6 +4,13 @@ import type { ProgramOutcome } from "@/shared/types/template";
 import type { EditableSyllabusSection } from "./editor";
 import type { SyllabusContents } from "./syllabus";
 import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
+
+export type ScheduleCoverage = {
+  coveredThrough: number;
+  termWeeks: number;
+  missingWeeks: number[];
+  overTerm: boolean;
+};
 import type { DocumentOperation } from "@syllabus-system/shared";
 
 export type AiReviewAddress = { rowId: string | null; field: string | null; path: number[] | null };
@@ -105,6 +112,7 @@ export type AICopilotPanelProps = {
   unfulfilledFacets?: AiUnfulfilledFacet[];
   failureMessage?: string | null;
   onDismissClarification?: () => void;
+  scheduleCoverage?: ScheduleCoverage | null;
 
   // --- Chunk 4: Suggested books panel ---
   suggestedBooks?: BookSearchResult[];

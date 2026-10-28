@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BotIcon, Send } from "lucide-react";
+import { BotIcon, CalendarRange, Send } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -85,6 +85,7 @@ export function AICopilotPanel({
   unfulfilledFacets,
   failureMessage,
   latestRequest,
+  scheduleCoverage,
 
   suggestedBooks = [],
   isSuggestingBooks = false,
@@ -107,6 +108,18 @@ export function AICopilotPanel({
   const canUseAi = selectedProgramOutcomes.length > 0;
   const busy = isGeneratingFull;
   const scoped = selectedSectionIds.length > 0;
+  const missingWeeks = scheduleCoverage?.missingWeeks ?? [];
+  const showCoverage = Boolean(
+    scheduleCoverage && (scheduleCoverage.overTerm || missingWeeks.length > 0),
+  );
+  const coverageLabel = scheduleCoverage
+    ? scheduleCoverage.overTerm
+      ? `Schedules through Week ${scheduleCoverage.coveredThrough}, beyond the ${scheduleCoverage.termWeeks}-week term.`
+      : `Schedules through Week ${scheduleCoverage.coveredThrough} of ${scheduleCoverage.termWeeks}.`
+    : "";
+  const missingLabel = missingWeeks.length === 1
+    ? `Week ${missingWeeks[0]}`
+    : `Weeks ${missingWeeks[0]}-${missingWeeks[missingWeeks.length - 1]}`;
   // Real backend progress when available (controlled mode); otherwise fall
   // back to the generic timed steps. State-based only — never fake percent.
   const liveSteps =
@@ -119,6 +132,16 @@ export function AICopilotPanel({
 
   function handleQuickPrompt(prompt: string) {
     const next = fullDraftInstruction ? `${fullDraftInstruction.trim()}\n${prompt}` : prompt;
+    onFullDraftInstructionChange(next);
+  }
+
+  function handleAddMissingWeeks() {
+    if (missingWeeks.length === 0) return;
+    const label = missingWeeks.length === 1
+      ? `week ${missingWeeks[0]}`
+      : `weeks ${missingWeeks[0]}-${missingWeeks[missingWeeks.length - 1]}`;
+    const instruction = `add ${missingWeeks.length === 1 ? "a row" : "rows"} for ${label} about `;
+    const next = fullDraftInstruction ? `${fullDraftInstruction.trim()}\n${instruction}` : instruction;
     onFullDraftInstructionChange(next);
   }
 
@@ -179,6 +202,27 @@ export function AICopilotPanel({
                     </Button>
                   ))}
                 </div>
+
+                {showCoverage && scheduleCoverage ? (
+                  <div className="rounded-md border bg-muted/40 px-3 py-2.5">
+                    <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+                      <CalendarRange className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                      <span>{coverageLabel}</span>
+                    </p>
+                    {missingWeeks.length > 0 ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mt-2 h-auto"
+                        disabled={!canUseAi || busy}
+                        onClick={handleAddMissingWeeks}
+                      >
+                        Add {missingLabel}
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
 
                 {!canUseAi ? (
                   <p className="text-muted-foreground text-xs">
