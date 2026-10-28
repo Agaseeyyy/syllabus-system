@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BotIcon, CalendarRange, Send } from "lucide-react";
+import { BotIcon, CalendarPlus, Send, TriangleAlert } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -57,11 +57,11 @@ const FALLBACK_STEPS = [
   },
 ];
 
-const FULL_DRAFT_PROMPTS = [
-  "Align all content with OBE principles",
-  "Use formal academic tone",
-  "Map all course outcomes to selected program outcomes",
-  "Balance assessment types across requirements",
+const QUICK_PROMPTS = [
+  { label: "OBE alignment", prompt: "Align all content with OBE principles" },
+  { label: "Academic tone", prompt: "Use formal academic tone" },
+  { label: "Map outcomes", prompt: "Map all course outcomes to selected program outcomes" },
+  { label: "Balance assessments", prompt: "Balance assessment types across requirements" },
 ];
 
 export function AICopilotPanel({
@@ -104,7 +104,7 @@ export function AICopilotPanel({
     const viewport = assistScrollRef.current?.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
     if (viewport) viewport.scrollTop = viewport.scrollHeight;
   }, [tab, isGeneratingFull, generationEvents, clarificationPrompt]);
-  const quickPrompts = FULL_DRAFT_PROMPTS;
+  const quickPrompts = QUICK_PROMPTS;
   const canUseAi = selectedProgramOutcomes.length > 0;
   const busy = isGeneratingFull;
   const scoped = selectedSectionIds.length > 0;
@@ -112,14 +112,16 @@ export function AICopilotPanel({
   const showCoverage = Boolean(
     scheduleCoverage && (scheduleCoverage.overTerm || missingWeeks.length > 0),
   );
-  const coverageLabel = scheduleCoverage
-    ? scheduleCoverage.overTerm
-      ? `Schedules through Week ${scheduleCoverage.coveredThrough}, beyond the ${scheduleCoverage.termWeeks}-week term.`
-      : `Schedules through Week ${scheduleCoverage.coveredThrough} of ${scheduleCoverage.termWeeks}.`
-    : "";
   const missingLabel = missingWeeks.length === 1
     ? `Week ${missingWeeks[0]}`
     : `Weeks ${missingWeeks[0]}-${missingWeeks[missingWeeks.length - 1]}`;
+  const coverageInstruction = (() => {
+    if (!scheduleCoverage || missingWeeks.length === 0) return "";
+    const first = missingWeeks[0];
+    const last = missingWeeks[missingWeeks.length - 1];
+    const span = first === last ? `Week ${first}` : `Weeks ${first} to ${last}`;
+    return `Add ${first === last ? "a row" : "rows"} for ${span} about ${first === last ? "a practical application" : "practical applications"} of the course topics.`;
+  })();
   // Real backend progress when available (controlled mode); otherwise fall
   // back to the generic timed steps. State-based only — never fake percent.
   const liveSteps =
@@ -136,13 +138,9 @@ export function AICopilotPanel({
   }
 
   function handleAddMissingWeeks() {
-    if (missingWeeks.length === 0) return;
-    const label = missingWeeks.length === 1
-      ? `week ${missingWeeks[0]}`
-      : `weeks ${missingWeeks[0]}-${missingWeeks[missingWeeks.length - 1]}`;
-    const instruction = `add ${missingWeeks.length === 1 ? "a row" : "rows"} for ${label} about `;
-    const next = fullDraftInstruction ? `${fullDraftInstruction.trim()}\n${instruction}` : instruction;
-    onFullDraftInstructionChange(next);
+    if (!coverageInstruction) return;
+    onFullDraftInstructionChange(coverageInstruction);
+    void onGenerateFullDraft(coverageInstruction);
   }
 
   return (
@@ -182,59 +180,85 @@ export function AICopilotPanel({
             <ScrollArea ref={assistScrollRef} className="min-h-0 flex-1">
               <div className="flex flex-col gap-4 pb-4 pr-3">
                 {courseSdgSuggestions}
-                <p className="text-muted-foreground text-xs leading-relaxed">
-                  Generate a full draft for the complete syllabus, or select specific sections
-                  below. Suggestions appear in each section for your review.
-                </p>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {quickPrompts.map((prompt) => (
-                    <Button
-                      key={prompt}
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="h-auto"
-                      disabled={!canUseAi || busy}
-                      onClick={() => handleQuickPrompt(prompt)}
-                    >
-                      {prompt}
-                    </Button>
-                  ))}
-                </div>
 
                 {showCoverage && scheduleCoverage ? (
-                  <div className="rounded-md border bg-muted/40 px-3 py-2.5">
-                    <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
-                      <CalendarRange className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                      <span>{coverageLabel}</span>
-                    </p>
+                  <section
+                    aria-label="Term coverage warning"
+                    className="rounded-xl border border-chart-3/30 bg-chart-3/10 px-3 py-3"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <TriangleAlert className="mt-0.5 size-4 shrink-0 text-chart-3" aria-hidden />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-foreground">
+                          {scheduleCoverage.overTerm ? "Schedule exceeds the term" : "Schedule is short of the term"}
+                        </p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-foreground/75">
+                          {scheduleCoverage.overTerm
+                            ? `The plan runs through Week ${scheduleCoverage.coveredThrough}, but the term is ${scheduleCoverage.termWeeks} weeks.`
+                            : `${scheduleCoverage.coveredThrough} of ${scheduleCoverage.termWeeks} weeks are scheduled. ${missingLabel} is not covered.`}
+                        </p>
+                      </div>
+                    </div>
                     {missingWeeks.length > 0 ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="mt-2 h-auto"
-                        disabled={!canUseAi || busy}
-                        onClick={handleAddMissingWeeks}
-                      >
-                        Add {missingLabel}
-                      </Button>
+                      <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={!canUseAi || busy}
+                          onClick={handleAddMissingWeeks}
+                        >
+                          <CalendarPlus className="size-3.5" aria-hidden />
+                          Add {missingLabel}
+                        </Button>
+                        <span className="text-xs text-foreground/60">SAM drafts it for review.</span>
+                      </div>
                     ) : null}
-                  </div>
+                  </section>
                 ) : null}
 
+                <section className="flex flex-col gap-2">
+                  <p className="text-xs font-medium text-foreground">Quick requests</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {quickPrompts.map((item) => (
+                      <Button
+                        key={item.label}
+                        type="button"
+                        variant="muted"
+                        size="chip"
+                        title={item.prompt}
+                        aria-label={item.prompt}
+                        disabled={!canUseAi || busy}
+                        onClick={() => handleQuickPrompt(item.prompt)}
+                      >
+                        {item.label}
+                      </Button>
+                    ))}
+                  </div>
+                </section>
+
                 {!canUseAi ? (
-                  <p className="text-muted-foreground text-xs">
+                  <p className="text-xs text-muted-foreground">
                     Select at least one program outcome to use AI generation.
                   </p>
                 ) : null}
+
                 {latestRequest ? (
-                  <div className="flex flex-col gap-1.5">
-                    <p className="text-xs font-medium">Your request</p>
-                    <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">{latestRequest}</p>
+                  <div className="rounded-lg border bg-background/70 px-3 py-2.5">
+                    <p className="text-xs font-medium text-muted-foreground">Your request</p>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground/85">{latestRequest}</p>
                   </div>
-                ) : null}
+                ) : (
+                  <div className="flex flex-col gap-1.5">
+                    <p className="text-xs font-medium text-foreground">What SAM can do</p>
+                    <ul className="flex flex-col gap-1 text-xs leading-relaxed text-muted-foreground">
+                      <li>Rewrite a section or the whole draft.</li>
+                      <li>Fill empty cells without changing authored text.</li>
+                      <li>Add, remove, or renumber weeks.</li>
+                    </ul>
+                  </div>
+                )}
+
                 <GenerationStatus
                   events={generationEvents}
                   isBusy={busy}
@@ -255,13 +279,16 @@ export function AICopilotPanel({
                 />
               ) : null}
 
-              <MultiSelect
-                options={scopeOptions}
-                value={selectedSectionIds}
-                onChange={onSelectedSectionIdsChange}
-                placeholder="Select sections (optional)…"
-                disabled={!canUseAi || busy}
-              />
+              <div className="flex flex-col gap-1.5">
+                <p className="text-xs font-medium text-muted-foreground">Scope</p>
+                <MultiSelect
+                  options={scopeOptions}
+                  value={selectedSectionIds}
+                  onChange={onSelectedSectionIdsChange}
+                  placeholder="All sections unless selected…"
+                  disabled={!canUseAi || busy}
+                />
+              </div>
 
               {busy ? (
                 <ProcessingStepProgress
@@ -278,26 +305,41 @@ export function AICopilotPanel({
                 />
               ) : null}
 
-              <div className="flex items-end gap-2">
-                <textarea
-                  value={fullDraftInstruction}
-                  rows={4}
-                  disabled={!canUseAi || busy}
-                  placeholder="Type instructions for the syllabus draft…"
-                  className="w-full resize-none rounded-lg bg-transparent px-0 py-1.5 text-sm text-foreground placeholder:text-muted-foreground/60 !outline-none disabled:opacity-50"
-                  onChange={(e) => onFullDraftInstructionChange(e.target.value)}
-                />
-                <Button
-                  type="button"
-                  size="icon"
-                  pill
-                  className="mb-1 shrink-0"
-                  disabled={!canUseAi || busy}
-                  onClick={() => void onGenerateFullDraft()}
-                  aria-label={scoped ? "Generate selected sections" : "Generate syllabus update"}
-                >
-                  {busy ? <Spinner /> : <Send className="size-4" aria-hidden />}
-                </Button>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="sam-instruction" className="text-xs font-medium text-muted-foreground">
+                  Ask SAM
+                </label>
+                <div className="rounded-xl border bg-background transition-shadow focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
+                  <textarea
+                    id="sam-instruction"
+                    value={fullDraftInstruction}
+                    rows={3}
+                    disabled={!canUseAi || busy}
+                    placeholder="Describe the change you want…"
+                    className="w-full resize-none bg-transparent px-3 pb-1 pt-2.5 text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/60 disabled:opacity-50"
+                    onChange={(e) => onFullDraftInstructionChange(e.target.value)}
+                  />
+                  <div className="flex items-center justify-between gap-2 px-2 pb-2 pl-3">
+                    <span className="truncate text-xs text-muted-foreground">
+                      {scoped
+                        ? `${selectedSectionIds.length} section${selectedSectionIds.length > 1 ? "s" : ""} selected`
+                        : "Whole draft"}
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={!canUseAi || busy}
+                      onClick={() => void onGenerateFullDraft()}
+                      aria-label={scoped ? "Generate selected sections" : "Generate syllabus update"}
+                    >
+                      {busy ? <Spinner /> : <Send className="size-3.5" aria-hidden />}
+                      {busy ? "Working" : "Send"}
+                    </Button>
+                  </div>
+                </div>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  SAM proposes changes. Nothing is applied until you review it.
+                </p>
               </div>
             </div>
           </TabsContent>
