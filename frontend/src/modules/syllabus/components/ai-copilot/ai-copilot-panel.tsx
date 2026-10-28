@@ -248,16 +248,7 @@ export function AICopilotPanel({
                     <p className="text-xs font-medium text-muted-foreground">Your request</p>
                     <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground/85">{latestRequest}</p>
                   </div>
-                ) : (
-                  <div className="flex flex-col gap-1.5">
-                    <p className="text-xs font-medium text-foreground">What SAM can do</p>
-                    <ul className="flex flex-col gap-1 text-xs leading-relaxed text-muted-foreground">
-                      <li>Rewrite a section or the whole draft.</li>
-                      <li>Fill empty cells without changing authored text.</li>
-                      <li>Add, remove, or renumber weeks.</li>
-                    </ul>
-                  </div>
-                )}
+                ) : null}
 
                 <GenerationStatus
                   events={generationEvents}
@@ -285,7 +276,7 @@ export function AICopilotPanel({
                   options={scopeOptions}
                   value={selectedSectionIds}
                   onChange={onSelectedSectionIdsChange}
-                  placeholder="All sections unless selected…"
+                  placeholder="Auto"
                   disabled={!canUseAi || busy}
                 />
               </div>
@@ -306,25 +297,23 @@ export function AICopilotPanel({
               ) : null}
 
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="sam-instruction" className="text-xs font-medium text-muted-foreground">
-                  Ask SAM
-                </label>
                 <div className="rounded-xl border bg-background transition-shadow focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
                   <textarea
                     id="sam-instruction"
                     value={fullDraftInstruction}
                     rows={3}
                     disabled={!canUseAi || busy}
+                    aria-label="Instruction for SAM"
                     placeholder="Describe the change you want…"
                     className="w-full resize-none bg-transparent px-3 pb-1 pt-2.5 text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/60 disabled:opacity-50"
                     onChange={(e) => onFullDraftInstructionChange(e.target.value)}
                   />
-                  <div className="flex items-center justify-between gap-2 px-2 pb-2 pl-3">
-                    <span className="truncate text-xs text-muted-foreground">
-                      {scoped
-                        ? `${selectedSectionIds.length} section${selectedSectionIds.length > 1 ? "s" : ""} selected`
-                        : "Whole draft"}
-                    </span>
+                  <div className="flex items-center justify-end gap-2 px-2 pb-2 pl-3">
+                    {scoped ? (
+                      <span className="mr-auto truncate text-xs text-muted-foreground">
+                        {selectedSectionIds.length} section{selectedSectionIds.length > 1 ? "s" : ""} selected
+                      </span>
+                    ) : null}
                     <Button
                       type="button"
                       size="sm"
@@ -338,7 +327,7 @@ export function AICopilotPanel({
                   </div>
                 </div>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  SAM proposes changes. Nothing is applied until you review it.
+                  SAM can make mistakes, so review its output before applying.
                 </p>
               </div>
             </div>
