@@ -169,6 +169,28 @@ function isScheduleSection(section) {
     section.editableFieldRoles.includes("requirement_timeframe");
 }
 
+// Does the instructor's own phrase name this section? Used to tell an explicit
+// target ("the course outline") from a guess the classifier made for a request
+// that only cites weeks or content ("add a row after week 4").
+const SECTION_NAME_STOPWORDS = new Set([
+  "course", "section", "the", "and", "of", "for", "in", "to", "a", "an",
+  "week", "weeks", "topic", "topics", "row", "rows", "item", "items",
+]);
+function descriptiveWords(value) {
+  return String(value ?? "").toLowerCase().split(/[^a-z0-9]+/)
+    .filter(word => word.length > 2 && !SECTION_NAME_STOPWORDS.has(word));
+}
+function phraseNamesSection(phrase, section) {
+  const spoken = new Set(descriptiveWords(phrase));
+  if (spoken.size === 0) return false;
+  const declared = new Set([
+    ...descriptiveWords(section.label),
+    ...descriptiveWords(section.semanticRole),
+    ...descriptiveWords(section.key),
+  ]);
+  return [...spoken].some(word => declared.has(word));
+}
+
 // Everything the request wants done to one section, derived from the resolved
 // facets and the template's own declarations — never from which engine the
 // routing happens to pick. Both consumers below read this, so the fill plan and
@@ -494,6 +516,24 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   }
   for (const key of excludedKeys) effectiveKeys.delete(key);
 
+  // A week or row change that names no section is about the teaching schedule,
+  // not whichever week-bearing section the classifier happened to pick. Follow
+  // the learning plan when it is the only populated schedule candidate; an
+  // explicit "course outline" still wins because its own words named it.
+  const rowStructural = raw?.action === "structural" && ["rows", "columns"].includes(raw?.structuralScope);
+  const citesWeeks = extractWeekReferences(instruction).length > 0;
+  if ((rowStructural || citesWeeks) && effectiveKeys.size === 1) {
+    const [only] = effectiveKeys;
+    const current = sections.find(section => section.key === only);
+    const namedSection = (raw?.targets ?? []).some(target =>
+      target.keys.includes(only) && phraseNamesSection(target.phrase, current ?? {}));
+    const learningPlan = sections.find(section =>
+      section.semanticRole === "learning_plan" && section.key !== only && section.populated && !excludedKeys.has(section.key));
+    if (!namedSection && current && current.semanticRole !== "learning_plan" && learningPlan) {
+      effectiveKeys = new Set([learningPlan.key]);
+    }
+  }
+
   if (effectiveKeys.size === 0) {
     return clarification("I could not determine which syllabus section to update. Select a section or name the content to change.");
   }
@@ -571,7 +611,11 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
       preserveExplicit,
       fillRequested: fillMissingRequested,
       wholeDocument: coverage === "whole",
-      rewriteExisting: existingContentPolicy === "rewrite_existing",
+      // A bounded request that allows changing existing content ("replace X
+      // with Y") is still a bounded edit: the operations engine preserves the
+      // rest of the section by construction. Only a regeneration strategy makes
+      // this authorization a reason to rewrite the whole section.
+      rewriteExisting: existingContentPolicy === "rewrite_existing" && strategy !== "operations",
     },
   });
 

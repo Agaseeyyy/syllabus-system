@@ -635,6 +635,61 @@ test("a row-shape structural request stays on the bounded engine", async () => {
   assert.deepEqual(result.scopeKeys, ["learning_plan"]);
 });
 
+test("an unnamed row or week request follows the learning plan, not another schedule section", async () => {
+  const unnamedRow = await resolve({
+    instruction: "add a new row after weeks 1-2 about troubleshooting",
+    strategyResponse: strategy({
+      action: "structural",
+      structuralScope: "rows",
+      targets: [{ phrase: "weeks 1-2", keys: ["course_requirements"] }],
+    }),
+  });
+  assert.equal(unnamedRow.result.strategy, "operations");
+  assert.deepEqual(unnamedRow.result.scopeKeys, ["learning_plan"]);
+
+  const unnamedWeek = await resolve({
+    instruction: "replace the week 1 requirement with debugging practice",
+    strategyResponse: strategy({
+      targets: [{ phrase: "week 1", keys: ["course_requirements"] }],
+    }),
+  });
+  assert.deepEqual(unnamedWeek.result.scopeKeys, ["learning_plan"]);
+
+  const named = await resolve({
+    instruction: "add a row to the course requirements after weeks 1-2",
+    strategyResponse: strategy({
+      action: "structural",
+      structuralScope: "rows",
+      targets: [{ phrase: "course requirements", keys: ["course_requirements"] }],
+    }),
+  });
+  assert.deepEqual(named.result.scopeKeys, ["course_requirements"]);
+
+  const emptyPlan = await resolve({
+    instruction: "add a new row after weeks 1-2 about troubleshooting",
+    strategyResponse: strategy({
+      action: "structural",
+      structuralScope: "rows",
+      targets: [{ phrase: "weeks 1-2", keys: ["course_requirements"] }],
+    }),
+    currentContents: { ...currentContents, learning_plan: [] },
+  });
+  assert.deepEqual(emptyPlan.result.scopeKeys, ["course_requirements"]);
+});
+
+test("a bounded replace keeps its rewrite authorization without a section rebuild", async () => {
+  const { result } = await resolve({
+    instruction: "replace Variables with Variables and Types in week 2",
+    strategyResponse: strategy({
+      targets: [{ phrase: "week 2", keys: ["learning_plan"] }],
+      existingContentPolicy: "rewrite_existing",
+    }),
+  });
+  assert.equal(result.strategy, "operations");
+  assert.equal(result.sectionOwnership.learning_plan, undefined);
+  assert.equal(planEngineSplit({ strategy: result, hasInstruction: true, scopeKeys: result.scopeKeys }).opsRouteBlocked, false);
+});
+
 test("schedule and collection rebuilds keep whole-section regeneration", async () => {
   const schedule = await resolve({
     instruction: "add a new row for week 20",
