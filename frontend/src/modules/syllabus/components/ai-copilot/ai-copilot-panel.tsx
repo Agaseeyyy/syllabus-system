@@ -304,7 +304,7 @@ export function AICopilotPanel({
                     rows={3}
                     disabled={!canUseAi || busy}
                     aria-label="Instruction for SAM"
-                    placeholder="Describe the change you want…"
+                    placeholder="Describe a change, or leave blank to generate."
                     className="w-full resize-none bg-transparent px-3 pb-1 pt-2.5 text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/60 disabled:opacity-50"
                     onChange={(e) => onFullDraftInstructionChange(e.target.value)}
                   />
@@ -316,13 +316,13 @@ export function AICopilotPanel({
                     ) : null}
                     <Button
                       type="button"
-                      size="sm"
+                      size="icon-sm"
                       disabled={!canUseAi || busy}
                       onClick={() => void onGenerateFullDraft()}
-                      aria-label={scoped ? "Generate selected sections" : "Generate syllabus update"}
+                      aria-label={busy ? "Generating" : scoped ? "Generate selected sections" : "Generate syllabus update"}
+                      title={busy ? "Generating" : scoped ? "Generate selected sections" : "Generate syllabus update"}
                     >
                       {busy ? <Spinner /> : <Send className="size-3.5" aria-hidden />}
-                      {busy ? "Working" : "Send"}
                     </Button>
                   </div>
                 </div>
