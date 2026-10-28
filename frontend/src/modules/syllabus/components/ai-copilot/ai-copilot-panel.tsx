@@ -305,6 +305,7 @@ export function AICopilotPanel({
                   events={generationEvents}
                   isBusy={busy}
                   finalSectionCount={pendingSectionCount || undefined}
+                  hasPendingSuggestions={pendingSectionCount > 0}
                   clarificationPrompt={clarificationPrompt}
                   failureMessage={failureMessage}
                 />

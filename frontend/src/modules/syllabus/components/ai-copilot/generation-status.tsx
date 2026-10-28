@@ -59,12 +59,14 @@ export function GenerationStatus({
   events,
   isBusy = false,
   finalSectionCount,
+  hasPendingSuggestions = true,
   clarificationPrompt,
   failureMessage,
 }: {
   events: GenerationEvent[];
   isBusy?: boolean;
   finalSectionCount?: number;
+  hasPendingSuggestions?: boolean;
   clarificationPrompt?: string | null;
   failureMessage?: string | null;
 }) {
@@ -149,6 +151,9 @@ export function GenerationStatus({
   }
 
   if (doneEvent && !isBusy) {
+    // Once the last suggestion is applied the review prompt is stale; the
+    // apply toast is the terminal acknowledgement.
+    if (!noChangesEvent && !hasPendingSuggestions) return guardFlagBanner;
     const repaired = eventFind(events, "repaired");
     const aligned = eventFind(events, "aligned");
     const summaryParts = [

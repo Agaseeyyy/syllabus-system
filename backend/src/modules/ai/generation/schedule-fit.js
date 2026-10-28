@@ -2,15 +2,10 @@
 
 const { AppError } = require("../../../shared/utils/AppError");
 const { isAiEditableTemplateField } = require("@syllabus-system/shared");
-const { weekSpanFrom } = require("./delta-validator");
+const { rowDeclaresCare, weekSpanFrom } = require("./delta-validator");
 const { hashSectionContent } = require("./proposal-service");
 
-const CARE = /\bcare\s*week\b/i;
 const WEEK_LABEL = /(\bweeks?\s+)(\d{1,2})(?:\s*[-–—]\s*(\d{1,2}))?/i;
-
-function plain(value) {
-  return String(value ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
-}
 
 function scheduleError(message, requiresClarification = true) {
   const error = new AppError(`${message} Your saved content has not changed.`, 422);
@@ -28,23 +23,17 @@ function weekFieldOf(loop) {
     field.semantic?.role === "week_range" || field.binding === "week_range" || /week|time_frame/i.test(field.name)) ?? null;
 }
 
-function contentFieldsOf(loop, weekField) {
-  return editableFields(loop).map(field => field.name).filter(name => name !== weekField.name);
-}
-
-function isCareRow(row, weekField, contentFields) {
-  if (CARE.test(plain(row?.[weekField]))) return true;
-  return contentFields.some(name => CARE.test(plain(row?.[name])));
+function isCareRow(row) {
+  return rowDeclaresCare(row);
 }
 
 function parseRows(rows, loop, weekField) {
   if (!Array.isArray(rows) || rows.length === 0) throw scheduleError(`The ${loop.label ?? loop.name} has no rows to adjust.`);
-  const contentFields = contentFieldsOf(loop, weekField);
   const parsed = [];
   let previousEnd = 0;
   for (const row of rows) {
     if (!row || typeof row !== "object") throw scheduleError(`The ${loop.label ?? loop.name} contains an unreadable row.`);
-    const care = isCareRow(row, weekField.name, contentFields);
+    const care = isCareRow(row);
     const span = weekSpanFrom(row[weekField.name]);
     if (span) {
       if (span.start !== previousEnd + 1) {
@@ -59,7 +48,7 @@ function parseRows(rows, loop, weekField) {
     parsed.push({ row, start: assigned, end: assigned, care, numeric: false, weekValue: row[weekField.name] });
     previousEnd = assigned;
   }
-  return { parsed, contentFields };
+  return { parsed };
 }
 
 function rewriteWeekCell(value, start, end) {
@@ -135,7 +124,7 @@ function buildScheduleFit({ currentContents, structure, termWeeks }) {
 
   const careWeeks = [];
   for (const row of nextPlanRows) {
-    if (isCareRow(row, planWeek.name, planParsed.contentFields)) {
+    if (isCareRow(row)) {
       const span = weekSpanFrom(row[planWeek.name]);
       if (span) careWeeks.push(span.end);
     }

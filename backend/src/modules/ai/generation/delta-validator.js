@@ -71,9 +71,14 @@ function weekNumberFrom(value) {
   return match ? parseInt(match[0], 10) : NaN;
 }
 
+const CARE_LABEL = /^(?:institutional\s+)?care(?:\s*week)?[\s.:;!,-]*$/i;
+
 function rowDeclaresCare(row) {
-  return Object.values(row ?? {}).some(value =>
-    typeof value === "string" && /\bcare\s*week\b/i.test(value));
+  return Object.values(row ?? {}).some(value => {
+    if (typeof value !== "string") return false;
+    const text = value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
+    return CARE_LABEL.test(text);
+  });
 }
 
 // Violations for the week cells a change actually rewrites. One rule for every
@@ -93,7 +98,8 @@ function weekViolations({ candidate = [], originals = [], weekField, termWeeks, 
     if (!span) continue;
     if (span.start < 1 || span.end > termWeeks) {
       violations.push({ reasonCode: "INVALID_GENERATION", message: `Generated week values must fall between 1 and ${termWeeks}.` });
-    } else if (!rowDeclaresCare(row) && careWeeks.some(weekNumber => weekNumber >= span.start && weekNumber <= span.end)) {
+    } else if (!(rowDeclaresCare(row) && (!original || rowDeclaresCare(original))) &&
+      careWeeks.some(weekNumber => weekNumber >= span.start && weekNumber <= span.end)) {
       violations.push({ reasonCode: "CONSTRAINT_VIOLATION", message: "Instructional rows cannot be inserted into an institutional CARE week." });
     }
   }
@@ -648,6 +654,7 @@ module.exports = {
   hashValue,
   weekNumberFrom,
   weekSpanFrom,
+  rowDeclaresCare,
   weekViolations,
   normalizeText,
   itemFingerprint,

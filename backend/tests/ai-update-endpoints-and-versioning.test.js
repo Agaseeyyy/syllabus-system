@@ -94,6 +94,35 @@ test("groups reading the same context can be accepted separately", async () => {
   } finally { db.restore(); }
 });
 
+test("a schedule bundle is accepted only as one decision", async () => {
+  const db = withDb(createMockSyllabus());
+  try {
+    const bundle = [{ sectionKey: "learning_plan" }, { sectionKey: "notes" }];
+    const metadata = { scheduleBundle: bundle, contextReadKeys: ["learning_plan", "notes"] };
+    const proposal = appendProposal(db.state, { groups: [
+      { id: "plan", operation: "APPEND", targetSection: "learning_plan", metadata,
+        changes: [{ week: "Week 10", topic: "Graphs", row_type: "normal" }] },
+      { id: "outline", operation: "APPEND", targetSection: "notes", metadata,
+        changes: "<p>Projected outline.</p>" },
+    ] });
+    await proposalService.persistProposal(proposal);
+    const baseline = structuredClone(db.state.contents);
+    const request = { syllabusId: db.state.id, proposalId: proposal.proposalId,
+      user: { id: "user_instructor", role: "INSTRUCTOR" } };
+
+    await assert.rejects(db.apply({ ...request, groupIds: ["plan"] }),
+      error => error.status === 400 && /accepted together/.test(error.message));
+    await assert.rejects(db.apply({ ...request, groupIds: ["plan"], rejectedGroupIds: ["outline"] }),
+      error => error.status === 400 && /accepted together/.test(error.message));
+    assert.deepEqual(db.state.contents, baseline, "a refused joint decision writes nothing");
+
+    const result = await db.apply({ ...request, groupIds: ["plan", "outline"] });
+    assert.equal(result.contents.learning_plan.length, 4);
+    assert.match(result.contents.notes, /Projected outline\./);
+    assert.equal(db.aiUpdates.get(proposal.proposalId).status, "APPLIED");
+  } finally { db.restore(); }
+});
+
 test("full generation refuses an empty required table without storing a destructive proposal", async () => {
   const syllabus = createMockSyllabus();
   const db = withDb(syllabus);

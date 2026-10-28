@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { AICopilotPanel } from "@/modules/syllabus/components/ai-copilot/ai-copilot-panel";
+import type { GenerationEvent } from "@/modules/syllabus/types/ai";
 import type { ProgramOutcome } from "@/shared/types/template";
 
 const baseProps = {
@@ -63,6 +64,19 @@ describe("AICopilotPanel term coverage", () => {
     render(<AICopilotPanel {...baseProps} draftWarnings={[]} />);
     expect(screen.queryByText("Schedule is short of the term")).toBeNull();
     expect(screen.queryByRole("button", { name: /Add Week/i })).toBeNull();
+  });
+
+  it("drops the review prompt once no suggestions are pending", () => {
+    const done: GenerationEvent[] = [
+      { at: "2026-10-28T00:00:00.000Z", type: "done", message: "done" },
+    ];
+    const { rerender } = render(
+      <AICopilotPanel {...baseProps} generationEvents={done} pendingSectionCount={1} />,
+    );
+    expect(screen.getByText(/Review the suggestions below/)).toBeTruthy();
+
+    rerender(<AICopilotPanel {...baseProps} generationEvents={done} pendingSectionCount={0} />);
+    expect(screen.queryByText(/Review the suggestions below/)).toBeNull();
   });
 
   it("pages through warnings and dismisses the active card", () => {

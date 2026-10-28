@@ -274,6 +274,42 @@ describe("useDraftSyllabusAi — save/apply coordination", () => {
     expect(ctx.result.current.pendingAiByKey).toHaveProperty("learning_plan");
   });
 
+  it("sends a structured schedule fit as whole-document work even with a section selected", async () => {
+    const ctx = setup();
+    act(() => {
+      ctx.result.current.setSelectedSectionIds(["learning_plan"]);
+    });
+    mocks.start.mockResolvedValue({ ok: true, jobId: "job-fit" });
+    mocks.poll.mockResolvedValue({
+      ok: true,
+      status: "done",
+      events: [],
+      partialSuggestion: null,
+      result: { mode: "full", suggestion: { learning_plan: [{ topic: "Recursion" }] } },
+      proposal: null,
+    });
+
+    let ran = false;
+    await act(async () => {
+      ran = await ctx.result.current.runGenerate("Adjust schedule", {
+        structuredRequest: { kind: "schedule_fit", termWeeks: 19 },
+        ignoreSelection: true,
+      });
+    });
+
+    expect(ran).toBe(true);
+    const startArg = mocks.start.mock.calls[0][0] as {
+      mode: string;
+      targetSection?: string;
+      includeKeys?: string[];
+      structuredRequest?: { kind: string; termWeeks: number };
+    };
+    expect(startArg.mode).toBe("full");
+    expect(startArg.targetSection).toBeUndefined();
+    expect(startArg.includeKeys).toBeUndefined();
+    expect(startArg.structuredRequest).toEqual({ kind: "schedule_fit", termWeeks: 19 });
+  });
+
   it("does not start generation when the pre-generation flush conflicts", async () => {
     const ctx = setup();
     dirtyForm(ctx, "dirty");
