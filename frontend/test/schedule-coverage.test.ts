@@ -26,7 +26,9 @@ describe("computeScheduleCoverage", () => {
     expect(computeScheduleCoverage({ contents, structure, termWeeks: 19 })).toEqual({
       coveredThrough: 18,
       termWeeks: 19,
+      coveredWeeks: 18,
       missingWeeks: [19],
+      gaps: [],
       overTerm: false,
     });
   });
@@ -39,7 +41,25 @@ describe("computeScheduleCoverage", () => {
     expect(computeScheduleCoverage({ contents, structure, termWeeks: 19 })).toEqual({
       coveredThrough: 19,
       termWeeks: 19,
+      coveredWeeks: 19,
       missingWeeks: [],
+      gaps: [],
+      overTerm: false,
+    });
+  });
+
+  it("reports a gap inside the numbered weeks", () => {
+    const coverage = computeScheduleCoverage({
+      contents: rows(["Week 1", "Week 3"]),
+      structure,
+      termWeeks: 3,
+    });
+    expect(coverage).toEqual({
+      coveredThrough: 3,
+      termWeeks: 3,
+      coveredWeeks: 2,
+      missingWeeks: [],
+      gaps: [2],
       overTerm: false,
     });
   });

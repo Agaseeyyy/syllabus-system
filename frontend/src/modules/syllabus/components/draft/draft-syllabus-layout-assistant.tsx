@@ -7,7 +7,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
 import { AICopilotPanel } from "@/modules/syllabus/components/ai-copilot/ai-copilot-panel";
 import { isAiCopilotEligibleSection } from "@/modules/syllabus/utils/ai-copilot";
-import { computeScheduleCoverage } from "@/modules/syllabus/utils/schedule-coverage";
+import { computeCopilotWarnings } from "@/modules/syllabus/utils/copilot-warnings";
 import type { useDraftSyllabusAi } from "@/modules/syllabus/hooks/use-draft-syllabus-ai";
 import type { useDraftSyllabusNavigation } from "@/modules/syllabus/hooks/use-draft-syllabus-navigation";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
@@ -76,7 +76,7 @@ export function buildDraftCopilotProps({
     failureMessage: ai.failureMessage,
     latestRequest: ai.latestRequest,
     onDismissClarification: () => ai.setClarificationPrompt(null),
-    scheduleCoverage: computeScheduleCoverage({ contents, structure: syllabi.template?.structure, termWeeks }),
+    draftWarnings: computeCopilotWarnings({ contents, structure: syllabi.template?.structure, termWeeks }),
 
     suggestedBooks: ai.suggestedBooks,
     isSuggestingBooks: ai.isSuggestingBooks,

@@ -8,8 +8,17 @@ import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
 export type ScheduleCoverage = {
   coveredThrough: number;
   termWeeks: number;
+  coveredWeeks: number;
   missingWeeks: number[];
+  gaps: number[];
   overTerm: boolean;
+};
+
+export type CopilotWarning = {
+  id: "schedule" | "empty_fields" | "references";
+  title: string;
+  detail: string;
+  action?: { label: string; instruction: string };
 };
 import type { DocumentOperation } from "@syllabus-system/shared";
 
@@ -112,7 +121,7 @@ export type AICopilotPanelProps = {
   unfulfilledFacets?: AiUnfulfilledFacet[];
   failureMessage?: string | null;
   onDismissClarification?: () => void;
-  scheduleCoverage?: ScheduleCoverage | null;
+  draftWarnings?: CopilotWarning[];
 
   // --- Chunk 4: Suggested books panel ---
   suggestedBooks?: BookSearchResult[];

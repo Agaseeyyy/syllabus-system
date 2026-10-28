@@ -1,16 +1,11 @@
 import type { SyllabusContents, TemplateStructure } from "@/shared/types/syllabus";
 import type { ScheduleCoverage } from "@/modules/syllabus/types/ai";
+import { plainText } from "./plain-text";
 
 const WEEK_PATTERN = /\bweeks?\s*(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?/i;
 const CARE_PATTERN = /\bcare\s*week\b/i;
 
-function plainText(value: unknown): string {
-  return typeof value === "string"
-    ? value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim()
-    : "";
-}
-
-function weekTextOf(row: Record<string, unknown>): string | null {
+function plainTextOf(row: Record<string, unknown>): string | null {
   for (const [key, value] of Object.entries(row)) {
     if (key.startsWith("_")) continue;
     const text = plainText(value);
@@ -45,22 +40,25 @@ export function computeScheduleCoverage({
 
   let coveredThrough = 0;
   let sawWeek = false;
+  const covered = new Set<number>();
   for (const row of rows) {
     if (!row || typeof row !== "object") continue;
-    const text = weekTextOf(row as Record<string, unknown>);
+    const text = plainTextOf(row as Record<string, unknown>);
     if (!text) continue;
     sawWeek = true;
     if (CARE_PATTERN.test(text)) {
-      coveredThrough += 1;
+      const next = coveredThrough + 1;
+      covered.add(next);
+      coveredThrough = next;
       continue;
     }
     const match = WEEK_PATTERN.exec(text);
     if (!match) continue;
     const start = Number(match[1]);
     const end = match[2] ? Number(match[2]) : start;
-    if (Number.isInteger(start) && Number.isInteger(end)) {
-      coveredThrough = Math.max(coveredThrough, start, end);
-    }
+    if (!Number.isInteger(start) || !Number.isInteger(end)) continue;
+    for (let week = start; week <= end; week += 1) covered.add(week);
+    coveredThrough = Math.max(coveredThrough, start, end);
   }
   if (!sawWeek) return null;
 
@@ -68,5 +66,10 @@ export function computeScheduleCoverage({
   const missingWeeks = coveredThrough < term
     ? Array.from({ length: term - coveredThrough }, (_, index) => coveredThrough + index + 1)
     : [];
-  return { coveredThrough, termWeeks: term, missingWeeks, overTerm: coveredThrough > term };
+  const gaps = [];
+  for (let week = 1; week <= coveredThrough; week += 1) {
+    if (!covered.has(week)) gaps.push(week);
+  }
+  const coveredWeeks = [...covered].filter((week) => week >= 1 && week <= term).length;
+  return { coveredThrough, termWeeks: term, coveredWeeks, missingWeeks, gaps, overTerm: coveredThrough > term };
 }

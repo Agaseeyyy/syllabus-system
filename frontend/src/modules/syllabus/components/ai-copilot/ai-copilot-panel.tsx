@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BotIcon, CalendarPlus, Send, TriangleAlert } from "lucide-react";
+import { BotIcon, Send, TriangleAlert } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -85,7 +85,7 @@ export function AICopilotPanel({
   unfulfilledFacets,
   failureMessage,
   latestRequest,
-  scheduleCoverage,
+  draftWarnings = [],
 
   suggestedBooks = [],
   isSuggestingBooks = false,
@@ -108,20 +108,6 @@ export function AICopilotPanel({
   const canUseAi = selectedProgramOutcomes.length > 0;
   const busy = isGeneratingFull;
   const scoped = selectedSectionIds.length > 0;
-  const missingWeeks = scheduleCoverage?.missingWeeks ?? [];
-  const showCoverage = Boolean(
-    scheduleCoverage && (scheduleCoverage.overTerm || missingWeeks.length > 0),
-  );
-  const missingLabel = missingWeeks.length === 1
-    ? `Week ${missingWeeks[0]}`
-    : `Weeks ${missingWeeks[0]}-${missingWeeks[missingWeeks.length - 1]}`;
-  const coverageInstruction = (() => {
-    if (!scheduleCoverage || missingWeeks.length === 0) return "";
-    const first = missingWeeks[0];
-    const last = missingWeeks[missingWeeks.length - 1];
-    const span = first === last ? `Week ${first}` : `Weeks ${first} to ${last}`;
-    return `Add ${first === last ? "a row" : "rows"} for ${span} about ${first === last ? "a practical application" : "practical applications"} of the course topics.`;
-  })();
   // Real backend progress when available (controlled mode); otherwise fall
   // back to the generic timed steps. State-based only — never fake percent.
   const liveSteps =
@@ -137,10 +123,9 @@ export function AICopilotPanel({
     onFullDraftInstructionChange(next);
   }
 
-  function handleAddMissingWeeks() {
-    if (!coverageInstruction) return;
-    onFullDraftInstructionChange(coverageInstruction);
-    void onGenerateFullDraft(coverageInstruction);
+  function handleWarningAction(action: NonNullable<(typeof draftWarnings)[number]["action"]>) {
+    onFullDraftInstructionChange(action.instruction);
+    void onGenerateFullDraft(action.instruction);
   }
 
   return (
@@ -181,40 +166,36 @@ export function AICopilotPanel({
               <div className="flex flex-col gap-4 pb-4 pr-3">
                 {courseSdgSuggestions}
 
-                {showCoverage && scheduleCoverage ? (
-                  <section
-                    aria-label="Term coverage warning"
-                    className="rounded-xl border border-chart-3/30 bg-chart-3/10 px-3 py-3"
-                  >
-                    <div className="flex items-start gap-2.5">
-                      <TriangleAlert className="mt-0.5 size-4 shrink-0 text-chart-3" aria-hidden />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-foreground">
-                          {scheduleCoverage.overTerm ? "Schedule exceeds the term" : "Schedule is short of the term"}
-                        </p>
-                        <p className="mt-0.5 text-xs leading-relaxed text-foreground/75">
-                          {scheduleCoverage.overTerm
-                            ? `The plan runs through Week ${scheduleCoverage.coveredThrough}, but the term is ${scheduleCoverage.termWeeks} weeks.`
-                            : `${scheduleCoverage.coveredThrough} of ${scheduleCoverage.termWeeks} weeks are scheduled. ${missingLabel} is not covered.`}
-                        </p>
-                      </div>
-                    </div>
-                    {missingWeeks.length > 0 ? (
-                      <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={!canUseAi || busy}
-                          onClick={handleAddMissingWeeks}
-                        >
-                          <CalendarPlus className="size-3.5" aria-hidden />
-                          Add {missingLabel}
-                        </Button>
-                        <span className="text-xs text-foreground/60">SAM drafts it for review.</span>
-                      </div>
-                    ) : null}
-                  </section>
+                {draftWarnings.length > 0 ? (
+                  <div className="flex flex-col gap-2">
+                    {draftWarnings.map((warning) => (
+                      <section
+                        key={warning.id}
+                        aria-label={warning.title}
+                        className="rounded-xl border border-chart-3/30 bg-chart-3/10 px-3 py-3"
+                      >
+                        <div className="flex items-start gap-2.5">
+                          <TriangleAlert className="mt-0.5 size-4 shrink-0 text-chart-3" aria-hidden />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium text-foreground">{warning.title}</p>
+                            <p className="mt-0.5 text-xs leading-relaxed text-foreground/75">{warning.detail}</p>
+                          </div>
+                        </div>
+                        {warning.action ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="mt-2.5"
+                            disabled={!canUseAi || busy}
+                            onClick={() => warning.action && handleWarningAction(warning.action)}
+                          >
+                            {warning.action.label}
+                          </Button>
+                        ) : null}
+                      </section>
+                    ))}
+                  </div>
                 ) : null}
 
                 <section className="flex flex-col gap-2">

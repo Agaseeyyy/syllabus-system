@@ -23,7 +23,7 @@ const baseProps = {
   unfulfilledFacets: undefined,
   failureMessage: null,
   latestRequest: null,
-  scheduleCoverage: null,
+  draftWarnings: [],
 };
 
 describe("AICopilotPanel term coverage", () => {
@@ -35,7 +35,15 @@ describe("AICopilotPanel term coverage", () => {
         {...baseProps}
         onFullDraftInstructionChange={onInstruction}
         onGenerateFullDraft={onGenerate}
-        scheduleCoverage={{ coveredThrough: 18, termWeeks: 19, missingWeeks: [19], overTerm: false }}
+        draftWarnings={[{
+          id: "schedule",
+          title: "Schedule is short of the term",
+          detail: "18 of 19 weeks are scheduled. Week 19 is not covered.",
+          action: {
+            label: "Add Week 19",
+            instruction: "Add a row for Week 19 about a practical application of the course topics.",
+          },
+        }]}
       />,
     );
 
@@ -48,12 +56,7 @@ describe("AICopilotPanel term coverage", () => {
   });
 
   it("shows no coverage warning when the plan reaches the term", () => {
-    render(
-      <AICopilotPanel
-        {...baseProps}
-        scheduleCoverage={{ coveredThrough: 19, termWeeks: 19, missingWeeks: [], overTerm: false }}
-      />,
-    );
+    render(<AICopilotPanel {...baseProps} draftWarnings={[]} />);
     expect(screen.queryByText("Schedule is short of the term")).toBeNull();
     expect(screen.queryByRole("button", { name: /Add Week/i })).toBeNull();
   });
