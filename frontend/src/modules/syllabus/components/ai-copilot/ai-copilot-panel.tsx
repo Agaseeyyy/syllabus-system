@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BotIcon, Send, TriangleAlert } from "lucide-react";
+import { BotIcon, ChevronLeft, ChevronRight, Send, TriangleAlert, X } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
+import { ButtonGroup } from "@/shared/components/ui/button-group";
 import MultiSelect from "@/shared/components/ui/multi-select";
 import { Empty, EmptyDescription } from "@/shared/components/ui/empty";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
@@ -96,6 +97,8 @@ export function AICopilotPanel({
   onAddBookToReferences,
 }: AICopilotPanelProps) {
   const [tab, setTab] = useState<"assist" | "reference">("assist");
+  const [dismissedWarnings, setDismissedWarnings] = useState<string[]>([]);
+  const [warningIndex, setWarningIndex] = useState(0);
   const assistScrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const hasResult = Boolean(clarificationPrompt) || generationEvents.some(event =>
@@ -108,6 +111,9 @@ export function AICopilotPanel({
   const canUseAi = selectedProgramOutcomes.length > 0;
   const busy = isGeneratingFull;
   const scoped = selectedSectionIds.length > 0;
+  const visibleWarnings = draftWarnings.filter((warning) => !dismissedWarnings.includes(warning.id));
+  const activeWarningIndex = visibleWarnings.length > 0 ? warningIndex % visibleWarnings.length : 0;
+  const activeWarning = visibleWarnings[activeWarningIndex];
   // Real backend progress when available (controlled mode); otherwise fall
   // back to the generic timed steps. State-based only — never fake percent.
   const liveSteps =
@@ -126,6 +132,18 @@ export function AICopilotPanel({
   function handleWarningAction(action: NonNullable<(typeof draftWarnings)[number]["action"]>) {
     onFullDraftInstructionChange(action.instruction);
     void onGenerateFullDraft(action.instruction);
+  }
+
+  function moveWarning(direction: -1 | 1) {
+    if (visibleWarnings.length < 2) return;
+    setWarningIndex((current) => (current + direction + visibleWarnings.length) % visibleWarnings.length);
+  }
+
+  function dismissActiveWarning() {
+    if (!activeWarning) return;
+    const remaining = visibleWarnings.length - 1;
+    setDismissedWarnings((current) => current.includes(activeWarning.id) ? current : [...current, activeWarning.id]);
+    setWarningIndex((current) => remaining > 0 ? Math.min(current, remaining - 1) : 0);
   }
 
   return (
@@ -166,36 +184,68 @@ export function AICopilotPanel({
               <div className="flex flex-col gap-4 pb-4 pr-3">
                 {courseSdgSuggestions}
 
-                {draftWarnings.length > 0 ? (
-                  <div className="flex flex-col gap-2">
-                    {draftWarnings.map((warning) => (
-                      <section
-                        key={warning.id}
-                        aria-label={warning.title}
-                        className="rounded-xl border border-chart-3/30 bg-chart-3/10 px-3 py-3"
+                {activeWarning ? (
+                  <section
+                    aria-label={activeWarning.title}
+                    className="rounded-xl border border-chart-3/30 bg-chart-3/10 px-3 py-3"
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <TriangleAlert className="mt-0.5 size-4 shrink-0 text-chart-3" aria-hidden />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-foreground">{activeWarning.title}</p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-foreground/75">{activeWarning.detail}</p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="quiet"
+                        size="icon-xs"
+                        className="-mr-1 -mt-0.5 shrink-0"
+                        aria-label={`Dismiss ${activeWarning.title} warning`}
+                        onClick={dismissActiveWarning}
                       >
-                        <div className="flex items-start gap-2.5">
-                          <TriangleAlert className="mt-0.5 size-4 shrink-0 text-chart-3" aria-hidden />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-medium text-foreground">{warning.title}</p>
-                            <p className="mt-0.5 text-xs leading-relaxed text-foreground/75">{warning.detail}</p>
-                          </div>
-                        </div>
-                        {warning.action ? (
+                        <X className="size-3" aria-hidden />
+                      </Button>
+                    </div>
+                    {activeWarning.action ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mt-2.5"
+                        disabled={!canUseAi || busy}
+                        onClick={() => activeWarning.action && handleWarningAction(activeWarning.action)}
+                      >
+                        {activeWarning.action.label}
+                      </Button>
+                    ) : null}
+                    {visibleWarnings.length > 1 ? (
+                      <div className="mt-2.5 flex items-center justify-between gap-2">
+                        <span className="text-xs text-muted-foreground" aria-live="polite">
+                          {activeWarningIndex + 1} of {visibleWarnings.length}
+                        </span>
+                        <ButtonGroup>
                           <Button
                             type="button"
                             variant="outline"
-                            size="sm"
-                            className="mt-2.5"
-                            disabled={!canUseAi || busy}
-                            onClick={() => warning.action && handleWarningAction(warning.action)}
+                            size="icon-xs"
+                            aria-label="Previous warning"
+                            onClick={() => moveWarning(-1)}
                           >
-                            {warning.action.label}
+                            <ChevronLeft className="size-3.5" aria-hidden />
                           </Button>
-                        ) : null}
-                      </section>
-                    ))}
-                  </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon-xs"
+                            aria-label="Next warning"
+                            onClick={() => moveWarning(1)}
+                          >
+                            <ChevronRight className="size-3.5" aria-hidden />
+                          </Button>
+                        </ButtonGroup>
+                      </div>
+                    ) : null}
+                  </section>
                 ) : null}
 
                 <section className="flex flex-col gap-2">

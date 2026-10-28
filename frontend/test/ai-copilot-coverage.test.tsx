@@ -60,4 +60,27 @@ describe("AICopilotPanel term coverage", () => {
     expect(screen.queryByText("Schedule is short of the term")).toBeNull();
     expect(screen.queryByRole("button", { name: /Add Week/i })).toBeNull();
   });
+
+  it("pages through warnings and dismisses the active card", () => {
+    const warnings = [
+      { id: "schedule" as const, title: "Schedule is short of the term", detail: "18 of 19 weeks are scheduled.", action: { label: "Add Week 19", instruction: "Add a row for Week 19." } },
+      { id: "empty_fields" as const, title: "Empty cells remain", detail: "12 empty cells across 2 sections.", action: { label: "Fill empty cells", instruction: "Fill every empty cell." } },
+      { id: "references" as const, title: "No references added", detail: "The references section is empty.", action: { label: "Add references", instruction: "Add references." } },
+    ];
+    render(<AICopilotPanel {...baseProps} draftWarnings={warnings} />);
+
+    expect(screen.getByText("1 of 3")).toBeTruthy();
+    expect(screen.getByText("Schedule is short of the term")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next warning" }));
+    expect(screen.getByText("2 of 3")).toBeTruthy();
+    expect(screen.getByText("Empty cells remain")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss Empty cells remain warning" }));
+    expect(screen.getByText("2 of 2")).toBeTruthy();
+    expect(screen.getByText("No references added")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous warning" }));
+    expect(screen.getByText("Schedule is short of the term")).toBeTruthy();
+  });
 });
