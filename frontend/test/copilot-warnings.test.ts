@@ -42,6 +42,7 @@ describe("computeCopilotWarnings", () => {
     expect(warnings[0].action).toEqual({
       label: "Adjust schedule",
       instruction: "Adjust only the existing topics in the learning plan so the schedule covers Weeks 1 to 19. Do not add new topics; divide, combine, or shift the existing topics as needed.",
+      request: { kind: "schedule_fit", termWeeks: 19 },
     });
   });
 
@@ -50,8 +51,7 @@ describe("computeCopilotWarnings", () => {
     expect(warnings).toHaveLength(1);
     expect(warnings[0].title).toBe("Schedule has a gap");
     expect(warnings[0].detail).toContain("Week 2");
-    expect(warnings[0].action?.label).toBe("Adjust schedule");
-    expect(warnings[0].action?.instruction).toContain("Weeks 1 to 3");
+    expect(warnings[0].action).toBeUndefined();
   });
 
   it("warns when the schedule exceeds the term without offering an edit", () => {

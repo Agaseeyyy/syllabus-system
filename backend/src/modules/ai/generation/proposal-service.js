@@ -358,11 +358,12 @@ function decorateGroup(rawGroup, { baselineContents, constraints, structure }) {
     ),
   };
 
-  if (group.operation === "APPEND" || group.authorization?.mode === "document_operations") {
+  const groupConstraints = rawGroup.constraints ?? constraints;
+  if (groupConstraints && (rawGroup.constraints || group.operation === "APPEND" || group.authorization?.mode === "document_operations")) {
     // A segment run regenerates several sections at once, so constraints are
-    // resolved per target: CARE weeks only exist on the learning plan.
-    const groupConstraints = rawGroup.constraints ?? constraints;
-    if (groupConstraints) group.constraints = groupConstraints;
+    // resolved per target: CARE weeks only exist on the learning plan. A
+    // server-computed schedule group carries its own term/CARE constraints.
+    group.constraints = groupConstraints;
   }
 
   // Review contract per group. A merged proposal can carry both engines, and the

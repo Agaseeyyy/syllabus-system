@@ -40,19 +40,23 @@ describe("AICopilotPanel term coverage", () => {
           title: "Schedule is short of the term",
           detail: "18 of 19 weeks are scheduled. Week 19 is not covered.",
           action: {
-            label: "Add Week 19",
+            label: "Adjust schedule",
             instruction: "Add a row for Week 19 about a practical application of the course topics.",
+            request: { kind: "schedule_fit", termWeeks: 19 },
           },
         }]}
       />,
     );
 
     expect(screen.getByText("Schedule is short of the term")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Add Week 19/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Adjust schedule/i }));
 
     const expected = "Add a row for Week 19 about a practical application of the course topics.";
     expect(onInstruction).toHaveBeenCalledWith(expected);
-    expect(onGenerate).toHaveBeenCalledWith(expected);
+    expect(onGenerate).toHaveBeenCalledWith(expected, {
+      structuredRequest: { kind: "schedule_fit", termWeeks: 19 },
+      ignoreSelection: true,
+    });
   });
 
   it("shows no coverage warning when the plan reaches the term", () => {

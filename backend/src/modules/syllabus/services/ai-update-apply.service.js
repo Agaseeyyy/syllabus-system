@@ -140,6 +140,22 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, re
   if (!requestedIds.length || requestedIds.some(id => rejectedIds.has(id))) {
     throw new AppError("Rejected proposal groups cannot also be accepted.", 400);
   }
+
+  // A reviewed schedule proposal is one decision: the plan and its projected
+  // outline must not be accepted separately.
+  const bundleSections = new Set();
+  for (const group of allGroups) {
+    for (const entry of group.metadata?.scheduleBundle ?? []) bundleSections.add(entry.sectionKey);
+  }
+  const bundleGroupIds = allGroups.filter(group => bundleSections.has(group.targetSection)).map(group => group.id);
+  if (bundleGroupIds.length > 1) {
+    const acceptedBundleIds = bundleGroupIds.filter(id => requestedIds.includes(id));
+    const pendingBundleIds = bundleGroupIds.filter(id => !requestedIds.includes(id) && !rejectedIds.has(id));
+    const rejectedBundleIds = bundleGroupIds.filter(id => rejectedIds.has(id));
+    if (acceptedBundleIds.length > 0 && (pendingBundleIds.length > 0 || rejectedBundleIds.length > 0)) {
+      throw new AppError("The schedule and its course outline must be accepted together.", 400);
+    }
+  }
   if (fieldDecisions && (!groupIds?.length || requestedIds.some(id => !fieldDecisions.some(decision => decision.groupId === id)))) {
     throw new AppError("Select the proposal groups for these field decisions explicitly.", 400);
   }

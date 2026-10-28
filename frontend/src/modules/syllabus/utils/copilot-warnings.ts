@@ -54,14 +54,18 @@ function scheduleWarning(
     plan ? displayLabel(plan) : "learning plan",
     ...scheduleSiblingLabels(contents, structure, plan?.name ?? null),
   ];
+  const actionable = coverage.missingWeeks.length > 0 && coverage.gaps.length === 0;
   return {
     id: "schedule",
     title: coverage.missingWeeks.length > 0 ? "Schedule is short of the term" : "Schedule has a gap",
     detail: `${coverage.coveredWeeks} of ${coverage.termWeeks} weeks are scheduled. ${describeWeeks(uncovered)} ${uncovered.length === 1 ? "is" : "are"} not covered.`,
-    action: {
-      label: "Adjust schedule",
-      instruction: `Adjust only the existing topics in the ${describeList(labels)} so the schedule covers Weeks 1 to ${coverage.termWeeks}. Do not add new topics; divide, combine, or shift the existing topics as needed.`,
-    },
+    ...(actionable ? {
+      action: {
+        label: "Adjust schedule",
+        instruction: `Adjust only the existing topics in the ${describeList(labels)} so the schedule covers Weeks 1 to ${coverage.termWeeks}. Do not add new topics; divide, combine, or shift the existing topics as needed.`,
+        request: { kind: "schedule_fit", termWeeks: coverage.termWeeks },
+      },
+    } : {}),
   };
 }
 

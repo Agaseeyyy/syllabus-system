@@ -71,6 +71,11 @@ function weekNumberFrom(value) {
   return match ? parseInt(match[0], 10) : NaN;
 }
 
+function rowDeclaresCare(row) {
+  return Object.values(row ?? {}).some(value =>
+    typeof value === "string" && /\bcare\s*week\b/i.test(value));
+}
+
 // Violations for the week cells a change actually rewrites. One rule for every
 // caller: the operations executor throws it, proposal validation collects it.
 function weekViolations({ candidate = [], originals = [], weekField, termWeeks, careWeeks = [] }) {
@@ -88,7 +93,7 @@ function weekViolations({ candidate = [], originals = [], weekField, termWeeks, 
     if (!span) continue;
     if (span.start < 1 || span.end > termWeeks) {
       violations.push({ reasonCode: "INVALID_GENERATION", message: `Generated week values must fall between 1 and ${termWeeks}.` });
-    } else if (careWeeks.some(weekNumber => weekNumber >= span.start && weekNumber <= span.end)) {
+    } else if (!rowDeclaresCare(row) && careWeeks.some(weekNumber => weekNumber >= span.start && weekNumber <= span.end)) {
       violations.push({ reasonCode: "CONSTRAINT_VIOLATION", message: "Instructional rows cannot be inserted into an institutional CARE week." });
     }
   }

@@ -138,7 +138,10 @@ export function AICopilotPanel({
 
   function handleWarningAction(action: NonNullable<(typeof draftWarnings)[number]["action"]>) {
     onFullDraftInstructionChange(action.instruction);
-    void onGenerateFullDraft(action.instruction);
+    void onGenerateFullDraft(
+      action.instruction,
+      action.request ? { structuredRequest: action.request, ignoreSelection: true } : undefined,
+    );
   }
 
   function moveWarning(direction: -1 | 1) {

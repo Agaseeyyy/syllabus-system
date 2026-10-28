@@ -14,11 +14,21 @@ export type ScheduleCoverage = {
   overTerm: boolean;
 };
 
+export type ScheduleFitRequest = {
+  kind: "schedule_fit";
+  termWeeks: number;
+};
+
+export type CopilotGenerateOptions = {
+  structuredRequest?: ScheduleFitRequest;
+  ignoreSelection?: boolean;
+};
+
 export type CopilotWarning = {
   id: "schedule" | "empty_fields" | "references";
   title: string;
   detail: string;
-  action?: { label: string; instruction: string };
+  action?: { label: string; instruction: string; request?: ScheduleFitRequest };
 };
 import type { DocumentOperation } from "@syllabus-system/shared";
 
@@ -113,7 +123,7 @@ export type AICopilotPanelProps = {
   selectedSectionIds: string[];
   onSelectedSectionIdsChange: (ids: string[]) => void;
   pendingSectionCount: number;
-  onGenerateFullDraft: (instruction?: string) => Promise<boolean>;
+  onGenerateFullDraft: (instruction?: string, options?: CopilotGenerateOptions) => Promise<boolean>;
   latestRequest?: string | null;
   onReviewSuggestions: () => void;
   onAcceptAllPending: () => void;

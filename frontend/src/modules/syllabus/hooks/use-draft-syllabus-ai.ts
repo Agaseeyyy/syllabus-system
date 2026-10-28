@@ -18,6 +18,7 @@ import type {
   GenerationEvent,
   GenerationProgress,
   ReplaceContentConfirm,
+  ScheduleFitRequest,
   SyllabusAiSuggestion,
 } from "@/modules/syllabus/types/ai";
 import { useSuggestedBooks } from "@/modules/syllabus/hooks/use-suggested-books";
@@ -196,7 +197,13 @@ export function useDraftSyllabusAi({
   const runGenerate = useCallback(
     async (
       instructionOverride?: string,
-      runOptions?: { isRevision?: boolean; revisionSourceId?: string; resumeJobId?: string },
+      runOptions?: {
+        isRevision?: boolean;
+        revisionSourceId?: string;
+        resumeJobId?: string;
+        structuredRequest?: ScheduleFitRequest;
+        ignoreSelection?: boolean;
+      },
     ): Promise<boolean> => {
       if (syllabi.selectedProgramOutcomes.length === 0) {
         toast.error("Select at least one program outcome first.");
@@ -247,7 +254,9 @@ export function useDraftSyllabusAi({
         }
       }
 
-      const scoped = selectedSectionIds.filter((id) => editableSectionIds.has(id));
+      const scoped = runOptions?.ignoreSelection
+        ? []
+        : selectedSectionIds.filter((id) => editableSectionIds.has(id));
       const rawContents = (form.getValues("contents") as Record<string, unknown>) ?? {};
       const mode = scoped.length === 0 ? "full" : "segment";
       const contextSections =
@@ -273,6 +282,7 @@ export function useDraftSyllabusAi({
         contextSections,
         currentContents: normalizeContentsForTemplate(form.getValues("contents")),
         instruction: (instructionOverride ?? fullDraftInstruction).trim() || undefined,
+        structuredRequest: runOptions?.structuredRequest,
         withBookLookup: true,
         isRevision: runOptions?.isRevision,
         revisionSourceId: runOptions?.revisionSourceId,

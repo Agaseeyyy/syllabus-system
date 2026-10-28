@@ -44,6 +44,7 @@ const {
 const { createLookupBookTool } = require("./references");
 const { createCitationLedger } = require("./references/citation-ledger");
 const { runBoundedPhase } = require("./generation/multi-engine-phase");
+const { buildScheduleFit } = require("./generation/schedule-fit");
 const { scrubInstructionBleed } = require("./guard/instruction-scrub");
 const {
   activeLoopsFor,
@@ -403,6 +404,7 @@ async function runSyllabusSuggestion({
   onEvent = null,
   onPartial = null,
   deps = null,
+  structuredRequest = null,
 }) {
   const currentYear = new Date().getFullYear();
   const gate = await loadGenerationContext({
@@ -430,6 +432,55 @@ async function runSyllabusSuggestion({
 
   if (mode === "segment" && (!Array.isArray(includeKeys) || includeKeys.length === 0)) {
     throw new AppError("At least one section is required for selected-section generation.", 400);
+  }
+
+  // A structured schedule request is authorized by the server-owned schedule
+  // fit, not by the request classifier. It ignores the UI section selection:
+  // the plan and its outline are one joint edit.
+  if (structuredRequest?.kind === "schedule_fit") {
+    if (!syllabusId) throw new AppError("A schedule fit needs a saved draft.", 400);
+    const settings = await require("../settings").getSettings();
+    const termWeeks = Number(settings?.termWeeks);
+    const fit = buildScheduleFit({ currentContents, structure, termWeeks });
+    if (fit.unchanged) {
+      throw new AppError(`The schedule already covers the ${termWeeks}-week term.`, 409);
+    }
+    const proposal = proposalService.createProposal({
+      syllabusId,
+      actorId,
+      baseUpdatedAt,
+      standardsRevision,
+      requestId,
+      instruction: instruction ?? "",
+      template: structure,
+      course,
+      baselineContents: currentContents,
+      constraints: fit.constraints,
+      groups: fit.groups,
+      changes: null,
+      promptVersion: "schedule-fit-1",
+    });
+    const validation = proposalService.validateProposal(proposal, currentContents, {
+      structure,
+      constraintGroups: true,
+    });
+    if (!validation.valid) {
+      throw new AppError(`Schedule fit failed integrity validation: ${validation.errors.join(" ")}`, 422);
+    }
+    signal?.throwIfAborted();
+    await proposalService.persistProposal(proposal);
+    onEvent?.("authorized", `Schedule fit: Weeks ${fit.constraints.termWeeks} covered; existing content preserved.`);
+    return {
+      mode: "full",
+      targetSection: undefined,
+      suggestion: {
+        ...currentContents,
+        [fit.planKey]: fit.planRows,
+        [fit.outlineKey]: fit.outlineRows,
+      },
+      contractVersion: proposal.contractVersion,
+      proposal,
+    };
   }
 
   // Resolve selected sections first. The shared update path then locates and

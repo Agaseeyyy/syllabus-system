@@ -8,6 +8,7 @@ import type {
   AiUpdateProposal,
   GenerationEvent,
   GenerationProgress,
+  ScheduleFitRequest,
   SyllabusAiSuggestion,
 } from "@/modules/syllabus/types/ai";
 import { getSession, requireUser } from "@/shared/lib/auth/require-user";
@@ -23,6 +24,7 @@ export type StartSyllabusGenerationParams = {
   contextSections?: Record<string, unknown>;
   currentContents: SyllabusContents;
   instruction?: string;
+  structuredRequest?: ScheduleFitRequest;
   withBookLookup?: boolean;
   // Revision grounding: switches the AI to the revise system prompt and lets
   // it load the approved source contents for diffing (backend fetches the
@@ -42,6 +44,7 @@ export async function startSyllabusGeneration({
   contextSections,
   currentContents,
   instruction,
+  structuredRequest,
   withBookLookup,
   isRevision,
   revisionSourceId,
@@ -62,6 +65,7 @@ export async function startSyllabusGeneration({
         contextSections,
         currentContents,
         instruction,
+        structuredRequest,
         withBookLookup,
         isRevision,
         revisionSourceId,
