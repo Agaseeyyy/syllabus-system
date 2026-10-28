@@ -5,7 +5,7 @@ import { plainText } from "./plain-text";
 const WEEK_PATTERN = /\bweeks?\s*(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?/i;
 const CARE_PATTERN = /\bcare\s*week\b/i;
 
-function plainTextOf(row: Record<string, unknown>): string | null {
+export function rowWeekText(row: Record<string, unknown>): string | null {
   for (const [key, value] of Object.entries(row)) {
     if (key.startsWith("_")) continue;
     const text = plainText(value);
@@ -43,7 +43,7 @@ export function computeScheduleCoverage({
   const covered = new Set<number>();
   for (const row of rows) {
     if (!row || typeof row !== "object") continue;
-    const text = plainTextOf(row as Record<string, unknown>);
+    const text = rowWeekText(row as Record<string, unknown>);
     if (!text) continue;
     sawWeek = true;
     if (CARE_PATTERN.test(text)) {

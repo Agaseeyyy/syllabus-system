@@ -101,17 +101,24 @@ export function AICopilotPanel({
   const [warningIndex, setWarningIndex] = useState(0);
   const assistScrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const hasResult = Boolean(clarificationPrompt) || generationEvents.some(event =>
-      ["done", "no_changes", "failed", "guard_rejected"].includes(event.type));
+    const hasResult =
+      Boolean(clarificationPrompt) ||
+      generationEvents.some((event) =>
+        ["done", "no_changes", "failed", "guard_rejected"].includes(event.type),
+      );
     if (tab !== "assist" || isGeneratingFull || !hasResult) return;
-    const viewport = assistScrollRef.current?.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]');
+    const viewport = assistScrollRef.current?.querySelector<HTMLElement>(
+      '[data-slot="scroll-area-viewport"]',
+    );
     if (viewport) viewport.scrollTop = viewport.scrollHeight;
   }, [tab, isGeneratingFull, generationEvents, clarificationPrompt]);
   const quickPrompts = QUICK_PROMPTS;
   const canUseAi = selectedProgramOutcomes.length > 0;
   const busy = isGeneratingFull;
   const scoped = selectedSectionIds.length > 0;
-  const visibleWarnings = draftWarnings.filter((warning) => !dismissedWarnings.includes(warning.id));
+  const visibleWarnings = draftWarnings.filter(
+    (warning) => !dismissedWarnings.includes(warning.id),
+  );
   const activeWarningIndex = visibleWarnings.length > 0 ? warningIndex % visibleWarnings.length : 0;
   const activeWarning = visibleWarnings[activeWarningIndex];
   // Real backend progress when available (controlled mode); otherwise fall
@@ -136,14 +143,18 @@ export function AICopilotPanel({
 
   function moveWarning(direction: -1 | 1) {
     if (visibleWarnings.length < 2) return;
-    setWarningIndex((current) => (current + direction + visibleWarnings.length) % visibleWarnings.length);
+    setWarningIndex(
+      (current) => (current + direction + visibleWarnings.length) % visibleWarnings.length,
+    );
   }
 
   function dismissActiveWarning() {
     if (!activeWarning) return;
     const remaining = visibleWarnings.length - 1;
-    setDismissedWarnings((current) => current.includes(activeWarning.id) ? current : [...current, activeWarning.id]);
-    setWarningIndex((current) => remaining > 0 ? Math.min(current, remaining - 1) : 0);
+    setDismissedWarnings((current) =>
+      current.includes(activeWarning.id) ? current : [...current, activeWarning.id],
+    );
+    setWarningIndex((current) => (remaining > 0 ? Math.min(current, remaining - 1) : 0));
   }
 
   return (
@@ -193,7 +204,9 @@ export function AICopilotPanel({
                       <TriangleAlert className="mt-0.5 size-4 shrink-0 text-chart-3" aria-hidden />
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium text-foreground">{activeWarning.title}</p>
-                        <p className="mt-0.5 text-xs leading-relaxed text-foreground/75">{activeWarning.detail}</p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-foreground/75">
+                          {activeWarning.detail}
+                        </p>
                       </div>
                       <Button
                         type="button"
@@ -213,7 +226,9 @@ export function AICopilotPanel({
                         size="sm"
                         className="mt-2.5"
                         disabled={!canUseAi || busy}
-                        onClick={() => activeWarning.action && handleWarningAction(activeWarning.action)}
+                        onClick={() =>
+                          activeWarning.action && handleWarningAction(activeWarning.action)
+                        }
                       >
                         {activeWarning.action.label}
                       </Button>
@@ -277,7 +292,9 @@ export function AICopilotPanel({
                 {latestRequest ? (
                   <div className="rounded-lg border bg-background/70 px-3 py-2.5">
                     <p className="text-xs font-medium text-muted-foreground">Your request</p>
-                    <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground/85">{latestRequest}</p>
+                    <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground/85">
+                      {latestRequest}
+                    </p>
                   </div>
                 ) : null}
 
@@ -295,7 +312,7 @@ export function AICopilotPanel({
               {pendingSectionCount > 0 ? (
                 <CopilotReadyBanner
                   pendingSectionCount={pendingSectionCount}
-                  shortfalls={unfulfilledFacets?.map(facet => facet.reason)}
+                  shortfalls={unfulfilledFacets?.map((facet) => facet.reason)}
                   onReviewSuggestions={onReviewSuggestions}
                   onAcceptAllPending={onAcceptAllPending}
                 />
@@ -342,7 +359,8 @@ export function AICopilotPanel({
                   <div className="flex items-center justify-end gap-2 px-2 pb-2 pl-3">
                     {scoped ? (
                       <span className="mr-auto truncate text-xs text-muted-foreground">
-                        {selectedSectionIds.length} section{selectedSectionIds.length > 1 ? "s" : ""} selected
+                        {selectedSectionIds.length} section
+                        {selectedSectionIds.length > 1 ? "s" : ""} selected
                       </span>
                     ) : null}
                     <Button
@@ -350,15 +368,27 @@ export function AICopilotPanel({
                       size="icon-sm"
                       disabled={!canUseAi || busy}
                       onClick={() => void onGenerateFullDraft()}
-                      aria-label={busy ? "Generating" : scoped ? "Generate selected sections" : "Generate syllabus update"}
-                      title={busy ? "Generating" : scoped ? "Generate selected sections" : "Generate syllabus update"}
+                      aria-label={
+                        busy
+                          ? "Generating"
+                          : scoped
+                            ? "Generate selected sections"
+                            : "Generate syllabus update"
+                      }
+                      title={
+                        busy
+                          ? "Generating"
+                          : scoped
+                            ? "Generate selected sections"
+                            : "Generate syllabus update"
+                      }
                     >
                       {busy ? <Spinner /> : <Send className="size-3.5" aria-hidden />}
                     </Button>
                   </div>
                 </div>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  SAM can make mistakes, so review its output before applying.
+                <p className="text-xs text-center leading-relaxed text-muted-foreground">
+                  SAM can make mistakes, always review its output.
                 </p>
               </div>
             </div>

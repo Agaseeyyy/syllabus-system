@@ -690,6 +690,37 @@ test("a bounded replace keeps its rewrite authorization without a section rebuil
   assert.equal(planEngineSplit({ strategy: result, hasInstruction: true, scopeKeys: result.scopeKeys }).opsRouteBlocked, false);
 });
 
+test("a term adjustment includes an outline whose week column is untyped", async () => {
+  const outline = {
+    name: "outline",
+    label: "Course Outline",
+    aiConfig: { enabled: true },
+    fields: [
+      { name: "weeks", semantic: { id: "outline-weeks", role: "generic", confirmed: true } },
+      { name: "topics", semantic: { id: "outline-topics", role: "generic", confirmed: true } },
+    ],
+  };
+  const { result } = await resolve({
+    instruction: "Adjust the learning plan to cover all 19 weeks.",
+    strategyResponse: strategy({
+      targets: [{ phrase: "learning plan", keys: ["learning_plan"] }],
+      requestedTermWeeks: 19,
+      preserveExplicit: true,
+    }),
+    structure: { ...structure, loops: [...structure.loops, outline] },
+    currentContents: {
+      ...currentContents,
+      outline: [
+        { weeks: "Week 1", topics: "Intro" },
+        { weeks: "Week 2 - 3", topics: "Basics" },
+      ],
+    },
+  });
+  assert.equal(result.strategy, "regenerate_sections");
+  assert.ok(result.sectionKeys.includes("outline"), `expected outline in ${JSON.stringify(result.sectionKeys)}`);
+  assert.equal(result.sectionKeys.includes("course_outcomes"), false);
+});
+
 test("schedule and collection rebuilds keep whole-section regeneration", async () => {
   const schedule = await resolve({
     instruction: "add a new row for week 20",

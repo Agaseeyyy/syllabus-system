@@ -4,6 +4,7 @@ const { z } = require("zod");
 const { isAiEnabledVariable, isAiEnabledLoop } = require("../../templates");
 const { isAiEditableTemplateField } = require("@syllabus-system/shared");
 const { findStructureEntry, hasContent, normalizeSectionTarget } = require("./intent-resolver");
+const { weekSpanFrom } = require("./delta-validator");
 const {
   extractRequestedTermWeeks,
   extractWeekReferences,
@@ -105,6 +106,14 @@ function sectionCatalog(structure, currentContents) {
       : isAiEditableTemplateField(entry))
     .map(entry => {
     const fields = Array.isArray(entry.fields) ? entry.fields : [];
+    const rows = Array.isArray(currentContents?.[entry.name]) ? currentContents[entry.name] : [];
+    // A schedule can be declared by role or by its shape: an outline whose
+    // week column was never semantically mapped still carries week rows, and a
+    // term change must move it with the plan it mirrors.
+    const weekRows = rows.filter(row => row && typeof row === "object" &&
+      Object.entries(row).some(([key, value]) => !key.startsWith("_") && typeof value === "string" &&
+        (weekSpanFrom(value) !== null || /\bcare\s*week\b/i.test(value)))).length;
+    const hasWeekRows = rows.length > 0 && weekRows / rows.length >= 0.5;
     const hasMissingContent = Array.isArray(entry.fields)
       ? !Array.isArray(currentContents?.[entry.name]) || currentContents[entry.name].length === 0 || currentContents[entry.name].some(row =>
           fields.some(field => isAiEditableTemplateField(field, entry) && !hasContent(row?.[field.name])),
@@ -123,6 +132,7 @@ function sectionCatalog(structure, currentContents) {
       // only editable columns are offered, and only their labels.
       editableFields: fields.filter(field => isAiEditableTemplateField(field, entry))
         .map(field => field.label ?? field.title ?? field.name),
+      hasWeekRows,
       hasMissingContent: hasMissingContent || hasPartialContent,
       hasPartialContent,
     };
@@ -164,7 +174,8 @@ function isDedicatedReferenceCollection(section) {
 }
 
 function isScheduleSection(section) {
-  return section.semanticRole === "learning_plan" ||
+  return section.hasWeekRows === true ||
+    section.semanticRole === "learning_plan" ||
     section.editableFieldRoles.includes("week_range") ||
     section.editableFieldRoles.includes("requirement_timeframe");
 }

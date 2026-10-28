@@ -2,17 +2,41 @@ import { isAiEditableTemplateField } from "@syllabus-system/shared";
 
 import type { CopilotWarning, ScheduleCoverage } from "@/modules/syllabus/types/ai";
 import type { SyllabusContents, TemplateLoop, TemplateStructure } from "@/shared/types/syllabus";
-import { computeScheduleCoverage } from "./schedule-coverage";
+import { computeScheduleCoverage, rowWeekText } from "./schedule-coverage";
 import { plainText } from "./plain-text";
 
-function describeWeeks(weeks: number[]): string {
-  if (weeks.length === 1) return `Week ${weeks[0]}`;
-  if (weeks.length === 2) return `Weeks ${weeks[0]} and ${weeks[1]}`;
-  const rest = weeks.length - 2;
-  return `Weeks ${weeks[0]}, ${weeks[1]} and ${rest} other${rest === 1 ? "" : "s"}`;
+function displayLabel(entry: { label?: string; name: string }): string {
+  return entry.label ?? entry.name.replace(/_/g, " ");
 }
 
-function scheduleWarning(coverage: ScheduleCoverage | null): CopilotWarning | null {
+function scheduleSiblingLabels(
+  contents: SyllabusContents | null | undefined,
+  structure: TemplateStructure | null | undefined,
+  planKey: string | null,
+): string[] {
+  return (structure?.loops ?? [])
+    .filter((loop) => loop.name !== planKey && loop.aiConfig?.enabled !== false)
+    .filter((loop) => !(loop.semantic?.confirmed && loop.semantic.role === "references"))
+    .filter((loop) => {
+      const rows = contents?.[loop.name];
+      if (!Array.isArray(rows) || rows.length === 0) return false;
+      const withWeeks = rows.filter((row) => rowWeekText(row)).length;
+      return withWeeks / rows.length >= 0.5;
+    })
+    .map(displayLabel)
+    .slice(0, 2);
+}
+
+function describeList(labels: string[]): string {
+  if (labels.length === 1) return labels[0];
+  return `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
+}
+
+function scheduleWarning(
+  coverage: ScheduleCoverage | null,
+  contents: SyllabusContents | null | undefined,
+  structure: TemplateStructure | null | undefined,
+): CopilotWarning | null {
   if (!coverage) return null;
   if (coverage.overTerm) {
     return {
@@ -23,16 +47,29 @@ function scheduleWarning(coverage: ScheduleCoverage | null): CopilotWarning | nu
   }
   const uncovered = [...coverage.gaps, ...coverage.missingWeeks].sort((a, b) => a - b);
   if (uncovered.length === 0) return null;
-  const first = uncovered[0];
+  const plan = (structure?.loops ?? []).find(
+    (loop) => loop.semantic?.confirmed && loop.semantic.role === "learning_plan",
+  );
+  const labels = [
+    plan ? displayLabel(plan) : "learning plan",
+    ...scheduleSiblingLabels(contents, structure, plan?.name ?? null),
+  ];
   return {
     id: "schedule",
     title: coverage.missingWeeks.length > 0 ? "Schedule is short of the term" : "Schedule has a gap",
     detail: `${coverage.coveredWeeks} of ${coverage.termWeeks} weeks are scheduled. ${describeWeeks(uncovered)} ${uncovered.length === 1 ? "is" : "are"} not covered.`,
     action: {
-      label: `Add Week ${first}`,
-      instruction: `Add a row for Week ${first} about a practical application of the course topics.`,
+      label: "Adjust schedule",
+      instruction: `Adjust only the existing topics in the ${describeList(labels)} so the schedule covers Weeks 1 to ${coverage.termWeeks}. Do not add new topics; divide, combine, or shift the existing topics as needed.`,
     },
   };
+}
+
+function describeWeeks(weeks: number[]): string {
+  if (weeks.length === 1) return `Week ${weeks[0]}`;
+  if (weeks.length === 2) return `Weeks ${weeks[0]} and ${weeks[1]}`;
+  const rest = weeks.length - 2;
+  return `Weeks ${weeks[0]}, ${weeks[1]} and ${rest} other${rest === 1 ? "" : "s"}`;
 }
 
 function emptyCellStats(contents: SyllabusContents | null | undefined, structure: TemplateStructure | null | undefined) {
@@ -87,7 +124,7 @@ export function computeCopilotWarnings({
   termWeeks: number | null | undefined;
 }): CopilotWarning[] {
   const warnings: CopilotWarning[] = [];
-  const schedule = scheduleWarning(computeScheduleCoverage({ contents, structure, termWeeks }));
+  const schedule = scheduleWarning(computeScheduleCoverage({ contents, structure, termWeeks }), contents, structure);
   if (schedule) warnings.push(schedule);
 
   const empty = emptyCellStats(contents, structure);
