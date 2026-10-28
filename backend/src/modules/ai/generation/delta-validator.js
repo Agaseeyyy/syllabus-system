@@ -71,13 +71,13 @@ function weekNumberFrom(value) {
   return match ? parseInt(match[0], 10) : NaN;
 }
 
-const CARE_LABEL = /^(?:institutional\s+)?care(?:\s*week)?[\s.:;!,-]*$/i;
+const CARE_MARKER = /\bcare\s*week\b/i;
 
 function rowDeclaresCare(row) {
   return Object.values(row ?? {}).some(value => {
     if (typeof value !== "string") return false;
     const text = value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
-    return CARE_LABEL.test(text);
+    return CARE_MARKER.test(text) || text.toLowerCase() === "care_week";
   });
 }
 

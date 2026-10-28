@@ -476,7 +476,7 @@ async function runSyllabusSuggestion({
       suggestion: {
         ...currentContents,
         [fit.planKey]: fit.planRows,
-        [fit.outlineKey]: fit.outlineRows,
+        ...(fit.outlineKey ? { [fit.outlineKey]: fit.outlineRows } : {}),
       },
       contractVersion: proposal.contractVersion,
       proposal,

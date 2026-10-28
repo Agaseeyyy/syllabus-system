@@ -75,51 +75,64 @@ function buildScheduleFit({ currentContents, structure, termWeeks }) {
   if (planLoops.length !== 1) throw scheduleError("The template needs exactly one confirmed learning-plan section for an automatic schedule fit.");
   const plan = planLoops[0];
   const outlineLoops = (structure?.loops ?? []).filter(loop => loop.name !== plan.name && loop.semantic?.confirmed && loop.semantic.role === "course_outline" && Array.isArray(loop.fields));
-  if (outlineLoops.length !== 1) throw scheduleError("The template needs exactly one confirmed course-outline section for an automatic schedule fit.");
-  const outline = outlineLoops[0];
+  if (outlineLoops.length > 1) throw scheduleError("The template has more than one confirmed course-outline section for an automatic schedule fit.");
+  const outline = outlineLoops[0] ?? null;
 
   const planWeek = weekFieldOf(plan);
-  const outlineWeek = weekFieldOf(outline);
+  const outlineWeek = outline ? weekFieldOf(outline) : null;
   if (!planWeek) throw scheduleError("The learning plan has no editable week column.");
-  if (!outlineWeek) throw scheduleError("The course outline has no editable week column.");
+  if (outline && !outlineWeek) throw scheduleError("The course outline has no editable week column.");
 
   const planRows = currentContents?.[plan.name];
-  const outlineRows = currentContents?.[outline.name];
+  const outlineRows = outline ? currentContents?.[outline.name] : null;
   const planParsed = parseRows(planRows, plan, planWeek);
-  const outlineParsed = parseRows(outlineRows, outline, outlineWeek);
-  if (!planParsed.parsed.length || !outlineParsed.parsed.length) throw scheduleError("The schedule has no rows to adjust.");
-  const mismatch = compareRows(planParsed.parsed, outlineParsed.parsed);
+  const outlineParsed = outline ? parseRows(outlineRows, outline, outlineWeek) : null;
+  if (!planParsed.parsed.length || (outline && !outlineParsed.parsed.length)) throw scheduleError("The schedule has no rows to adjust.");
+  const mismatch = outline ? compareRows(planParsed.parsed, outlineParsed.parsed) : null;
   if (mismatch) throw scheduleError(`The course outline does not match the learning plan row-for-row at ${mismatch}. Map the outline before fitting the term.`);
 
   const final = planParsed.parsed[planParsed.parsed.length - 1];
-  if (!final.care) throw scheduleError("The final learning-plan row is not a CARE week, so the automatic fit cannot choose where the term ends.");
   if (termWeeks < final.end) throw scheduleError(`The schedule already runs past the ${termWeeks}-week term.`);
   if (termWeeks === final.end) {
-    return { unchanged: true, planKey: plan.name, outlineKey: outline.name, planRows, outlineRows, groups: [], constraints: [] };
+    return { unchanged: true, planKey: plan.name, outlineKey: outline?.name ?? null, planRows, outlineRows, groups: [], constraints: [] };
   }
-  if (planParsed.parsed.length < 2) throw scheduleError("The learning plan has no topic row before the final CARE week.");
-  const previous = planParsed.parsed[planParsed.parsed.length - 2];
-  if (previous.care) throw scheduleError("The learning plan has two consecutive CARE rows; map the schedule before fitting the term.");
-  const newPreviousEnd = termWeeks - 1;
-  if (newPreviousEnd < previous.start) throw scheduleError("The final topic is too short to cover the missing weeks.");
 
   const nextPlanRows = planRows.map(row => ({ ...row }));
-  const nextOutlineRows = outlineRows.map(row => ({ ...row }));
-  const previousIndex = planParsed.parsed.length - 2;
+  const nextOutlineRows = outline ? outlineRows.map(row => ({ ...row })) : null;
   const finalIndex = planParsed.parsed.length - 1;
-  const planPreviousWeek = rewriteWeekCell(planRows[previousIndex][planWeek.name], previous.start, newPreviousEnd);
-  if (planPreviousWeek === null) throw scheduleError("The final topic’s week cell cannot be extended.");
-  nextPlanRows[previousIndex][planWeek.name] = planPreviousWeek;
-  const outlinePreviousWeek = rewriteWeekCell(outlineRows[previousIndex][outlineWeek.name], previous.start, newPreviousEnd);
-  if (outlinePreviousWeek === null) throw scheduleError("The outline’s final topic week cell cannot be extended.");
-  nextOutlineRows[previousIndex][outlineWeek.name] = outlinePreviousWeek;
+  let extendIndex = finalIndex;
+  let extendStart = final.start;
+  let extendEnd = termWeeks;
+  let movedWeek = null;
+  if (final.care) {
+    if (planParsed.parsed.length < 2) throw scheduleError("The learning plan has no topic row before the final CARE week.");
+    const previous = planParsed.parsed[planParsed.parsed.length - 2];
+    if (previous.care) throw scheduleError("The learning plan has two consecutive CARE rows; map the schedule before fitting the term.");
+    extendIndex = planParsed.parsed.length - 2;
+    extendStart = previous.start;
+    extendEnd = termWeeks - 1;
+    if (extendEnd < extendStart) throw scheduleError("The final topic is too short to cover the missing weeks.");
+    movedWeek = final.end;
+  }
 
-  if (final.numeric) {
+  const planWeekCell = rewriteWeekCell(planRows[extendIndex][planWeek.name], extendStart, extendEnd);
+  if (planWeekCell === null) throw scheduleError("The final topic’s week cell cannot be extended.");
+  nextPlanRows[extendIndex][planWeek.name] = planWeekCell;
+  if (outline) {
+    const outlineWeekCell = rewriteWeekCell(outlineRows[extendIndex][outlineWeek.name], extendStart, extendEnd);
+    if (outlineWeekCell === null) throw scheduleError("The outline’s final topic week cell cannot be extended.");
+    nextOutlineRows[extendIndex][outlineWeek.name] = outlineWeekCell;
+  }
+
+  if (final.care && final.numeric) {
     const planFinalWeek = rewriteWeekCell(planRows[finalIndex][planWeek.name], termWeeks, termWeeks);
-    const outlineFinalWeek = rewriteWeekCell(outlineRows[finalIndex][outlineWeek.name], termWeeks, termWeeks);
-    if (planFinalWeek === null || outlineFinalWeek === null) throw scheduleError("The final CARE week cell cannot be moved.");
+    if (planFinalWeek === null) throw scheduleError("The final CARE week cell cannot be moved.");
     nextPlanRows[finalIndex][planWeek.name] = planFinalWeek;
-    nextOutlineRows[finalIndex][outlineWeek.name] = outlineFinalWeek;
+    if (outline) {
+      const outlineFinalWeek = rewriteWeekCell(outlineRows[finalIndex][outlineWeek.name], termWeeks, termWeeks);
+      if (outlineFinalWeek === null) throw scheduleError("The final CARE week cell cannot be moved.");
+      nextOutlineRows[finalIndex][outlineWeek.name] = outlineFinalWeek;
+    }
   }
 
   const careWeeks = [];
@@ -131,34 +144,39 @@ function buildScheduleFit({ currentContents, structure, termWeeks }) {
   }
   const constraints = { termWeeks, careWeeks: [...new Set(careWeeks)].sort((a, b) => a - b) };
   const planFields = editableFields(plan).map(field => field.name);
-  const outlineFields = editableFields(outline).map(field => field.name);
+  const outlineFields = outline ? editableFields(outline).map(field => field.name) : null;
   const scheduleBundle = [
     { sectionKey: plan.name, baselineValueHash: hashSectionContent(planRows), approvedValueHash: hashSectionContent(nextPlanRows) },
-    { sectionKey: outline.name, baselineValueHash: hashSectionContent(outlineRows), approvedValueHash: hashSectionContent(nextOutlineRows) },
   ];
+  if (outline) {
+    scheduleBundle.push({ sectionKey: outline.name, baselineValueHash: hashSectionContent(outlineRows), approvedValueHash: hashSectionContent(nextOutlineRows) });
+  }
   const metadata = {
     scheduleBundle,
     plannerVersion: 1,
-    contextReadKeys: [plan.name, outline.name],
-    scheduleFit: { termWeeks, careWeeks: constraints.careWeeks, movedWeek: final.end, extendedTo: newPreviousEnd },
+    contextReadKeys: outline ? [plan.name, outline.name] : [plan.name],
+    scheduleFit: { termWeeks, careWeeks: constraints.careWeeks, movedWeek, extendedTo: extendEnd },
   };
   const authorizationSummary = `Adjust the schedule to cover Weeks 1–${termWeeks}; existing content is preserved.`;
+  const groups = [
+    { id: "group_1", operation: "REGENERATE", targetSection: plan.name,
+      authorization: { mode: "section_rows", targetSection: plan.name, fields: planFields },
+      authorizationSummary, constraints, changes: nextPlanRows, metadata },
+  ];
+  if (outline) {
+    groups.push({ id: "group_2", operation: "REGENERATE", targetSection: outline.name,
+      authorization: { mode: "section_rows", targetSection: outline.name, fields: outlineFields },
+      authorizationSummary, constraints, changes: nextOutlineRows, metadata });
+  }
 
   return {
     unchanged: false,
     planKey: plan.name,
-    outlineKey: outline.name,
+    outlineKey: outline?.name ?? null,
     planRows: nextPlanRows,
     outlineRows: nextOutlineRows,
     constraints,
-    groups: [
-      { id: "group_1", operation: "REGENERATE", targetSection: plan.name,
-        authorization: { mode: "section_rows", targetSection: plan.name, fields: planFields },
-        authorizationSummary, constraints, changes: nextPlanRows, metadata },
-      { id: "group_2", operation: "REGENERATE", targetSection: outline.name,
-        authorization: { mode: "section_rows", targetSection: outline.name, fields: outlineFields },
-        authorizationSummary, constraints, changes: nextOutlineRows, metadata },
-    ],
+    groups,
   };
 }
 

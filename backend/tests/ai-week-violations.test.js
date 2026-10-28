@@ -25,7 +25,25 @@ test("an instructional row still cannot enter a CARE week", () => {
   assert.deepEqual(violations.map(violation => violation.reasonCode), ["CONSTRAINT_VIOLATION"]);
 });
 
-test("a topic that merely mentions CARE week does not qualify as a CARE row", () => {
+test("a CARE row flagged as care_week is exempt", () => {
+  const violations = weekViolations({
+    ...rules,
+    originals: [{ week: "Week 18", row_type: "care_week" }],
+    candidate: [{ week: "Week 19", row_type: "care_week" }],
+  });
+  assert.deepEqual(violations, []);
+});
+
+test("an edited CARE row stays exempt when its original is CARE", () => {
+  const violations = weekViolations({
+    ...rules,
+    originals: [{ week: "Week 18", content_area: "CARE WEEK" }],
+    candidate: [{ week: "Week 19", content_area: "CARE WEEK Consultation and reflection" }],
+  });
+  assert.deepEqual(violations, []);
+});
+
+test("a topic that merely mentions CARE week is not exempt without a CARE original", () => {
   const violations = weekViolations({
     ...rules,
     originals: [{ week: "Weeks 10-17", content_area: "Data management" }],
