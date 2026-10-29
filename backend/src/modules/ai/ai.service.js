@@ -45,6 +45,7 @@ const { createLookupBookTool } = require("./references");
 const { createCitationLedger } = require("./references/citation-ledger");
 const { runBoundedPhase } = require("./generation/multi-engine-phase");
 const { buildScheduleFit } = require("./generation/schedule-fit");
+const { detectProjectionDrift, buildLinkedUpdateInstruction } = require("./generation/linked-sections");
 const { NO_CHANGE_MESSAGE, isExplicitNoChangeInstruction, isNoChangeOutcome } = require("./generation/no-op");
 const { referenceCountPolicy } = require("./references/reference-count");
 const { scrubInstructionBleed } = require("./guard/instruction-scrub");
@@ -388,33 +389,33 @@ async function runAuthorizedUpdatePath({
   };
 }
 
-async function runSyllabusSuggestion({
-  signal,
-  syllabusId,
-  actorId,
-  baseUpdatedAt,
-  standardsRevision,
-  requestId,
-  mode = "full",
-  targetSection,
-  includeKeys,
-  currentContents,
-  instruction,
-  courseId,
-  courseDescription,
-  yearLevel,
-  selectedPO,
-  contextSections,
-  isRevision = false,
-  oldSyllabusContents = null,
-  revisionSourceId = null,
-  withBookLookup = false,
-  onProgress = null,
-  onEvent = null,
-  onPartial = null,
-  deps = null,
-  structuredRequest = null,
-}) {
+async function runSyllabusSuggestion(params) {
+  const {
+    signal,
+    syllabusId,
+    actorId,
+    baseUpdatedAt,
+    standardsRevision,
+    requestId,
+    courseId,
+    courseDescription,
+    yearLevel,
+    selectedPO,
+    contextSections,
+    isRevision = false,
+    oldSyllabusContents = null,
+    revisionSourceId = null,
+    withBookLookup = false,
+    onProgress = null,
+    onEvent = null,
+    onPartial = null,
+    deps = null,
+    structuredRequest = null,
+    // Set on the recursive call a linked update makes: the follow-up must not
+    // offer another linked update, or the two sections would ping-pong.
+    followUp = null,
+  } = params;
+  let { mode = "full", targetSection, includeKeys, instruction, currentContents } = params;
   const currentYear = new Date().getFullYear();
   const gate = await loadGenerationContext({
     syllabusId,
@@ -491,6 +492,49 @@ async function runSyllabusSuggestion({
       proposal,
     };
   }
+
+  // A linked update is authorized by the server re-checking the relation, never
+  // by the row IDs the client holds: the scope is recomputed here and the
+  // ordinary bounded path then applies every preservation rule to those rows.
+  if (structuredRequest?.kind === "linked_update") {
+    if (!syllabusId) throw new AppError("A linked update needs a saved draft.", 400);
+    const finding = detectProjectionDrift({ contents: currentContents, structure })
+      .find(candidate => candidate.targetSection === structuredRequest.targetSection);
+    const rows = finding?.rows.filter(row => structuredRequest.rowIds?.includes(row.rowId)) ?? [];
+    if (rows.length === 0) {
+      const message = "That section already matches the section it is related to. Nothing needs updating.";
+      onEvent?.("no_changes", message);
+      const error = new AppError(message, 409);
+      error.requiresClarification = true;
+      throw error;
+    }
+    const linkedInstruction = buildLinkedUpdateInstruction({ finding: { ...finding, rows } });
+    if (!linkedInstruction) {
+      throw new AppError("The related rows could not be read for a linked update. Open the section and edit it directly.", 422);
+    }
+    onEvent?.("authorized", `Linked update: realigning ${rows.length} ${finding.targetLabel} row(s) with ${finding.sourceLabel}.`);
+    return runSyllabusSuggestion({
+      ...params,
+      mode: "segment",
+      targetSection: finding.targetSection,
+      includeKeys: [finding.targetSection],
+      instruction: linkedInstruction,
+      structuredRequest: null,
+      followUp: "linked_update",
+    });
+  }
+
+  // Related sections that this edit left behind, offered for a separate
+  // approved write. Detection only: nothing here widens what was authorized.
+  const withLinkedUpdate = outcome => {
+    if (followUp || !structure || !outcome?.suggestion) return outcome;
+    const merged = { ...currentContents, ...outcome.suggestion };
+    const changed = Object.keys(outcome.suggestion)
+      .filter(key => JSON.stringify(merged[key]) !== JSON.stringify(currentContents?.[key]));
+    if (changed.length === 0) return outcome;
+    const offer = detectProjectionDrift({ contents: merged, structure, changedSections: changed })[0];
+    return offer ? { ...outcome, linkedUpdate: offer } : outcome;
+  };
 
   if (isExplicitNoChangeInstruction(instruction)) {
     onEvent?.("no_changes", NO_CHANGE_MESSAGE);
@@ -780,7 +824,7 @@ async function runSyllabusSuggestion({
   }
 
   if (!multiEngine && !opsRouteBlocked && instruction?.trim() && intent && !intent.isEmptySection && intent.authorization && !intent.regeneratePopulated) {
-    return await runAuthorizedUpdatePath({
+    return withLinkedUpdate(await runAuthorizedUpdatePath({
       citationLedger,
       signal,
       intent,
@@ -801,7 +845,7 @@ async function runSyllabusSuggestion({
       onProgress,
       onEvent,
       deps,
-    });
+    }));
   }
 
   const systemPrompt = getSystemPrompt({
@@ -925,7 +969,7 @@ async function runSyllabusSuggestion({
     }) : null;
     const suggestion = proposal ? { ...chunkedResult,
       ...Object.fromEntries(proposal.groups.map(group => [group.targetSection, group.changes])) } : chunkedResult;
-    return { mode, targetSection: undefined, suggestion, contractVersion: 2, proposal };
+    return withLinkedUpdate({ mode, targetSection: undefined, suggestion, contractVersion: 2, proposal });
   }
 
   // Single-call path (section / segment / small templates).
@@ -1133,13 +1177,13 @@ async function runSyllabusSuggestion({
     onProgress?.({ steps: ["section"], done: ["section"], current: null, total: 1 });
   } catch (_) {}
 
-  return {
+  return withLinkedUpdate({
     mode,
     targetSection: mode === "section" ? schemaOptions.targetSection : undefined,
     suggestion: mode === "section" ? pickSection(result, schemaOptions.targetSection) : result,
     contractVersion: 2,
     proposal,
-  };
+  });
 }
 
 const MAX_RATE_LIMIT_RETRIES = Number(process.env.AI_MAX_RETRIES) || 2;

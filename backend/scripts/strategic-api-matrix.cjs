@@ -478,6 +478,7 @@ async function runScenario(scenario, sources) {
       flags: validation.flags,
       verdict: validation.verdict,
       noChanges: Boolean(job.result?.noChanges),
+      linkedUpdate: job.result?.linkedUpdate?.targetSection ?? null,
       proposalId: job.result?.proposal?.proposalId ?? job.proposal?.proposalId ?? null,
       job,
       baseline: Object.fromEntries(includeKeys.map(key => [key, prepared.draft.contents?.[key]])),
