@@ -28,13 +28,13 @@ export type LinkedUpdateFinding = {
   sourceLabel: string;
   targetSection: string;
   targetLabel: string;
-  rows: { weeks: string; topic: string }[];
+  rows: { label: string; topic: string }[];
 };
 
 export type LinkedUpdateRequest = {
   kind: "linked_update";
   targetSection: string;
-  weeks: string[];
+  labels: string[];
 };
 
 export type CopilotStructuredRequest = ScheduleFitRequest | LinkedUpdateRequest;

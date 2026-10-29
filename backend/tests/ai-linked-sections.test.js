@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { detectProjectionDrift, buildLinkedUpdateInstruction } = require("../src/modules/ai/generation/linked-sections");
+const { detectLinkedDrift, buildLinkedUpdateInstruction } = require("../src/modules/ai/generation/linked-sections");
 
 // Modern templates confirm the section role but leave the column roles generic,
 // so these fixtures name columns the way those templates do and rely on the
@@ -38,10 +38,10 @@ test("a stale related row is detected by week span, not by row position", () => 
     ["Weeks 1 - 2", "Course orientation, syllabus contract and class standing rules"],
     ["Weeks 3 - 4", "Review of related literature and thematic synthesis of findings"],
   ]);
-  const [finding] = detectProjectionDrift({ contents: { course_outline: outline, learning_plan: plan }, structure });
+  const [finding] = detectLinkedDrift({ contents: { course_outline: outline, learning_plan: plan }, structure });
   assert.equal(finding.action, "update_detail");
   assert.equal(finding.targetSection, "learning_plan");
-  assert.deepEqual(finding.rows.map(row => row.weeks), ["Weeks 1-2"]);
+  assert.deepEqual(finding.rows.map(row => row.label), ["Weeks 1-2"]);
   assert.match(finding.rows[0].topic, /qualitative/);
 });
 
@@ -50,7 +50,7 @@ test("rows that describe the same topic are not flagged", () => {
     ["Weeks 1 - 2", "Introduction to qualitative research paradigms and traditions"],
     ["Weeks 3 - 4", "Review of related literature and synthesis of prior studies"],
   ]);
-  assert.deepEqual(detectProjectionDrift({ contents: { course_outline: outline, learning_plan: plan }, structure }), []);
+  assert.deepEqual(detectLinkedDrift({ contents: { course_outline: outline, learning_plan: plan }, structure }), []);
 });
 
 test("spans one section divides differently are left alone", () => {
@@ -67,28 +67,28 @@ test("spans one section divides differently are left alone", () => {
     ]),
     { week_range: "<p>Weeks 17 - 18</p>", learning_content: "<p>Manuscript drafting and ethics review</p>", learning_activities: "<p>Lecture</p>", resources: "<p>Handouts</p>", assessment: "<p>Seat work</p>" },
   ];
-  assert.deepEqual(detectProjectionDrift({ contents: { course_outline: splitOutline, learning_plan: combinedPlan }, structure }), []);
+  assert.deepEqual(detectLinkedDrift({ contents: { course_outline: splitOutline, learning_plan: combinedPlan }, structure }), []);
 });
 
 test("the changed side decides which section is offered an update", () => {
   const plan = rows([["Weeks 1 - 2", "Course orientation, syllabus contract and class standing rules"], ["Weeks 3 - 4", "Review of related literature and synthesis of findings"]]);
   const contents = { course_outline: outline, learning_plan: plan };
-  const fromOutline = detectProjectionDrift({ contents, structure, changedSections: ["course_outline"] });
+  const fromOutline = detectLinkedDrift({ contents, structure, changedSections: ["course_outline"] });
   assert.equal(fromOutline.length, 1);
   assert.equal(fromOutline[0].action, "update_detail");
   assert.equal(fromOutline[0].targetSection, "learning_plan");
-  const fromPlan = detectProjectionDrift({ contents, structure, changedSections: ["learning_plan"] });
+  const fromPlan = detectLinkedDrift({ contents, structure, changedSections: ["learning_plan"] });
   assert.equal(fromPlan.length, 1);
   assert.equal(fromPlan[0].action, "update_summary");
   assert.equal(fromPlan[0].targetSection, "course_outline");
-  const unrelated = detectProjectionDrift({ contents, structure, changedSections: ["course_outcomes"] });
+  const unrelated = detectLinkedDrift({ contents, structure, changedSections: ["course_outcomes"] });
   assert.equal(unrelated.length, 0);
 });
 
 test("a plan edit offers a retitled outline topic, quoting the plan's own text", () => {
   const plan = rows([["Weeks 1 - 2", "Grounded theory coding and intercoder reliability"], ["Weeks 3 - 4", "Review of related literature and synthesis"]]);
   const contents = { course_outline: outline, learning_plan: plan };
-  const [finding] = detectProjectionDrift({ contents, structure, changedSections: ["learning_plan"] });
+  const [finding] = detectLinkedDrift({ contents, structure, changedSections: ["learning_plan"] });
   const instruction = buildLinkedUpdateInstruction({ finding });
   assert.match(instruction, /Retitle the course outline topic of only these rows/);
   assert.match(instruction, /Weeks 1-2: "Grounded theory coding and intercoder reliability"/);
@@ -105,15 +105,71 @@ test("a split prose column projects nothing", () => {
   };
   const outlineWithTwoProse = outline.map(row => ({ ...row, notes: row.learning_content }));
   const plan = rows([["Weeks 1 - 2", "Course orientation and class standing rules"], ["Weeks 3 - 4", "Review of related literature"]]);
-  assert.deepEqual(detectProjectionDrift({ contents: { course_outline: outlineWithTwoProse, learning_plan: plan }, structure: ambiguous }), []);
+  assert.deepEqual(detectLinkedDrift({ contents: { course_outline: outlineWithTwoProse, learning_plan: plan }, structure: ambiguous }), []);
 });
 
 test("the composed update names the rows and preserves everything beside content", () => {
   const plan = rows([["Weeks 1 - 2", "Course orientation, syllabus contract and class standing rules"], ["Weeks 3 - 4", "Review of related literature"]]);
-  const [finding] = detectProjectionDrift({ contents: { course_outline: outline, learning_plan: plan }, structure });
+  const [finding] = detectLinkedDrift({ contents: { course_outline: outline, learning_plan: plan }, structure });
   const instruction = buildLinkedUpdateInstruction({ contents: { course_outline: outline, learning_plan: plan }, structure, finding });
   assert.match(instruction, /Revise the learning plan content of only these rows/);
   assert.match(instruction, /Weeks 1-2: "Introduction to qualitative research paradigms"/);
   assert.doesNotMatch(instruction, /Weeks 3-4:/);
   assert.match(instruction, /preserve the week range, SDG focus line/);
+});
+
+// The grading table names what it grades inside parentheses; the requirements
+// name the same artifacts in their own column. Roles drive the relation, as in
+// the real templates.
+const composed = {
+  loops: [
+    { name: "course_requirements", label: "Course Requirements", semantic: { id: "r", role: "course_requirements", confirmed: true },
+      fields: [
+        { name: "grading_period", label: "Period", semantic: { id: "p", role: "requirement_period", confirmed: true } },
+        { name: "project_tasks", label: "Tasks", semantic: { id: "t", role: "requirement_tasks", confirmed: true } },
+      ] },
+    { name: "grading_system", label: "Grading System", semantic: { id: "g", role: "grading_system", confirmed: true },
+      fields: [
+        { name: "criteria", label: "Criteria", semantic: { id: "c", role: "grading_criteria", confirmed: true } },
+        { name: "percentage", label: "Percentage", semantic: { id: "pc", role: "grading_percentage", confirmed: true } },
+      ] },
+  ],
+  variables: [],
+};
+
+const requirements = [
+  { grading_period: "Midterm", project_tasks: "<p>Midterm Project: a literature review of ten articles</p>" },
+  { grading_period: "Final Term", project_tasks: "<p>Final Project: a review of another ten works</p>" },
+];
+const criteria = [
+  { criteria: "<p>Class Standing (Attendance, Learning Exercises, Participation)</p>", percentage: "50%" },
+  { criteria: "<p>Examination (Midterm Examination Rubric, Final Examination Rubric)</p>", percentage: "30%" },
+  { criteria: "<p>Project (Midterm Project Rubric, Final Project Rubric)</p>", percentage: "20%" },
+  { criteria: "<p>TOTAL</p>", percentage: "100%" },
+];
+
+test("a renamed requirement leaves a stale mention in the grading criteria", () => {
+  const renamed = [{ ...requirements[0], project_tasks: "<p>Midterm Project Proposal: a literature review of ten articles</p>" }, requirements[1]];
+  const findings = detectLinkedDrift({
+    contents: { course_requirements: renamed, grading_system: criteria },
+    structure: composed,
+    changedSections: ["course_requirements"],
+  });
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].action, "rename_mention");
+  assert.equal(findings[0].targetSection, "grading_system");
+  assert.deepEqual(findings[0].rows, [{ label: "Midterm Project Rubric", topic: "Midterm Project Proposal Rubric" }]);
+  const instruction = buildLinkedUpdateInstruction({ finding: findings[0] });
+  assert.match(instruction, /"Midterm Project Rubric" becomes "Midterm Project Proposal Rubric"/);
+  assert.match(instruction, /Keep every other word, criterion, percentage and row unchanged/);
+});
+
+test("exam rubrics and unchanged names are not flagged", () => {
+  assert.deepEqual(detectLinkedDrift({
+    contents: { course_requirements: requirements, grading_system: criteria },
+    structure: composed,
+  }), []);
+  const renamed = [{ ...requirements[0], project_tasks: "<p>Midterm Project Proposal: a review</p>" }, requirements[1]];
+  const findings = detectLinkedDrift({ contents: { course_requirements: renamed, grading_system: criteria }, structure: composed });
+  assert.deepEqual(findings.flatMap(finding => finding.rows.map(row => row.label)), ["Midterm Project Rubric"]);
 });

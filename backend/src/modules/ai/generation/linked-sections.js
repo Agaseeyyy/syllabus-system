@@ -11,18 +11,19 @@ const STOPWORDS = new Set([
   "week", "weeks", "student", "students", "activity", "activities", "learning", "content",
 ]);
 
-// A relation is named by the sections' confirmed roles, never by a template's
-// labels or storage keys. A template may declare its own list in
-// `structure.projections` to add or replace these.
+// Relations are named by the sections' confirmed roles, never by a template's
+// labels or storage keys. A template may declare its own lists in
+// `structure.projections` / `structure.compositions` to add or replace these.
 const DEFAULT_PROJECTIONS = [
   { from: "course_outline", to: "learning_plan" },
 ];
+const DEFAULT_COMPOSITIONS = [
+  { entities: "course_requirements", target: "grading_system", entityField: "requirement_tasks", mentionField: "grading_criteria" },
+];
 
-function projectionsOf(structure) {
-  const declared = Array.isArray(structure?.projections) && structure.projections.length > 0
-    ? structure.projections
-    : DEFAULT_PROJECTIONS;
-  return declared.filter(relation => relation?.from && relation?.to);
+function declaredOf(structure, key, fallback) {
+  const declared = Array.isArray(structure?.[key]) && structure[key].length > 0 ? structure[key] : fallback;
+  return declared.filter(relation => relation && typeof relation === "object");
 }
 
 function cellText(value) {
@@ -47,6 +48,10 @@ function overlap(a, b) {
 
 function editableFields(loop) {
   return (loop?.fields ?? []).filter(field => isAiEditableTemplateField(field, loop) && field.binding !== "care_week_flag");
+}
+
+function columnByRole(loop, role) {
+  return editableFields(loop).find(field => field.semantic?.confirmed === true && field.semantic?.role === role) ?? null;
 }
 
 function spanRatio(rows, field) {
@@ -74,10 +79,7 @@ function weekColumnOf(loop, sample) {
 function proseColumns(loop, sample, weekField) {
   return editableFields(loop)
     .filter(field => field !== weekField)
-    .map(field => ({
-      field,
-      values: sample.map(row => terms(cellText(row[field.name]))),
-    }))
+    .map(field => ({ field, values: sample.map(row => terms(cellText(row[field.name]))) }))
     // A column of one-word cells mirrors nothing.
     .filter(entry => entry.values.some(value => value.size >= 3));
 }
@@ -92,9 +94,7 @@ function matchedPairs(summaryRows, detailRows, summaryWeek, detailWeek) {
       return detailSpan && detailSpan.start === span.start && detailSpan.end === span.end;
     });
     // Two divisions of the same week mean no provable correspondence.
-    if (matches.length === 1) {
-      pairs.push({ summary, detail: matches[0], start: span.start, end: span.end });
-    }
+    if (matches.length === 1) pairs.push({ summary, detail: matches[0], start: span.start, end: span.end });
   }
   return pairs;
 }
@@ -110,9 +110,9 @@ function coverage(summaryTerms, detailTerms) {
 }
 
 /**
- * Which column of the target mirrors which column of the source, decided by the
- * rows that already agree rather than by any name. The winning pair has to be
- * both strong and clearly ahead of the runner-up.
+ * Which column of the detail mirrors which column of the summary, decided by
+ * the rows that already agree rather than by any name. The winning pair has to
+ * be both strong and clearly ahead of the runner-up.
  */
 function resolveMirroredColumns(pairs, summaryColumns, detailColumns) {
   let best = null;
@@ -132,6 +132,11 @@ function resolveMirroredColumns(pairs, summaryColumns, detailColumns) {
   return { ...best, runnerUp };
 }
 
+function rowsOf(contents, key) {
+  return (Array.isArray(contents?.[key]) ? contents[key] : [])
+    .filter(row => row && typeof row === "object" && !rowDeclaresCare(row));
+}
+
 /**
  * Related rows that no longer describe the same thing. Read-only: nothing here
  * authorizes a write, and a template whose columns cannot be told apart yields
@@ -140,7 +145,7 @@ function resolveMirroredColumns(pairs, summaryColumns, detailColumns) {
  */
 function detectProjectionDrift({ contents, structure, changedSections = null }) {
   const findings = [];
-  for (const relation of projectionsOf(structure)) {
+  for (const relation of declaredOf(structure, "projections", DEFAULT_PROJECTIONS)) {
     const summaryKeys = sectionsWithRole(structure, relation.from);
     const detailKeys = sectionsWithRole(structure, relation.to);
     if (summaryKeys.length !== 1 || detailKeys.length !== 1) continue;
@@ -151,10 +156,8 @@ function detectProjectionDrift({ contents, structure, changedSections = null }) 
     const detailEntry = findStructureEntry(structure, detailKey);
     if (roleOfEntry(summaryEntry) !== relation.from || roleOfEntry(detailEntry) !== relation.to) continue;
 
-    const summaryRows = (Array.isArray(contents?.[summaryKey]) ? contents[summaryKey] : [])
-      .filter(row => row && typeof row === "object" && !rowDeclaresCare(row));
-    const detailRows = (Array.isArray(contents?.[detailKey]) ? contents[detailKey] : [])
-      .filter(row => row && typeof row === "object" && !rowDeclaresCare(row));
+    const summaryRows = rowsOf(contents, summaryKey);
+    const detailRows = rowsOf(contents, detailKey);
     if (summaryRows.length < 2 || detailRows.length < 2) continue;
 
     const summaryWeek = weekColumnOf(summaryEntry, summaryRows);
@@ -172,18 +175,18 @@ function detectProjectionDrift({ contents, structure, changedSections = null }) 
       ? changedSections.includes(detailKey) && !changedSections.includes(summaryKey)
       : null;
     const offers = [];
-    pairs.forEach(pair => {
+    for (const pair of pairs) {
       const summaryText = cellText(pair.summary[mirrored.summary.name]);
       const detailText = cellText(pair.detail[mirrored.detail.name]);
       const summaryTerms = terms(summaryText);
-      if (summaryTerms.size < 3) return;
-      if (coverage(summaryTerms, terms(detailText)) >= 0.2) return;
+      if (summaryTerms.size < 3) continue;
+      if (coverage(summaryTerms, terms(detailText)) >= 0.2) continue;
       offers.push({
-        weeks: pair.start === pair.end ? `Week ${pair.start}` : `Weeks ${pair.start}-${pair.end}`,
+        label: pair.start === pair.end ? `Week ${pair.start}` : `Weeks ${pair.start}-${pair.end}`,
         summaryText: summaryText.slice(0, 180),
         detailText: detailText.slice(0, 180),
       });
-    });
+    }
     if (offers.length === 0) continue;
 
     for (const action of detailChanged === null ? ["update_detail", "update_summary"] : [detailChanged ? "update_summary" : "update_detail"]) {
@@ -194,31 +197,114 @@ function detectProjectionDrift({ contents, structure, changedSections = null }) 
         sourceLabel: ((toSummary ? detailEntry : summaryEntry).label) ?? (toSummary ? detailKey : summaryKey),
         targetSection: toSummary ? summaryKey : detailKey,
         targetLabel: ((toSummary ? summaryEntry : detailEntry).label) ?? (toSummary ? summaryKey : detailKey),
-        rows: offers.slice(0, 12).map(offer => ({
-          weeks: offer.weeks,
-          topic: toSummary ? offer.detailText : offer.summaryText,
-        })),
+        rows: offers.slice(0, 12).map(offer => ({ label: offer.label, topic: toSummary ? offer.detailText : offer.summaryText })),
       });
     }
   }
   return findings;
 }
 
+// A rubric heading and its requirement name differ only by the artifact word
+// and punctuation, so the comparison strips both.
+function canonicalEntity(text) {
+  return String(text).toLowerCase().replace(/\brubric\b/g, " ").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function requirementNames(rows, field) {
+  return rows
+    .map(row => cellText(row[field.name]).split(":")[0].trim())
+    .filter(name => name.length >= 3 && name.split(/\s+/).length <= 8);
+}
+
+// Mentions live in the parenthetical list a criterion uses to name what it
+// grades: "Project (Midterm Project Rubric, Final Project Rubric)".
+function criterionMentions(text) {
+  const mentions = [];
+  for (const match of String(text).matchAll(/\(([^)]+)\)/g)) {
+    for (const part of match[1].split(/[,;]|\band\b/i)) {
+      const mention = part.trim();
+      if (mention.length >= 3) mentions.push(mention);
+    }
+  }
+  return mentions;
+}
+
+/**
+ * A renamed requirement leaves its old name inside a grading criterion. A
+ * mention is only stale when it names no current requirement and still closely
+ * resembles one; exam rubrics sit at roughly half the words of a project
+ * requirement and stay untouched, and a wholly different artifact is never
+ * guessed at.
+ */
+function detectMentionDrift({ contents, structure, changedSections = null }) {
+  const findings = [];
+  for (const relation of declaredOf(structure, "compositions", DEFAULT_COMPOSITIONS)) {
+    // A role can name both a loop and a variable (grades are a table and a
+    // formula sentence), so only the row-based section can carry mentions.
+    const entityKeys = sectionsWithRole(structure, relation.entities).filter(key => Array.isArray(contents?.[key]));
+    const targetKeys = sectionsWithRole(structure, relation.target).filter(key => Array.isArray(contents?.[key]));
+    if (entityKeys.length !== 1 || targetKeys.length !== 1) continue;
+    const [entityKey] = entityKeys;
+    const [targetKey] = targetKeys;
+    if (changedSections && !changedSections.includes(entityKey)) continue;
+    const entityEntry = findStructureEntry(structure, entityKey);
+    const targetEntry = findStructureEntry(structure, targetKey);
+    if (roleOfEntry(entityEntry) !== relation.entities || roleOfEntry(targetEntry) !== relation.target) continue;
+    const entityField = columnByRole(entityEntry, relation.entityField);
+    const mentionField = columnByRole(targetEntry, relation.mentionField);
+    if (!entityField || !mentionField) continue;
+
+    const names = requirementNames(rowsOf(contents, entityKey), entityField);
+    if (names.length === 0) continue;
+    const canonicalNames = names.map(name => ({ name, canonical: canonicalEntity(name) }));
+    const stale = [];
+    for (const row of rowsOf(contents, targetKey)) {
+      for (const mention of criterionMentions(cellText(row[mentionField.name]))) {
+        const mentionTerms = terms(canonicalEntity(mention));
+        if (canonicalNames.some(candidate => candidate.canonical === canonicalEntity(mention))) continue;
+        const scored = canonicalNames
+          .map(candidate => ({ ...candidate, score: overlap(mentionTerms, terms(candidate.name)) }))
+          .sort((a, b) => b.score - a.score)[0];
+        if (!scored || scored.score < 0.6) continue;
+        stale.push({ label: mention, topic: /\brubric\b/i.test(mention) ? `${scored.name} Rubric` : scored.name });
+      }
+    }
+    if (stale.length === 0) continue;
+    findings.push({
+      action: "rename_mention",
+      sourceSection: entityKey,
+      sourceLabel: entityEntry.label ?? entityKey,
+      targetSection: targetKey,
+      targetLabel: targetEntry.label ?? targetKey,
+      rows: stale.slice(0, 12),
+    });
+  }
+  return findings;
+}
+
+/** Everything the offer surface can detect. Order is precedence, not severity. */
+function detectLinkedDrift({ contents, structure, changedSections = null }) {
+  return [
+    ...detectProjectionDrift({ contents, structure, changedSections }),
+    ...detectMentionDrift({ contents, structure, changedSections }),
+  ];
+}
+
 /**
  * The instruction a confirmed linked update runs. Built from the rows detection
  * already read, so the bounded engine receives the same content-preserving
- * scope an instructor would type, and only the named weeks are reachable.
+ * scope an instructor would type, and only the named rows are reachable.
  */
 function buildLinkedUpdateInstruction({ finding }) {
-  const lines = finding.rows.map(row => `- ${row.weeks}: "${row.topic}"`);
+  const lines = finding.rows.map(row => `- ${row.label}: "${row.topic}"`);
   if (lines.length === 0) return null;
+  if (finding.action === "rename_mention") {
+    return `In the ${finding.targetLabel}, replace only these mentions so each one uses the current ${finding.sourceLabel} name:\n${finding.rows.map(row => `- "${row.label}" becomes "${row.topic}"`).join("\n")}\nKeep every other word, criterion, percentage and row unchanged.`;
+  }
   if (finding.action === "update_summary") {
     return `Retitle the ${finding.targetLabel} topic of only these rows so each one reflects what the matching ${finding.sourceLabel} row now covers:\n${lines.join("\n")}\nKeep every other row unchanged. Change only that topic cell: keep the week range, contact hours and any annotation such as SDG focus exactly as written, and write a short topic label rather than a paragraph.`;
   }
   return `Revise the ${finding.targetLabel} content of only these rows so each one describes the same topic as the matching ${finding.sourceLabel} row:\n${lines.join("\n")}\nKeep every other row unchanged. Within each edited row change only its content: preserve the week range, SDG focus line, learning activities, resources, outcomes, assessment and contact hours exactly as written.`;
 }
 
-module.exports = {
-  detectProjectionDrift, buildLinkedUpdateInstruction, cellText, weekColumnOf,
-  proseColumns, resolveMirroredColumns, matchedPairs,
-};
+module.exports = { detectLinkedDrift, buildLinkedUpdateInstruction };

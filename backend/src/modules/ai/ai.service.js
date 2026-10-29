@@ -45,7 +45,7 @@ const { createLookupBookTool } = require("./references");
 const { createCitationLedger } = require("./references/citation-ledger");
 const { runBoundedPhase } = require("./generation/multi-engine-phase");
 const { buildScheduleFit } = require("./generation/schedule-fit");
-const { detectProjectionDrift, buildLinkedUpdateInstruction } = require("./generation/linked-sections");
+const { detectLinkedDrift, buildLinkedUpdateInstruction } = require("./generation/linked-sections");
 const { NO_CHANGE_MESSAGE, isExplicitNoChangeInstruction, isNoChangeOutcome } = require("./generation/no-op");
 const { referenceCountPolicy } = require("./references/reference-count");
 const { scrubInstructionBleed } = require("./guard/instruction-scrub");
@@ -498,9 +498,9 @@ async function runSyllabusSuggestion(params) {
   // request may only narrow them to week spans the instructor saw.
   if (structuredRequest?.kind === "linked_update") {
     if (!syllabusId) throw new AppError("A linked update needs a saved draft.", 400);
-    const finding = detectProjectionDrift({ contents: currentContents, structure })
+    const finding = detectLinkedDrift({ contents: currentContents, structure })
       .find(candidate => candidate.targetSection === structuredRequest.targetSection);
-    const rows = finding?.rows.filter(row => structuredRequest.weeks?.includes(row.weeks)) ?? [];
+    const rows = finding?.rows.filter(row => structuredRequest.labels?.includes(row.label)) ?? [];
     if (rows.length === 0) {
       const message = "That section already matches the section it is related to. Nothing needs updating.";
       onEvent?.("no_changes", message);
@@ -532,7 +532,7 @@ async function runSyllabusSuggestion(params) {
     const changed = Object.keys(outcome.suggestion)
       .filter(key => JSON.stringify(merged[key]) !== JSON.stringify(currentContents?.[key]));
     if (changed.length === 0) return outcome;
-    const offer = detectProjectionDrift({ contents: merged, structure, changedSections: changed })[0];
+    const offer = detectLinkedDrift({ contents: merged, structure, changedSections: changed })[0];
     return offer ? { ...outcome, linkedUpdate: offer } : outcome;
   };
 
