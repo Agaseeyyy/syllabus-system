@@ -494,13 +494,13 @@ async function runSyllabusSuggestion(params) {
   }
 
   // A linked update is authorized by the server re-checking the relation, never
-  // by the row IDs the client holds: the scope is recomputed here and the
-  // ordinary bounded path then applies every preservation rule to those rows.
+  // by the rows the client holds: both directions are recomputed here and the
+  // request may only narrow them to week spans the instructor saw.
   if (structuredRequest?.kind === "linked_update") {
     if (!syllabusId) throw new AppError("A linked update needs a saved draft.", 400);
     const finding = detectProjectionDrift({ contents: currentContents, structure })
       .find(candidate => candidate.targetSection === structuredRequest.targetSection);
-    const rows = finding?.rows.filter(row => structuredRequest.rowIds?.includes(row.rowId)) ?? [];
+    const rows = finding?.rows.filter(row => structuredRequest.weeks?.includes(row.weeks)) ?? [];
     if (rows.length === 0) {
       const message = "That section already matches the section it is related to. Nothing needs updating.";
       onEvent?.("no_changes", message);

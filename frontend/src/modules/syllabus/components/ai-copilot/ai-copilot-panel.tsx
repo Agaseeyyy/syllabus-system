@@ -153,7 +153,7 @@ export function AICopilotPanel({
       structuredRequest: {
         kind: "linked_update",
         targetSection: finding.targetSection,
-        rowIds: finding.rows.map(row => row.rowId),
+        weeks: finding.rows.map(row => row.weeks),
       },
       ignoreSelection: true,
     });

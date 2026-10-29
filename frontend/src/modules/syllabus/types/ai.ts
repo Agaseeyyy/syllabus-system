@@ -19,20 +19,22 @@ export type ScheduleFitRequest = {
   termWeeks: number;
 };
 
-// A row the related section still describes differently, offered as its own
-// approved write rather than folded into the edit that produced it.
+// Rows the related section still describes differently, offered as their own
+// approved write. Rows are addressed by week span: related sections are not
+// guaranteed to carry stable row IDs at all.
 export type LinkedUpdateFinding = {
+  action: "update_detail" | "update_summary";
   sourceSection: string;
   sourceLabel: string;
   targetSection: string;
   targetLabel: string;
-  rows: { rowId: string; weeks: string; topic: string }[];
+  rows: { weeks: string; topic: string }[];
 };
 
 export type LinkedUpdateRequest = {
   kind: "linked_update";
   targetSection: string;
-  rowIds: string[];
+  weeks: string[];
 };
 
 export type CopilotStructuredRequest = ScheduleFitRequest | LinkedUpdateRequest;

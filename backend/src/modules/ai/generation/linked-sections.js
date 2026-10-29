@@ -1,6 +1,6 @@
 "use strict";
 
-const { SDG_FOCUS_ATTRIBUTE, TOPIC_ROW_ID, isAiEditableTemplateField, removeTopicSdgAnnotation } = require("@syllabus-system/shared");
+const { SDG_FOCUS_ATTRIBUTE, isAiEditableTemplateField, removeTopicSdgAnnotation } = require("@syllabus-system/shared");
 const { findStructureEntry, roleOfEntry, sectionsWithRole } = require("./intent-resolver");
 const { parse, textOf } = require("./operation-document");
 const { rowDeclaresCare, weekSpanFrom } = require("./delta-validator");
@@ -82,22 +82,31 @@ function proseColumns(loop, sample, weekField) {
     .filter(entry => entry.values.some(value => value.size >= 3));
 }
 
-function matchedPairs(sourceRows, targetRows, sourceWeek, targetWeek) {
+function matchedPairs(summaryRows, detailRows, summaryWeek, detailWeek) {
   const pairs = [];
-  for (const source of sourceRows) {
-    const span = weekSpanFrom(source[sourceWeek.name]);
+  for (const summary of summaryRows) {
+    const span = weekSpanFrom(summary[summaryWeek.name]);
     if (!span) continue;
-    const matches = targetRows.filter(target => {
-      const targetSpan = weekSpanFrom(target[targetWeek.name]);
-      return targetSpan && targetSpan.start === span.start && targetSpan.end === span.end;
+    const matches = detailRows.filter(detail => {
+      const detailSpan = weekSpanFrom(detail[detailWeek.name]);
+      return detailSpan && detailSpan.start === span.start && detailSpan.end === span.end;
     });
-    // Two divisions of the same week mean no provable correspondence, and a
-    // target row the proposal cannot address by ID is not offerable.
-    if (matches.length === 1 && matches[0][TOPIC_ROW_ID]) {
-      pairs.push({ source, target: matches[0], start: span.start, end: span.end });
+    // Two divisions of the same week mean no provable correspondence.
+    if (matches.length === 1) {
+      pairs.push({ summary, detail: matches[0], start: span.start, end: span.end });
     }
   }
   return pairs;
+}
+
+// How much of the summary's topic the detail actually covers. The two sides
+// never match by size: the outline says "Review of related literature" and the
+// plan says a paragraph about it.
+function coverage(summaryTerms, detailTerms) {
+  if (summaryTerms.size === 0) return 0;
+  let shared = 0;
+  for (const term of summaryTerms) if (detailTerms.has(term)) shared += 1;
+  return shared / summaryTerms.size;
 }
 
 /**
@@ -105,16 +114,16 @@ function matchedPairs(sourceRows, targetRows, sourceWeek, targetWeek) {
  * rows that already agree rather than by any name. The winning pair has to be
  * both strong and clearly ahead of the runner-up.
  */
-function resolveMirroredColumns(pairs, sourceColumns, targetColumns) {
+function resolveMirroredColumns(pairs, summaryColumns, detailColumns) {
   let best = null;
   const scores = [];
-  for (const source of sourceColumns) {
-    for (const target of targetColumns) {
+  for (const summaryColumn of summaryColumns) {
+    for (const detailColumn of detailColumns) {
       const scoresByPair = pairs.map(pair =>
-        overlap(terms(cellText(pair.source[source.field.name])), terms(cellText(pair.target[target.field.name]))));
+        overlap(terms(cellText(pair.summary[summaryColumn.field.name])), terms(cellText(pair.detail[detailColumn.field.name]))));
       const mean = scoresByPair.reduce((total, score) => total + score, 0) / scoresByPair.length;
       scores.push(mean);
-      if (!best || mean > best.mean) best = { source: source.field, target: target.field, mean, scoresByPair };
+      if (!best || mean > best.mean) best = { summary: summaryColumn.field, detail: detailColumn.field, mean, scoresByPair };
     }
   }
   if (!best || pairs.length === 0 || !(best.mean >= 0.3)) return null;
@@ -126,52 +135,69 @@ function resolveMirroredColumns(pairs, sourceColumns, targetColumns) {
 /**
  * Related rows that no longer describe the same thing. Read-only: nothing here
  * authorizes a write, and a template whose columns cannot be told apart yields
- * nothing at all.
+ * nothing at all. The changed side decides the direction: a summary edit leaves
+ * the detail behind, and a detail edit leaves the summary behind.
  */
 function detectProjectionDrift({ contents, structure, changedSections = null }) {
   const findings = [];
   for (const relation of projectionsOf(structure)) {
-    const sourceKeys = sectionsWithRole(structure, relation.from);
-    const targetKeys = sectionsWithRole(structure, relation.to);
-    if (sourceKeys.length !== 1 || targetKeys.length !== 1) continue;
-    const [sourceKey] = sourceKeys;
-    const [targetKey] = targetKeys;
-    if (changedSections && !changedSections.includes(sourceKey)) continue;
-    const sourceEntry = findStructureEntry(structure, sourceKey);
-    const targetEntry = findStructureEntry(structure, targetKey);
-    if (roleOfEntry(sourceEntry) !== relation.from || roleOfEntry(targetEntry) !== relation.to) continue;
+    const summaryKeys = sectionsWithRole(structure, relation.from);
+    const detailKeys = sectionsWithRole(structure, relation.to);
+    if (summaryKeys.length !== 1 || detailKeys.length !== 1) continue;
+    const [summaryKey] = summaryKeys;
+    const [detailKey] = detailKeys;
+    if (changedSections && !changedSections.includes(summaryKey) && !changedSections.includes(detailKey)) continue;
+    const summaryEntry = findStructureEntry(structure, summaryKey);
+    const detailEntry = findStructureEntry(structure, detailKey);
+    if (roleOfEntry(summaryEntry) !== relation.from || roleOfEntry(detailEntry) !== relation.to) continue;
 
-    const sourceRows = (Array.isArray(contents?.[sourceKey]) ? contents[sourceKey] : [])
+    const summaryRows = (Array.isArray(contents?.[summaryKey]) ? contents[summaryKey] : [])
       .filter(row => row && typeof row === "object" && !rowDeclaresCare(row));
-    const targetRows = (Array.isArray(contents?.[targetKey]) ? contents[targetKey] : [])
+    const detailRows = (Array.isArray(contents?.[detailKey]) ? contents[detailKey] : [])
       .filter(row => row && typeof row === "object" && !rowDeclaresCare(row));
-    if (sourceRows.length < 2 || targetRows.length < 2) continue;
+    if (summaryRows.length < 2 || detailRows.length < 2) continue;
 
-    const sourceWeek = weekColumnOf(sourceEntry, sourceRows);
-    const targetWeek = weekColumnOf(targetEntry, targetRows);
-    if (!sourceWeek || !targetWeek) continue;
-    const pairs = matchedPairs(sourceRows, targetRows, sourceWeek, targetWeek);
+    const summaryWeek = weekColumnOf(summaryEntry, summaryRows);
+    const detailWeek = weekColumnOf(detailEntry, detailRows);
+    if (!summaryWeek || !detailWeek) continue;
+    const pairs = matchedPairs(summaryRows, detailRows, summaryWeek, detailWeek);
     if (pairs.length < 2) continue;
-    const mirrored = resolveMirroredColumns(pairs, proseColumns(sourceEntry, sourceRows, sourceWeek), proseColumns(targetEntry, targetRows, targetWeek));
+    const mirrored = resolveMirroredColumns(pairs, proseColumns(summaryEntry, summaryRows, summaryWeek), proseColumns(detailEntry, detailRows, detailWeek));
     if (!mirrored) continue;
 
-    const stale = [];
-    mirrored.scoresByPair.forEach((score, index) => {
-      if (score >= 0.2) return;
-      const pair = pairs[index];
-      stale.push({
-        rowId: pair.target[TOPIC_ROW_ID],
+    // A summary edit offers a detail rewrite; a detail edit offers a retitle.
+    // With no change list this is verification, not inference, so both
+    // directions are offered and the caller states which one it wants.
+    const detailChanged = changedSections
+      ? changedSections.includes(detailKey) && !changedSections.includes(summaryKey)
+      : null;
+    const offers = [];
+    pairs.forEach(pair => {
+      const summaryText = cellText(pair.summary[mirrored.summary.name]);
+      const detailText = cellText(pair.detail[mirrored.detail.name]);
+      const summaryTerms = terms(summaryText);
+      if (summaryTerms.size < 3) return;
+      if (coverage(summaryTerms, terms(detailText)) >= 0.2) return;
+      offers.push({
         weeks: pair.start === pair.end ? `Week ${pair.start}` : `Weeks ${pair.start}-${pair.end}`,
-        topic: cellText(pair.source[mirrored.source.name]).slice(0, 180),
+        summaryText: summaryText.slice(0, 180),
+        detailText: detailText.slice(0, 180),
       });
     });
-    if (stale.length > 0) {
+    if (offers.length === 0) continue;
+
+    for (const action of detailChanged === null ? ["update_detail", "update_summary"] : [detailChanged ? "update_summary" : "update_detail"]) {
+      const toSummary = action === "update_summary";
       findings.push({
-        sourceSection: sourceKey,
-        targetSection: targetKey,
-        targetLabel: targetEntry.label ?? targetEntry.description ?? targetKey,
-        sourceLabel: sourceEntry.label ?? sourceEntry.description ?? sourceKey,
-        rows: stale.slice(0, 12),
+        action,
+        sourceSection: toSummary ? detailKey : summaryKey,
+        sourceLabel: ((toSummary ? detailEntry : summaryEntry).label) ?? (toSummary ? detailKey : summaryKey),
+        targetSection: toSummary ? summaryKey : detailKey,
+        targetLabel: ((toSummary ? summaryEntry : detailEntry).label) ?? (toSummary ? summaryKey : detailKey),
+        rows: offers.slice(0, 12).map(offer => ({
+          weeks: offer.weeks,
+          topic: toSummary ? offer.detailText : offer.summaryText,
+        })),
       });
     }
   }
@@ -186,6 +212,9 @@ function detectProjectionDrift({ contents, structure, changedSections = null }) 
 function buildLinkedUpdateInstruction({ finding }) {
   const lines = finding.rows.map(row => `- ${row.weeks}: "${row.topic}"`);
   if (lines.length === 0) return null;
+  if (finding.action === "update_summary") {
+    return `Retitle the ${finding.targetLabel} topic of only these rows so each one reflects what the matching ${finding.sourceLabel} row now covers:\n${lines.join("\n")}\nKeep every other row unchanged. Change only that topic cell: keep the week range, contact hours and any annotation such as SDG focus exactly as written, and write a short topic label rather than a paragraph.`;
+  }
   return `Revise the ${finding.targetLabel} content of only these rows so each one describes the same topic as the matching ${finding.sourceLabel} row:\n${lines.join("\n")}\nKeep every other row unchanged. Within each edited row change only its content: preserve the week range, SDG focus line, learning activities, resources, outcomes, assessment and contact hours exactly as written.`;
 }
 

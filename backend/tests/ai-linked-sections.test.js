@@ -19,9 +19,10 @@ const structure = {
   variables: [],
 };
 
+// Real outline rows carry no stable row ID, so the rows here do not either:
+// correspondence is addressed by week span.
 function rows(specs) {
-  return specs.map(([weeks, topic], index) => ({
-    _rowId: `r${index}`,
+  return specs.map(([weeks, topic]) => ({
     week_range: `<p>${weeks}</p>`,
     learning_content: `<p>${topic}</p>`,
     learning_activities: `<p>Lecture</p>`,
@@ -38,9 +39,9 @@ test("a stale related row is detected by week span, not by row position", () => 
     ["Weeks 3 - 4", "Review of related literature and thematic synthesis of findings"],
   ]);
   const [finding] = detectProjectionDrift({ contents: { course_outline: outline, learning_plan: plan }, structure });
+  assert.equal(finding.action, "update_detail");
   assert.equal(finding.targetSection, "learning_plan");
-  assert.deepEqual(finding.rows.map(row => row.rowId), ["r0"]);
-  assert.equal(finding.rows[0].weeks, "Weeks 1-2");
+  assert.deepEqual(finding.rows.map(row => row.weeks), ["Weeks 1-2"]);
   assert.match(finding.rows[0].topic, /qualitative/);
 });
 
@@ -64,16 +65,34 @@ test("spans one section divides differently are left alone", () => {
       ["Weeks 1 - 2", "Introduction to qualitative research paradigms"],
       ["Weeks 3 - 4", "Review of related literature and synthesis"],
     ]),
-    { _rowId: "r2", week_range: "<p>Weeks 17 - 18</p>", learning_content: "<p>Manuscript drafting and ethics review</p>", learning_activities: "<p>Lecture</p>", resources: "<p>Handouts</p>", assessment: "<p>Seat work</p>" },
+    { week_range: "<p>Weeks 17 - 18</p>", learning_content: "<p>Manuscript drafting and ethics review</p>", learning_activities: "<p>Lecture</p>", resources: "<p>Handouts</p>", assessment: "<p>Seat work</p>" },
   ];
   assert.deepEqual(detectProjectionDrift({ contents: { course_outline: splitOutline, learning_plan: combinedPlan }, structure }), []);
 });
 
-test("only a section that actually changed offers an update", () => {
+test("the changed side decides which section is offered an update", () => {
   const plan = rows([["Weeks 1 - 2", "Course orientation, syllabus contract and class standing rules"], ["Weeks 3 - 4", "Review of related literature and synthesis of findings"]]);
   const contents = { course_outline: outline, learning_plan: plan };
-  assert.equal(detectProjectionDrift({ contents, structure, changedSections: ["learning_plan"] }).length, 0);
-  assert.equal(detectProjectionDrift({ contents, structure, changedSections: ["course_outline"] }).length, 1);
+  const fromOutline = detectProjectionDrift({ contents, structure, changedSections: ["course_outline"] });
+  assert.equal(fromOutline.length, 1);
+  assert.equal(fromOutline[0].action, "update_detail");
+  assert.equal(fromOutline[0].targetSection, "learning_plan");
+  const fromPlan = detectProjectionDrift({ contents, structure, changedSections: ["learning_plan"] });
+  assert.equal(fromPlan.length, 1);
+  assert.equal(fromPlan[0].action, "update_summary");
+  assert.equal(fromPlan[0].targetSection, "course_outline");
+  const unrelated = detectProjectionDrift({ contents, structure, changedSections: ["course_outcomes"] });
+  assert.equal(unrelated.length, 0);
+});
+
+test("a plan edit offers a retitled outline topic, quoting the plan's own text", () => {
+  const plan = rows([["Weeks 1 - 2", "Grounded theory coding and intercoder reliability"], ["Weeks 3 - 4", "Review of related literature and synthesis"]]);
+  const contents = { course_outline: outline, learning_plan: plan };
+  const [finding] = detectProjectionDrift({ contents, structure, changedSections: ["learning_plan"] });
+  const instruction = buildLinkedUpdateInstruction({ finding });
+  assert.match(instruction, /Retitle the course outline topic of only these rows/);
+  assert.match(instruction, /Weeks 1-2: "Grounded theory coding and intercoder reliability"/);
+  assert.match(instruction, /short topic label rather than a paragraph/);
 });
 
 test("a split prose column projects nothing", () => {
