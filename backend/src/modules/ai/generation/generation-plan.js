@@ -110,12 +110,15 @@ async function buildGenerationPlan(params) {
     systemSettings = await require("../../settings").getSettings();
   } catch (_) {}
   const configuredTermWeeks = Number(systemSettings && systemSettings.termWeeks) || TERM_WEEKS;
-  if (Number.isInteger(requestedTermWeeks) && requestedTermWeeks > configuredTermWeeks) {
-    const error = new AppError(`The requested ${requestedTermWeeks}-week schedule exceeds the configured ${configuredTermWeeks}-week term.`, 422);
+  // The term is institutional: a syllabus follows the configured length, so a
+  // request naming any other term is refused rather than planned around.
+  if (Number.isInteger(requestedTermWeeks) && requestedTermWeeks !== configuredTermWeeks) {
+    const error = new AppError(`The term is ${configuredTermWeeks} weeks, set in Settings. A syllabus follows the configured term; change it in Settings before asking for ${requestedTermWeeks} weeks.`, 422);
     error.reasonCode = "CONSTRAINT_VIOLATION";
+    error.requiresClarification = true;
     throw error;
   }
-  const termWeeks = Number.isInteger(requestedTermWeeks) ? requestedTermWeeks : configuredTermWeeks;
+  const termWeeks = configuredTermWeeks;
   const semesterLabel = (systemSettings && systemSettings.semester) || "1st Semester";
   const academicYearLabel = (systemSettings && systemSettings.academicYear) || "";
   let semesterContext = semesterLabel;

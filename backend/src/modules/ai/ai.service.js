@@ -449,9 +449,8 @@ async function runSyllabusSuggestion(params) {
   // the plan and its outline are one joint edit.
   // A term-level request that names the configured term runs the deterministic
   // fit instead of regenerating the plan. The term comes from the same extractor
-  // the generation plan already uses, so there is one source of truth: a term
-  // that differs from the setting keeps its existing handling (refused above,
-  // honored below by the plan), and this branch never overrides it.
+  // the generation plan already uses, so there is one source of truth: any
+  // other term is refused by the plan, because a syllabus follows Settings.
   const structuredFit = structuredRequest?.kind === "schedule_fit";
   const requestedTerm = structuredRequest ? null : extractRequestedTermWeeks(instruction);
   const settingsTerm = Number.isInteger(requestedTerm)
