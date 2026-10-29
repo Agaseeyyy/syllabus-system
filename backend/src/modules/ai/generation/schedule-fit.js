@@ -7,24 +7,6 @@ const { hashSectionContent } = require("./proposal-service");
 
 const WEEK_LABEL = /(\bweeks?\s+)(\d{1,2})(?:\s*[-–—]\s*(\d{1,2}))?/i;
 
-/**
- * A term-level request typed into the box, as opposed to a row edit. Only the
- * whole-schedule shapes qualify: "fit the term", "extend the schedule",
- * "change the term to 18 weeks". A week number inside a row edit ("extend the
- * week 17 topic") names no term and must keep going to the ordinary path.
- */
-function parseTermFitInstruction(instruction) {
-  const text = String(instruction ?? "").trim();
-  if (!text) return null;
-  const termWithVerb = /\bterm\b[^.;]{0,40}\b(?:fit|fits|extend|cover|covers|stretch|align|adjust|change|set|make)\b/i.test(text)
-    || /\b(?:fit|extend|cover|stretch|align|adjust|change|set|make)\b[^.;]{0,40}\bterm\b/i.test(text);
-  const scheduleWithVerb = /\b(?:fit|fits|extend|cover|covers)\b[^.;]{0,40}\bschedul\w*/i.test(text)
-    || /\bschedul\w*[^.;]{0,40}\b(?:fit|fits|extend|cover|covers)\b/i.test(text);
-  if (!termWithVerb && !scheduleWithVerb) return null;
-  const explicit = text.match(/\bterm\b[^.;]{0,20}?\b(\d{1,2})\b/i) ?? text.match(/\b(\d{1,2})\s*[- ]?\s*weeks?\b/i);
-  return { requestedTerm: explicit ? Number(explicit[1]) : null };
-}
-
 function scheduleError(message, requiresClarification = true) {
   const error = new AppError(`${message} Your saved content has not changed.`, 422);
   error.reasonCode = "SCHEDULE_FIT_UNSUPPORTED";
@@ -200,7 +182,6 @@ function buildScheduleFit({ currentContents, structure, termWeeks }) {
 
 module.exports = {
   buildScheduleFit,
-  parseTermFitInstruction,
   rewriteWeekCell,
   weekFieldOf,
   parseRows,

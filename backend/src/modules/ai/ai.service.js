@@ -28,7 +28,7 @@ const { isAiEditableTemplateField } = require("@syllabus-system/shared");
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
 const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS, planEngineSplit, strategyOutsideSelection } = require("./generation/request-strategy");
-const { referenceYearWindow, outOfTermWeekReference } = require("./generation/request-interpretation");
+const { referenceYearWindow, outOfTermWeekReference, extractRequestedTermWeeks } = require("./generation/request-interpretation");
 const { sectionUnchanged } = require("./generation/delta-validator");
 const { ensureTableSeparationInContents } = require("./generation/table-spacing");
 const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
@@ -44,7 +44,7 @@ const {
 const { createLookupBookTool } = require("./references");
 const { createCitationLedger } = require("./references/citation-ledger");
 const { runBoundedPhase } = require("./generation/multi-engine-phase");
-const { buildScheduleFit, parseTermFitInstruction } = require("./generation/schedule-fit");
+const { buildScheduleFit } = require("./generation/schedule-fit");
 const { detectLinkedDrift, buildLinkedUpdateInstruction } = require("./generation/linked-sections");
 const { NO_CHANGE_MESSAGE, isExplicitNoChangeInstruction, isNoChangeOutcome } = require("./generation/no-op");
 const { referenceCountPolicy } = require("./references/reference-count");
@@ -447,21 +447,20 @@ async function runSyllabusSuggestion(params) {
   // A structured schedule request is authorized by the server-owned schedule
   // fit, not by the request classifier. It ignores the UI section selection:
   // the plan and its outline are one joint edit.
-  // A term-level request typed into the box runs the same deterministic fit as
-  // the warning button. Without this it reached the model as an ordinary edit
-  // and regenerated the whole plan instead of moving week cells.
-  const typedFit = structuredRequest ? null : parseTermFitInstruction(instruction);
-  if (structuredRequest?.kind === "schedule_fit" || typedFit) {
+  // A term-level request that names the configured term runs the deterministic
+  // fit instead of regenerating the plan. The term comes from the same extractor
+  // the generation plan already uses, so there is one source of truth: a term
+  // that differs from the setting keeps its existing handling (refused above,
+  // honored below by the plan), and this branch never overrides it.
+  const structuredFit = structuredRequest?.kind === "schedule_fit";
+  const requestedTerm = structuredRequest ? null : extractRequestedTermWeeks(instruction);
+  const settingsTerm = Number.isInteger(requestedTerm)
+    ? Number((await require("../settings").getSettings())?.termWeeks)
+    : null;
+  if (structuredFit || (Number.isInteger(requestedTerm) && requestedTerm === settingsTerm)) {
     if (!syllabusId) throw new AppError("A schedule fit needs a saved draft.", 400);
     const settings = await require("../settings").getSettings();
     const termWeeks = Number(settings?.termWeeks);
-    if (typedFit?.requestedTerm && typedFit.requestedTerm !== termWeeks) {
-      const message = `The term is ${termWeeks} weeks, set in Settings. The schedule can be fitted to ${termWeeks} weeks; for ${typedFit.requestedTerm} weeks, change the term in Settings. Your saved content has not changed.`;
-      onEvent?.("clarification", message);
-      const error = new AppError(message, 422);
-      error.requiresClarification = true;
-      throw error;
-    }
     const fit = buildScheduleFit({ currentContents, structure, termWeeks });
     if (fit.unchanged) {
       throw new AppError(`The schedule already covers the ${termWeeks}-week term.`, 409);
