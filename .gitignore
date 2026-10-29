@@ -57,3 +57,5 @@ TEMPLATE_CONFIGURATION.md
 proof/
 # Test DOCX fixtures are large; regenerate via scripts/make-row-reorder-fixture.js
 backend/tests/fixtures/
+# Raw API responses from live QA matrices contain institutional syllabus text.
+.ai-test-research/
