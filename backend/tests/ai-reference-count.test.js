@@ -1,0 +1,61 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const { parseRequestedReferenceCount, referenceCountPolicy } = require("../src/modules/ai/references/reference-count");
+const { countReferenceEntries, trimReferenceEntries } = require("../src/modules/ai/generation/reference-postprocess");
+
+test("reference counts are parsed from add and replace instructions", () => {
+  assert.deepEqual(parseRequestedReferenceCount("Add three recent, catalog-verified references about web development."), { count: 3, verb: "add" });
+  assert.deepEqual(parseRequestedReferenceCount("Replace the suggested additional references with ten recent references."), { count: 10, verb: "replace" });
+  assert.deepEqual(parseRequestedReferenceCount("Add one verified reference about deployment."), { count: 1, verb: "add" });
+  assert.equal(parseRequestedReferenceCount("Update the references to recent sources."), null);
+  assert.equal(parseRequestedReferenceCount("Do not change the existing references."), null);
+});
+
+test("a replacement below the campus minimum is refused instead of silently normalized", () => {
+  const policy = referenceCountPolicy({
+    instruction: "Replace the suggested additional references with three recent, catalog-verified references about web development.",
+    referenceActions: ["replace"],
+  });
+  assert.equal(policy.count, 3);
+  assert.match(policy.conflict, /at least 10 verified CSPC references/);
+  assert.match(policy.conflict, /Add 3 references to the existing list/);
+});
+
+test("policy-compatible counts are accepted", () => {
+  assert.deepEqual(referenceCountPolicy({
+    instruction: "Add three recent references about web development.",
+    referenceActions: ["add"],
+  }), { action: "add", count: 3 });
+  assert.deepEqual(referenceCountPolicy({
+    instruction: "Replace the references with ten recent sources.",
+    referenceActions: ["replace"],
+  }), { action: "replace", count: 10 });
+});
+
+test("reference trimming keeps tools and removes only excess reference entries", () => {
+  const html = [
+    "<h4>Tools</h4><ul><li>Node.js</li><li>Express</li></ul>",
+    "<h4>References</h4><ul>",
+    "<li>Book A. 2020. Alpha. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=1.</li>",
+    "<li>Book B. 2021. Beta. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=2.</li>",
+    "<li>Book C. 2022. Gamma. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=3.</li>",
+    "</ul>",
+  ].join("");
+  assert.equal(countReferenceEntries(html), 3);
+  const trimmed = trimReferenceEntries(html, 2);
+  assert.equal(countReferenceEntries(trimmed), 2);
+  assert.match(trimmed, /Node\.js/);
+  assert.match(trimmed, /Express/);
+  assert.doesNotMatch(trimmed, /Book C/);
+});
+
+test("counts above the list cap are refused", () => {
+  const policy = referenceCountPolicy({
+    instruction: "Add sixteen recent references about web development.",
+    referenceActions: ["add"],
+  });
+  assert.match(policy.conflict, /capped at 15/);
+});

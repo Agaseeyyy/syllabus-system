@@ -18,6 +18,48 @@ function hasTemplateExampleContent(entry) {
   return typeof entry?.exampleContent === "string" && entry.exampleContent.trim().length >= 40;
 }
 
+const REFERENCE_ITEM = /<li[^>]*>([\s\S]*?)<\/li>/gi;
+
+function isReferenceItem(value) {
+  const text = String(value ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  return /biblionumber=\d+|doi\.org|\b(?:19|20)\d{2}\b/i.test(text);
+}
+
+// Entries the instructor would count as references, excluding tool bullets.
+function countReferenceEntries(value) {
+  if (Array.isArray(value)) return value.length;
+  const text = String(value ?? "");
+  const items = [...text.matchAll(REFERENCE_ITEM)];
+  if (items.length > 0) return items.filter(match => isReferenceItem(match[1])).length;
+  return text.split(/\r?\n/).filter(line => line.trim().length > 20 && isReferenceItem(line)).length;
+}
+
+// Remove reference items from the end, never tool bullets or group headings.
+function trimReferenceEntries(value, limit) {
+  if (typeof value !== "string" || !Number.isInteger(limit) || limit < 0) return value;
+  const items = [...value.matchAll(REFERENCE_ITEM)];
+  if (items.length === 0) {
+    const lines = value.split(/\r?\n/);
+    let count = lines.filter(isReferenceItem).length;
+    if (count <= limit) return value;
+    for (let index = lines.length - 1; index >= 0 && count > limit; index -= 1) {
+      if (!isReferenceItem(lines[index])) continue;
+      lines.splice(index, 1);
+      count -= 1;
+    }
+    return lines.join("\n");
+  }
+  let count = items.filter(match => isReferenceItem(match[1])).length;
+  if (count <= limit) return value;
+  let trimmed = value;
+  for (let index = items.length - 1; index >= 0 && count > limit; index -= 1) {
+    if (!isReferenceItem(items[index][1])) continue;
+    trimmed = trimmed.slice(0, items[index].index) + trimmed.slice(items[index].index + items[index][0].length);
+    count -= 1;
+  }
+  return trimmed;
+}
+
 // Expand selections before coverage validation counts citations and sources.
 function resolveReferenceSelections(keys, result, toolTexts) {
   const entries = parseCatalogEntries(toolTexts);
@@ -34,8 +76,8 @@ function resolveReferenceSelections(keys, result, toolTexts) {
  * catalog citation and keeps grounded, relevant, unique lines.
  * @returns {object|null} repair summary or null
  */
-async function repairNormalizingReferences(chunk, result, toolTexts, planTopics, repairSubject, entryByName) {
-  return repairReferencesFromCatalog(chunk, result, toolTexts, [], planTopics, repairSubject, entryByName);
+async function repairNormalizingReferences(chunk, result, toolTexts, planTopics, repairSubject, entryByName, options = {}) {
+  return repairReferencesFromCatalog(chunk, result, toolTexts, [], planTopics, repairSubject, entryByName, options);
 }
 
 /**
@@ -44,7 +86,7 @@ async function repairNormalizingReferences(chunk, result, toolTexts, planTopics,
  * Rebuild the References group from the catalog pool; repair's HTML branch
  * appends it to the existing Tools markup and regroups misplaced bullets.
  */
-async function rebuildCategorizedReferenceGroups(referenceKeys, entryByName, result, toolTexts, planTopics, repairSubject) {
+async function rebuildCategorizedReferenceGroups(referenceKeys, entryByName, result, toolTexts, planTopics, repairSubject, options = {}) {
   for (const key of referenceKeys) {
     const entry = entryByName.get(key);
     if (!hasTemplateExampleContent(entry)) continue;
@@ -60,6 +102,7 @@ async function rebuildCategorizedReferenceGroups(referenceKeys, entryByName, res
       planTopics,
       repairSubject,
       entryByName,
+      options,
     );
   }
 }
@@ -111,4 +154,6 @@ module.exports = {
   rebuildCategorizedReferenceGroups,
   humanizeReferenceKeys,
   clearUnverifiableReferencesOnOutage,
+  countReferenceEntries,
+  trimReferenceEntries,
 };

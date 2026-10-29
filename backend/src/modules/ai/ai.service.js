@@ -27,7 +27,7 @@ const { findStructureEntry } = require("./generation/intent-resolver");
 const { isAiEditableTemplateField } = require("@syllabus-system/shared");
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
-const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS, planEngineSplit } = require("./generation/request-strategy");
+const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS, planEngineSplit, strategyOutsideSelection } = require("./generation/request-strategy");
 const { referenceYearWindow, outOfTermWeekReference } = require("./generation/request-interpretation");
 const { sectionUnchanged } = require("./generation/delta-validator");
 const { ensureTableSeparationInContents } = require("./generation/table-spacing");
@@ -45,6 +45,8 @@ const { createLookupBookTool } = require("./references");
 const { createCitationLedger } = require("./references/citation-ledger");
 const { runBoundedPhase } = require("./generation/multi-engine-phase");
 const { buildScheduleFit } = require("./generation/schedule-fit");
+const { NO_CHANGE_MESSAGE, isExplicitNoChangeInstruction, isNoChangeOutcome } = require("./generation/no-op");
+const { referenceCountPolicy } = require("./references/reference-count");
 const { scrubInstructionBleed } = require("./guard/instruction-scrub");
 const {
   activeLoopsFor,
@@ -285,24 +287,31 @@ async function runAuthorizedUpdatePath({
     `Authorized target fixed before generation: ${intent.authorizationSummary ?? intent.targetSection}`,
   );
 
-  const { groups } = await updateRun.runAuthorizedUpdate({
-    operationVersion: deps?.operationVersion ?? 3,
-    citationLedger,
-    signal,
-    instruction,
-    operation: intent.operation,
-    targetSection: intent.targetSection,
-    includeKeys: scopedKeys.length > 0 ? scopedKeys : undefined,
-    currentContents,
-    structure,
-    course,
-    curriculumContext,
-    lockedFields: resolvedLockedFields,
-    llmModel,
-    minimumAdditions: intent.minimumAdditions,
-    onEvent,
-    deps,
-  });
+  let groups;
+  try {
+    ({ groups } = await updateRun.runAuthorizedUpdate({
+      operationVersion: deps?.operationVersion ?? 3,
+      citationLedger,
+      signal,
+      instruction,
+      operation: intent.operation,
+      targetSection: intent.targetSection,
+      includeKeys: scopedKeys.length > 0 ? scopedKeys : undefined,
+      currentContents,
+      structure,
+      course,
+      curriculumContext,
+      lockedFields: resolvedLockedFields,
+      llmModel,
+      minimumAdditions: intent.minimumAdditions,
+      onEvent,
+      deps,
+    }));
+  } catch (error) {
+    if (!isNoChangeOutcome(error)) throw error;
+    onEvent?.("no_changes", NO_CHANGE_MESSAGE);
+    return { mode, targetSection: intent.targetSection, suggestion: {}, noChanges: true, message: NO_CHANGE_MESSAGE };
+  }
 
   const proposal = proposalService.createProposal({
     syllabusId,
@@ -483,6 +492,11 @@ async function runSyllabusSuggestion({
     };
   }
 
+  if (isExplicitNoChangeInstruction(instruction)) {
+    onEvent?.("no_changes", NO_CHANGE_MESSAGE);
+    return { mode, targetSection, suggestion: {}, noChanges: true, message: NO_CHANGE_MESSAGE };
+  }
+
   // Resolve selected sections first. The shared update path then locates and
   // verifies their internal targets before generating replacement wording.
   const llmModel = getVercelModel();
@@ -510,6 +524,13 @@ async function runSyllabusSuggestion({
     }
   }
 
+  // Explicit selection is a boundary the classifier may not widen or replace.
+  // Capture it before the strategy is allowed to rewrite mode/includeKeys, and
+  // normalize semantic IDs to the section keys the strategy speaks in.
+  const requestedKeys = mode === "segment" ? [...(includeKeys ?? [])] : targetSection ? [targetSection] : null;
+  const requestedScope = requestedKeys
+    ?.map(key => intentResolver.normalizeSectionTarget(key, structure) ?? key)
+    .filter(Boolean) ?? null;
   let requestStrategy = null;
   if (instruction?.trim() && intent && !intent.isEmptySection) {
     try {
@@ -540,6 +561,18 @@ async function runSyllabusSuggestion({
       const error = new AppError(requestStrategy.clarificationPrompt, 422);
       error.requiresClarification = true;
       throw error;
+    }
+    if (requestedScope?.length) {
+      const outside = strategyOutsideSelection({ strategy: requestStrategy, requestedKeys: requestedScope });
+      if (outside.length > 0) {
+        const message = requestStrategy.strategy === "regenerate_full"
+          ? `This request would regenerate the whole syllabus, but only ${requestedScope.join(", ")} is selected. Select all sections or narrow the request.`
+          : `This request targets ${outside.join(", ")}, but the current selection is ${requestedScope.join(", ")}. Select the requested section or rephrase the request.`;
+        onEvent?.("clarification", message);
+        const error = new AppError(message, 422);
+        error.requiresClarification = true;
+        throw error;
+      }
     }
     if (requestStrategy?.strategy === "regenerate_full") {
       intent = { ...intent, operation: "REGENERATE", authorization: null, regeneratePopulated: true };
@@ -576,6 +609,17 @@ async function runSyllabusSuggestion({
           : `Resolve the requested changes within ${scopedKeys.join(", ")}; preserve unrelated content and managed values.`,
       };
     }
+  }
+
+  const referenceCount = referenceCountPolicy({
+    instruction,
+    referenceActions: requestStrategy?.referenceActions ?? [],
+  });
+  if (referenceCount?.conflict) {
+    onEvent?.("clarification", referenceCount.conflict);
+    const error = new AppError(referenceCount.conflict, 422);
+    error.requiresClarification = true;
+    throw error;
   }
 
   // Scope is the part of routing an instructor can only judge from the result,
@@ -913,6 +957,7 @@ async function runSyllabusSuggestion({
     structure,
     toolTexts,
     instruction,
+    referenceActions: requestStrategy?.referenceActions ?? [],
     llmCallArgs: { llmModel, systemPrompt, syllabusPrompt: syllabusPrompt + documentContext.prompt, zodSchema, structure, schemaOptions, tools },
     collectAnchoredOutlineTopicTexts,
     course,

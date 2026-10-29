@@ -244,7 +244,8 @@ function limitCatalogCitations(lines, entries, limit, requiredCampusMinimum = 0)
  *   Set to null to disable (for example, legacy callers).
  * @returns {{kept: number, restored: number, cleared?: boolean}|null} repair summary, null when nothing was repairable
  */
-async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTopics = [], planTopics = null, courseSubject = null, entryByName = null) {
+async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTopics = [], planTopics = null, courseSubject = null, entryByName = null, options = {}) {
+  const requestedLimit = Number.isInteger(options.limit) && options.limit > 0 ? options.limit : null;
   chunk = { ...chunk, keys: (chunk.keys ?? []).filter(key => entryByName?.get(key)?.resourceContent !== "tools") };
   if (chunk.keys.length === 0) return null;
   const catalogEntries = parseCatalogEntries(toolTexts);
@@ -371,9 +372,11 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     // Preserve a model-selected list size once it contains enough books to
     // express a complete list. Coverage repair may replace entries or add
     // missing Koha books, but must not silently grow a requested 10+3 list.
-    const bookLimit = selectedBooks.size >= KOHA_MIN_CITES
-      ? Math.min(REFERENCE_TOTAL_ENTRIES, Math.max(selectedBooks.size, KOHA_MIN_CITES + selectedSupplements))
-      : REFERENCE_TOTAL_ENTRIES;
+    const bookLimit = requestedLimit
+      ? Math.min(REFERENCE_TOTAL_ENTRIES, Math.max(requestedLimit, KOHA_MIN_CITES))
+      : selectedBooks.size >= KOHA_MIN_CITES
+        ? Math.min(REFERENCE_TOTAL_ENTRIES, Math.max(selectedBooks.size, KOHA_MIN_CITES + selectedSupplements))
+        : REFERENCE_TOTAL_ENTRIES;
     const groundedLines = [];
     const matchedEntries = new Set();
     let droppedOffTopic = 0;

@@ -20,9 +20,13 @@ const {
   rebuildCategorizedReferenceGroups,
   humanizeReferenceKeys,
   clearUnverifiableReferencesOnOutage,
+  countReferenceEntries,
+  trimReferenceEntries,
 } = require("./reference-postprocess");
 const { stripAllEmptyRows } = require("./output-quality");
 const { referenceYearWindow } = require("./request-interpretation");
+const { referenceCountPolicy } = require("../references/reference-count");
+const { AppError } = require("../../../shared/utils/AppError");
 
 /**
  * Verify grounded references, retry once with gap feedback, then repair
@@ -82,6 +86,7 @@ async function verifyAndRetryReferences(p, plan) {
     outlineTopics,
     repairSubject,
     entryByName,
+    { limit: plan.limit },
   );
   if (!repaired) return;
   if (repaired.cleared) {
@@ -117,6 +122,8 @@ async function postProcessSectionReferences(p) {
     result,
     structure,
     toolTexts,
+    instruction,
+    referenceActions = [],
     collectAnchoredOutlineTopicTexts,
     course,
     effectiveCourseDescription,
@@ -133,22 +140,28 @@ async function postProcessSectionReferences(p) {
   const entryByName = new Map(
     [...(structure.variables ?? []), ...(structure.loops ?? [])].map((entry) => [entry?.name, entry]),
   );
+  const countPolicy = referenceCountPolicy({ instruction, referenceActions });
+  const referenceLimit = countPolicy?.action && referenceKeys.length === 1
+    ? countPolicy.action === "replace"
+      ? countPolicy.count
+      : countReferenceEntries(currentContents?.[referenceKeys[0]]) + countPolicy.count
+    : null;
   if (referenceKeys.length > 0 && parseCatalogEntries(toolTexts).length > 0) {
     const outlineTopics = await collectAnchoredOutlineTopicTexts(currentContents ?? oldSyllabusContents ?? contextSections ?? null, course, effectiveCourseDescription);
     const repairSubject = { title: course?.title ?? null, code: course?.courseCode ?? null, description: effectiveCourseDescription ?? null };
     const verifyChunk = { keys: referenceKeys, name: "references" };
-    const plan = { referenceKeys, verifyChunk, outlineTopics, repairSubject, entryByName };
+    const plan = { referenceKeys, verifyChunk, outlineTopics, repairSubject, entryByName, limit: referenceLimit };
     try {
       await verifyAndRetryReferences(p, plan);
       // Unconditional idempotent repair: a clean verification can still
       // carry duplicate lines or metadata drift. Repair normalizes each
       // grounded line to its catalog citation and keeps grounded, relevant,
       // unique lines.
-      const repaired = await repairNormalizingReferences(verifyChunk, result, toolTexts, outlineTopics, repairSubject, entryByName);
+      const repaired = await repairNormalizingReferences(verifyChunk, result, toolTexts, outlineTopics, repairSubject, entryByName, { limit: referenceLimit });
       if (repaired && !repaired.cleared) {
         try { onEvent?.("repaired", "Normalized references to verified library records."); } catch (_) {}
       }
-      await rebuildCategorizedReferenceGroups(referenceKeys, entryByName, result, toolTexts, outlineTopics, repairSubject);
+      await rebuildCategorizedReferenceGroups(referenceKeys, entryByName, result, toolTexts, outlineTopics, repairSubject, { limit: referenceLimit });
     } catch (verifyErr) {
       if (["REFERENCE_RELEVANCE_UNAVAILABLE", "REFERENCE_MINIMUM_NOT_MET"].includes(verifyErr.reasonCode)) throw verifyErr;
       console.warn("[ai.service] references verification failed (non-blocking):", verifyErr?.message);
@@ -157,6 +170,17 @@ async function postProcessSectionReferences(p) {
     // the verify try so an outage never ships raw MARC author soup. Only
     // author spans change; titles, years, URLs stay as verified.
     humanizeReferenceKeys(referenceKeys, result);
+    if (referenceLimit && referenceKeys.length === 1) {
+      const key = referenceKeys[0];
+      result[key] = trimReferenceEntries(result[key], referenceLimit);
+      const actual = countReferenceEntries(result[key]);
+      if (actual < referenceLimit) {
+        throw new AppError(
+          `Only ${actual} verified references were available; the request asked for ${referenceLimit}. Expand the relevant catalog holdings or retry reference generation.`,
+          422,
+        );
+      }
+    }
   }
   // Catalog honesty backstop: zero parseable catalog entries across every
   // lookupBook result (absent tool, outage, empty results) means reference
