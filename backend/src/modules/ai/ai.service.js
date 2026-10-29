@@ -718,6 +718,12 @@ async function runSyllabusSuggestion(params) {
     console.info(`[ai.service] multi-engine split ${JSON.stringify({ ops: opsOwned, bulk: bulkScopeKeys })}`);
   }
 
+  // A rules-only term reading can never change the term or exempt a week; only
+  // a confident classification is allowed to steer generation.
+  const authoritativeTermWeeks = requestStrategy?.requestedTermWeeksAuthoritative === true
+    ? requestStrategy?.requestedTermWeeks ?? null
+    : null;
+
   const plan = await buildGenerationPlan({
     context,
     course,
@@ -729,7 +735,7 @@ async function runSyllabusSuggestion(params) {
     currentContents,
     oldSyllabusContents,
     withBookLookup,
-    requestedTermWeeks: requestStrategy?.requestedTermWeeks,
+    requestedTermWeeks: authoritativeTermWeeks,
   });
   const {
     resolvedLockedFields,
@@ -750,7 +756,7 @@ async function runSyllabusSuggestion(params) {
   const outOfTermWeek = outOfTermWeekReference(
     instruction,
     Number(curriculumContext?.weeks),
-    requestStrategy?.requestedTermWeeks,
+    authoritativeTermWeeks,
   );
   if (outOfTermWeek) {
     const label = outOfTermWeek.start === outOfTermWeek.end

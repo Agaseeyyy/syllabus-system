@@ -36,9 +36,13 @@ const REFERENCE_ACTION_PRIORITY = ["reformat", "refresh", "replace", "add"];
 // rewrite already leaves existing content alone.
 const PRESERVE_PATTERN = /\b(?:preserve|retain|do not (?:change|modify|rewrite))\b/i;
 const REWRITE_PATTERN = /\b(?:rewrite|regenerate|rebuild|replace|redo)\b/i;
+// A term length is named by the term itself. A number attached to a content
+// unit ("a 3-week module", "the last 6 weeks") is not a term change, and these
+// rules are only the fallback when no confident classification exists.
 const TERM_WEEK_PATTERNS = [
-  /\b(?:number of weeks|term length|term weeks)\b\s*(?:to|of|at|is|=|:)?\s*(\d{1,2})\b/i,
-  /\b(\d{1,2})\s*[- ]?\s*weeks?\b/i,
+  /\b(?:term|semester)(?:\s+length)?\b[^.;]{0,20}?\b(\d{1,2})\b/i,
+  /\b(\d{1,2})[- ]\s*(?:week|weeks)\s+(?:term|semester)\b/i,
+  /\b(?:number of weeks|weeks per term)\b\s*(?:to|of|at|is|=|:)?\s*(\d{1,2})\b/i,
 ];
 
 function extractRequestedTermWeeks(instruction) {
@@ -190,6 +194,13 @@ function resolveInterpretation({ raw, instruction, interpretationMode }) {
       ? "preserve_existing"
       : modelPolicy;
 
+  // The classifier owns meaning. When it is confident, its reading stands even
+  // when that reading is "no term change" (null); the rules may only supply a
+  // value the model did not answer, and never become authoritative on their own.
+  const modelTermWeeks = Number.isInteger(raw?.requestedTermWeeks) ? raw.requestedTermWeeks : null;
+  const requestedTermWeeks = mode === "model" ? modelTermWeeks : (modelTermWeeks ?? semantics.requestedTermWeeks);
+  const requestedTermWeeksAuthoritative = mode === "model";
+
   return {
     mode,
     confidence,
@@ -204,7 +215,8 @@ function resolveInterpretation({ raw, instruction, interpretationMode }) {
     fillAll,
     preserveExplicit,
     forceWholeCoverage: mode !== "model" && semantics.wholeDocument,
-    requestedTermWeeks: raw?.requestedTermWeeks ?? semantics.requestedTermWeeks,
+    requestedTermWeeks,
+    requestedTermWeeksAuthoritative,
     wholeDocumentEvidence: raw?.wholeDocumentEvidence ?? semantics.wholeDocumentEvidence,
   };
 }

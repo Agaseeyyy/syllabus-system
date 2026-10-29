@@ -429,6 +429,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     referenceActions,
     referenceSourcePolicy,
     requestedTermWeeks,
+    requestedTermWeeksAuthoritative,
   } = interpretation;
 
   const sectionByKey = new Map(sections.map(section => [section.key, section]));
@@ -655,6 +656,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     scopeKeys: strategy === "operations" ? [...effectiveKeys] : [],
     partialContentKeys: [...effectiveKeys].filter(key => sectionByKey.get(key)?.hasPartialContent),
     requestedTermWeeks,
+    requestedTermWeeksAuthoritative,
     referenceAction,
     referenceActions,
     referenceSourcePolicy,
