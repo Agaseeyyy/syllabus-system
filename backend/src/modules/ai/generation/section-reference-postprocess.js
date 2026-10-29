@@ -170,17 +170,6 @@ async function postProcessSectionReferences(p) {
     // the verify try so an outage never ships raw MARC author soup. Only
     // author spans change; titles, years, URLs stay as verified.
     humanizeReferenceKeys(referenceKeys, result);
-    if (referenceLimit && referenceKeys.length === 1) {
-      const key = referenceKeys[0];
-      result[key] = trimReferenceEntries(result[key], referenceLimit);
-      const actual = countReferenceEntries(result[key]);
-      if (actual < referenceLimit) {
-        throw new AppError(
-          `Only ${actual} verified references were available; the request asked for ${referenceLimit}. Expand the relevant catalog holdings or retry reference generation.`,
-          422,
-        );
-      }
-    }
   }
   // Catalog honesty backstop: zero parseable catalog entries across every
   // lookupBook result (absent tool, outage, empty results) means reference
@@ -195,6 +184,21 @@ async function postProcessSectionReferences(p) {
   }));
   clearUnverifiableReferencesOnOutage(referenceEntries, result, { toolTexts, logLabel: "ai.service" });
   stripAllEmptyRows(result, loops);
+  // A requested count is honored or refused, and the refusal cannot depend on
+  // the catalog having answered. An outage empties the section above, which is
+  // honest for an unqualified rewrite but not for "replace with N references":
+  // shipping the blank list would silently delete the instructor's sources.
+  if (referenceLimit && referenceKeys.length === 1) {
+    const key = referenceKeys[0];
+    result[key] = trimReferenceEntries(result[key], referenceLimit);
+    const actual = countReferenceEntries(result[key]);
+    if (actual < referenceLimit) {
+      throw new AppError(
+        `Only ${actual} verifiable references were available; the request asked for ${referenceLimit}. Nothing was changed. Expand the relevant catalog holdings or retry reference generation.`,
+        422,
+      );
+    }
+  }
 }
 
 module.exports = {

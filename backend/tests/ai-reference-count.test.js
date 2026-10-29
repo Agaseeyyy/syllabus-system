@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 
 const { parseRequestedReferenceCount, referenceCountPolicy } = require("../src/modules/ai/references/reference-count");
 const { countReferenceEntries, trimReferenceEntries } = require("../src/modules/ai/generation/reference-postprocess");
+const { postProcessSectionReferences } = require("../src/modules/ai/generation/section-reference-postprocess");
 
 test("reference counts are parsed from add and replace instructions", () => {
   assert.deepEqual(parseRequestedReferenceCount("Add three recent, catalog-verified references about web development."), { count: 3, verb: "add" });
@@ -58,4 +59,32 @@ test("counts above the list cap are refused", () => {
     referenceActions: ["add"],
   });
   assert.match(policy.conflict, /capped at 15/);
+});
+
+test("a requested count is refused when the catalog delivers nothing", async () => {
+  const result = {
+    suggested_additional_references:
+      "<h4>References</h4><ul><li>Existing Book. 2019. Alpha. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=7.</li></ul>",
+  };
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    await assert.rejects(
+      () => postProcessSectionReferences({
+        result,
+        structure: {
+          variables: [{ name: "suggested_additional_references", semantic: { confirmed: true, role: "references" } }],
+          loops: [],
+        },
+        toolTexts: [],
+        instruction: "Replace the suggested additional references with ten recent references.",
+        referenceActions: ["replace"],
+        currentContents: { ...result },
+        loops: [],
+      }),
+      /Only 0 verifiable references were available/,
+    );
+  } finally {
+    console.warn = warn;
+  }
 });
