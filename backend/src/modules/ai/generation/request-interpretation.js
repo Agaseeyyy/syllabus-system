@@ -100,11 +100,17 @@ function referenceYearWindow(instruction, currentYear = new Date().getFullYear()
 function interpretRequestSemantics(instruction) {
   const text = String(instruction ?? "");
   const wholeDocument = WHOLE_DOCUMENT_PATTERN.test(text) && !NEGATED_WHOLE_PATTERN.test(text);
+  // A negated verb must not be read as the action: "add no references" and
+  // "do not add any references" are prohibitions, not appends. The window stops
+  // at a sentence boundary so a negation about another clause cannot leak.
+  const verbNegated = verbs =>
+    new RegExp(`\\b(?:${verbs})\\s+(?:no|not|any)\\b|\\b(?:no|not|never|don't|dont)\\b[^.;]{0,20}\\b(?:${verbs})\\b`, "i").test(text);
   // A sentence that both modernizes the list and asks for new sources means both.
   // Suppressing the refresh read whenever "add" appeared was how a compound
   // reference request lost one of its verbs; the facet is a set now, so the two
   // readings coexist.
-  const refreshesReferences = REFERENCE_REFRESH_PATTERN.test(text);
+  const refreshesReferences = REFERENCE_REFRESH_PATTERN.test(text) && !verbNegated("update|refresh|modernize|replace");
+  const addsReferences = REFERENCE_ADD_PATTERN.test(text) && !verbNegated("add|insert|append|include|suggest");
   return {
     wholeDocument,
     wholeDocumentEvidence: wholeDocument ? text.match(WHOLE_DOCUMENT_PATTERN)[0] : null,
@@ -118,7 +124,7 @@ function interpretRequestSemantics(instruction) {
       ? []
       : [...new Set([
         ...(refreshesReferences ? ["refresh"] : []),
-        ...(REFERENCE_ADD_PATTERN.test(text) ? ["add"] : []),
+        ...(addsReferences ? ["add"] : []),
       ])],
     fillMissing: FILL_MISSING_PATTERN.test(text),
     fillAll: FILL_ALL_PATTERN.test(text),
@@ -167,11 +173,10 @@ function resolveInterpretation({ raw, instruction, interpretationMode }) {
   // action consumers keep using is the set's primary — the collection-level
   // rewrite wins over an append, because the rewrite is what decides the engine.
   const modelActions = Array.isArray(raw?.referenceActions) ? raw.referenceActions : [];
-  const referenceActions = mode === "regex"
-    ? semantics.referenceActions
-    : mode === "supplement" && modelActions.length === 0
-      ? semantics.referenceActions
-      : modelActions;
+  // Scope can only narrow: with a model present (even an unsure one) the rules
+  // never add a verb it did not return. They act alone only when there is no
+  // classification at all.
+  const referenceActions = mode === "regex" ? semantics.referenceActions : modelActions;
   const referenceAction = REFERENCE_ACTION_PRIORITY.find(action => referenceActions.includes(action)) ?? "none";
   const fillMissingRequested = facet(raw?.fillMissingRequested, semantics.fillMissing, false);
   const preserveExplicit = facet(raw?.preserveExplicit, semantics.preserveExplicit, false);

@@ -8,12 +8,12 @@ const WORD_NUMBERS = {
   sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20,
 };
 
-// A count is only trusted when it sits next to the word "reference(s)" and a
-// reference verb appears before it. This avoids reading course years, weeks,
-// or grading weights as bibliography sizes.
+// A count is only trusted when the number directly modifies the noun it counts
+// ("three recent references", "ten sources"). A number attached to a content
+// unit ("a 3-week module about references") counts something else.
 function parseRequestedReferenceCount(instruction) {
   const text = String(instruction ?? "");
-  const match = text.match(/\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\b[^.;]{0,40}?\b(?:references?|sources?|citations?|books?)\b/i);
+  const match = text.match(/\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)(?![\s,]*weeks?\b)[\s,]+(?:[a-z][a-z-]*,?\s+){0,2}(?:references?|sources?|citations?|books?)\b/i);
   if (!match) return null;
   const raw = match[1].toLowerCase();
   const count = WORD_NUMBERS[raw] ?? Number(raw);
@@ -23,6 +23,9 @@ function parseRequestedReferenceCount(instruction) {
 }
 
 function referenceCountPolicy({ instruction, referenceActions = [] }) {
+  // A count only constrains a request the classifier actually read as reference
+  // work; otherwise "three" in a sentence about weeks is not a bibliography size.
+  if (referenceActions.length === 0) return null;
   const parsed = parseRequestedReferenceCount(instruction);
   if (!parsed) return null;
   const actions = new Set(referenceActions);

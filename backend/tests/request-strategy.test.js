@@ -319,7 +319,7 @@ test("a confident classification is not overridden by the semantic regexes", asy
   assert.deepEqual(result.scopeKeys, ["references"]);
 });
 
-test("an unconfident classification keeps the facets the regexes still supply", async () => {
+test("an unconfident classification does not let the rules add a reference action", async () => {
   const { result } = await resolve({
     instruction: "update the references to recent sources and fill the remaining empty fields",
     strategyResponse: strategy({
@@ -330,9 +330,9 @@ test("an unconfident classification keeps the facets the regexes still supply", 
   });
 
   assert.equal(result.interpretationMode, "supplement");
-  assert.equal(result.referenceAction, "refresh");
+  assert.equal(result.referenceAction, "none", "scope can only narrow beside a model");
   assert.equal(result.fillMissingRequested, true);
-  assert.ok(result.sectionKeys.includes("references"));
+  assert.equal(result.sectionKeys.includes("references"), false, "an unconfirmed reference action leaves the section out rather than guessing");
 });
 
 test("preserveExplicit outranks a model-side rewrite preference", async () => {
