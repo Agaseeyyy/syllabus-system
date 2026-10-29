@@ -79,7 +79,7 @@ function LinkedUpdateCard({
           <p className="font-semibold text-foreground">
             {finding.targetLabel} is out of step with {finding.sourceLabel}
           </p>
-          <ul className="mt-1 space-y-0.5 text-muted-foreground">
+          <ul className="mt-1 space-y-0.5 text-foreground/90">
             {finding.rows.map((row) => (
               <li key={row.rowId} className="truncate" title={row.topic}>
                 <span className="font-medium text-foreground">{row.weeks}</span>
@@ -215,7 +215,9 @@ export function GenerationStatus({
     const repaired = eventFind(events, "repaired");
     const aligned = eventFind(events, "aligned");
     const summaryParts = [
-      finalSectionCount ? `${finalSectionCount} sections generated` : "Draft generated",
+      finalSectionCount
+        ? `${finalSectionCount} section${finalSectionCount === 1 ? "" : "s"} generated`
+        : "Draft generated",
     ];
     if (repaired || aligned) summaryParts.push("library references verified");
     return (
