@@ -8,6 +8,7 @@ const {
   extractRequestedTermWeeks,
   extractWeekReferences,
   outOfTermWeekReference,
+  strategyOutsideSelection,
 } = require("../src/modules/ai/generation/request-strategy");
 
 const structure = {
@@ -994,6 +995,51 @@ test("a blank cell does not hand a bounded edit to the fill engine", () => {
   assert.equal(ownership.plan_e, undefined);
   const split = planEngineSplit({ strategy: { sectionOwnership: ownership }, hasInstruction: true, scopeKeys: ["plan_e"] });
   assert.equal(split.opsRouteBlocked, false);
+});
+
+test("an unclaimed section stays with the bounded engine in a split", () => {
+  const split = planEngineSplit({
+    strategy: { sectionOwnership: { refs: { owner: OWNER_BOUNDED_OPS } } },
+    hasInstruction: true,
+    scopeKeys: ["refs", "course_requirements"],
+  });
+  assert.deepEqual(split.opsOwned, ["refs"]);
+  assert.deepEqual(split.bulkKeys, []);
+  assert.equal(split.multiEngine, false);
+});
+
+test("strategy scope outside an explicit selection is reported", () => {
+  assert.deepEqual(strategyOutsideSelection({
+    strategy: { strategy: "operations", scopeKeys: ["course_requirements", "learning_plan"] },
+    requestedKeys: ["course_requirements"],
+  }), ["learning_plan"]);
+  assert.deepEqual(strategyOutsideSelection({
+    strategy: { strategy: "regenerate_sections", sectionKeys: ["course_outline"] },
+    requestedKeys: ["learning_plan"],
+  }), ["course_outline"]);
+  assert.deepEqual(strategyOutsideSelection({
+    strategy: { strategy: "regenerate_full" },
+    requestedKeys: ["learning_plan"],
+  }), ["learning_plan"]);
+  assert.deepEqual(strategyOutsideSelection({
+    strategy: { strategy: "operations", scopeKeys: ["learning_plan"] },
+    requestedKeys: ["learning_plan"],
+  }), []);
+});
+
+test("an explicit selection is not retargeted by a row phrase", async () => {
+  const { result } = await resolve({
+    instruction: "Add a row for the final project demonstration in Week 10.",
+    mode: "segment",
+    includeKeys: ["course_requirements"],
+    strategyResponse: strategy({
+      coverage: "selection",
+      action: "structural",
+      structuralScope: "rows",
+      targets: [],
+    }),
+  });
+  assert.deepEqual(result.scopeKeys, ["course_requirements"]);
 });
 
 test("the split decision assigns engines per section and refuses unsafe shapes", () => {

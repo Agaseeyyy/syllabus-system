@@ -276,7 +276,11 @@ function planEngineSplit({ strategy, hasInstruction, scopeKeys }) {
   const opsOwned = entries.filter(([, entry]) => entry.owner === OWNER_BOUNDED_OPS).map(([key]) => key);
   const bulkOwned = entries.filter(([, entry]) => entry.owner === OWNER_BULK_REGENERATE || entry.owner === OWNER_BULK_FILL)
     .map(([key]) => key);
-  const bulkKeys = scopeKeys.filter(key => !opsOwned.includes(key));
+  // Only a section explicitly owned by the bulk engine leaves the operations
+  // phase. An unclaimed section (a named-cell edit, an append the capability
+  // table did not classify) keeps the bounded engine, which preserves the
+  // content the request did not authorize changing.
+  const bulkKeys = scopeKeys.filter(key => bulkOwned.includes(key));
   const multiEngine = hasInstruction && conflicts.length === 0
     && opsOwned.length > 0 && opsOwned.length <= MAX_OPS_PHASE_SECTIONS && bulkKeys.length > 0;
   // Ownership is a constraint, not only a split. A section the capability table
@@ -288,6 +292,19 @@ function planEngineSplit({ strategy, hasInstruction, scopeKeys }) {
   // default.
   const opsRouteBlocked = hasInstruction && bulkOwned.length > 0 && opsOwned.length === 0;
   return { multiEngine, opsOwned, bulkKeys, conflicts, opsRouteBlocked };
+}
+
+// Write scope a resolved strategy would open beyond the instructor's explicit
+// selection. A whole-document strategy is outside every scoped selection.
+function strategyOutsideSelection({ strategy, requestedKeys }) {
+  if (!strategy || !Array.isArray(requestedKeys) || requestedKeys.length === 0) return [];
+  if (strategy.strategy === "regenerate_full") return [...requestedKeys];
+  const routed = [...new Set([
+    ...(strategy.sectionKeys ?? []),
+    ...(strategy.scopeKeys ?? []),
+  ])];
+  const allowed = new Set(requestedKeys);
+  return routed.filter(key => !allowed.has(key));
 }
 
 function clarification(message) {
@@ -533,7 +550,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   // explicit "course outline" still wins because its own words named it.
   const rowStructural = raw?.action === "structural" && ["rows", "columns"].includes(raw?.structuralScope);
   const citesWeeks = extractWeekReferences(instruction).length > 0;
-  if ((rowStructural || citesWeeks) && effectiveKeys.size === 1) {
+  if ((rowStructural || citesWeeks) && effectiveKeys.size === 1 && !selectionBound) {
     const [only] = effectiveKeys;
     const current = sections.find(section => section.key === only);
     const namedSection = (raw?.targets ?? []).some(target =>
@@ -947,6 +964,7 @@ module.exports = {
   outOfTermWeekReference,
   resolveSectionOwnership,
   planEngineSplit,
+  strategyOutsideSelection,
   OWNER_BULK_REGENERATE,
   OWNER_BULK_FILL,
   OWNER_BOUNDED_OPS,
