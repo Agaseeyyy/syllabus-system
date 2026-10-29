@@ -301,6 +301,9 @@ function detectLinkedDrift({ contents, structure, changedSections = null }) {
 function buildLinkedUpdateInstruction({ finding }) {
   const lines = finding.rows.map(row => `- ${row.label}: "${row.topic}"`);
   if (lines.length === 0) return null;
+  if (finding.splitRows?.length) {
+    return `Split the ${finding.targetLabel} row for ${finding.rows[0].label} into ${finding.splitRows.length} rows, one per week, each with a short topic that reflects the matching ${finding.sourceLabel} row:\n${finding.splitRows.map(row => `- ${row.label}: "${row.topic}"`).join("\n")}\nReplace only that row and keep every other row unchanged. Write short topic labels, not paragraphs.`;
+  }
   if (finding.action === "rename_mention") {
     return `In the ${finding.targetLabel}, replace only these mentions so each one uses the current ${finding.sourceLabel} name:\n${finding.rows.map(row => `- "${row.label}" becomes "${row.topic}"`).join("\n")}\nKeep every other word, criterion, percentage and row unchanged.`;
   }
@@ -356,9 +359,10 @@ function validateRelatedPairs({ pairs, contents, structure, changedSections }) {
     const matchedSource = rowsFor(sourceRows, sourceWeek, sourceWeeks);
     const matchedTarget = rowsFor(targetRows, targetWeek, targetWeeks);
     if (matchedSource.length === 0 || matchedTarget.length === 0) continue;
-    // A different number of rows means split or merge, which the follow-up
-    // cannot yet express; the pair is dropped rather than offered as a rewrite.
-    if (matchedTarget.length !== matchedSource.length) continue;
+    // The summary can grow to one row per detailed week; the reverse would ask
+    // the detail to invent weekly text the summary never carried.
+    const split = matchedTarget.length !== matchedSource.length;
+    if (split && (targetRole !== "course_outline" || matchedTarget.length !== 1)) continue;
 
     // Longest editable cell stands in for the row's own topic without deciding
     // which column that is.
@@ -381,6 +385,14 @@ function validateRelatedPairs({ pairs, contents, structure, changedSections }) {
       sourceLabel: sourceEntry?.label ?? changedSection,
       targetLabel: targetEntry.label ?? targetEntry.name,
       rows: [{ label: labelText, topic: sourceText.slice(0, 180) }],
+      sourceWeeks: matchedSource.map(row => {
+        const span = weekSpanFrom(row[sourceWeek.name]);
+        return span.start === span.end ? `Week ${span.start}` : `Weeks ${span.start}-${span.end}`;
+      }),
+      ...(split ? { splitRows: matchedSource.map(row => {
+        const span = weekSpanFrom(row[sourceWeek.name]);
+        return { label: span.start === span.end ? `Week ${span.start}` : `Weeks ${span.start}-${span.end}`, topic: rowText(row, sourceEntry).slice(0, 180) };
+      }) } : {}),
     });
   }
   return findings;

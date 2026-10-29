@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { detectLinkedDrift, buildLinkedUpdateInstruction } = require("../src/modules/ai/generation/linked-sections");
+const { detectLinkedDrift, buildLinkedUpdateInstruction, validateRelatedPairs } = require("../src/modules/ai/generation/linked-sections");
 
 // Modern templates confirm the section role but leave the column roles generic,
 // so these fixtures name columns the way those templates do and rely on the
@@ -172,4 +172,44 @@ test("exam rubrics and unchanged names are not flagged", () => {
   const renamed = [{ ...requirements[0], project_tasks: "<p>Midterm Project Proposal: a review</p>" }, requirements[1]];
   const findings = detectLinkedDrift({ contents: { course_requirements: renamed, grading_system: criteria }, structure: composed });
   assert.deepEqual(findings.flatMap(finding => finding.rows.map(row => row.label)), ["Midterm Project Rubric"]);
+});
+
+// A pair the operations call proposes may split the summary into one row per
+// detailed week. The validator accepts it only for the summary side, because
+// the detail is what carries per-week text.
+const splitContents = {
+  course_outline: rows([
+    ["Weeks 2 - 3", "Research paradigms and design"],
+    ["Weeks 4 - 5", "Instrumentation and data collection"],
+  ]),
+  learning_plan: rows([
+    ["Week 2", "Grounded theory coding procedures and open coding practice"],
+    ["Week 3", "Intercoder reliability checks and thematic saturation review"],
+    ["Weeks 4 - 5", "Instrumentation and data collection"],
+  ]),
+};
+
+test("a proposed split becomes an offer with one row per detailed week", () => {
+  const [finding] = validateRelatedPairs({
+    pairs: [{ targetSection: "course_outline", sourceWeeks: ["Week 2", "Week 3"], targetWeeks: ["Weeks 2-3"] }],
+    contents: splitContents,
+    structure,
+    changedSections: ["learning_plan"],
+  });
+  assert.equal(finding.action, "update_summary");
+  assert.equal(finding.splitRows.length, 2);
+  assert.deepEqual(finding.sourceWeeks, ["Week 2", "Week 3"]);
+  const instruction = buildLinkedUpdateInstruction({ finding });
+  assert.match(instruction, /Split the course outline row for Weeks 2-3 into 2 rows/);
+  assert.match(instruction, /Week 2: "Grounded theory coding procedures/);
+});
+
+test("the detail side is never asked to split from a summary", () => {
+  const findings = validateRelatedPairs({
+    pairs: [{ targetSection: "learning_plan", sourceWeeks: ["Weeks 2-3"], targetWeeks: ["Week 2", "Week 3"] }],
+    contents: splitContents,
+    structure,
+    changedSections: ["course_outline"],
+  });
+  assert.deepEqual(findings, []);
 });

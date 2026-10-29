@@ -154,6 +154,8 @@ export function AICopilotPanel({
         kind: "linked_update",
         targetSection: finding.targetSection,
         labels: finding.rows.map(row => row.label),
+        sourceSection: finding.sourceSection,
+        sourceWeeks: finding.sourceWeeks,
       },
       ignoreSelection: true,
     });

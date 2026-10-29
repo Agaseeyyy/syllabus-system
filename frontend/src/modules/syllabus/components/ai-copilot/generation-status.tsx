@@ -89,7 +89,7 @@ function LinkedUpdateCard({
           </ul>
           <div className="mt-2 flex items-center gap-2">
             <Button variant="outline" size="sm" disabled={disabled} onClick={() => onApply(finding)}>
-              Update {count} {count === 1 ? "row" : "rows"}
+              {finding.splitRows?.length ? `Split into ${finding.splitRows.length} rows` : `Update ${count} ${count === 1 ? "row" : "rows"}`}
             </Button>
             <Button variant="quiet" size="sm" onClick={onDismiss}>
               Dismiss

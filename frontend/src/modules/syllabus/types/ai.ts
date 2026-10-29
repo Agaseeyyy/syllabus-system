@@ -26,15 +26,19 @@ export type LinkedUpdateFinding = {
   action: "update_detail" | "update_summary" | "rename_mention";
   sourceSection: string;
   sourceLabel: string;
+  sourceWeeks?: string[];
   targetSection: string;
   targetLabel: string;
   rows: { label: string; topic: string }[];
+  splitRows?: { label: string; topic: string }[];
 };
 
 export type LinkedUpdateRequest = {
   kind: "linked_update";
   targetSection: string;
   labels: string[];
+  sourceSection?: string;
+  sourceWeeks?: string[];
 };
 
 export type CopilotStructuredRequest = ScheduleFitRequest | LinkedUpdateRequest;

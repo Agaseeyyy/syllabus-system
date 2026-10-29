@@ -29,7 +29,7 @@ const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
 const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS, planEngineSplit, strategyOutsideSelection } = require("./generation/request-strategy");
 const { referenceYearWindow, outOfTermWeekReference, extractRequestedTermWeeks } = require("./generation/request-interpretation");
-const { sectionUnchanged } = require("./generation/delta-validator");
+const { sectionUnchanged, weekSpanFrom } = require("./generation/delta-validator");
 const { ensureTableSeparationInContents } = require("./generation/table-spacing");
 const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
 const { postProcessSectionReferences } = require("./generation/section-reference-postprocess");
@@ -507,9 +507,17 @@ async function runSyllabusSuggestion(params) {
   // request may only narrow them to week spans the instructor saw.
   if (structuredRequest?.kind === "linked_update") {
     if (!syllabusId) throw new AppError("A linked update needs a saved draft.", 400);
-    const finding = detectLinkedDrift({ contents: currentContents, structure })
+    // A pair the operations call proposed is re-validated directly from the
+    // saved content, because the summary may now need more rows than it had.
+    const direct = structuredRequest.sourceSection && Array.isArray(structuredRequest.sourceWeeks)
+      ? validateRelatedPairs({
+        pairs: [{ targetSection: structuredRequest.targetSection, sourceWeeks: structuredRequest.sourceWeeks, targetWeeks: structuredRequest.labels }],
+        contents: currentContents, structure, changedSections: [structuredRequest.sourceSection],
+      })[0]
+      : null;
+    const finding = direct ?? detectLinkedDrift({ contents: currentContents, structure })
       .find(candidate => candidate.targetSection === structuredRequest.targetSection);
-    const rows = finding?.rows.filter(row => structuredRequest.labels?.includes(row.label)) ?? [];
+    const rows = direct ? direct.rows : finding?.rows.filter(row => structuredRequest.labels?.includes(row.label)) ?? [];
     if (rows.length === 0) {
       const message = "That section already matches the section it is related to. Nothing needs updating.";
       onEvent?.("no_changes", message);
@@ -522,7 +530,7 @@ async function runSyllabusSuggestion(params) {
       throw new AppError("The related rows could not be read for a linked update. Open the section and edit it directly.", 422);
     }
     onEvent?.("authorized", `Linked update: realigning ${rows.length} ${finding.targetLabel} row(s) with ${finding.sourceLabel}.`);
-    return runSyllabusSuggestion({
+    const outcome = await runSyllabusSuggestion({
       ...params,
       mode: "segment",
       targetSection: finding.targetSection,
@@ -531,6 +539,27 @@ async function runSyllabusSuggestion(params) {
       structuredRequest: null,
       followUp: "linked_update",
     });
+    // A split must land as one row per week and touch nothing else; a rewrite
+    // simply has to be a proposal the ordinary validation already accepted.
+    if (direct?.splitRows?.length) {
+      const union = new Set();
+      for (const label of structuredRequest.sourceWeeks ?? []) {
+        const span = weekSpanFrom(label);
+        if (span) for (let week = span.start; week <= span.end; week += 1) union.add(week);
+      }
+      const rowsIn = rows => rows.filter(row => {
+        const spans = Object.values(row ?? {}).filter(value => typeof value === "string").map(value => weekSpanFrom(value)).filter(Boolean);
+        return spans.length > 0 && spans.every(span => {
+          for (let week = span.start; week <= span.end; week += 1) if (!union.has(week)) return false;
+          return true;
+        });
+      });
+      const after = outcome?.suggestion?.[direct.targetSection];
+      if (!Array.isArray(after) || rowsIn(after).length !== direct.splitRows.length) {
+        throw new AppError(`The split did not produce exactly ${direct.splitRows.length} row(s) covering ${structuredRequest.sourceWeeks.join(", ")}. Nothing was applied.`, 422);
+      }
+    }
+    return outcome;
   }
 
   // Related sections that this edit left behind, offered for a separate
