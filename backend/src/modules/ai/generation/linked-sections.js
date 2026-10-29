@@ -28,9 +28,12 @@ function declaredOf(structure, key, fallback) {
 
 function cellText(value) {
   if (typeof value !== "string") return "";
+  // Block boundaries are spaces: the plan writes one bullet per paragraph, and
+  // joining them without one turns "Research Ethics" into "ComputingResearch".
+  const spaced = value.replace(/<br\s*\/?>/gi, " ").replace(/<\/(?:p|div|li|ul|ol|h[1-6]|tr|td|th)>/gi, " ");
   // The SDG focus line belongs to the row, so it must not dominate a
   // comparison of what the row is actually about.
-  const stripped = removeTopicSdgAnnotation(value)
+  const stripped = removeTopicSdgAnnotation(spaced)
     .replace(new RegExp(`<p[^>]*${SDG_FOCUS_ATTRIBUTE}="true"[^>]*>[\\s\\S]*?</p>`, "gi"), " ");
   return textOf(parse(stripped)).replace(/\s+/g, " ").trim();
 }

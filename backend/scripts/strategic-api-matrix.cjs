@@ -202,7 +202,7 @@ const SCENARIOS = [
   },
   {
     id: "outline-refine-one", source: "modern", section: "course_outline", useSourceDraft: true,
-    instruction: "Update the Week 4-5 course outline topic so it matches the learning plan. Change only that row and preserve every other outline row.",
+    instruction: "Update the topic of the second Course Outline row so it matches the corresponding learning plan row. Change only that row and preserve every other outline row.",
   },
   {
     id: "alignment-append-two", source: "modern", section: "alignment_summary_assessment",

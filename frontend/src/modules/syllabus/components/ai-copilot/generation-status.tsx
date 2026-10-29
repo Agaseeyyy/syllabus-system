@@ -81,9 +81,9 @@ function LinkedUpdateCard({
           </p>
           <ul className="mt-1 space-y-0.5 text-foreground/90">
             {finding.rows.map((row) => (
-              <li key={row.label} className="truncate" title={row.topic}>
+              <li key={row.label} className="truncate" title={`${row.label} → ${row.topic}`}>
                 <span className="font-medium text-foreground">{row.label}</span>
-                {`: ${row.topic}`}
+                {finding.action === "rename_mention" ? ` → ${row.topic}` : `: ${row.topic}`}
               </li>
             ))}
           </ul>
