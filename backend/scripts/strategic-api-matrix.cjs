@@ -17,10 +17,11 @@ const RUN_ID = new Date().toISOString().replace(/[:.]/g, "-");
 const OUT_DIR = path.resolve(__dirname, "../../.ai-test-research", `strategic-matrix-${RUN_ID}`);
 
 const SOURCES = {
-  modern: "cmvh3hp8t0003vcseyazysqtt",
+  // Generation resolves the course placement and requires the signed-in
+  // instructor to be named on it, so every source must sit on a placement the
+  // QA account belongs to. Same template, different course.
+  modern: "cmvoyf7nu0000ryse4tv23ho3",
   old: "cmvkovwet000108sex5dbirga",
-  // ITA-315 sample: the Course Outline and Learning Plan carry the same Weeks 2-3
-  // content, making this a direct cross-section inference test.
   sample: "cmvgpuebp0004atseopgz56es",
 };
 
@@ -248,7 +249,7 @@ const SCENARIOS = [
   },
   {
     id: "references-append", source: "modern", section: "suggested_additional_references", useSourceDraft: true,
-    instruction: "Add three recent, catalog-verified references about web development. Preserve every existing reference.",
+    instruction: "Add three recent, catalog-verified references for this course's subject. Preserve every existing reference.",
     bookLookup: true,
   },
   {
