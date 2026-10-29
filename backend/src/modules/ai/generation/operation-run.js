@@ -66,7 +66,14 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
     if (web) for (const task of webReferenceTasks) {
       task.schema = z.object({ text: z.string(), marks: z.array(z.object({ findText: z.string().min(1), mark: z.enum(["bold", "italic", "underline", "strike"]) }).strict()).max(100), sourceIds: z.array(z.string().min(1)).length(task.operation.count) }).strict();
     }
-    const outputSchema = z.object({ values: z.tuple(generated.map(task => z.object({ operationId: z.literal(task.operation.id), value: task.schema }).strict())) }).strict();
+    const outputSchema = z.object({
+      values: z.tuple(generated.map(task => z.object({ operationId: z.literal(task.operation.id), value: task.schema }).strict())),
+      relatedPairs: z.array(z.object({
+        targetSection: z.string().min(1),
+        sourceWeeks: z.array(z.string().min(1)).min(1).max(4),
+        targetWeeks: z.array(z.string().min(1)).min(1).max(8),
+      }).strict()).max(6).default([]),
+    }).strict();
     // The outer tool-carrying call already owns a queue slot. Nested semantic
     // search must reuse it rather than waiting on the same saturated limiter.
     const context = createDocumentContext({ contents: currentContents, structure, course, curriculumContext, callModel: contextCallModel, llmModel, signal });
@@ -115,6 +122,7 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
               "When gradingDescriptionOnly is true, its value schema is {description:string}. Supply only the course-specific description in plain text, without the category label, grading weight, markup or outer parentheses. The server inserts the category, bolding and parentheses. Retain parentheses that are part of the description itself.",
               "Honor complete named styles, not only punctuation. For APA book citations return a formatted replacement with an italic mark on the book title. Keep existing sources and URLs, preserve missing-data uncertainty, and never invent bibliographic facts.",
               "A whole-list text replacement separates items with blank lines and preserves their count and sources. Apply requested ordering, including alphabetizing APA reference lists. Marks refer to exact title phrases in the resulting text; never produce HTML wrappers.",
+              "Also return relatedPairs when this edit changes what the rows of another section convey. targetSection is that section key; sourceWeeks are the week labels of the rows you changed; targetWeeks are the week labels of the counterpart rows, covering exactly the same weeks. Return an empty array when no other section is affected.",
               "Regular new rows contain all and only the listed editable fields. Never create IDs or metadata. Preserve the exact requested week, topic or quantity; do not silently reschedule a request.",
               "Embedded new rows contain a string for every logical column. Preserve auxiliary Score placeholders from the neighboring rows, including empty placeholders. Supply meaningful criterion and rating descriptions; do not copy unrelated existing criteria.",
               "New columns contain one value per logical row. Use an empty string where an existing merged header expands across that position; do not overwrite an expanded merged cell's text.",
@@ -129,6 +137,7 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
               ] : []),
             ] }) + context.prompt,
         })) : { values: [] };
+        const relatedPairs = Array.isArray(output.relatedPairs) ? output.relatedPairs : [];
         const selectedCitations = new Map();
         const referenceEvidence = [];
         const changes = { values: output.values.map(payload => {
@@ -187,7 +196,7 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
         context.validate({ [scope.key]: candidate });
         const group = { id: `group_${groups.length + 1}`, operation: "REFINE", targetSection: scope.key,
           authorization, changes, constraints,
-          metadata: { ...(referenceEvidence.length ? { referenceEvidence } : {}), contextReadKeys: [...context.readKeys], operations: scope.operations.map(operation => ({ id: operation.id, kind: operation.kind, targetId: operation.targetId, instruction: operation.instruction, dependsOn: operation.dependsOn,
+          metadata: { ...(referenceEvidence.length ? { referenceEvidence } : {}), ...(relatedPairs.length ? { relatedPairsProposed: relatedPairs } : {}), contextReadKeys: [...context.readKeys], operations: scope.operations.map(operation => ({ id: operation.id, kind: operation.kind, targetId: operation.targetId, instruction: operation.instruction, dependsOn: operation.dependsOn,
             location: reviewLocations.find(location => location.id === operation.id) })) } };
         const check = proposalService.validateProposal({ groups: [group] }, currentContents, { structure });
         if (!check.valid) throw new Error(check.errors.join(" "));

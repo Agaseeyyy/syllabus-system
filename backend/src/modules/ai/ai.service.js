@@ -45,7 +45,7 @@ const { createLookupBookTool } = require("./references");
 const { createCitationLedger } = require("./references/citation-ledger");
 const { runBoundedPhase } = require("./generation/multi-engine-phase");
 const { buildScheduleFit } = require("./generation/schedule-fit");
-const { detectLinkedDrift, buildLinkedUpdateInstruction } = require("./generation/linked-sections");
+const { detectLinkedDrift, buildLinkedUpdateInstruction, validateRelatedPairs } = require("./generation/linked-sections");
 const { NO_CHANGE_MESSAGE, isExplicitNoChangeInstruction, isNoChangeOutcome } = require("./generation/no-op");
 const { referenceCountPolicy } = require("./references/reference-count");
 const { scrubInstructionBleed } = require("./guard/instruction-scrub");
@@ -534,14 +534,20 @@ async function runSyllabusSuggestion(params) {
   }
 
   // Related sections that this edit left behind, offered for a separate
-  // approved write. Detection only: nothing here widens what was authorized.
+  // approved write. The operations call may name the counterparts; its pairs are
+  // validated against the edited result, and the deterministic detector remains
+  // as the fallback for paths that carry no proposal metadata.
   const withLinkedUpdate = outcome => {
     if (followUp || !structure || !outcome?.suggestion) return outcome;
     const merged = { ...currentContents, ...outcome.suggestion };
     const changed = Object.keys(outcome.suggestion)
       .filter(key => JSON.stringify(merged[key]) !== JSON.stringify(currentContents?.[key]));
     if (changed.length === 0) return outcome;
-    const offer = detectLinkedDrift({ contents: merged, structure, changedSections: changed })[0];
+    const proposed = (outcome.proposal?.groups ?? []).flatMap(group => group.metadata?.relatedPairsProposed ?? []);
+    const offer = [
+      ...(proposed.length ? validateRelatedPairs({ pairs: proposed, contents: merged, structure, changedSections: changed }) : []),
+      ...detectLinkedDrift({ contents: merged, structure, changedSections: changed }),
+    ][0];
     return offer ? { ...outcome, linkedUpdate: offer } : outcome;
   };
 

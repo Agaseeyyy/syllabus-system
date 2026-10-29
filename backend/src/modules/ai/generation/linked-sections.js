@@ -310,4 +310,80 @@ function buildLinkedUpdateInstruction({ finding }) {
   return `Revise the ${finding.targetLabel} content of only these rows so each one describes the same topic as the matching ${finding.sourceLabel} row:\n${lines.join("\n")}\nKeep every other row unchanged. Within each edited row change only its content: preserve the week range, SDG focus line, learning activities, resources, outcomes, assessment and contact hours exactly as written.`;
 }
 
-module.exports = { detectLinkedDrift, buildLinkedUpdateInstruction };
+/**
+ * Correspondence proposed by the operations call, checked here. A pair is only
+ * usable when both sides name real rows and cover exactly the same weeks; the
+ * model may split or merge rows, the code decides whether the arithmetic holds.
+ */
+function validateRelatedPairs({ pairs, contents, structure, changedSections }) {
+  const sources = Array.isArray(changedSections) ? changedSections : [changedSections].filter(Boolean);
+  const findings = [];
+  for (const pair of Array.isArray(pairs) ? pairs : []) {
+    const changedSection = sources.find(key => findStructureEntry(structure, key)?.name !== findStructureEntry(structure, pair?.targetSection)?.name && Array.isArray(contents?.[key]));
+    if (!changedSection) continue;
+    const targetEntry = findStructureEntry(structure, pair?.targetSection);
+    const targetRole = roleOfEntry(targetEntry);
+    if (!targetEntry || !["learning_plan", "course_outline"].includes(targetRole)) continue;
+    if (targetEntry.name === changedSection) continue;
+    const targetRows = rowsOf(contents, targetEntry.name);
+    const sourceRows = rowsOf(contents, changedSection);
+    if (targetRows.length === 0 || sourceRows.length === 0) continue;
+    const targetWeek = weekColumnOf(targetEntry, targetRows);
+    const sourceEntry = findStructureEntry(structure, changedSection);
+    const sourceWeek = weekColumnOf(sourceEntry, sourceRows);
+    if (!targetWeek || !sourceWeek) continue;
+
+    const weeksOfLabels = labels => {
+      const weeks = new Set();
+      for (const label of Array.isArray(labels) ? labels : []) {
+        const span = weekSpanFrom(label);
+        if (!span) return null;
+        for (let week = span.start; week <= span.end; week += 1) weeks.add(week);
+      }
+      return weeks.size > 0 ? weeks : null;
+    };
+    const sourceWeeks = weeksOfLabels(pair.sourceWeeks);
+    const targetWeeks = weeksOfLabels(pair.targetWeeks);
+    if (!sourceWeeks || !targetWeeks) continue;
+    if (sourceWeeks.size !== targetWeeks.size || [...sourceWeeks].some(week => !targetWeeks.has(week))) continue;
+
+    const rowsFor = (rows, weekField, weeks) => rows.filter(row => {
+      const span = weekSpanFrom(row[weekField.name]);
+      if (!span) return false;
+      for (let week = span.start; week <= span.end; week += 1) if (!weeks.has(week)) return false;
+      return true;
+    });
+    const matchedSource = rowsFor(sourceRows, sourceWeek, sourceWeeks);
+    const matchedTarget = rowsFor(targetRows, targetWeek, targetWeeks);
+    if (matchedSource.length === 0 || matchedTarget.length === 0) continue;
+    // A different number of rows means split or merge, which the follow-up
+    // cannot yet express; the pair is dropped rather than offered as a rewrite.
+    if (matchedTarget.length !== matchedSource.length) continue;
+
+    // Longest editable cell stands in for the row's own topic without deciding
+    // which column that is.
+    const rowText = (row, loop) => (loop.fields ?? [])
+      .filter(field => isAiEditableTemplateField(field, loop))
+      .map(field => cellText(row[field.name]))
+      .sort((a, b) => b.length - a.length)[0] ?? "";
+    const sourceText = matchedSource.map(row => rowText(row, sourceEntry)).join(" ").trim();
+    const targetText = matchedTarget.map(row => rowText(row, targetEntry)).join(" ").trim();
+    const sourceTerms = terms(sourceText);
+    if (sourceTerms.size < 3) continue;
+    if (coverage(sourceTerms, terms(targetText)) >= 0.2) continue;
+
+    const labels = [...targetWeeks].sort((a, b) => a - b);
+    const labelText = labels.length === 1 ? `Week ${labels[0]}` : `Weeks ${labels[0]}-${labels[labels.length - 1]}`;
+    findings.push({
+      action: targetRole === "learning_plan" ? "update_detail" : "update_summary",
+      sourceSection: changedSection,
+      targetSection: targetEntry.name,
+      sourceLabel: sourceEntry?.label ?? changedSection,
+      targetLabel: targetEntry.label ?? targetEntry.name,
+      rows: [{ label: labelText, topic: sourceText.slice(0, 180) }],
+    });
+  }
+  return findings;
+}
+
+module.exports = { detectLinkedDrift, buildLinkedUpdateInstruction, validateRelatedPairs };
