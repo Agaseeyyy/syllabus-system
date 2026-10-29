@@ -4,11 +4,13 @@ import { useMemo } from "react";
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
+  Link2Icon,
   Loader2Icon,
   ShieldAlertIcon,
 } from "lucide-react";
 
-import type { GenerationEvent } from "@/modules/syllabus/types/ai";
+import type { GenerationEvent, LinkedUpdateFinding } from "@/modules/syllabus/types/ai";
+import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/utils/utils";
 
 /**
@@ -50,6 +52,56 @@ function eventFind(events: GenerationEvent[], type: GenerationEvent["type"]) {
 }
 
 /**
+ * A related section the finished edit left behind. Detection upstream is
+ * read-only, so this card is the only route from "these rows disagree" to a
+ * write, and it states the mismatch instead of claiming anything was changed.
+ */
+function LinkedUpdateCard({
+  finding,
+  disabled = false,
+  onApply,
+  onDismiss,
+}: {
+  finding: LinkedUpdateFinding;
+  disabled?: boolean;
+  onApply: (finding: LinkedUpdateFinding) => void;
+  onDismiss: () => void;
+}) {
+  const count = finding.rows.length;
+  return (
+    <div
+      className="mt-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2.5 text-xs leading-snug"
+      role="note"
+    >
+      <div className="flex items-start gap-2">
+        <Link2Icon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold text-foreground">
+            {finding.targetLabel} is out of step with {finding.sourceLabel}
+          </p>
+          <ul className="mt-1 space-y-0.5 text-muted-foreground">
+            {finding.rows.map((row) => (
+              <li key={row.rowId} className="truncate" title={row.topic}>
+                <span className="font-medium text-foreground">{row.weeks}</span>
+                {`: ${row.topic}`}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-2 flex items-center gap-2">
+            <Button variant="outline" size="sm" disabled={disabled} onClick={() => onApply(finding)}>
+              Update {count} {count === 1 ? "row" : "rows"}
+            </Button>
+            <Button variant="quiet" size="sm" onClick={onDismiss}>
+              Dismiss
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
  * Generation status surface: one narration line while working, one card at
  * the end. Guard rejections render as the actionable sentence itself (the
  * message IS the interface); successes get a single summary line — the
@@ -62,6 +114,9 @@ export function GenerationStatus({
   hasPendingSuggestions = true,
   clarificationPrompt,
   failureMessage,
+  linkedUpdate,
+  onApplyLinkedUpdate,
+  onDismissLinkedUpdate,
 }: {
   events: GenerationEvent[];
   isBusy?: boolean;
@@ -69,6 +124,9 @@ export function GenerationStatus({
   hasPendingSuggestions?: boolean;
   clarificationPrompt?: string | null;
   failureMessage?: string | null;
+  linkedUpdate?: LinkedUpdateFinding | null;
+  onApplyLinkedUpdate?: (finding: LinkedUpdateFinding) => void;
+  onDismissLinkedUpdate?: () => void;
 }) {
   const guardEvent = eventFind(events, "guard_rejected");
   const guardFlagEvent = eventFind(events, "guard_flagged");
@@ -153,7 +211,7 @@ export function GenerationStatus({
   if (doneEvent && !isBusy) {
     // Once the last suggestion is applied the review prompt is stale; the
     // apply toast is the terminal acknowledgement.
-    if (!noChangesEvent && !hasPendingSuggestions) return guardFlagBanner;
+    if (!noChangesEvent && !hasPendingSuggestions && !linkedUpdate) return guardFlagBanner;
     const repaired = eventFind(events, "repaired");
     const aligned = eventFind(events, "aligned");
     const summaryParts = [
@@ -180,6 +238,14 @@ export function GenerationStatus({
             )}
           </span>
         </div>
+        {linkedUpdate && onApplyLinkedUpdate && (
+          <LinkedUpdateCard
+            finding={linkedUpdate}
+            disabled={isBusy}
+            onApply={onApplyLinkedUpdate}
+            onDismiss={() => onDismissLinkedUpdate?.()}
+          />
+        )}
       </>
     );
   }

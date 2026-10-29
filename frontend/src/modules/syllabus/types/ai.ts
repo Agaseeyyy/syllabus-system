@@ -19,8 +19,26 @@ export type ScheduleFitRequest = {
   termWeeks: number;
 };
 
+// A row the related section still describes differently, offered as its own
+// approved write rather than folded into the edit that produced it.
+export type LinkedUpdateFinding = {
+  sourceSection: string;
+  sourceLabel: string;
+  targetSection: string;
+  targetLabel: string;
+  rows: { rowId: string; weeks: string; topic: string }[];
+};
+
+export type LinkedUpdateRequest = {
+  kind: "linked_update";
+  targetSection: string;
+  rowIds: string[];
+};
+
+export type CopilotStructuredRequest = ScheduleFitRequest | LinkedUpdateRequest;
+
 export type CopilotGenerateOptions = {
-  structuredRequest?: ScheduleFitRequest;
+  structuredRequest?: CopilotStructuredRequest;
   ignoreSelection?: boolean;
 };
 
@@ -28,7 +46,7 @@ export type CopilotWarning = {
   id: "schedule" | "empty_fields" | "references";
   title: string;
   detail: string;
-  action?: { label: string; instruction: string; request?: ScheduleFitRequest };
+  action?: { label: string; instruction: string; request?: CopilotStructuredRequest };
 };
 import type { DocumentOperation } from "@syllabus-system/shared";
 
@@ -132,6 +150,8 @@ export type AICopilotPanelProps = {
   failureMessage?: string | null;
   onDismissClarification?: () => void;
   draftWarnings?: CopilotWarning[];
+  linkedUpdate?: LinkedUpdateFinding | null;
+  onDismissLinkedUpdate?: () => void;
 
   // --- Chunk 4: Suggested books panel ---
   suggestedBooks?: BookSearchResult[];
@@ -184,6 +204,7 @@ export type SyllabusAiSuggestion = {
   proposal?: AiUpdateProposal;
   requiresClarification?: boolean;
   clarificationPrompt?: string | null;
+  linkedUpdate?: LinkedUpdateFinding;
 };
 
 export type ReplaceContentConfirm = {

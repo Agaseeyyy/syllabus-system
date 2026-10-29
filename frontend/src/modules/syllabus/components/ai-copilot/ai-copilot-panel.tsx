@@ -19,7 +19,7 @@ import { CopilotReadyBanner } from "./copilot-ready-banner";
 import { ProgramOutcomesReference } from "./program-outcomes-tab";
 import { SuggestedBooksPanel } from "./suggested-books-panel";
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
-import type { AICopilotPanelProps } from "@/modules/syllabus/types/ai";
+import type { AICopilotPanelProps, LinkedUpdateFinding } from "@/modules/syllabus/types/ai";
 
 // Reference-tab book search is not wired to the reference section on this branch yet.
 // Flip to true once the book-sync worktree merges.
@@ -87,6 +87,8 @@ export function AICopilotPanel({
   failureMessage,
   latestRequest,
   draftWarnings = [],
+  linkedUpdate,
+  onDismissLinkedUpdate,
 
   suggestedBooks = [],
   isSuggestingBooks = false,
@@ -142,6 +144,19 @@ export function AICopilotPanel({
       action.instruction,
       action.request ? { structuredRequest: action.request, ignoreSelection: true } : undefined,
     );
+  }
+
+  // The server recomputes which rows still disagree, so the request only names
+  // the section and the rows the instructor just approved for another pass.
+  function handleLinkedUpdate(finding: LinkedUpdateFinding) {
+    void onGenerateFullDraft(undefined, {
+      structuredRequest: {
+        kind: "linked_update",
+        targetSection: finding.targetSection,
+        rowIds: finding.rows.map(row => row.rowId),
+      },
+      ignoreSelection: true,
+    });
   }
 
   function moveWarning(direction: -1 | 1) {
@@ -308,6 +323,9 @@ export function AICopilotPanel({
                   hasPendingSuggestions={pendingSectionCount > 0}
                   clarificationPrompt={clarificationPrompt}
                   failureMessage={failureMessage}
+                  linkedUpdate={linkedUpdate}
+                  onApplyLinkedUpdate={handleLinkedUpdate}
+                  onDismissLinkedUpdate={onDismissLinkedUpdate}
                 />
               </div>
             </ScrollArea>

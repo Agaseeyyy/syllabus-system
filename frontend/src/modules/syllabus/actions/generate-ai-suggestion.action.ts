@@ -6,9 +6,9 @@ import { authHeaders } from "@/shared/lib/auth-headers";
 import { readApiError } from "@/modules/syllabus/utils/api-error";
 import type {
   AiUpdateProposal,
+  CopilotStructuredRequest,
   GenerationEvent,
   GenerationProgress,
-  ScheduleFitRequest,
   SyllabusAiSuggestion,
 } from "@/modules/syllabus/types/ai";
 import { getSession, requireUser } from "@/shared/lib/auth/require-user";
@@ -24,7 +24,7 @@ export type StartSyllabusGenerationParams = {
   contextSections?: Record<string, unknown>;
   currentContents: SyllabusContents;
   instruction?: string;
-  structuredRequest?: ScheduleFitRequest;
+  structuredRequest?: CopilotStructuredRequest;
   withBookLookup?: boolean;
   // Revision grounding: switches the AI to the revise system prompt and lets
   // it load the approved source contents for diffing (backend fetches the

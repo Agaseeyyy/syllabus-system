@@ -15,10 +15,11 @@ import { updateSyllabus } from "../actions/update-syllabus.action";
 import type { AutoSaveFlushResult } from "@/modules/syllabus/hooks/use-auto-save";
 import type {
   AiUpdateProposal,
+  CopilotStructuredRequest,
   GenerationEvent,
   GenerationProgress,
+  LinkedUpdateFinding,
   ReplaceContentConfirm,
-  ScheduleFitRequest,
   SyllabusAiSuggestion,
 } from "@/modules/syllabus/types/ai";
 import { useSuggestedBooks } from "@/modules/syllabus/hooks/use-suggested-books";
@@ -107,6 +108,9 @@ export function useDraftSyllabusAi({
   const [currentProposal, setCurrentProposal] = useState<AiUpdateProposal | null>(null);
   const proposalRef = useRef<AiUpdateProposal | null>(null);
   const [clarificationPrompt, setClarificationPrompt] = useState<string | null>(null);
+  // A finished edit can leave a related section describing the same weeks
+  // differently. Surfaced as its own offer: the user asks for that write.
+  const [linkedUpdate, setLinkedUpdate] = useState<LinkedUpdateFinding | null>(null);
   // The job error in full: event messages are summarised for the progress log,
   // and a failure reason cut at a fixed width reads as a broken sentence.
   const [failureMessage, setFailureMessage] = useState<string | null>(null);
@@ -201,7 +205,7 @@ export function useDraftSyllabusAi({
         isRevision?: boolean;
         revisionSourceId?: string;
         resumeJobId?: string;
-        structuredRequest?: ScheduleFitRequest;
+        structuredRequest?: CopilotStructuredRequest;
         ignoreSelection?: boolean;
       },
     ): Promise<boolean> => {
@@ -219,6 +223,7 @@ export function useDraftSyllabusAi({
       setLatestRequest((instructionOverride ?? fullDraftInstruction).trim() || "Generate the selected syllabus sections.");
       setCurrentProposal(null);
       proposalRef.current = null;
+      setLinkedUpdate(null);
 
       // 1. DRAIN & FLUSH SAVE COORDINATION BEFORE GENERATION
       // Route through the shared autosave flush (single-flight) so background
@@ -411,6 +416,7 @@ export function useDraftSyllabusAi({
         setCurrentProposal(data.proposal);
         proposalRef.current = data.proposal;
       }
+      setLinkedUpdate(data.linkedUpdate ?? null);
 
       if (Array.isArray(data.books)) {
         setSuggestedBooks(data.books);
@@ -885,6 +891,8 @@ export function useDraftSyllabusAi({
     acceptAllPending,
     reviewPendingSuggestions,
     currentProposal,
+    linkedUpdate,
+    dismissLinkedUpdate: () => setLinkedUpdate(null),
     clarificationPrompt,
     failureMessage,
     latestRequest,
