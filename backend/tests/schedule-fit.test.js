@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { buildScheduleFit, rewriteWeekCell } = require("../src/modules/ai/generation/schedule-fit");
+const { buildScheduleFit, rewriteWeekCell, parseTermFitInstruction } = require("../src/modules/ai/generation/schedule-fit");
 
 const structure = {
   variables: [],
@@ -133,4 +133,15 @@ test("fit refuses a mismatched outline", () => {
   mismatched.course_outline[0].week_range = "<p><span>Weeks 1 – 2</span></p>";
   mismatched.course_outline[1].week_range = "<p><span>Weeks 3 – 8</span></p>";
   assert.throws(() => buildScheduleFit({ currentContents: mismatched, structure, termWeeks: 19 }), /row-for-row/);
+});
+
+test("a typed term request is recognized only when it names the whole term", () => {
+  assert.deepEqual(parseTermFitInstruction("Fit the schedule to the 19-week term."), { requestedTerm: 19 });
+  assert.deepEqual(parseTermFitInstruction("Change the term to 18 weeks."), { requestedTerm: 18 });
+  assert.deepEqual(parseTermFitInstruction("make the schedule cover 18 weeks"), { requestedTerm: 18 });
+  assert.deepEqual(parseTermFitInstruction("Fit the term."), { requestedTerm: null });
+  assert.equal(parseTermFitInstruction("Extend the week 17 topic so it covers the final requirement."), null);
+  assert.equal(parseTermFitInstruction("Align all content with OBE principles."), null);
+  assert.equal(parseTermFitInstruction("Add three references about deployment."), null);
+  assert.equal(parseTermFitInstruction(""), null);
 });
