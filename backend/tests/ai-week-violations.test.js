@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { weekViolations } = require("../src/modules/ai/generation/delta-validator");
+const { weekViolations, rowDeclaresCare } = require("../src/modules/ai/generation/delta-validator");
 
 const rules = { weekField: "week", termWeeks: 19, careWeeks: [9, 19] };
 
@@ -68,4 +68,14 @@ test("a newly appended CARE row is allowed", () => {
     candidate: [{ week: "Week 19", content_area: "CARE WEEK" }],
   });
   assert.deepEqual(violations, []);
+});
+
+test("the CARE label marks a cell, not a sentence that mentions it", () => {
+  assert.equal(rowDeclaresCare({ week: "Week 10", content_area: "CARE WEEK" }), true);
+  assert.equal(rowDeclaresCare({ content_area: "<p>CARE Week</p>" }), true);
+  assert.equal(rowDeclaresCare({ content_area: "CARE WEEK Consultation and reflection" }), true);
+  assert.equal(rowDeclaresCare({ flag: "care_week" }), true);
+  assert.equal(rowDeclaresCare({ content_area: "<p>Guest lecture on CARE week policies</p>" }), false);
+  assert.equal(rowDeclaresCare({ content_area: "Pre-Oral Defense" }), false);
+  assert.equal(rowDeclaresCare({ content_area: "<p>Caring for the environment</p>" }), false);
 });

@@ -71,13 +71,16 @@ function weekNumberFrom(value) {
   return match ? parseInt(match[0], 10) : NaN;
 }
 
-const CARE_MARKER = /\bcare\s*week\b/i;
+// The marker labels the cell; a topic that merely mentions CARE week is not a
+// CARE week. Template default rows write exactly "CARE Week" (optionally with a
+// short suffix such as "- consultation"), and the schedule fit moves those rows.
+const CARE_LABEL = /^care\s*week\b/i;
 
 function rowDeclaresCare(row) {
   return Object.values(row ?? {}).some(value => {
     if (typeof value !== "string") return false;
     const text = value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
-    return CARE_MARKER.test(text) || text.toLowerCase() === "care_week";
+    return CARE_LABEL.test(text) || text.toLowerCase() === "care_week";
   });
 }
 
