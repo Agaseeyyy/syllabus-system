@@ -597,7 +597,7 @@ function applyStoredDefaultsToContents(contents, structure, lockedFields) {
   const loopNames = new Set((structure?.loops ?? []).map((loop) => loop?.name));
 
   for (const [key, value] of Object.entries(lockedFields ?? {})) {
-    const variable = (structure?.variables ?? []).find(field => field.name === key);
+    const variable = (structure?.variables ?? []).find(field => field?.name === key);
     if (variable?.valueSource && variable.valueSource !== "template") continue;
     if (variableNames.has(key) && (variable.locked || next[key] === "")) {
       next[key] = value;
@@ -607,7 +607,7 @@ function applyStoredDefaultsToContents(contents, structure, lockedFields) {
     if (loopNames.has(key) && Array.isArray(value)) {
       // Program rows are resolved by catalog ID. Example rows have no source
       // associations and must never be mixed with imported authored cells.
-      const loop = (structure.loops ?? []).find(loop => loop.name === key);
+      const loop = (structure.loops ?? []).find(loop => loop?.name === key);
       if (loop?.valueSource === "program" || loop?.fields?.some(field =>
         field.valueSource === "program" && field.binding === "program_outcomes")) continue;
       // Calendar columns resolve from settings; uploaded course tasks are examples.

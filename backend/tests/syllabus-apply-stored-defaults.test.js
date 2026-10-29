@@ -34,11 +34,25 @@ test("ignores empty-string fields that are not template variables", () => {
   assert.equal(result.notes, "");
 });
 
-test("applies loop defaults by replacing the whole array", () => {
-  const contents = { outcomes: [{ text: "draft row" }] };
-  const lockedFields = { outcomes: [{ text: "locked row" }] };
-  const result = applyStoredDefaultsToContents(contents, STRUCTURE, lockedFields);
-  assert.deepEqual(result.outcomes, [{ text: "locked row" }]);
+// The deduplication test above locked the pre-2026-09 contract (replace the
+// whole array). b8e16991 changed that on purpose: an unlocked loop merges the
+// stored row into the imported one so authored cells survive, and only a loop
+// the template marks locked is replaced outright.
+test("stored loop rows replace a locked loop and only fill an unlocked one", () => {
+  const locked = applyStoredDefaultsToContents(
+    { outcomes: [{ text: "draft row" }] },
+    { ...STRUCTURE, loops: [{ name: "outcomes", locked: true }] },
+    { outcomes: [{ text: "locked row" }] },
+  );
+  assert.deepEqual(locked.outcomes, [{ text: "locked row" }]);
+
+  const unlocked = applyStoredDefaultsToContents(
+    { outcomes: [{ text: "draft row" }] },
+    STRUCTURE,
+    { outcomes: [{ text: "locked row", extra: "filled" }] },
+  );
+  assert.equal(unlocked.outcomes[0].text, "draft row", "imported cells are not replaced");
+  assert.equal(unlocked.outcomes[0].extra, "filled", "missing cells come from the stored row");
 });
 
 test("ignores non-array values for loop fields", () => {
