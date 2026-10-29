@@ -23,7 +23,7 @@ export type ScheduleFitRequest = {
 // approved write. Rows are addressed by week span: related sections are not
 // guaranteed to carry stable row IDs at all.
 export type LinkedUpdateFinding = {
-  action: "update_detail" | "update_summary";
+  action: "update_detail" | "update_summary" | "rename_mention";
   sourceSection: string;
   sourceLabel: string;
   targetSection: string;
