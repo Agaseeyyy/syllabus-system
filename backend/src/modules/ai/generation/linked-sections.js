@@ -348,6 +348,7 @@ function counterpartCandidates({ before, after, structure, changedSections }) {
   const sources = (Array.isArray(changedSections) ? changedSections : [changedSections]).filter(Boolean);
   const loops = (structure?.loops ?? []).filter(loop => ["learning_plan", "course_outline"].includes(roleOfEntry(loop)));
   const out = [];
+  const changed = [];
   for (const sourceKey of sources) {
     const sourceEntry = findStructureEntry(structure, sourceKey);
     const afterRows = rowsOf(after, sourceKey);
@@ -369,6 +370,10 @@ function counterpartCandidates({ before, after, structure, changedSections }) {
       if (span) for (let weekNumber = span.start; weekNumber <= span.end; weekNumber += 1) weeks.add(weekNumber);
     }
     if (weeks.size === 0) continue;
+    for (const row of changedRows) {
+      const span = weekSpanFrom(row[week.name]);
+      if (span) changed.push({ section: sourceKey, label: span.start === span.end ? `Week ${span.start}` : `Weeks ${span.start}-${span.end}`, text: rowText(row, sourceEntry).slice(0, 240) });
+    }
     for (const target of loops) {
       if (target.name === sourceKey) continue;
       const targetRows = rowsOf(after, target.name);
@@ -383,7 +388,7 @@ function counterpartCandidates({ before, after, structure, changedSections }) {
       });
     }
   }
-  return out;
+  return { candidates: out, changed };
 }
 
 function validateRelatedPairs({ pairs, contents, structure, changedSections }) {

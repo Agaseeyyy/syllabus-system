@@ -302,9 +302,11 @@ test("overlapping counterpart rows become the closed candidate set", () => {
     course_outline: before.course_outline,
     learning_plan: rows([["Week 2", "Grounded theory coding"], ["Week 3", "Intercoder reliability"], ["Weeks 4 - 5", "Instrumentation"]]),
   };
-  const candidates = counterpartCandidates({ before, after, structure, changedSections: ["learning_plan"] });
+  const { candidates, changed } = counterpartCandidates({ before, after, structure, changedSections: ["learning_plan"] });
   assert.equal(candidates.length, 1);
   assert.equal(candidates[0].targetSection, "course_outline");
   assert.deepEqual(candidates[0].rows.map(row => row.label), ["Weeks 2-3"]);
   assert.match(candidates[0].rows[0].text, /Research paradigms/);
+  assert.deepEqual(changed.map(row => row.label), ["Week 2", "Week 3"]);
+  assert.match(changed[0].text, /Grounded theory/);
 });
