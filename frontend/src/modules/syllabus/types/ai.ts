@@ -39,6 +39,7 @@ export type LinkedUpdateRequest = {
   labels: string[];
   sourceSection?: string;
   sourceWeeks?: string[];
+  renames?: { from: string; to: string }[];
 };
 
 export type CopilotStructuredRequest = ScheduleFitRequest | LinkedUpdateRequest;

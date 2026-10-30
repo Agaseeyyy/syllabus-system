@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { detectLinkedDrift, buildLinkedUpdateInstruction, validateRelatedPairs, counterpartCandidates } = require("../src/modules/ai/generation/linked-sections");
+const { detectLinkedDrift, buildLinkedUpdateInstruction, validateRelatedPairs, counterpartCandidates, mentionCandidates, validateMentionPairs } = require("../src/modules/ai/generation/linked-sections");
 
 // Modern templates confirm the section role but leave the column roles generic,
 // so these fixtures name columns the way those templates do and rely on the
@@ -309,4 +309,58 @@ test("overlapping counterpart rows become the closed candidate set", () => {
   assert.match(candidates[0].rows[0].text, /Research paradigms/);
   assert.deepEqual(changed.map(row => row.label), ["Week 2", "Week 3"]);
   assert.match(changed[0].text, /Grounded theory/);
+});
+
+// Activity wording: the plan names activities, the grading table names them too.
+const activityStructure = {
+  loops: [
+    { name: "learning_plan", label: "Learning Plan", semantic: { id: "lp", role: "learning_plan", confirmed: true },
+      fields: [
+        { name: "week", label: "Week", semantic: { id: "w", role: "week_range", confirmed: true } },
+        { name: "content_area", label: "Content", semantic: { id: "c", role: "learning_content", confirmed: true } },
+        { name: "assessment_tasks", label: "Assessment", semantic: { id: "a", role: "assessment", confirmed: true } },
+      ] },
+    { name: "grading_system", label: "Grading System", semantic: { id: "g", role: "grading_system", confirmed: true },
+      fields: [
+        { name: "criteria", label: "Criteria", semantic: { id: "cr", role: "grading_criteria", confirmed: true } },
+        { name: "percentage", label: "Percentage", semantic: { id: "pc", role: "grading_percentage", confirmed: true } },
+      ] },
+  ],
+  variables: [],
+};
+
+const activityRows = assessment => [
+  { week: "Week 2", content_area: "Research problem", assessment_tasks: assessment },
+  { week: "Week 3", content_area: "Literature review", assessment_tasks: "Quiz" },
+];
+
+test("a renamed activity makes its criterion a candidate", () => {
+  const before = { learning_plan: activityRows("Research title proposal, learning exercises"), grading_system: criteria };
+  const after = { learning_plan: activityRows("Research title proposal, guided exercises"), grading_system: criteria };
+  const { candidates, changed } = mentionCandidates({ before, after, structure: activityStructure, changedSections: ["learning_plan"] });
+  assert.equal(candidates.length, 1);
+  assert.equal(candidates[0].targetSection, "grading_system");
+  assert.match(candidates[0].rows[0].text, /Learning Exercises/);
+  assert.match(changed[0].text, /guided exercises/);
+});
+
+test("a wording pair is accepted only when both sides exist", () => {
+  const contents = { learning_plan: activityRows("Research title proposal, guided exercises"), grading_system: criteria };
+  const [finding] = validateMentionPairs({
+    pairs: [{ targetSection: "grading_system", from: "Learning Exercises", to: "Guided Exercises" }],
+    contents, structure: activityStructure, sourceSection: "learning_plan",
+  });
+  assert.equal(finding.action, "rename_mention");
+  assert.deepEqual(finding.rows, [{ label: "Learning Exercises", topic: "Guided Exercises" }]);
+  assert.match(buildLinkedUpdateInstruction({ finding }), /replace only these mentions/);
+
+  assert.deepEqual(validateMentionPairs({
+    pairs: [{ targetSection: "grading_system", from: "Learning Exercises", to: "Invented Exercises" }],
+    contents, structure: activityStructure, sourceSection: "learning_plan",
+  }), []);
+  const withAttendance = { learning_plan: activityRows("Attendance, research title proposal, guided exercises"), grading_system: criteria };
+  assert.deepEqual(validateMentionPairs({
+    pairs: [{ targetSection: "grading_system", from: "Attendance", to: "Guided Exercises" }],
+    contents: withAttendance, structure: activityStructure, sourceSection: "learning_plan",
+  }), [], "an activity that still exists is never renamed");
 });

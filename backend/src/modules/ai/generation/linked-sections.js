@@ -467,4 +467,93 @@ function validateRelatedPairs({ pairs, contents, structure, changedSections }) {
   return findings;
 }
 
-module.exports = { detectLinkedDrift, buildLinkedUpdateInstruction, validateRelatedPairs, counterpartCandidates };
+
+const ACTIVITY_ROLES = ["assessment", "learning_activity"];
+
+function activityTextOf(row, loop) {
+  return (loop?.fields ?? [])
+    .filter(field => field.semantic?.confirmed === true && ACTIVITY_ROLES.includes(field.semantic.role))
+    .map(field => cellText(row[field.name]))
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
+ * Closed candidate set for wording relations: the criteria rows that share a
+ * word with the activities an edit changed. Whether the criterion still names
+ * a real activity is decided by the model and checked below.
+ */
+function mentionCandidates({ before, after, structure, changedSections }) {
+  const sources = (Array.isArray(changedSections) ? changedSections : [changedSections]).filter(Boolean);
+  const planEntry = findStructureEntry(structure, sources.find(key => roleOfEntry(findStructureEntry(structure, key)) === "learning_plan"));
+  const planKey = planEntry?.name;
+  const gradingEntries = (structure?.loops ?? []).filter(loop => roleOfEntry(loop) === "grading_system" && Array.isArray(after?.[loop.name]));
+  if (!planKey || gradingEntries.length === 0) return { candidates: [], changed: [] };
+  const planRows = rowsOf(after, planKey);
+  const beforeRows = rowsOf(before, planKey);
+  const changedRows = planRows.filter((row, index) => {
+    const serialized = JSON.stringify(row);
+    const original = (row._rowId && beforeRows.find(old => old._rowId === row._rowId))
+      || beforeRows.find(old => JSON.stringify(old) === serialized)
+      || beforeRows[index];
+    return !original || JSON.stringify(original) !== serialized;
+  });
+  const changed = changedRows
+    .map(row => ({ section: planKey, label: "", text: activityTextOf(row, planEntry).slice(0, 240) }))
+    .filter(entry => entry.text);
+  if (changed.length === 0) return { candidates: [], changed: [] };
+  const changedTerms = terms(changed.map(entry => entry.text).join(" "));
+  const candidates = [];
+  for (const grading of gradingEntries) {
+    const criteriaField = columnByRole(grading, "grading_criteria");
+    if (!criteriaField) continue;
+    const rows = rowsOf(after, grading.name)
+      .map(row => ({ label: cellText(row[criteriaField.name]).slice(0, 80), text: cellText(row[criteriaField.name]) }))
+      .filter(row => row.text && [...terms(row.text)].some(term => changedTerms.has(term)));
+    if (rows.length === 0) continue;
+    candidates.push({ targetSection: grading.name, targetLabel: grading.label ?? grading.name, rows });
+  }
+  return { candidates, changed };
+}
+
+/**
+ * A wording pair the model proposed: the criterion must name the old mention
+ * verbatim, the new mention must exist in the edited activities, and both must
+ * differ. Weights and every other mention stay outside this claim.
+ */
+function validateMentionPairs({ pairs, contents, structure, sourceSection }) {
+  const sourceEntry = findStructureEntry(structure, sourceSection);
+  if (roleOfEntry(sourceEntry) !== "learning_plan") return [];
+  const activityText = rowsOf(contents, sourceEntry.name).map(row => activityTextOf(row, sourceEntry)).join(" ").replace(/\s+/g, " ").toLowerCase();
+  const phraseIn = phrase => activityText.includes(String(phrase).replace(/\s+/g, " ").trim().toLowerCase());
+  const findings = [];
+  for (const pair of Array.isArray(pairs) ? pairs : []) {
+    const targetEntry = findStructureEntry(structure, pair?.targetSection);
+    if (roleOfEntry(targetEntry) !== "grading_system") continue;
+    const criteriaField = columnByRole(targetEntry, "grading_criteria");
+    if (!criteriaField) continue;
+    const from = String(pair.from ?? "").trim();
+    const to = String(pair.to ?? "").trim();
+    if (!from || !to || from.toLowerCase() === to.toLowerCase()) continue;
+    // The old wording must be gone from the activities and the new wording
+    // must be present there; otherwise this is not a rename at all.
+    if (phraseIn(from) || !phraseIn(to)) continue;
+    const rows = rowsOf(contents, targetEntry.name);
+    const row = rows.find(candidate => cellText(candidate[criteriaField.name]).toLowerCase().includes(from.toLowerCase()));
+    if (!row) continue;
+    findings.push({
+      action: "rename_mention",
+      sourceSection: sourceEntry.name,
+      sourceLabel: sourceEntry.label ?? sourceEntry.name,
+      targetSection: targetEntry.name,
+      targetLabel: targetEntry.label ?? targetEntry.name,
+      rows: [{ label: from, topic: to }],
+    });
+  }
+  return findings;
+}
+
+module.exports = {
+  detectLinkedDrift, buildLinkedUpdateInstruction, validateRelatedPairs, counterpartCandidates,
+  mentionCandidates, validateMentionPairs,
+};

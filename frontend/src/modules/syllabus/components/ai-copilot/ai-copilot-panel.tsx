@@ -150,13 +150,21 @@ export function AICopilotPanel({
   // the section and the rows the instructor just approved for another pass.
   function handleLinkedUpdate(finding: LinkedUpdateFinding) {
     void onGenerateFullDraft(undefined, {
-      structuredRequest: {
-        kind: "linked_update",
-        targetSection: finding.targetSection,
-        labels: finding.rows.map(row => row.label),
-        sourceSection: finding.sourceSection,
-        sourceWeeks: finding.sourceWeeks,
-      },
+      structuredRequest: finding.action === "rename_mention"
+        ? {
+          kind: "linked_update",
+          targetSection: finding.targetSection,
+          labels: finding.rows.map(row => row.label),
+          sourceSection: finding.sourceSection,
+          renames: finding.rows.map(row => ({ from: row.label, to: row.topic })),
+        }
+        : {
+          kind: "linked_update",
+          targetSection: finding.targetSection,
+          labels: finding.rows.map(row => row.label),
+          sourceSection: finding.sourceSection,
+          sourceWeeks: finding.sourceWeeks,
+        },
       ignoreSelection: true,
     });
   }

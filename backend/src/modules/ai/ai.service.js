@@ -45,7 +45,7 @@ const { createLookupBookTool } = require("./references");
 const { createCitationLedger } = require("./references/citation-ledger");
 const { runBoundedPhase } = require("./generation/multi-engine-phase");
 const { buildScheduleFit } = require("./generation/schedule-fit");
-const { detectLinkedDrift, buildLinkedUpdateInstruction, validateRelatedPairs, counterpartCandidates } = require("./generation/linked-sections");
+const { detectLinkedDrift, buildLinkedUpdateInstruction, validateRelatedPairs, counterpartCandidates, mentionCandidates, validateMentionPairs } = require("./generation/linked-sections");
 const { z } = require("zod");
 const { NO_CHANGE_MESSAGE, isExplicitNoChangeInstruction, isNoChangeOutcome } = require("./generation/no-op");
 const { referenceCountPolicy } = require("./references/reference-count");
@@ -510,6 +510,29 @@ async function runSyllabusSuggestion(params) {
     if (!syllabusId) throw new AppError("A linked update needs a saved draft.", 400);
     // A pair the operations call proposed is re-validated directly from the
     // saved content, because the summary may now need more rows than it had.
+    // A wording pair carries the old and new mention; the criterion must still
+    // contain the old one and the new one must exist in the edited activities.
+    if (Array.isArray(structuredRequest.renames) && structuredRequest.renames.length > 0) {
+      const mentionFinding = validateMentionPairs({
+        pairs: structuredRequest.renames.map(pair => ({ targetSection: structuredRequest.targetSection, from: pair.from, to: pair.to })),
+        contents: currentContents, structure, sourceSection: structuredRequest.sourceSection,
+      })[0];
+      if (!mentionFinding) {
+        const message = "That mention is already in step with the activities. Nothing needs updating.";
+        onEvent?.("no_changes", message);
+        const error = new AppError(message, 409);
+        error.requiresClarification = true;
+        throw error;
+      }
+      const mentionInstruction = buildLinkedUpdateInstruction({ finding: mentionFinding });
+      const mentionOutcome = await runSyllabusSuggestion({
+        ...params, mode: "segment", targetSection: mentionFinding.targetSection,
+        includeKeys: [mentionFinding.targetSection], structuredRequest: null,
+        followUp: "linked_update", instruction: mentionInstruction,
+      });
+      return mentionOutcome;
+    }
+
     const direct = structuredRequest.sourceSection && Array.isArray(structuredRequest.sourceWeeks)
       ? validateRelatedPairs({
         pairs: [{ targetSection: structuredRequest.targetSection, sourceWeeks: structuredRequest.sourceWeeks, targetWeeks: structuredRequest.labels }],
@@ -584,6 +607,23 @@ async function runSyllabusSuggestion(params) {
     return schema.parse(parsed).pairs;
   };
 
+  const adjudicateMentions = async ({ candidates, changed }) => {
+    const schema = z.object({
+      pairs: z.array(z.object({
+        targetSection: z.string().min(1),
+        from: z.string().min(1).max(120),
+        to: z.string().min(1).max(120),
+      }).strict()).max(6),
+    }).strict();
+    const parsed = await generateOnce({
+      llmModel, signal, maxTokens: 700, temperature: 0, useThinking: false, tools: {},
+      zodSchema: schema, structure, schemaOptions: { mode: "delta", noCoercion: true },
+      systemPrompt: "Compare each grading criterion with the changed activities. The changed activities carry the new wording. Return a pair only when the criterion names an activity that no longer exists: from is the exact wording used in the criterion, to is the current activity wording. Return an empty array when every mention still exists.",
+      syllabusPrompt: JSON.stringify({ changed, candidates }),
+    });
+    return schema.parse(parsed).pairs;
+  };
+
   const withLinkedUpdate = async outcome => {
     if (followUp || !structure || !outcome?.suggestion) return outcome;
     const merged = { ...currentContents, ...outcome.suggestion };
@@ -604,6 +644,22 @@ async function runSyllabusSuggestion(params) {
           offer = validated[0];
         } catch (error) {
           console.warn(`[ai.service] counterpart adjudication failed: ${String(error?.message ?? error).slice(0, 200)}`);
+          signal?.throwIfAborted?.();
+        }
+      }
+    }
+    if (!offer) {
+      // Wording relations: the criterion names an activity the edit renamed.
+      const mentionSet = mentionCandidates({ before: currentContents, after: merged, structure, changedSections: changed });
+      if (mentionSet.candidates.length > 0) {
+        try {
+          const pairs = await adjudicateMentions(mentionSet);
+          const sourceKey = changed.find(key => findStructureEntry(structure, key)?.semantic?.role === "learning_plan") ?? changed[0];
+          const validated = validateMentionPairs({ pairs, contents: merged, structure, sourceSection: sourceKey });
+          if (!validated.length) console.warn(`[ai.service] mention adjudication returned no usable pair (${pairs.length} proposed, ${mentionSet.candidates.length} candidate section(s))`);
+          offer = validated[0];
+        } catch (error) {
+          console.warn(`[ai.service] mention adjudication failed: ${String(error?.message ?? error).slice(0, 200)}`);
           signal?.throwIfAborted?.();
         }
       }
