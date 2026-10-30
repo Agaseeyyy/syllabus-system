@@ -213,3 +213,82 @@ test("the detail side is never asked to split from a summary", () => {
   });
   assert.deepEqual(findings, []);
 });
+
+test("merging rows back into one is not offered", () => {
+  const merged = {
+    course_outline: rows([
+      ["Week 2", "Research paradigms"],
+      ["Week 3", "Research ethics"],
+      ["Weeks 4 - 5", "Instrumentation and data collection"],
+    ]),
+    learning_plan: rows([
+      ["Weeks 2 - 3", "Grounded theory coding procedures and intercoder reliability"],
+      ["Weeks 4 - 5", "Instrumentation and data collection"],
+    ]),
+  };
+  const findings = validateRelatedPairs({
+    pairs: [{ targetSection: "course_outline", sourceWeeks: ["Weeks 2-3"], targetWeeks: ["Week 2", "Week 3"] }],
+    contents: merged,
+    structure,
+    changedSections: ["learning_plan"],
+  });
+  assert.deepEqual(findings, []);
+});
+
+test("sections without confirmed learning roles are not recognized", () => {
+  const unconfirmed = {
+    loops: structure.loops.map(loop => ({ ...loop, semantic: { ...loop.semantic, confirmed: false } })),
+    variables: [],
+  };
+  const content = {
+    course_outline: rows([["Weeks 2 - 3", "Research paradigms"], ["Weeks 4 - 5", "Instrumentation"]]),
+    learning_plan: rows([["Weeks 2 - 3", "Grounded theory coding"], ["Weeks 4 - 5", "Instrumentation"]]),
+  };
+  assert.deepEqual(detectLinkedDrift({ contents: content, structure: unconfirmed }), []);
+  assert.deepEqual(validateRelatedPairs({
+    pairs: [{ targetSection: "learning_plan", sourceWeeks: ["Weeks 2-3"], targetWeeks: ["Weeks 2-3"] }],
+    contents: content,
+    structure: unconfirmed,
+    changedSections: ["course_outline"],
+  }), []);
+});
+
+test("duplicate week labels suppress the offer instead of repeating a label", () => {
+  const duplicate = {
+    course_outline: rows([
+      ["Week 1", "Course orientation and research overview"],
+      ["Week 1", "Research ethics and academic integrity"],
+      ["Weeks 4 - 5", "Instrumentation and data collection"],
+    ]),
+    learning_plan: rows([
+      ["Week 1", "Grounded theory coding procedures and open coding practice"],
+      ["Weeks 4 - 5", "Instrumentation and data collection"],
+    ]),
+  };
+  const findings = detectLinkedDrift({ contents: duplicate, structure });
+  assert.ok(findings.length > 0);
+  for (const finding of findings) {
+    const labels = finding.rows.map(row => row.label);
+    assert.equal(new Set(labels).size, labels.length, "a finding never repeats a week label");
+  }
+});
+
+test("the offer quotes the topic, never the bibliography", () => {
+  const withRefs = {
+    course_outline: rows([["Weeks 2 - 3", "Research paradigms and design"], ["Weeks 4 - 5", "Instrumentation"]]),
+    learning_plan: rows([
+      ["Week 2", "Grounded theory coding procedures and open coding practice"],
+      ["Week 3", "Intercoder reliability checks and thematic saturation review"],
+    ]).map((row, index) => index === 0
+      ? { ...row, references: "<p>Creswell, J. W. (2023). Research design: Qualitative, quantitative, and mixed methods approaches (6th ed.). SAGE Publications.</p>" }
+      : row),
+  };
+  const [finding] = validateRelatedPairs({
+    pairs: [{ targetSection: "course_outline", sourceWeeks: ["Week 2", "Week 3"], targetWeeks: ["Weeks 2-3"] }],
+    contents: withRefs,
+    structure,
+    changedSections: ["learning_plan"],
+  });
+  assert.match(finding.rows[0].topic, /Grounded theory coding/);
+  assert.doesNotMatch(finding.rows[0].topic, /Creswell/);
+});

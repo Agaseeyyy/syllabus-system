@@ -191,6 +191,15 @@ function detectProjectionDrift({ contents, structure, changedSections = null }) 
       });
     }
     if (offers.length === 0) continue;
+    // Two rows that share a week label cannot be told apart by the follow-up,
+    // so only the repeated labels are dropped; the rest of the offer stands.
+    const seenLabels = new Set();
+    const uniqueOffers = offers.filter(offer => {
+      if (seenLabels.has(offer.label)) return false;
+      seenLabels.add(offer.label);
+      return true;
+    });
+    if (uniqueOffers.length === 0) continue;
 
     for (const action of detailChanged === null ? ["update_detail", "update_summary"] : [detailChanged ? "update_summary" : "update_detail"]) {
       const toSummary = action === "update_summary";
@@ -200,7 +209,7 @@ function detectProjectionDrift({ contents, structure, changedSections = null }) 
         sourceLabel: ((toSummary ? detailEntry : summaryEntry).label) ?? (toSummary ? detailKey : summaryKey),
         targetSection: toSummary ? summaryKey : detailKey,
         targetLabel: ((toSummary ? summaryEntry : detailEntry).label) ?? (toSummary ? summaryKey : detailKey),
-        rows: offers.slice(0, 12).map(offer => ({ label: offer.label, topic: toSummary ? offer.detailText : offer.summaryText })),
+        rows: uniqueOffers.slice(0, 12).map(offer => ({ label: offer.label, topic: toSummary ? offer.detailText : offer.summaryText })),
       });
     }
   }
@@ -364,12 +373,16 @@ function validateRelatedPairs({ pairs, contents, structure, changedSections }) {
     const split = matchedTarget.length !== matchedSource.length;
     if (split && (targetRole !== "course_outline" || matchedTarget.length !== 1)) continue;
 
-    // Longest editable cell stands in for the row's own topic without deciding
-    // which column that is.
-    const rowText = (row, loop) => (loop.fields ?? [])
-      .filter(field => isAiEditableTemplateField(field, loop))
-      .map(field => cellText(row[field.name]))
-      .sort((a, b) => b.length - a.length)[0] ?? "";
+    // The row's own topic: the longest editable cell that is not a bibliographic
+    // list, so the offer never quotes references as if they were the topic.
+    const isCitation = text => /biblionumber=|doi\.org|\b(?:19|20)\d{2}\b/.test(text);
+    const rowText = (row, loop) => {
+      const cells = (loop.fields ?? [])
+        .filter(field => isAiEditableTemplateField(field, loop))
+        .map(field => cellText(row[field.name]))
+        .filter(Boolean);
+      return cells.filter(text => !isCitation(text)).sort((a, b) => b.length - a.length)[0] ?? cells.sort((a, b) => b.length - a.length)[0] ?? "";
+    };
     const sourceText = matchedSource.map(row => rowText(row, sourceEntry)).join(" ").trim();
     const targetText = matchedTarget.map(row => rowText(row, targetEntry)).join(" ").trim();
     const sourceTerms = terms(sourceText);
@@ -378,6 +391,7 @@ function validateRelatedPairs({ pairs, contents, structure, changedSections }) {
 
     const labels = [...targetWeeks].sort((a, b) => a - b);
     const labelText = labels.length === 1 ? `Week ${labels[0]}` : `Weeks ${labels[0]}-${labels[labels.length - 1]}`;
+    if (findings.some(finding => finding.rows.some(row => row.label === labelText))) continue;
     findings.push({
       action: targetRole === "learning_plan" ? "update_detail" : "update_summary",
       sourceSection: changedSection,
