@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { detectLinkedDrift, buildLinkedUpdateInstruction, validateRelatedPairs } = require("../src/modules/ai/generation/linked-sections");
+const { detectLinkedDrift, buildLinkedUpdateInstruction, validateRelatedPairs, counterpartCandidates } = require("../src/modules/ai/generation/linked-sections");
 
 // Modern templates confirm the section role but leave the column roles generic,
 // so these fixtures name columns the way those templates do and rely on the
@@ -291,4 +291,20 @@ test("the offer quotes the topic, never the bibliography", () => {
   });
   assert.match(finding.rows[0].topic, /Grounded theory coding/);
   assert.doesNotMatch(finding.rows[0].topic, /Creswell/);
+});
+
+test("overlapping counterpart rows become the closed candidate set", () => {
+  const before = {
+    course_outline: rows([["Weeks 2 - 3", "Research paradigms"], ["Weeks 4 - 5", "Instrumentation"]]),
+    learning_plan: rows([["Weeks 2 - 3", "Original combined topic"], ["Weeks 4 - 5", "Instrumentation"]]),
+  };
+  const after = {
+    course_outline: before.course_outline,
+    learning_plan: rows([["Week 2", "Grounded theory coding"], ["Week 3", "Intercoder reliability"], ["Weeks 4 - 5", "Instrumentation"]]),
+  };
+  const candidates = counterpartCandidates({ before, after, structure, changedSections: ["learning_plan"] });
+  assert.equal(candidates.length, 1);
+  assert.equal(candidates[0].targetSection, "course_outline");
+  assert.deepEqual(candidates[0].rows.map(row => row.label), ["Weeks 2-3"]);
+  assert.match(candidates[0].rows[0].text, /Research paradigms/);
 });

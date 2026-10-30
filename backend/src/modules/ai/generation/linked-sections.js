@@ -327,6 +327,65 @@ function buildLinkedUpdateInstruction({ finding }) {
  * usable when both sides name real rows and cover exactly the same weeks; the
  * model may split or merge rows, the code decides whether the arithmetic holds.
  */
+// The row's own topic: the longest editable cell that is not a bibliographic
+// list, so an offer never quotes references as if they were the topic.
+function rowText(row, loop) {
+  const cells = (loop?.fields ?? [])
+    .filter(field => isAiEditableTemplateField(field, loop))
+    .map(field => cellText(row[field.name]))
+    .filter(Boolean);
+  const isCitation = text => /biblionumber=|doi\.org|\b(?:19|20)\d{2}\b/.test(text);
+  return cells.filter(text => !isCitation(text)).sort((a, b) => b.length - a.length)[0]
+    ?? cells.sort((a, b) => b.length - a.length)[0] ?? "";
+}
+
+/**
+ * Closed candidate set for adjudication: the counterpart rows whose weeks
+ * overlap the rows this edit changed. Arithmetic only; whether they still
+ * match is not decided here.
+ */
+function counterpartCandidates({ before, after, structure, changedSections }) {
+  const sources = (Array.isArray(changedSections) ? changedSections : [changedSections]).filter(Boolean);
+  const loops = (structure?.loops ?? []).filter(loop => ["learning_plan", "course_outline"].includes(roleOfEntry(loop)));
+  const out = [];
+  for (const sourceKey of sources) {
+    const sourceEntry = findStructureEntry(structure, sourceKey);
+    const afterRows = rowsOf(after, sourceKey);
+    const beforeRows = rowsOf(before, sourceKey);
+    const week = weekColumnOf(sourceEntry, afterRows);
+    if (!week) continue;
+    const changedRows = afterRows.filter((row, index) => {
+      const serialized = JSON.stringify(row);
+      // An identical row is untouched wherever it moved to; id first, then exact
+      // content, then position, so an insertion never marks its neighbours.
+      const original = (row._rowId && beforeRows.find(old => old._rowId === row._rowId))
+        || beforeRows.find(old => JSON.stringify(old) === serialized)
+        || beforeRows[index];
+      return !original || JSON.stringify(original) !== serialized;
+    });
+    const weeks = new Set();
+    for (const row of changedRows) {
+      const span = weekSpanFrom(row[week.name]);
+      if (span) for (let weekNumber = span.start; weekNumber <= span.end; weekNumber += 1) weeks.add(weekNumber);
+    }
+    if (weeks.size === 0) continue;
+    for (const target of loops) {
+      if (target.name === sourceKey) continue;
+      const targetRows = rowsOf(after, target.name);
+      const targetWeek = weekColumnOf(target, targetRows);
+      if (!targetWeek) continue;
+      const overlapping = targetRows.map(row => ({ row, span: weekSpanFrom(row[targetWeek.name]) }))
+        .filter(entry => entry.span && Array.from({ length: entry.span.end - entry.span.start + 1 }, (_, i) => entry.span.start + i).some(value => weeks.has(value)));
+      if (overlapping.length === 0) continue;
+      out.push({
+        sourceSection: sourceKey, targetSection: target.name, targetLabel: target.label ?? target.name,
+        rows: overlapping.map(({ row, span }) => ({ label: span.start === span.end ? `Week ${span.start}` : `Weeks ${span.start}-${span.end}`, text: rowText(row, target).slice(0, 240) })),
+      });
+    }
+  }
+  return out;
+}
+
 function validateRelatedPairs({ pairs, contents, structure, changedSections }) {
   const sources = Array.isArray(changedSections) ? changedSections : [changedSections].filter(Boolean);
   const findings = [];
@@ -373,16 +432,7 @@ function validateRelatedPairs({ pairs, contents, structure, changedSections }) {
     const split = matchedTarget.length !== matchedSource.length;
     if (split && (targetRole !== "course_outline" || matchedTarget.length !== 1)) continue;
 
-    // The row's own topic: the longest editable cell that is not a bibliographic
-    // list, so the offer never quotes references as if they were the topic.
-    const isCitation = text => /biblionumber=|doi\.org|\b(?:19|20)\d{2}\b/.test(text);
-    const rowText = (row, loop) => {
-      const cells = (loop.fields ?? [])
-        .filter(field => isAiEditableTemplateField(field, loop))
-        .map(field => cellText(row[field.name]))
-        .filter(Boolean);
-      return cells.filter(text => !isCitation(text)).sort((a, b) => b.length - a.length)[0] ?? cells.sort((a, b) => b.length - a.length)[0] ?? "";
-    };
+
     const sourceText = matchedSource.map(row => rowText(row, sourceEntry)).join(" ").trim();
     const targetText = matchedTarget.map(row => rowText(row, targetEntry)).join(" ").trim();
     const sourceTerms = terms(sourceText);
@@ -412,4 +462,4 @@ function validateRelatedPairs({ pairs, contents, structure, changedSections }) {
   return findings;
 }
 
-module.exports = { detectLinkedDrift, buildLinkedUpdateInstruction, validateRelatedPairs };
+module.exports = { detectLinkedDrift, buildLinkedUpdateInstruction, validateRelatedPairs, counterpartCandidates };
