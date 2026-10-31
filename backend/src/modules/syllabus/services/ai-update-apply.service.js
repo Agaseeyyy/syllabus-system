@@ -24,20 +24,23 @@ function iso(value) {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 }
 
-function verifyBaselines({ groups, currentContents }) {
+function verifyBaselines({ groups, currentContents, structure }) {
   const stale = [];
   for (const group of groups) {
     const baseline = group.baseline;
     if (!baseline) continue;
-    const fingerprint = baseline.hashVersion === 2 ? proposalService.hashSectionContent : hashValue;
+    // Same projection the proposal used: the declared columns of that section.
+    const fingerprint = (key, value) => (baseline.hashVersion === 2
+      ? proposalService.hashSectionContent(value, proposalService.loopEntryFor(structure, key))
+      : hashValue(value));
     if (
       baseline.targetHash != null &&
-      fingerprint(currentContents?.[group.targetSection]) !== baseline.targetHash
+      fingerprint(group.targetSection, currentContents?.[group.targetSection]) !== baseline.targetHash
     ) {
       stale.push(group.targetSection);
     }
     for (const [dep, hash] of Object.entries(baseline.dependencyHashes ?? {})) {
-      if (hash != null && fingerprint(currentContents?.[dep]) !== hash) {
+      if (hash != null && fingerprint(dep, currentContents?.[dep]) !== hash) {
         stale.push(dep);
       }
     }
@@ -314,6 +317,7 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, re
   const staleSections = verifyBaselines({
     groups: pendingGroups,
     currentContents: baselineContents,
+    structure: syllabus.template?.structure,
   });
   if (staleSections.length > 0) {
     throw new AppError(
@@ -500,17 +504,22 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, re
       // Only rebase changes made by this acceptance, never intervening manual
       // edits. Keep stale groups stale and require the remaining delta to pass
       // integrity validation against the newly accepted draft.
-      if (verifyBaselines({ groups: [group], currentContents: baselineContents }).length) return group;
+      if (verifyBaselines({ groups: [group], currentContents: baselineContents, structure: syllabus.template?.structure }).length) return group;
       const validation = proposalService.validateProposal({ groups: [group] }, candidateContents,
         { structure: syllabus.template?.structure });
       if (!validation.valid) return group;
-      const fingerprint = group.baseline?.hashVersion === 2 ? proposalService.hashSectionContent : hashValue;
+      const fingerprint = (key, value) => (group.baseline?.hashVersion === 2
+        ? proposalService.hashSectionContent(value, proposalService.loopEntryFor(syllabus.template?.structure, key))
+        : hashValue(value));
       return { ...group, baseline: { ...group.baseline,
         dependencyHashes: Object.fromEntries(Object.entries(group.baseline?.dependencyHashes ?? {})
-          .map(([key, hash]) => [key, authorizedUnion.has(key) ? fingerprint(candidateContents[key]) : hash])) } };
+          .map(([key, hash]) => [key, authorizedUnion.has(key) ? fingerprint(key, candidateContents[key]) : hash])) } };
     }
     const updated = { ...review.storedGroup, baseline: { ...group.baseline,
-      targetHash: (group.baseline?.hashVersion === 2 ? proposalService.hashSectionContent : hashValue)(candidateContents[group.targetSection]) } };
+      targetHash: (group.baseline?.hashVersion === 2
+        ? proposalService.hashSectionContent(candidateContents[group.targetSection],
+          proposalService.loopEntryFor(syllabus.template?.structure, group.targetSection))
+        : hashValue(candidateContents[group.targetSection])) } };
     if (updated.authorization?.mode === "document_operations" && !review.complete) {
       const previewGroup = require("../../ai").reviewDocumentOperations({ group: updated }).group;
       updated.metadata = { ...updated.metadata, operations: require("../../ai").operationReviewMetadata(previewGroup, candidateContents[group.targetSection], syllabus.template?.structure) };

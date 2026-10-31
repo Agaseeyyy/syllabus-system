@@ -26,11 +26,31 @@ const PROPOSAL_TTL_MS = 30 * 60 * 1000; // unapplied proposals expire after 30 m
 const PRUNE_BATCH_LIMIT = 200; // bounded removal per insertion pass
 const proposalsMemoryStore = new Map();
 
-function hashSectionContent(value) {
-  // SDG interpretation is a derived cache. Row identity, selections and visible
-  // content remain part of the optimistic concurrency check.
-  return hashValue(Array.isArray(value) ? value.map(row => row && typeof row === "object"
-    ? Object.fromEntries(Object.entries(row).filter(([key]) => key !== "_sdgMapping")) : row) : value);
+/**
+ * Optimistic-concurrency fingerprint for one section.
+ *
+ * Server-derived row fields — the SDG interpretation cache and the reference
+ * provenance the citation pipeline writes — are not instructor content, and the
+ * editor never holds them. Including them would split the fingerprint between
+ * the bytes a proposal was planned against (the form snapshot) and the bytes an
+ * apply re-reads (the stored draft), which conflicts every acceptance of a
+ * section the references engine has ever annotated. So the check keeps row
+ * identity, SDG selections, and every column the template declares, and nothing
+ * else. Passing the declared entry is what keeps both sides symmetric.
+ */
+function hashSectionContent(value, entry) {
+  const declared = entry?.fields?.length ? new Set(entry.fields.map(field => field?.name)) : null;
+  const project = row => {
+    if (!row || typeof row !== "object") return row;
+    return Object.fromEntries(Object.entries(row).filter(([key]) =>
+      key !== "_sdgMapping"
+      && (!declared || declared.has(key) || key === "_rowId" || key === "_sdgIds")));
+  };
+  return hashValue(Array.isArray(value) ? value.map(project) : value);
+}
+
+function loopEntryFor(structure, key) {
+  return (structure?.loops ?? []).find(loop => loop.name === key) ?? null;
 }
 
 function pruneExpiredProposals() {
@@ -352,9 +372,9 @@ function decorateGroup(rawGroup, { baselineContents, constraints, structure }) {
   const dependencies = [...new Set(rawGroup.metadata?.contextReadKeys ?? dependencySectionsFor(targetSection, structure))].filter(key => key !== targetSection);
   group.baseline = {
     hashVersion: 2,
-    targetHash: hashSectionContent(baseline[targetSection]),
+    targetHash: hashSectionContent(baseline[targetSection], loopEntryFor(structure, targetSection)),
     dependencyHashes: Object.fromEntries(
-      dependencies.map((dep) => [dep, hashSectionContent(baseline[dep])]),
+      dependencies.map((dep) => [dep, hashSectionContent(baseline[dep], loopEntryFor(structure, dep))]),
     ),
   };
 
@@ -780,6 +800,7 @@ async function markProposalApplied({ proposalId, appliedGroupIds, receipt }) {
 
 module.exports = {
   hashSectionContent,
+  loopEntryFor,
   PROPOSAL_TTL_MS,
   createProposal,
   getProposal,
