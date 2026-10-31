@@ -85,4 +85,52 @@ describe("computeScheduleCoverage", () => {
       termWeeks: 19,
     })).toBeNull();
   });
+
+  it("reads the week column when another cell mentions a different week", () => {
+    // A generated Week 9 row carried "Course materials from Weeks 1-8" in its
+    // references cell, which sorts before the week column in the stored row.
+    // Reading that cell instead of the column lost Week 9, shifted the CARE row
+    // into its place, and invented a Week 10 gap in a complete schedule.
+    const contents = {
+      learning_plan: [
+        { time_frame_contact_hours: "Week 1", content_area: "Orientation" },
+        { time_frame_contact_hours: "Week 2", content_area: "Hardware" },
+        { time_frame_contact_hours: "Weeks 3-8", content_area: "Software" },
+        {
+          references: "Course materials from Weeks 1-8",
+          time_frame_contact_hours: "Week 9",
+          content_area: "Midterm review",
+        },
+        { time_frame_contact_hours: "Week 10", content_area: "CARE WEEK Academic consultation" },
+        { time_frame_contact_hours: "Weeks 11-12", content_area: "Networks" },
+      ],
+    } as SyllabusContents;
+    const coverage = computeScheduleCoverage({ contents, structure, termWeeks: 12 });
+    expect(coverage?.gaps).toEqual([]);
+    expect(coverage?.coveredWeeks).toBe(12);
+  });
+
+  it("falls back to any cell when the week column is left blank", () => {
+    const contents = {
+      learning_plan: [
+        { time_frame_contact_hours: "Weeks 1-8", content_area: "Foundations" },
+        { time_frame_contact_hours: "", content_area: "CARE WEEK" },
+        { time_frame_contact_hours: "Weeks 10-11", content_area: "Networks" },
+      ],
+    } as SyllabusContents;
+    expect(computeScheduleCoverage({ contents, structure, termWeeks: 11 })?.gaps).toEqual([]);
+  });
+
+  it("reads any cell when the template names no week column", () => {
+    const unmarked = {
+      loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [{ name: "notes" }] }],
+    } as TemplateStructure;
+    const coverage = computeScheduleCoverage({
+      contents: { learning_plan: [{ notes: "Weeks 1-19" }] } as SyllabusContents,
+      structure: unmarked,
+      termWeeks: 19,
+    });
+    expect(coverage?.coveredThrough).toBe(19);
+    expect(coverage?.gaps).toEqual([]);
+  });
 });

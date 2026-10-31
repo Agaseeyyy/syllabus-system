@@ -1,9 +1,10 @@
-import type { SyllabusContents, TemplateStructure } from "@/shared/types/syllabus";
+import type { SyllabusContents, TemplateLoop, TemplateStructure } from "@/shared/types/syllabus";
 import type { ScheduleCoverage } from "@/modules/syllabus/types/ai";
 import { plainText } from "./plain-text";
 
 const WEEK_PATTERN = /\bweeks?\s*(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?/i;
 const CARE_PATTERN = /\bcare\s*week\b/i;
+const WEEK_FIELD_NAME = /week|time_frame/i;
 
 export function rowWeekText(row: Record<string, unknown>): string | null {
   for (const [key, value] of Object.entries(row)) {
@@ -12,6 +13,30 @@ export function rowWeekText(row: Record<string, unknown>): string | null {
     if (text && (WEEK_PATTERN.test(text) || CARE_PATTERN.test(text))) return text;
   }
   return null;
+}
+
+/**
+ * The column the template designates for weeks. Mirrors the backend's
+ * weekFieldOf so the warning and the schedule fit read the same cell.
+ */
+function weekFieldOf(loop: TemplateLoop): string | null {
+  return (loop.fields ?? []).find((field) =>
+    field.semantic?.role === "week_range" || field.binding === "week_range" || WEEK_FIELD_NAME.test(field.name),
+  )?.name ?? null;
+}
+
+/**
+ * The week text of one row. The designated column wins: scanning every cell
+ * instead let a reference like "Course materials from Weeks 1-8" in the first
+ * key of the row stand in for that row's own "Week 9", which shifted every
+ * later row and invented a gap that the schedule did not have.
+ */
+function rowDeclaredWeek(row: Record<string, unknown>, weekField: string | null): string | null {
+  if (weekField) {
+    const declared = plainText(row[weekField]);
+    if (declared && (WEEK_PATTERN.test(declared) || CARE_PATTERN.test(declared))) return declared;
+  }
+  return rowWeekText(row);
 }
 
 /**
@@ -41,9 +66,10 @@ export function computeScheduleCoverage({
   let coveredThrough = 0;
   let sawWeek = false;
   const covered = new Set<number>();
+  const weekField = weekFieldOf(plan);
   for (const row of rows) {
     if (!row || typeof row !== "object") continue;
-    const text = rowWeekText(row as Record<string, unknown>);
+    const text = rowDeclaredWeek(row as Record<string, unknown>, weekField);
     if (!text) continue;
     sawWeek = true;
     if (CARE_PATTERN.test(text)) {
