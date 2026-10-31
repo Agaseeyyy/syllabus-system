@@ -52,7 +52,7 @@ const { referenceCountPolicy } = require("./references/reference-count");
 const { scrubInstructionBleed } = require("./guard/instruction-scrub");
 const {
   activeLoopsFor,
-  findPartialRowDefects,
+  findRowDefects,
   findRubricStructureErrors,
   buildQualityFeedback,
 } = require("./generation/output-quality");
@@ -186,7 +186,7 @@ async function generateSingleCallWithQualityRetry({
       ),
   });
 
-  const partialDefects = findPartialRowDefects(result, loops);
+  const partialDefects = findRowDefects(result, loops);
   const rubricErrors = findRubricStructureErrors(result, structure);
   if (partialDefects.length > 0 || rubricErrors.length > 0) {
     const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects }) + `\n${rubricErrors.join("\n")}`;
@@ -215,14 +215,14 @@ async function generateSingleCallWithQualityRetry({
       for (const key of problemKeys) {
         if (retried[key] === undefined) continue;
         const improved =
-          findPartialRowDefects({ [key]: retried[key] }, loops).length <=
-          findPartialRowDefects({ [key]: result[key] }, loops).length;
+          findRowDefects({ [key]: retried[key] }, loops).length <=
+          findRowDefects({ [key]: result[key] }, loops).length;
         if (improved && findRubricStructureErrors({ [key]: retried[key] }, structure).length === 0) result[key] = retried[key];
       }
     } catch (retryErr) {
       console.warn("[ai.service] quality-retry failed; keeping first output:", retryErr?.message);
     }
-    const leftover = findPartialRowDefects(result, loops);
+    const leftover = findRowDefects(result, loops);
     if (leftover.length > 0) console.warn("[ai.service] partial rows left as-is:", JSON.stringify(leftover));
   }
   const remainingRubricErrors = findRubricStructureErrors(result, structure);

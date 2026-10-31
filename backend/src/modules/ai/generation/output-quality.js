@@ -1,6 +1,8 @@
 const { isAiEnabledLoop } = require("../../templates");
 const { parseFragment } = require("parse5");
 const { isAiEditableTemplateField } = require("@syllabus-system/shared");
+const { weekFieldOf } = require("./schedule-fit");
+const { rowDeclaresCare, weekSpanFrom } = require("./delta-validator");
 
 function includeKeyFn(schemaOptions) {
   const { mode, targetSection, includeKeys } = schemaOptions ?? {};
@@ -22,6 +24,7 @@ function activeLoopsFor(structure, schemaOptions) {
       // Policy rows remain meaningful through their managed category/weight
       // cells even when no course-specific description is available yet.
       preserveEmptyRows: loop.valueSource === "grading",
+      weekField: weekFieldOf(loop)?.name ?? null,
       fields: [
         ...new Set(
           (loop.fields ?? [])
@@ -57,6 +60,32 @@ function findPartialRowDefects(parsedResult, loops) {
     });
   }
   return defects;
+}
+
+// A row the schedule cannot read: no cell names a week and no cell is a CARE
+// week. Blank shells are already caught above, but an "N/A" row is not blank —
+// it is non-empty text that declares nothing, so it slipped through generation
+// while the copilot's coverage check (same rule, same reading) reported a gap.
+function findUndeclaredWeekRows(parsedResult, loops) {
+  const defects = [];
+  for (const loop of loops ?? []) {
+    if (!loop.weekField || loop.preserveEmptyRows) continue;
+    const rows = parsedResult?.[loop.name];
+    if (!Array.isArray(rows)) continue;
+    rows.forEach((row, rowIndex) => {
+      if (!row || typeof row !== "object") return;
+      const declaresWeek = Object.entries(row).some(([key, value]) =>
+        !key.startsWith("_") && typeof value === "string" && weekSpanFrom(value));
+      if (declaresWeek || rowDeclaresCare(row)) return;
+      defects.push({ key: loop.name, rowIndex, kind: "week" });
+    });
+  }
+  return defects;
+}
+
+// Every row-level defect a generated section can carry, for one retry decision.
+function findRowDefects(parsedResult, loops) {
+  return [...findPartialRowDefects(parsedResult, loops), ...findUndeclaredWeekRows(parsedResult, loops)];
 }
 
 function stripAllEmptyRows(result, loops) {
@@ -127,20 +156,31 @@ function findRubricStructureErrors(contents, structure) {
   return errors;
 }
 
+// Defects addressed to the model: "section" rows [indexes], or the whole loop.
+function groupRowDetail(defects) {
+  const byKey = {};
+  for (const d of defects) {
+    if (d.rowIndex >= 0) (byKey[d.key] ??= []).push(d.rowIndex);
+    else byKey[d.key] ??= [];
+  }
+  return Object.entries(byKey)
+    .map(([key, idxs]) => (idxs.length ? `"${key}" rows [${idxs.join(", ")}]` : `"${key}" (entire rows)`))
+    .join("; ");
+}
+
 // Content quality remains prompt-driven; structural defects receive explicit feedback.
 function buildQualityFeedback({ partialDefects = [] } = {}) {
   const parts = [];
-  if (partialDefects.length > 0) {
-    const byKey = {};
-    for (const d of partialDefects) {
-      if (d.rowIndex >= 0) (byKey[d.key] ??= []).push(d.rowIndex);
-      else byKey[d.key] ??= [];
-    }
-    const detail = Object.entries(byKey)
-      .map(([key, idxs]) => (idxs.length ? `"${key}" rows [${idxs.join(", ")}]` : `"${key}" (entire rows)`))
-      .join("; ");
+  const empty = partialDefects.filter((d) => d.kind !== "week");
+  if (empty.length > 0) {
     parts.push(
-      `QUALITY DEFECTS: the following loop rows have MOSTLY EMPTY cells: ${detail}. Regenerate these sections populating EVERY field of EVERY listed row with complete, specific academic content (no placeholders like "None", "TBA", or "N/A").`,
+      `QUALITY DEFECTS: the following loop rows have MOSTLY EMPTY cells: ${groupRowDetail(empty)}. Regenerate these sections populating EVERY field of EVERY listed row with complete, specific academic content (no placeholders like "None", "TBA", or "N/A").`,
+    );
+  }
+  const undeclared = partialDefects.filter((d) => d.kind === "week");
+  if (undeclared.length > 0) {
+    parts.push(
+      `WEEK DEFECTS: the following week-based loop rows name no week at all: ${groupRowDetail(undeclared)}. Every row must state the week or week range it covers in its Week column (e.g. "Week 3" or "Weeks 3-4") unless it is a CARE Week row, which names the week and says so.`,
     );
   }
   return parts.length ? "\n\nCRITICAL REVISION REQUIRED:\n- " + parts.join("\n- ") : "";
@@ -150,6 +190,8 @@ module.exports = {
   findRubricStructureErrors,
   activeLoopsFor,
   findPartialRowDefects,
+  findUndeclaredWeekRows,
+  findRowDefects,
   stripAllEmptyRows,
   buildQualityFeedback,
 };

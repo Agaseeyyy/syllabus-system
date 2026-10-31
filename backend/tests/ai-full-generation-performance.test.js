@@ -60,7 +60,7 @@ test("full generation starts references after plan without waiting for assessmen
       if (keys.includes("references")) referenceStarted();
       return Object.fromEntries(keys.map(key => [key, ["outcomes", "plan"].includes(key) ? [{ topic: "Programming" }] : "Generated content"]));
     } },
-    "./output-quality": { activeLoopsFor: () => [], findPartialRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
+    "./output-quality": { activeLoopsFor: () => [], findRowDefects: () => [], findPartialRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
     "../../templates": { buildZodSchema: () => ({}), buildJsonShapeGuide: () => "", editableVariableNames: s => s.variables.map(v => v.name), editableLoops: s => s.loops, lockedFieldNames: () => new Set() },
     "../../../shared/lib/llm-client": { setTtfbTimeoutOverride: () => {} },
     "../references": { createLookupBookTool: () => ({ execute: async () => { prefetchCalls += 1; return "Verified prefetched catalog record"; } }), parseCatalogEntries: () => [{ refId: "K1" }], verifyReferencesCoverage: async () => needsReferenceRepair ? "Coverage gap" : "", repairReferencesFromCatalog: async () => { repairCalls += 1; return { kept: 10, restored: 1 }; }, anchoredTopicTexts: async topics => topics },

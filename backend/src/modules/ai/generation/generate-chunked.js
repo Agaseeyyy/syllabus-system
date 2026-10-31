@@ -17,7 +17,7 @@
 const { getSystemPrompt, getSyllabusPrompt, getRevisionPrompt, pickFormulaHostKey, hasFormulaSignalKeys } = require("../llm/prompts");
 const { generateChunkWithRetry } = require("../llm/llm-call");
 const { CHUNK_NAMES, estimateTokensForChunk, classifyKeysToChunks, deriveTopicQueries, collectPlanTopics } = require("./chunk-planner");
-const { activeLoopsFor, findPartialRowDefects, findRubricStructureErrors, buildQualityFeedback } = require("./output-quality");
+const { activeLoopsFor, findRowDefects, findRubricStructureErrors, buildQualityFeedback } = require("./output-quality");
 const { buildZodSchema, buildJsonShapeGuide, editableVariableNames, editableLoops, lockedFieldNames, learningPlanColumnRoles } = require("../../templates");
 const { setTtfbTimeoutOverride } = require("../../../shared/lib/llm-client");
 const { AppError } = require("../../../shared/utils/AppError");
@@ -243,9 +243,10 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       parallelStrike: parallel ? parallelStrike : null,
     });
 
-    // Output review: reject chunks whose loop rows are all-empty shells or
-    // mostly-empty ("partial") rows; retry once with explicit feedback naming
-    // the defective loops/rows, then strip all-empty rows as a last resort.
+    // Output review: reject chunks whose loop rows are all-empty shells,
+    // mostly-empty ("partial") rows, or rows of a week-based loop that name no
+    // week; retry once with explicit feedback naming the defective loops/rows,
+    // then strip all-empty rows as a last resort.
     const isAllEmptyRow = (row) => Object.entries(row ?? {}).filter(([key]) => !key.startsWith("_")).every(([, v]) => typeof v !== "string" || v.trim() === "");
     const hasEmptyRows = (value) => Array.isArray(value) && value.length > 0 && value.some((row) => isAllEmptyRow(row));
     const stripAllEmptyRowsFrom = (obj) => {
@@ -254,7 +255,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       }
     };
     const defectsIn = (obj) =>
-      findPartialRowDefects(Object.fromEntries(chunk.keys.filter((key) => key in obj).map((key) => [key, obj[key]])), loops)
+      findRowDefects(Object.fromEntries(chunk.keys.filter((key) => key in obj).map((key) => [key, obj[key]])), loops)
         .concat(chunk.keys.flatMap((key) => (!preserveEmptyRows.has(key) && hasEmptyRows(obj[key]) ? [{ key, rowIndex: -1 }] : [])));
     let defects = defectsIn(result);
     const rubricErrors = findRubricStructureErrors(result, structure);
