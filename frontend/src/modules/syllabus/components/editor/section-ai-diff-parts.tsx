@@ -47,6 +47,15 @@ export function FieldText({ value }: { value: string }) {
   );
 }
 
+/**
+ * A pending row with no cells at all is a row the proposal removes. Review
+ * surfaces it as an empty suggestion so each cell reads as deleted instead of
+ * silently repeating the current value.
+ */
+export function isRemovedRow(row: SyllabusLoopRow | undefined): boolean {
+  return !!row && Object.keys(row).length === 0;
+}
+
 export function AiFieldDiff({ current, suggested, onAccept, onReject, disabled, disabledHint, reviewed, code, reviewFormatting }: {
   reviewFormatting?: boolean;
   current: string;

@@ -16,6 +16,7 @@ import {
   deriveIndicatorCode,
   AiFieldDiff,
   FieldText,
+  isRemovedRow,
 } from "@/modules/syllabus/components/editor/section-ai-diff-parts";
 import { SectionAiDiffGrid } from "@/modules/syllabus/components/editor/section-ai-diff-grid";
 import { RichTextAiDiff } from "./rich-text-ai-diff";
@@ -91,18 +92,30 @@ export function SectionAiDiff(props: SectionAiDiffProps) {
     });
     if (!operations.length) return null;
     const pendingOperations = operations.filter(operation => !props.reviewedFields?.[JSON.stringify([0, operation.id])]);
+    const kinds = [...new Set(operations.map(operation => operation.kind))];
+    // A whole-row address carries no field and no rich-text path.
+    const isRowLevel = operations.every(operation => {
+      const target = operation.location?.after ?? operation.location?.before;
+      return target && target.field == null && target.path == null;
+    });
+    const deletesRow = isRowLevel && kinds.length === 1 && kinds[0] === "delete_rows";
+    // A deleted row still renders its content, so an "Accept edit" chip reads as
+    // an unchanged row and the reviewer cannot tell that accepting removes it.
+    const [acceptLabel, rejectLabel] = deletesRow ? ["Delete row", "Keep row"]
+      : pendingOperations.length > 1 ? ["Accept edits", "Reject edits"] : ["Accept edit", "Reject edit"];
     const review = (decision: "accept" | "reject") => {
       if (pendingOperations.length === 1) props.onReviewField?.(0, pendingOperations[0].id, decision);
       else if (pendingOperations.length) props.onReviewField?.(0, pendingOperations[0].id, decision, undefined, pendingOperations.map(operation => operation.id));
     };
     return <div className="flex flex-col gap-2 pt-2" data-operation-review>
+      {deletesRow && operations[0].instruction && <p className="text-xs text-muted-foreground">{operations[0].instruction}</p>}
       {operations.map(operation => {
         const decision = props.reviewedFields?.[JSON.stringify([0, operation.id])];
         return decision ? <Badge key={operation.id} variant="outline">{decision === "accept" ? "Accepted" : "Rejected"}</Badge> : null;
       })}
       {pendingOperations.length > 0 && <div className="flex flex-wrap gap-1">
-        <Button size="sm" variant="soft-success" disabled={props.disabled || !!props.fieldReviewDisabledHint} onClick={() => review("accept")}><Check data-icon="inline-start" />{pendingOperations.length > 1 ? "Accept edits" : "Accept edit"}</Button>
-        <Button size="sm" variant="quiet-destructive" disabled={props.disabled || !!props.fieldReviewDisabledHint} onClick={() => review("reject")}><X data-icon="inline-start" />{pendingOperations.length > 1 ? "Reject edits" : "Reject edit"}</Button>
+        <Button size="sm" variant="soft-success" disabled={props.disabled || !!props.fieldReviewDisabledHint} onClick={() => review("accept")}><Check data-icon="inline-start" />{acceptLabel}</Button>
+        <Button size="sm" variant="quiet-destructive" disabled={props.disabled || !!props.fieldReviewDisabledHint} onClick={() => review("reject")}><X data-icon="inline-start" />{rejectLabel}</Button>
       </div>}
     </div>;
   };
@@ -256,6 +269,7 @@ function SectionContentDiff({
   const suggestedRow = pendingRows[safeIndex];
   const existingRow = existingRows[safeIndex];
   const rowAnchorText = anchorCellText(existingRow, anchorColumns);
+  const rowRemoved = isRemovedRow(suggestedRow);
 
   return (
     <div className="flex flex-col gap-3">
@@ -311,6 +325,11 @@ function SectionContentDiff({
         }
       />
 
+      {rowRemoved ? <Alert role="note">
+        <AlertTitle>Row removed</AlertTitle>
+        <AlertDescription>Accepting deletes this row from the section. Rejecting keeps it unchanged.</AlertDescription>
+      </Alert> : null}
+
       {rowAnchorText && activeViewMode === "stepper" ? (
         <AnchorContextBlock label="Current values" text={rowAnchorText} />
       ) : null}
@@ -336,7 +355,7 @@ function SectionContentDiff({
           <div className="grid grid-cols-1 @lg:grid-cols-2 @3xl:grid-cols-3 gap-3.5">
             {(loopPreviewColumns ?? []).map((column) => {
             const existingValue = String(existingRow?.[column.name] ?? "").trim();
-            const suggestedValue = suggestedRow && !Object.hasOwn(suggestedRow, column.name)
+            const suggestedValue = rowRemoved ? "" : suggestedRow && !Object.hasOwn(suggestedRow, column.name)
               ? existingValue : String(suggestedRow?.[column.name] ?? "").trim();
             if (!suggestedValue && !existingValue) return null;
             const hasTable = suggestedValue.includes("<table") || existingValue.includes("<table");

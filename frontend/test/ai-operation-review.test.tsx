@@ -143,3 +143,20 @@ it("reviews changed list entries independently with native list structure", () =
   fireEvent.click(screen.getByRole("button", { name: "Reject edit" }));
   expect(review).toHaveBeenCalledWith(0, "other", "reject");
 });
+
+it("marks a deleted table row as removed instead of an unchanged row with an edit to accept", () => {
+  const section = { id: "rows", kind: "loop", label: "Any table", fields: [{ name: "topic", label: "Topic" }, { name: "week", label: "Week" }] } as EditableSyllabusSection;
+  const kept = { _rowId: "a", topic: "Hardware", week: "Weeks 2-3" };
+  const doomed = { _rowId: "b", topic: "Operating systems", week: "Weeks 4-5" };
+  const review = vi.fn();
+  render(<SectionAiDiff section={section} existing={[kept, doomed]} pending={[kept]} viewMode="grid"
+    loopPreviewColumns={[{ name: "topic", label: "Topic" }, { name: "week", label: "Week" }]}
+    operations={[{ id: "del", kind: "delete_rows", instruction: "Delete Weeks 4-5", dependsOn: [],
+      location: { before: { rowId: "b", field: null, path: null }, after: null } }]}
+    onReviewField={review} onAccept={vi.fn()} onReject={vi.fn()} />);
+  const button = screen.getByRole("button", { name: "Delete row" });
+  expect(button.closest("tr")?.textContent).toContain("Operating systems");
+  expect(screen.getAllByText("(Removed)")).toHaveLength(2);
+  fireEvent.click(screen.getByRole("button", { name: "Keep row" }));
+  expect(review).toHaveBeenCalledWith(0, "del", "reject");
+});

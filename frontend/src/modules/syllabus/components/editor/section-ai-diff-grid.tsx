@@ -9,6 +9,7 @@ import {
   deriveIndicatorCode,
   AiFieldDiff,
   FieldText,
+  isRemovedRow,
 } from "@/modules/syllabus/components/editor/section-ai-diff-parts";
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
 import type { LoopPreviewColumn } from "@/modules/syllabus/utils/ai-suggestion-preview";
@@ -77,14 +78,17 @@ export function SectionAiDiffGrid({
               const eRow = existingRows[idx];
               const anchor = anchorCellText(eRow, anchorColumns);
               const isCurrentRow = idx === safeIndex;
+              const isRemoved = isRemovedRow(sRow);
 
               return (
                 <tr
                   key={`diff-row-${idx}`}
                   onClick={() => onRowSelect(idx)}
+                  title={isRemoved ? "This row is removed when you accept." : undefined}
                   className={cn(
                     "group/row hover:bg-muted/25 transition-colors cursor-pointer",
-                    isCurrentRow && "bg-primary/5 font-medium"
+                    isCurrentRow && "bg-primary/5 font-medium",
+                    isRemoved && "bg-destructive/5"
                   )}
                 >
                   <td className="w-10 px-2.5 py-2 text-center font-mono text-xs text-muted-foreground/60 align-top pt-3">
@@ -97,7 +101,7 @@ export function SectionAiDiffGrid({
                   )}
                   {(loopPreviewColumns ?? []).map((col) => {
                     const eVal = String(eRow?.[col.name] ?? "").trim();
-                    const sVal = sRow && !Object.hasOwn(sRow, col.name) ? eVal : String(sRow?.[col.name] ?? "").trim();
+                    const sVal = isRemoved ? "" : sRow && !Object.hasOwn(sRow, col.name) ? eVal : String(sRow?.[col.name] ?? "").trim();
                     if (!sVal && !eVal) {
                       return (
                         <td key={col.name} className="px-3 py-2 align-top text-muted-foreground/40 italic text-xs">
