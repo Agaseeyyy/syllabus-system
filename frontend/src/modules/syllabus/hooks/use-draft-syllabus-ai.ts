@@ -219,6 +219,12 @@ export function useDraftSyllabusAi({
       rejectedSectionKeys.current.clear();
       acceptedGroupIds.current.clear();
       partialDeliveredKeys.current.clear();
+      // The proposal is dropped below, so its preview must go with it. Left on
+      // screen it reads as the new run's result: the editor keeps showing the
+      // previous suggestion and the ready banner stays actionable while SAM is
+      // still generating.
+      setPendingByKey({});
+      setPendingRevisions({});
       setClarificationPrompt(null);
       setLatestRequest((instructionOverride ?? fullDraftInstruction).trim() || "Generate the selected syllabus sections.");
       setCurrentProposal(null);
@@ -774,9 +780,13 @@ export function useDraftSyllabusAi({
 
         if (!result.ok) {
           if (result.isConflict) {
-            toast.error(
-              "Conflict: One or more target sections were modified. Suggestions kept pending.",
-            );
+            // The apply has several distinct 409 reasons — a dependency section
+            // a later run rewrote, a template or standards change, a reused
+            // request id. Naming one "you modified the draft" sends the
+            // instructor to look for an edit they never made.
+            toast.error(result.error && !result.error.startsWith("API Error:")
+              ? `${result.error} Suggestions kept pending.`
+              : "Conflict: One or more target sections were modified. Suggestions kept pending.");
           } else if (result.isLocked) {
             toast.error(
               "One or more sections are locked by another user. Suggestions kept pending.",
