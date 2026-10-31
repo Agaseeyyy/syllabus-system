@@ -651,8 +651,9 @@ async function runSyllabusSuggestion(params) {
         }
       }
     }
-    if (offers.length === 0) {
-      // Wording relations: a criterion or task names wording the edit renamed.
+    {
+      // Wording relations run beside week relations: a rename can leave both a
+      // week counterpart and a criterion behind, and both are offered.
       const mentionSet = mentionCandidates({ before: currentContents, after: merged, structure, changedSections: changed });
       if (mentionSet.candidates.length > 0) {
         try {
