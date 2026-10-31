@@ -483,63 +483,94 @@ function activityTextOf(row, loop) {
  * word with the activities an edit changed. Whether the criterion still names
  * a real activity is decided by the model and checked below.
  */
-function mentionCandidates({ before, after, structure, changedSections }) {
-  const sources = (Array.isArray(changedSections) ? changedSections : [changedSections]).filter(Boolean);
-  const planEntry = findStructureEntry(structure, sources.find(key => roleOfEntry(findStructureEntry(structure, key)) === "learning_plan"));
-  const planKey = planEntry?.name;
-  const gradingEntries = (structure?.loops ?? []).filter(loop => roleOfEntry(loop) === "grading_system" && Array.isArray(after?.[loop.name]));
-  if (!planKey || gradingEntries.length === 0) return { candidates: [], changed: [] };
-  const planRows = rowsOf(after, planKey);
-  const beforeRows = rowsOf(before, planKey);
-  const changedRows = planRows.filter((row, index) => {
+const MENTION_SOURCE_ROLES = ["learning_plan", "course_requirements"];
+const MENTION_TARGET_FIELD = { grading_system: "grading_criteria", alignment: "assessment" };
+
+function sourceEntityText(row, loop) {
+  if (roleOfEntry(loop) === "course_requirements") {
+    const field = columnByRole(loop, "requirement_tasks");
+    return field ? cellText(row[field.name]) : "";
+  }
+  return activityTextOf(row, loop);
+}
+
+function targetMentionText(row, loop) {
+  const field = columnByRole(loop, MENTION_TARGET_FIELD[roleOfEntry(loop)]);
+  return field ? cellText(row[field.name]) : "";
+}
+
+function changedRowsOf(before, after, key) {
+  const afterRows = rowsOf(after, key);
+  const beforeRows = rowsOf(before, key);
+  const pairs = [];
+  afterRows.forEach((row, index) => {
     const serialized = JSON.stringify(row);
     const original = (row._rowId && beforeRows.find(old => old._rowId === row._rowId))
       || beforeRows.find(old => JSON.stringify(old) === serialized)
       || beforeRows[index];
-    return !original || JSON.stringify(original) !== serialized;
+    if (!original || JSON.stringify(original) !== serialized) pairs.push({ row, original });
   });
-  const changed = changedRows
-    .map(row => ({ section: planKey, label: "", text: activityTextOf(row, planEntry).slice(0, 240) }))
-    .filter(entry => entry.text);
+  return pairs;
+}
+
+/**
+ * Closed candidate set for wording relations: target rows (grading criteria or
+ * alignment tasks) that share a word with what the edit changed in a plan's
+ * activities or a requirement's tasks. Whether the wording is stale is decided
+ * by the model and checked below.
+ */
+function mentionCandidates({ before, after, structure, changedSections }) {
+  const sources = (Array.isArray(changedSections) ? changedSections : [changedSections]).filter(Boolean);
+  const sourceEntries = sources
+    .map(key => findStructureEntry(structure, key))
+    .filter(entry => entry && MENTION_SOURCE_ROLES.includes(roleOfEntry(entry)) && Array.isArray(after?.[entry.name]));
+  const changed = [];
+  for (const entry of sourceEntries) {
+    for (const { row, original } of changedRowsOf(before, after, entry.name)) {
+      const text = sourceEntityText(row, entry).slice(0, 240);
+      if (!text) continue;
+      // The old wording matters as much as the new: a target may still name it.
+      const oldText = original ? sourceEntityText(original, entry).slice(0, 240) : "";
+      changed.push({ section: entry.name, label: "", text, oldText });
+    }
+  }
   if (changed.length === 0) return { candidates: [], changed: [] };
-  const changedTerms = terms(changed.map(entry => entry.text).join(" "));
+  const changedTerms = terms(changed.map(entry => `${entry.text} ${entry.oldText}`).join(" "));
   const candidates = [];
-  for (const grading of gradingEntries) {
-    const criteriaField = columnByRole(grading, "grading_criteria");
-    if (!criteriaField) continue;
-    const rows = rowsOf(after, grading.name)
-      .map(row => ({ label: cellText(row[criteriaField.name]).slice(0, 80), text: cellText(row[criteriaField.name]) }))
+  const targets = (structure?.loops ?? []).filter(loop => MENTION_TARGET_FIELD[roleOfEntry(loop)] && Array.isArray(after?.[loop.name]));
+  for (const target of targets) {
+    const rows = rowsOf(after, target.name)
+      .map(row => ({ label: targetMentionText(row, target).slice(0, 80), text: targetMentionText(row, target) }))
       .filter(row => row.text && [...terms(row.text)].some(term => changedTerms.has(term)));
     if (rows.length === 0) continue;
-    candidates.push({ targetSection: grading.name, targetLabel: grading.label ?? grading.name, rows });
+    candidates.push({ targetSection: target.name, targetLabel: target.label ?? target.name, rows });
   }
   return { candidates, changed };
 }
 
 /**
- * A wording pair the model proposed: the criterion must name the old mention
- * verbatim, the new mention must exist in the edited activities, and both must
- * differ. Weights and every other mention stay outside this claim.
+ * A wording pair the model proposed: the target must name the old wording
+ * verbatim, that wording must be gone from the source, and the new wording must
+ * be present there. Weights, other mentions and every other row stay outside
+ * this claim.
  */
 function validateMentionPairs({ pairs, contents, structure, sourceSection }) {
   const sourceEntry = findStructureEntry(structure, sourceSection);
-  if (roleOfEntry(sourceEntry) !== "learning_plan") return [];
-  const activityText = rowsOf(contents, sourceEntry.name).map(row => activityTextOf(row, sourceEntry)).join(" ").replace(/\s+/g, " ").toLowerCase();
-  const phraseIn = phrase => activityText.includes(String(phrase).replace(/\s+/g, " ").trim().toLowerCase());
+  if (!MENTION_SOURCE_ROLES.includes(roleOfEntry(sourceEntry))) return [];
+  const sourceText = rowsOf(contents, sourceEntry.name)
+    .map(row => sourceEntityText(row, sourceEntry))
+    .join(" ").replace(/\s+/g, " ").toLowerCase();
+  const phraseInSource = phrase => sourceText.includes(String(phrase).replace(/\s+/g, " ").trim().toLowerCase());
   const findings = [];
   for (const pair of Array.isArray(pairs) ? pairs : []) {
     const targetEntry = findStructureEntry(structure, pair?.targetSection);
-    if (roleOfEntry(targetEntry) !== "grading_system") continue;
-    const criteriaField = columnByRole(targetEntry, "grading_criteria");
-    if (!criteriaField) continue;
+    if (!MENTION_TARGET_FIELD[roleOfEntry(targetEntry)]) continue;
     const from = String(pair.from ?? "").trim();
     const to = String(pair.to ?? "").trim();
     if (!from || !to || from.toLowerCase() === to.toLowerCase()) continue;
-    // The old wording must be gone from the activities and the new wording
-    // must be present there; otherwise this is not a rename at all.
-    if (phraseIn(from) || !phraseIn(to)) continue;
-    const rows = rowsOf(contents, targetEntry.name);
-    const row = rows.find(candidate => cellText(candidate[criteriaField.name]).toLowerCase().includes(from.toLowerCase()));
+    if (phraseInSource(from) || !phraseInSource(to)) continue;
+    const row = rowsOf(contents, targetEntry.name)
+      .find(candidate => targetMentionText(candidate, targetEntry).toLowerCase().includes(from.toLowerCase()));
     if (!row) continue;
     findings.push({
       action: "rename_mention",

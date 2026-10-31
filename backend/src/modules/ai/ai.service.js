@@ -618,7 +618,7 @@ async function runSyllabusSuggestion(params) {
     const parsed = await generateOnce({
       llmModel, signal, maxTokens: 700, temperature: 0, useThinking: false, tools: {},
       zodSchema: schema, structure, schemaOptions: { mode: "delta", noCoercion: true },
-      systemPrompt: "Compare each grading criterion with the changed activities. The changed activities carry the new wording. Return a pair only when the criterion names an activity that no longer exists: from is the exact wording used in the criterion, to is the current activity wording. Return an empty array when every mention still exists.",
+      systemPrompt: "Compare each candidate grading criterion or alignment task with the changed activities or requirements. The changed activities carry the new wording. Return a pair only when the criterion names an activity that no longer exists: from is the exact wording used in the criterion, to is the current activity wording. Return an empty array when every mention still exists.",
       syllabusPrompt: JSON.stringify({ changed, candidates }),
     });
     return schema.parse(parsed).pairs;

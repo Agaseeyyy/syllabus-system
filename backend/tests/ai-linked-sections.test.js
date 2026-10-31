@@ -364,3 +364,56 @@ test("a wording pair is accepted only when both sides exist", () => {
     contents: withAttendance, structure: activityStructure, sourceSection: "learning_plan",
   }), [], "an activity that still exists is never renamed");
 });
+
+// Alignment rows name the same assessments the plan runs.
+const alignmentStructure = {
+  loops: [
+    ...activityStructure.loops,
+    { name: "alignment_summary_assessment", label: "Alignment Of Course Outcomes With Summary Assessment Tasks",
+      semantic: { id: "al", role: "alignment", confirmed: true },
+      fields: [
+        { name: "objective", label: "Course Objective", semantic: { id: "o", role: "course_outcome", confirmed: true } },
+        { name: "task", label: "Summative Task", semantic: { id: "t", role: "assessment", confirmed: true } },
+      ] },
+  ],
+  variables: [],
+};
+const alignmentRows = [
+  { objective: "CO1", task: "Midterm Project" },
+  { objective: "CO2", task: "Final Project" },
+];
+
+test("an alignment row that still names the old activity becomes a candidate", () => {
+  const before = {
+    learning_plan: activityRows("Midterm Project (Literature Review)"),
+    grading_system: criteria,
+    alignment_summary_assessment: alignmentRows,
+  };
+  const after = {
+    learning_plan: activityRows("Final Research Paper (Literature Review)"),
+    grading_system: criteria,
+    alignment_summary_assessment: alignmentRows,
+  };
+  const { candidates } = mentionCandidates({ before, after, structure: alignmentStructure, changedSections: ["learning_plan"] });
+  const alignment = candidates.find(candidate => candidate.targetSection === "alignment_summary_assessment");
+  assert.ok(alignment, "the alignment section is offered");
+  assert.deepEqual(alignment.rows.map(row => row.text), ["Midterm Project", "Final Project"]);
+});
+
+test("a wording pair into the alignment task column is validated the same way", () => {
+  const contents = {
+    learning_plan: activityRows("Final Research Paper (Literature Review)"),
+    grading_system: criteria,
+    alignment_summary_assessment: alignmentRows,
+  };
+  const [finding] = validateMentionPairs({
+    pairs: [{ targetSection: "alignment_summary_assessment", from: "Midterm Project", to: "Final Research Paper" }],
+    contents, structure: alignmentStructure, sourceSection: "learning_plan",
+  });
+  assert.equal(finding.action, "rename_mention");
+  assert.match(finding.targetLabel, /Alignment/);
+  assert.deepEqual(validateMentionPairs({
+    pairs: [{ targetSection: "alignment_summary_assessment", from: "Midterm Project", to: "Invented Paper" }],
+    contents, structure: alignmentStructure, sourceSection: "learning_plan",
+  }), []);
+});
