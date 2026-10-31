@@ -87,7 +87,7 @@ export function AICopilotPanel({
   failureMessage,
   latestRequest,
   draftWarnings = [],
-  linkedUpdate,
+  linkedUpdates,
   onDismissLinkedUpdate,
 
   suggestedBooks = [],
@@ -333,7 +333,7 @@ export function AICopilotPanel({
                   hasPendingSuggestions={pendingSectionCount > 0}
                   clarificationPrompt={clarificationPrompt}
                   failureMessage={failureMessage}
-                  linkedUpdate={linkedUpdate}
+                  linkedUpdates={linkedUpdates}
                   onApplyLinkedUpdate={handleLinkedUpdate}
                   onDismissLinkedUpdate={onDismissLinkedUpdate}
                 />

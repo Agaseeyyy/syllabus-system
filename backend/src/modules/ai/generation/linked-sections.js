@@ -568,7 +568,12 @@ function validateMentionPairs({ pairs, contents, structure, sourceSection }) {
     const from = String(pair.from ?? "").trim();
     const to = String(pair.to ?? "").trim();
     if (!from || !to || from.toLowerCase() === to.toLowerCase()) continue;
-    if (phraseInSource(from) || !phraseInSource(to)) continue;
+    // A target may append its own artifact word ("… Rubric") that the source
+    // never carries; every other word of the new wording must exist there.
+    const TARGET_ONLY_WORDS = new Set(["rubric"]);
+    const toTerms = [...terms(to)].filter(term => !TARGET_ONLY_WORDS.has(term));
+    const sourceTerms = terms(sourceText);
+    if (phraseInSource(from) || toTerms.length === 0 || toTerms.some(term => !sourceTerms.has(term))) continue;
     const row = rowsOf(contents, targetEntry.name)
       .find(candidate => targetMentionText(candidate, targetEntry).toLowerCase().includes(from.toLowerCase()));
     if (!row) continue;

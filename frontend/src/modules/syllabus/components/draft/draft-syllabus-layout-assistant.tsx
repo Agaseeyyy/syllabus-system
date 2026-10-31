@@ -77,7 +77,7 @@ export function buildDraftCopilotProps({
     latestRequest: ai.latestRequest,
     onDismissClarification: () => ai.setClarificationPrompt(null),
     draftWarnings: computeCopilotWarnings({ contents, structure: syllabi.template?.structure, termWeeks }),
-    linkedUpdate: ai.linkedUpdate,
+    linkedUpdates: ai.linkedUpdates,
     onDismissLinkedUpdate: ai.dismissLinkedUpdate,
 
     suggestedBooks: ai.suggestedBooks,

@@ -157,8 +157,8 @@ export type AICopilotPanelProps = {
   failureMessage?: string | null;
   onDismissClarification?: () => void;
   draftWarnings?: CopilotWarning[];
-  linkedUpdate?: LinkedUpdateFinding | null;
-  onDismissLinkedUpdate?: () => void;
+  linkedUpdates?: LinkedUpdateFinding[];
+  onDismissLinkedUpdate?: (finding: LinkedUpdateFinding) => void;
 
   // --- Chunk 4: Suggested books panel ---
   suggestedBooks?: BookSearchResult[];
@@ -211,7 +211,7 @@ export type SyllabusAiSuggestion = {
   proposal?: AiUpdateProposal;
   requiresClarification?: boolean;
   clarificationPrompt?: string | null;
-  linkedUpdate?: LinkedUpdateFinding;
+  linkedUpdates?: LinkedUpdateFinding[];
 };
 
 export type ReplaceContentConfirm = {

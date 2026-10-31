@@ -110,7 +110,7 @@ export function useDraftSyllabusAi({
   const [clarificationPrompt, setClarificationPrompt] = useState<string | null>(null);
   // A finished edit can leave a related section describing the same weeks
   // differently. Surfaced as its own offer: the user asks for that write.
-  const [linkedUpdate, setLinkedUpdate] = useState<LinkedUpdateFinding | null>(null);
+  const [linkedUpdates, setLinkedUpdates] = useState<LinkedUpdateFinding[]>([]);
   // The job error in full: event messages are summarised for the progress log,
   // and a failure reason cut at a fixed width reads as a broken sentence.
   const [failureMessage, setFailureMessage] = useState<string | null>(null);
@@ -223,7 +223,7 @@ export function useDraftSyllabusAi({
       setLatestRequest((instructionOverride ?? fullDraftInstruction).trim() || "Generate the selected syllabus sections.");
       setCurrentProposal(null);
       proposalRef.current = null;
-      setLinkedUpdate(null);
+      setLinkedUpdates([]);
 
       // 1. DRAIN & FLUSH SAVE COORDINATION BEFORE GENERATION
       // Route through the shared autosave flush (single-flight) so background
@@ -416,7 +416,7 @@ export function useDraftSyllabusAi({
         setCurrentProposal(data.proposal);
         proposalRef.current = data.proposal;
       }
-      setLinkedUpdate(data.linkedUpdate ?? null);
+      setLinkedUpdates(data.linkedUpdates ?? []);
 
       if (Array.isArray(data.books)) {
         setSuggestedBooks(data.books);
@@ -891,8 +891,8 @@ export function useDraftSyllabusAi({
     acceptAllPending,
     reviewPendingSuggestions,
     currentProposal,
-    linkedUpdate,
-    dismissLinkedUpdate: () => setLinkedUpdate(null),
+    linkedUpdates,
+    dismissLinkedUpdate: (finding: LinkedUpdateFinding) => setLinkedUpdates(list => list.filter(entry => entry !== finding)),
     clarificationPrompt,
     failureMessage,
     latestRequest,

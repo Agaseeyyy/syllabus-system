@@ -630,9 +630,12 @@ async function runSyllabusSuggestion(params) {
     const changed = Object.keys(outcome.suggestion)
       .filter(key => JSON.stringify(merged[key]) !== JSON.stringify(currentContents?.[key]));
     if (changed.length === 0) return outcome;
+    const offers = [];
     const proposed = (outcome.proposal?.groups ?? []).flatMap(group => group.metadata?.relatedPairsProposed ?? []);
-    let offer = (proposed.length ? validateRelatedPairs({ pairs: proposed, contents: merged, structure, changedSections: changed }) : [])[0];
-    if (!offer) {
+    if (proposed.length) {
+      offers.push(...validateRelatedPairs({ pairs: proposed, contents: merged, structure, changedSections: changed }));
+    }
+    if (offers.length === 0) {
       // A closed question is answered more reliably than an open one: name the
       // overlapping rows, ask which no longer match, and verify the answer.
       const { candidates, changed: changedRows } = counterpartCandidates({ before: currentContents, after: merged, structure, changedSections: changed });
@@ -641,15 +644,15 @@ async function runSyllabusSuggestion(params) {
           const pairs = await adjudicateCounterparts({ candidates, changed: changedRows });
           const validated = validateRelatedPairs({ pairs, contents: merged, structure, changedSections: changed });
           if (!validated.length) console.warn(`[ai.service] counterpart adjudication returned no usable pair (${pairs.length} proposed, ${candidates.length} candidate section(s))`);
-          offer = validated[0];
+          offers.push(...validated);
         } catch (error) {
           console.warn(`[ai.service] counterpart adjudication failed: ${String(error?.message ?? error).slice(0, 200)}`);
           signal?.throwIfAborted?.();
         }
       }
     }
-    if (!offer) {
-      // Wording relations: the criterion names an activity the edit renamed.
+    if (offers.length === 0) {
+      // Wording relations: a criterion or task names wording the edit renamed.
       const mentionSet = mentionCandidates({ before: currentContents, after: merged, structure, changedSections: changed });
       if (mentionSet.candidates.length > 0) {
         try {
@@ -657,15 +660,23 @@ async function runSyllabusSuggestion(params) {
           const sourceKey = changed.find(key => findStructureEntry(structure, key)?.semantic?.role === "learning_plan") ?? changed[0];
           const validated = validateMentionPairs({ pairs, contents: merged, structure, sourceSection: sourceKey });
           if (!validated.length) console.warn(`[ai.service] mention adjudication returned no usable pair (${pairs.length} proposed, ${mentionSet.candidates.length} candidate section(s))`);
-          offer = validated[0];
+          else if (validated.length < pairs.length) console.warn(`[ai.service] mention adjudication dropped ${pairs.length - validated.length} of ${pairs.length} proposed pair(s): ${JSON.stringify(pairs).slice(0, 500)}`);
+          offers.push(...validated);
         } catch (error) {
           console.warn(`[ai.service] mention adjudication failed: ${String(error?.message ?? error).slice(0, 200)}`);
           signal?.throwIfAborted?.();
         }
       }
     }
-    if (!offer) offer = detectLinkedDrift({ contents: merged, structure, changedSections: changed })[0];
-    return offer ? { ...outcome, linkedUpdate: offer } : outcome;
+    if (offers.length === 0) offers.push(...detectLinkedDrift({ contents: merged, structure, changedSections: changed }));
+    const seen = new Set();
+    const unique = offers.filter(offer => {
+      const key = `${offer.targetSection}:${offer.rows.map(row => row.label).join("|")}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    return unique.length ? { ...outcome, linkedUpdates: unique } : outcome;
   };
 
   if (isExplicitNoChangeInstruction(instruction)) {

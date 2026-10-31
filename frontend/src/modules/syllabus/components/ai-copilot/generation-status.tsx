@@ -114,7 +114,7 @@ export function GenerationStatus({
   hasPendingSuggestions = true,
   clarificationPrompt,
   failureMessage,
-  linkedUpdate,
+  linkedUpdates,
   onApplyLinkedUpdate,
   onDismissLinkedUpdate,
 }: {
@@ -124,9 +124,9 @@ export function GenerationStatus({
   hasPendingSuggestions?: boolean;
   clarificationPrompt?: string | null;
   failureMessage?: string | null;
-  linkedUpdate?: LinkedUpdateFinding | null;
+  linkedUpdates?: LinkedUpdateFinding[];
   onApplyLinkedUpdate?: (finding: LinkedUpdateFinding) => void;
-  onDismissLinkedUpdate?: () => void;
+  onDismissLinkedUpdate?: (finding: LinkedUpdateFinding) => void;
 }) {
   const guardEvent = eventFind(events, "guard_rejected");
   const guardFlagEvent = eventFind(events, "guard_flagged");
@@ -211,7 +211,7 @@ export function GenerationStatus({
   if (doneEvent && !isBusy) {
     // Once the last suggestion is applied the review prompt is stale; the
     // apply toast is the terminal acknowledgement.
-    if (!noChangesEvent && !hasPendingSuggestions && !linkedUpdate) return guardFlagBanner;
+    if (!noChangesEvent && !hasPendingSuggestions && !linkedUpdates?.length) return guardFlagBanner;
     const repaired = eventFind(events, "repaired");
     const aligned = eventFind(events, "aligned");
     const summaryParts = [
@@ -240,14 +240,15 @@ export function GenerationStatus({
             )}
           </span>
         </div>
-        {linkedUpdate && onApplyLinkedUpdate && (
+        {linkedUpdates?.map(finding => (
           <LinkedUpdateCard
-            finding={linkedUpdate}
+            key={`${finding.targetSection}:${finding.rows.map(row => row.label).join("|")}`}
+            finding={finding}
             disabled={isBusy}
-            onApply={onApplyLinkedUpdate}
-            onDismiss={() => onDismissLinkedUpdate?.()}
+            onApply={onApplyLinkedUpdate ?? (() => {})}
+            onDismiss={() => onDismissLinkedUpdate?.(finding)}
           />
-        )}
+        ))}
       </>
     );
   }
