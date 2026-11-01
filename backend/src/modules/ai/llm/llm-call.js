@@ -77,7 +77,13 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
           stopWhen: stepCountIs(MAX_TOOL_STEPS),
           prepareStep: async ({ steps }) => {
             const calls = (steps ?? []).flatMap((step) => step.toolCalls ?? []);
-            if (!tools.searchReferenceWeb && !tools.readReferencePage) return calls.length >= MAX_BOOK_SEARCHES ? { toolChoice: "none" } : {};
+            // The lookup budget is already enforced by the tool itself, which
+            // answers with an explicit stop instruction once it is spent.
+            // Revoking the tool here as well leaves the model ordered by the
+            // prompt to quote lookupBook results while unable to call it, and it
+            // responds by emitting the chat template's tool markup as plain text
+            // — an unreadable reply — or by returning an empty section.
+            if (!tools.searchReferenceWeb && !tools.readReferencePage) return {};
             // Web discovery needs a search followed by page reads. Keep book
             // search's original ceiling without revoking unrelated read tools.
             const available = Object.keys(tools).filter(name => {
