@@ -12,6 +12,7 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
   // than allowed to collide with the group that owns it.
   const excluded = new Set(excludeSections);
   const groups = [];
+  const echoed = [];
   for (const entry of [...(structure?.variables ?? []), ...(structure?.loops ?? [])]) {
     if (!Object.hasOwn(suggestion, entry.name) || excluded.has(entry.name)) continue;
     const isLoop = Array.isArray(entry.fields);
@@ -46,7 +47,7 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
       ? Array.isArray(changes) && changes.length === (Array.isArray(baselineRows) ? baselineRows.length : -1) &&
         changes.every((row, index) => writtenKeys.every(key => row[key] === baselineRows[index]?.[key]))
       : changes === baselineRows;
-    if (unchanged) continue;
+    if (unchanged) { echoed.push(entry.label || entry.name); continue; }
     groups.push({
       id: `group_${groups.length + 1}`,
       operation: "REGENERATE",
@@ -65,7 +66,13 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
   // Nothing survived: report the phase failure rather than an empty proposal the
   // instructor would have to interpret.
   if (merged.length === 0) {
-    throw new AppError(unfulfilledFacets?.[0]?.reason ?? "The request produced no reviewable changes. Nothing was saved.", 422);
+    // Naming the section that came back unchanged is the difference between an
+    // instructor retrying once and one hunting for an edit they never made; the
+    // generic line reads as a rejected request rather than a failed answer.
+    const echoReason = echoed.length
+      ? `SAM returned ${echoed.join(", ")} unchanged — it made no edits. Try again, or name the cells to complete.`
+      : null;
+    throw new AppError(echoReason ?? unfulfilledFacets?.[0]?.reason ?? "The request produced no reviewable changes. Nothing was saved.", 422);
   }
   const ownedSections = merged.map(group => group.targetSection);
   if (new Set(ownedSections).size !== ownedSections.length) {
