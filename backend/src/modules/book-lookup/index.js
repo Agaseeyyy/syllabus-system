@@ -7,7 +7,9 @@
 // can move without breaking consumers (see backend/eslint.config.mjs).
 
 const { searchBooks, getBookById } = require("./book-lookup.service");
-const { ingestBookContent, searchChunks } = require("./lib/rag");
+const { ingestBookContent, ingestIdentifiedPage, searchChunks, getChunksByIds } = require("./lib/rag");
+const { discoverCandidates } = require("./lib/catalog-evidence");
+const { classifyProvenance } = require("./utils/evidence-provenance");
 const { embedTexts, embedOne } = require("./lib/embedding.model");
 const {
   findBooksMissingEmbeddings,
@@ -35,7 +37,12 @@ module.exports = {
   searchBooks,
   getBookById,
   ingestBookContent,
+  ingestIdentifiedPage,
   searchChunks,
+  getChunksByIds,
+  discoverCandidates,
+  resolveCatalogCandidates: require("./lib/catalog-identity").resolveCatalogCandidates,
+  classifyProvenance,
   embedTexts,
   embedOne,
   findBooksMissingEmbeddings,

@@ -14,7 +14,7 @@ const structure = {
   ],
   loops: [
     { name: "outcomes", semantic: { id: "outcomes", role: "course_outcomes", confirmed: true }, fields: [{ name: "outcome", valueSource: "user" }] },
-    { name: "plan", semantic: { id: "plan", role: "learning_plan", confirmed: true }, fields: [{ name: "topic", semantic: { role: "learning_content", confirmed: true }, valueSource: "user" }] },
+    { name: "plan", semantic: { id: "plan", role: "learning_plan", confirmed: true }, fields: [{ name: "topic", semantic: { role: "learning_content", confirmed: true }, valueSource: "user" }, { name: "refs", semantic: { role: "references", confirmed: true }, valueSource: "user" }] },
   ],
 };
 
@@ -42,6 +42,11 @@ test("full generation starts references after plan without waiting for assessmen
   let needsReferenceRepair = false;
   let repairCalls = 0;
   let rebuildCalls = 0;
+  let postRepair = false;
+  const repairSubjects = [];
+  const plannedWith = [];
+  const referenceLookups = [];
+  const repairDiscoveryModes = [];
   let releaseAssessment;
   let referenceStarted;
   const referencesReady = new Promise(resolve => { referenceStarted = resolve; });
@@ -58,14 +63,16 @@ test("full generation starts references after plan without waiting for assessmen
       if (keys.includes("plan") && failPlan) throw new Error("AI returned invalid JSON");
       if (keys.includes("assessment") && !failPlan) await assessmentReady;
       if (keys.includes("references")) referenceStarted();
+      if (keys.includes("references") && postRepair) options.toolCollector?.push("Verified prefetched catalog record");
       return Object.fromEntries(keys.map(key => [key, ["outcomes", "plan"].includes(key) ? [{ topic: "Programming" }] : "Generated content"]));
     } },
     "./output-quality": { activeLoopsFor: () => [], findRowDefects: () => [], findPartialRowDefects: () => [], findRubricStructureErrors: () => [], buildQualityFeedback: () => "" },
-    "../../templates": { buildZodSchema: () => ({}), buildJsonShapeGuide: () => "", editableVariableNames: s => s.variables.map(v => v.name), editableLoops: s => s.loops, lockedFieldNames: () => new Set() },
+    "../../templates": { buildZodSchema: () => ({}), buildJsonShapeGuide: () => "", editableVariableNames: s => s.variables.map(v => v.name), editableLoops: s => s.loops, lockedFieldNames: () => new Set(), learningPlanColumnRoles: () => ({ topicField: "topic", referencesField: "refs" }) },
     "../../../shared/lib/llm-client": { setTtfbTimeoutOverride: () => {} },
-    "../references": { createLookupBookTool: () => ({ execute: async () => { prefetchCalls += 1; return "Verified prefetched catalog record"; } }), parseCatalogEntries: () => [{ refId: "K1" }], verifyReferencesCoverage: async () => needsReferenceRepair ? "Coverage gap" : "", repairReferencesFromCatalog: async () => { repairCalls += 1; return { kept: 10, restored: 1 }; }, anchoredTopicTexts: async topics => topics },
-    "./reference-postprocess": { resolveReferenceSelections: () => {}, rebuildCategorizedReferenceGroups: async keys => { if (keys.length) rebuildCalls += 1; }, clearUnverifiableReferencesOnOutage: () => false },
-    "../references/plan-reference-alignment": { alignPlanReferencesToCitedBooks: async () => null },
+    "../references": { createLookupBookTool: (_budget, _subject, options) => ({ execute: async () => { prefetchCalls += 1; referenceLookups.push(options?.catalogEvidence); return "Verified prefetched catalog record"; } }), parseCatalogEntries: () => [{ refId: "K1" }], verifyReferencesCoverage: async () => needsReferenceRepair ? "Coverage gap" : "", repairReferencesFromCatalog: async (_chunk, result, _texts, _uncovered, _topics, _subject, _entries, options) => { repairDiscoveryModes.push(options.deferDiscovery); repairCalls += 1; repairSubjects.push(1); if (postRepair && !(needsReferenceRepair && repairSubjects.length === 1)) { result.references = "Final rebuilt references\nRepaired references"; } return { kept: 10, restored: 1 }; }, anchoredTopicTexts: async topics => topics },
+    "./reference-postprocess": { resolveReferenceSelections: () => {}, rebuildCategorizedReferenceGroups: async (keys, entries, result) => { if (keys.length) { rebuildCalls += 1; result.references = "Final rebuilt references"; } }, clearUnverifiableReferencesOnOutage: () => false,
+      planSectionReferenceCitations: async (result, _structure, options) => { if (!options.validationOnly) plannedWith.push({ referencesText: result.references, catalogEvidence: options.catalogEvidence }); } },
+    "../references/topic-citation-planner": { planWeeklyCitations: async (rows, columns, options) => { plannedWith.push({ referencesText: options.referenceText }); return { mappings: [], referenceText: options.referenceText, summary: { complete: 0, partial: 0, unsupported: 0, unavailable: 0, assignments: 0, gaps: 0 } }; } },
     "./document-context": { createDocumentContext: () => ({ prompt: "", tools: {}, validate: () => {} }) },
   };
   Module._load = function(request, parent, ...args) {
@@ -79,7 +86,9 @@ test("full generation starts references after plan without waiting for assessmen
     delete require.cache[generationPath];
     ({ generateFullChunked } = require(generationPath));
   } finally { Module._load = originalLoad; }
-  const options = { structure, basePromptArgs: {}, schemaOptions: {}, contextSections: {}, lockedFields: {}, tools: {}, lookupBudget: { count: 0 } };
+  // Explicit selected-section calls retain the independent reference path.
+  // Blank full generation is tested separately below and in coordinated tests.
+  const options = { structure, includeKeys: ["outcomes", "plan", "references", "assessment"], basePromptArgs: {}, schemaOptions: {}, contextSections: {}, lockedFields: {}, tools: {}, lookupBudget: { count: 0 } };
   try {
     const run = generateFullChunked(options);
     try {
@@ -87,6 +96,7 @@ test("full generation starts references after plan without waiting for assessmen
     } finally { releaseAssessment(); }
     const result = await run;
     assert.ok(result.plan);
+    assert.equal(plannedWith[0]?.referencesText, "Final rebuilt references", "weekly citation planning must use the post-rebuild bibliography");
     assert.equal(calls.filter(call => call.keys.includes("references")).length, 1);
     calls.length = 0;
     timeoutPlan = false;
@@ -95,6 +105,16 @@ test("full generation starts references after plan without waiting for assessmen
     assert.match(calls.find(call => call.keys.includes("references")).prompt, /Verified prefetched catalog record/);
     await generateFullChunked({ ...options, basePromptArgs: { courseTitle: "Programming", instruction: "Use only OpenAlex" }, lookupSubject: { title: "Programming" }, tools: { lookupBook: {} } });
     assert.equal(prefetchCalls, 1, "custom source requests must not trigger an unfiltered prefetch");
+    const { createCatalogEvidenceStore } = require("../src/modules/ai/references/catalog-evidence-store");
+    const catalogEvidence = createCatalogEvidenceStore();
+    calls.length = 0;
+    await generateFullChunked({ ...options, catalogEvidence,
+      structure: { ...structure, variables: structure.variables.map(entry => entry.name === "references" ? { ...entry, resourceContent: "references" } : entry) },
+      basePromptArgs: { courseTitle: "Programming" }, lookupSubject: { title: "Programming" }, tools: { lookupBook: {} } });
+    assert.equal(calls.filter(call => call.keys.includes("references")).length, 0, "fresh book-only references come from component assignments, not an independent list-selection call");
+    assert.equal(plannedWith.at(-1).referencesText, "");
+    assert.equal(plannedWith.at(-1).catalogEvidence, catalogEvidence);
+    assert.equal(referenceLookups.at(-1), catalogEvidence, "prefetch and finalization share the same request evidence");
     assert.ok(calls.every(call => call.thinking === false));
     assert.ok(calls.every(call => call.budget >= 10000));
     calls.length = 0;
@@ -106,7 +126,7 @@ test("full generation starts references after plan without waiting for assessmen
     failPlan = false;
     timeoutPlan = true;
     assert.ok((await generateFullChunked(options)).plan);
-    assert.equal(calls.filter(call => call.keys.includes("plan")).length, 2);
+    assert.equal(calls.filter(call => call.keys.includes("plan")).length, 1, "the authoritative plan no longer races assessment and needs no concurrency retry");
     assert.equal(calls.filter(call => call.keys.includes("references")).length, 1);
     timeoutPlan = false;
     needsReferenceRepair = true;
@@ -114,6 +134,23 @@ test("full generation starts references after plan without waiting for assessmen
     await generateFullChunked(options);
     assert.equal(repairCalls, 1);
     assert.equal(rebuildCalls, previousRebuilds, "a repaired reference section must not be rebuilt a second time");
+    needsReferenceRepair = false;
+    postRepair = true;
+    const plannedRuns = plannedWith.length;
+    const improved = await generateFullChunked(options);
+    // No chunk-level repair fired in this run (verification passed), so the
+    // bibliography stays the rebuilt text.
+    assert.equal(improved.references, "Final rebuilt references");
+    // One planner run per generation — the trial/rejudge/rollback cycle is
+    // retired (plan §F).
+    assert.equal(plannedWith.length, plannedRuns + 1, "planning runs exactly once per generation");
+    needsReferenceRepair = true;
+    await generateFullChunked(options);
+    // One repair pass per run now (the trial repair is retired).
+    assert.equal(repairCalls, 2);
+    assert.ok(repairDiscoveryModes.every(Boolean), "component planner owns discovery; reference repair only normalizes its existing pool");
+    assert.match(plannedWith.at(-1)?.referencesText ?? "", /Repaired references/, "planning sees the repaired bibliography");
+    needsReferenceRepair = false;
   } finally {
     if (previousThinking === undefined) delete process.env.AI_THINKING_CHUNKS;
     else process.env.AI_THINKING_CHUNKS = previousThinking;

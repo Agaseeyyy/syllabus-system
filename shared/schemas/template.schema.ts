@@ -56,6 +56,8 @@ export const TemplateStructureSchema = z.object({
       // template's format for rich sections.
       exampleContent: z.string().optional(),
       resourceContent: z.enum(["tools", "references", "mixed"]).optional(),
+      // Omitted values retain the legacy exhaustive bibliography contract.
+      referencePurpose: z.enum(["bibliography", "additional"]).optional(),
       gradingTemplate: z.string().optional(),
       aiConfig: AiConfigSchema.optional(),
     }),

@@ -212,7 +212,9 @@ function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
   try {
     const coerced = strict ? parsed : coerceAiStringsFromStructure(parsed, structure, schemaOptions);
     const validated = zodSchema.parse(coerced);
-    return normalizeInvalidGradingPeriods(stripLockedKeys(validated, structure, schemaOptions.lockedFields));
+    const unlocked = stripLockedKeys(validated, structure, schemaOptions.lockedFields);
+    // Evidence-assessment callers must inspect the original quote/reason text.
+    return schemaOptions.skipContentNormalization ? unlocked : normalizeInvalidGradingPeriods(unlocked);
   } catch (error) {
     if (!(error instanceof z.ZodError)) throw error;
 
@@ -224,7 +226,8 @@ function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
         const fixed = fixLoopArraySizes(coercedForFix, error, structure, schemaOptions);
         if (fixed) {
           const revalidated = zodSchema.parse(fixed);
-          return normalizeInvalidGradingPeriods(stripLockedKeys(revalidated, structure, schemaOptions.lockedFields));
+          const unlocked = stripLockedKeys(revalidated, structure, schemaOptions.lockedFields);
+          return schemaOptions.skipContentNormalization ? unlocked : normalizeInvalidGradingPeriods(unlocked);
         }
       } catch (fixError) {
         // If the fix attempt itself fails validation, report that failure —

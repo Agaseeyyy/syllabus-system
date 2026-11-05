@@ -64,6 +64,7 @@ export function buildClassificationFromStructure(
 
 interface ClassificationVariable {
   resourceContent?: "tools" | "references" | "mixed";
+  referencePurpose?: "bibliography" | "additional";
   semantic?: TemplateSemanticMapping;
   name: string;
   label?: string;
@@ -140,6 +141,7 @@ export function mergeEditedStructureIntoClassification(
       ...original,
       name: variable.name,
       resourceContent: variable.resourceContent ?? original.resourceContent,
+      referencePurpose: variable.referencePurpose ?? original.referencePurpose,
       semantic: variable.semantic,
       valueSource: variable.valueSource,
       choiceCatalogKey: variable.choiceCatalogKey,

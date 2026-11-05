@@ -125,6 +125,10 @@ function confirmSemanticMappings(structure) {
   const mapped = withSemanticMappings(structure);
   const ids = new Set();
   const confirm = (entry, roles) => {
+    if (entry.referencePurpose && (entry.resourceContent === "tools" ||
+      entry.semantic.role !== "references" && !["references", "mixed"].includes(entry.resourceContent))) {
+      throw new AppError(`Reference purpose is not applicable to '${entry.label || entry.name}'. Map its reference region before saving.`, 422);
+    }
     if (!roles.includes(entry.semantic.role) || ids.has(entry.semantic.id)) {
       throw new AppError(`Invalid or duplicate mapping for '${entry.label || entry.name}'. Review its template mapping.`, 422);
     }
@@ -178,4 +182,13 @@ function confirmSemanticMappings(structure) {
   };
 }
 
-module.exports = { withSemanticMappings, confirmSemanticMappings, invalidLearningPlanColumnRoles };
+// Additional-reference views do not own the weekly source registry. Require
+// explicit, confirmed configuration on EVERY reference region; names and sample
+// wording must never silently change a stored template's membership rules.
+function allowsIndependentWeeklySources(structure) {
+  const entries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])].filter(entry =>
+    entry.resourceContent !== "tools" && (entry.semantic?.role === "references" || ["references", "mixed"].includes(entry.resourceContent)));
+  return entries.length > 0 && entries.every(entry => entry.semantic?.confirmed === true && entry.referencePurpose === "additional");
+}
+
+module.exports = { withSemanticMappings, confirmSemanticMappings, invalidLearningPlanColumnRoles, allowsIndependentWeeklySources };

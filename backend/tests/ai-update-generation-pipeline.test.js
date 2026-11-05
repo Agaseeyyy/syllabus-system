@@ -25,7 +25,7 @@ test("Small JSON deltas are not classified as provider-busy responses", () => {
 // Provider + context doubles
 // ---------------------------------------------------------------------------
 
-const provider = { raw: [], asObject: false, calls: [], chunkedCalls: [], toolTexts: [], lookupQueries: [], sdgMapping: null };
+const provider = { raw: [], asObject: false, calls: [], chunkedCalls: [], toolTexts: [], lookupQueries: [], sdgMapping: null, strategy: null };
 
 function scriptOutputs(values, options = {}) {
   const scope = options.scope === false ? null : options.scope ?? { clarification: null, plans: [{ sectionId: "table_instruction", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 3 }] };
@@ -33,8 +33,10 @@ function scriptOutputs(values, options = {}) {
   provider.asObject = options.asObject === true;
   provider.calls = [];
   provider.chunkedCalls = [];
+  provider.chunkedHandler = null;
   provider.toolTexts = options.toolTexts ?? [];
   provider.lookupQueries = [];
+  provider.strategy = options.strategy ?? null;
 }
 
 // Deliberately rejected payloads log their head through console.warn; the
@@ -65,7 +67,7 @@ function fakeGenerateOnce(args) {
         reason: "",
       });
     }
-    return Promise.resolve({
+    return Promise.resolve(provider.strategy ?? {
       coverage: "selection",
       wholeDocumentEvidence: null,
       targets: [],
@@ -84,6 +86,7 @@ function fakeGenerateOnce(args) {
   args.toolCollector?.push(...provider.toolTexts);
   const index = Math.min(provider.calls.length - 1, provider.raw.length - 1);
   const value = provider.raw[index];
+  if (typeof value === "function") return Promise.resolve(value(args));
   if (provider.asObject) return Promise.resolve(structuredClone(value));
   return Promise.resolve(parseAndValidate(value, args.zodSchema, args.structure, args.schemaOptions));
 }
@@ -202,6 +205,7 @@ stubModule("../src/shared/lib/llm-client", {
   getVercelModel: () => FAKE_MODEL,
 });
 stubModule("../src/modules/ai/references", {
+  findOutOfWindowCitations: require("../src/modules/ai/references").findOutOfWindowCitations,
   MAX_BOOK_SEARCHES: 5,
   createLookupBookTool: () => ({ description: "Synthetic catalog tool", execute: async ({ query }) => {
     provider.lookupQueries.push(query);
@@ -259,6 +263,7 @@ stubModule("../src/modules/ai/generation/generate-chunked", {
   ...require("../src/modules/ai/generation/generate-chunked"),
   generateFullChunked: async (args) => {
     provider.chunkedCalls.push(args);
+    if (provider.chunkedHandler) return provider.chunkedHandler(args);
     throw new Error("whole-draft chunked regeneration must not run for an authorized update");
   },
 });
@@ -1005,6 +1010,164 @@ test("PIPE09: a fresh empty section keeps the whole-section fill path", async ()
   } finally {
     db.restore();
   }
+});
+
+test("section generation receives current shared blocks and fingerprints them without writing their source", async () => {
+  const proposalService = require("../src/modules/ai/generation/proposal-service");
+  const draft = createDraft();
+  draft.contents.notes = "";
+  useDraft(draft);
+  const db = withDb(draft);
+  scriptOutputs([{ notes: "Recorded presentation requirements." }], { asObject: true, scope: false });
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "section", targetSection: "notes", instruction: "Fill this empty section from the current syllabus.",
+      contextSections: { course_outcomes: [{ code: "CO1", description: "Stale context outcome" }] },
+    }));
+    assert.equal(provider.calls.length, 1);
+    const prompt = provider.calls[0].syllabusPrompt;
+    assert.match(prompt, /SHARED SYLLABUS CONTEXT/);
+    assert.match(prompt, /"scheduledBlocks":/);
+    assert.match(prompt, /Algorithms and problem solving/);
+    assert.match(prompt, /Apply algorithms to solve computing problems/);
+    assert.doesNotMatch(prompt, /Stale context outcome/);
+    assert.deepEqual(result.proposal.groups.map(group => group.targetSection), ["notes"]);
+    const hashes = result.proposal.groups[0].baseline.dependencyHashes;
+    assert.equal(hashes.table_instruction, proposalService.hashSectionContent(draft.contents.table_instruction, draft.template.structure.loops[0]));
+    assert.equal(hashes.course_outcomes, proposalService.hashSectionContent(draft.contents.course_outcomes, draft.template.structure.loops[1]));
+    assert.deepEqual(db.state.contents, draft.contents);
+  } finally { db.restore(); }
+});
+
+test("selected whole-section plan and outline generation uses the coordinated engine without widening writes", async () => {
+  const outline = { name: "outline", semantic: { role: "course_outline", confirmed: true }, fields: [
+    { name: "week", semantic: { role: "week_range", confirmed: true } },
+    { name: "topic", semantic: { role: "learning_content", confirmed: true } },
+  ] };
+  const draft = createDraft({ template: { id: "coordinated-template", structure: { ...STRUCTURE, loops: [...STRUCTURE.loops, outline] }, lockedFields: {} },
+    contents: { table_instruction: [], outline: [], course_outcomes: structuredClone(ORIGINAL_OUTCOMES), notes: ORIGINAL_NOTES } });
+  useDraft(draft);
+  const db = withDb(draft);
+  scriptOutputs([], { scope: false });
+  provider.chunkedHandler = async options => {
+    assert.deepEqual(options.includeKeys, ["table_instruction", "outline"]);
+    assert.equal(options.basePromptArgs.currentContents.notes, ORIGINAL_NOTES);
+    return { table_instruction: structuredClone(ORIGINAL_PLAN), outline: ORIGINAL_PLAN.map(row => ({ week: row.week, topic: row.topic })) };
+  };
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "segment", targetSection: undefined, includeKeys: ["table_instruction", "outline"], instruction: "",
+    }));
+    assert.equal(provider.chunkedCalls.length, 1);
+    assert.ok(provider.calls.every(call => call.schemaOptions?.mode !== "segment"), "intent interpretation does not draft the sections independently");
+    assert.deepEqual(result.proposal.groups.map(group => group.targetSection).sort(), ["outline", "table_instruction"]);
+    assert.deepEqual(Object.keys(result.suggestion).sort(), ["outline", "table_instruction"]);
+    assert.deepEqual(db.state.contents, draft.contents, "generation never applies its proposal");
+  } finally {
+    provider.chunkedHandler = null;
+    db.restore();
+  }
+});
+
+test("blank-only plan and rubric fills preserve populated cells and stay outside coordinated regeneration", async () => {
+  const draft = createDraft();
+  draft.template = structuredClone(draft.template);
+  draft.template.structure.loops[0].fields.push({ name: "task", semantic: { role: "generic", confirmed: true } });
+  draft.template.structure.variables.push({ name: "rubric", semantic: { role: "rubric", confirmed: true } });
+  draft.contents.table_instruction = draft.contents.table_instruction.map(row => ({ ...row, task: "" }));
+  draft.contents.rubric = "";
+  useDraft(draft);
+  const db = withDb(draft);
+  scriptOutputs([{ table_instruction: draft.contents.table_instruction.map(row => ({ ...row, topic: "Unauthorized replacement", task: "New lab task" })),
+    rubric: "<h3>Laboratory Rubric</h3><table><tr><th>Criterion</th><th>Excellent</th><th>Needs work</th></tr><tr><td>Accuracy</td><td>Correct</td><td>Errors</td></tr></table>", notes: "Unauthorized notes" }], { asObject: true, scope: false,
+    strategy: { coverage: "selection", targets: [{ phrase: "learning plan and rubric", keys: ["table_instruction", "rubric"] }], action: "edit",
+      referenceActions: [], fillMissingRequested: true, preserveExplicit: true, existingContentPolicy: "preserve_existing", confidence: 0.99 } });
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, { mode: "segment", targetSection: undefined,
+      includeKeys: ["table_instruction", "rubric"], instruction: "Fill the missing learning plan cells and empty rubric. Preserve existing content." }));
+    assert.equal(provider.chunkedCalls.length, 0);
+    assert.deepEqual(result.suggestion.table_instruction.map(row => row.topic), draft.contents.table_instruction.map(row => row.topic));
+    assert.ok(result.suggestion.table_instruction.every(row => row.task === "New lab task"));
+    assert.deepEqual(Object.keys(result.suggestion).sort(), ["rubric", "table_instruction"]);
+    assert.deepEqual(db.state.contents, draft.contents);
+  } finally { db.restore(); }
+});
+
+test("authorized linked updates read the edited outline while writing only the stale plan cell", async () => {
+  const { contentNodes } = require("../src/modules/ai/generation/content-edit");
+  const draft = createDraft();
+  draft.template = structuredClone(draft.template);
+  draft.template.structure.loops.push({ name: "renamed_outline", semantic: { id: "outline-id", role: "course_outline", confirmed: true }, fields: [
+    { name: "week", semantic: { id: "outline-week", role: "week_range", confirmed: true } },
+    { name: "topic", semantic: { id: "outline-topic", role: "learning_content", confirmed: true } },
+  ] });
+  draft.contents.renamed_outline = [{ week: "Week 1", topic: "Graph traversal breadth first search" }, { week: "Weeks 2-18", topic: "Remaining computing topics" }];
+  useDraft(draft);
+  const db = withDb(draft);
+  const node = contentNodes(draft.contents.table_instruction).find(node => node.rowIndex === 0 && node.field === "topic");
+  scriptOutputs([{ clarification: null, edits: [{ nodeId: node.id, findText: "Orientation and course policy", replaceText: "Graph traversal breadth first search" }] }], { asObject: true,
+    scope: { clarification: null, plans: [{ sectionId: "table_instruction", action: "REFINE", ranges: [], cells: [{ rowNumber: 1, field: "topic" }], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1 }] } });
+  provider.raw = provider.raw.map(value => typeof value === "string" ? JSON.parse(value) : value);
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "segment", includeKeys: ["table_instruction"], structuredRequest: { kind: "linked_update", sourceSection: "renamed_outline", targetSection: "table_instruction", sourceWeeks: ["Week 1"], labels: ["Week 1"] },
+    }));
+    const prompt = provider.calls.at(-1).syllabusPrompt;
+    assert.match(prompt, /"scheduledBlocks":/);
+    assert.match(prompt, /"renamed_outline":/);
+    assert.match(prompt, /Graph traversal breadth first search/);
+    assert.match(prompt, /learning plan is not automatically authoritative/);
+    assert.deepEqual(result.proposal.groups.map(group => group.targetSection), ["table_instruction"]);
+    const group = result.proposal.groups[0];
+    assert.equal(group.authorization.mode, "content_ranges");
+    assert.ok(group.baseline.dependencyHashes.renamed_outline);
+    assert.deepEqual(db.state.contents, draft.contents);
+    assert.deepEqual(result.suggestion.table_instruction.slice(1), draft.contents.table_instruction.slice(1));
+  } finally { db.restore(); }
+});
+
+test("bulk drafting reads prior bounded-engine changes without replacing the original apply baseline", async () => {
+  const proposalService = require("../src/modules/ai/generation/proposal-service");
+  const draft = createDraft();
+  draft.template = structuredClone(draft.template);
+  draft.template.structure.variables.push({ name: "bibliography", resourceContent: "references", semantic: { id: "bib", role: "references", confirmed: true } });
+  draft.contents.bibliography = "<p>Original sources.</p>";
+  draft.contents.notes = "";
+  useDraft(draft);
+  const db = withDb(draft);
+  const citation = "Author. 2025. CPU. Publisher. https://library.local/biblionumber=501";
+  scriptOutputs([async args => {
+    const read = await args.tools.readSyllabusSection.execute({ sectionId: "bib" });
+    assert.match(read.content, /CPU/);
+    assert.match(read.content, /Original sources/);
+    return { notes: "Use the newly added CPU source for the required task." };
+  }], { scope: false, strategy: { coverage: "selection", targets: [{ phrase: "empty notes", keys: ["notes"] }], action: "edit", referenceActions: ["add"],
+    fillMissingRequested: true, preserveExplicit: true, existingContentPolicy: "preserve_existing", confidence: 0.99 },
+    toolTexts: [`1. Title: CPU | Year: 2025 | Citation: ${citation} | SOURCE: KOHA_CSPC_LIBRARY | URL: https://library.local/biblionumber=501 | RefId: K501`] });
+  let valueCalls = 0;
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "segment", includeKeys: ["bibliography", "notes"], instruction: "Add one campus book reference and fill the empty notes. Keep all existing content.",
+      deps: { operationVersion: 3, callModel: async args => {
+        if (args.systemPrompt.startsWith("Resolve an instructor")) {
+          const { catalogue } = JSON.parse(args.syllabusPrompt);
+          return { outcome: "plan", message: null, citationRequest: require("../src/modules/ai/references/citation-policy").defaultCitationRequest(),
+            operations: [{ kind: "insert_text", targetId: catalogue[0].targets.find(target => target.kind === "block").id, selectionIds: [], anchorId: null, position: "after", findText: null, mark: null, listType: null, count: 1, instruction: "Add one campus CPU source." }] };
+        }
+        if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+        valueCalls++;
+        const { tasks } = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+        await args.tools.lookupBook.execute({ query: "CPU", sourceTags: ["CSPC_LIBRARY"] });
+        return { values: [{ operationId: tasks[0].operation.id, value: citation }] };
+      } },
+    }));
+    assert.equal(valueCalls, 1);
+    assert.deepEqual(result.proposal.groups.map(group => group.targetSection), ["bibliography", "notes"]);
+    const notes = result.proposal.groups.find(group => group.targetSection === "notes");
+    assert.equal(notes.baseline.dependencyHashes.bibliography, proposalService.computeHash(draft.contents.bibliography));
+    assert.equal(notes.baseline.targetHash, proposalService.computeHash(draft.contents.notes));
+    assert.deepEqual(db.state.contents, draft.contents);
+  } finally { db.restore(); }
 });
 
 test("PIPE11: the SDG preview uses mapped IDs instead of stale candidate IDs", async () => {

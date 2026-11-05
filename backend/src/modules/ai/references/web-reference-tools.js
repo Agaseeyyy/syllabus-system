@@ -104,6 +104,7 @@ function createWebReferenceTools({ signal, onEvent } = {}) {
     const record = { refId, kind: "web",
       title: title.trim().slice(0, 500), url, retrievedAt: new Date().toISOString(),
       content: content.slice(0, CONTENT_LIMIT) };
+    record.contentHash = createHash("sha256").update(record.content).digest("hex");
     record.citation = `${record.title}. (n.d.). ${record.url}`;
     records.set(record.refId, record);
     return record;
@@ -190,4 +191,19 @@ function resolveWebCitation(text, record) {
   return matchesWebCitation(citation, record) ? citation : null;
 }
 
-module.exports = { createWebReferenceTools, webReferenceCapability, matchesWebCitation, resolveWebCitation };
+// These fingerprints validate a retained snapshot, not today's remote page.
+// Apply never starts discovery or silently refreshes evidence after review.
+function webRecordFingerprint(record) {
+  return createHash("sha256").update(JSON.stringify([record.refId, record.title, record.url, record.retrievedAt, record.contentHash])).digest("hex");
+}
+
+function isVerifiedWebRecord(record) {
+  try {
+    return record?.kind === "web" && record.refId === `W${createHash("sha256").update(publicPageUrl(record.url)).digest("hex")}` &&
+      typeof record.title === "string" && Boolean(record.title.trim()) &&
+      typeof record.content === "string" && Boolean(record.content.trim()) && record.content.length <= CONTENT_LIMIT &&
+      Number.isFinite(Date.parse(record.retrievedAt)) && record.contentHash === createHash("sha256").update(record.content).digest("hex");
+  } catch { return false; }
+}
+
+module.exports = { createWebReferenceTools, webReferenceCapability, matchesWebCitation, resolveWebCitation, webRecordFingerprint, isVerifiedWebRecord };

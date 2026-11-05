@@ -12,6 +12,16 @@ let createLookupBookTool;
 let booksRepository;
 test.beforeEach(context => {
   context.mock.method(lookup, "embedOne", async () => [1, 0]);
+  context.mock.method(lookup, "discoverCandidates", async (_query, options) => {
+    const statuses = {};
+    const rows = [];
+    for (const sourceTag of options.sourceTags) {
+      try { rows.push(...await lookup.findBooksByVectorSimilarity([1, 0], { sourceTag, limit: options.limitPerPool, requireChunks: false })); statuses[sourceTag] = "completed"; }
+      catch { statuses[sourceTag] = "unavailable"; }
+    }
+    const full = await booksRepository.findMany({ where: { id: { in: [...new Set(rows.map(row => row.id))] } } });
+    return { candidates: full.filter(book => rows.some(row => row.id === book.id)), status: statuses, chunksByBookId: new Map() };
+  });
   booksRepository = { findMany: async () => [] };
   const savedPrisma = db.prisma;
   db.prisma = { book: booksRepository };
@@ -40,7 +50,7 @@ test("ten Koha results do not crowd supplementary sources out of the tool", asyn
   const entries = parseCatalogEntries([output]);
   assert.equal(entries.length, 12);
   assert.deepEqual(calls.map(call => call.sourceTag), ["CSPC_LIBRARY", "OPEN_ALEX", "OAPEN"]);
-  assert.ok(calls.every(call => call.requireChunks && call.minSimilarity === .45 && call.limit === 10));
+  assert.ok(calls.every(call => !call.requireChunks && call.limit === 10));
   assert.ok(entries.some(entry => entry.sourceTags.includes("OPEN_ALEX")));
   assert.ok(entries.some(entry => entry.sourceTags.includes("OAPEN")));
 });
@@ -61,8 +71,23 @@ test("source failures remain distinguishable from empty matching results", async
     return [];
   });
   const output = await createLookupBookTool().execute({ query: "computing" });
-  assert.match(output, /OPEN_ALEX: search unavailable/);
+  assert.match(output, /search paths unavailable/);
   assert.match(output, /OAPEN: 0 matching records/);
+});
+
+test("lookup retains discovery candidates, chunks and status before formatting or course selection", async context => {
+  const { createCatalogEvidenceStore } = require("../src/modules/ai/references/catalog-evidence-store");
+  const store = createCatalogEvidenceStore();
+  const book = { id: "unselected", title: "CPU", sourceTags: ["CSPC_LIBRARY"] };
+  context.mock.method(lookup, "discoverCandidates", async () => ({ candidates: [book],
+    chunksByBookId: new Map([[book.id, [{ id: "p1", bookId: book.id, content: "CPU architecture" }]]]),
+    status: { title: "completed", chunks: "unavailable" } }));
+  const output = await createLookupBookTool({ catalogEvidence: store }).execute({ query: "CPU", sourceTags: ["CSPC_LIBRARY"] });
+  assert.match(output, /No candidates fit/);
+  const retained = store.read({ sourceTags: ["CSPC_LIBRARY"] });
+  assert.equal(retained.candidates[0].id, book.id, "unselected record still reaches component assessment");
+  assert.equal(retained.chunksByBookId.get(book.id)[0].content, "CPU architecture");
+  assert.ok(Object.values(retained.status).includes("unavailable"));
 });
 
 test("overlapping source records appear once and retain their strongest relevance", async context => {
@@ -173,10 +198,9 @@ test("a named recency window withholds older catalog records from the lookup res
   const output = await createLookupBookTool({ yearFloor: 2021 }).execute({ query: "computing" });
   // The out-of-window title never reaches the model, so it cannot be cited,
   // retried, or restored from the repair pool later in the run. Undated records
-  // stay: they are neither inside nor outside the window.
-  assert.equal(parseCatalogEntries([output]).length, 2);
+  // cannot establish compliance with an explicit year floor.
+  assert.equal(parseCatalogEntries([output]).length, 1);
   assert.doesNotMatch(output, /Legacy networking primer/);
   assert.match(output, /Modern computing systems/);
-  assert.match(output, /Course survival handbook/);
-  assert.match(output, /1 published before 2021 were withheld/i);
+  assert.doesNotMatch(output, /Course survival handbook/);
 });

@@ -40,7 +40,7 @@ async function verifyAndRetryReferences(p, plan) {
   const yearFloor = referenceYearWindow(instruction);
 
   const refFeedback = await verifyReferencesCoverage(verifyChunk, result, {
-    seedTopics: outlineTopics,
+    seedTopics: null, // The component finalizer owns topic authorization.
     toolTexts,
     yearFloor,
     ledger: citationLedger,
@@ -68,7 +68,7 @@ async function verifyAndRetryReferences(p, plan) {
 
   let uncoveredTopics = [];
   const postCheck = await verifyReferencesCoverage(verifyChunk, result, {
-    seedTopics: outlineTopics,
+    seedTopics: null,
     toolTexts,
     final: true,
     yearFloor,
@@ -86,7 +86,7 @@ async function verifyAndRetryReferences(p, plan) {
     outlineTopics,
     repairSubject,
     entryByName,
-    { limit: plan.limit },
+    { limit: plan.limit, citationPolicy: p.citationRequest, referenceEvidenceByKey: p.referenceEvidenceByKey, deferDiscovery: p.deferCitationDiscovery },
   );
   if (!repaired) return;
   if (repaired.cleared) {
@@ -157,13 +157,13 @@ async function postProcessSectionReferences(p) {
       // carry duplicate lines or metadata drift. Repair normalizes each
       // grounded line to its catalog citation and keeps grounded, relevant,
       // unique lines.
-      const repaired = await repairNormalizingReferences(verifyChunk, result, toolTexts, outlineTopics, repairSubject, entryByName, { limit: referenceLimit });
+      const repaired = await repairNormalizingReferences(verifyChunk, result, toolTexts, outlineTopics, repairSubject, entryByName, { limit: referenceLimit, citationPolicy: p.citationRequest, referenceEvidenceByKey: p.referenceEvidenceByKey, deferDiscovery: p.deferCitationDiscovery });
       if (repaired && !repaired.cleared) {
         try { onEvent?.("repaired", "Normalized references to verified library records."); } catch (_) {}
       }
-      await rebuildCategorizedReferenceGroups(referenceKeys, entryByName, result, toolTexts, outlineTopics, repairSubject, { limit: referenceLimit });
+      await rebuildCategorizedReferenceGroups(referenceKeys, entryByName, result, toolTexts, outlineTopics, repairSubject, { limit: referenceLimit, citationPolicy: p.citationRequest, referenceEvidenceByKey: p.referenceEvidenceByKey, deferDiscovery: p.deferCitationDiscovery });
     } catch (verifyErr) {
-      if (["REFERENCE_RELEVANCE_UNAVAILABLE", "REFERENCE_MINIMUM_NOT_MET"].includes(verifyErr.reasonCode)) throw verifyErr;
+      if (["REFERENCE_RELEVANCE_UNAVAILABLE", "REFERENCE_MINIMUM_NOT_MET", "CITATION_IDENTITY_AMBIGUOUS"].includes(verifyErr.reasonCode)) throw verifyErr;
       console.warn("[ai.service] references verification failed (non-blocking):", verifyErr?.message);
     }
     // Humanize author spans for parity with the chunked path. Runs outside

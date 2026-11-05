@@ -10,3 +10,4 @@ export * from "./syllabus.schema.js";
 export * from "./template-analysis.schema.js";
 export * from "./template.schema.js";
 export * from "./syllabus-standards.schema.js";
+export * from "./topic-citation.schema.js";

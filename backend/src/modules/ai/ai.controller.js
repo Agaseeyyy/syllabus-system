@@ -4,31 +4,27 @@ const jobStore = require("./jobStore");
 
 function runJob(job) {
   const controller = new AbortController();
-  // The guard bounds wall-clock burn for one instructed request. A request the
-  // router splits across two engines does that work twice over — the operations
-  // phase plans and verifies, then the bulk phase generates — so its ceiling
-  // scales with the phases instead of failing a request that is proceeding
-  // normally. Measured: a split fill-plus-append needed 481s and was cut off at
-  // 480s with both phases still making progress.
+  // Bound every job, including blank-instruction full generation. The ceiling
+  // accommodates split editing phases without leaving finalization unbounded.
   const deadlineMinutes = 12;
-  const deadline = job.params.instruction?.trim() ? setTimeout(() => {
-    const error = new Error(`This editing request exceeded ${deadlineMinutes} minutes. No late proposal will be applied. Try fewer operations.`);
+  const deadline = setTimeout(() => {
+    const error = new Error(`This generation request exceeded ${deadlineMinutes} minutes. No late proposal will be applied. Try fewer sections or operations.`);
     error.reasonCode = "DEADLINE_EXCEEDED";
     controller.abort(error);
     jobStore.addJobEvent(job.id, "failed", error.message);
     jobStore.updateJob(job.id, { status: "failed", error: error.message, reasonCode: error.reasonCode });
-  }, deadlineMinutes * 60 * 1000) : null;
+  }, deadlineMinutes * 60 * 1000);
   jobStore.updateJob(job.id, { status: "running" });
   aiService
     .generateSyllabusSuggestion({
       ...job.params,
       signal: controller.signal,
-      onProgress: (progress) => jobStore.updateJob(job.id, { progress }),
+      onProgress: (progress) => !controller.signal.aborted && jobStore.updateJob(job.id, { progress }),
       // Record pipeline decisions for the AI status panel.
       // Users view guard rejections, grounding gaps, and repairs in a persistent history.
       onEvent: (type, message) => !controller.signal.aborted && jobStore.addJobEvent(job.id, type, message),
       // Deliver completed sections early so users can review content during generation.
-      onPartial: (partial) => jobStore.updateJob(job.id, { partialResult: partial }),
+      onPartial: (partial) => !controller.signal.aborted && jobStore.updateJob(job.id, { partialResult: partial }),
     })
     .then((result) => {
       controller.signal.throwIfAborted();

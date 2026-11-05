@@ -34,7 +34,8 @@ import { CourseGradingComputationPreview } from "./course-grading-preview";
 import { TemplateChoiceListSelect } from "./template-choice-list-select";
 import { TemplateSemanticRoleField } from "./template-semantic-role-field";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/components/ui/collapsible";
-import { FieldGroup } from "@/shared/components/ui/field";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/shared/components/ui/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { TemplateAlignmentSelect } from "./template-alignment-select";
 
 type CanvasVariable = TemplateDocumentSection["variables"][number];
@@ -42,6 +43,7 @@ type CanvasVariable = TemplateDocumentSection["variables"][number];
 interface TemplateCanvasVariableCardProps {
   onFieldAlignmentChange?: (fieldName: string, alignment: TemplateAlignment | undefined, loopName?: string) => void;
   onSemanticRoleChange: (id: string, role: TemplateSemanticRole) => void;
+  onReferencePurposeChange: (variableName: string, purpose: "bibliography" | "additional") => void;
   variable: CanvasVariable;
   displayLabel?: string | null;
   includesDesignation?: boolean;
@@ -67,6 +69,7 @@ interface TemplateCanvasVariableCardProps {
 export function TemplateCanvasVariableCard({
   variable,
   onSemanticRoleChange,
+  onReferencePurposeChange,
   onFieldAlignmentChange,
   displayLabel,
   includesDesignation = false,
@@ -274,6 +277,20 @@ export function TemplateCanvasVariableCard({
           {variable.semantic && <TemplateSemanticRoleField mapping={variable.semantic} label="Field purpose"
             roles={TEMPLATE_SECTION_ROLES.filter(role => role !== "learning_plan" && role !== "curriculum_matrix" && role !== "course_requirements")}
             onChange={onSemanticRoleChange} />}
+          {variable.resourceContent !== "tools" && (variable.semantic?.role === "references" || ["references", "mixed"].includes(variable.resourceContent ?? "")) && <Field>
+            <FieldLabel htmlFor={`reference-purpose-${variable.name}`}>Reference purpose</FieldLabel>
+            <Select value={variable.referencePurpose ?? "bibliography"}
+              onValueChange={value => onReferencePurposeChange(variable.name, value as "bibliography" | "additional")}>
+              <SelectTrigger id={`reference-purpose-${variable.name}`} className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectGroup>
+                <SelectItem value="bibliography">Complete bibliography</SelectItem>
+                <SelectItem value="additional">Additional references</SelectItem>
+              </SelectGroup></SelectContent>
+            </Select>
+            <FieldDescription>{variable.referencePurpose === "additional"
+              ? "Weekly readings are tracked separately and need not appear in this section."
+              : "All weekly catalog sources must appear in the bibliography. Existing templates keep this behavior until changed and saved."}</FieldDescription>
+          </Field>}
           {onFieldAlignmentChange && <TemplateAlignmentSelect label={label} value={variable.defaultAlignment}
             onChange={alignment => onFieldAlignmentChange(variable.name, alignment)} />}
         </FieldGroup></CollapsibleContent>

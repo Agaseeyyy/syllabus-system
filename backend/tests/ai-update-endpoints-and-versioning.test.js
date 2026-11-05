@@ -37,6 +37,26 @@ test("full generation creates durable field-review proposals and preserves fixed
   } finally { db.restore(); }
 });
 
+test("fresh proposals retain actual shared-context reads and reject manual changes to those dependencies", async () => {
+  const syllabus = createMockSyllabus();
+  const db = withDb(syllabus);
+  try {
+    const proposal = await persistFreshGenerationProposal({
+      suggestion: { course_outcomes: [{ code: "CO1", description: "Generated outcome" }] },
+      contextReadKeysByKey: { course_outcomes: ["learning_plan"] },
+      structure: syllabus.template.structure, currentContents: syllabus.contents,
+      syllabusId: syllabus.id, actorId: "user_instructor", course: syllabus.courses,
+    });
+    const group = proposal.groups[0];
+    assert.deepEqual(group.metadata.contextReadKeys, ["learning_plan"]);
+    assert.equal(group.baseline.dependencyHashes.learning_plan,
+      proposalService.hashSectionContent(syllabus.contents.learning_plan, syllabus.template.structure.loops[0]));
+    db.state.contents.learning_plan[0].topic = "Changed after generation";
+    await assert.rejects(db.apply({ syllabusId: syllabus.id, proposalId: proposal.proposalId,
+      groupIds: [group.id], user: { id: "user_instructor", role: "INSTRUCTOR" } }), error => error.status === 409);
+  } finally { db.restore(); }
+});
+
 for (const order of [["learning_plan", "course_outcomes"], ["course_outcomes", "learning_plan"]]) {
   test(`full generation accepts sections separately in order ${order.join(", ")}`, async () => {
     const syllabus = createMockSyllabus();
@@ -213,6 +233,8 @@ function withDb(initialSyllabus, options = {}) {
   const aiUpdates = new Map();
   const patches = [];
   let rowLockCount = 0;
+  let contentWriteCount = 0;
+  let receiptWriteCount = 0;
   const assign = (target, key, value) => {
     patches.push([target, key, Object.prototype.hasOwnProperty.call(target, key), target[key]]);
     target[key] = value;
@@ -235,6 +257,7 @@ function withDb(initialSyllabus, options = {}) {
     contents: structuredClone(state.contents),
   }));
   assign(prisma.syllabus, "updateMany", async ({ where, data }) => {
+    contentWriteCount++;
     const expected = where?.updatedAt;
     if (expected && new Date(expected).getTime() !== state.updatedAt.getTime()) {
       return { count: 0 };
@@ -243,12 +266,15 @@ function withDb(initialSyllabus, options = {}) {
     return { count: 1 };
   });
   assign(prisma.syllabus, "update", async ({ data }) => {
+    contentWriteCount++;
     Object.assign(state, structuredClone(data), {
       updatedAt: new Date("2026-10-11T10:10:00.000Z"),
     });
     return { ...state, contents: structuredClone(state.contents) };
   });
   assign(prisma.curriculumCourse, "findFirst", async () => null);
+  if (options.catalogBooks) assign(prisma.book, "findMany", async () => options.catalogBooks);
+  if (options.catalogChunks) assign(prisma.bookChunk, "findMany", async () => options.catalogChunks);
   assign(prisma, "syllabusAiUpdate", {
     create: async ({ data }) => {
       const record = { ...data, createdAt: new Date(), updatedAt: new Date() };
@@ -264,6 +290,7 @@ function withDb(initialSyllabus, options = {}) {
       return null;
     },
     update: async ({ where, data }) => {
+      receiptWriteCount++;
       const record = aiUpdates.get(where.id);
       if (!record) throw Object.assign(new Error("Record not found"), { code: "P2025" });
       Object.assign(record, data);
@@ -271,8 +298,278 @@ function withDb(initialSyllabus, options = {}) {
     },
   });
 
-  return { state, aiUpdates, apply: applyAiUpdate, restore, getRowLockCount: () => rowLockCount };
+  return { state, aiUpdates, apply: applyAiUpdate, restore, getRowLockCount: () => rowLockCount,
+    getContentWriteCount: () => contentWriteCount, getReceiptWriteCount: () => receiptWriteCount };
 }
+
+test("weekly citation apply is independent of additional views but rejects stale purpose, topic and exact record", async () => {
+  const { topicCitationBindings, topicSnapshotHash } = require("../src/modules/ai");
+  const { canonicalCitation } = require("../src/modules/ai/references/citation-registry");
+  for (const scenario of ["additional-rejected", "additional-pending", "additional-first", "additional-edited", "topic-rejected", "purpose-changed", "catalog-changed", "citation-forged"]) {
+    const syllabus = createMockSyllabus();
+    const book = { id: "cpu-selected", title: "CPU", publishYear: 2026, publisher: "Campus Press", authors: [], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
+    const citation = scenario === "citation-forged" ? "Wrong Author. 2026. CPU." : canonicalCitation(book);
+    syllabus.template.structure.variables = [{ name: "additional", resourceContent: "mixed", referencePurpose: "additional", semantic: { role: "references", confirmed: true } }];
+    syllabus.template.structure.loops[0].fields.push({ name: "refs", semantic: { role: "references", confirmed: true } });
+    syllabus.contents.additional = "<h4>Tools</h4><p>Zotero</p>";
+    for (const row of syllabus.contents.learning_plan) row.refs = "Authored reader";
+    syllabus.contents.learning_plan[1] = { ...syllabus.contents.learning_plan[1], _rowId: "week-two", refs: "Authored reader" };
+    const mapping = {
+      contractVersion: 3, sourceMembership: "weekly", policyVersion: require("@syllabus-system/shared").CITATION_POLICY_VERSION,
+      rowId: "week-two", rowIndex: 1, topicField: "topic", topicHash: topicSnapshotHash("CPU"), topicText: "CPU", classification: "instructional",
+      topics: [{ id: "t1", text: "CPU", hash: topicSnapshotHash("CPU"), components: [{ id: "t1:c1", phrase: "CPU" }] }],
+      sources: [{ sourceId: book.id, bookId: book.id, citationId: `book:${book.id}`, title: book.title,
+        identityFingerprint: topicCitationBindings.catalogSourceFingerprint(book), role: "credited", campus: true, inBibliography: false }],
+      evidence: [{ evidenceId: "title", sourceId: book.id, basis: "catalog_title", contentHash: "title-hash", text: "CPU", locator: "title" }],
+      assignments: [{ componentId: "t1:c1", sourceId: book.id, evidenceId: "title", basis: "catalog_title", method: "direct_phrase", quote: "CPU" }],
+      gaps: [], status: "complete", renderedCitations: [citation], citationCellHash: topicCitationBindings.citationCellHash(citation),
+      courseContextHash: topicCitationBindings.courseContextFingerprint(syllabus.courses), retrievalStatus: { pathsCompleted: 1, truncated: false, unavailable: false },
+    };
+    const db = withDb(syllabus, { catalogBooks: [{ ...book, ...(scenario === "catalog-changed" ? { title: "Changed title" } : {}) }] });
+    try {
+      const groups = [
+        { id: "citations", operation: "REFINE", targetSection: "learning_plan", authorization: { mode: "cells", cells: ["1:topic", "1:refs"] },
+          changes: { 1: { topic: "CPU", refs: citation } }, metadata: { referenceMapping: [mapping],
+            ...(["additional-pending", "additional-first"].includes(scenario) ? { freshGeneration: true } : {}) } },
+        ...(["additional-rejected", "additional-pending", "additional-first"].includes(scenario) ? [{ id: "additional", operation: "REGENERATE", targetSection: "additional",
+          metadata: { freshGeneration: true }, changes: "<h4>Tools</h4><p>New tool</p>" }] : []),
+      ];
+      const proposal = await proposalService.persistProposal(proposalService.createProposal({
+        syllabusId: syllabus.id, actorId: "user_instructor", baseUpdatedAt: BASE_UPDATED_AT.toISOString(), standardsRevision: "rev_1",
+        template: syllabus.template.structure, course: syllabus.courses, baselineContents: syllabus.contents, groups,
+      }));
+      if (scenario === "purpose-changed") syllabus.template.structure.variables[0].referencePurpose = "bibliography";
+      if (scenario === "additional-edited") db.state.contents.additional = "<h4>Organizations</h4><p>Research office</p>";
+      if (scenario === "additional-first") await db.apply({ syllabusId: syllabus.id, proposalId: proposal.proposalId, groupIds: ["additional"],
+        user: { id: "user_instructor", role: "INSTRUCTOR" } });
+      const before = structuredClone(db.state.contents);
+      const request = { syllabusId: syllabus.id, proposalId: proposal.proposalId, groupIds: ["citations"],
+        user: { id: "user_instructor", role: "INSTRUCTOR" },
+        ...(scenario === "additional-rejected" ? { rejectedGroupIds: ["additional"] } : {}),
+        ...(scenario === "topic-rejected" ? { fieldDecisions: [
+          { groupId: "citations", rowIndex: 1, field: "topic", decision: "reject" },
+          { groupId: "citations", rowIndex: 1, field: "refs", decision: "accept" },
+        ] } : {}),
+      };
+      if (["additional-rejected", "additional-pending", "additional-first", "additional-edited"].includes(scenario)) {
+        const result = await db.apply(request);
+        assert.equal(result.contents.learning_plan[1]._referenceMapping.sources[0].bookId, book.id, scenario);
+        assert.equal(result.contents.learning_plan[1]._referenceMapping.sources[0].inBibliography, false, scenario);
+        assert.equal(result.contents.additional, before.additional, scenario);
+        if (scenario === "additional-pending") {
+          const completed = await db.apply({ ...request, groupIds: ["additional"] });
+          assert.equal(completed.contents.learning_plan[1]._referenceMapping.sources[0].bookId, book.id);
+          assert.equal(completed.contents.additional, "<h4>Tools</h4><p>New tool</p>");
+        }
+      } else {
+        await assert.rejects(db.apply(request), error => error.status === 409, scenario);
+        assert.deepEqual(db.state.contents, before, scenario);
+        assert.equal(db.aiUpdates.get(proposal.proposalId).receipt ?? null, null, scenario);
+        assert.equal(db.getContentWriteCount(), 0, scenario);
+        assert.equal(db.getReceiptWriteCount(), 0, scenario);
+      }
+    } finally { db.restore(); }
+  }
+});
+
+test("v4 retained web snapshots and mixed catalog sources persist only for the effective accepted fields", async context => {
+  context.mock.method(globalThis, "fetch", () => assert.fail("Apply must not fetch or refresh web evidence"));
+  const { createHash } = require("node:crypto");
+  const { topicCitationBindings, topicSnapshotHash } = require("../src/modules/ai");
+  const { canonicalCitation } = require("../src/modules/ai/references/citation-registry");
+  const { webRecordFingerprint } = require("../src/modules/ai/references/web-reference-tools");
+  for (const scenario of ["mixed", "web-only", "old-snapshot", "bibliography", "bibliography-missing", "missing-evidence", "tampered-retained",
+    "tampered-snapshot", "replaced-snapshot", "retimed-snapshot", "saved-snapshot", "invalid-prior", "transplanted-prior", "partial", "reject-topic", "reject-citation", "catalog-changed"]) {
+    const syllabus = createMockSyllabus();
+    const book = { id: "cpu-selected", title: "CPU", publishYear: 2026, publisher: "Campus Press", authors: [], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
+    const url = "https://research.example.org/ethics";
+    const content = "Research ethics requires informed consent and participant confidentiality.";
+    const record = { kind: "web", refId: `W${createHash("sha256").update(url).digest("hex")}`, title: "Research ethics guide", url,
+      retrievedAt: scenario === "old-snapshot" ? "2021-01-01T00:00:00.000Z" : "2026-11-05T00:00:00.000Z",
+      content, contentHash: createHash("sha256").update(content).digest("hex") };
+    const webCitation = `${record.title}. (n.d.). ${url}`;
+    const bookCitation = canonicalCitation(book);
+    const mixed = scenario !== "web-only";
+    const topic = mixed ? "CPU and research ethics" : "Research ethics";
+    const citation = mixed ? `${bookCitation}\n${webCitation}` : webCitation;
+    const bibliography = scenario.startsWith("bibliography");
+    syllabus.template.structure.variables = [
+      { name: "description", binding: "course_description" },
+      { name: "references", resourceContent: "mixed", referencePurpose: bibliography ? "bibliography" : "additional", semantic: { role: "references", confirmed: true } },
+    ];
+    syllabus.template.structure.loops[0].fields.push({ name: "refs", semantic: { role: "references", confirmed: true } }, { name: "activity" });
+    syllabus.contents.description = "Computing fundamentals";
+    syllabus.contents.references = bibliography ? (scenario === "bibliography-missing" ? bookCitation : citation) : "<h4>Tools</h4><p>Zotero</p>";
+    for (const row of syllabus.contents.learning_plan) Object.assign(row, { refs: "Authored reader", activity: "Authored activity" });
+    syllabus.contents.learning_plan[1]._rowId = "week-two";
+    const mapping = {
+      contractVersion: 4, sourceMembership: bibliography ? "bibliography" : "weekly", policyVersion: require("@syllabus-system/shared").CITATION_POLICY_VERSION,
+      rowId: "week-two", rowIndex: 1, topicField: "topic", topicHash: topicSnapshotHash(topic), topicText: topic, classification: "instructional",
+      topics: [{ id: "t1", text: topic, hash: topicSnapshotHash(topic), components: [
+        ...(mixed ? [{ id: "t1:cpu", phrase: "CPU" }] : []), { id: "t1:ethics", phrase: "Research ethics" },
+      ] }],
+      sources: [
+        ...(mixed ? [{ sourceId: book.id, bookId: book.id, citationId: `book:${book.id}`, title: book.title,
+          identityFingerprint: topicCitationBindings.catalogSourceFingerprint(book), role: "credited", campus: true, inBibliography: bibliography }] : []),
+        { kind: "web", sourceId: record.refId, citationId: record.refId, title: record.title, record,
+          identityFingerprint: webRecordFingerprint(record), role: "credited", campus: false, inBibliography: bibliography },
+      ],
+      evidence: [
+        ...(mixed ? [{ evidenceId: "cpu-title", sourceId: book.id, basis: "catalog_title", contentHash: "cpu-title-hash", text: "CPU", locator: "title" }] : []),
+        { evidenceId: "ethics-page", sourceId: record.refId, basis: "web_record", contentHash: record.contentHash, text: content, locator: url },
+      ],
+      assignments: [
+        ...(mixed ? [{ componentId: "t1:cpu", sourceId: book.id, evidenceId: "cpu-title", basis: "catalog_title", method: "direct_phrase", quote: "CPU" }] : []),
+        { componentId: "t1:ethics", sourceId: record.refId, evidenceId: "ethics-page", basis: "web_record", method: "semantic_judgment", quote: content },
+      ],
+      gaps: [], status: "complete", renderedCitations: mixed ? [bookCitation, webCitation] : [webCitation], citationCellHash: topicCitationBindings.citationCellHash(citation),
+      courseContextHash: topicCitationBindings.courseContextFingerprint({ ...syllabus.courses, description: syllabus.contents.description }),
+      retrievalStatus: { pathsCompleted: 1, truncated: false, unavailable: false },
+    };
+    assert.equal(topicCitationBindings.validateRowMapping(mapping).ok, true, scenario);
+    if (["saved-snapshot", "invalid-prior", "transplanted-prior"].includes(scenario)) {
+      const prior = { ...structuredClone(mapping), renderedCell: `Previously selected:\n${citation}` };
+      prior.citationCellHash = topicCitationBindings.citationCellHash(prior.renderedCell);
+      syllabus.contents.learning_plan[1].topic = topic;
+      syllabus.contents.learning_plan[1].refs = prior.renderedCell;
+      syllabus.contents.learning_plan[1]._referenceMapping = { ...prior, ...(scenario === "invalid-prior" ? { status: "unsupported" } : {}),
+        ...(scenario === "transplanted-prior" ? { rowId: "another-row" } : {}) };
+    }
+    const db = withDb(syllabus, { catalogBooks: [{ ...book, ...(scenario === "catalog-changed" ? { title: "Changed title" } : {}) }] });
+    const catalogReads = [];
+    prisma.book.findMany = async args => { catalogReads.push(args); return [{ ...book, ...(scenario === "catalog-changed" ? { title: "Changed title" } : {}) }]; };
+    try {
+      const group = { id: "citations", operation: "REFINE", targetSection: "learning_plan", authorization: { mode: "cells", cells: ["1:topic", "1:refs", "1:activity"] },
+        changes: { 1: { topic, refs: citation, activity: "Generated activity" } }, metadata: { referenceMapping: [structuredClone(mapping)],
+          referenceEvidence: [{ ...record, renderedCitation: webCitation }] } };
+      if (["missing-evidence", "saved-snapshot", "invalid-prior", "transplanted-prior"].includes(scenario)) delete group.metadata.referenceEvidence;
+      if (scenario === "tampered-retained") group.metadata.referenceEvidence[0].content += " Altered content";
+      const selectedWeb = group.metadata.referenceMapping[0].sources.find(source => source.kind === "web");
+      if (scenario === "tampered-snapshot") selectedWeb.record.content += " Altered content";
+      if (scenario === "replaced-snapshot") {
+        selectedWeb.record.content += " Additional research ethics instruction.";
+        selectedWeb.record.contentHash = createHash("sha256").update(selectedWeb.record.content).digest("hex");
+        const evidence = group.metadata.referenceMapping[0].evidence.find(item => item.basis === "web_record");
+        Object.assign(evidence, { text: selectedWeb.record.content, contentHash: selectedWeb.record.contentHash });
+      }
+      if (scenario === "retimed-snapshot") selectedWeb.record.retrievedAt = "2026-11-05T00:01:00.000Z";
+      selectedWeb.identityFingerprint = webRecordFingerprint(selectedWeb.record);
+      const proposal = await proposalService.persistProposal(proposalService.createProposal({
+        syllabusId: syllabus.id, actorId: "user_instructor", baseUpdatedAt: BASE_UPDATED_AT.toISOString(), standardsRevision: "rev_1",
+        template: syllabus.template.structure, course: syllabus.courses, baselineContents: syllabus.contents, groups: [group],
+      }));
+      const before = structuredClone(db.state.contents);
+      const request = { syllabusId: syllabus.id, proposalId: proposal.proposalId, groupIds: ["citations"], user: { id: "user_instructor", role: "INSTRUCTOR" },
+        ...(["partial", "reject-topic", "reject-citation"].includes(scenario) ? { fieldDecisions: [
+          { groupId: "citations", rowIndex: 1, field: "topic", decision: scenario === "reject-topic" ? "reject" : "accept" },
+          { groupId: "citations", rowIndex: 1, field: "refs", decision: scenario === "reject-citation" ? "reject" : "accept" },
+        ] } : {}),
+      };
+      if (["mixed", "web-only", "old-snapshot", "bibliography", "saved-snapshot", "partial", "reject-citation"].includes(scenario)) {
+        const result = await db.apply(request);
+        assert.equal(result.contents.references, before.references, scenario);
+        assert.deepEqual(result.contents.learning_plan[0], before.learning_plan[0], scenario);
+        assert.equal(result.contents.learning_plan[1].topic, topic, scenario);
+        if (scenario === "reject-citation") {
+          assert.equal(result.contents.learning_plan[1].refs, "Authored reader");
+          assert.equal(result.contents.learning_plan[1]._referenceMapping, undefined);
+        } else {
+          const stored = result.contents.learning_plan[1]._referenceMapping;
+          assert.equal(stored.contractVersion, 4, scenario);
+          assert.deepEqual(stored.sources.find(source => source.kind === "web").record, record, scenario);
+          assert.equal(stored.sources.find(source => source.kind === "web").inBibliography, bibliography, scenario);
+          assert.deepEqual(db.state.contents.learning_plan[1]._referenceMapping, stored, scenario);
+          assert.equal(catalogReads.length, mixed ? 1 : 0, scenario);
+          if (mixed) assert.deepEqual(catalogReads[0].where.id.in, [book.id], "web refIds never reach the catalog query");
+        }
+        if (scenario === "partial") {
+          assert.equal(db.aiUpdates.get(proposal.proposalId).status, "PARTIALLY_APPLIED");
+          assert.equal(result.contents.learning_plan[1].activity, "Authored activity");
+          const completed = await db.apply({ ...request, fieldDecisions: [{ groupId: "citations", rowIndex: 1, field: "activity", decision: "accept" }] });
+          assert.equal(completed.contents.learning_plan[1].activity, "Generated activity");
+          assert.deepEqual(completed.contents.learning_plan[1]._referenceMapping.sources.find(source => source.kind === "web").record, record);
+          assert.equal(db.aiUpdates.get(proposal.proposalId).status, "APPLIED");
+        }
+      } else {
+        await assert.rejects(db.apply(request), error => error.status === 409, scenario);
+        assert.deepEqual(db.state.contents, before, scenario);
+        assert.equal(db.aiUpdates.get(proposal.proposalId).receipt ?? null, null, scenario);
+        assert.equal(db.getContentWriteCount(), 0, scenario);
+        assert.equal(db.getReceiptWriteCount(), 0, scenario);
+      }
+    } finally { db.restore(); }
+  }
+});
+
+test("citation-bearing apply validates the selected fields, bibliography, context and catalog before writing", async () => {
+  const { topicCitationBindings, topicSnapshotHash } = require("../src/modules/ai");
+  for (const scenario of ["valid", "rejected-topic", "rejected-bibliography", "stale-context", "stale-catalog", "topic-only"]) {
+    const syllabus = createMockSyllabus();
+    const book = { id: "cpu-book", title: "CPU", publishYear: 2026, authors: [], sourceTags: ["CSPC_LIBRARY"], sourceUrls: ["https://library.test/?biblionumber=1"] };
+    const citation = "Campus Press. 2026. CPU. https://library.test/?biblionumber=1.";
+    syllabus.template.structure.variables = [
+      { name: "description", binding: "course_description" },
+      { name: "bibliography", semantic: { role: "references", confirmed: true } },
+    ];
+    syllabus.template.structure.loops[0].fields.push({ name: "refs", semantic: { role: "references", confirmed: true } });
+    syllabus.contents.description = "Computing fundamentals";
+    syllabus.contents.bibliography = scenario === "rejected-bibliography" ? "" : citation;
+    for (const row of syllabus.contents.learning_plan) row.refs = "Authored reader";
+    syllabus.contents.learning_plan[1] = { ...syllabus.contents.learning_plan[1], _rowId: "week-two", refs: scenario === "topic-only" ? citation : "Authored reader" };
+    const mapping = {
+      contractVersion: 2, policyVersion: require("@syllabus-system/shared").CITATION_POLICY_VERSION, rowId: "week-two", rowIndex: 1,
+      topicField: "topic", topicHash: topicSnapshotHash("CPU"), topicText: "CPU", classification: "instructional",
+      topics: [{ id: "t1", text: "CPU", hash: topicSnapshotHash("CPU"), components: [{ id: "t1:c1", phrase: "CPU" }] }],
+      sources: [{ sourceId: book.id, bookId: book.id, citationId: "b:1", title: book.title,
+        identityFingerprint: topicCitationBindings.catalogSourceFingerprint(book), role: "credited", campus: true, inBibliography: true }],
+      evidence: [{ evidenceId: "title", sourceId: book.id, basis: "catalog_title", contentHash: "title-hash", text: "CPU", locator: "title" }],
+      assignments: [{ componentId: "t1:c1", sourceId: book.id, evidenceId: "title", basis: "catalog_title", method: "semantic_judgment", quote: "CPU" }],
+      gaps: [], status: "complete", renderedCitations: [citation], citationCellHash: topicCitationBindings.citationCellHash(citation),
+      courseContextHash: topicCitationBindings.courseContextFingerprint({ ...syllabus.courses, description: scenario === "stale-context" ? "Different assessed context" : syllabus.contents.description }),
+      retrievalStatus: { pathsCompleted: 1, truncated: false, unavailable: false },
+    };
+    if (scenario === "topic-only") syllabus.contents.learning_plan[1]._referenceMapping = { stored: true };
+    const db = withDb(syllabus, { catalogBooks: [{ ...book, ...(scenario === "stale-catalog" ? { title: "Changed title" } : {}) }] });
+    try {
+      const groups = [{ id: "citations", operation: "REFINE", targetSection: "learning_plan",
+        authorization: { mode: "cells", cells: ["1:topic", "1:refs"] },
+        changes: { 1: { topic: "CPU", refs: citation } }, metadata: { referenceMapping: [mapping] } }];
+      if (scenario === "topic-only") {
+        groups[0].authorization.cells = ["1:topic"];
+        groups[0].changes = { 1: { topic: "CPU" } };
+        delete groups[0].metadata;
+      }
+      if (scenario === "rejected-bibliography") groups.push({ id: "bibliography", operation: "REGENERATE", targetSection: "bibliography", changes: citation });
+      const proposal = await proposalService.persistProposal(proposalService.createProposal({
+        syllabusId: syllabus.id, actorId: "user_instructor", baseUpdatedAt: BASE_UPDATED_AT.toISOString(),
+        standardsRevision: "rev_1", template: syllabus.template.structure, course: syllabus.courses,
+        baselineContents: syllabus.contents, groups,
+      }));
+      const request = { syllabusId: syllabus.id, proposalId: proposal.proposalId, groupIds: ["citations"],
+        user: { id: "user_instructor", role: "INSTRUCTOR" },
+        ...(scenario === "rejected-topic" ? { fieldDecisions: [
+          { groupId: "citations", rowIndex: 1, field: "topic", decision: "reject" },
+          { groupId: "citations", rowIndex: 1, field: "refs", decision: "accept" },
+        ] } : {}),
+        ...(scenario === "rejected-bibliography" ? { rejectedGroupIds: ["bibliography"] } : {}),
+      };
+      if (["valid", "topic-only"].includes(scenario)) {
+        const result = await db.apply(request);
+        assert.equal(result.contents.learning_plan[1].topic, "CPU", scenario);
+        assert.equal(result.contents.learning_plan[1].refs, citation, scenario);
+        assert.equal(result.contents.learning_plan[1]._referenceMapping?.status, scenario === "valid" ? "complete" : undefined, scenario);
+        assert.equal(db.aiUpdates.get(proposal.proposalId).status, "APPLIED", scenario);
+      } else {
+        const reason = { "rejected-topic": /selected topic differs/, "rejected-bibliography": /absent from the selected bibliography/,
+          "stale-context": /selected course context differs/, "stale-catalog": /Catalog evidence.*changed/ }[scenario];
+        await assert.rejects(db.apply(request), error => error.status === 409 && reason.test(error.message), scenario);
+        assert.deepEqual(db.state.contents, syllabus.contents, scenario);
+        assert.equal(db.state.updatedAt.getTime(), BASE_UPDATED_AT.getTime(), scenario);
+        assert.equal(db.aiUpdates.get(proposal.proposalId).receipt ?? null, null, scenario);
+      }
+    } finally { db.restore(); }
+  }
+});
 
 test("cell review accepts one field, rejects another, then accepts only remaining changes", async () => {
   const syllabus = createMockSyllabus();

@@ -9,3 +9,4 @@ export * from "./template-analysis.schema.js";
 export * from "./template.schema.js";
 export * from "./syllabus-ai-update.schema.js";
 export * from './document-operation.schema.js';
+export * from "./topic-citation.schema.js";

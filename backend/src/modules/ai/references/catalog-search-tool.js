@@ -6,7 +6,8 @@
 const { z } = require("zod");
 const { tool } = require("ai");
 const { prisma } = require("../../../shared/lib/db");
-const { embedOne, findBooksByVectorSimilarity } = require("../../book-lookup");
+const { embedOne, findBooksByVectorSimilarity, discoverCandidates } = require("../../book-lookup");
+const { bookMeetsCitationPolicy } = require("./citation-policy");
 const { formatCatalogBooks } = require("./catalog-format");
 const { cosineSimilarity } = require("../utils/cosine-similarity");
 const { buildSubjectAuthorityLines } = require("./subject-anchor");
@@ -201,7 +202,7 @@ function formatCoverageFeedback(records) {
  *   off-course topics cannot pass the gate.
  * @returns {object} ai-sdk tool definition
  */
-function createLookupBookTool(lookupBudget, subject = null, { yearFloor = null } = {}) {
+function createLookupBookTool(lookupBudget, subject = null, { yearFloor = null, citationPolicy = null, catalogEvidence = null } = {}) {
   // Embed once per tool: authoritative lines, then draft topics. Draft
   // topics are untrusted; only ones anchored to the course join the gate
   // set, so they cannot carry a query through it.
@@ -316,21 +317,15 @@ function createLookupBookTool(lookupBudget, subject = null, { yearFloor = null }
             }
           }
         }
-        const queryVector = await embedOne(query);
-        const sources = [...new Set(sourceTags ?? CATALOG_SOURCE_TAGS)];
-        const searches = await Promise.allSettled(sources.map(sourceTag =>
-          findBooksByVectorSimilarity(queryVector, { limit: SEARCH_POOL_SIZE, minSimilarity: TOOL_MIN_SIMILARITY, sourceTag, requireChunks: true }),
-        ));
-        const summary = searches.map((search, index) => `${sources[index]}: ${search.status === "fulfilled" ? `${search.value.length} matching records` : "search unavailable"}`).join("; ");
-        const byId = new Map();
-        for (const search of searches) {
-          if (search.status !== "fulfilled") continue;
-          for (const result of search.value) {
-            const previous = byId.get(result.id);
-            if (!previous || Number(result.similarity) > Number(previous.similarity)) byId.set(result.id, result);
-          }
-        }
-        const vectorResults = [...byId.values()];
+        const allowed = citationPolicy?.allowedSourceTags ?? CATALOG_SOURCE_TAGS;
+        const sources = [...new Set(sourceTags ?? allowed)].filter(tag => allowed.includes(tag));
+        if (!sources.length) return "CATALOG_SOURCE_REJECTED: the requested tool sources are outside this request's citation policy. Do not substitute another source.";
+        const discovered = await discoverCandidates(query, { sourceTags: sources, excludeBookIds: citationPolicy?.excludedBookIds ?? [], limitPerPool: SEARCH_POOL_SIZE, vectorSearch: findBooksByVectorSimilarity });
+        catalogEvidence?.retain({ query, courseSubject: subject, citationPolicy, sourceTags: sources, yearFloor, result: discovered });
+        const summary = sources.map(tag => `${tag}: ${discovered.candidates.filter(book => book.sourceTags?.includes(tag)).length} matching records`).join("; ") +
+          (Object.values(discovered.status).includes("unavailable") ? "; some search paths unavailable" : "") +
+          (Object.values(discovered.status).includes("truncated") ? "; search truncated" : "");
+        const vectorResults = discovered.candidates;
         if (vectorResults.length === 0) {
           return withCoverage(`CATALOG SEARCH — ${summary}. No verified textbooks available for this query at relevance ${TOOL_MIN_SIMILARITY}. Explain this limitation; do not substitute another source or topic, or invent citations.`);
         }
@@ -339,16 +334,20 @@ function createLookupBookTool(lookupBudget, subject = null, { yearFloor = null }
           where: { id: { in: resultIds } },
           include: { authors: true },
         });
-        let fullBooks = await selectRelevantCatalogBooks(candidates, subject);
+        // Preserve unselected records too, now with the same full metadata
+        // the registry will use when verifying an exact selected source.
+        catalogEvidence?.retain({ query, courseSubject: subject, citationPolicy, sourceTags: sources, yearFloor,
+          result: { ...discovered, candidates: vectorResults.map(book => ({ ...book, ...candidates.find(candidate => candidate.id === book.id) })) } });
+        let fullBooks = await selectRelevantCatalogBooks(candidates.filter(book => bookMeetsCitationPolicy(book, citationPolicy)), subject);
         // A recency window the instructor named literally removes older records
         // before they can be chosen, retried, or restored from the repair pool.
-        // Undated candidates stay: they are neither inside nor outside, and the
-        // standing quota already pressures the list toward dated recent titles.
-        const excludedByWindow = Number.isInteger(yearFloor)
-          ? fullBooks.filter((book) => book.publishYear && book.publishYear < yearFloor).length
+        // An undated candidate cannot establish compliance with a hard floor.
+        const effectiveYearFloor = citationPolicy?.yearFloor ?? yearFloor;
+        const excludedByWindow = Number.isInteger(effectiveYearFloor)
+          ? fullBooks.filter((book) => !book.publishYear || book.publishYear < effectiveYearFloor).length
           : 0;
-        if (Number.isInteger(yearFloor)) {
-          fullBooks = fullBooks.filter((book) => !book.publishYear || book.publishYear >= yearFloor);
+        if (Number.isInteger(effectiveYearFloor)) {
+          fullBooks = fullBooks.filter((book) => book.publishYear >= effectiveYearFloor);
         }
         if (fullBooks.length === 0) return withCoverage(`CATALOG SEARCH — ${summary}. ${excludedByWindow > 0 ? `Every candidate for this topic is published before ${yearFloor}, outside the window this request named. Search another course topic rather than citing an out-of-window source.` : `No candidates fit the actual course. Search another course topic; do not substitute books for another `} discipline.`);
         const orderById = new Map(resultIds.map((id, index) => [id, index]));

@@ -475,6 +475,7 @@ model BookChunk {
   content    String
   tokenCount Int?
   sourceUrl  String?
+  pageIdentity Json?
   createdAt  DateTime @default(now())
 
   embedding      Unsupported("vector(384)")?

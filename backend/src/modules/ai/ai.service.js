@@ -25,14 +25,17 @@ const proposalService = require("./generation/proposal-service");
 const { persistFreshGenerationProposal } = require("./generation/fresh-generation-proposal");
 const { findStructureEntry } = require("./generation/intent-resolver");
 const { isAiEditableTemplateField } = require("@syllabus-system/shared");
+const { learningPlanColumnRoles } = require("../templates");
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
 const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS, planEngineSplit, strategyOutsideSelection } = require("./generation/request-strategy");
 const { referenceYearWindow, outOfTermWeekReference, extractRequestedTermWeeks } = require("./generation/request-interpretation");
 const { sectionUnchanged, weekSpanFrom } = require("./generation/delta-validator");
+const { applyGroupToContents } = require("./generation/delta-merger");
 const { ensureTableSeparationInContents } = require("./generation/table-spacing");
 const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
 const { postProcessSectionReferences } = require("./generation/section-reference-postprocess");
+const { planSectionReferenceCitations, liftReferenceMetadata, stripRowReferenceMetadata, finalizeScopedCitationGroups } = require("./generation/reference-postprocess");
 const { runGenerationGuards } = require("./guard/generation-guards");
 // context loading moved to generation/generation-context-gate.js
 const { loadGenerationContext } = require("./generation/generation-context-gate");
@@ -160,6 +163,7 @@ function buildSyllabusPrompt(args) {
 // empty-row defects retry; all style/artifact/rubric/outline checks are
 // prompt fences (parity with the chunked path).
 async function generateSingleCallWithQualityRetry({
+  signal,
   llmModel,
   systemPrompt,
   syllabusPrompt,
@@ -171,9 +175,11 @@ async function generateSingleCallWithQualityRetry({
   loops,
 }) {
   let result = await aiQueue.enqueue({
+    signal,
     fn: () =>
       withRetry(() =>
         generateOnce({
+          signal,
           llmModel,
           systemPrompt,
           syllabusPrompt,
@@ -192,9 +198,11 @@ async function generateSingleCallWithQualityRetry({
     const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects }) + `\n${rubricErrors.join("\n")}`;
     try {
       const retried = await aiQueue.enqueue({
+        signal,
         fn: () =>
           withRetry(() =>
             generateOnce({
+              signal,
               llmModel,
               systemPrompt,
               syllabusPrompt: retryPrompt,
@@ -237,6 +245,8 @@ async function generateSingleCallWithQualityRetry({
 // cannot fill its authorization ends as an error rather than a rewrite.
 async function runAuthorizedUpdatePath({
   citationLedger = null,
+  assessmentRun,
+  catalogEvidence,
   // Handed back for a merged proposal instead of persisted on its own, so one
   // request yields exactly one review even when both engines contribute.
   groupsOnly = false,
@@ -294,6 +304,7 @@ async function runAuthorizedUpdatePath({
     ({ groups } = await updateRun.runAuthorizedUpdate({
       operationVersion: deps?.operationVersion ?? 3,
       citationLedger,
+      catalogEvidence,
       signal,
       instruction,
       operation: intent.operation,
@@ -315,6 +326,7 @@ async function runAuthorizedUpdatePath({
     return { mode, targetSection: intent.targetSection, suggestion: {}, noChanges: true, message: NO_CHANGE_MESSAGE };
   }
 
+  await finalizeScopedCitationGroups(groups, currentContents, structure, { course, instruction, callModel: deps?.callModel ?? generateOnce, onEvent, signal, assessmentRun, catalogEvidence });
   const proposal = proposalService.createProposal({
     syllabusId,
     actorId,
@@ -376,7 +388,7 @@ async function runAuthorizedUpdatePath({
   if (groupsOnly) return { groups: proposal.groups, suggestion: preview };
 
   signal?.throwIfAborted();
-  const persisted = await proposalService.persistProposal(proposal);
+  const persisted = await proposalService.persistProposal(proposal, { signal });
   try {
     onProgress?.({ steps: ["update"], done: ["update"], current: null, total: 1 });
   } catch (_) {}
@@ -393,6 +405,8 @@ async function runAuthorizedUpdatePath({
 async function runSyllabusSuggestion(params) {
   const {
     signal,
+    assessmentRun,
+    catalogEvidence,
     syllabusId,
     actorId,
     baseUpdatedAt,
@@ -940,7 +954,9 @@ async function runSyllabusSuggestion(params) {
       sections: opsOwned,
       onEvent,
       runPhase: () => runAuthorizedUpdatePath({
+      assessmentRun,
       citationLedger,
+      catalogEvidence,
       signal,
       intent: {
         ...intent,
@@ -975,7 +991,9 @@ async function runSyllabusSuggestion(params) {
 
   if (!multiEngine && !opsRouteBlocked && instruction?.trim() && intent && !intent.isEmptySection && intent.authorization && !intent.regeneratePopulated) {
     return await withLinkedUpdate(await runAuthorizedUpdatePath({
+      assessmentRun,
       citationLedger,
+      catalogEvidence,
       signal,
       intent,
       instruction,
@@ -997,6 +1015,15 @@ async function runSyllabusSuggestion(params) {
       deps,
     }));
   }
+
+  // Earlier validated groups are visible to later drafting, but are not a new
+  // baseline or permission to write the sections owned by the other engine.
+  let generationContents = { ...contextSections, ...currentContents };
+  for (const group of priorGroups) {
+    generationContents = applyGroupToContents({ contents: generationContents, group, structure }).updatedContents;
+  }
+  const generationContextSections = Object.fromEntries(Object.keys(contextSections ?? {}).map(key => [key, generationContents[key]]));
+  const contextReadKeysByKey = {};
 
   const systemPrompt = getSystemPrompt({
     curriculumContext,
@@ -1021,10 +1048,10 @@ async function runSyllabusSuggestion(params) {
     course,
     effectiveCourseDescription,
     revisionBaseContents,
-    currentContents,
+    currentContents: generationContents,
     instruction,
     guardConflict: !!guardFlag?.offCourse,
-    contextSections,
+    contextSections: generationContextSections,
     mode,
     targetSection,
     includeKeys,
@@ -1039,6 +1066,9 @@ async function runSyllabusSuggestion(params) {
   // Register the book-lookup tool when any AI-enabled template entry (loop
   // or variable) looks reference-like, or the client explicitly requested it.
   const tools = {};
+  const { resolveCitationRequest } = require("./references/citation-policy");
+  const citationRequest = includesReferences ? await resolveCitationRequest(instruction, deps?.callModel ?? generateOnce) : null;
+  const referenceEvidenceByKey = {};
   let lookupSubjectForChunked = null;
   // Hard per-chunk search budget (reset before each chunked/section call).
   // Returned as a normal result, never thrown: the model reads it as a state
@@ -1056,66 +1086,91 @@ async function runSyllabusSuggestion(params) {
       // on-course queries (rumble-measured: 0.33 vs description, 0.90 vs
       // topic).
       topicLines: await collectAnchoredOutlineTopicTexts(
-        currentContents ?? oldSyllabusContents ?? contextSections ?? null,
+        generationContents,
         course,
         effectiveCourseDescription,
         structure,
       ),
     };
-    tools.lookupBook = createLookupBookTool(lookupBudget, lookupSubject, { yearFloor: referenceYearWindow(instruction) });
+    tools.lookupBook = createLookupBookTool(lookupBudget, lookupSubject, { yearFloor: referenceYearWindow(instruction), citationPolicy: citationRequest, catalogEvidence });
     // Carried separately (never inside `tools` — streamText must only see
     // real tool objects) so the chunked references pass can rebuild the
     // tool with the generated weekly topics as extra gate lines.
     lookupSubjectForChunked = lookupSubject;
   }
 
-  // Full drafts over a multi-section template: generate chunk by chunk with
-  // the tier DAG instead of one giant call. An instruction on a populated
-  // target never takes this route — chunked generation rewrites the whole
-  // draft, which an instruction targeting existing content must not do.
+  // Whole-section regeneration may share a schedule; bounded edits and
+  // preservation requests must keep their original write ownership.
   const enabledCount =
     (structure?.variables?.length || 0) + (structure?.loops?.length || 0);
   const isPopulatedUpdateRun = Boolean(instruction?.trim()) && intent && !intent.isEmptySection && !intent.regeneratePopulated && !opsRouteBlocked;
-  if (mode === "full" && enabledCount > 3 && !isPopulatedUpdateRun) {
+  const selectedGenerationKeys = mode === "full" ? null : mode === "section" ? [targetSection] : includeKeys;
+  const selectedEntries = [...(structure.variables ?? []), ...(structure.loops ?? [])]
+    .filter(entry => !selectedGenerationKeys || selectedGenerationKeys.includes(entry.name));
+  const preservesGeneratedContent = requestStrategy?.fillMissingRequested || requestStrategy?.fillMissingKeys?.length || requestStrategy?.preserveExplicit;
+  const coordinatedGeneration = !isPopulatedUpdateRun && !intent?.authorization &&
+    !preservesGeneratedContent &&
+    !selectedEntries.some(entry => requestStrategy?.fillFieldKeys?.[entry.name]?.length) &&
+    selectedEntries.some(entry => entry.semantic?.confirmed && entry.semantic.role === "learning_plan") &&
+    selectedEntries.some(entry => entry.semantic?.confirmed && ["course_outline", "rubric", "references"].includes(entry.semantic.role));
+  const hasSelectedPlan = selectedEntries.some(entry => entry.semantic?.confirmed && entry.semantic.role === "learning_plan");
+  const wholeFullGeneration = mode === "full" && (enabledCount > 3 || hasSelectedPlan) && !isPopulatedUpdateRun &&
+    !intent?.authorization && !preservesGeneratedContent && !selectedEntries.some(entry => requestStrategy?.fillFieldKeys?.[entry.name]?.length);
+  if (wholeFullGeneration || coordinatedGeneration) {
     const basePromptArgs = {
       curriculumContext,
       courseTitle: course?.title || effectiveCourseDescription?.slice(0, 100) || "Course",
       courseDescription: effectiveCourseDescription,
       courseCode: course?.courseCode ?? curriculumContext.courseCode,
-      currentContents,
+      currentContents: generationContents,
       instruction,
       oldSyllabusContents: revisionBaseContents || currentContents,
+      citationRequest,
       isRevision: !!revisionBaseContents,
       semesterContext,
       selectedPO: effectiveSelectedPO,
       guardConflict: !!guardFlag?.offCourse,
     };
     const chunkedModel = getVercelModel({});
+    const citationPlans = new Map();
     let chunkedResult = await generateFullChunked({
+      signal,
+      assessmentRun,
+      citationPlans,
       citationLedger,
+      catalogEvidence,
       llmModel: chunkedModel,
       basePromptArgs,
       structure,
       schemaOptions,
+      includeKeys: selectedGenerationKeys,
+      coordinateSchedule: wholeFullGeneration || coordinatedGeneration,
       tools,
       lookupBudget,
       lookupSubject: lookupSubjectForChunked,
-      contextSections,
+      contextSections: generationContextSections,
       lockedFields: resolvedLockedFields,
       onProgress,
       onEvent,
       onPartial,
+      referenceEvidenceByKey,
+      contextReadKeysByKey,
     });
     const mapping = await mapDocumentSdgs(chunkedResult, structure, { structured: true });
     if (mapping.issues.length) throw new AppError(`SDG annotations need review: ${mapping.issues.join(" ")}`, 422);
     chunkedResult = ensureTableSeparationInContents(mapping.contents, structure);
+    await planSectionReferenceCitations(chunkedResult, structure, {
+      signal, assessmentRun, catalogEvidence, citationPlans, validationOnly: true,
+      course: { ...course, description: effectiveCourseDescription }, currentContents: generationContents,
+      instruction, citationRequest, referenceEvidenceByKey, callModel: generateOnce, onEvent,
+    });
     // The generateSyllabusSuggestion wrapper owns caching with one key. The
     // inner key once desynced from it when academicYear or semester was
     // null, storing results twice (QA finding).
     signal?.throwIfAborted();
     const proposal = syllabusId ? await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsOwned,
       suggestion: chunkedResult, structure, currentContents, syllabusId, actorId,
-      baseUpdatedAt, standardsRevision, requestId, instruction, course,
+      baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, signal,
     }) : null;
     const suggestion = proposal ? { ...chunkedResult,
       ...Object.fromEntries(proposal.groups.map(group => [group.targetSection, group.changes])) } : chunkedResult;
@@ -1124,8 +1179,8 @@ async function runSyllabusSuggestion(params) {
 
   // Single-call path (section / segment / small templates).
   const documentContext = createDocumentContext({
-    contents: { ...contextSections, ...currentContents }, structure, course, curriculumContext,
-    callModel: generateOnce, llmModel,
+    contents: generationContents, structure, course: { ...course, description: effectiveCourseDescription }, curriculumContext,
+    callModel: generateOnce, llmModel, signal,
   });
   Object.assign(tools, documentContext.tools);
   const toolTexts = [];
@@ -1135,6 +1190,7 @@ async function runSyllabusSuggestion(params) {
   } catch (_) {}
   const loops = activeLoopsFor(structure, schemaOptions);
   let result = await generateSingleCallWithQualityRetry({
+    signal,
     llmModel,
     systemPrompt,
     syllabusPrompt: syllabusPrompt + documentContext.prompt,
@@ -1146,19 +1202,27 @@ async function runSyllabusSuggestion(params) {
     loops,
   });
   await postProcessSectionReferences({
+    referenceEvidenceByKey,
+    deferCitationDiscovery: (structure.loops ?? []).some(loop => {
+      const columns = learningPlanColumnRoles(loop);
+      return loop.semantic?.confirmed && loop.semantic.role === "learning_plan" &&
+        Array.isArray(result[loop.name]) && columns.topicField && columns.referencesField &&
+        (!requestStrategy?.fillFieldKeys?.[loop.name]?.length || requestStrategy.fillFieldKeys[loop.name].includes(columns.referencesField));
+    }),
     citationLedger,
+    citationRequest,
     result,
     structure,
     toolTexts,
     instruction,
     referenceActions: requestStrategy?.referenceActions ?? [],
-    llmCallArgs: { llmModel, systemPrompt, syllabusPrompt: syllabusPrompt + documentContext.prompt, zodSchema, structure, schemaOptions, tools },
+    llmCallArgs: { llmModel, systemPrompt, syllabusPrompt: syllabusPrompt + documentContext.prompt, zodSchema, structure, schemaOptions, tools, signal },
     collectAnchoredOutlineTopicTexts,
     course,
     effectiveCourseDescription,
-    currentContents,
+    currentContents: generationContents,
     oldSyllabusContents,
-    contextSections,
+    contextSections: generationContextSections,
     loops,
     onEvent,
   });
@@ -1172,6 +1236,11 @@ async function runSyllabusSuggestion(params) {
     .toLowerCase();
   scrubInstructionBleed(result, instruction, courseTextLower, "ai.service (section path)");
 
+  // Citation-contract parity (plan §5 phase 4): the same component-level
+  // planner the chunked path uses finalizes weekly citations for learning-plan
+  // loops this run produced — after content scrubbing, before groups are
+  // built. Targeted bibliography edits keep their own grounding; they never
+  // mint topic bindings.
   // Refine is an in-place edit: the model may consolidate rows or recompute
   // weights despite the prompt guard. Restore the source row count and pin
   // numeric fields (same edit-run condition as the REWRITE TASK).
@@ -1182,15 +1251,41 @@ async function runSyllabusSuggestion(params) {
   }
 
   let proposal = null;
+  const authorizedOutputKeys = new Set(Object.keys(result).filter(key => !selectedGenerationKeys || selectedGenerationKeys.includes(key)));
   const mapped = await mapDocumentSdgs(result, structure, { structured: true });
   if (mapped.issues.length) throw new AppError(`SDG annotations need review: ${mapped.issues.join(" ")}`, 422);
   result = mergeMissingGeneratedContent({ generated: mapped.contents, currentContents, structure, strategy: requestStrategy });
+  result = Object.fromEntries(Object.entries(result).filter(([key]) => authorizedOutputKeys.has(key)));
   result = ensureTableSeparationInContents(result, structure);
+  // Segment/cell fills can contain only a few weeks. Validate a complete
+  // cross-section schedule only when both whole sections were generated.
+  const jointSchedule = ["learning_plan", "course_outline"].every(role => (structure.loops ?? []).some(loop =>
+    loop.semantic?.confirmed && loop.semantic.role === role && Array.isArray(result[loop.name]) &&
+    !requestStrategy?.fillFieldKeys?.[loop.name]?.length));
+  let scheduledBlocks = [];
+  if (jointSchedule) {
+    const { buildScheduledBlocks, validateOutlineSchedule } = require("./generation/scheduled-blocks");
+    scheduledBlocks = buildScheduledBlocks(result, structure);
+    validateOutlineSchedule(result, structure, scheduledBlocks);
+  }
+  await planSectionReferenceCitations(result, structure, {
+    signal,
+    assessmentRun,
+    catalogEvidence,
+    scheduledBlocks,
+    allowedKeys: [...authorizedOutputKeys],
+    preserveExistingCitations: [...new Set([...(requestStrategy?.fillMissingKeys ?? []),
+      ...(requestStrategy?.preserveExplicit && requestStrategy?.fillMissingRequested
+        ? [...authorizedOutputKeys].filter(key => !requestStrategy?.regenerateKeys?.includes(key)) : [])])],
+    course: { ...course, description: effectiveCourseDescription }, currentContents: generationContents,
+    instruction, citationRequest, referenceEvidenceByKey, allowedFields: requestStrategy?.fillFieldKeys, callModel: generateOnce, onEvent,
+  });
   documentContext.validate(result);
+  for (const key of Object.keys(result)) contextReadKeysByKey[key] = [...documentContext.readKeys];
   if (intent?.operation === "REGENERATE" && !intent.authorization && (intent.isEmptySection || intent.regeneratePopulated || !instruction?.trim())) {
     signal?.throwIfAborted();
     proposal = await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsOwned, suggestion: result, structure, currentContents,
-      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course });
+      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, signal });
   } else if (intent) {
     const effectiveTarget = intent.targetSection || targetSection || (includeKeys && includeKeys[0]);
 
@@ -1247,7 +1342,11 @@ async function runSyllabusSuggestion(params) {
         authorization: semanticPlan ? concreteGroupAuthorization(key) : key === effectiveTarget ? intent.authorization : null,
         authorizationSummary: key === effectiveTarget ? intent.authorizationSummary : null,
         constraints: constraintsFor(key),
-        changes: value,
+        // Row-level citation bindings travel in group metadata (apply
+        // materializes them); they must never ride inside `changes`.
+        changes: stripRowReferenceMetadata(value),
+        metadata: { ...liftReferenceMetadata(value), contextReadKeys: [...documentContext.readKeys], ...(citationRequest ? { citationRequest } : {}),
+          ...(referenceEvidenceByKey[key]?.length ? { referenceEvidence: referenceEvidenceByKey[key] } : {}) },
       };
     });
 
@@ -1312,14 +1411,14 @@ async function runSyllabusSuggestion(params) {
       // Durable storage is mandatory: in-memory jobs cannot serve as replay
       // receipts. A persistence failure must not masquerade as success.
       signal?.throwIfAborted();
-      proposal = await proposalService.persistProposal(proposal);
+      proposal = await proposalService.persistProposal(proposal, { signal });
     }
   }
 
   if (!proposal && syllabusId && !intent) {
     signal?.throwIfAborted();
     proposal = await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsOwned, suggestion: result, structure, currentContents,
-      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course });
+      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, signal });
     for (const group of proposal.groups) result[group.targetSection] = group.changes;
   }
 
@@ -1405,6 +1504,12 @@ function hasUpdateIntent(params) {
 }
 
 async function generateSyllabusSuggestion(params) {
+  // Retries and recursive linked paths belong to the same server-owned request.
+  // Never accept an allowance supplied in the HTTP request body.
+  params = { ...params,
+    assessmentRun: require("./references/citation-assessment-run").createCitationAssessmentRun({ signal: params.signal }),
+    catalogEvidence: require("./references/catalog-evidence-store").createCatalogEvidenceStore(),
+  };
   const cacheable = !params?.syllabusId && !hasUpdateIntent(params);
   let cacheKey = null;
   if (cacheable) {

@@ -14,7 +14,7 @@ RE-ASK MODE: A previous classification failed validation. You will receive the
 document map and a list of issues, each naming a slot like "variable:name",
 "loop:name", "field:loop.field" or "region:name". Answer with JSON only:
 {"fixes": [{"slot": "<exact slot string>", ...corrected fields}]}
-- For a variable fix any of: name, label, binding, locked, semanticRole, resourceContent, source.
+- For a variable fix any of: name, label, binding, locked, semanticRole, resourceContent, referencePurpose, source.
 - For a loop fix any of: name, label, binding, semanticRole, source, protectedColIndices, fields.
 - For a loop field fix any of: name, label, cellIndex, binding, semanticRole, valueSource, locked, source.
 - For a region fix any of: variableName, anchorBlockId, tableBlockIds, paragraphBlockIds.
@@ -57,7 +57,7 @@ function findEntry(list, targetName) {
 }
 
 function applyFixToEntry(entry, fix) {
-  for (const field of ["name", "label", "binding", "locked", "cellIndex", "semanticRole", "valueSource", "resourceContent"]) {
+  for (const field of ["name", "label", "binding", "locked", "cellIndex", "semanticRole", "valueSource", "resourceContent", "referencePurpose"]) {
     if (fix[field] !== undefined) entry[field] = fix[field];
   }
   if (fix.source !== undefined) entry.source = fix.source;

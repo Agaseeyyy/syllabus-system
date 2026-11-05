@@ -90,7 +90,7 @@ test("planning repairs a repeated range before generating replacement values", a
     const plan = a.operation("replace_text", calls === 1 ? a.document.sections[0] : blocks[1], { findText: "Repeated descriptor" });
     delete plan.id;
     delete plan.dependsOn;
-    return { outcome: "plan", message: null, operations: [plan] };
+    return { outcome: "plan", message: null, citationRequest: require("../src/modules/ai/references/citation-policy").defaultCitationRequest(), operations: [plan] };
   } });
   assert.equal(calls, 3);
   assert.equal(result.scopes[0].operations[0].targetId, blocks[1].id);
@@ -125,7 +125,7 @@ test("a plan missing operations is repaired without accepting an empty edit plan
       if (calls === 1) return { outcome: "plan", message: null };
       if (calls === 2) {
         assert.match(JSON.parse(args.syllabusPrompt).feedback.error, /operations/);
-        return { outcome: "plan", message: null, operations: [plan] };
+        return { outcome: "plan", message: null, citationRequest: require("../src/modules/ai/references/citation-policy").defaultCitationRequest(), operations: [plan] };
       }
       return { approved: true, reason: "valid", message: null };
     },
@@ -157,7 +157,7 @@ test("a general syllabus revision is reconsidered against existing context witho
       assert.deepEqual(prompt.selectedSections.map(section => section.key), ["renamed"]);
       if (calls === 2) {
         assert.match(prompt.feedback.requirement, /bounded academic revision/);
-        return { outcome: "plan", message: null, operations: [plan] };
+        return { outcome: "plan", message: null, citationRequest: require("../src/modules/ai/references/citation-policy").defaultCitationRequest(), operations: [plan] };
       }
       return { approved: true, reason: "valid", message: null };
     },
@@ -182,7 +182,7 @@ test("an incorrect model action is repaired using the editable cell catalogue", 
     const plan = a.operation("replace_text", target, { findText: "Original." });
     delete plan.id;
     delete plan.dependsOn;
-    return { outcome: "plan", message: null, operations: [plan] };
+    return { outcome: "plan", message: null, citationRequest: require("../src/modules/ai/references/citation-policy").defaultCitationRequest(), operations: [plan] };
   } });
   assert.equal(resolved.scopes[0].operations[0].targetId, a.targets.find(target => target.kind === "cell").id);
 });
@@ -193,7 +193,7 @@ test("planning permits text introduced by a prerequisite replacement", async () 
   let calls = 0;
   const result = await resolveOperationScopes({ instruction: "Replace the wording and make the new wording bold.", keys: ["renamed"], currentContents: { renamed: "Old wording." }, structure, callModel: async () => {
     if (++calls === 2) return { approved: true, reason: "valid", message: null };
-    return { outcome: "plan", message: null, operations: [
+    return { outcome: "plan", message: null, citationRequest: require("../src/modules/ai/references/citation-policy").defaultCitationRequest(), operations: [
       a.operation("replace_text", a.document.sections[0], { findText: "Old wording." }),
       a.operation("format_text", a.document.sections[0], { findText: "New wording.", mark: "bold" }),
     ].map(plan => { delete plan.id; delete plan.dependsOn; return plan; }) };

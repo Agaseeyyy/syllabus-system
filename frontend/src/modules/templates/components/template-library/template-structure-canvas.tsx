@@ -28,6 +28,7 @@ import { TemplateCanvasLoopSection } from "./template-canvas-loop-section";
 interface TemplateStructureCanvasProps {
   onFieldAlignmentChange?: (fieldName: string, alignment: TemplateAlignment | undefined, loopName?: string) => void;
   onSemanticRoleChange: (id: string, role: TemplateSemanticRole) => void;
+  onReferencePurposeChange: (variableName: string, purpose: "bibliography" | "additional") => void;
   section: TemplateDocumentSection | null;
   lockedFields: LockedFieldsState;
   previousLockedFields?: LockedFieldsState;
@@ -69,6 +70,7 @@ interface TemplateStructureCanvasProps {
 export function TemplateStructureCanvas({
   section,
   onSemanticRoleChange,
+  onReferencePurposeChange,
   onFieldAlignmentChange,
   lockedFields,
   previousLockedFields,
@@ -173,6 +175,7 @@ export function TemplateStructureCanvas({
       key={variable.name}
       variable={variable}
       onSemanticRoleChange={onSemanticRoleChange}
+      onReferencePurposeChange={onReferencePurposeChange}
       onFieldAlignmentChange={onFieldAlignmentChange}
       displayLabel={displayLabel}
       includesDesignation={includesDesignation}

@@ -193,6 +193,7 @@ export function TemplateStructureWorkspace({
     setVariableChoiceCatalog,
     setGradingColumnRole,
     setSemanticRole,
+    setReferencePurpose,
     setFieldAlignment,
     setGradingRowBinding,
     setRequirementColumnRole,
@@ -401,7 +402,8 @@ export function TemplateStructureWorkspace({
                       selectionLists={initialConfiguration?.selectionLists ?? []}
                       onVariableChoiceCatalogChange={setVariableChoiceCatalog}
                       onGradingColumnRoleChange={setGradingColumnRole}
-        onSemanticRoleChange={setSemanticRole}
+                       onSemanticRoleChange={setSemanticRole}
+                       onReferencePurposeChange={setReferencePurpose}
                       onFieldAlignmentChange={setFieldAlignment}
                       onGradingRowBindingChange={setGradingRowBinding}
                       onRequirementColumnRoleChange={setRequirementColumnRole}

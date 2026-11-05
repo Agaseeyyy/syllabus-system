@@ -33,6 +33,18 @@ function setup(props?: {
 }
 
 describe("useStructureConfigPanel", () => {
+  it("changes only the selected reference purpose and leaves saved props untouched", () => {
+    const initialStructure = { variables: [
+      { name: "additional", resourceContent: "references", locked: false },
+      { name: "other", resourceContent: "references", locked: false },
+    ], loops: [] } as TemplateStructure;
+    const { result } = setup({ initialStructure });
+    act(() => result.current.setReferencePurpose("additional", "additional"));
+    expect(result.current.structure.variables.map(variable => variable.referencePurpose)).toEqual(["additional", undefined]);
+    expect(initialStructure.variables[0].referencePurpose).toBeUndefined();
+    act(() => result.current.setReferencePurpose("additional", "bibliography"));
+    expect(result.current.structure.variables[0].referencePurpose).toBe("bibliography");
+  });
   it("updates outcome ownership immediately when a column role changes", () => {
     const { result } = setup({ initialStructure: {
       variables: [], loops: [{ name: "matrix", fields: [{ name: "renamed_column",

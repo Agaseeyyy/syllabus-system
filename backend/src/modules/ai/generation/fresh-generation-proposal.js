@@ -3,9 +3,11 @@
 const proposalService = require("./proposal-service");
 const { isAiEditableTemplateField, TOPIC_SDG_IDS, TOPIC_SDG_MAPPING } = require("@syllabus-system/shared");
 const { AppError } = require("../../../shared/utils/AppError");
+const { reviewFromMapping } = require("../references/topic-citation-bindings");
 
 // Full-generation review uses the same durable baseline and apply path as edits.
-async function persistFreshGenerationProposal({ suggestion, structure, currentContents, priorGroups = [], excludeSections = [], unfulfilledFacets = [], ...context }) {
+async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], signal, ...context }) {
+  signal?.throwIfAborted();
   // Sections another engine owns for this request. Generation scope is derived
   // from the template (a reference-like entry registers everywhere), so the
   // generator can still produce content for them; it is dropped here rather
@@ -19,6 +21,18 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
     const fields = isLoop ? entry.fields.filter(field => isAiEditableTemplateField(field, entry)) : [];
     if (isLoop ? fields.length === 0 : !isAiEditableTemplateField(entry)) continue;
     const generated = suggestion[entry.name];
+    // The citation binding contract is the single source of truth: server-owned
+    // mappings travel in group metadata (apply materializes them as
+    // `_referenceMapping`), and the legacy per-row review shape the UI reads
+    // is DERIVED from the mapping, never written separately (plan §G–H).
+    const referenceMapping = isLoop && Array.isArray(generated)
+      ? generated.flatMap((row, rowIndex) => row.referenceMapping ? [{ rowIndex, ...row.referenceMapping }] : [])
+      : [];
+    const referenceReview = referenceMapping.length
+      ? referenceMapping.map(({ rowIndex, ...mapping }) => reviewFromMapping({ ...mapping, rowIndex }))
+      : (isLoop && Array.isArray(generated)
+        ? generated.flatMap((row, rowIndex) => row.referenceReview ? [{ rowIndex, ...row.referenceReview }] : [])
+        : []);
     if (isLoop && (!Array.isArray(generated) || generated.length < Math.max(1, entry.minRows ?? 1))) {
       throw new AppError(`Generated table "${entry.name}" is empty or incomplete. Retry generation. Your saved table has not changed.`, 422);
     }
@@ -29,9 +43,14 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
         // including the columns the AI may not edit but the template requires —
         // filtering to editable fields here made accepting a generated table fail
         // validation on save with "Missing required field".
-        return { ...row };
+        const content = { ...row };
+        delete content.referenceReview;
+        delete content.referenceEvidence;
+        delete content.referenceMapping;
+        delete content._referenceMapping;
+        return content;
       }
-      return { ...baseline, ...Object.fromEntries([TOPIC_SDG_IDS, TOPIC_SDG_MAPPING]
+      return { ...baseline, ...(row._rowId ? { _rowId: row._rowId } : {}), ...Object.fromEntries([TOPIC_SDG_IDS, TOPIC_SDG_MAPPING]
         .filter(key => Object.hasOwn(row, key)).map(key => [key, row[key]])),
         ...Object.fromEntries(fields.filter(field => Object.hasOwn(row, field.name))
         .map(field => [field.name, row[field.name]])) };
@@ -52,7 +71,14 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
       id: `group_${groups.length + 1}`,
       operation: "REGENERATE",
       targetSection: entry.name,
-      metadata: { freshGeneration: true },
+      metadata: {
+        freshGeneration: true,
+        ...(contextReadKeysByKey[entry.name] ? { contextReadKeys: contextReadKeysByKey[entry.name] } : {}),
+        ...(citationRequest ? { citationRequest } : {}),
+        ...(referenceEvidenceByKey[entry.name]?.length ? { referenceEvidence: referenceEvidenceByKey[entry.name] } : {}),
+        ...(referenceReview.length ? { referenceReview } : {}),
+        ...(referenceMapping.length ? { referenceMapping } : {}),
+      },
       authorization: { mode: isLoop ? "section_rows" : "section_text", targetSection: entry.name,
         ...(isLoop ? { fields: fields.map(field => field.name) } : {}) },
       changes,
@@ -86,7 +112,7 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
   if (!validation.valid) {
     throw new AppError(`Generated draft failed review validation: ${validation.errors.join(" ")}`, 422);
   }
-  return proposalService.persistProposal(proposal);
+  return proposalService.persistProposal(proposal, { signal });
 }
 
 module.exports = { persistFreshGenerationProposal };

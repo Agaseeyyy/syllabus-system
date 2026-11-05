@@ -1,6 +1,7 @@
 "use strict";
 const { learningPlanColumnRoles } = require("../../templates");
 const { AppError } = require("../../../shared/utils/AppError");
+const { isAcademicTopic } = require("../references/plan-topics");
 
 // Full-draft chunk planning: which template keys group into which generation
 // chunk, in what order, and how large each chunk's token budget is. Pure
@@ -10,13 +11,14 @@ const CHUNK_NAMES = {
   METADATA: "metadata",
   OUTCOMES: "outcomes",
   LEARNING_PLAN: "learning_plan",
+  OUTLINE: "course_outline",
   ASSESSMENT: "assessment",
   REFERENCES: "references",
 };
 
 /**
  * Group template keys into generation chunks: metadata, outcomes,
- * learning_plan, assessment — plus a references chunk appended last (it runs
+ * learning_plan, course_outline, assessment — plus a references chunk appended last (it runs
  * after the learning plan exists, so its citations can be validated against
  * the actual weekly topics). Reference-like keys leave the metadata chunk:
  * they are the one genuinely generative metadata field and need full plan
@@ -51,9 +53,10 @@ function classifyKeysToChunks(keys, structure) {
     const role = entry.semantic.role;
     const name = entry.resourceContent === "tools" && variableNames.has(entry.name) ? CHUNK_NAMES.METADATA
       : role === "references" ? CHUNK_NAMES.REFERENCES
-      : ["learning_plan", "course_outline"].includes(role) ? CHUNK_NAMES.LEARNING_PLAN
-      : ["course_outcomes", "program_outcomes", "program_indicators", "curriculum_matrix", "alignment"].includes(role) ? CHUNK_NAMES.OUTCOMES
-      : role === "generic" && variableNames.has(entry.name) ? CHUNK_NAMES.METADATA
+      : role === "learning_plan" ? CHUNK_NAMES.LEARNING_PLAN
+      : role === "course_outline" ? CHUNK_NAMES.OUTLINE
+      : ["course_outcomes", "course_requirements", "program_outcomes", "program_indicators", "curriculum_matrix", "alignment"].includes(role) ? CHUNK_NAMES.OUTCOMES
+      : ["generic", "course_description"].includes(role) && variableNames.has(entry.name) ? CHUNK_NAMES.METADATA
       : CHUNK_NAMES.ASSESSMENT;
     const chunk = chunks.find(candidate => candidate.name === name);
     if (chunk) chunk.keys.push(entry.name);
@@ -96,32 +99,18 @@ function collectPlanTopics(accumulatedContext, structure) {
   const seenTexts = new Set();
   for (const [loopName, rows] of planLoops) {
     const loop = structure?.loops?.find(entry => entry.name === loopName);
-    const topicField = loop?.semantic?.confirmed ? learningPlanColumnRoles(loop).topicField : null;
+    const { topicField, careWeekField } = learningPlanColumnRoles(loop);
     for (const row of rows) {
       const text = String(row[topicField] ?? "").trim();
-      if (text && !seenTexts.has(text)) {
-        seenTexts.add(text);
-        topics.push({ text, rowType: typeof row?.row_type === "string" ? row.row_type : null });
+      const rowType = careWeekField ? row[careWeekField] ?? null : null;
+      const key = `${String(rowType)}\u0000${text}`;
+      if (text && !seenTexts.has(key)) {
+        seenTexts.add(key);
+        topics.push({ text, rowType });
       }
     }
   }
   return topics.length > 0 ? topics : null;
-}
-
-// Institutional (non-academic) plan rows that must never become catalog
-// search queries. row_type marker is authoritative; the regex is the
-// fallback. Keep inline (do not import the references isAcademicTopic): the
-// verifier EXEMPTS these from coverage checks and the sampler EXCLUDES them
-// from searches, or the search lands in nursing/education literature
-// (measured: the CARE-week query returned nurse-educator books). The two
-// rules must change together.
-const NON_ACADEMIC_TOPIC_PATTERN = /\bcare\s*week\b|consultation|orientation|final\s+exam|integration/i;
-
-function isInstitutionalTopic(topicEntry) {
-  if (typeof topicEntry?.rowType === "string" && topicEntry.rowType.toLowerCase().includes("care")) {
-    return true;
-  }
-  return NON_ACADEMIC_TOPIC_PATTERN.test(String(topicEntry?.text ?? ""));
 }
 
 /**
@@ -143,7 +132,7 @@ function deriveTopicQueries(accumulatedContext, structure, topics = collectPlanT
   if (!allTopics) return null;
   // Only academic topics make useful queries — institutional rows pollute
   // the pool (see isInstitutionalTopic above).
-  const academicTopics = allTopics.filter((topic) => !isInstitutionalTopic(topic)).map((topic) => topic.text);
+  const academicTopics = allTopics.filter((topic) => isAcademicTopic(topic.text, topic.rowType)).map((topic) => topic.text);
   if (academicTopics.length === 0) return null;
   if (academicTopics.length <= MAX_TOPIC_QUERIES) return academicTopics;
   const step = (academicTopics.length - 1) / (MAX_TOPIC_QUERIES - 1);

@@ -24,6 +24,10 @@ function iso(value) {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 }
 
+// The AI module owns the pure selected-state contract. Invalid new citations
+// must block apply, not merely lose their evidence badge while text is saved.
+const materializeReferenceMappings = aiModule.materializeCitationState;
+
 function verifyBaselines({ groups, currentContents, structure }) {
   const stale = [];
   for (const group of groups) {
@@ -391,6 +395,8 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, re
       row._sdgMapping = mapping.metadata;
     }
   }
+  // Resolve the actual selected content before validating citation bindings.
+  // Any new citation mismatch must abort the same content/receipt transaction.
   let resolvedCandidate;
   try {
     resolvedCandidate = await resolveSyllabusStandards(syllabus, {
@@ -406,6 +412,20 @@ async function applyWithinTransaction({ tx, syllabusId, proposalId, groupIds, re
     );
   }
   const candidateContents = resolvedCandidate.contents ?? mergedContents;
+  // Remove inherited coverage claims before installing new ones. This also
+  // handles topic-only edits and bibliography-only edits in other groups.
+  require("../syllabus.service").reconcileReferenceMappings(candidateContents, baselineContents, syllabus.template?.structure);
+  const descriptionEntry = syllabus.template?.structure?.variables?.find(entry => entry.binding === "course_description" || entry.semantic?.role === "course_description");
+  let contextDescription = descriptionEntry ? candidateContents[descriptionEntry.name] :
+    ["description", "courseDescription", "course_description", "overview", "courseoverview"].map(key => candidateContents[key]).find(value => typeof value === "string" && value.trim());
+  if (!contextDescription && pendingGroups.some(group => group.metadata?.referenceMapping?.length) && syllabus.curriculumId && syllabus.courseId) {
+    const placement = await tx.curriculumCourse.findUnique({ where: { curriculumId_courseId: { curriculumId: syllabus.curriculumId, courseId: syllabus.courseId } }, select: { courseDescription: true } });
+    contextDescription = placement?.courseDescription;
+  }
+  const citationMappings = materializeReferenceMappings(candidateContents, pendingGroups, syllabus.template?.structure, baselineContents,
+    { title: syllabus.courses?.title ?? null, code: syllabus.courses?.courseCode ?? null, description: contextDescription ?? null });
+  await aiModule.validateCitationCatalog(citationMappings, tx);
+  await aiModule.validateBibliographyPolicy(candidateContents, pendingGroups, syllabus.template?.structure, baselineContents, tx);
 
   const integrity = proposalService.validateProposal(
     { requiresClarification: false, groups: pendingGroups },
@@ -625,4 +645,5 @@ async function applyAiUpdate({ syllabusId, proposalId, groupIds, rejectedGroupId
 
 module.exports = {
   applyAiUpdate,
+  materializeReferenceMappings,
 };

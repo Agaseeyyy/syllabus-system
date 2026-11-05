@@ -64,6 +64,8 @@ export interface TemplateLoop {
 }
 
 export interface TemplateVariable {
+  resourceContent?: "tools" | "references" | "mixed";
+  referencePurpose?: "bibliography" | "additional";
   defaultAlignment?: TemplateAlignment;
   semantic?: TemplateSemanticMapping;
   valueSource?: TemplateField["valueSource"];

@@ -29,3 +29,16 @@ it("preserves tools, bibliography and mixed resource scope through configuration
   expect(mergeEditedStructureIntoClassification(classification, structure, {}).variables.map(field => field.resourceContent)).toEqual(["tools", "references", "mixed"]);
   expect(buildClassificationFromStructure(structure, {}).variables.map(field => field.resourceContent)).toEqual(["tools", "references", "mixed"]);
 });
+
+it("round-trips explicit reference purpose without silently opting in a legacy template", () => {
+  const classification = { variables: [
+    { name: "additional", resourceContent: "mixed", referencePurpose: "additional", locked: false, source: { blockId: "p_1" }, reason: "Explicit additional view" },
+    { name: "legacy", label: "Suggested Additional References", resourceContent: "references", locked: false, source: { blockId: "p_2" }, reason: "Purpose unconfirmed" },
+  ], loops: [], lockedFields: [] } satisfies TemplateClassification;
+  const { structure } = classificationToStructureWithDefaults(classification, null);
+  expect(structure.variables.map(field => field.referencePurpose)).toEqual(["additional", undefined]);
+  structure.variables[0].referencePurpose = "bibliography";
+  for (const result of [buildClassificationFromStructure(structure, {}), mergeEditedStructureIntoClassification(classification, structure, {})]) {
+    expect(result.variables.map(field => field.referencePurpose)).toEqual(["bibliography", undefined]);
+  }
+});

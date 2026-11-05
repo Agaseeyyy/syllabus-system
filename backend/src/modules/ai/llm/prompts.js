@@ -438,7 +438,7 @@ function buildLearningPlanGuardBlock(structure) {
   const careRow = markers.length > 0
     ? `CARE rows (${markers.map(marker => `"${marker}" == "care_week"`).join(" or ")}) are exempt`
     : "CARE rows (only templates with a CARE-week marker column can hold one) are exempt";
-  return `\nLEARNING PLAN GUARD (STRICT):\n${perLoop}\n- Each non-CARE row${regularRow} MUST list at least one teaching method/tool in the teaching-learning activities field. Use the methods and tools the TEMPLATE EXAMPLE ROWS shows for this institution, plus course-specific ones from the learning plan's resources cells. Vary the methods across rows.\n- Each non-CARE row${regularRow} MUST cite at least one real source in the references field. Copy the citation in the same format as the TEMPLATE EXAMPLE ROWS references cells and the references section: full author names, year, title. Short "Author Year" forms like "O'Regan 2021" are WRONG here. ${careRow} from the citation requirement.\n- Teaching-learning-activity cells must be 1-6 newline-separated short labels (2-5 words each) naming concrete tools/methods. Many template rows carry a single label. Follow TEMPLATE EXAMPLE ROWS. Vary combinations across rows.`;
+  return `\nLEARNING PLAN GUARD (STRICT):\n${perLoop}\n- Each non-CARE row${regularRow} MUST list at least one teaching method/tool in the teaching-learning activities field. Use the methods and tools the TEMPLATE EXAMPLE ROWS shows for this institution, plus course-specific ones from the learning plan's resources cells. Vary the methods across rows.\n- For newly generated instructional rows, return an empty string in the weekly references field. The server fills that cell with full citations from topic-level evidence after the instructional content is final. Never draft weekly citations from memory. Preserve existing citations during edits unless their replacement is authorized. ${careRow} from the academic citation requirement; retain their existing institutional references.\n- Teaching-learning-activity cells must be 1-6 newline-separated short labels (2-5 words each) naming concrete tools/methods. Many template rows carry a single label. Follow TEMPLATE EXAMPLE ROWS. Vary combinations across rows.`;
 }
 
 function isOutlineLoop(loop) {
@@ -478,6 +478,7 @@ function getSystemPrompt({
   useToolLookup = false,
   lockedFields,
   includeKeys,
+  scheduledBlocksStage = false,
 }) {
   const programNames = getProgramNames(curriculumContext);
   const selectedPOText = formatSelectedPO(selectedPO);
@@ -577,7 +578,9 @@ GRADING SYSTEM (when your template has grading fields):
 - Use ONE consistent set of assessment weights across ALL sections; every weight distribution must sum to exactly 100%.
 
 ${
-  useToolLookup
+  scheduledBlocksStage
+    ? `SCHEDULED BLOCK DRAFT: Do not discover, select, or write bibliography entries. Source assessment and reference rendering happen after this draft.`
+    : useToolLookup
     ? `REFERENCES / RESOURCES LOOPS:
 - CRITICAL: Your references array MUST contain at least 10 items (or your template's minimum row count shown in OUTPUT JSON SHAPE, whichever is higher).
 - CATEGORIZED REFERENCE SECTIONS: when TEMPLATE EXAMPLE CONTENT shows this section with group headings (tools, Books, databases), build it as HTML with that group shape. Tools come from what THIS COURSE uses. The entry rules below apply to the BOOK entries only. The "at least 10 items" rule counts the book entries in the Books group.
@@ -597,7 +600,10 @@ ${
 - Never invent ISBNs, DOIs, URLs, publishers, or books. If you are not confident a source is real, omit it — a shorter list is correct; an invented entry is not.`
 }
 
-${buildReferenceEntryRules(structure)}
+${scheduledBlocksStage ? "" : buildReferenceEntryRules(Array.isArray(includeKeys) ? { ...structure,
+    variables: (structure?.variables ?? []).filter(entry => includeKeys.includes(entry.name)),
+    loops: (structure?.loops ?? []).filter(entry => includeKeys.includes(entry.name)),
+  } : structure)}
 ${buildOutcomeVocabularyGuide(selectedPO)}
 
 Selected Program Outcomes (${selectedPOCount}):
@@ -773,7 +779,7 @@ function getAcademicQualityBlock(structure, extra = {}) {
     "- Assessment tasks: specific, measurable, and aligned with the outcome of the same row (constructive alignment).\n" +
     "- Assessment names and descriptions state a concrete student task, performance, or deliverable — never the outcome statement restated (verbatim outcome text belongs only in the designated outcome/alignment cells).\n" +
     "- Sequence teaching and practice before the assessment that measures them; every generated outcome has meaningful assessment evidence.\n" +
-    "- Resources/references: real, verifiable materials with author, year, title, publisher.\n" +
+    (extra.scheduledBlocksStage ? "" : "- Resources/references: real, verifiable materials with author, year, title, publisher.\n") +
     "- Time frames: week ranges relative to the term (e.g., Week 1, Week 2-4).\n" +
     "- Grading/assessment weights: numeric percentages summing to 100%.\n" +
     "- Rich-text sections: complete HTML (paragraphs, lists, tables) - never empty.\n" +
@@ -978,6 +984,7 @@ function getSyllabusPrompt({
   lockedFields,
   mandatoryBookQueries,
   partialContentKeys,
+  scheduledBlocksStage = false,
 }) {
   const programNames = getProgramNames(curriculumContext);
   // Mid-term CARE week: the week after the midterm exam, so an 18-week term
@@ -1030,7 +1037,7 @@ const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 
     ? `\n\nEXISTING SYLLABUS (AUTHORITATIVE when present — your output MUST stay consistent with its already-final sections: follow its course-outcome structure, weekly outline topics, assessment labels, TLA format, and tone. When generating the learning plan, derive each row's topic from the existing weekly outline instead of inventing a new one):\n${JSON.stringify(preservedContents)}`
     : "";
   const editContext = parsedIntent?.isEmptySection
-    ? `\n\nFRESH GENERATION TASK — generate complete content for the sections named in Focus. Empty editor rows are scaffolding, not a required row count. Create distinct topic rows across the configured academic term; do not compress the entire term into one row. Keep the outline and learning plan aligned by topic and timeframe. Preserve managed values and follow template constraints. Completed sections supplied as context remain authoritative.`
+    ? `\n\nFRESH GENERATION TASK — generate complete content for the sections named in Focus. Empty editor rows are scaffolding, not a required row count. Create distinct topic rows across the configured academic term; do not compress the entire term into one row. Cover the substantive topics explicitly stated in the course description and existing authoritative outline, without substituting loosely related topics. Keep the outline and learning plan aligned by topic and timeframe. Preserve managed values and follow template constraints. Completed sections supplied as context remain authoritative.`
     : isEditRun
     ? isAppendOperation
       ? `\n\nAPPEND TASK — the sections named in Focus are the target of this addition. Add NEW items following the instructor instruction without rewriting existing items. Existing content is read-only baseline.`
@@ -1067,7 +1074,7 @@ This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning 
 
 CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grading system, policies, VMG, course overview) AND the introductory topic for the course in Week 1.
 
-CARE WEEKS: Week ${midtermWeek} and Week ${curriculumContext.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows use the care-week text shown in TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). Otherwise write a short institutional care-week description.\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure, { lockedFields, curriculumContext, courseTitle, courseCode: effectiveCourseCode, courseDescription, includeKeys, targetSection, currentContents }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
+CARE WEEKS: Week ${midtermWeek} and Week ${curriculumContext.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows use the care-week text shown in TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). Otherwise write a short institutional care-week description.\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure, { lockedFields, curriculumContext, courseTitle, courseCode: effectiveCourseCode, courseDescription, includeKeys, targetSection, currentContents, scheduledBlocksStage }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
 }
 
 
@@ -1089,6 +1096,7 @@ function getRevisionPrompt({
   formulaHostKey,
   lockedFields,
   partialContentKeys,
+  scheduledBlocksStage = false,
 }) {
   const programNames = getProgramNames(curriculumContext);
   // Mid-term CARE week: the week after the midterm exam, so an 18-week term
@@ -1143,11 +1151,11 @@ CARE WEEKS: Week ${midtermWeek} and Week ${curriculumContext.weeks} are institut
 
 REVISION RULES:
 - Use the OLD APPROVED SYLLABUS as base; preserve its structure and intent.
-- Update outdated references, dates, and term-specific details for the new academic year.
+${scheduledBlocksStage ? "- Do not select or write references in this block draft; source assessment follows." : "- Update outdated references, dates, and term-specific details for the new academic year."}
 - Improve clarity and alignment where the old syllabus is weak, but do not change the course's core outcomes unless instructed.
 - Keep the same JSON shape and field names as the template; output valid JSON only.
 ${buildOutcomeVocabularyGuide(selectedPO)}
-` + getAcademicQualityBlock(structure, { lockedFields, curriculumContext, courseTitle, courseCode: effectiveCourseCodeRev, courseDescription, includeKeys, targetSection, currentContents }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
+` + getAcademicQualityBlock(structure, { lockedFields, curriculumContext, courseTitle, courseCode: effectiveCourseCodeRev, courseDescription, includeKeys, targetSection, currentContents, scheduledBlocksStage }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
 }
 
 // Grade-formula host selection: the formula can only live in an AI-editable,

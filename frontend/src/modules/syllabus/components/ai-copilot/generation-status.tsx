@@ -26,7 +26,7 @@ function narrateFromEvents(events: GenerationEvent[]): string | null {
   if (types.includes("done")) return null;
   if (types.includes("failed")) return null;
   if (types.includes("aligned")) {
-    return "The system matches weekly readings to verified books…";
+    return "The system matches weekly readings to catalog books…";
   }
   if (types.includes("repaired")) {
     return "The system restores references from the campus library catalog…";
@@ -39,7 +39,7 @@ function narrateFromEvents(events: GenerationEvent[]): string | null {
   );
   const referencesDone = [...chunkDone].some((message) => /references/i.test(message));
   if (referencesDone) {
-    return "The system finalizes the verified reading list…";
+    return "The system finalizes the reading list…";
   }
   if (types.includes("chunk_done")) {
     return "Sections are ready for review below.";
@@ -219,7 +219,8 @@ export function GenerationStatus({
         ? `${finalSectionCount} section${finalSectionCount === 1 ? "" : "s"} generated`
         : "Draft generated",
     ];
-    if (repaired || aligned) summaryParts.push("library references verified");
+    if (repaired || aligned) summaryParts.push("library references checked");
+    const evidenceEvents = events.filter(event => event.type === "grounding_gap");
     return (
       <>
         {guardFlagBanner}
@@ -240,6 +241,15 @@ export function GenerationStatus({
             )}
           </span>
         </div>
+        {evidenceEvents.length > 0 && (
+          <details className="mt-2 text-xs text-foreground">
+            <summary className="cursor-pointer font-medium text-warning">Review reference evidence and gaps</summary>
+            <p className="mt-1 text-muted-foreground">Catalog matches are candidates, not verified topic support. Excerpts may be catalog descriptions rather than book text. Review each citation before applying.</p>
+            <ul className="mt-2 space-y-2">
+              {evidenceEvents.map((event, index) => <li key={`${event.at}-${index}`} className="break-words">{event.message}</li>)}
+            </ul>
+          </details>
+        )}
         {linkedUpdates?.map(finding => (
           <LinkedUpdateCard
             key={`${finding.targetSection}:${finding.rows.map(row => row.label).join("|")}`}

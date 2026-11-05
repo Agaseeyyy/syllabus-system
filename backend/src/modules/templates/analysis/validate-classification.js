@@ -135,6 +135,11 @@ function validateVariables(variables, byId, issues) {
       continue;
     }
     const slot = `variable:${name}`;
+    if (v.referencePurpose !== undefined && (!["bibliography", "additional"].includes(v.referencePurpose) ||
+      v.resourceContent === "tools" || v.semanticRole !== "references" && !["references", "mixed"].includes(v.resourceContent))) {
+      issue(issues, slot, v.source?.blockId ?? null, "reference_purpose",
+        "Use referencePurpose bibliography or additional only on a reference-bearing region. Leave it unset when its purpose is uncertain.");
+    }
     if ((v.semanticRole === "references" || v.resourceContent !== undefined) &&
       !["tools", "references", "mixed"].includes(v.resourceContent)) {
       issue(issues, slot, v.source?.blockId ?? null, "resource_content",

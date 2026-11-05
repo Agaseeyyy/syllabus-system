@@ -141,6 +141,7 @@ test("the chunked generator retries an N/A shell row and names the week rule", a
       return Object.fromEntries(keys.map(key => [key, "Generated content"]));
     } },
     "../../templates": {
+      learningPlanColumnRoles: require("../src/modules/templates").learningPlanColumnRoles,
       buildZodSchema: () => ({}),
       buildJsonShapeGuide: () => "",
       editableVariableNames: s => s.variables.map(v => v.name),
@@ -149,8 +150,8 @@ test("the chunked generator retries an N/A shell row and names the week rule", a
     },
     "../../../shared/lib/llm-client": { setTtfbTimeoutOverride: () => {} },
     "../references": { createLookupBookTool: () => ({ execute: async () => "" }), parseCatalogEntries: () => [], verifyReferencesCoverage: async () => "", repairReferencesFromCatalog: async () => ({ kept: 0, restored: 0 }), anchoredTopicTexts: async topics => topics },
-    "./reference-postprocess": { resolveReferenceSelections: () => {}, rebuildCategorizedReferenceGroups: async () => {}, clearUnverifiableReferencesOnOutage: () => false },
-    "../references/plan-reference-alignment": { alignPlanReferencesToCitedBooks: async () => null },
+    "./reference-postprocess": { resolveReferenceSelections: () => {}, rebuildCategorizedReferenceGroups: async () => {}, clearUnverifiableReferencesOnOutage: () => false, planSectionReferenceCitations: async () => null },
+    "../references/topic-citation-planner": { planWeeklyCitations: async () => null },
     "./document-context": { createDocumentContext: () => ({ prompt: "", tools: {}, validate: () => {} }) },
   };
   const originalLoad = Module._load;
@@ -181,4 +182,3 @@ test("the chunked generator retries an N/A shell row and names the week rule", a
   assert.match(prompts[1], /WEEK DEFECTS/);
   assert.equal(result.plan[0].topic, "Course orientation", "the corrected rows are kept");
 });
-

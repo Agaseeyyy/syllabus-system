@@ -8,6 +8,7 @@
 // accurate time-to-first-byte.
 
 const { streamText, stepCountIs } = require("ai");
+const { atomicToolStream } = require("./atomic-tool-stream");
 const { z } = require("zod");
 const {
   ProviderBusyError,
@@ -40,6 +41,7 @@ const THINKING_BUDGET_MULTIPLIER = 4;
  * @param {string} options.systemPrompt
  * @param {string} options.syllabusPrompt
  * @param {object} options.zodSchema - zod schema for the output
+ * @param {object} [options.responseSchema] - transport schema when the caller validates individual results
  * @param {object} options.structure - template structure
  * @param {object} options.schemaOptions - schema build options
  * @param {object} options.tools - ai-sdk tools (empty = plain call)
@@ -49,7 +51,8 @@ const THINKING_BUDGET_MULTIPLIER = 4;
  * @param {number} [options.temperature=0.2] - 0 for transcription tasks (references)
  * @returns {Promise<object>} validated suggestion object
  */
-async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt, zodSchema, structure, schemaOptions, tools, maxTokens = 16000, toolCollector, toolContextCollector, usageCollector, temperature = 0.2, useThinking = false, signal }) {
+async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt, zodSchema, responseSchema = zodSchema, structure, schemaOptions, tools, maxTokens = 16000, toolCollector, toolContextCollector, usageCollector, temperature = 0.2, useThinking = false, signal }) {
+  signal?.throwIfAborted();
   const hasTools = Object.keys(tools ?? {}).length > 0;
   // Reasoning control priority: per-call useThinking flag > AI_THINKING=on > default OFF.
   // Default is OFF: upstream relays charge reasoning tokens against maxOutputTokens.
@@ -66,7 +69,7 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
   );
   const result = streamText({
     abortSignal: signal,
-    model,
+    model: hasTools ? atomicToolStream(model) : model,
     system: systemPrompt,
     prompt: schemaOptions?.noCoercion && zodSchema
       ? `${syllabusPrompt}\nOUTPUT JSON SCHEMA (copy property names exactly; return only JSON):\n${JSON.stringify(z.toJSONSchema(zodSchema, { unrepresentable: "any" }))}`
@@ -114,6 +117,7 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
     result.usage,
     result.finishReason,
   ]);
+  signal?.throwIfAborted();
   // steps is PromiseLike<StepResult[]>; normalize defensively for the
   // fire-and-forget shapes some runtimes return.
   const steps = Array.isArray(resultSteps) ? resultSteps : [];
@@ -151,7 +155,7 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
 
   if (Array.isArray(usageCollector) && usage) usageCollector.push(usage);
   try {
-    return parseAndValidate(resultText, zodSchema, structure, schemaOptions);
+    return parseAndValidate(resultText, responseSchema, structure, schemaOptions);
   } catch (error) {
     if (error.status === "AI_INVALID_JSON") {
       console.warn(`[ai/llm-call] invalid JSON: finishReason=${finishReason} outputTokens=${usage?.outputTokens ?? "unknown"} maxOutputTokens=${effectiveMaxTokens}`);
@@ -181,6 +185,7 @@ async function generateChunkWithRetry(options) {
   let attemptTools = options.tools;
   let triedForcedFinal = false;
   for (let attemptIndex = 0; attemptIndex <= BUSY_MAX_RETRIES; attemptIndex++) {
+    options.signal?.throwIfAborted();
     const attemptStartedAt = Date.now();
     try {
       const output = await generateOnce({
@@ -195,6 +200,7 @@ async function generateChunkWithRetry(options) {
       }
       return output;
     } catch (err) {
+      options.signal?.throwIfAborted();
       lastErr = err;
       // Validation rejections must reach the model: the Zod message names the
       // exact required row count ("Array must contain exactly N element(s)") —

@@ -5,7 +5,7 @@ import { getScheduleReviewSections } from "../../utils/ai-schedule-review";
 import { toSafeHeaderCase } from "@/shared/utils/utils";
 
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
-import type { SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
+import type { ReferenceReview, SectionAiBindings } from "@/modules/syllabus/types/syllabus-section";
 import type { SyllabusContents } from "@/modules/syllabus/types/syllabus";
 import type { ActivityLog } from "@/shared/types/approval";
 import type { AiUpdateProposal, AiOperationReview } from "@/modules/syllabus/types/ai";
@@ -100,6 +100,8 @@ export function buildSectionAiBindings(
     authorizedNodeIds: ((groups[0]?.changes as { edits?: { nodeId: string }[] } | undefined)?.edits ?? []).map(edit => edit.nodeId),
     operations: groups[0]?.metadata?.operations as AiOperationReview[] | undefined,
     reviewedFields: groups[0]?.metadata?.fieldReview as Record<string, "accept" | "reject"> | undefined,
+    referenceReview: groups[0]?.metadata?.referenceReview as ReferenceReview[] | undefined,
+    referenceMapping: groups[0]?.metadata?.referenceMapping as SectionAiBindings["referenceMapping"],
     isApplyingSuggestion: source.isApplyingSuggestion,
   } as SectionAiBindings;
 }

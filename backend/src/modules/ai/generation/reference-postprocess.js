@@ -61,11 +61,11 @@ function trimReferenceEntries(value, limit) {
 }
 
 // Expand selections before coverage validation counts citations and sources.
-function resolveReferenceSelections(keys, result, toolTexts) {
+function resolveReferenceSelections(keys, result, toolTexts, referenceEvidenceByKey = {}) {
   const entries = parseCatalogEntries(toolTexts);
   for (const key of keys) {
     if (typeof result[key] !== "string") continue;
-    const resolved = resolveRefIdSelection(result[key], entries);
+    const resolved = resolveRefIdSelection(result[key], entries, referenceEvidenceByKey[key] ??= []);
     if (resolved !== null) result[key] = resolved;
   }
 }
@@ -148,7 +148,387 @@ function clearUnverifiableReferencesOnOutage(referenceEntries, result, { toolTex
   return clearedAny;
 }
 
+/**
+ * Entry-point parity for the citation contract (plan §5 phase 4): run the
+ * component-level citation planner over every learning-plan loop the result
+ * carries, after content scrubbing and before proposal groups are built.
+ * Writes `row.referenceMapping` bindings and keeps weekly cells, bibliography
+ * text and registry membership consistent. Shared by the chunked finalizer
+ * caller and the single-call path.
+ */
+async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false } = {}) {
+  signal?.throwIfAborted();
+  const { learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
+  const { planWeeklyCitations } = require("../references/topic-citation-planner");
+  const entries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])];
+  const planLoops = entries.filter((entry) =>
+    entry?.semantic?.confirmed === true && entry.semantic.role === "learning_plan" &&
+    (!allowedKeys || allowedKeys.includes(entry.name)) &&
+    Array.isArray(result?.[entry.name]) && result[entry.name].length > 0 &&
+    Boolean(learningPlanColumnRoles(entry).topicField) && Boolean(learningPlanColumnRoles(entry).referencesField) &&
+    (!allowedFields || !allowedFields[entry.name]?.length || allowedFields[entry.name].includes(learningPlanColumnRoles(entry).referencesField)),
+  );
+  if ([...citationPlans.keys()].some(key => !planLoops.some(loop => loop.name === key))) {
+    const { AppError } = require("../../../shared/utils/AppError");
+    throw new AppError("The learning plan changed after source assignment. Regenerate the linked sections. Your saved content has not changed.", 422);
+  }
+  if (validationOnly && planLoops.some(loop => !citationPlans.has(loop.name))) {
+    const { AppError } = require("../../../shared/utils/AppError");
+    throw new AppError("The final learning plan has no established citation requirements. Regenerate the linked sections. Your saved content has not changed.", 422);
+  }
+  if (planLoops.length === 0) return null;
+  assessmentRun ??= require("../references/citation-assessment-run").createCitationAssessmentRun({ signal });
+  const referenceEntries = entries.filter(entry => entry.resourceContent !== "tools" &&
+    (entry.resourceContent === "references" || entry.resourceContent === "mixed" || entry.semantic?.role === "references"));
+  const sourceMembership = allowsIndependentWeeklySources(structure) ? "weekly" : "bibliography";
+  const writableReferenceEntries = referenceEntries.filter(entry => (!allowedKeys || allowedKeys.includes(entry.name)) && typeof result?.[entry.name] === "string");
+  const referenceKey = writableReferenceEntries[0]?.name ?? null;
+  const working = structuredClone(result);
+  const { citationLinesFromReferenceText } = require("../references/citation-matching");
+  const bibliographyText = () => referenceEntries.map(entry => {
+    const value = Object.hasOwn(working, entry.name) ? working[entry.name] : currentContents?.[entry.name];
+    return typeof value === "string" ? citationLinesFromReferenceText(value).join("\n") : "";
+  }).filter(Boolean).join("\n");
+  let sourceRegistryText = [...new Set([bibliographyText(), ...(sourceMembership === "weekly" ?
+    (structure.loops ?? []).filter(entry => entry.semantic?.role === "learning_plan").flatMap(entry => {
+      const { referencesField } = learningPlanColumnRoles(entry);
+      return (currentContents[entry.name] ?? []).flatMap(row => citationLinesFromReferenceText(row[referencesField]));
+    }) : [])].filter(Boolean))].join("\n");
+  const decisionCache = assessmentRun.decisionCache;
+  const { citationPolicy, resolveCitationRequest } = require("../references/citation-policy");
+  const { REFERENCE_TOTAL_ENTRIES } = require("../references/constants");
+  const request = citationRequest ?? citationPlans.get(planLoops[0].name)?.request ?? await resolveCitationRequest(instruction, callModel);
+  const writableKeys = writableReferenceEntries.map(entry => entry.name);
+  const policy = citationPolicy(request, writableKeys);
+  const initialBibliographyCount = citationLinesFromReferenceText(bibliographyText()).length;
+  const courseSubject = {
+    title: course?.title ?? null,
+    code: course?.courseCode ?? null,
+    description: course?.description ?? null,
+  };
+  const descriptionEntry = entries.find(entry => entry.binding === "course_description" || entry.semantic?.role === "course_description");
+  if (descriptionEntry) courseSubject.description = working[descriptionEntry.name] ?? currentContents?.[descriptionEntry.name] ?? courseSubject.description;
+  const { buildTopicRequirements, assertTopicRequirementsCurrent } = require("../references/plan-topics");
+  const { fingerprint, courseContextFingerprint, validateRowMapping, citationCellHash } = require("../references/topic-citation-bindings");
+  const { AppError } = require("../../../shared/utils/AppError");
+  const contextHash = courseContextFingerprint(courseSubject);
+  const cachedPlans = planLoops.map(loop => citationPlans.get(loop.name));
+  if (cachedPlans.some(Boolean)) {
+    // Finalization verifies the already selected graph. It must not launch a
+    // second decomposition, discovery or judgment cycle to hide stale output.
+    for (const [index, loop] of planLoops.entries()) {
+      const cached = cachedPlans[index];
+      const columns = learningPlanColumnRoles(loop);
+      if (!cached || cached.instruction !== instruction || cached.rowCount !== working[loop.name].length || cached.contextHash !== contextHash || cached.policyHash !== fingerprint(policy) ||
+        cached.sourceMembership !== sourceMembership || cached.bibliographyHash !== fingerprint(sourceMembership === "weekly" ? null : bibliographyText())) {
+        throw new AppError("The citation context or reference selection changed after source assignment. Regenerate the linked sections. Your saved content has not changed.", 422);
+      }
+      assertTopicRequirementsCurrent(cached.requirements, working[loop.name], columns);
+      if (fingerprint(working[loop.name].map(row => citationCellHash(row[columns.referencesField]))) !== cached.citationCellsHash) {
+        throw new AppError("The weekly citations changed after source assignment. Regenerate the linked sections. Your saved content has not changed.", 422);
+      }
+      if (working[loop.name].some((row, rowIndex) => row.referenceMapping && !cached.mappings.some(mapping => mapping.rowIndex === rowIndex))) {
+        throw new AppError("The weekly citations changed after source assignment. Regenerate the linked sections. Your saved content has not changed.", 422);
+      }
+      for (const mapping of cached.mappings) {
+        const row = working[loop.name][mapping.rowIndex];
+        const checked = validateRowMapping(row?.referenceMapping);
+        if (!checked.ok || fingerprint(checked.mapping) !== fingerprint(mapping) || citationCellHash(row[columns.referencesField]) !== mapping.citationCellHash) {
+          throw new AppError("The weekly citations changed after source assignment. Regenerate the linked sections. Your saved content has not changed.", 422);
+        }
+      }
+    }
+    return cachedPlans.map((cached, index) => ({ loop: planLoops[index].name, summary: cached.summary }));
+  }
+  // Weekly citations are not required to appear in a reference view. Retain
+  // their exact selected records when another plan loop resolves the registry;
+  // citation text alone can be ambiguous across editions or shared links.
+  const weeklyEvidence = sourceMembership === "weekly" ? (structure.loops ?? [])
+    .filter(loop => loop.semantic?.role === "learning_plan").flatMap(loop => {
+      const { referencesField } = learningPlanColumnRoles(loop);
+      return (currentContents[loop.name] ?? []).flatMap(row => {
+        const checked = validateRowMapping(row._referenceMapping);
+        return checked.ok && citationCellHash(row[referencesField]) === checked.mapping.citationCellHash
+          ? checked.mapping.sources.flatMap((source, index) => source.kind === "web" ? [] :
+            [{ bookId: source.bookId, renderedCitation: checked.mapping.renderedCitations[index] }]) : [];
+      });
+    }) : [];
+  const planned = [];
+  const completed = [];
+  for (const loop of planLoops) {
+    signal?.throwIfAborted();
+    const columns = learningPlanColumnRoles(loop);
+    const requirements = scheduledBlocks.find(schedule => schedule.planKey === loop.name)?.requirements ?? buildTopicRequirements(working[loop.name], columns);
+    assertTopicRequirementsCurrent(requirements, working[loop.name], columns);
+    const { resolveCitationRegistry } = require("../references/citation-registry");
+    const registry = await resolveCitationRegistry(sourceMembership === "weekly" ? sourceRegistryText : bibliographyText(), [], undefined,
+      [...Object.values(referenceEvidenceByKey).flat(), ...weeklyEvidence]);
+    if (sourceMembership === "weekly") sourceRegistryText = [...registry.byLine.keys()].join("\n");
+    for (const entry of writableReferenceEntries) {
+      referenceEvidenceByKey[entry.name] = citationLinesFromReferenceText(working[entry.name]).flatMap(line => {
+        const book = registry.byLine.get(line);
+        return book ? [{ bookId: book.id, renderedCitation: line }] : [];
+      });
+    }
+    const outcome = await planWeeklyCitations(
+      working[loop.name],
+      columns,
+      {
+        requirements,
+        ...(preserveExistingCitations.includes(loop.name) ? { writableRowIndices: new Set(working[loop.name].flatMap((row, index) => {
+          const previous = row._rowId ? currentContents?.[loop.name]?.find(previous => previous._rowId === row._rowId) ?? currentContents?.[loop.name]?.[index] : currentContents?.[loop.name]?.[index];
+          return String(previous?.[columns.referencesField] ?? "").replace(/<[^>]*>/g, "").trim() ? [] : [index];
+        })) } : {}),
+        referenceText: sourceMembership === "weekly" ? sourceRegistryText : bibliographyText(),
+        renderedReferenceText: bibliographyText(),
+        sourceMembership,
+        writableBibliographyLines: writableReferenceEntries
+          .flatMap(entry => citationLinesFromReferenceText(working[entry.name]).filter(line =>
+            (entry.resourceContent !== "mixed" || registry.byLine.has(line)) &&
+            (!preserveExistingCitations.includes(entry.name) || !citationLinesFromReferenceText(currentContents?.[entry.name]).includes(line)))),
+        allowBibliographyAdditions: sourceMembership === "weekly" || Boolean(referenceKey),
+        rebuildBibliography: sourceMembership !== "weekly" && !writableReferenceEntries.some(entry => entry.resourceContent === "mixed") && !preserveExistingCitations.includes(loop.name) && !writableReferenceEntries.some(entry => preserveExistingCitations.includes(entry.name)) &&
+          !instruction?.trim() && referenceEntries.every(entry =>
+          citationLinesFromReferenceText(currentContents?.[entry.name]).length === 0),
+        citationPolicy: policy,
+        ...(request.countMode === "add" && request.requestedCount ? { referenceLimit: Math.min(REFERENCE_TOTAL_ENTRIES, initialBibliographyCount + request.requestedCount) } : {}),
+        bibliographyBooks: registry.books,
+        bibliographyByLine: registry.byLine,
+        decisionCache,
+        signal,
+        assessmentRun,
+        catalogEvidence,
+        protectedCitationIds: planLoops.flatMap(entry => working[entry.name].flatMap(row => row.referenceMapping?.sources.map(source => source.citationId) ?? [])),
+        courseSubject,
+        callModel,
+        onEvent,
+      },
+    );
+    if (!outcome) {
+      completed.push({ loop: loop.name, requirements, mappings: [], summary: null });
+      continue;
+    }
+    if (sourceMembership === "weekly") sourceRegistryText = outcome.sourceRegistryText;
+    for (const mapping of outcome.mappings) {
+      working[loop.name][mapping.rowIndex].referenceMapping = mapping;
+      for (const [index, source] of mapping.sources.entries()) {
+        const line = mapping.renderedCitations[index];
+        if (source.kind === "web") continue;
+        if (sourceMembership === "weekly") weeklyEvidence.push({ bookId: source.bookId, renderedCitation: line });
+        const key = writableReferenceEntries.find(entry => citationLinesFromReferenceText(working[entry.name]).includes(line))?.name ??
+          (sourceMembership === "bibliography" ? referenceKey : null);
+        if (key) (referenceEvidenceByKey[key] ??= []).push({ bookId: source.bookId, renderedCitation: line });
+      }
+    }
+    const before = bibliographyText();
+    if (sourceMembership === "bibliography" && referenceKey && outcome.referenceText !== before) {
+      const { updateBibliographyText } = require("../references/citation-matching");
+      const additions = outcome.additions ?? outcome.referenceText.slice(before.trimEnd().length).trim().split("\n").filter(Boolean);
+      for (const entry of writableReferenceEntries) {
+        working[entry.name] = updateBibliographyText(working[entry.name], { remove: outcome.removals ?? [], add: entry.name === referenceKey ? additions : [] });
+      }
+    }
+    if (sourceMembership === "bibliography" && writableReferenceEntries.some(entry => entry.resourceContent === "mixed")) {
+      const lines = citationLinesFromReferenceText(bibliographyText());
+      if (outcome.mappings.some(mapping => mapping.renderedCitations.some(citation => !lines.includes(citation)))) {
+        throw new AppError("The selected weekly citations could not be rendered in the bibliography. Review the reference layout and regenerate the linked sections. Your saved content has not changed.", 422);
+      }
+    }
+    planned.push({ loop: loop.name, summary: outcome.summary });
+    completed.push({ loop: loop.name, requirements, mappings: outcome.mappings.map(mapping => validateRowMapping(mapping).mapping),
+      selectedBooks: outcome.selectedBooks ?? [], referenceBooks: citationLinesFromReferenceText(bibliographyText())
+        .map(line => registry.byLine.get(line)).filter(Boolean), summary: outcome.summary });
+  }
+  signal?.throwIfAborted();
+  for (const { loop, ...completedPlan } of completed) {
+    const { referencesField } = learningPlanColumnRoles(entries.find(entry => entry.name === loop));
+    citationPlans.set(loop, {
+      ...structuredClone(completedPlan), rowCount: working[loop].length, request, instruction, contextHash, policyHash: fingerprint(policy),
+      sourceMembership, bibliographyHash: fingerprint(sourceMembership === "weekly" ? null : bibliographyText()),
+      citationCellsHash: fingerprint(working[loop].map(row => citationCellHash(row[referencesField]))),
+    });
+  }
+  Object.assign(result, working);
+  return planned.length ? planned : null;
+}
+
+/**
+ * Lift row-level citation bindings into proposal group metadata the apply
+ * service materializes, and derive the legacy review shape from the mapping
+ * (single meaning of topic coverage). Mirrors persistFreshGenerationProposal
+ * for groups built outside it.
+ */
+function liftReferenceMetadata(value) {
+  if (!Array.isArray(value)) return {};
+  const referenceMapping = value.flatMap((row, rowIndex) => row?.referenceMapping ? [{ rowIndex, ...row.referenceMapping }] : []);
+  if (!referenceMapping.length) return {};
+  const { reviewFromMapping } = require("../references/topic-citation-bindings");
+  return {
+    referenceMapping,
+    referenceReview: referenceMapping.map(({ rowIndex, ...mapping }) => reviewFromMapping({ ...mapping, rowIndex })),
+  };
+}
+
+// Row-embedded working keys are pipeline state, not content: strip them from
+// proposed changes so they never land inside saved contents (the durable,
+// server-owned form is `_referenceMapping`, materialized at apply).
+function stripRowReferenceMetadata(value) {
+  if (!Array.isArray(value)) return value;
+  return value.map((row) => {
+    if (!row || typeof row !== "object") return row;
+    if (!("referenceMapping" in row) && !("referenceReview" in row) && !("referenceEvidence" in row)) return row;
+    const content = { ...row };
+    delete content.referenceMapping;
+    delete content.referenceReview;
+    delete content.referenceEvidence;
+    return content;
+  });
+}
+
+// Scoped operations may assess only the citation cells they actually change.
+// Do not replace requested sources or widen an operation into a section edit.
+async function finalizeScopedCitationGroups(groups, currentContents, structure, options = {}) {
+  options.signal?.throwIfAborted();
+  const assessmentRun = options.assessmentRun ?? require("../references/citation-assessment-run").createCitationAssessmentRun({ signal: options.signal });
+  const decisionCache = assessmentRun.decisionCache;
+  const { applyGroupToContents } = require("./delta-merger");
+  const { learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
+  const { planWeeklyCitations } = require("../references/topic-citation-planner");
+  const { citationLinesFromReferenceText } = require("../references/citation-matching");
+  const { citationCellHash, validateRowMapping, reviewFromMapping, fingerprint } = require("../references/topic-citation-bindings");
+  const { AppError } = require("../../../shared/utils/AppError");
+  let candidate = structuredClone(currentContents ?? {});
+  for (const group of groups) candidate = applyGroupToContents({ contents: candidate, group, structure }).updatedContents;
+  const entries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])];
+  const independentWeeklySources = allowsIndependentWeeklySources(structure);
+  const referenceText = entries.filter(entry => entry.resourceContent !== "tools" &&
+    (entry.semantic?.role === "references" || ["references", "mixed"].includes(entry.resourceContent)))
+    .flatMap(entry => typeof candidate[entry.name] === "string" ? citationLinesFromReferenceText(candidate[entry.name]) : []).join("\n");
+  const courseSubject = options.course ? { title: options.course.title, code: options.course.courseCode, description: options.course.description } : null;
+  const descriptionEntry = entries.find(entry => entry.binding === "course_description" || entry.semantic?.role === "course_description");
+  if (courseSubject && descriptionEntry) courseSubject.description = candidate[descriptionEntry.name] ?? courseSubject.description;
+  const { citationPolicy, resolveCitationRequest } = require("../references/citation-policy");
+  const { resolveCitationRegistry } = require("../references/citation-registry");
+  const { isVerifiedWebRecord, matchesWebCitation } = require("../references/web-reference-tools");
+  const referenceEvidence = groups.flatMap(group => group.metadata?.referenceEvidence ?? []);
+  for (const entry of (structure.loops ?? []).filter(entry => entry.semantic?.role === "learning_plan")) {
+    const { referencesField } = learningPlanColumnRoles(entry);
+    for (const row of currentContents[entry.name] ?? []) {
+      const checked = validateRowMapping(row._referenceMapping);
+      if (!checked.ok || citationCellHash(row[referencesField]) !== checked.mapping.citationCellHash) continue;
+      referenceEvidence.push(...checked.mapping.sources.flatMap((source, index) => source.kind === "web"
+        ? [{ ...source.record, renderedCitation: checked.mapping.renderedCitations[index] }]
+        : independentWeeklySources ? [{ bookId: source.bookId, renderedCitation: checked.mapping.renderedCitations[index] }] : []));
+    }
+  }
+  const weeklyReferenceText = independentWeeklySources ? (structure.loops ?? []).filter(entry => entry.semantic?.role === "learning_plan")
+    .flatMap(entry => {
+      const { referencesField } = learningPlanColumnRoles(entry);
+      return (candidate[entry.name] ?? []).flatMap(row => citationLinesFromReferenceText(row[referencesField]));
+    }).join("\n") : "";
+  const requirementsByPlan = new Map();
+  let registry;
+  for (const group of groups) {
+    const entry = entries.find(entry => entry.name === group.targetSection);
+    if (entry?.semantic?.role !== "learning_plan") continue;
+    const columns = learningPlanColumnRoles(entry);
+    if (!columns.referencesField || !columns.topicField || !Array.isArray(candidate[entry.name])) continue;
+    if (group.authorization?.mode === "document_operations" && group.authorization.operations.every(operation => ["format_text", "set_list"].includes(operation.kind))) continue;
+    const mappings = [];
+    let request = group.metadata?.citationRequest ?? options.citationRequest;
+    for (const [rowIndex, row] of candidate[entry.name].entries()) {
+      options.signal?.throwIfAborted();
+      const previousRows = currentContents?.[entry.name] ?? [];
+      const previous = row._rowId ? previousRows.find(previous => previous._rowId === row._rowId) ?? (!previousRows[rowIndex]?._rowId ? previousRows[rowIndex] : undefined) : previousRows[rowIndex];
+      const cell = String(row[columns.referencesField] ?? "");
+      if (cell === String(previous?.[columns.referencesField] ?? "") && row[columns.topicField] !== previous?.[columns.topicField]) {
+        const message = "The topic changed. Existing citations were preserved without a coverage claim. Request a linked citation update to reassess this row.";
+        group.metadata = { ...group.metadata, linkedCitationUpdates: [...(group.metadata?.linkedCitationUpdates ?? []),
+          { rowIndex, field: columns.referencesField, reason: "topic_changed", message }],
+          referenceReview: [...(group.metadata?.referenceReview ?? []), { rowIndex, status: "needs_review", evidenceStatus: "unavailable", message }] };
+        try { options.onEvent?.("grounding_gap", `Row ${rowIndex + 1}: topic changed; request a linked citation update. Existing citations were not rewritten.`); } catch (_) {}
+      }
+      if (!cell.trim() || cell === String(previous?.[columns.referencesField] ?? "")) continue;
+      request ??= await resolveCitationRequest(options.instruction, options.callModel);
+      const policy = citationPolicy(request, []);
+      if (!requirementsByPlan.has(entry.name)) {
+        const rows = structuredClone(candidate[entry.name]);
+        const requirements = require("../references/plan-topics").buildTopicRequirements(rows, columns);
+        requirementsByPlan.set(entry.name, { rows, requirements, mappings: new Map() });
+      }
+      const plan = requirementsByPlan.get(entry.name);
+      const assignmentKey = fingerprint([rowIndex, policy]);
+      if (plan.mappings.has(assignmentKey)) {
+        const mapping = plan.mappings.get(assignmentKey);
+        if (mapping) mappings.push(mapping);
+        continue;
+      }
+      const citations = citationLinesFromReferenceText(cell);
+      const previousBinding = validateRowMapping(previous?._referenceMapping);
+      const previousSources = previousBinding.ok && previousBinding.mapping.rowId === (previous._rowId ?? `legacy-row:${rowIndex}`) &&
+        previousBinding.mapping.topicField === columns.topicField && citationCellHash(previous[columns.referencesField]) === previousBinding.mapping.citationCellHash
+        ? previousBinding.mapping.sources.flatMap((source, index) => source.kind === "web"
+          ? [{ ...source.record, renderedCitation: previousBinding.mapping.renderedCitations[index] }] : []) : [];
+      const selectedWebSources = citations.flatMap(citation => {
+        // Retained evidence is reusable, not its old support judgment. Do not
+        // borrow another row's web authorization or silently refresh a snapshot.
+        const record = [...(group.metadata?.referenceEvidence ?? []), ...previousSources].find(item => item.kind === "web" && item.renderedCitation === citation);
+        return isVerifiedWebRecord(record) && matchesWebCitation(citation, record) ? [{ record: { kind: record.kind, refId: record.refId, title: record.title, url: record.url,
+          retrievedAt: record.retrievedAt, content: record.content, contentHash: record.contentHash }, renderedCitation: citation }] : [];
+      });
+      const catalogReferenceText = citationLinesFromReferenceText([referenceText, weeklyReferenceText].filter(Boolean).join("\n"))
+        .filter(citation => ![...referenceEvidence, ...previousSources].some(record => record.kind === "web" &&
+          record.renderedCitation === citation && isVerifiedWebRecord(record) && matchesWebCitation(citation, record))).join("\n");
+      registry ??= await resolveCitationRegistry(catalogReferenceText, [], undefined, referenceEvidence);
+      const catalogCitations = citations.filter(citation => !selectedWebSources.some(source => source.renderedCitation === citation));
+      const selectedRegistry = await resolveCitationRegistry(catalogCitations.join("\n"), registry.books, undefined, referenceEvidence);
+      const selectedBooks = catalogCitations.map(citation => selectedRegistry.byLine.get(citation));
+      const bibliographyIds = new Set(registry.books.map(book => book.id));
+      if (selectedBooks.some(book => !book || !independentWeeklySources && !bibliographyIds.has(book.id)) ||
+        new Set(selectedBooks.map(book => book.id)).size !== catalogCitations.length ||
+        new Set(selectedWebSources.map(source => source.record.refId)).size !== selectedWebSources.length ||
+        !independentWeeklySources && selectedWebSources.some(source => !citationLinesFromReferenceText(referenceText).includes(source.renderedCitation))) {
+        throw new AppError("Select distinct, exactly identified catalog or verified non-book sources. Complete bibliographies must also contain each weekly source.", 422);
+      }
+      const trial = [structuredClone(plan.rows[rowIndex])];
+      const requirement = plan.requirements.find(requirement => requirement.rowIndex === rowIndex);
+      const planned = await planWeeklyCitations(trial, columns, {
+        // Membership uses the rendered view below. Book selection and quota
+        // accounting must not count retained non-book pages from other rows.
+        referenceText: catalogReferenceText,
+        renderedReferenceText: referenceText, sourceMembership: independentWeeklySources ? "weekly" : "bibliography",
+        allowBibliographyAdditions: independentWeeklySources, selectedBooks, selectedWebSources, bibliographyBooks: registry.books, citationPolicy: policy,
+        ...(requirement ? { requirements: [{ ...requirement, rowIndex: 0 }] } : {}),
+        courseSubject,
+        signal: options.signal, assessmentRun, decisionCache, catalogEvidence: options.catalogEvidence,
+        callModel: options.callModel, onEvent: options.onEvent,
+      });
+      if (!planned) {
+        if (requirement?.classification === "assessment") throw new AppError("Specify the assessment's earlier-week scope before adding academic citations. Existing readings were not changed.", 422);
+        plan.mappings.set(assignmentKey, null);
+        continue; // Administrative rows retain local references.
+      }
+      const mapping = planned.mappings[0];
+      if (!citations.length || mapping.sources.length !== citations.length) {
+        throw new AppError("The requested weekly citations could not all be matched to supported catalog or verified non-book evidence, or explicitly designated course-suitable general readings. Regenerate the citation edit or update the bibliography together. Your saved content has not changed.", 422);
+      }
+      // Row IDs already exist in operation documents. For legacy delta rows,
+      // bind by the planned index without writing outside the authorized cell.
+      mapping.rowId = row._rowId ?? `legacy-row:${rowIndex}`;
+      mapping.rowIndex = rowIndex;
+      mapping.renderedCell = cell;
+      mapping.citationCellHash = citationCellHash(cell);
+      const validated = validateRowMapping(mapping);
+      if (!validated.ok) throw new AppError(validated.error, 422);
+      plan.mappings.set(assignmentKey, validated.mapping);
+      mappings.push(validated.mapping);
+    }
+    if (mappings.length) group.metadata = { ...group.metadata, referenceMapping: mappings, referenceReview: [...(group.metadata?.referenceReview ?? []), ...mappings.map(reviewFromMapping)] };
+  }
+}
+
 module.exports = {
+  stripRowReferenceMetadata,
   resolveReferenceSelections,
   repairNormalizingReferences,
   rebuildCategorizedReferenceGroups,
@@ -156,4 +536,7 @@ module.exports = {
   clearUnverifiableReferencesOnOutage,
   countReferenceEntries,
   trimReferenceEntries,
+  planSectionReferenceCitations,
+  liftReferenceMetadata,
+  finalizeScopedCitationGroups,
 };

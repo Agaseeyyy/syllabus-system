@@ -54,7 +54,7 @@ async function updateBookEmbedding(bookId, vector, model) {
 }
 
 
-async function findBooksByVectorSimilarity(queryVector, { limit = 10, minSimilarity, sourceTag, requireChunks = false } = {}) {
+async function findBooksByVectorSimilarity(queryVector, { limit = 10, minSimilarity, sourceTag, requireChunks = false, bookIds = null, excludeBookIds = [] } = {}) {
   const safeLimit = Math.max(1, Math.min(limit, 100));
   // Default similarity floor keeps lookupBook results relevant; override with
   // BOOK_MIN_SIMILARITY env var.
@@ -85,6 +85,8 @@ async function findBooksByVectorSimilarity(queryVector, { limit = 10, minSimilar
         AND 1 - (b.embedding <=> ${vecStr}::vector) >= ${effectiveMin}
         ${tagFilter}
         ${chunkFilter}
+        ${Array.isArray(bookIds) ? bookIds.length ? Prisma.sql`AND b.id IN (${Prisma.join(bookIds)})` : Prisma.sql`AND FALSE` : Prisma.empty}
+        ${excludeBookIds.length ? Prisma.sql`AND b.id NOT IN (${Prisma.join(excludeBookIds)})` : Prisma.empty}
       ORDER BY
         b.embedding <=> ${vecStr}::vector
       LIMIT ${safeLimit}

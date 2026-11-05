@@ -211,6 +211,8 @@ function identityEntry(entry) {
     aiEnabled: entry?.aiConfig?.enabled !== false,
     required: Boolean(entry?.required),
     richText: Boolean(entry?.richText),
+    resourceContent: entry?.resourceContent ?? null,
+    referencePurpose: entry?.referencePurpose ?? null,
     minRows: entry?.minRows ?? null,
     maxRows: entry?.maxRows ?? null,
     source: entry?.source ?? null,
@@ -369,7 +371,14 @@ function decorateGroup(rawGroup, { baselineContents, constraints, structure }) {
 
   // Baseline fingerprints captured at proposal creation — the exact bytes
   // the delta was computed against.
-  const dependencies = [...new Set(rawGroup.metadata?.contextReadKeys ?? dependencySectionsFor(targetSection, structure))].filter(key => key !== targetSection);
+  const citationDependencies = rawGroup.metadata?.referenceMapping?.length
+    ? [...(structure?.variables ?? []), ...(structure?.loops ?? [])]
+      .filter(entry => entry.binding === "course_description" ||
+        (entry.semantic?.role === "references" || entry.resourceContent === "references" || entry.resourceContent === "mixed") &&
+        rawGroup.metadata.referenceMapping.some(mapping => mapping.sourceMembership !== "weekly"))
+      .map(entry => entry.name)
+    : [];
+  const dependencies = [...new Set([...(rawGroup.metadata?.contextReadKeys ?? dependencySectionsFor(targetSection, structure)), ...citationDependencies])].filter(key => key !== targetSection);
   group.baseline = {
     hashVersion: 2,
     targetHash: hashSectionContent(baseline[targetSection], loopEntryFor(structure, targetSection)),
@@ -754,7 +763,8 @@ function matchStoredProposal(stored, proposal) {
   return stored;
 }
 
-async function persistProposal(proposal) {
+async function persistProposal(proposal, { signal } = {}) {
+  signal?.throwIfAborted();
   if (!proposal?.proposalId) {
     throw new AppError("Cannot persist an unnamed proposal.", 500);
   }
@@ -767,8 +777,19 @@ async function persistProposal(proposal) {
     if (replay) return replay;
   }
   try {
-    await prisma.syllabusAiUpdate.create({ data: toRecord(proposal) });
+    signal?.throwIfAborted();
+    if (signal) {
+      await prisma.$transaction(async tx => {
+        signal.throwIfAborted();
+        await tx.syllabusAiUpdate.create({ data: toRecord(proposal) });
+        // A deadline during the write must roll it back, not publish late work.
+        signal.throwIfAborted();
+      });
+    } else {
+      await prisma.syllabusAiUpdate.create({ data: toRecord(proposal) });
+    }
   } catch (err) {
+    signal?.throwIfAborted();
     if (err?.code === "P2002" && proposal.requestId) {
       const existing = await findProposalByRequestId(proposal.requestId);
       const replay = matchStoredProposal(existing, proposal);

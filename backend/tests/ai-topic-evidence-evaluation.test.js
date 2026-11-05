@@ -1,0 +1,265 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { evaluateTopicEvidence, assessPlanEvidence, normalizeQuotedText, uncoveredTopicTerms } = require("../src/modules/ai/references/evaluate-topic-evidence");
+const fixture = require("./fixtures/grounding-evaluation.json");
+
+const EXCERPT = fixture.cases[0].evidence;
+// The excerpt lists "Operating systems: an introduction"; the topic's only
+// content term ("operating"; "systems" is a stopword) is present.
+const SUPPORTED_QUOTE = "Operating systems: an introduction";
+
+test("supported requires a verbatim quote contained in the excerpt", async () => {
+  const result = await evaluateTopicEvidence([{ topic: "Operating systems", evidence: EXCERPT }], async options => {
+    const payload = JSON.parse(options.syllabusPrompt).cases;
+    assert.equal(payload.length, 1);
+    assert.equal(payload[0].topic, "Operating systems");
+    assert.match(options.systemPrompt, /Return only the fields in the output schema/);
+    assert.doesNotMatch(options.systemPrompt, /Return sameInstructionalMeaning and substantiveCoverage separately/);
+    return { decisions: [{ id: 0, verdict: "supported", quote: SUPPORTED_QUOTE }] };
+  });
+  assert.deepEqual(result, [{ verdict: "supported", quote: SUPPORTED_QUOTE }]);
+});
+
+test("a paraphrased or missing quote fails closed to unsupported", async () => {
+  const paraphrased = await evaluateTopicEvidence([{ topic: "Operating systems", evidence: EXCERPT }], async () =>
+    ({ decisions: [{ id: 0, verdict: "supported", quote: "covers operating system components in detail" }] }));
+  assert.deepEqual(paraphrased, [{ verdict: "unsupported", reason: "quote_unverified" }]);
+  const missing = await evaluateTopicEvidence([{ topic: "Operating systems", evidence: EXCERPT }], async () =>
+    ({ decisions: [{ id: 0, verdict: "supported" }] }));
+  assert.deepEqual(missing, [{ verdict: "unsupported", reason: "quote_unverified" }]);
+});
+
+test("trivial or off-topic quotes do not anchor an acceptance", async () => {
+  const trivial = await evaluateTopicEvidence([{ topic: "Operating systems", evidence: EXCERPT }], async () =>
+    ({ decisions: [{ id: 0, verdict: "supported", quote: "Components of OS" }] }));
+  assert.equal(trivial[0].verdict, "unsupported");
+  const short = await evaluateTopicEvidence([{ topic: "Operating systems", evidence: EXCERPT }], async () =>
+    ({ decisions: [{ id: 0, verdict: "supported", quote: "OS" }] }));
+  assert.equal(short[0].verdict, "unsupported");
+});
+
+test("evidence missing a topic term is refused without a model call", async () => {
+  // Regression for the reviewer's finding: a ToC covering CPU but never
+  // mentioning the motherboard cannot authorize "CPU and motherboard".
+  const evidence = "Table of Contents: Concept of computer -- Central processing unit (CPU) -- Control unit -- Focus on memory -- Input and output device -- Microprocessor architecture -- Parallel processing. Subjects: Computer architecture";
+  let called = 0;
+  const result = await evaluateTopicEvidence([{ topic: "Central processing unit and motherboard", evidence }], async () => { called++; return { decisions: [] }; });
+  assert.equal(called, 0);
+  assert.deepEqual(result, [{ verdict: "unsupported", reason: "topic_term_absent" }]);
+});
+
+test("topic-term matching stems plurals and ignores stopwords", () => {
+  assert.deepEqual(uncoveredTopicTerms("Programming languages", "Introduction of programming language"), []);
+  assert.deepEqual(uncoveredTopicTerms("Number systems", "Table of Contents: number system conversions"), []);
+  assert.deepEqual(uncoveredTopicTerms("Central processing unit and motherboard", "CPU and central processing coverage"), ["unit", "motherboard"]);
+  assert.deepEqual(uncoveredTopicTerms("Data types", "Explicit data types evidence"), []);
+});
+
+test("normalization tolerates case, curly quotes and whitespace, not rewording", () => {
+  assert.ok(normalizeQuotedText(EXCERPT).includes(normalizeQuotedText("  COMPONENTS   of OS ")));
+  assert.ok(!normalizeQuotedText(EXCERPT).includes(normalizeQuotedText("operating system components are classified")));
+});
+
+test("binary verdicts: unsupported needs no quote and partial is rejected", async () => {
+  const result = await evaluateTopicEvidence([{ topic: "Operating systems", evidence: EXCERPT }], async () =>
+    ({ decisions: [{ id: 0, verdict: "unsupported" }] }));
+  assert.deepEqual(result, [{ verdict: "unsupported" }]);
+  assert.deepEqual(await evaluateTopicEvidence([{ topic: "Operating systems", evidence: EXCERPT }], async () =>
+    ({ decisions: [{ id: 0, verdict: "partial", quote: SUPPORTED_QUOTE }] })), [{ verdict: "unavailable", reason: "invalid_decision" }]);
+});
+
+test("evaluator abstains on missing or duplicate decisions", async () => {
+  // Guard-passing cases: the fixture's compound topics are refused before the
+  // model runs, so abstention is exercised on explicit single-term topics.
+  const cases = [
+    { topic: "Operating systems", evidence: EXCERPT },
+    { topic: "Operating systems", evidence: EXCERPT },
+    { topic: "Operating systems", evidence: EXCERPT },
+    { topic: "Research ethics", evidence: "" },
+  ];
+  const result = await evaluateTopicEvidence(cases, async () =>
+    ({ decisions: [{ id: 0, verdict: "unsupported" }, { id: 1, verdict: "supported", quote: "x" }, { id: 1, verdict: "unsupported" }] }));
+  assert.deepEqual(result.map(decision => decision.verdict), ["unsupported", "unavailable", "unavailable", "unavailable"]);
+});
+
+test("advisory assessment preserves citations and records verdicts separately", async () => {
+  const rows = [
+    { topic: "<p>Hardware</p>", references: "Book A", referenceReview: { status: "needs_review", evidenceStatus: "candidate", chunkExcerpt: "Hardware components and devices" } },
+    { topic: "Other", references: "Book B", referenceReview: { status: "needs_review", evidenceStatus: "unavailable" } },
+  ];
+  await assessPlanEvidence(rows, "topic", async ({ syllabusPrompt }) => {
+    assert.equal(JSON.parse(syllabusPrompt).cases[0].topic, "Hardware");
+    return { decisions: [{ id: 0, verdict: "unsupported" }] };
+  });
+  assert.equal(rows[0].referenceReview.advisoryVerdict, "unsupported");
+  assert.equal(rows[0].referenceReview.status, "needs_review");
+  assert.equal(rows[0].references, "Book A");
+  assert.equal(rows[1].referenceReview.advisoryVerdict, undefined);
+});
+
+test("provider failure leaves candidate explicitly unavailable", async () => {
+  const rows = [{ topic: "Hardware", referenceReview: { evidenceStatus: "candidate", chunkExcerpt: "Hardware components and devices" } }];
+  await assessPlanEvidence(rows, "topic", async () => { throw new Error("provider down"); });
+  assert.equal(rows[0].referenceReview.advisoryVerdict, "unavailable");
+});
+
+test("evaluator leaves malformed decisions unavailable and propagates provider errors", async () => {
+  assert.deepEqual(await evaluateTopicEvidence([{ topic: "Operating systems", evidence: EXCERPT }], async () =>
+    ({ decisions: [{ id: 0, verdict: "certain" }] })), [{ verdict: "unavailable", reason: "invalid_decision" }]);
+  await assert.rejects(evaluateTopicEvidence([{ topic: "Operating systems", evidence: EXCERPT }], async () => { throw new Error("provider unavailable"); }), /provider unavailable/);
+});
+
+test("short content words gate the verdict (CPU and RAM hole)", async () => {
+  // Regression for the second review: acronyms under five characters are real
+  // topic components; a CPU-only excerpt must not authorize "CPU and RAM".
+  const evidence = "Table of Contents: Central processing unit (CPU) -- Control unit -- Registers.";
+  let called = 0;
+  const result = await evaluateTopicEvidence([{ topic: "CPU and RAM", evidence }], async () => { called++; return { decisions: [] }; });
+  assert.equal(called, 0);
+  assert.deepEqual(result, [{ verdict: "unsupported", reason: "topic_term_absent" }]);
+  assert.deepEqual(uncoveredTopicTerms("CPU and RAM", "CPU and RAM overview"), []);
+});
+
+test("component acceptance requires same-meaning and substantive-treatment checks, not a valid quote alone", async () => {
+  const cases = [
+    { topic: "Binary systems", parentTopic: "Binary, decimal, hexadecimal systems", headingContext: "Number Systems and Data Representation", evidence: "Binary search locates an element in a sorted array." },
+    { topic: "Historical evolution of computers", parentTopic: "Historical evolution of computers", evidence: "The historical evolution of mathematical logic traces back to ancient philosophies." },
+    { topic: "peripherals", parentTopic: "Input/output devices and peripherals", headingContext: "Computer Hardware Components", evidence: "Monitoring and checking of laboratory peripherals improves student satisfaction." },
+    { topic: "Binary systems", parentTopic: "Binary, decimal, hexadecimal systems", headingContext: "Number Systems and Data Representation", evidence: "Binary number systems represent numbers using base two." },
+  ];
+  const decisions = await evaluateTopicEvidence(cases, async ({ syllabusPrompt, zodSchema, systemPrompt }) => {
+    assert.match(systemPrompt, /Return sameInstructionalMeaning and substantiveCoverage separately/);
+    const input = JSON.parse(syllabusPrompt).cases;
+    assert.equal(input[0].parentTopic, cases[0].parentTopic);
+    assert.equal(input[0].headingContext, cases[0].headingContext);
+    return zodSchema.parse({ decisions: input.map((item, index) => ({ id: item.id, verdict: "supported", quote: item.evidence,
+      sameInstructionalMeaning: index >= 2, substantiveCoverage: index !== 2, coverageRelation: "full_component", reason: "Explicit per-case scope assessment." })) });
+  }, { termGate: false });
+  assert.deepEqual(decisions.map(decision => decision.verdict), ["unsupported", "unsupported", "unsupported", "supported"]);
+  assert.equal(decisions[0].reason, "different_instructional_meaning");
+  assert.equal(decisions[2].reason, "incidental_mention");
+  assert.deepEqual(await evaluateTopicEvidence([cases[3]], async () => ({ decisions: [{ id: 0, verdict: "supported", quote: cases[3].evidence }] }),
+    { termGate: false }), [{ verdict: "unavailable", reason: "invalid_decision" }]);
+});
+
+test("partial or related treatment cannot authorize an entire component even with true meaning/treatment checks", async () => {
+  const relations = ["partial_component", "related_only", "none", "full_component"];
+  const cases = relations.map(() => ({ topic: "Network configuration basics", evidence: "Network configuration covers setting IP addresses, subnets, gateways and DNS." }));
+  const results = await evaluateTopicEvidence(cases, async ({ syllabusPrompt }) => ({ decisions: JSON.parse(syllabusPrompt).cases.map(item => ({
+    id: item.id, verdict: "supported", quote: item.evidence, sameInstructionalMeaning: true, substantiveCoverage: true,
+    coverageRelation: relations[item.id], reason: "Assess whether the passage establishes the entire configuration task.",
+  })) }), { termGate: false });
+  assert.deepEqual(results.map(result => result.verdict), ["unsupported", "unsupported", "unsupported", "supported"]);
+  assert.deepEqual(results.slice(0, 3).map(result => result.reason), relations.slice(0, 3));
+  assert.deepEqual(await evaluateTopicEvidence([cases[0]], async () => ({ decisions: [{ id: 0, verdict: "supported", quote: cases[0].evidence,
+    sameInstructionalMeaning: true, substantiveCoverage: true, reason: "Missing coverage relation must invalidate the decision." }] }),
+    { termGate: false }), [{ verdict: "unavailable", reason: "invalid_decision" }]);
+});
+
+test("transport retains malformed decisions for independent strict validation without weakening the requested schema", async () => {
+  const { z } = require("zod");
+  const { parseAndValidate } = require("../src/modules/ai/llm/parse-validate");
+  const cases = Array.from({ length: 6 }, () => ({ topic: "CPU", evidence: "CPU instruction execution and memory transfers.", evidenceBasis: "catalog_description" }));
+  const valid = id => ({ id, verdict: "supported", quote: cases[id].evidence, sameInstructionalMeaning: true,
+    substantiveCoverage: true, coverageRelation: "full_component", reason: "Explicit treatment." });
+  const results = await evaluateTopicEvidence(cases, async options => {
+    const decisions = [valid(0), { ...valid(1), reason_short: "Extra field" }, { ...valid(2), reason: "x".repeat(351) },
+      { ...valid(3), sameInstructionalMeaning: "true" }, { ...valid(4), quote: "CPU quote belonging to another source." }, valid(5)];
+    const requested = z.toJSONSchema(options.zodSchema);
+    assert.equal(requested.properties.decisions.items.additionalProperties, false);
+    assert.equal(options.zodSchema.safeParse({ decisions }).success, false);
+    assert.deepEqual(Object.keys(JSON.parse(options.syllabusPrompt).formatExample.decisions[0]).sort(),
+      ["id", "verdict", "sameInstructionalMeaning", "substantiveCoverage", "coverageRelation", "reason"].sort());
+    return parseAndValidate(JSON.stringify({ decisions }), options.responseSchema, undefined, options.schemaOptions);
+  }, { termGate: false });
+  assert.deepEqual(results.map(result => result.verdict), ["supported", "unavailable", "unavailable", "unavailable", "unsupported", "supported"]);
+  assert.ok(results.slice(1, 4).every(result => result.reason === "invalid_decision"));
+  assert.equal(results[4].reason, "quote_unverified");
+});
+
+test("malformed duplicates cannot authorize a valid sibling with the same ID", async () => {
+  const cases = Array.from({ length: 4 }, () => ({ topic: "CPU", evidence: "CPU instruction execution and memory transfers." }));
+  const decision = id => ({ id, verdict: "supported", quote: cases[0].evidence, sameInstructionalMeaning: true,
+    substantiveCoverage: true, coverageRelation: "full_component", reason: "Explicit treatment." });
+  const results = await evaluateTopicEvidence(cases, async () => ({ decisions: [decision(0), { ...decision(0), reason_short: "Invalid duplicate" },
+    decision(2), { ...decision(1), id: 99 }] }), { termGate: false });
+  assert.equal(results[0].verdict, "unavailable");
+  assert.equal(results[1].verdict, "unavailable");
+  assert.equal(results[2].verdict, "supported");
+  assert.equal(results[3].verdict, "unavailable");
+  assert.deepEqual(await evaluateTopicEvidence(cases.slice(0, 2), async () => ({ decisions: [0, 1].map(id => ({ ...decision(id), reason_short: "Invalid" })) }),
+    { termGate: false }), [{ verdict: "unavailable", reason: "invalid_decision" }, { verdict: "unavailable", reason: "invalid_decision" }]);
+  await assert.rejects(evaluateTopicEvidence(cases, async () => ({ decisions: [], unexpected: true }), { termGate: false }));
+});
+
+test("syllabus text normalization cannot rewrite assessment quotes or repair invalid reasons", async () => {
+  const { parseAndValidate } = require("../src/modules/ai/llm/parse-validate");
+  const evidence = "CPU instruction execution in Prelim/Midterm laboratory activities.";
+  const cases = [{ topic: "CPU", evidence }, { topic: "CPU", evidence }];
+  const results = await evaluateTopicEvidence(cases, async options => {
+    const raw = { decisions: cases.map((item, id) => ({ id, verdict: "supported", quote: item.evidence,
+      sameInstructionalMeaning: true, substantiveCoverage: true, coverageRelation: "full_component",
+      reason: id === 0 ? "Explicit treatment." : "Midterm/".repeat(50) + "Prelim" })) };
+    const parsed = parseAndValidate(JSON.stringify(raw), options.responseSchema, undefined, options.schemaOptions);
+    assert.deepEqual(parsed, raw, "preserve raw values until strict per-decision validation");
+    return parsed;
+  }, { termGate: false });
+  assert.deepEqual(results, [{ verdict: "supported", quote: evidence }, { verdict: "unavailable", reason: "invalid_decision" }]);
+});
+
+test("invalid decision diagnostics identify exact fields and limits without leaking context or unexpected values", async context => {
+  const warnings = [];
+  context.mock.method(console, "warn", message => warnings.push(message));
+  const cases = Array.from({ length: 5 }, () => ({ topic: "CPU", evidence: "CPU instruction execution and memory transfers. PRIVATE_EVIDENCE",
+    rowContext: "PRIVATE_ROW", courseContext: "PRIVATE_COURSE" }));
+  const valid = id => ({ id, verdict: "supported", quote: "CPU instruction execution and memory transfers.",
+    sameInstructionalMeaning: true, substantiveCoverage: true, coverageRelation: "full_component", reason: "Explicit treatment." });
+  const decisions = [
+    { ...valid(0), reason_short: "PRIVATE_UNEXPECTED_VALUE", apiKey: "PRIVATE_API_KEY" },
+    { ...valid(1), reason: "x".repeat(351) },
+    { ...valid(2), sameInstructionalMeaning: "true" },
+    { ...valid(3), reason: "Bearer credential-value sk-secret-value token=private-token owner@example.com\nDO_NOT_SPLIT_LOG" },
+    valid(4),
+  ];
+  delete decisions[3].coverageRelation;
+  const result = await evaluateTopicEvidence(cases, async () => ({ decisions }), { termGate: false });
+  assert.deepEqual(result.map(item => item.verdict), ["unavailable", "unavailable", "unavailable", "unavailable", "supported"]);
+  assert.equal(decisions[0].reason_short, "PRIVATE_UNEXPECTED_VALUE", "logging cannot mutate or repair the response");
+  const diagnostics = warnings.filter(line => line.startsWith("[ai/references] invalid_decision "))
+    .map(line => JSON.parse(line.slice("[ai/references] invalid_decision ".length)));
+  assert.equal(diagnostics.length, 4);
+  assert.equal(new Set(diagnostics.map(item => item.batchId)).size, 1);
+  assert.deepEqual(diagnostics.map(item => item.caseId), [0, 1, 2, 3]);
+  assert.deepEqual(diagnostics[0].issues[0], { code: "unrecognized_keys", path: [], unexpectedKeys: ["reason_short", "apiKey"] });
+  assert.equal(diagnostics[1].issues[0].maximum, 350);
+  assert.equal(diagnostics[1].received.reason.length, 351);
+  assert.deepEqual(diagnostics[2].issues[0], { code: "invalid_type", path: ["sameInstructionalMeaning"], expected: "boolean" });
+  assert.equal(diagnostics[2].received.sameInstructionalMeaning.type, "string");
+  assert.deepEqual(diagnostics[3].issues[0].path, ["coverageRelation"]);
+  const text = warnings.join("\n");
+  for (const secret of ["PRIVATE_EVIDENCE", "PRIVATE_ROW", "PRIVATE_COURSE", "PRIVATE_UNEXPECTED_VALUE", "PRIVATE_API_KEY",
+    "credential-value", "sk-secret-value", "private-token", "owner@example.com"]) assert.ok(!text.includes(secret), secret);
+  assert.ok(warnings.every(line => !line.includes("\n") && Buffer.byteLength(line) <= 8300));
+  assert.match(text, /\[REDACTED\]/);
+});
+
+test("diagnostics stay bounded for hostile field names and handle primitive decisions and concurrent batches", async context => {
+  const warnings = [];
+  context.mock.method(console, "warn", message => warnings.push(message));
+  const cases = Array.from({ length: 12 }, () => ({ topic: "CPU", evidence: "CPU instruction execution and memory transfers." }));
+  await Promise.all([
+    evaluateTopicEvidence(cases, async () => ({ decisions: cases.map(() => null) }), { termGate: false }),
+    evaluateTopicEvidence(cases.slice(0, 1), async () => ({ decisions: [Object.fromEntries(Array.from({ length: 30 }, (_, index) =>
+      [`${index}"${"😀".repeat(1000)}\n`, "PRIVATE_NESTED_VALUE"]))] }), { termGate: false }),
+  ]);
+  const lines = warnings.filter(line => line.startsWith("[ai/references] invalid_decision "));
+  const diagnostics = lines.map(line => JSON.parse(line.slice("[ai/references] invalid_decision ".length)));
+  assert.equal(lines.length, 11, "at most ten detailed diagnostics per batch");
+  assert.equal(new Set(diagnostics.map(item => item.batchId)).size, 2);
+  assert.ok(lines.every(line => Buffer.byteLength(line) <= 8300 && !line.includes("\n")));
+  assert.ok(!warnings.join(" ").includes("PRIVATE_NESTED_VALUE"));
+  assert.equal(diagnostics[0].receivedType, "null");
+  assert.match(warnings.join(" "), /diagnostics=10/);
+});

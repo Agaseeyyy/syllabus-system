@@ -5,6 +5,15 @@ const assert = require("node:assert/strict");
 const llm = require("../src/modules/ai/llm/llm-call");
 const { selectRelevantCatalogBooks } = require("../src/modules/ai/references/catalog-relevance");
 const { formatCatalogBooks } = require("../src/modules/ai/references/catalog-format");
+test.beforeEach(context => {
+  const lookup = require("../src/modules/book-lookup");
+  const db = require("../src/shared/lib/db");
+  context.mock.method(lookup, "discoverCandidates", async (_query, options) => {
+    const results = (await Promise.all(options.sourceTags.map(sourceTag => lookup.findBooksByVectorSimilarity([1, 0], { sourceTag })))).flat();
+    const books = await db.prisma.book.findMany({ where: { id: { in: results.map(row => row.id) } } });
+    return { candidates: books.filter(book => results.some(row => row.id === book.id)), status: { title: "completed" }, chunksByBookId: new Map() };
+  });
+});
 
 test("candidate assessment uses the authoritative course and full metadata, with request-local caching", async context => {
   const subject = { title: "Methods of Research in Computing", description: "Computing research design and qualitative methods." };
@@ -73,6 +82,106 @@ test("invalid decisions and provider failures cannot silently authorize candidat
   await assert.rejects(selectRelevantCatalogBooks([book], { title: "Research Methods" }), error => error.reasonCode === "REFERENCE_RELEVANCE_UNAVAILABLE");
 });
 
+test("course relevance retries a transient failure once without caching unavailable results", async context => {
+  const subject = { title: "Computing foundations" };
+  const book = { title: "Computing fundamentals" };
+  let calls = 0;
+  context.mock.method(llm, "generateOnce", async () => {
+    calls++;
+    if (calls <= 2) throw Object.assign(new Error("upstream unavailable"), { statusCode: 503 });
+    return { eligibleIds: [0] };
+  });
+  await assert.rejects(selectRelevantCatalogBooks([book], subject), error => error.reasonCode === "REFERENCE_RELEVANCE_UNAVAILABLE");
+  assert.equal(calls, 2);
+  assert.deepEqual(await selectRelevantCatalogBooks([book], subject), [book]);
+  assert.equal(calls, 3);
+});
+
+test("course relevance accepts a verified response after one transient failure", async context => {
+  let calls = 0;
+  context.mock.method(llm, "generateOnce", async () => {
+    if (++calls === 1) throw Object.assign(new Error("upstream unavailable"), { statusCode: 503 });
+    return { eligibleIds: [0] };
+  });
+  const book = { title: "Computing fundamentals" };
+  assert.deepEqual(await selectRelevantCatalogBooks([book], { title: "Computing" }), [book]);
+  assert.equal(calls, 2);
+});
+
+test("course relevance does not retry non-transient or malformed responses", async context => {
+  let calls = 0;
+  context.mock.method(llm, "generateOnce", async () => { calls++; return { eligibleIds: [8] }; });
+  await assert.rejects(selectRelevantCatalogBooks([{ title: "Computing" }], { title: "Computing" }), error => error.reasonCode === "REFERENCE_RELEVANCE_UNAVAILABLE");
+  assert.equal(calls, 1);
+});
+
+test("an isolated positive cannot override a cached batch rejection", async context => {
+  const book = { title: "Ethics in information technology", description: "Ethics and privacy in computing." };
+  const other = { title: "Computing fundamentals" };
+  let calls = 0;
+  context.mock.method(llm, "generateOnce", async args => {
+    calls++;
+    return { eligibleIds: JSON.parse(args.syllabusPrompt).books.length === 1 ? [0] : [1] };
+  });
+  const subject = { title: "Introduction to Computing" };
+  assert.deepEqual(await selectRelevantCatalogBooks([book, other], subject), [other]);
+  assert.deepEqual(await selectRelevantCatalogBooks([book], subject), []);
+  assert.deepEqual(await selectRelevantCatalogBooks([book], { ...subject }), [book]);
+  assert.equal(calls, 2);
+});
+
+test("concurrent assessments cannot overwrite a course-gate rejection", async context => {
+  const subject = { title: "Introduction to Computing" };
+  const book = { title: "Keyboarding and document processing", description: "Word processing and document creation." };
+  let release;
+  const blocked = new Promise(resolve => { release = resolve; });
+  let calls = 0;
+  context.mock.method(llm, "generateOnce", async () => {
+    const call = ++calls;
+    if (call === 1) await blocked;
+    return { eligibleIds: call === 1 ? [] : [0] };
+  });
+  const first = selectRelevantCatalogBooks([book], subject);
+  const second = selectRelevantCatalogBooks([book], subject);
+  release();
+  assert.deepEqual(await first, []);
+  assert.deepEqual(await second, []);
+  assert.deepEqual(await selectRelevantCatalogBooks([book], subject), []);
+  assert.equal(calls, 1);
+});
+
+test("concurrent assessments fail closed when the active assessment is unavailable", async context => {
+  const subject = { title: "Introduction to Computing" };
+  const book = { title: "Keyboarding and document processing" };
+  let release;
+  const blocked = new Promise(resolve => { release = resolve; });
+  let calls = 0;
+  context.mock.method(llm, "generateOnce", async () => {
+    if (++calls === 1) {
+      await blocked;
+      throw new Error("invalid credentials");
+    }
+    return { eligibleIds: [0] };
+  });
+  const first = selectRelevantCatalogBooks([book], subject);
+  const second = selectRelevantCatalogBooks([book], subject);
+  release();
+  const results = await Promise.allSettled([first, second]);
+  assert.deepEqual(results.map(result => result.status), ["rejected", "rejected"]);
+  assert.ok(results.every(result => result.reason.reasonCode === "REFERENCE_RELEVANCE_UNAVAILABLE"));
+  assert.equal(calls, 1);
+  assert.deepEqual(await selectRelevantCatalogBooks([book], subject), [book]);
+});
+
+test("relevance failure logs a sanitized category and remains fail-closed", async context => {
+  const warnings = [];
+  context.mock.method(console, "warn", message => warnings.push(message));
+  context.mock.method(llm, "generateOnce", async () => { throw new Error("private provider payload"); });
+  await assert.rejects(selectRelevantCatalogBooks([{ title: "Computing" }], { title: "Computing" }), error => error.reasonCode === "REFERENCE_RELEVANCE_UNAVAILABLE");
+  assert.match(warnings[0], /provider_error \(batch size 1\)/);
+  assert.doesNotMatch(warnings[0], /private provider payload/);
+});
+
 test("repair fills ten distinct eligible Koha books and keeps other catalogs supplementary", async context => {
   const lookup = require("../src/modules/book-lookup");
   const db = require("../src/shared/lib/db");
@@ -86,7 +195,7 @@ test("repair fills ten distinct eligible Koha books and keeps other catalogs sup
     return [wrong, ...books].map(book => ({ id: book.id }));
   });
   const savedPrisma = db.prisma;
-  db.prisma = { book: { findMany: async () => [wrong, ...books] } };
+  db.prisma = { $queryRaw: async () => [wrong, ...books], book: { findMany: async () => [wrong, ...books] } };
   context.after(() => { db.prisma = savedPrisma; });
   const path = require.resolve("../src/modules/ai/references/reference-repair");
   const savedModule = require.cache[path];

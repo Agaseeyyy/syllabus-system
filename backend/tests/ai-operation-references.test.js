@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
 
 test("operation planning reads protected PO/PI content outside its editable selection", async () => {
   const { runOperationUpdate } = require("../src/modules/ai/generation/operation-run");
@@ -25,7 +26,7 @@ test("operation planning reads protected PO/PI content outside its editable sele
         assert.ok(!input.catalogue.some(section => section.sectionId === "outcome-section"));
         plannerRead = true;
         const target = input.catalogue[0].targets.find(target => target.kind === "block");
-        return { outcome: "plan", message: null, operations: [{ kind: "replace_text", targetId: target.id,
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [{ kind: "replace_text", targetId: target.id,
           selectionIds: [], anchorId: null, position: "end", findText: null, mark: null, listType: null, count: 1,
           instruction: "Revise the existing CO1 in line with the selected outcomes." }] };
       }
@@ -46,7 +47,7 @@ test("reference insertion searches the requested topic and rejects unverified su
   context.mock.method(references, "createLookupBookTool", () => ({ description: "Fixture lookup", execute: async ({ query }) => { queries.push(query); return "verified evidence"; } }));
   context.mock.method(references, "parseCatalogEntries", response => {
     assert.deepEqual(response, ["verified evidence"]);
-    return [{ citation, title: "Graph algorithms", year: 2024 }];
+    return [{ bookId: "graph-book", citation, title: "Graph algorithms", year: 2024 }];
   });
   const modulePath = require.resolve("../src/modules/ai/generation/operation-run");
   const savedModule = require.cache[modulePath];
@@ -62,7 +63,7 @@ test("reference insertion searches the requested topic and rejects unverified su
   const params = { instruction: "Add a verified graph algorithms reference. Preserve existing sources and Tools.", keys: [definition.name], currentContents: { [definition.name]: original }, structure, course: { title: "Any computing course" }, curriculumContext: {}, callModel: async args => {
     if (args.systemPrompt.startsWith("Resolve an instructor")) {
       const block = JSON.parse(args.syllabusPrompt).catalogue[0].targets.find(target => target.kind === "block");
-      return { outcome: "plan", message: null, operations: [{ kind: "insert_text", targetId: block.id, selectionIds: [], anchorId: null, position: "after", findText: null, mark: null, listType: null, count: 1, instruction: "Add the requested graph algorithms citation." }] };
+      return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [{ kind: "insert_text", targetId: block.id, selectionIds: [], anchorId: null, position: "after", findText: null, mark: null, listType: null, count: 1, instruction: "Add the requested graph algorithms citation." }] };
     }
     if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
     await args.tools.lookupBook.execute({ query: "graph algorithms" });
@@ -73,6 +74,8 @@ test("reference insertion searches the requested topic and rejects unverified su
   const result = await runOperationUpdate(params);
   const group = result.groups[0];
   assert.deepEqual(queries, ["graph algorithms"], "the model selects the requested topic; no course-title-only prefetch");
+  assert.equal(group.metadata.referenceEvidence[0].bookId, "graph-book");
+  assert.equal(group.metadata.referenceEvidence[0].renderedCitation, citation);
   assert.equal(applyOperationGroup(original, group.authorization, group.changes, structure), "<p>Original source.</p><p>" + citation + "</p><h4>Tools</h4><ul><li>Keep this tool.</li></ul>");
   formatted = true;
   const styled = (await runOperationUpdate(params)).groups[0];
@@ -125,7 +128,7 @@ test("mapped reference cells retrieve verified books without changing other rows
   const result = await runOperationUpdate({ instruction, keys: ["renamed_table"], currentContents: { renamed_table: original }, structure, course: { title: "Computing" }, curriculumContext: {}, callModel: async args => {
     if (args.systemPrompt.startsWith("Resolve an instructor")) {
       const cell = JSON.parse(args.syllabusPrompt).catalogue[0].rows[0].cells[0];
-      return { outcome: "plan", message: null, operations: [{ kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null, mark: null, listType: null, count: 1, instruction }] };
+      return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [{ kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null, mark: null, listType: null, count: 1, instruction }] };
     }
     if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
     await args.tools.lookupBook.execute({ query: "computer architecture", sourceTags: ["OPEN_ALEX"] });
@@ -159,7 +162,7 @@ test("online additions retain verified URLs, support evidenced service names and
     locked: new Set(), course: {}, curriculumContext: {}, callModel: async args => {
       if (args.systemPrompt.startsWith("Resolve an instructor")) {
         const item = JSON.parse(args.syllabusPrompt).catalogue[0].targets.find(target => target.kind === "list_item");
-        return { outcome: "plan", message: null, webReferencesRequested: true, operations: [{ kind: "insert_text", targetId: item.id,
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true, operations: [{ kind: "insert_text", targetId: item.id,
           selectionIds: [], anchorId: null, position: "after", findText: null, mark: null, listType: null, count: 1, instruction: "Add one verified database service." }] };
       }
       if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
@@ -169,6 +172,62 @@ test("online additions retain verified URLs, support evidenced service names and
     } });
   const group = result.groups[0];
   assert.equal(applyOperationGroup(original, group.authorization, group.changes, structure), "<h4>Digital libraries</h4><ul><li>Existing source.</li><li><em>ACM Digital Library</em>. https://dl.acm.org/about</li></ul><h4>Tools</h4><ul><li>Keep tool.</li></ul>");
-  assert.deepEqual(group.metadata.referenceEvidence, [{ operationId: group.authorization.operations[0].id, ...record }]);
+  assert.deepEqual(group.metadata.referenceEvidence, [{ operationId: group.authorization.operations[0].id, ...record,
+    sourceType: "web", renderedCitation: "ACM Digital Library. https://dl.acm.org/about" }]);
   assert.equal(group.changes.values[0].value.sourceIds, undefined);
+});
+
+test("authorized online weekly insertion retains page evidence through the existing finalizer and apply gate", async context => {
+  const { createHash } = require("node:crypto");
+  const webReferences = require("../src/modules/ai/references/web-reference-tools");
+  const url = "https://research.example.org/ethics";
+  const content = "Research ethics requires informed consent and confidentiality when conducting research with human participants.";
+  const record = { kind: "web", refId: `W${createHash("sha256").update(url).digest("hex")}`, title: "Research ethics guide", url,
+    content, contentHash: createHash("sha256").update(content).digest("hex"), retrievedAt: "2026-11-05T00:00:00.000Z" };
+  const citation = `${record.title}. (n.d.). ${record.url}`;
+  context.mock.method(webReferences, "webReferenceCapability", () => true);
+  context.mock.method(webReferences, "createWebReferenceTools", () => ({ tools: {}, records: new Map([[record.refId, record]]) }));
+  const bookLookup = require("../src/modules/book-lookup");
+  context.mock.method(bookLookup, "resolveCatalogCandidates", async () => []);
+  const modulePath = require.resolve("../src/modules/ai/generation/operation-run");
+  const savedModule = require.cache[modulePath];
+  delete require.cache[modulePath];
+  context.after(() => { if (savedModule) require.cache[modulePath] = savedModule; else delete require.cache[modulePath]; });
+  const { runOperationUpdate } = require(modulePath);
+  const { finalizeScopedCitationGroups } = require("../src/modules/ai/generation/reference-postprocess");
+  const { applyGroupToContents } = require("../src/modules/ai/generation/delta-merger");
+  const { materializeCitationState, validateCitationCatalog } = require("../src/modules/ai/references/topic-citation-state");
+  const structure = { variables: [{ name: "additional", resourceContent: "mixed", referencePurpose: "additional", semantic: { role: "references", confirmed: true } }],
+    loops: [{ name: "plan", semantic: { id: "plan-id", role: "learning_plan", confirmed: true }, fields: [
+      { name: "topic", semantic: { id: "topic-id", role: "learning_content", confirmed: true } },
+      { name: "refs", semantic: { id: "refs-id", role: "references", confirmed: true } },
+    ] }] };
+  const baseline = { additional: "<h4>Tools</h4><p>Zotero</p>", plan: [
+    { _rowId: "39619531-8425-46cc-8326-431ee7072f44", topic: "Research ethics", refs: "", _sdgIds: "[]" },
+  ] };
+  const result = await runOperationUpdate({ instruction: "Add this online ethics guide to the weekly references cell only.", keys: ["plan"],
+    currentContents: baseline, structure, course: { title: "Research methods" }, curriculumContext: {}, callModel: async args => {
+      const prompt = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const cell = prompt.catalogue[0].rows[0].cells[1];
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), webReferencesRequested: true,
+          operations: [{ kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Insert the supplied verified online ethics guide." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      return { values: [{ operationId: prompt.tasks[0].operation.id, value: { text: citation, marks: [], sourceIds: [record.refId] } }] };
+    } });
+  const [group] = result.groups;
+  assert.equal(group.metadata.referenceEvidence[0].contentHash, record.contentHash);
+  await finalizeScopedCitationGroups(result.groups, baseline, structure, { course: { title: "Research methods" }, callModel: async options => {
+    const { cases } = JSON.parse(options.syllabusPrompt);
+    return options.zodSchema.parse({ decisions: cases.map(item => ({ id: item.id, verdict: "supported", quote: content,
+      sameInstructionalMeaning: true, substantiveCoverage: true, coverageRelation: "full_component", reason: "Explicit treatment of research ethics." })) });
+  } });
+  const candidate = applyGroupToContents({ contents: baseline, group, structure }).updatedContents;
+  const mappings = materializeCitationState(candidate, result.groups, structure, baseline, { title: "Research methods" });
+  await validateCitationCatalog(mappings, { book: { findMany: () => assert.fail("Non-book apply must not query catalog") } });
+  assert.equal(candidate.plan[0]._referenceMapping.sources[0].kind, "web");
+  assert.equal(candidate.plan[0].topic, baseline.plan[0].topic);
+  assert.equal(candidate.additional, baseline.additional);
 });

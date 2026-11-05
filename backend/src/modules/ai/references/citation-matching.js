@@ -6,6 +6,81 @@
 // them against the catalog entries the lookupBook tool returned.
 
 const { KOHA_TAG } = require("./constants");
+const { parseFragment } = require("parse5");
+
+// Parse a references section into citation lines (identity/formatting only —
+// topic authorization never flows through this). HTML references sections
+// contribute list/paragraph content under a References heading; plain text
+// contributes non-markup lines.
+function citationLinesFromReferenceText(referenceText) {
+  const text = String(referenceText ?? "");
+  if (/<h[1-6]\b|<(?:ul|ol|p)\b/i.test(text)) {
+    const nodes = parseFragment(text).childNodes ?? [];
+    const lines = [];
+    let inReferences = !/<h[1-6]\b/i.test(text);
+    const content = node => {
+      let value = node.nodeName === "#text" ? node.value : "";
+      for (const child of node.childNodes ?? []) value += content(child);
+      const href = node.tagName === "a" && node.attrs?.find(attribute => attribute.name === "href")?.value;
+      return href && !value.includes(href) ? `${value} ${href}` : value;
+    };
+    const collect = node => {
+      if (/^h[1-6]$/.test(node.tagName ?? "")) {
+        inReferences = /references|bibliography/i.test(content(node).trim());
+      } else if (inReferences) {
+        if (node.tagName === "li" || node.tagName === "p") lines.push(content(node).trim());
+        else for (const child of node.childNodes ?? []) collect(child);
+      } else {
+        for (const child of node.childNodes ?? []) collect(child);
+      }
+    };
+    for (const node of nodes) collect(node);
+    return lines.filter(line => line.length > 25);
+  }
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    // HTML lines (categorized reference sections carry <h4>/<li> markup)
+    // are not citation lines. Plain bibliographic lines only.
+    .filter((line) => line.length > 25 && !new RegExp("<h[1-6]|<li|<ul|<p[ >]").test(line));
+}
+
+// Edit only bibliographic entries, never the neighboring Tools group. The
+// planner and all adapters use this same rendering path.
+function updateBibliographyText(text, { remove = [], add = [] } = {}) {
+  const value = String(text ?? "");
+  if (!/<(?:ul|ol|p|h[1-6])\b/i.test(value)) {
+    if (!remove.length && !add.length) return value;
+    return [...value.split("\n").filter(line => !remove.includes(line.trim())), ...add].join("\n").trim();
+  }
+  if (!remove.length && !add.length) return value;
+  const { serialize } = require("parse5");
+  const root = parseFragment(value);
+  const textOf = node => {
+    const content = node.nodeName === "#text" ? node.value : (node.childNodes ?? []).map(textOf).join("");
+    const href = node.tagName === "a" && node.attrs?.find(attr => attr.name === "href")?.value;
+    return href && !content.includes(href) ? `${content} ${href}` : content;
+  };
+  let inReferences = !/<h[1-6]\b/i.test(value);
+  let referenceList = null;
+  const visit = node => {
+    for (const child of [...(node.childNodes ?? [])]) {
+      if (/^h[1-6]$/.test(child.tagName ?? "")) inReferences = /references|bibliography/i.test(textOf(child));
+      if (inReferences && ["ul", "ol"].includes(child.tagName)) referenceList = child;
+      if (inReferences && ["li", "p"].includes(child.tagName) && remove.includes(textOf(child).trim())) {
+        node.childNodes.splice(node.childNodes.indexOf(child), 1);
+      } else visit(child);
+    }
+  };
+  visit(root);
+  if (add.length) {
+    const escape = value => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const extra = parseFragment(`<ul>${add.map(line => `<li>${escape(line)}</li>`).join("")}</ul>`).childNodes[0];
+    if (referenceList) referenceList.childNodes.push(...extra.childNodes);
+    else root.childNodes.push(...parseFragment("<h4>References</h4>").childNodes, extra);
+  }
+  return serialize(root);
+}
 
 /**
  * Normalize a title or citation line for fuzzy matching: lowercase, strip
@@ -84,6 +159,7 @@ function parseCatalogEntry(toolLine) {
   return {
     title,
     refId,
+    bookId: line.match(/\| BookId: (\S+)/)?.[1]?.trim() ?? null,
     sourceTags: sourceTags.split("+").filter(Boolean),
     citation: line.match(/\| Citation: ([^|]+)/)?.[1]?.trim() ?? null,
     link: line.match(/\| URL: (\S+)/)?.[1] || line.match(/\| DOI: (\S+)/)?.[1] || null,
@@ -131,9 +207,11 @@ function matchesFormattedCitation(text, entry) {
 }
 
 module.exports = {
+  updateBibliographyText,
   normalizeTitle,
   isCitationForTitle,
   extractCatalogLinkId,
   parseCatalogEntries,
   matchesFormattedCitation,
+  citationLinesFromReferenceText,
 };

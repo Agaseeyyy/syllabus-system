@@ -49,6 +49,7 @@ function generateTaggedStructure(classification) {
         // format for rich sections.
         exampleContent: typeof variable.exampleContent === "string" ? variable.exampleContent : undefined,
         resourceContent: variable.resourceContent,
+        referencePurpose: variable.referencePurpose,
         gradingTemplate: variable.gradingTemplate,
       })),
     loops: loops

@@ -8,6 +8,7 @@ const MODEL = process.env.EMBEDDING_MODEL || DEFAULT_EMBEDDING_MODEL;
 
 let extractor = null;
 let loadingPromise = null;
+const pendingSingleEmbeddings = new Map();
 
 async function getExtractor() {
   if (extractor) return extractor;
@@ -62,8 +63,13 @@ async function embedTexts(texts) {
 }
 
 async function embedOne(text) {
-  const results = await embedTexts([text]);
-  return results[0];
+  let pending = pendingSingleEmbeddings.get(text);
+  if (!pending) {
+    pending = embedTexts([text]).then(results => results[0]);
+    pendingSingleEmbeddings.set(text, pending);
+    pending.finally(() => pendingSingleEmbeddings.delete(text)).catch(() => {});
+  }
+  return pending;
 }
 
 module.exports = {

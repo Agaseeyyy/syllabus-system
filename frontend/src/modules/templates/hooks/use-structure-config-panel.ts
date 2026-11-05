@@ -37,6 +37,7 @@ import {
 export type StructureConfigPanelHandlers = {
   setFieldAlignment: (fieldName: string, alignment: TemplateAlignment | undefined, loopName?: string) => void;
   setSemanticRole: (id: string, role: TemplateSemanticRole) => void;
+  setReferencePurpose: (variableName: string, purpose: "bibliography" | "additional") => void;
   structure: TemplateStructure;
   lockedFields: LockedFieldsState;
   defaultFields: LockedFieldsState;
@@ -304,6 +305,11 @@ export function useStructureConfigPanel({
     }));
   }
 
+  function setReferencePurpose(variableName: string, purpose: "bibliography" | "additional") {
+    setStructure(current => ({ ...current, variables: current.variables.map(variable => variable.name === variableName
+      ? { ...variable, referencePurpose: purpose } : variable) }));
+  }
+
   function setFieldAlignment(fieldName: string, alignment: TemplateAlignment | undefined, loopName?: string) {
     setStructure(current => ({ ...current,
       variables: current.variables.map(variable => !loopName && variable.name === fieldName
@@ -485,6 +491,7 @@ export function useStructureConfigPanel({
   return {
     setFieldAlignment,
     setSemanticRole,
+    setReferencePurpose,
     structure,
     lockedFields,
     defaultFields,

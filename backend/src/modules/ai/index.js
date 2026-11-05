@@ -11,6 +11,10 @@ const deltaValidator = require("./generation/delta-validator");
 const intentResolver = require("./generation/intent-resolver");
 const deltaMerger = require("./generation/delta-merger");
 const { contentNodes } = require("./generation/content-edit");
+// Public citation-binding contract validators (plan §3 ownership: syllabus
+// consumes exported AI validators, never deep AI internals).
+const topicCitationBindings = require("./references/topic-citation-bindings");
+const { topicSnapshotHash } = require("./references/plan-topics");
 
 module.exports = {
   generateSyllabusSuggestion,
@@ -19,6 +23,10 @@ module.exports = {
   intentResolver,
   deltaMerger,
   contentNodes,
+  topicCitationBindings,
+  topicSnapshotHash,
+  ...require("./references/topic-citation-state"),
+  validateBibliographyPolicy: require("./references/citation-policy").validateBibliographyPolicy,
   reviewDocumentOperations: require("./generation/operation-review").reviewDocumentOperations,
   operationReviewMetadata: require("./generation/operation-executor").operationReviewMetadata,
 };

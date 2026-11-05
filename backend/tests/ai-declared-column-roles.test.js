@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 
 const { learningPlanColumnRoles } = require("../src/modules/templates");
 const { validateLearningPlanDelta, validateCourseOutcomesDelta } = require("../src/modules/ai/generation/delta-validator");
-const { alignPlanReferencesToCitedBooks } = require("../src/modules/ai/references/plan-reference-alignment");
+const { planWeeklyCitations } = require("../src/modules/ai/references/topic-citation-planner");
 
 // The engine reads a column's MEANING from what the template declares, never
 // from its name: an undeclared meaning is reported as a gap, not guessed.
@@ -93,12 +93,11 @@ test("outcome statements need a declared column, outcome codes do not", () => {
   }).qualifying.length, 0);
 });
 
-test("plan-reference alignment writes only into a declared citation column", async () => {
+test("weekly citation planning writes only into a declared citation column", async () => {
   const rows = [{ topic: "Sorting", references: "old" }];
   const before = JSON.stringify(rows);
 
-  assert.equal(await alignPlanReferencesToCitedBooks(rows, "Author. (2024). A Book.", {}), null);
-  assert.equal(await alignPlanReferencesToCitedBooks(rows, "Author. (2024). A Book.",
-    { topicField: "topic" }), null);
-  assert.equal(JSON.stringify(rows), before, "no cell may be invented on a skipped alignment");
+  assert.equal(await planWeeklyCitations(rows, {}, {}), null);
+  assert.equal(await planWeeklyCitations(rows, { topicField: "topic" }, {}), null);
+  assert.equal(JSON.stringify(rows), before, "no cell may be invented on a skipped planning run");
 });

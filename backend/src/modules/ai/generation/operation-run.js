@@ -15,9 +15,9 @@ const { createWebReferenceTools, webReferenceCapability, resolveWebCitation } = 
 
 const NO_ONLINE_PATTERN = /\b(?:no|not|don't|do not|without|avoid|exclude|excluding|disable)\b[^.]{0,50}\b(?:online|web|internet|urls?|websites?|external sources?)\b/i;
 
-async function runOperationUpdate({ instruction, keys, currentContents, structure, locked, course, curriculumContext, callModel, contextCallModel = callModel, llmModel, onEvent, signal, citationLedger = null }) {
+async function runOperationUpdate({ instruction, keys, currentContents, structure, locked, course, curriculumContext, callModel, contextCallModel = callModel, llmModel, onEvent, signal, citationLedger = null, catalogEvidence }) {
   const planningContext = createDocumentContext({ contents: currentContents, structure, course, curriculumContext, callModel: contextCallModel, llmModel, signal });
-  const { document, scopes, webReferencesRequested: requestedWebReferences } = await resolveOperationScopes({ instruction, keys, currentContents, structure, locked, course, callModel, llmModel, signal, documentContext: planningContext, webReferencesAvailable: webReferenceCapability() });
+  const { document, scopes, citationRequest, webReferencesRequested: requestedWebReferences } = await resolveOperationScopes({ instruction, keys, currentContents, structure, locked, course, callModel, llmModel, signal, documentContext: planningContext, webReferencesAvailable: webReferenceCapability() });
   const webReferencesRequested = requestedWebReferences && !NO_ONLINE_PATTERN.test(instruction);
   // A window the instructor named literally is a floor the additions must obey.
   const referenceYearFloor = referenceYearWindow(instruction);
@@ -34,6 +34,8 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
     .reduce((count, { operation }) => count + operation.count, 0);
   if (web && webAdditionCount > 10) throw failure("Online discovery can verify at most ten new sources per request. Request ten or fewer additions.", "CONSTRAINT_VIOLATION");
   const groups = [];
+  let workingContents = structuredClone(currentContents);
+  const contextReadKeys = new Set(planningContext.readKeys);
   // All scopes are frozen before any prose is generated. Multiple operations
   // remain one section group; the existing apply transaction owns persistence.
   for (const scope of scopes) {
@@ -76,10 +78,10 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
     }).strict();
     // The outer tool-carrying call already owns a queue slot. Nested semantic
     // search must reuse it rather than waiting on the same saturated limiter.
-    const context = createDocumentContext({ contents: currentContents, structure, course, curriculumContext, callModel: contextCallModel, llmModel, signal });
+    const context = createDocumentContext({ contents: workingContents, structure, course, curriculumContext, callModel: contextCallModel, llmModel, signal });
     if (web) Object.assign(context.tools, web.tools);
     if (referenceTasks.size) {
-      const lookup = createLookupBookTool({ count: 0 }, { title: course.title, code: course.courseCode, description: course.description }, { yearFloor: referenceYearFloor });
+      const lookup = createLookupBookTool({ count: 0 }, { title: course.title, code: course.courseCode, description: course.description }, { yearFloor: referenceYearFloor, citationPolicy: citationRequest, catalogEvidence });
       context.tools.lookupBook = { ...lookup, execute: async args => {
         signal?.throwIfAborted();
         const response = await lookup.execute(args);
@@ -185,7 +187,8 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
             entries.forEach(entry => citationLedger?.claim(entry));
             // Each verified citation is a separate entry, not a line break
             // inside one bullet. The text executor preserves this boundary.
-            if (web) entries.forEach(entry => referenceEvidence.push({ operationId: task.operation.id, ...entry }));
+            entries.forEach((entry, index) => referenceEvidence.push({ ...entry, operationId: task.operation.id,
+              sourceType: entry.bookId ? "catalog" : "web", renderedCitation: lines[index] }));
             payload = { ...payload, value: formatted ? { text: lines.join("\n\n"), marks: formatted.marks } : lines.join("\n\n") };
           }
           return { ...payload, ...(task.operation.kind === "insert_rows" && task.target.kind === "regular_table" ? { newRowIds: payload.value.map(() => randomUUID()) } : {}) };
@@ -196,11 +199,13 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
         context.validate({ [scope.key]: candidate });
         const group = { id: `group_${groups.length + 1}`, operation: "REFINE", targetSection: scope.key,
           authorization, changes, constraints,
-          metadata: { ...(referenceEvidence.length ? { referenceEvidence } : {}), ...(relatedPairs.length ? { relatedPairsProposed: relatedPairs } : {}), contextReadKeys: [...context.readKeys], operations: scope.operations.map(operation => ({ id: operation.id, kind: operation.kind, targetId: operation.targetId, instruction: operation.instruction, dependsOn: operation.dependsOn,
+          metadata: { citationRequest, ...(referenceEvidence.length ? { referenceEvidence } : {}), ...(relatedPairs.length ? { relatedPairsProposed: relatedPairs } : {}), contextReadKeys: [...new Set([...contextReadKeys, ...context.readKeys])], operations: scope.operations.map(operation => ({ id: operation.id, kind: operation.kind, targetId: operation.targetId, instruction: operation.instruction, dependsOn: operation.dependsOn,
             location: reviewLocations.find(location => location.id === operation.id) })) } };
         const check = proposalService.validateProposal({ groups: [group] }, currentContents, { structure });
         if (!check.valid) throw new Error(check.errors.join(" "));
         groups.push(group);
+        workingContents = { ...workingContents, [scope.key]: candidate };
+        for (const key of context.readKeys) contextReadKeys.add(key);
         onEvent?.("operation_ready", `${scope.operations.length} operation(s) validated in ${scope.definition.label ?? scope.key}.`);
         errors = [];
         break;

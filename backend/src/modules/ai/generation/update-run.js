@@ -22,6 +22,7 @@ const { describeAuthorization, sectionRoleOf } = require("./intent-resolver");
 const proposalService = require("./proposal-service");
 const deltaPrompts = require("./delta-prompts");
 const { sectionUnchanged, weekNumberFrom } = require("./delta-validator");
+const { applyGroupToContents } = require("./delta-merger");
 const { buildContentDeltaTask, contentNodes } = require("./content-edit");
 const { resolveEditScopes } = require("./edit-scope");
 const { createDocumentContext } = require("./document-context");
@@ -265,6 +266,7 @@ async function runAuthorizedUpdate({
   deps = null,
   // Shared across both engines of one run; a caller without one still gets a private ledger.
   citationLedger = deps?.citationLedger ?? createCitationLedger(),
+  catalogEvidence,
 }) {
   const callModel = deps?.callModel ?? defaultCallModel;
   const locked = lockedFieldNames({ lockedFields });
@@ -283,7 +285,7 @@ async function runAuthorizedUpdate({
     }
     const executeModel = deps?.callModel ?? (args => aiQueue.enqueue({ signal, fn: () => llmCall.generateOnce({ ...args, signal }) }));
     return require("./operation-run").runOperationUpdate({ instruction, keys, currentContents, structure, locked, course, curriculumContext, callModel: executeModel,
-      contextCallModel: deps?.callModel ?? llmCall.generateOnce, llmModel, onEvent, signal, citationLedger });
+      contextCallModel: deps?.callModel ?? llmCall.generateOnce, llmModel, onEvent, signal, citationLedger, catalogEvidence });
   }
 
   // One shape-based resolver freezes targets before replacement generation.
@@ -324,7 +326,12 @@ async function runAuthorizedUpdate({
   }
 
   // 2. Fill each authorized target, bounded: initial attempt + MAX_REPAIR_ATTEMPTS.
+  const { resolveCitationRequest } = require("../references/citation-policy");
+  const citationRequest = tasks.some(({ authorization, task }) => authorization.mode === "append_references" || task.requiresTools)
+    ? deps?.citationRequest ?? await resolveCitationRequest(instruction, callModel) : null;
   const groups = [];
+  let workingContents = structuredClone(currentContents);
+  const contextReadKeys = new Set();
   for (let index = 0; index < tasks.length; index += 1) {
     const { key, authorization, authorizationSummary, constraints, task } = tasks[index];
     const operation = task.operation;
@@ -335,13 +342,13 @@ async function runAuthorizedUpdate({
         code: course.courseCode ?? null,
         description: course.description ?? null,
       };
-      const lookup = deps?.lookupBook ?? createLookupBookTool({ count: 0 }, subject, { yearFloor: referenceYearWindow(instruction) }).execute;
+      const lookup = deps?.lookupBook ?? createLookupBookTool({ count: 0 }, subject, { yearFloor: referenceYearWindow(instruction), citationPolicy: citationRequest }).execute;
       const topics = proposalService.dependencySectionsFor(key, structure)
         .filter((section) => sectionRoleOf(section, structure) === "learning_plan")
         .flatMap((section) => {
           const topicField = learningPlanColumnRoles(loopForSection(structure, locked, section)).topicField;
-          return topicField && Array.isArray(currentContents[section])
-            ? currentContents[section].map((row) => row[topicField]) : [];
+          return topicField && Array.isArray(workingContents[section])
+            ? workingContents[section].map((row) => row[topicField]) : [];
         });
       const queries = await anchoredTopicTexts(topics, subject);
       if (!queries.length && subject.title) queries.push(subject.title);
@@ -386,6 +393,7 @@ async function runAuthorizedUpdate({
         constraints,
         changes: task.changes,
       });
+      workingContents = applyGroupToContents({ contents: workingContents, group: groups.at(-1), structure }).updatedContents;
       continue;
     }
 
@@ -397,7 +405,7 @@ async function runAuthorizedUpdate({
     };
     let feedback = "";
     let lastErrors = [];
-    const documentContext = createDocumentContext({ contents: currentContents, structure, course, curriculumContext, callModel: deps?.callModel ?? llmCall.generateChunkWithRetry, llmModel });
+    const documentContext = createDocumentContext({ contents: workingContents, structure, course, curriculumContext, callModel: deps?.callModel ?? llmCall.generateChunkWithRetry, llmModel, signal });
 
     for (let attempt = 0; attempt <= MAX_REPAIR_ATTEMPTS; attempt += 1) {
       let output;
@@ -416,7 +424,7 @@ async function runAuthorizedUpdate({
               title: course?.title ?? null,
               code: course?.courseCode ?? null,
               description: course?.description ?? null,
-            }, { yearFloor: referenceYearWindow(instruction) }),
+            }, { yearFloor: referenceYearWindow(instruction), citationPolicy: citationRequest }),
           } : {}) },
           toolCollector: toolTexts,
         });
@@ -449,7 +457,7 @@ async function runAuthorizedUpdate({
         authorizationSummary,
         constraints,
         changes: grounded?.changes ?? task.changes(output),
-        metadata: { contextReadKeys: [...documentContext.readKeys] },
+        metadata: { ...(citationRequest ? { citationRequest } : {}), contextReadKeys: [...new Set([...contextReadKeys, ...documentContext.readKeys])] },
       };
 
       const check = proposalService.validateProposal(
@@ -475,6 +483,8 @@ async function runAuthorizedUpdate({
       }
       if (check.valid && !grounded?.error) {
         groups.push(group);
+        workingContents = { ...workingContents, [key]: candidate };
+        for (const readKey of documentContext.readKeys) contextReadKeys.add(readKey);
         lastErrors = [];
         break;
       }

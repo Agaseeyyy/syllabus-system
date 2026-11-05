@@ -11,6 +11,8 @@ const {
   templateService,
   fillEmptyWithPlaceholders,
   normalizeValueSources,
+  learningPlanColumnRoles,
+  allowsIndependentWeeklySources,
 } = require("../templates");
 const { convertDocxBufferToPdf } = require("../../shared/lib/document-converter");
 const { getPlacementTermBlockMessage } = require("../../shared/utils/academic-term");
@@ -323,6 +325,71 @@ async function createDraft(data, options = {}) {
   return syllabus;
 }
 
+/**
+ * Server-owned citation binding hygiene on every contents save (plan §G):
+ *  - `_referenceMapping` is server-owned. Client-supplied copies are never
+ *    minted or upgraded: they are stripped, then the stored binding is
+ *    restored only for rows that still carry the exact planned topic and
+ *    citation cell.
+ *  - A save that changes a row's topic or its references cell invalidates
+ *    that row's binding. The user's manual text is preserved — invalidating
+ *    a coverage claim never erases citations or touches neighboring cells.
+ *  - A changed complete bibliography invalidates its dependent bindings.
+ *    Explicit weekly registries are independent of additional-reference views.
+ */
+function reconcileReferenceMappings(incomingContents, existingContents, structure) {
+  if (!incomingContents || typeof incomingContents !== "object") return;
+  const planLoops = (structure?.loops ?? []).filter(
+    (loop) => loop?.semantic?.confirmed === true && loop.semantic.role === "learning_plan" &&
+      Boolean(learningPlanColumnRoles(loop).topicField) && Boolean(learningPlanColumnRoles(loop).referencesField),
+  );
+  const columnsByName = new Map(planLoops.map((loop) => [loop.name, learningPlanColumnRoles(loop)]));
+  // Legacy bibliography membership remains exhaustive. Only versioned weekly
+  // bindings under confirmed additional-reference templates are independent.
+  const bibliographyKeys = new Set(
+    [...(structure?.variables ?? []), ...(structure?.loops ?? [])]
+      .filter((entry) => entry.resourceContent !== "tools" && (entry.semantic?.role === "references" || ["references", "mixed"].includes(entry.resourceContent)))
+      .map((entry) => entry.name),
+  );
+  const bibliographyChanged = [...bibliographyKeys].some(
+    (key) => JSON.stringify(incomingContents[key] ?? null) !== JSON.stringify(existingContents?.[key] ?? null),
+  );
+  const contextChanged = (structure?.variables ?? []).filter(entry => entry.binding === "course_description" || entry.semantic?.role === "course_description")
+    .some(entry => JSON.stringify(incomingContents[entry.name] ?? null) !== JSON.stringify(existingContents?.[entry.name] ?? null));
+  for (const [sectionKey, columns] of columnsByName) {
+    const incomingRows = Array.isArray(incomingContents[sectionKey]) ? incomingContents[sectionKey] : null;
+    if (!incomingRows) continue;
+    const existingRows = Array.isArray(existingContents?.[sectionKey]) ? existingContents[sectionKey] : [];
+    for (const row of incomingRows) {
+      if (!row || typeof row !== "object") continue;
+      // 1. Never accept a client-minted binding.
+      delete row._referenceMapping;
+      if (contextChanged) continue;
+      const stored = existingRows.find(
+        (candidate) => candidate?._rowId && candidate._rowId === row._rowId,
+      );
+      const storedBinding = stored?._referenceMapping;
+      if (!storedBinding) continue;
+      const independentWeeklySources = [3, 4].includes(storedBinding.contractVersion) && storedBinding.sourceMembership === "weekly";
+      if ((independentWeeklySources && !allowsIndependentWeeklySources(structure)) ||
+        (bibliographyChanged && !independentWeeklySources)) continue;
+      const assessmentScopeChanged = storedBinding.assessmentScope?.some(scope => {
+        const scopedRow = incomingRows.find(candidate => candidate._rowId === scope.rowId);
+        const previousScope = existingRows.find(candidate => candidate._rowId === scope.rowId);
+        return !scopedRow || incomingRows.indexOf(scopedRow) >= incomingRows.indexOf(row) ||
+          String(scopedRow[scope.weekField] ?? "") !== scope.weekText ||
+          String(scopedRow[scope.topicField] ?? "") !== String(previousScope?.[scope.topicField] ?? "");
+      });
+      if (assessmentScopeChanged) continue;
+      // 2. Restore the stored binding only when this row's citation-relevant
+      // cells are byte-identical to the saved state it was planned against.
+      const topicUnchanged = String(row[columns.topicField] ?? "") === String(stored[columns.topicField] ?? "");
+      const cellUnchanged = String(row[columns.referencesField] ?? "") === String(stored[columns.referencesField] ?? "");
+      if (topicUnchanged && cellUnchanged) row._referenceMapping = storedBinding;
+    }
+  }
+}
+
 async function updateDraft(id, data, options = {}) {
   const parsedData = Syllabus.partial().safeParse(data);
   if (!parsedData.success) {
@@ -372,6 +439,14 @@ async function updateDraft(id, data, options = {}) {
     delete parsedData.data.contents._revisionMeta;
   }
 
+  // Citation bindings are server-owned: strip client copies, restore stored
+  // bindings for untouched rows, invalidate bindings whose topic, citations
+  // cell or bibliography moved (before validation so unknown keys never leak
+  // into template checks).
+  if (parsedData.data.contents) {
+    reconcileReferenceMappings(parsedData.data.contents, existing.contents, existing.template?.structure);
+  }
+
   if (parsedData.data.contents && !hasManagedFields(existing.template.structure)) {
     // A patch that also changes the PO selection must re-prefill the contents
     // PO section from the incoming selection, not the stored one.
@@ -412,7 +487,10 @@ async function updateDraft(id, data, options = {}) {
     updateData.selectedProgramOutcomes = standards.selectedProgramOutcomes;
     updateData.choiceSelections = standards.snapshot.choiceSelections;
   }
-  if (updateData.contents) validateTemplateData(existing.template.structure, updateData.contents);
+  if (updateData.contents) {
+    reconcileReferenceMappings(updateData.contents, existing.contents, existing.template?.structure);
+    validateTemplateData(existing.template.structure, updateData.contents);
+  }
 
   try {
     return await client.syllabus.update({
@@ -938,6 +1016,7 @@ function parsedDataSafe(data, overrides) {
 
 
 module.exports = {
+  reconcileReferenceMappings,
   listSyllabus,
   createDraft,
   createDraftFromRepository,

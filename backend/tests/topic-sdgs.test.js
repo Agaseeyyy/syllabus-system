@@ -6,8 +6,8 @@ const { applyGroupToContents } = require("../src/modules/ai/generation/delta-mer
 const { COURSE_SDG_IDS, COURSE_SDG_SELECTION, TOPIC_ROW_ID, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
 const structure = {
   variables: [{ name: "anything", binding: "sdg_focus" }],
-  loops: [{ name: "arbitraryRows", label: "Any renamed heading", semantic: { id: randomUUID(), role: "learning_plan" },
-    fields: [{ name: "arbitraryCell", semantic: { id: randomUUID(), role: "learning_content" } }] }],
+  loops: [{ name: "arbitraryRows", label: "Any renamed heading", semantic: { id: randomUUID(), role: "learning_plan", confirmed: true },
+    fields: [{ name: "arbitraryCell", semantic: { id: randomUUID(), role: "learning_content", confirmed: true } }] }],
 };
 const contents = row => ({ arbitraryRows: [row] });
 const row = ids => ({ arbitraryCell: "<p>Research methods</p>", [TOPIC_SDG_IDS]: JSON.stringify(ids) });

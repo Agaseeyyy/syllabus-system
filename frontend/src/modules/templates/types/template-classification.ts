@@ -29,6 +29,7 @@ export type TemplateClassification = {
     /** Sample text hydrated from the template's paragraphs/tables at analysis time. */
     exampleContent?: string;
     resourceContent?: "tools" | "references" | "mixed";
+    referencePurpose?: "bibliography" | "additional";
     aiConfig?: {
       enabled?: boolean;
       promptHint?: string;
@@ -125,4 +126,3 @@ export type LockedLoopItem = {
 };
 
 export type LockedFieldsState = Record<string, string | LockedLoopItem[]>;
-

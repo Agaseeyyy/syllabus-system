@@ -61,8 +61,10 @@ const {
 } = require("./utils/parse-program-outcomes");
 const { extractSemanticStructure } = require("./docx/semantic-extractor");
 const { isManagedField, normalizeValueSources, getTemplateReadiness } = require("./structure/value-sources");
+const { allowsIndependentWeeklySources } = require("./structure/semantic-mappings");
 
 module.exports = {
+  allowsIndependentWeeklySources,
   isManagedField,
   normalizeValueSources,
   getTemplateReadiness,
@@ -124,4 +126,3 @@ const templateService = {
 };
 
 module.exports.templateService = templateService;
-

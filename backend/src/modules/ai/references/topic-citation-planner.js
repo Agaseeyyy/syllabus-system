@@ -1,0 +1,690 @@
+"use strict";
+
+// The one component-level citation planner (plan §E–F): structured topic
+// requirements -> campus-first candidate discovery -> typed evidence ->
+// per-component support decisions -> joint coverage -> constrained source
+// selection -> weekly citation cells + bibliography membership, all recorded
+// in one validated binding per row.
+//
+// Replaces the whole-topic yes/no authorization and the repair/rejudge/
+// rollback cycle: bibliography membership and weekly citations derive from
+// the same supported assignments, decisions are frozen per (component,
+// evidence, policy) within the request, and every uncovered component is
+// reported as an explicit gap instead of being hidden behind a row anchor.
+
+const { TOPIC_SEARCH_CONCURRENCY, KOHA_TAG, CATALOG_SOURCE_TAGS, REFERENCE_TOTAL_ENTRIES, KOHA_MIN_CITES, REF_MIN_RECENT_ENTRIES, REF_RECENCY_WINDOW_YEARS } = require("./constants");
+const { discoverCandidates, classifyProvenance, findBooksByVectorSimilarity } = require("../../book-lookup");
+const { buildTopicRequirements, assertTopicRequirementsCurrent, resolveAmbiguousTopics } = require("./plan-topics");
+const { createCitationAssessmentRun } = require("./citation-assessment-run");
+const {
+  CITATION_MAPPING_VERSION,
+  CITATION_POLICY_VERSION,
+  fingerprint,
+  catalogSourceFingerprint,
+  courseContextFingerprint,
+  citationCellHash,
+  validateRowMapping,
+} = require("./topic-citation-bindings");
+const { composeCatalogCitation } = require("./catalog-format");
+const { humanizeReferenceEntries } = require("./reference-humanizer");
+const { extractCatalogLinkId, citationLinesFromReferenceText, updateBibliographyText, matchesFormattedCitation } = require("./citation-matching");
+const { prisma } = require("../../../shared/lib/db");
+const { AppError } = require("../../../shared/utils/AppError");
+const { bookMeetsCitationPolicy } = require("./citation-policy");
+const { selectCitationSources } = require("./citation-selection");
+const { catalogCitationId, catalogCitationIds } = require("./citation-registry");
+const { assessGeneralReadings } = require("./general-reading-assessment");
+const { TOPIC_EVIDENCE_BATCH_SIZE } = require("./evaluate-topic-evidence");
+const { isVerifiedWebRecord, webRecordFingerprint, matchesWebCitation } = require("./web-reference-tools");
+
+const POLICY_VERSION = CITATION_POLICY_VERSION;
+
+// Ordinary discovery assesses one strongest excerpt from at most three books
+// per stage. Explicitly selected sources retain their corroboration contract.
+const CANDIDATE_SHORTLIST_SIZE = 3;
+const SELECTED_BOOK_EXCERPT_LIMIT = 2;
+const DESCRIPTION_WINDOW = 1600;
+const MAX_DESCRIPTION_WINDOWS = 2;
+
+const FUNCTION_WORDS = new Set(["a", "an", "the", "and", "or", "of", "in", "on", "for", "to", "as", "at", "by", "with", "from", "into", "per", "via", "its", "their", "using", "use", "based"]);
+
+// Page provenance is distinct from content type; identified pages still need
+// a semantic assessment and are never advertised as verified book text.
+const BASIS_RANK = { identified_page: 3, catalog_contents: 2, catalog_description: 2, catalog_title: 1 };
+
+function normalizeText(value) {
+  return String(value ?? "").toLowerCase().replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/\s+/g, " ").trim();
+}
+
+// Whitespace-only collapse for STORED evidence text: matching helpers still
+// normalize case, but a length-preserving store keeps quote offsets 1:1
+// between the match index and the recorded span.
+function collapseSpaces(value) {
+  return String(value ?? "").replace(/\s+/g, " ").trim();
+}
+
+function stem(word) {
+  const base = String(word).replace(/'s$/, "");
+  const pluralEs = base.match(/(?:s|x|z|ch|sh)es$/);
+  const stripped = pluralEs ? base.slice(0, -2) : base.replace(/(?:ing|ed|s)$/, "");
+  return stripped.length >= 4 ? stripped : base;
+}
+
+function contentTokens(phrase) {
+  return [...new Set(normalizeText(phrase).split(/[^\p{L}\p{N}]+/u).filter(token => token.length >= 3 && !FUNCTION_WORDS.has(token)))];
+}
+
+function containsPhrase(haystack, phrase) {
+  const text = ` ${normalizeText(haystack).replace(/[^\p{L}\p{N}]+/gu, " ")} `;
+  return text.includes(` ${normalizeText(phrase).replace(/[^\p{L}\p{N}]+/gu, " ")} `);
+}
+
+// Deterministic term gate: evidence that misses every content token of the
+// component cannot support it. Missing SUBSETS are not refused here — a
+// nontrivial equivalence is the model's explicitly recorded judgment (plan
+// §E), and the quote-containment check in evaluateTopicEvidence still anchors
+// the acceptance.
+function mentionsComponent(evidence, phrase) {
+  const tokens = new Set(normalizeText(evidence).split(/[^\p{L}\p{N}]+/u).map(stem));
+  const needed = contentTokens(phrase);
+  return needed.length === 0 || needed.some(token => tokens.has(stem(token)));
+}
+
+function isCampusBook(book) {
+  return Array.isArray(book?.sourceTags) && book.sourceTags.includes(KOHA_TAG);
+}
+
+async function loadAuthors(bookIds, client = prisma) {
+  if (!bookIds.length) return new Map();
+  try {
+    const rows = await client.book.findMany({ where: { id: { in: bookIds } }, select: { id: true, authors: true } });
+    return new Map(rows.map(row => [row.id, (row.authors ?? []).map(author => typeof author === "string" ? author : author?.name).filter(Boolean)]));
+  } catch {
+    return new Map();
+  }
+}
+
+// Build typed evidence records for one candidate book against one component
+// query: title, contents entries, description windows, and classified chunk
+// passages. Unidentified chunk text is dropped from support (it stays a
+// discovery candidate only) and reported through the chunk diagnostic.
+function buildEvidenceForBook(book, chunks = [], phrase = "") {
+  const sourceId = book.id;
+  const evidence = [];
+  const diagnostics = [];
+  const title = collapseSpaces([book.title, book.subtitle].filter(Boolean).join(": "));
+  if (title) {
+    evidence.push({
+      evidenceId: `t_${sourceId}`,
+      sourceId,
+      basis: "catalog_title",
+      contentHash: fingerprint(["title", title]),
+      text: title,
+      locator: "title",
+    });
+  }
+  const toc = book.rawData && typeof book.rawData === "object" && Array.isArray(book.rawData.tableOfContents)
+    ? book.rawData.tableOfContents : [];
+  const contents = toc.map((entry, index) => ({ entry, index })).sort((left, right) =>
+    Number(containsPhrase(right.entry, phrase)) - Number(containsPhrase(left.entry, phrase)) ||
+    Number(mentionsComponent(right.entry, phrase)) - Number(mentionsComponent(left.entry, phrase)));
+  for (const { entry, index } of contents.slice(0, 12)) {
+    const text = collapseSpaces(entry);
+    if (text.length < 6) continue;
+    evidence.push({
+      evidenceId: `c_${sourceId}_${index}`,
+      sourceId,
+      basis: "catalog_contents",
+      contentHash: fingerprint(["contents", text]),
+      text,
+      locator: `tableOfContents[${index}]`,
+    });
+  }
+  const description = String(book.description ?? "").trim();
+  if (description) {
+    const starts = Array.from({ length: Math.ceil(description.length / DESCRIPTION_WINDOW) }, (_, index) => index * DESCRIPTION_WINDOW);
+    starts.sort((left, right) => Number(mentionsComponent(description.slice(right, right + DESCRIPTION_WINDOW), phrase)) - Number(mentionsComponent(description.slice(left, left + DESCRIPTION_WINDOW), phrase)));
+    for (const start of starts.slice(0, MAX_DESCRIPTION_WINDOWS)) {
+      const text = collapseSpaces(description.slice(start, start + DESCRIPTION_WINDOW));
+      evidence.push({
+        evidenceId: `d_${sourceId}_${start}`,
+        sourceId,
+        basis: "catalog_description",
+        contentHash: fingerprint(["description", text]),
+        text,
+        locator: `description:${start}`,
+      });
+    }
+  }
+  const bookForProvenance = {
+    isbn10: book.isbn10 ?? null,
+    isbn13: book.isbn13 ?? null,
+    sourceUrls: Array.isArray(book.sourceUrls) ? book.sourceUrls : [],
+    description,
+  };
+  for (const chunk of chunks) {
+    const provenance = classifyProvenance(
+      { content: chunk.content, sourceUrl: chunk.sourceUrl ?? null, pageIdentity: chunk.pageIdentity ?? null },
+      bookForProvenance,
+    );
+    if (provenance.status === "unidentified" || provenance.status === "identified_page") {
+      // ISBN/page provenance does not classify navigation, recommendations or
+      // page prose as book content. Metadata remains usable independently.
+      diagnostics.push({ chunkId: chunk.id, reason: provenance.status === "identified_page" ? "page_content_type_unverified" : provenance.reason ?? "unidentified_text" });
+      continue;
+    }
+    // Evidence text is stored whitespace-normalized: deterministic quote
+    // offsets (decide) and the binding invariant (quote contained in text)
+    // both read this exact string.
+    evidence.push({
+      evidenceId: `p_${chunk.id}`,
+      sourceId,
+      basis: provenance.status,
+      contentHash: provenance.fingerprint,
+      text: collapseSpaces(String(chunk.content ?? "").slice(0, 1600)),
+      locator: `chunk:${chunk.id}`,
+    });
+  }
+  return { evidence, diagnostics };
+}
+
+/**
+ * Plan weekly citations for learning-plan rows.
+ *
+ * @param {Array<object>} planRows - rows mutated in place: `_rowId` assigned,
+ *   references cells rewritten to rendered citations (instructional rows only)
+ * @param {{topicField: string, careWeekField?: string|null, referencesField: string}} columns
+ * @param {object} options
+ * @param {string|null} options.referenceText - the verified bibliography
+ * @param {object|null} options.courseSubject - {title, code, description}
+ * @param {Function|null} options.callModel - generateOnce-style model call
+ * @param {string[]} [options.sourceTags] - pools to discover in, campus-first order
+ * @param {Map} [options.decisionCache] - request-local frozen decisions
+ * @param {Function} [options.onEvent] - (type, message) pipeline events
+ * @returns {Promise<{mappings: object[], referenceText: string, summary: object}|null>}
+ */
+async function planWeeklyCitations(planRows, columns, options = {}) {
+  const { topicField, referencesField } = columns ?? {};
+  if (!topicField || !referencesField || !Array.isArray(planRows) || planRows.length === 0) return null;
+  const { referenceText = "", courseSubject = null, callModel = null, sourceTags = options.citationPolicy?.allowedSourceTags ?? CATALOG_SOURCE_TAGS, onEvent = null, allowBibliographyAdditions = true, yearFloor = options.citationPolicy?.yearFloor ?? null, referenceLimit = options.citationPolicy?.countMode === "replace" ? options.citationPolicy.requestedCount ?? REFERENCE_TOTAL_ENTRIES : REFERENCE_TOTAL_ENTRIES } = options;
+  const { signal } = options;
+  signal?.throwIfAborted();
+  const assessmentRun = options.assessmentRun ?? createCitationAssessmentRun({ signal });
+  const selectedWebSources = options.selectedWebSources ?? [];
+  if (selectedWebSources.length && (!Array.isArray(options.selectedBooks) || selectedWebSources.some(source =>
+    !isVerifiedWebRecord(source.record) || !matchesWebCitation(source.renderedCitation, source.record)))) {
+    throw new AppError("Select verified, readable non-book sources through the authorized reference operation before assessing weekly support.", 422);
+  }
+  const decisionCache = options.decisionCache ?? assessmentRun.decisionCache;
+  const requirements = options.requirements ?? buildTopicRequirements(planRows, columns);
+  assertTopicRequirementsCurrent(requirements, planRows, columns);
+  const writableRequirements = options.writableRowIndices ? requirements.filter(item => options.writableRowIndices.has(item.rowIndex)) : requirements;
+  await resolveAmbiguousTopics(writableRequirements, callModel ? args => assessmentRun.runModel(callModel, args) : null, { signal });
+  signal?.throwIfAborted();
+  const active = writableRequirements.filter(item => ["instructional", "assessment"].includes(item.classification) && item.topics.length > 0);
+  for (const requirement of requirements.filter(item => item.classification === "assessment" && !item.assessmentScope)) {
+    try { onEvent?.("grounding_gap", `Row ${requirement.rowIndex + 1}: review scope is unknown. Specify earlier weeks before inheriting readings.`); } catch (_) {}
+  }
+  if (!active.length) return null;
+  // Inspect the small saved/selected bibliography directly. A cited record
+  // must not disappear merely because it misses a whole-catalog top-N.
+  const bibliographyLines = citationLinesFromReferenceText(referenceText).filter(line =>
+    !selectedWebSources.some(source => source.renderedCitation === line));
+  const sourceMembership = options.sourceMembership ?? "bibliography";
+  const independentWeeklySources = sourceMembership === "weekly";
+  // The selected weekly registry may contain sources not rendered in an
+  // explicitly additional-reference view. Selection still uses the same
+  // identity, quota and assessed-edge rules; only the output destination differs.
+  const renderedBibliographyLines = citationLinesFromReferenceText(options.renderedReferenceText ?? referenceText);
+  const renderedBibliographyIds = new Set(renderedBibliographyLines.map(extractCatalogLinkId).filter(Boolean));
+  const bibliographyIds = new Set(bibliographyLines.map(extractCatalogLinkId).filter(Boolean));
+  const identities = [...bibliographyIds];
+  let bibliographyBooks = [];
+  if (Array.isArray(options.bibliographyBooks)) bibliographyBooks = options.bibliographyBooks;
+  else if (identities.length) {
+    bibliographyBooks = await prisma.book.findMany({ where: { OR: identities.map(id => id.startsWith("b:")
+      ? { sourceUrls: { array_contains: [`https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=${id.slice(2)}`] } }
+      : { OR: [{ rawData: { path: ["doi"], equals: id.slice(2) } }, { sourceUrls: { array_contains: [`https://doi.org/${id.slice(2)}`] } }] }) }, include: { authors: true } });
+    bibliographyBooks = bibliographyBooks.filter(book => book.title && sourceTags.some(tag => book.sourceTags?.includes(tag)));
+  }
+  bibliographyBooks = bibliographyBooks.filter(book => bookMeetsCitationPolicy(book, options.citationPolicy));
+
+  const componentResults = new Map(active.flatMap(requirement => requirement.topics.flatMap(topic => topic.components
+    .filter(() => !topic.decompositionPending).map(component => [component, { component, topic, requirement,
+      contextQuery: [...new Set([courseSubject?.title, requirement.headingContext, topic.text, component.phrase].filter(Boolean))].join(". "),
+      supported: [], sawCandidate: false, sawUnavailable: false, budgetExhausted: false, policyBlocked: false,
+      assessedEvidence: new Set(),
+      assessedBooksByStage: new Map(),
+      retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false } }]))));
+  const generalTitles = new Set((options.citationPolicy?.generalReadingTitles ?? []).map(title => title.trim().toLowerCase()));
+  const authorsById = await loadAuthors((options.selectedBooks ?? []).map(book => book.id), options.client);
+  const generalBooks = (options.selectedBooks ?? []).filter(book => generalTitles.has(book.title.trim().toLowerCase()) && bookMeetsCitationPolicy(book, options.citationPolicy))
+    .map(book => ({ ...book, authors: book.authors ?? authorsById.get(book.id) ?? [] }));
+  const generalReadings = await assessGeneralReadings(generalBooks, { courseSubject,
+    callModel: callModel ? args => assessmentRun.runModel(callModel, args) : null, decisionCache, signal });
+
+  // Frozen decision reuse: identical (component, evidence) judged once per
+  // request regardless of which row or topic asks (plan §E).
+  const decide = async (phrase, evidenceRecord, book, requirement, topic) => {
+    signal?.throwIfAborted();
+    const key = fingerprint([POLICY_VERSION, courseSubject, requirement.rowContext, requirement.topicHash, requirement.headingContext, topic.text, phrase,
+      book.kind === "web" ? webRecordFingerprint(book) : catalogSourceFingerprint(book), evidenceRecord]);
+    if (decisionCache.has(key)) return decisionCache.get(key);
+    // Evidence text is whitespace-collapsed at build time, so the normalized
+    // form differs only by case/quote characters — character offsets in the
+    // normalized string map 1:1 onto the stored text.
+    const direct = containsPhrase(evidenceRecord.text, phrase);
+    // A title can name a component, never imply unmentioned chapters.
+    if (evidenceRecord.basis === "catalog_title" && !direct) return { verdict: "unsupported", reason: "title_not_explicit" };
+    // Without contextual ambiguity an exact title remains usable without a
+    // model. All contextual matches, including direct words, need a scope
+    // decision: "testing" in a diesel-engine title is not software testing.
+    if (book.kind !== "web" && !callModel && !courseSubject && normalizeText(topic.text) === normalizeText(phrase) && normalizeText(evidenceRecord.text) === normalizeText(phrase)) {
+      const decision = { verdict: "supported", quote: evidenceRecord.text, method: "direct_phrase" };
+      decisionCache.set(key, decision);
+      return decision;
+    }
+    // Evidence that names nothing from the component cannot be judged into
+    // covering it.
+    if (!mentionsComponent(evidenceRecord.text, phrase)) {
+      const decision = { verdict: "unsupported", reason: "topic_term_absent" };
+      decisionCache.set(key, decision);
+      return decision;
+    }
+    if (!callModel) return { verdict: "unavailable", reason: "model_unavailable" };
+    // Cache the pending decision too: concurrent rows cannot rejudge it.
+    const pending = assessmentRun.assess({
+      topic: phrase,
+      parentTopic: topic.text,
+      headingContext: requirement.headingContext,
+      evidence: evidenceRecord.text,
+      rowContext: [requirement.headingContext, requirement.topicText.replace(/<[^>]*>/g, " "), `Parent topic: ${topic.text}`,
+        JSON.stringify(requirement.rowContext)].filter(Boolean).join("\n"),
+      ...(courseSubject ? { courseContext: [courseSubject.title, courseSubject.code, courseSubject.description].filter(Boolean).join("\n") } : {}),
+      bookContext: book.kind === "web" ? `${book.title}\nVerified non-book page: ${book.url}. Page identity is not evidence of instructional treatment or institutional authority.` :
+        [book.title, book.subtitle, book.description].filter(Boolean).join("\n").slice(0, 4000),
+      evidenceBasis: evidenceRecord.basis,
+    }, callModel).then(result => ({ ...result, method: result.verdict === "supported" ? "semantic_judgment" : undefined }));
+    decisionCache.set(key, pending);
+    return pending;
+  };
+
+  const searchStats = { campusQueries: 0, backupQueries: 0, evidencePairs: 0, retainedCandidates: 0, retainedComponents: 0, blockQueries: 0, sharedCandidates: 0, sharedComponents: 0, discoveryWallMs: 0 };
+  const stages = options.selectedBooks ? [sourceTags] : [sourceTags.filter(tag => tag === KOHA_TAG), sourceTags.filter(tag => tag !== KOHA_TAG)].filter(tags => tags.length);
+  const phases = stages.flatMap(stageTags => (options.selectedBooks ? ["selected"] :
+    [...(options.catalogEvidence || bibliographyBooks.length ? ["retained"] : []), ...(options.catalogEvidence ? ["block", "shared"] : []), "component"])
+    .map(phase => ({ stageTags, phase })));
+  for (const { stageTags, phase } of phases) {
+    const stageKey = stageTags.join(",");
+    const pendingComponents = [...componentResults.values()].filter(item => !item.budgetExhausted && (!item.supported.length || options.selectedBooks) &&
+      (options.selectedBooks || (item.assessedBooksByStage.get(stageKey)?.size ?? 0) < CANDIDATE_SHORTLIST_SIZE - Number(phase === "shared")));
+    if (!pendingComponents.length) continue;
+    if (["block", "component"].includes(phase) && callModel && (assessmentRun.stats.exhausted || assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ||
+      assessmentRun.stats.calls > 0 && assessmentRun.stats.elapsedMs >= assessmentRun.stats.maxDurationMs)) {
+      pendingComponents.forEach(item => { item.budgetExhausted = true; item.retrievalStatus.truncated = true; });
+      break;
+    }
+    const discoveries = new Map();
+    const retained = options.catalogEvidence?.read({ courseSubject, citationPolicy: options.citationPolicy, sourceTags: stageTags, yearFloor });
+    const searchKey = item => phase === "block" ? item.requirement : item.contextQuery;
+    const searches = [...new Map(pendingComponents.map(item => [searchKey(item), item])).values()]
+      .filter(item => phase !== "block" || pendingComponents.filter(other => other.requirement === item.requirement).length > 1);
+    pendingComponents.forEach(item => { item.queue = []; });
+    const assessNext = async item => {
+      if (item.budgetExhausted || item.supported.length && !options.selectedBooks) return;
+      while (item.queue.length && item.supported.some(support => support.book.id === item.queue[0].book.id)) item.queue.shift();
+      const next = item.queue.shift();
+      if (!next) return;
+      searchStats.evidencePairs++;
+      if (phase === "retained") searchStats.retainedCandidates++;
+      if (phase === "shared") searchStats.sharedCandidates++;
+      item.assessedEvidence.add(fingerprint([catalogSourceFingerprint(next.book), next.evidenceRecord]));
+      if (!item.assessedBooksByStage.has(stageKey)) item.assessedBooksByStage.set(stageKey, new Set());
+      item.assessedBooksByStage.get(stageKey).add(next.book.id);
+      const decision = await decide(item.component.phrase, next.evidenceRecord, next.book, item.requirement, item.topic);
+      signal?.throwIfAborted();
+      if (decision.reason === "budget_exhausted") { item.retrievalStatus.truncated = true; item.budgetExhausted = true; }
+      if (decision.verdict === "supported") {
+        item.supported.push({ ...next, decision });
+        if (phase === "retained") searchStats.retainedComponents++;
+        if (phase === "shared") searchStats.sharedComponents++;
+      }
+      if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true; }
+    };
+    const firstRound = [];
+    let firstRoundError = null;
+    const ready = [];
+    try {
+      for (let offset = 0; offset < searches.length; offset += TOPIC_SEARCH_CONCURRENCY) {
+        signal?.throwIfAborted();
+        if (["block", "component"].includes(phase) && callModel && (assessmentRun.stats.exhausted || assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ||
+          assessmentRun.stats.calls > 0 && assessmentRun.stats.elapsedMs >= assessmentRun.stats.maxDurationMs)) {
+          const unsearched = new Set(searches.slice(offset).map(searchKey));
+          pendingComponents.filter(item => unsearched.has(searchKey(item))).forEach(item => { item.budgetExhausted = true; item.retrievalStatus.truncated = true; });
+          break;
+        }
+        const discoveryStartedAt = ["block", "component"].includes(phase) ? Date.now() : null;
+        const cohort = searches.slice(offset, offset + TOPIC_SEARCH_CONCURRENCY);
+        const discoveryResults = await Promise.allSettled(cohort.map(async item => {
+          try {
+            const query = phase === "block" ? item.requirement.topics.map(topic => topic.text).join(". ") : item.component.phrase;
+            const contextQuery = phase === "block" ? [courseSubject?.title, item.requirement.headingContext, query].filter(Boolean).join(". ") : item.contextQuery;
+            if (["block", "component"].includes(phase)) {
+              searchStats[stageTags.includes(KOHA_TAG) ? "campusQueries" : "backupQueries"]++;
+              if (phase === "block") searchStats.blockQueries++;
+            }
+            const result = options.selectedBooks ? { candidates: options.selectedBooks,
+              chunksByBookId: new Map(options.selectedBooks.map(book => [book.id,
+                retained?.candidates.some(candidate => candidate.id === book.id && catalogSourceFingerprint(candidate) === catalogSourceFingerprint(book))
+                  ? retained.chunksByBookId.get(book.id) ?? [] : []])), status: { selected: "completed" } } :
+              ["retained", "shared"].includes(phase) ? retained ?? { candidates: [], chunksByBookId: new Map(), status: {} } :
+              await discoverCandidates(query, { contextQuery, sourceTags: stageTags,
+                excludeBookIds: options.citationPolicy?.excludedBookIds ?? [], limitPerPool: CANDIDATE_SHORTLIST_SIZE, chunkLimit: CANDIDATE_SHORTLIST_SIZE,
+                vectorSearch: findBooksByVectorSimilarity });
+            signal?.throwIfAborted();
+            discoveries.set(searchKey(item), result);
+          } catch (error) {
+            signal?.throwIfAborted();
+            discoveries.set(searchKey(item), { candidates: [], chunksByBookId: new Map(), status: { discovery: "unavailable" }, discoveryFailed: true });
+            console.warn(`[ai/references] planner discovery failed for "${item.component.phrase.slice(0, 50)}":`, error?.message);
+          }
+        }));
+        if (discoveryStartedAt !== null) searchStats.discoveryWallMs += Date.now() - discoveryStartedAt;
+        const failure = discoveryResults.find(result => result.status === "rejected");
+        if (failure) throw failure.reason;
+        signal?.throwIfAborted();
+        for (const item of cohort) {
+          const result = discoveries.get(searchKey(item));
+          if (["block", "component"].includes(phase) && !result.discoveryFailed) {
+            const query = phase === "block" ? item.requirement.topics.map(topic => topic.text).join(". ") : item.component.phrase;
+            const contextQuery = phase === "block" ? [courseSubject?.title, item.requirement.headingContext, query].filter(Boolean).join(". ") : item.contextQuery;
+            options.catalogEvidence?.retain({ query, contextQuery, courseSubject, citationPolicy: options.citationPolicy, sourceTags: stageTags, yearFloor, result });
+          }
+          if (!options.selectedBooks && !result.discoveryFailed) result.candidates = [...result.candidates, ...bibliographyBooks.filter(book => !result.candidates.some(candidate => candidate.id === book.id))];
+        }
+        const cohortKeys = new Set(cohort.map(searchKey));
+        const stageAuthors = await loadAuthors([...new Set(cohort.flatMap(item => discoveries.get(searchKey(item)).candidates.map(book => book.id)))], options.client);
+        signal?.throwIfAborted();
+        for (const item of pendingComponents.filter(item => cohortKeys.has(searchKey(item)))) {
+          const discovery = discoveries.get(searchKey(item));
+          if (!discovery) continue;
+          // A course/block pool is not an exhaustive component search. Its path
+          // failures remain in the request store; a gap gets its own discovery.
+          const states = ["retained", "block", "shared"].includes(phase) ? [] : Object.values(discovery.status);
+          item.retrievalStatus.pathsCompleted += states.filter(state => state === "completed").length;
+          item.retrievalStatus.truncated ||= states.includes("truncated");
+          item.retrievalStatus.unavailable ||= states.includes("unavailable");
+          const contextTokens = contentTokens([item.requirement.headingContext, courseSubject?.title].filter(Boolean).join(" "));
+          const ranked = discovery.candidates.filter(book => stageTags.some(tag => book.sourceTags?.includes(tag)) &&
+            bookMeetsCitationPolicy(book, options.citationPolicy) && (!options.allowedCitationIds || options.allowedCitationIds.includes(catalogCitationId(book))) &&
+            ![...(options.bibliographyByLine?.values() ?? [])].some(resolved => resolved.id !== book.id &&
+              catalogCitationIds(resolved).some(id => catalogCitationIds(book).includes(id))) &&
+            !(options.selectedBooks && generalTitles.has(book.title.trim().toLowerCase())))
+            .flatMap(book => {
+              if (yearFloor && (!book.publishYear || book.publishYear < yearFloor)) { item.policyBlocked = true; return []; }
+              item.sawCandidate = true;
+              const withAuthors = { ...book, authors: book.authors ?? stageAuthors.get(book.id) ?? [] };
+              const evidence = buildEvidenceForBook(withAuthors, discovery.chunksByBookId.get(book.id) ?? [], item.component.phrase).evidence
+                .filter(record => mentionsComponent(record.text, item.component.phrase) && (record.basis !== "catalog_title" || containsPhrase(record.text, item.component.phrase)))
+                .sort((left, right) => Number(containsPhrase(right.text, item.component.phrase)) - Number(containsPhrase(left.text, item.component.phrase)) ||
+                  (BASIS_RANK[right.basis] ?? 0) - (BASIS_RANK[left.basis] ?? 0));
+              if (!evidence.length || !options.selectedBooks && item.assessedEvidence.has(fingerprint([catalogSourceFingerprint(withAuthors), evidence[0]]))) return [];
+              const tokens = new Set(contentTokens([book.title, book.subtitle, book.description, ...evidence.map(record => record.text)].filter(Boolean).join(" ")).map(stem));
+              const contextMatches = contextTokens.filter(token => tokens.has(stem(token))).length;
+              return [{ book: withAuthors, evidence, score: Number(containsPhrase(evidence[0].text, item.component.phrase)) * 2 + contextMatches / Math.max(1, contextTokens.length) }];
+            }).sort((left, right) => Number(isCampusBook(right.book)) - Number(isCampusBook(left.book)) || right.score - left.score);
+          if (ranked.length > CANDIDATE_SHORTLIST_SIZE && !options.selectedBooks) item.retrievalStatus.truncated = true;
+          const assessedBooks = item.assessedBooksByStage.get(stageKey) ?? new Set();
+          const remainingCandidates = Math.max(0, CANDIDATE_SHORTLIST_SIZE - assessedBooks.size);
+          if (!options.selectedBooks && ranked.length > remainingCandidates) item.retrievalStatus.truncated = true;
+          // Try the strongest shared-pool candidate first. Reserve the remaining
+          // existing allowance for gap-specific discovery instead of exhausting
+          // all three judgments on a broad course/block pool.
+          const phaseLimit = ["retained", "block", "shared"].includes(phase) ? Math.min(1, remainingCandidates) : remainingCandidates;
+          item.queue = (options.selectedBooks ? ranked : ranked.filter(bundle => !assessedBooks.has(bundle.book.id)).slice(0, phaseLimit))
+            .flatMap(bundle => bundle.evidence.slice(0, options.selectedBooks ? SELECTED_BOOK_EXCERPT_LIMIT : 1).map(evidenceRecord => ({ book: bundle.book, evidenceRecord })));
+          if (item.queue.length) ready.push(item);
+        }
+        while (ready.length >= TOPIC_EVIDENCE_BATCH_SIZE) {
+          // Queue a full model batch before continuing discovery. The barrier
+          // drains started assessments on both cancellation and discovery errors.
+          firstRound.push(...ready.splice(0, TOPIC_EVIDENCE_BATCH_SIZE).map(item => assessNext(item).catch(error => { firstRoundError ??= error; })));
+        }
+      }
+      firstRound.push(...ready.splice(0).map(item => assessNext(item).catch(error => { firstRoundError ??= error; })));
+    } finally {
+      await Promise.all(firstRound);
+      if (firstRoundError) throw firstRoundError;
+    }
+    // Round barriers keep fast/cache-hit components from consuming the allowance
+    // before every other uncovered component gets its next ranked candidate.
+    while (pendingComponents.some(item => item.queue.length && !item.budgetExhausted && (!item.supported.length || options.selectedBooks))) {
+      const results = await Promise.allSettled(pendingComponents.map(assessNext));
+      const failure = results.find(result => result.status === "rejected");
+      if (failure) throw failure.reason;
+    }
+  }
+  // Explicitly selected pages reuse the same component judge and allowance.
+  // They never enter catalog discovery, book selection, or campus quotas.
+  for (const webSource of selectedWebSources) {
+    const { record } = webSource;
+    const evidenceRecord = { evidenceId: `web_${record.refId}`, sourceId: record.refId, basis: "web_record",
+      contentHash: record.contentHash, text: collapseSpaces(record.content), locator: record.url };
+    await Promise.all([...componentResults.values()].map(async item => {
+      if (item.budgetExhausted) return;
+      item.sawCandidate = true;
+      searchStats.evidencePairs++;
+      const decision = await decide(item.component.phrase, evidenceRecord, record, item.requirement, item.topic);
+      if (decision.reason === "budget_exhausted") { item.budgetExhausted = true; item.retrievalStatus.truncated = true; }
+      if (decision.verdict === "supported") item.supported.push({ webSource, evidenceRecord, decision });
+      if (decision.verdict === "unavailable") { item.sawUnavailable = true; item.retrievalStatus.unavailable = true; }
+    }));
+  }
+  signal?.throwIfAborted();
+
+  const mappings = [];
+  const summary = { complete: 0, partial: 0, unsupported: 0, unavailable: 0, assignments: 0, gaps: 0, searchStats };
+  const sourceRegistry = new Map(); // bookId -> composed citation line
+  const protectedCitationIds = new Set([...(options.protectedCitationIds ?? []), ...planRows.flatMap(row =>
+    String(row[referencesField] ?? "").split("\n").map(extractCatalogLinkId).filter(Boolean))]);
+  const assessed = new Map();
+
+  for (const requirement of active) {
+    const sources = new Map();
+    const evidenceRecords = new Map();
+    const assignments = [];
+    const gaps = [];
+    const retrievalStatus = { pathsCompleted: 0, truncated: false, unavailable: false };
+
+    for (const topic of requirement.topics) {
+      for (const component of topic.components) {
+        if (topic.decompositionPending) {
+          gaps.push({ componentId: component.id, phrase: component.phrase, status: "unavailable", reason: "ambiguous_topic" });
+          continue;
+        }
+        const { supported, sawCandidate, sawUnavailable, budgetExhausted, policyBlocked, retrievalStatus: componentRetrieval } = componentResults.get(component);
+        retrievalStatus.pathsCompleted += componentRetrieval.pathsCompleted;
+        retrievalStatus.truncated ||= componentRetrieval.truncated;
+        retrievalStatus.unavailable ||= componentRetrieval.unavailable;
+        if (supported.length) {
+          for (const support of supported) {
+           const book = support.book;
+           if (support.webSource) {
+             const { record, renderedCitation } = support.webSource;
+             sources.set(record.refId, { kind: "web", sourceId: record.refId, citationId: record.refId, title: record.title,
+               identityFingerprint: webRecordFingerprint(record), role: "credited", campus: false,
+               inBibliography: renderedBibliographyLines.includes(renderedCitation), record });
+             sourceRegistry.set(record.refId, renderedCitation);
+             evidenceRecords.set(support.evidenceRecord.evidenceId, support.evidenceRecord);
+             assignments.push({ componentId: component.id, sourceId: record.refId, evidenceId: support.evidenceRecord.evidenceId,
+               basis: "web_record", method: support.decision.method, quote: support.decision.quote });
+             continue;
+           }
+          if (!sources.has(book.id)) {
+            const citationId = catalogCitationId(book);
+            const canonical = composeCatalogCitation(book);
+            const citation = (!independentWeeklySources && bibliographyLines.find(line => matchesFormattedCitation(line, { title: book.title, year: book.publishYear, citation: canonical }))) || humanizeReferenceEntries(canonical).trim();
+            sources.set(book.id, {
+              sourceId: book.id,
+              bookId: book.id,
+              citationId,
+              title: book.title,
+              identityFingerprint: catalogSourceFingerprint(book),
+              role: "credited",
+              campus: isCampusBook(book),
+              inBibliography: true, // Final selection establishes membership below.
+            });
+            sourceRegistry.set(book.id, citation);
+          }
+          if (!evidenceRecords.has(support.evidenceRecord.evidenceId)) {
+            evidenceRecords.set(support.evidenceRecord.evidenceId, support.evidenceRecord);
+          }
+          assignments.push({
+            componentId: component.id,
+            sourceId: book.id,
+            evidenceId: support.evidenceRecord.evidenceId,
+            basis: support.evidenceRecord.basis,
+            method: support.decision.method ?? "semantic_judgment",
+            quote: support.decision.quote,
+          });
+          if (!assessed.has(book.id)) assessed.set(book.id, { book, edges: [] });
+          assessed.get(book.id).edges.push({ rowIndex: requirement.rowIndex, componentId: component.id });
+          }
+        } else {
+          // Outcomes stay distinct (plan §E): assessed-and-refused is
+          // unsupported; a provider/model failure or an absent candidate pool
+          // is unavailable and proves nothing about the catalog.
+          const unavailable = sawUnavailable || budgetExhausted || !sawCandidate || retrievalStatus.unavailable || retrievalStatus.truncated;
+          gaps.push({
+            componentId: component.id,
+            phrase: component.phrase,
+            status: unavailable ? "unavailable" : "unsupported",
+            reason: policyBlocked ? "bibliography_constraint" : budgetExhausted ? "budget_exhausted" : sawUnavailable ? "provider_unavailable" : retrievalStatus.unavailable ? "retrieval_unavailable" : retrievalStatus.truncated ? "search_truncated" : sawCandidate ? "no_supported_evidence" : "no_usable_candidates",
+          });
+        }
+      }
+    }
+
+    // Never truncate the selected union independently of its support edges.
+    const selectedSources = [...sources.values()].sort((left, right) => {
+      const campus = Number(right.campus) - Number(left.campus);
+      if (campus !== 0) return campus;
+      return left.sourceId < right.sourceId ? -1 : 1;
+    });
+
+     const renderedCitations = selectedSources.map(source => source.kind === "web" ? sourceRegistry.get(source.sourceId) :
+       humanizeReferenceEntries(sourceRegistry.get(source.bookId) ?? source.title).trim());
+    const cell = renderedCitations.join("\n");
+
+    // Topic-level relationship requirements ("Compare TCP and UDP") are met
+    // only when their components are covered — a relationship is never
+    // satisfied by two unrelated definitions.
+    const uncovered = gaps;
+    const status = uncovered.length === 0
+      ? "complete"
+      : assignments.length === 0
+        ? (gaps.some(gap => gap.status === "unavailable") ? "unavailable" : "unsupported")
+        : "partial";
+    const mapping = {
+      contractVersion: CITATION_MAPPING_VERSION,
+      sourceMembership,
+      rowId: requirement.rowId,
+      rowIndex: requirement.rowIndex,
+      topicField,
+      topicHash: requirement.topicHash,
+      topicText: requirement.topicText,
+      classification: requirement.classification,
+      topics: requirement.topics.map(({ id, text, hash, components, relationship }) => ({ id, text, hash, components, ...(relationship ? { relationship } : {}) })),
+      sources: selectedSources,
+      evidence: [...evidenceRecords.values()],
+      assignments,
+      gaps: uncovered,
+      status,
+      citationCellHash: citationCellHash(cell),
+      renderedCitations,
+      policyVersion: POLICY_VERSION,
+      courseContextHash: courseSubject ? courseContextFingerprint(courseSubject) : null,
+      retrievalStatus: {
+        pathsCompleted: retrievalStatus.pathsCompleted,
+        truncated: retrievalStatus.truncated,
+        unavailable: retrievalStatus.unavailable,
+      },
+    };
+    if (options.citationPolicy) mapping.citationPolicy = options.citationPolicy;
+    if (requirement.assessmentScope) mapping.assessmentScope = requirement.assessmentScope;
+    mappings.push(mapping);
+  }
+
+  for (const book of generalBooks) {
+    if (!generalReadings.has(book.id)) continue;
+    assessed.set(book.id, { book, edges: [], generalReading: true });
+    const canonical = composeCatalogCitation(book);
+    sourceRegistry.set(book.id, (!independentWeeklySources && bibliographyLines.find(line => matchesFormattedCitation(line, { title: book.title, year: book.publishYear, citation: canonical }))) || humanizeReferenceEntries(canonical).trim());
+  }
+  const selection = selectCitationSources([...assessed.values()], { bibliographyLines, bibliographyBooks, bibliographyByLine: options.bibliographyByLine,
+    rebuildBibliography: options.rebuildBibliography,
+    writableLines: options.writableBibliographyLines, protectedCitationIds, allowAdditions: allowBibliographyAdditions,
+    referenceLimit, requiredBookIds: options.selectedBooks?.map(book => book.id) ?? null,
+    maxAdditions: options.citationPolicy?.countMode === "add" ? options.citationPolicy.requestedCount : null });
+  for (const mapping of mappings) {
+    mapping.sources = mapping.sources.filter(source => source.kind === "web" || selection.selected.has(source.bookId));
+    for (const source of mapping.sources) source.inBibliography = !independentWeeklySources ||
+      renderedBibliographyIds.has(source.citationId) || renderedBibliographyLines.includes(sourceRegistry.get(source.sourceId));
+    mapping.assignments = mapping.assignments.filter(edge => mapping.sources.some(source => source.sourceId === edge.sourceId));
+    mapping.evidence = mapping.evidence.filter(item => mapping.assignments.some(edge => edge.evidenceId === item.evidenceId));
+    for (const book of generalBooks) {
+      const general = generalReadings.get(book.id);
+      if (!general || !selection.selected.has(book.id)) continue;
+      mapping.sources.push({ sourceId: book.id, bookId: book.id, citationId: catalogCitationId(book), title: book.title,
+        identityFingerprint: catalogSourceFingerprint(book), role: "general_reading", campus: isCampusBook(book),
+        inBibliography: !independentWeeklySources || renderedBibliographyIds.has(catalogCitationId(book)) || renderedBibliographyLines.includes(sourceRegistry.get(book.id)),
+        generalReadingAssessment: general.assessment });
+      mapping.evidence.push(general.evidence);
+    }
+    for (const component of mapping.topics.flatMap(topic => topic.components)) {
+      if (!mapping.assignments.some(edge => edge.componentId === component.id) && !mapping.gaps.some(gap => gap.componentId === component.id)) {
+        mapping.gaps.push({ componentId: component.id, phrase: component.phrase, status: "unavailable", reason: "bibliography_constraint" });
+      }
+    }
+    mapping.status = !mapping.gaps.length ? "complete" : mapping.assignments.length ? "partial" : mapping.gaps.some(gap => gap.status === "unavailable") ? "unavailable" : "unsupported";
+    mapping.renderedCitations = mapping.sources.map(source => sourceRegistry.get(source.sourceId));
+    const cell = mapping.renderedCitations.join("\n");
+    mapping.citationCellHash = citationCellHash(cell);
+    const validated = validateRowMapping(mapping);
+    if (!validated.ok) throw new AppError(`Citation mapping failed validation: ${validated.error}. Regenerate the suggestion. Your saved content has not changed.`, 422);
+    summary[mapping.status]++;
+    summary.assignments += mapping.assignments.length;
+    summary.gaps += mapping.gaps.length;
+  }
+  // This is the selected source registry. Bibliography-mode callers render its
+  // changes; additional-reference callers retain it separately from that view.
+  const { additions, removals } = selection;
+  const updatedReferenceText = updateBibliographyText(referenceText, { remove: removals, add: additions });
+  for (const mapping of mappings) planRows[mapping.rowIndex][referencesField] = mapping.renderedCitations.join("\n");
+  const finalLines = [...bibliographyLines.filter(line => !removals.includes(line)), ...additions];
+  const campusCount = finalLines.filter(line => extractCatalogLinkId(line)?.startsWith("b:")).length;
+  const recentFloor = new Date().getFullYear() - REF_RECENCY_WINDOW_YEARS;
+  const recentCount = finalLines.filter(line => Number(line.match(/\b(?:19|20)\d{2}\b/)?.[0]) >= recentFloor).length;
+  summary.policyGaps = [
+    ...(finalLines.length > referenceLimit ? ["total_limit_exceeded"] : []),
+    ...(campusCount < KOHA_MIN_CITES ? ["campus_minimum_unmet_or_unresolved"] : []),
+    ...(recentCount < REF_MIN_RECENT_ENTRIES ? ["recent_minimum_unmet_or_unresolved"] : []),
+    ...(options.citationPolicy?.requestedCount && options.citationPolicy.countMode === "replace" && finalLines.length !== options.citationPolicy.requestedCount ? ["requested_count_unmet"] : []),
+    ...(options.citationPolicy?.requestedCount && options.citationPolicy.countMode === "add" && additions.length < options.citationPolicy.requestedCount ? ["requested_addition_count_unmet"] : []),
+  ];
+  if (summary.policyGaps.length) {
+    try { onEvent?.("grounding_gap", `Bibliography constraints need review: ${summary.policyGaps.join(", ")}. No unrelated sources were added to fill a quota.`); } catch (_) {}
+  }
+
+  summary.assessmentBudget = assessmentRun.stats;
+  signal?.throwIfAborted();
+  try { onEvent?.("citation_reuse", `Tried ${searchStats.retainedCandidates} retained and ${searchStats.sharedCandidates} post-block shared candidate/component pair(s); ${searchStats.retainedComponents} and ${searchStats.sharedComponents} component(s) supported respectively. Shared block searches: ${searchStats.blockQueries}. Attempts may reuse a decision or remain unassessed when the budget ends.`); } catch (_) {}
+  try { onEvent?.("citation_timing", `Discovery batches: ${searchStats.discoveryWallMs}ms wall time; assessment model calls: ${assessmentRun.stats.modelDurationMs ?? 0}ms cumulative request time, peak ${assessmentRun.stats.peakInFlight ?? 0} in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request.`); } catch (_) {}
+  try { onEvent?.("citation_plan", `Component-level citation planning: ${summary.complete} complete, ${summary.partial} partial, ${summary.unsupported} without support, ${summary.gaps} uncovered component(s). Searches: ${searchStats.campusQueries} campus, ${searchStats.backupQueries} backup; ${searchStats.evidencePairs} evidence pair(s). Assessment calls: ${assessmentRun.stats.calls}/${assessmentRun.stats.maxCalls}; elapsed ${Math.round(assessmentRun.stats.elapsedMs / 1000)}s/${assessmentRun.stats.maxDurationMs / 1000}s${assessmentRun.stats.exhausted ? `; budget exhausted (${assessmentRun.stats.exhaustionReason})` : ""}.`); } catch (_) {}
+  return { mappings, referenceText: independentWeeklySources ? options.renderedReferenceText ?? referenceText : updatedReferenceText,
+    sourceRegistryText: updatedReferenceText, additions: independentWeeklySources ? [] : additions,
+    removals: independentWeeklySources ? [] : removals,
+    selectedBooks: [...selection.selected.values()].map(candidate => candidate.book), summary };
+}
+
+module.exports = { planWeeklyCitations, POLICY_VERSION };

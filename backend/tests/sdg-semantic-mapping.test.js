@@ -5,8 +5,8 @@ const { buildZodSchema, buildGeminiResponseSchema, coerceAiStringsFromStructure 
 const { TOPIC_SDG_MAPPING, TOPIC_SDG_IDS, readSdgMapping } = require("@syllabus-system/shared");
 const { sanitizeMapped, applyStoredDefaultsToContents } = require("../src/modules/syllabus/import/mapper");
 
-const structure = { variables: [], loops: [{ name: "opaque_rows", semantic: { id: "loop-id", role: "learning_plan" },
-  fields: [{ name: "opaque_content", semantic: { id: "field-id", role: "learning_content" } }], minRows: 1 }] };
+const structure = { variables: [], loops: [{ name: "opaque_rows", semantic: { id: "loop-id", role: "learning_plan", confirmed: true },
+  fields: [{ name: "opaque_content", semantic: { id: "field-id", role: "learning_content", confirmed: true } }], minRows: 1 }] };
 
 test("semantic source ranges replace an unfamiliar annotation while preserving surrounding styled prose", async () => {
   const original = '<p style="text-align:left"><strong>Research ethics</strong></p><p><em>Metas mundiales:</em><br>Educación de calidad</p><p>Keep this assessment note.</p>';

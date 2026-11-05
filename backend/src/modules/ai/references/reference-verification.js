@@ -150,46 +150,46 @@ function classifyCitationLines(citationLines, { titlesByNormalized, isKohaByLink
 
 // Exclude institutional non-academic plan rows from book coverage checks.
 // Without this exclusion, runs report false coverage gaps.
-// Priority order: template row_type marker ("care_week"), then topic regex.
-const NON_ACADEMIC_TOPIC_PATTERN = /\bcare\s*week\b|consultation|orientation|final\s+exam|integration/i;
-
-function isAcademicTopic(topic, rowType = null) {
-  // row_type is the template marker and survives display name changes.
-  if (typeof rowType === "string" && rowType.toLowerCase().includes("care")) {
-    return false;
-  }
-  return !NON_ACADEMIC_TOPIC_PATTERN.test(String(topic ?? ""));
-}
+// Template CARE markers and unambiguous administrative labels are exempt.
+const { isAcademicTopic, extractAcademicSubtopics } = require("./plan-topics");
 
 // Each plan topic requires at least one cited book with matching chunk embeddings.
 // Use supplementary books when the KOHA catalog lacks matching titles.
 async function findUncoveredTopics(seedTopics, citationLines) {
   const uncovered = [];
   const supplementaryFilled = [];
-  for (let offset = 0; offset < seedTopics.length; offset += TOPIC_SEARCH_CONCURRENCY) {
-    const results = await Promise.all(seedTopics.slice(offset, offset + TOPIC_SEARCH_CONCURRENCY).map(async topicEntry => {
-      // Entries carry { text, rowType } from collectPlanTopics; plain strings
-      // (older call sites) are treated as text-only.
-      const topicText = typeof topicEntry === "string" ? topicEntry : topicEntry?.text;
-      const rowType = typeof topicEntry === "string" ? null : topicEntry?.rowType;
-      // CARE weeks, orientations, and exam-prep rows are administrative —
-      // no catalog book will match them and that is correct. row_type is the
-      // template's own marker and survives display-name renames.
-      if (!isAcademicTopic(topicText, rowType)) return null;
+  const unavailable = [];
+  const topics = [...new Set(seedTopics.flatMap(entry => extractAcademicSubtopics(
+    typeof entry === "string" ? entry : entry?.text,
+    typeof entry === "string" ? null : entry?.rowType,
+  )))];
+  for (let offset = 0; offset < topics.length; offset += TOPIC_SEARCH_CONCURRENCY) {
+    const results = await Promise.all(topics.slice(offset, offset + TOPIC_SEARCH_CONCURRENCY).map(async topicText => {
       try {
+        let searchIncomplete = false;
+        const onStatus = status => { searchIncomplete ||= Boolean(status.vectorFailed || status.keywordFailed); };
         const kohaMatches = await searchChunks(topicText, {
           limit: TOPIC_MATCH_LIMIT,
           minSimilarity: TOPIC_MATCH_MIN_SIMILARITY,
           sourceTag: KOHA_TAG,
+          onStatus,
         });
-        const isCoveredBy = (matches) =>
-          matches.some((match) => citationLines.some((line) => isCitationForTitle(line, match.bookTitle)));
+        const isCoveredBy = (matches) => matches.some((match) => citationLines.some((line) => {
+          const citationId = extractCatalogLinkId(line);
+          if (citationId) {
+            const urls = Array.isArray(match.bookSourceUrls) ? match.bookSourceUrls : [];
+            return urls.some(url => extractCatalogLinkId(url) === citationId);
+          }
+          return isCitationForTitle(line, match.bookTitle);
+        }));
         if (isCoveredBy(kohaMatches)) return null;
         const allMatches = await searchChunks(topicText, {
           limit: TOPIC_MATCH_LIMIT,
           minSimilarity: TOPIC_MATCH_MIN_SIMILARITY,
+          onStatus,
         });
         if (isCoveredBy(allMatches)) return { supplementary: topicText };
+        if (searchIncomplete) return { unavailable: topicText };
         else {
           return { uncovered: {
             topic: topicText,
@@ -198,15 +198,16 @@ async function findUncoveredTopics(seedTopics, citationLines) {
         }
       } catch (err) {
         console.warn(`[ai/references] topic coverage check failed for "${topicText}":`, err?.message);
+        return { unavailable: topicText };
       }
-      return null;
     }));
     for (const result of results) {
       if (result?.supplementary) supplementaryFilled.push(result.supplementary);
       if (result?.uncovered) uncovered.push(result.uncovered);
+      if (result?.unavailable) unavailable.push(result.unavailable);
     }
   }
-  return { uncovered, supplementaryFilled };
+  return { uncovered, supplementaryFilled, unavailable };
 }
 
 /**
@@ -233,7 +234,7 @@ async function verifyReferencesCoverage(chunk, result, { seedTopics, toolTexts =
 
   // 2. Topic coverage.
   if (Array.isArray(seedTopics) && seedTopics.length > 0 && citationLines.length > 0) {
-    const { uncovered, supplementaryFilled } = await findUncoveredTopics(seedTopics, citationLines);
+    const { uncovered, supplementaryFilled, unavailable } = await findUncoveredTopics(seedTopics, citationLines);
     if (onUncoveredTopics && uncovered.length > 0) onUncoveredTopics(uncovered.map((u) => u.topic));
     if (uncovered.length > 0 && !final) {
       problems.push(
@@ -245,6 +246,9 @@ async function verifyReferencesCoverage(chunk, result, { seedTopics, toolTexts =
     }
     if (uncovered.length > 0 && final) {
       problems.push(`topics uncovered after retry: ${uncovered.map((u) => u.topic).join(", ")}`);
+    }
+    if (unavailable.length > 0) {
+      problems.push(`topic coverage search unavailable; coverage not determined: ${unavailable.join(", ")}`);
     }
     if (supplementaryFilled.length > 0 && !final) {
       // Acceptable by policy — surfaced for the log, not the retry feedback.
