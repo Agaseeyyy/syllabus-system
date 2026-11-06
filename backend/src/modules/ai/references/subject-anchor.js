@@ -13,4 +13,16 @@ function buildSubjectAuthorityLines(subject) {
   return authorityLines;
 }
 
-module.exports = { buildSubjectAuthorityLines };
+// Shared cap for model-facing subject topic lines: dedupe, 200 characters per
+// line, at most 12 lines. One definition so the outcome-line extraction, the
+// scheduled-blocks lookup subject, and the relevance-filter course context
+// cannot drift apart on the bound.
+function capTopicLines(lines) {
+  return [...new Set((Array.isArray(lines) ? lines : [])
+    .map((line) => String(line ?? "").trim())
+    .filter(Boolean))]
+    .map((line) => line.slice(0, 200))
+    .slice(0, 12);
+}
+
+module.exports = { buildSubjectAuthorityLines, capTopicLines };

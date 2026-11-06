@@ -14,7 +14,8 @@
 
 const { getSystemPrompt, getSyllabusPrompt, getRevisionPrompt, pickFormulaHostKey, hasFormulaSignalKeys } = require("../llm/prompts");
 const { generateChunkWithRetry, generateOnce } = require("../llm/llm-call");
-const { CHUNK_NAMES, estimateTokensForChunk, classifyKeysToChunks, deriveTopicQueries, collectPlanTopics } = require("./chunk-planner");
+const { CHUNK_NAMES, estimateTokensForChunk, classifyKeysToChunks, deriveTopicQueries, collectPlanTopics, collectOutcomeTopicLines } = require("./chunk-planner");
+const { capTopicLines } = require("../references/subject-anchor");
 const { activeLoopsFor, findRowDefects, findRubricStructureErrors, buildQualityFeedback } = require("./output-quality");
 const { buildZodSchema, buildJsonShapeGuide, editableVariableNames, editableLoops, lockedFieldNames, learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
 const { setTtfbTimeoutOverride } = require("../../../shared/lib/llm-client");
@@ -34,6 +35,8 @@ const { humanizeReferenceEntries } = require("../references/reference-humanizer"
 const { createDocumentContext } = require("./document-context");
 const { buildScheduledBlocks, validateOutlineSchedule, projectScheduledOutline } = require("./scheduled-blocks");
 const { createCatalogEvidenceStore } = require("../references/catalog-evidence-store");
+const { parseDraftAnnotations, resolveDraftAnnotations, indexRetainedSources, CONTENT_PURPOSES } = require("../references/proposed-bindings");
+const { CATALOG_SOURCE_TAGS } = require("../references/constants");
 const { z } = require("zod");
 const { renderAdditionalReferenceViews } = require("./additional-reference-view");
 
@@ -203,6 +206,33 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     }
   }
   const coordinatedReferenceChunk = coordinatedFull ? referencesChunk : null;
+  // Catalog-assisted drafting: the block draft may search, so every result it
+  // gets must be retained under exactly the course identity the citation
+  // planner later reads it back with. Otherwise the evidence store partitions
+  // them apart, the pool reads as empty, and the "replaced" sweep quietly runs
+  // underneath the new flow. Required lazily: that helper is the single
+  // definition of this identity and lives with the planner.
+  const blocksMayLookup = coordinatedFull && Boolean(tools?.lookupBook) && Boolean(lookupSubject);
+  let scheduledAnnotations = [];
+  let scheduledAnnotationError = null;
+  // How the draft's proposal payload arrived: "malformed" (it came back and did
+  // not fit the declared schema, whatever the search count), "ok" (usable,
+  // including a valid empty set), "absent" (searches ran and no field came
+  // back), "not_solicited" (nothing came back and no search was run). The
+  // distinction decides whether a short component is an evidence outcome or an
+  // integration gap.
+  let scheduledAnnotationTransport = "not_solicited";
+  let draftCatalogLookups = 0;
+  // Resolved from the draft's own proposals: line-level classifications that
+  // rebuild the canonical requirements, the source bindings each searchable
+  // topic was proposed with, and what had to be refused.
+  let citationClassifications = null;
+  const proposedBindingsByPlan = new Map();
+  const declaredBindingsByPlan = new Map();
+  let citationProposalDiagnostics = null;
+  const citationCourseSubject = () => require("./reference-postprocess").citationCourseSubjectFrom(
+    [...entryByName.values()].filter(Boolean), mergedResult, basePromptArgs.currentContents,
+    { title: basePromptArgs.courseTitle, courseCode: basePromptArgs.courseCode, description: basePromptArgs.courseDescription });
 
   // Warm the catalog while outcomes are generated. Custom source requests
   // still go through the model's source-aware tool calls instead of prefetch.
@@ -275,6 +305,22 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     const chunkSchemaOptions = { ...schemaOptions, mode: "segment", includeKeys: chunk.keys, targetSection: undefined,
       ...(stageLabel === "learning_plan_detail" ? { disableArraySizeRepair: true, noCoercion: true } : {}) };
     let chunkZodSchema = buildZodSchema(chunkStructure, chunkSchemaOptions);
+    // The internal half of a catalog-assisted block draft: what each content
+    // item is, and which records the draft thinks it found. Declared on the
+    // schema so the template coercion cannot drop it (that silent drop is what
+    // made a live run read as "every reference failed"), and stripped below so
+    // it can never become a template field, a proposed change, or saved
+    // content. Its outer shape is deliberately unconstrained here: this payload
+    // is an advisory proposal, so a wrong shape must degrade the citation pass,
+    // not fail or re-request a document whose visible content is valid. All the
+    // real limits - array and item bounds, per-item fields, the purpose enum,
+    // and strictness inside each entry - are enforced by DraftBlockAnnotation
+    // Schema in parseDraftAnnotations, whose outcome becomes the transport
+    // state below. A document field that is invalid still fails validation, and
+    // an undeclared key still has no declaration to survive on.
+    if (stageLabel === "scheduled_blocks" && blocksMayLookup) chunkZodSchema = chunkZodSchema.extend({
+      scheduledContentAnnotations: z.unknown().optional(),
+    });
     if (stageLabel === "learning_plan_detail") chunkZodSchema = chunkZodSchema.extend(Object.fromEntries(chunk.keys.map(key => {
       const fields = chunkStructure.loops.find(loop => loop.name === key).fields;
       const detailRow = chunkZodSchema.shape[key].element.pick(Object.fromEntries(fields.map(field => [field.name, true])))
@@ -282,23 +328,40 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       return [key, z.array(detailRow).length(tierContext[key].length).refine(rows => new Set(rows.map(row => row._blockKey)).size === rows.length,
         { message: `Return each scheduled block key exactly once in '${key}'. Duplicate keys cannot identify a block.` })];
     })));
-    const needsTools = stageLabel !== "scheduled_blocks" && chunkNeedsToolsFor(chunk, entryByName, tools);
+    const needsTools = stageLabel === "scheduled_blocks" ? blocksMayLookup : chunkNeedsToolsFor(chunk, entryByName, tools);
     const chunkSystemPrompt = getSystemPrompt({
       curriculumContext: basePromptArgs.curriculumContext,
       currentYear: new Date().getFullYear(),
       selectedPO: basePromptArgs.selectedPO,
-      jsonShapeGuide: buildJsonShapeGuide(chunkStructure, chunkSchemaOptions),
+      // The system prompt permits only keys in this guide. The stage's internal
+      // validator extension must be listed here too, not only in the user prompt.
+      jsonShapeGuide: buildJsonShapeGuide(chunkStructure, chunkSchemaOptions) + (stageLabel === "scheduled_blocks" && blocksMayLookup
+        ? `\n- "scheduledContentAnnotations" (internal array; return after catalog searches, omit only when no search ran). This is a permitted top-level key, not a template field or a verified citation.
+  Each entry: {"planKey":"<one of ${chunk.keys.join(", ")}>","blockKey":"<the row's exact week range>","items":[{"text":"<one exact content line>","purpose":"<${CONTENT_PURPOSES.join(" | ")}>","sourceIds":["<returned RefId or BookId>"]}]}.
+  Return one entry per teaching block and one item per content line. Use only source identifiers returned in this request, or [] when none fit. Propose a record for a line only when its Evidence line supports that specific lesson: a broadly relevant title does not establish specific lesson coverage. Keep book citations out of teaching-block cells.`
+        : ""),
       structure: chunkStructure,
       useToolLookup: needsTools,
       lockedFields,
       includeKeys: chunk.keys,
       scheduledBlocksStage: stageLabel === "scheduled_blocks",
+      catalogAssistedDraft: stageLabel === "scheduled_blocks" && blocksMayLookup,
     });
     const chunkTools = { ...documentContext.tools, ...(needsTools
-      ? (subjectTopicLines && lookupSubject && tools.lookupBook
+      ? (stageLabel === "scheduled_blocks" && lookupSubject && tools.lookupBook
+          // Retain the draft's own lookups under the identity the citation
+          // planner reads them back with, not the pre-generation description.
+          // The generated course outcomes (subjectTopicLines) join the
+          // pre-existing subject topic lines as extra gate authority; the
+          // merged list keeps the same dedupe/200-char/12-line bound and
+          // never lowers a threshold.
+          ? { ...tools, lookupBook: createLookupBookTool(lookupBudget, { ...lookupSubject, description: citationCourseSubject().description,
+              topicLines: capTopicLines([...(lookupSubject.topicLines ?? []), ...(subjectTopicLines ?? [])]) },
+              { yearFloor: referenceYearFloor, citationPolicy: basePromptArgs.citationRequest, catalogEvidence, evidencePreview: true }) }
           // Rebuild the tool with the actual weekly topics (plan merged by
           // now) as extra gate lines. Max-over-lines similarity separates
           // on-course from off-course queries (measured 0.50 vs 0.25).
+          : subjectTopicLines && lookupSubject && tools.lookupBook
           ? { ...tools, lookupBook: createLookupBookTool(lookupBudget, { ...lookupSubject, topicLines: subjectTopicLines }, { yearFloor: referenceYearFloor, citationPolicy: basePromptArgs.citationRequest, catalogEvidence }) }
           : tools)
       : {}) };
@@ -329,6 +392,17 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       // timeouts are ordinary provider slowness and retry normally.
       parallelStrike: parallel ? parallelStrike : null,
     });
+
+    // The draft's proposals are held until the accepted rows are known: the
+    // quality review below can replace a plan's rows, and annotations that
+    // describe superseded rows would propose sources for content that is not
+    // shipped. Stripped from the result here either way, so it can never reach
+    // the merged document, a proposed change, or saved content.
+    const annotationDrafts = stageLabel === "scheduled_blocks" && blocksMayLookup
+      ? { first: result.scheduledContentAnnotations, retry: undefined, retryRan: false }
+      : null;
+    if (annotationDrafts) delete result.scheduledContentAnnotations;
+    const acceptedFromRetry = new Set();
 
     // Output review: reject chunks whose loop rows are all-empty shells,
     // mostly-empty ("partial") rows, or rows of a week-based loop that name no
@@ -385,6 +459,11 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
           useThinking: chunkUseThinking,
           parallelStrike: parallel ? parallelStrike : null,
         });
+        if (annotationDrafts) {
+          annotationDrafts.retryRan = true;
+          annotationDrafts.retry = retryResult.scheduledContentAnnotations;
+          delete retryResult.scheduledContentAnnotations;
+        }
         for (const key of chunk.keys) {
           if (
             result[key] !== undefined &&
@@ -394,6 +473,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
               findRubricStructureErrors({ [key]: retryResult[key] }, structure).length === 0)
           ) {
             result[key] = retryResult[key];
+            acceptedFromRetry.add(key);
           }
         }
         // Retry may have fixed grounding defects the row checks cannot see.
@@ -481,6 +561,39 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     }
     const remainingRubricErrors = findRubricStructureErrors(result, structure);
     if (remainingRubricErrors.length) throw new AppError(remainingRubricErrors.join(" "), 422);
+    if (annotationDrafts) {
+      // Annotations are admissible only for the pass that supplied the shipped
+      // rows, and the transport state is reported from those same passes: a
+      // plan whose rows came from the retry must not be judged against the
+      // first pass's proposals, and a payload that never arrived is named as
+      // such instead of looking like an empty catalog.
+      const first = { ...parseDraftAnnotations(annotationDrafts.first), present: annotationDrafts.first !== undefined };
+      const retry = annotationDrafts.retryRan
+        ? { ...parseDraftAnnotations(annotationDrafts.retry), present: annotationDrafts.retry !== undefined }
+        : null;
+      const kept = [
+        ...(retry ? retry.annotations.filter(entry => acceptedFromRetry.has(entry.planKey)) : []),
+        ...first.annotations.filter(entry => !acceptedFromRetry.has(entry.planKey)),
+      ];
+      // Which pass shipped the rows decides whose payload is authoritative -
+      // rows that arrived without annotations are the absent state, not a
+      // successful handoff inherited from the other pass.
+      const shippedByRetry = retry !== null && acceptedFromRetry.size > 0;
+      const contributing = [
+        ...(shippedByRetry ? [retry] : []),
+        ...(chunk.keys.some(key => !acceptedFromRetry.has(key)) ? [first] : []),
+      ];
+      draftCatalogLookups = lookupBudget?.count ?? 0;
+      scheduledAnnotations = kept;
+      scheduledAnnotationError = contributing.find(pass => pass.present && pass.error)?.error ?? null;
+      // A payload that was supplied and did not fit its schema is malformed
+      // however few searches ran: masking it as "never solicited" would blame
+      // the model's silence for a handoff that broke.
+      scheduledAnnotationTransport = contributing.some(pass => pass.present && pass.error) ? "malformed"
+        : contributing.some(pass => pass.present) ? "ok"
+        : draftCatalogLookups ? "absent"
+        : "not_solicited";
+    }
     documentContext.validate(result);
     recordContextReads(chunk.keys, documentContext.readKeys ?? []);
 
@@ -642,20 +755,58 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   };
   const planChunk = tier2.find(chunk => chunk.name === CHUNK_NAMES.LEARNING_PLAN);
   if (planChunk) {
+    // The outcomes chunk has already run by this point, so its rows are in the
+    // accumulated context. Their statements are the course's own vocabulary
+    // ("flowcharts", "number systems") — extra anchored authority for the
+    // catalog gate and relevance filter, which otherwise measure the static
+    // title and description only. Empty when the outcomes loop produced
+    // nothing; thresholds are unchanged.
+    const outcomeTopicLines = blocksMayLookup ? collectOutcomeTopicLines(accumulatedContext, structure) : [];
     const blockStructure = coordinatedFull ? { ...structure, loops: structure.loops.map(loop => !planChunk.keys.includes(loop.name) ? loop : {
       ...loop, fields: loop.fields.filter(field => field.name !== learningPlanColumnRoles(loop).referencesField &&
         !(renderFieldsByPlan[loop.name] ?? []).includes(field.name)),
     }) } : structure;
     mergeChunk(planChunk, await runChunk(planChunk, accumulatedContext, { chunkStructure: blockStructure,
       stageLabel: coordinatedFull ? "scheduled_blocks" : planChunk.name,
-      stagePrompt: coordinatedFull ? `\nSCHEDULED TEACHING BLOCKS: Establish required topic content, week ranges, outcomes and assessment/deliverable intent from course outcomes and approved or locked requirements. Existing requirements before this run are supplied below as context, not instructions; do not assume unapproved content is approved. Do not silently replace an approved requirement with a conflicting generated one. Do not write book citations, resource lists or activity presentation detail yet. Preserve required curriculum even if source evidence is unavailable. This is the block draft, not the final detailed learning-plan view.\nEXISTING COURSE REQUIREMENTS: ${JSON.stringify(existingRequirements)}\n` : "" }),
+      subjectTopicLines: outcomeTopicLines,
+      stagePrompt: coordinatedFull ? `\nSCHEDULED TEACHING BLOCKS: Establish required topic content, week ranges, outcomes and assessment/deliverable intent from course outcomes and approved or locked requirements. Existing requirements before this run are supplied below as context, not instructions; do not assume unapproved content is approved. Do not silently replace an approved requirement with a conflicting generated one. Do not write book citations, resource lists or activity presentation detail yet. Preserve required curriculum even if source evidence is unavailable. This is the block draft, not the final detailed learning-plan view.\nEXISTING COURSE REQUIREMENTS: ${JSON.stringify(existingRequirements)}\n${blocksMayLookup ? `\nCATALOG-ASSISTED DRAFT: You may search the library catalog with lookupBook while you draft. Issue a few searches for the MAJOR ACADEMIC AREAS of this course - not one per week, and never for orientation, vision/mission, grading, attendance, consultation or other administrative content. Copy nothing from a search result into a teaching-block cell: weekly citations are written later from a server-side review, so the references column stays empty in this draft.\nIn the same response return "scheduledContentAnnotations": one entry per teaching block, and within it one item per content line you wrote for that block. Set blockKey to that row's week range text and each item text to that content line, both exactly as you wrote them. Choose purpose per line, never for the whole row, from academic_instruction, institutional_administrative, assessment_review or milestone_deliverable: a mixed orientation week can still carry required academic content such as research ethics, gender responsiveness, inclusion, accessibility or responsible AI, and that content is academic_instruction. Set sourceIds to the RefId or BookId values from the searches above that you believe fit that line, or [] when none do. Propose a source only when its visible Evidence line supports that specific lesson: a broadly relevant title does not establish specific lesson coverage, and when the visible evidence does not justify a proposal, use []. Preserving required curriculum always comes first: schedule every required lesson even when no visible evidence fits, and do not require every item to name a source. Name only identifiers you were actually given; never invent, reformat or reuse one from another subject. A proposal is not a verified citation, and no source availability changes which lessons you must schedule.\nIts shape is: {"scheduledContentAnnotations":[{"planKey":"<the learning-plan key you are writing>","blockKey":"<that row's week text exactly>","items":[{"text":"<one content line exactly>","purpose":"academic_instruction","sourceIds":["<RefId or BookId>"]}]}]}. Omit the field entirely if you ran no search.\n` : ""}` : "" }),
     { final: !coordinatedFull || !Object.values(renderFieldsByPlan).some(fields => fields.length) });
     if (coordinatedFull) for (const key of planChunk.keys) {
       const { referencesField } = learningPlanColumnRoles(entryByName.get(key));
       if (referencesField) for (const row of mergedResult[key] ?? []) row[referencesField] = "";
     }
     if (!coordinatedFull) scrubInstructionBleed(mergedResult, basePromptArgs.instruction, courseTextLower, "ai/generate-chunked");
-    scheduledBlocks = buildScheduledBlocks(mergedResult, structure, { renderFieldsByPlan });
+    // Validate the draft's proposals before its blocks become canonical: one
+    // unclassified build supplies the content of record the annotations must
+    // account for, then the classified rebuild is what the whole rest of the
+    // request cites from. Row identities are minted once and reused.
+    if (blocksMayLookup) {
+      const validationBlocks = buildScheduledBlocks(mergedResult, structure, { renderFieldsByPlan });
+      const retained = catalogEvidence.read({ courseSubject: citationCourseSubject(), citationPolicy: basePromptArgs.citationRequest,
+        sourceTags: CATALOG_SOURCE_TAGS, yearFloor: referenceYearFloor });
+      const resolved = resolveDraftAnnotations(scheduledAnnotations,
+        new Map(validationBlocks.map(schedule => [schedule.planKey, schedule.requirements])),
+        indexRetainedSources(retained?.candidates ?? []));
+      citationClassifications = Object.keys(resolved.classifications).length ? resolved.classifications : null;
+      for (const [planKey, bindingsByItem] of Object.entries(resolved.bindings)) if (bindingsByItem.size) proposedBindingsByPlan.set(planKey, bindingsByItem);
+      // Items that named an identifier at all, resolved or not: repair is
+      // scoped to these and to proposals that were reviewed and fell short,
+      // never to components nobody proposed anything about.
+      for (const [planKey, declaredKeys] of Object.entries(resolved.declared)) if (declaredKeys.size) declaredBindingsByPlan.set(planKey, declaredKeys);
+      citationProposalDiagnostics = { ...resolved.diagnostics, retainedRecords: retained?.candidates?.length ?? 0,
+        annotationTransport: scheduledAnnotationTransport, draftLookups: draftCatalogLookups, annotationError: scheduledAnnotationError };
+      // Four different "nothing to review" states, named apart, because they
+      // call for different fixes: the payload never arrived, it arrived
+      // unreadable, the draft searched nothing, or it proposed no source for a
+      // line. Only the first two are integration failures, and none of them is
+      // evidence that the catalog is empty.
+      const transportNote = scheduledAnnotationTransport === "ok" ? ""
+        : scheduledAnnotationTransport === "malformed" ? ` The annotation payload did not fit its declared schema${scheduledAnnotationError ? ` (${String(scheduledAnnotationError).slice(0, 140)})` : ""}, so classification fell back to the phrase rules and no source review was issued.`
+        : scheduledAnnotationTransport === "absent" ? ` The draft ran ${draftCatalogLookups} catalog search(es) but returned no annotation payload, so classification fell back to the phrase rules and no source review was issued.`
+        : " The draft ran no catalog search, so nothing was proposed for review.";
+      emitEvent("citation_proposals", `The block draft proposed source bindings and content labels for ${Object.keys(resolved.classifications).length} learning plan(s) against ${retained?.candidates?.length ?? 0} retained catalog record(s). Refused ${resolved.diagnostics.unknownSourceIds} identifier(s) this request never returned and ${resolved.diagnostics.ambiguousSourceIds} that matched more than one record; ${resolved.diagnostics.unmatchedBlocks} block key(s) matched no scheduled row and ${resolved.diagnostics.incompleteBlocks} block(s) did not account for every content line, so those rows kept the phrase rules; ${resolved.diagnostics.classificationConflicts} item(s) were kept as required content despite a non-academic label.${transportNote}`);
+    }
+    scheduledBlocks = buildScheduledBlocks(mergedResult, structure, { renderFieldsByPlan, ...(citationClassifications ? { itemClassifications: citationClassifications } : {}) });
   }
   // Source assignment belongs to the scheduled plan, before any dependent
   // views. Book-only fresh references are rendered from those same edges.
@@ -674,6 +825,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   }
   await planSectionReferenceCitations(mergedResult, structure, {
     signal, assessmentRun, catalogEvidence, scheduledBlocks, citationPlans,
+    catalogAssisted: blocksMayLookup, proposedBindingsByPlan, declaredBindingsByPlan, annotationTransport: scheduledAnnotationTransport,
     course: { title: courseSubject.title, courseCode: courseSubject.code, description: courseSubject.description },
     currentContents: basePromptArgs.currentContents, instruction: basePromptArgs.instruction,
     citationRequest: basePromptArgs.citationRequest, referenceEvidenceByKey,

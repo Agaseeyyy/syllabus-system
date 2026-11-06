@@ -14,6 +14,8 @@ const {
   ProviderBusyError,
   looksLikeProviderBusyText,
   isTransientProviderError,
+  isPermanentRequestError,
+  contextLimitCause,
   busyDelayMs,
   sleep,
 } = require("./retry");
@@ -30,6 +32,33 @@ const MAX_TOOL_STEPS = 12;
 // Upstream reasoning models bill reasoning tokens against maxOutputTokens.
 // A 4x multiplier preserves output capacity while allowing extended reasoning.
 const THINKING_BUDGET_MULTIPLIER = 4;
+
+/**
+ * Name what the provider actually answered. The aggregated stream promises
+ * fail with a generic no-output error, which is what users saw on a live run
+ * whose request was rejected for size; the real rejection only exists on the
+ * stream's own error part. A context-limit rejection is reported as permanent
+ * (retrying an identical oversized payload cannot succeed) and never quotes
+ * the prompt.
+ * @param {unknown} thrown - error the aggregated promises rejected with
+ * @param {unknown} captured - first error observed on the stream
+ * @returns {Error} error to propagate
+ */
+function streamFailure(thrown, captured) {
+  const reason = contextLimitCause(captured) ?? contextLimitCause(thrown);
+  if (reason) {
+    console.warn(`[ai/llm-call] request rejected by the model's context limit: ${reason.slice(0, 300)}`);
+    const failure = new AppError("The generated request was larger than the model's context limit, so it was rejected before the model could answer. Retry generation; if it happens again, generate fewer sections at a time. Your saved content has not changed.", 502);
+    failure.reasonCode = "AI_CONTEXT_LIMIT";
+    failure.cause = captured ?? thrown;
+    return failure;
+  }
+  if (captured && thrown !== captured && thrown instanceof Error) {
+    thrown.message = `${thrown.message} (provider: ${String(captured?.message ?? captured).slice(0, 240)})`;
+    if (thrown.cause === undefined) thrown.cause = captured;
+  }
+  return thrown;
+}
 
 /**
  * Run one LLM call and validate its output. Tool-carrying calls disable
@@ -67,8 +96,14 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
       ? reasoningEffort ? { extraBody: { reasoning_effort: reasoningEffort } } : {}
       : { extraBody: { thinking: { type: "disabled" } } },
   );
+  // A stream failure is reported twice: as an error part on the stream, and as
+  // the generic "No output generated" rejection of the aggregated promises.
+  // Only the first one carries what the provider actually answered, so it is
+  // captured here and reattached below instead of being discarded.
+  let streamError = null;
   const result = streamText({
     abortSignal: signal,
+    onError: ({ error }) => { if (streamError === null) streamError = error; },
     model: hasTools ? atomicToolStream(model) : model,
     system: systemPrompt,
     prompt: schemaOptions?.noCoercion && zodSchema
@@ -111,12 +146,17 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
   });
   // Await the aggregated stream result — everything below consumes the same
   // shape generateText used to return (text, steps, usage).
-  const [resultText, resultSteps, usage, finishReason] = await Promise.all([
-    result.text,
-    result.steps,
-    result.usage,
-    result.finishReason,
-  ]);
+  let resultText, resultSteps, usage, finishReason;
+  try {
+    [resultText, resultSteps, usage, finishReason] = await Promise.all([
+      result.text,
+      result.steps,
+      result.usage,
+      result.finishReason,
+    ]);
+  } catch (error) {
+    throw streamFailure(error, streamError);
+  }
   signal?.throwIfAborted();
   // steps is PromiseLike<StepResult[]>; normalize defensively for the
   // fire-and-forget shapes some runtimes return.
@@ -202,6 +242,11 @@ async function generateChunkWithRetry(options) {
     } catch (err) {
       options.signal?.throwIfAborted();
       lastErr = err;
+      // A permanent request error is a property of the payload, not of the
+      // moment: re-sending it identically is guaranteed to fail again. (One
+      // live run burned exactly three attempts on an oversized detail
+      // request.) Surface it now, with the reason the provider gave.
+      if (isPermanentRequestError(err)) throw err;
       // Validation rejections must reach the model: the Zod message names the
       // exact required row count ("Array must contain exactly N element(s)") —
       // feed it back verbatim so retries can match pinned row counts.

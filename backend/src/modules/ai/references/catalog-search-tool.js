@@ -8,7 +8,7 @@ const { tool } = require("ai");
 const { prisma } = require("../../../shared/lib/db");
 const { embedOne, findBooksByVectorSimilarity, discoverCandidates } = require("../../book-lookup");
 const { bookMeetsCitationPolicy } = require("./citation-policy");
-const { formatCatalogBooks } = require("./catalog-format");
+const { formatCatalogBooks, formatCatalogBooksWithEvidence } = require("./catalog-format");
 const { cosineSimilarity } = require("../utils/cosine-similarity");
 const { buildSubjectAuthorityLines } = require("./subject-anchor");
 const { selectRelevantCatalogBooks } = require("./catalog-relevance");
@@ -200,9 +200,15 @@ function formatCoverageFeedback(records) {
  *   floor only after anchoring to the course (QA: "patient health
  *   assessment" scored 0.33 vs description, 0.90 vs its topic), so injected
  *   off-course topics cannot pass the gate.
+ * @param {{yearFloor?: number|null, citationPolicy?: object|null, catalogEvidence?: object|null,
+ *   evidencePreview?: boolean}} [options]
+ *   evidencePreview adds each record's own retained description/TOC text under
+ *   its result line (catalog-assisted block drafting only); missing evidence
+ *   and budget-omitted evidence are named differently, and the projection never
+ *   changes candidate identity or ordering.
  * @returns {object} ai-sdk tool definition
  */
-function createLookupBookTool(lookupBudget, subject = null, { yearFloor = null, citationPolicy = null, catalogEvidence = null } = {}) {
+function createLookupBookTool(lookupBudget, subject = null, { yearFloor = null, citationPolicy = null, catalogEvidence = null, evidencePreview = false } = {}) {
   // Embed once per tool: authoritative lines, then draft topics. Draft
   // topics are untrusted; only ones anchored to the course join the gate
   // set, so they cannot carry a query through it.
@@ -368,7 +374,18 @@ function createLookupBookTool(lookupBudget, subject = null, { yearFloor = null, 
           if (diff !== 0) return diff;
           return (orderById.get(a.id) ?? 0) - (orderById.get(b.id) ?? 0);
         });
-        const formatted = `CATALOG SEARCH — ${summary}. ${fullBooks.length} course-relevant candidates${excludedByWindow > 0 ? ` (${excludedByWindow} published before ${yearFloor} were withheld: this request named a recency window)` : ""}. Prioritize CSPC_LIBRARY; other sources are supplementary only. Cite only records below. A source with no matches must not be silently replaced.\n${formatCatalogBooks(fullBooks)}`;
+        // Catalog-assisted drafting shows each record's own retained
+        // description/TOC text so bindings are proposed from evidence, not
+        // titles alone. Legacy reference formatting and selected-source paths
+        // keep the plain format. Display-only: identity, ordering and the
+        // server-owned records are untouched.
+        const bookText = evidencePreview
+          ? formatCatalogBooksWithEvidence(fullBooks, { query })
+          : formatCatalogBooks(fullBooks);
+        const evidenceNote = evidencePreview
+          ? " Each record's Evidence line quotes that record's own retained description or table-of-contents text: candidate evidence, not verified citation support."
+          : "";
+        const formatted = `CATALOG SEARCH — ${summary}. ${fullBooks.length} course-relevant candidates${excludedByWindow > 0 ? ` (${excludedByWindow} published before ${yearFloor} were withheld: this request named a recency window)` : ""}. Prioritize CSPC_LIBRARY; other sources are supplementary only. Cite only records below. A source with no matches must not be silently replaced.${evidenceNote}\n${bookText}`;
         // Re-parse the composed text: the coverage counts must be built from
         // exactly the RefIds the verifier and repair will later resolve.
         const annotated = withCoverage(formatted, parseCatalogEntries([formatted]));

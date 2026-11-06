@@ -156,6 +156,21 @@ function normalizePhrase(text) {
   return String(text ?? "").replace(/\s+/g, " ").trim().replace(/^[•\-*\d.)\s]+/, "").trim();
 }
 
+// One identity for matching a draft-stage annotation back to the canonical
+// content line it claims to classify: markup, SDG annotations, casing and
+// leading list punctuation are not part of it.
+function lineMatchKey(text) {
+  return normalizePhrase(removeTopicSdgAnnotation(String(text ?? "").replace(/<[^>]*>/g, " "))).toLowerCase();
+}
+
+// A draft-stage annotation binds one content line of one scheduled row. The row
+// half is the server-minted identity, so the same sentence scheduled in two
+// different weeks stays two items with two independent verdicts. Neither half
+// is the model's to invent.
+function contentItemKey(rowId, lineText) {
+  return `${rowId}\u0000${lineMatchKey(lineText)}`;
+}
+
 function phraseTokens(text) {
   return normalizePhrase(text).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 }
@@ -268,9 +283,34 @@ function topicSnapshotHash(topicText) {
   return createHash("sha256").update(normalizePhrase(removeTopicSdgAnnotation(String(topicText ?? "")).replace(/<[^>]*>/g, " "))).digest("hex").slice(0, 24);
 }
 
+// Citation working state is the review's own record — mappings, suitability
+// notes, evidence — and is never model-facing content: tens of kilobytes per
+// row would crowd out the curriculum it describes. Every prompt seam strips
+// it; stored evidence keeps it.
+const CITATION_WORKING_KEYS = ["referenceMapping", "referenceReview", "referenceEvidence"];
+
+/**
+ * Rows with the server-side citation state removed, for any copy that is about
+ * to be serialized into a model prompt or used as canonical row context.
+ * @param {unknown} value - section value; arrays of rows are stripped
+ * @returns {unknown}
+ */
+function stripCitationWorkingState(value) {
+  if (!Array.isArray(value)) return value;
+  return value.map(row => row && typeof row === "object" && !Array.isArray(row)
+    ? Object.fromEntries(Object.entries(row).filter(([key]) => !CITATION_WORKING_KEYS.includes(key)))
+    : row);
+}
+
+/** Strip the same state from every section of a contents object. */
+function stripCitationWorkingStateFromContents(contents) {
+  if (!contents || typeof contents !== "object" || Array.isArray(contents)) return contents;
+  return Object.fromEntries(Object.entries(contents).map(([key, value]) => [key, stripCitationWorkingState(value)]));
+}
+
 function instructionalRowContext(row, columns, renderFields = []) {
   return Object.fromEntries(Object.entries(row).filter(([key]) => !key.startsWith("_") &&
-    key !== columns.referencesField && !renderFields.includes(key) && !["referenceMapping", "referenceReview", "referenceEvidence"].includes(key))
+    key !== columns.referencesField && !renderFields.includes(key) && !CITATION_WORKING_KEYS.includes(key))
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([key, value]) => [key, key === columns.topicField ? removeTopicSdgAnnotation(String(value ?? "")) : value]));
 }
@@ -299,11 +339,16 @@ function classifyRow(rowType, academicLines, allLines, heading) {
  * bare text — because the same phrase in different rows can mean different
  * things.
  *
- * @param {Array<object>} rows - learning-plan loop rows (mutated: `_rowId` assigned when missing)
+ * @param {Array<object>} rows - learning-plan rows (mutated: `_rowId` assigned when missing)
  * @param {{topicField: string, careWeekField?: string|null}} columns - declared column names
+ * @param {object} [options]
+ * @param {Map<string, {purpose: string, purposeSource: string}>} [options.itemClassifications]
+ *   canonical line key -> validated draft-stage classification, already resolved
+ *   against the content this request drafted by proposed-bindings.js. Lines with
+ *   no entry keep the deterministic phrase classification.
  * @returns {Array<object>} requirement records, one per row with a topic cell
  */
-function buildTopicRequirements(rows, columns) {
+function buildTopicRequirements(rows, columns, { itemClassifications = null } = {}) {
   const { topicField, careWeekField = null } = columns ?? {};
   if (!topicField) return [];
   const requirements = [];
@@ -351,16 +396,30 @@ function buildTopicRequirements(rows, columns) {
     const headingNode = (root.childNodes ?? []).find(node => /^(?:p|h[1-6])$/.test(node.tagName ?? ""));
     const heading = headingNode ? normalizePhrase(textOf(headingNode)) : "";
     const careHeading = rowType === true || String(rowType ?? "").trim().toLowerCase() === "care_week" || CARE_HEADING.test(heading);
-    const academic = lineTexts.map(line => academicLine(line, careHeading)).filter(Boolean);
+    // Item-level classification. A validated annotation decides its own line;
+    // the deterministic phrase rules decide the lines no annotation covered.
+    // Where both speak, the phrase result still supplies the SEARCHABLE text,
+    // because it strips administrative conjuncts out of a mixed line ("VMG and
+    // research ethics" -> "research ethics") instead of dropping the lesson.
+    const lineFacts = lineTexts.map(line => {
+      const fallback = academicLine(line, careHeading);
+      const annotated = itemClassifications?.get(contentItemKey(row._rowId, line)) ?? null;
+      const purpose = annotated?.purpose ?? null;
+      return { line, text: fallback ?? line, fallback, purpose,
+        keep: purpose ? purpose === "academic_instruction" : Boolean(fallback),
+        purposeSource: annotated?.purposeSource ?? "phrase_fallback" };
+    });
+    const academic = lineFacts.filter(item => item.keep).map(item => item.text);
     const classification = classifyRow(rowType, academic, lineTexts, heading);
     // An assessment/review line inside an otherwise instructional row is not
     // a book-searchable requirement either — it inherits scope from earlier
     // weeks, which the planner reports rather than invents.
     const searchable = classification === "instructional"
-      ? academic.filter(line => !ASSESSMENT_LABEL.test(line))
+      ? lineFacts.filter(item => item.keep && !ASSESSMENT_LABEL.test(item.text))
       : [];
     const topics = [];
-    for (const [lineIndex, line] of searchable.entries()) {
+    for (const [lineIndex, fact] of searchable.entries()) {
+      const line = fact.text;
       const { components, relationship, ambiguous } = decomposeTopicPhrase(line);
       if (!components.length && !relationship) continue;
       topics.push({
@@ -368,6 +427,9 @@ function buildTopicRequirements(rows, columns) {
         text: line,
         hash: createHash("sha256").update(line).digest("hex").slice(0, 16),
         lineIndex,
+        // The draft line this searchable topic was derived from, so a
+        // content-item annotation still binds after a conjunct was stripped.
+        annotationKey: contentItemKey(row._rowId, fact.line),
         components: components.map((component, componentIndex) => ({
           id: `t${topics.length + 1}:c${componentIndex + 1}`,
           phrase: component.phrase,
@@ -376,6 +438,8 @@ function buildTopicRequirements(rows, columns) {
         })),
         ...(relationship ? { relationship } : {}),
         ...(ambiguous ? { decompositionPending: true } : {}),
+        ...(fact.purpose ? { purpose: fact.purpose } : {}),
+        purposeSource: fact.purposeSource,
       });
     }
     requirements.push({
@@ -390,6 +454,10 @@ function buildTopicRequirements(rows, columns) {
       ...(columns.weekField ? { weekText: String(row[columns.weekField] ?? "") } : {}),
       ...(heading && heading !== lineTexts[0] ? { headingContext: heading.slice(0, 160) } : {}),
       topics,
+      // Canonical content lines the draft-stage annotations must account for,
+      // and the ones the phrase rules alone call academic.
+      lineTexts,
+      academicLineKeys: lineFacts.filter(item => item.fallback).map(item => lineMatchKey(item.line)),
     });
   }
   // Only literal, earlier week ranges authorize inheritance. Never infer that
@@ -472,4 +540,4 @@ async function resolveAmbiguousTopics(requirements, callModel, { signal } = {}) 
   }
 }
 
-module.exports = { extractAcademicSubtopics, isAcademicTopic, selectRepairTopics, contextualTopicQueries, mergeTopicDescriptionMatches, decomposeTopicPhrase, buildTopicRequirements, assertTopicRequirementsCurrent, topicSnapshotHash, resolveAmbiguousTopics };
+module.exports = { extractAcademicSubtopics, isAcademicTopic, selectRepairTopics, contextualTopicQueries, mergeTopicDescriptionMatches, decomposeTopicPhrase, buildTopicRequirements, assertTopicRequirementsCurrent, topicSnapshotHash, resolveAmbiguousTopics, normalizePhrase, lineMatchKey, contentItemKey, stripCitationWorkingState, stripCitationWorkingStateFromContents };

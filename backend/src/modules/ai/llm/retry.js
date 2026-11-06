@@ -14,6 +14,42 @@ class ProviderBusyError extends Error {
   }
 }
 
+// A request the provider refused because the prompt does not fit its context
+// window is a property of the payload, not of the moment: nothing about a
+// retry changes either. (Measured on a live run that sent the identical
+// oversized request three times.) Relays report it under a few different
+// shapes, so the reason is read from the error, its nested cause, and the
+// captured response body.
+const CONTEXT_LIMIT_CODES = new Set(["context_length_exceeded", "context_length_invalid", "context_length_support_exceeded", "string_above_max_length"]);
+const CONTEXT_LIMIT_PATTERN = /context[_\s-]?(?:length|window)|maximum input tokens|input tokens?.*exceed|exceeds? .*maximum (?:context|input)|prompt is too long|request is too large|too many (?:input )?tokens/i;
+
+function contextLimitCause(error) {
+  const seen = new Set();
+  const queue = [error];
+  while (queue.length && seen.size < 8) {
+    const current = queue.shift();
+    if (!current || seen.has(current)) continue;
+    seen.add(current);
+    if (typeof current === "string") {
+      if (CONTEXT_LIMIT_PATTERN.test(current)) return current.slice(0, 300);
+      continue;
+    }
+    if (typeof current !== "object") continue;
+    const code = String(current.code ?? current.error?.code ?? "");
+    if (CONTEXT_LIMIT_CODES.has(code)) return String(current.error?.message ?? current.message ?? code).slice(0, 300);
+    for (const text of [current.message, current.responseBody, current.text, current.data]) {
+      if (typeof text === "string" && CONTEXT_LIMIT_PATTERN.test(text)) return text.slice(0, 300);
+    }
+    queue.push(current.cause, current.error);
+    for (const nested of Array.isArray(current.errors) ? current.errors : []) queue.push(nested);
+  }
+  return null;
+}
+
+function isPermanentRequestError(error) {
+  return Boolean(contextLimitCause(error));
+}
+
 function looksLikeProviderBusyText(text) {
   const t = String(text ?? "").trim();
   // Small authorized deltas are valid answers, not evidence of rate limiting.
@@ -33,6 +69,7 @@ function isProviderBusyError(err) {
 
 function isTransientProviderError(err) {
   if (err?.reasonCode) return false;
+  if (isPermanentRequestError(err)) return false;
   const status = err?.statusCode ?? err?.status;
   if (typeof status === "number") return [408, 429].includes(status) || status >= 500 && status <= 599;
   if (typeof status === "string" && status.startsWith("AI_")) return false;
@@ -71,6 +108,8 @@ module.exports = {
   looksLikeProviderBusyText,
   isProviderBusyError,
   isTransientProviderError,
+  isPermanentRequestError,
+  contextLimitCause,
   busyDelayMs,
   sleep,
 };

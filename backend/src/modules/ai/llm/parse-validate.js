@@ -191,6 +191,30 @@ function fixLoopArraySizes(coerced, zodError, structure, schemaOptions) {
 }
 
 /**
+ * Template coercion rebuilds the payload from template fields only, so a stage
+ * that declares an extra INTERNAL key on its own schema (the block draft's
+ * catalog annotations) would lose it before Zod ever sees it. Carry exactly the
+ * keys the schema declares that are not template sections — an arbitrary field
+ * in the model's output still has no declaration to survive on, and locked
+ * template fields stay template-owned, so both keep failing as before.
+ * @param {object} parsed - parsed model payload
+ * @param {object} zodSchema - schema built for this call's scope
+ * @param {object} structure - template structure
+ * @param {object} schemaOptions - schema build options
+ * @returns {object} payload for zod validation
+ */
+function coerceStagePayload(parsed, zodSchema, structure, schemaOptions) {
+  if (schemaOptions?.noCoercion === true) return parsed;
+  const coerced = coerceAiStringsFromStructure(parsed, structure, schemaOptions);
+  const templateKeys = new Set([...(structure?.variables ?? []), ...(structure?.loops ?? [])].map(entry => entry.name));
+  for (const key of Object.keys(zodSchema?.shape ?? {})) {
+    if (templateKeys.has(key) || parsed?.[key] === undefined) continue;
+    coerced[key] = parsed[key];
+  }
+  return coerced;
+}
+
+/**
  * Extract JSON from raw LLM text, coerce string fields, and validate against
  * the zod schema. The LLM sometimes wraps JSON in markdown or adds extra
  * text — strip everything outside the first { … } before parsing.
@@ -210,7 +234,7 @@ function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
   const strict = schemaOptions?.noCoercion === true;
 
   try {
-    const coerced = strict ? parsed : coerceAiStringsFromStructure(parsed, structure, schemaOptions);
+    const coerced = coerceStagePayload(parsed, zodSchema, structure, schemaOptions);
     const validated = zodSchema.parse(coerced);
     const unlocked = stripLockedKeys(validated, structure, schemaOptions.lockedFields);
     // Evidence-assessment callers must inspect the original quote/reason text.
@@ -222,7 +246,7 @@ function parseAndValidate(rawText, zodSchema, structure, schemaOptions) {
     // must never be padded or truncated toward a count, so it is skipped.
     if (!strict) {
       try {
-        const coercedForFix = coerceAiStringsFromStructure(parsed, structure, schemaOptions);
+        const coercedForFix = coerceStagePayload(parsed, zodSchema, structure, schemaOptions);
         const fixed = fixLoopArraySizes(coercedForFix, error, structure, schemaOptions);
         if (fixed) {
           const revalidated = zodSchema.parse(fixed);

@@ -216,7 +216,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     throw new AppError("Select verified, readable non-book sources through the authorized reference operation before assessing weekly support.", 422);
   }
   const decisionCache = options.decisionCache ?? assessmentRun.decisionCache;
-  const requirements = options.requirements ?? buildTopicRequirements(planRows, columns);
+  const requirements = options.requirements ?? buildTopicRequirements(planRows, columns, { itemClassifications: options.itemClassifications ?? null });
   assertTopicRequirementsCurrent(requirements, planRows, columns);
   const writableRequirements = options.writableRowIndices ? requirements.filter(item => options.writableRowIndices.has(item.rowIndex)) : requirements;
   await resolveAmbiguousTopics(writableRequirements, callModel ? args => assessmentRun.runModel(callModel, args) : null, { signal });
@@ -253,6 +253,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     .filter(() => !topic.decompositionPending).map(component => [component, { component, topic, requirement,
       contextQuery: [...new Set([courseSubject?.title, requirement.headingContext, topic.text, component.phrase].filter(Boolean))].join(". "),
       supported: [], sawCandidate: false, sawUnavailable: false, budgetExhausted: false, budgetExhaustionReason: null, policyBlocked: false, shortlistTruncated: false,
+      proposalStages: new Set(), proposedUnjudged: false,
       assessedEvidence: new Set(),
       assessedBooksByStage: new Map(),
       retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false } }]))));
@@ -309,10 +310,262 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     return pending;
   };
 
-  const searchStats = { campusQueries: 0, backupQueries: 0, evidencePairs: 0, retainedCandidates: 0, retainedComponents: 0, blockQueries: 0, sharedCandidates: 0, sharedComponents: 0, discoveryWallMs: 0,
+  const searchStats = { campusQueries: 0, backupQueries: 0, evidencePairs: 0, retainedCandidates: 0, retainedComponents: 0, blockQueries: 0, sharedCandidates: 0, sharedComponents: 0,
+    proposedCandidates: 0, proposedComponents: 0, proposedItems: 0, repairCandidates: 0, repairComponents: 0,
+    replacementItems: 0, replacementRecords: 0, namedExcludedNoEvidence: 0, discoveryWallMs: 0,
     pathMetrics: { requests: 0, totalMs: 0, pathMs: {}, chunkOnlyCandidates: 0, chunkOnlyWithChunks: 0, candidates: 0 } };
+  // Suitability is a separate claim from coverage: it is recorded here and
+  // rendered into review metadata, never into an assignment edge or a gap.
+  const suitabilityByRow = new Map();
+  const repairedRows = new Set();
+  const SUITABILITY_RANK = { suitable_reading: 2, not_suitable: 1, unavailable: 0 };
+  // The reviewer's own graded relation decides whether a source that failed to
+  // establish a component is still worth recommending, was off target, or was
+  // never judged at all. A relation code is never sufficient by itself: a
+  // partial treatment recommends a source only when the reviewer also reported
+  // the same instructional meaning and substantive treatment as true. A
+  // refusal, a missing check and an unmade judgment are three different things.
+  const suitabilityOfDecision = decision => {
+    if (decision.verdict === "unavailable" || decision.reason === "budget_exhausted" || decision.reason === "model_unavailable") {
+      return "unavailable";
+    }
+    if (decision.coverageRelation === undefined && decision.reason === undefined) return null;
+    const treated = decision.sameInstructionalMeaning === true && decision.substantiveCoverage === true;
+    const relation = decision.coverageRelation ?? decision.reason;
+    if (relation === "partial_component") return treated ? "suitable_reading" : "not_suitable";
+    if (relation === "none" || relation === "related_only" || relation === "different_instructional_meaning"
+      || relation === "incidental_mention") return "not_suitable";
+    return null;
+  };
+  const recordSuitability = (item, support, decision, verdict) => {
+    if (!verdict || !support.book.title || item.supported.length) return;
+    const key = `${item.requirement.rowId}\u0000${item.component.id}\u0000${support.book.id}`;
+    const readings = suitabilityByRow.get(item.requirement.rowId) ?? new Map();
+    suitabilityByRow.set(item.requirement.rowId, readings);
+    const basis = String(decision.sameInstructionalMeaning === false ? "different_instructional_meaning"
+      : decision.substantiveCoverage === false ? "incidental_mention"
+      : decision.coverageRelation ?? decision.reason ?? "not assessed").replace(/_/g, " ");
+    // The reviewer's own bounded explanation is what makes this actionable; the
+    // relation code alone would read as an unexplained refusal.
+    const explanation = String(decision.explanation ?? "").slice(0, 300);
+    const candidate = verdict === "unavailable"
+      ? { sourceId: support.book.id, title: support.book.title, identityFingerprint: catalogSourceFingerprint(support.book),
+        componentId: item.component.id, phrase: item.component.phrase, verdict,
+        reason: `review could not be completed (${String(decision.reason ?? "unknown").replace(/_/g, " ")})${explanation ? `: ${explanation}` : ""}`.slice(0, 350) }
+      : { sourceId: support.book.id, title: support.book.title, identityFingerprint: catalogSourceFingerprint(support.book),
+        componentId: item.component.id, phrase: item.component.phrase, verdict,
+        evidence: { basis: support.evidenceRecord.basis, text: support.evidenceRecord.text.slice(0, 600),
+          locator: support.evidenceRecord.locator ?? null, contentHash: support.evidenceRecord.contentHash },
+        reason: `reviewed as ${basis}${explanation ? `: ${explanation}` : ""}`.slice(0, 350) };
+    const previous = readings.get(key);
+    if (!previous || (SUITABILITY_RANK[previous.verdict] ?? -1) < SUITABILITY_RANK[verdict]) readings.set(key, candidate);
+  };
+
+  // Catalog-assisted review: the draft already named the records it believes
+  // belong to the content it wrote, so this path judges those records instead of
+  // searching the whole catalog again per component. Round one reviews the
+  // proposals. What is still short then gets ONE replacement record per
+  // content item, chosen from what this request already retained and fixed
+  // before any replacement is judged: round two reviews exactly that set, once.
+  // No second candidate after a failure, no refill, no sweep of the pool, and
+  // no new discovery request. The whole pass shares the existing allowance,
+  // scheduler, batching and frozen decision cache.
+  const stageContexts = new Map();
+  const stageContextFor = async stageTags => {
+    const stageKey = stageTags.join(",");
+    if (stageContexts.has(stageKey)) return stageContexts.get(stageKey);
+    const retained = options.catalogEvidence?.read({ courseSubject, citationPolicy: options.citationPolicy, sourceTags: stageTags, yearFloor });
+    const pool = retained?.candidates ?? [];
+    if (!pool.length) emptyPoolStages.add(stageKey);
+    const chunksByBookId = retained?.chunksByBookId ?? new Map();
+    // Identity must be the same record the rest of the request fingerprints, so
+    // authors come from the database when a retained snapshot predates them.
+    const stageAuthors = await loadAuthors([...new Set(pool.map(book => book.id).filter(Boolean))], options.client);
+    const assessedForStage = item => item.assessedBooksByStage.get(stageKey) ?? new Set();
+    // Eligibility, policy filters and ranking are shared by proposal review,
+    // replacement selection and replacement review, so the three cannot drift.
+    const bundleFor = (book, item) => {
+      if (yearFloor && (!book.publishYear || book.publishYear < yearFloor)) { item.policyBlocked = true; return null; }
+      const withAuthors = { ...book, authors: book.authors ?? stageAuthors.get(book.id) ?? [] };
+      const evidence = buildEvidenceForBook(withAuthors, chunksByBookId.get(book.id) ?? [], item.component.phrase).evidence
+        .filter(record => mentionsComponent(record.text, item.component.phrase) &&
+          (record.basis !== "catalog_title" || containsPhrase(record.text, item.component.phrase)))
+        .sort((left, right) => Number(containsPhrase(right.text, item.component.phrase)) - Number(containsPhrase(left.text, item.component.phrase)) ||
+          (BASIS_RANK[right.basis] ?? 0) - (BASIS_RANK[left.basis] ?? 0));
+      if (!evidence.length || item.assessedEvidence.has(fingerprint([catalogSourceFingerprint(withAuthors), evidence[0]]))) return null;
+      const contextTokens = contentTokens([item.requirement.headingContext, courseSubject?.title].filter(Boolean).join(" "));
+      const tokens = new Set(contentTokens([book.title, book.subtitle, book.description, ...evidence.map(record => record.text)].filter(Boolean).join(" ")).map(stem));
+      const contextMatches = contextTokens.filter(token => tokens.has(stem(token))).length;
+      return { stageKey, book: withAuthors, evidence,
+        score: Number(containsPhrase(evidence[0].text, item.component.phrase)) * 2 + contextMatches / Math.max(1, contextTokens.length) };
+    };
+    const context = { stageKey, stageTags, pool, bundleFor, assessedForStage };
+    stageContexts.set(stageKey, context);
+    return context;
+  };
+  const rankBundles = (left, right) => Number(isCampusBook(right.book)) - Number(isCampusBook(left.book)) || right.score - left.score;
+  // The single test both rounds use, so a spent allowance stops replacement
+  // SELECTION as well as replacement review - exhaustion never buys extra work.
+  const assessmentExhausted = () => Boolean(callModel) && (assessmentRun.stats.exhausted || assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ||
+    assessmentRun.stats.calls > 0 && assessmentRun.stats.elapsedMs >= assessmentRun.stats.maxDurationMs);
+
+  const reviewRetainedRound = async ({ stageTags, round, bindings, replacementByItem = null }) => {
+    const { stageKey, pool, bundleFor, assessedForStage } = await stageContextFor(stageTags);
+    // A round names its own counters so "assessed proposal pairs" and "assessed
+    // replacement pairs" stay separate in diagnostics.
+    const counter = round === "proposed" ? "proposed" : "repair";
+    // Only a content item that actually had something proposed is worked on
+    // here: a proposal that was judged and refused, one whose evidence was not
+    // judgeable, or identifiers that resolved to nothing. An item the draft
+    // never proposed, and any item whose failure was the provider or the
+    // allowance, stays an honest gap instead of earning assessment work.
+    const eligibleForRound = item => round === "proposed" ||
+      (item.proposalStages.size || declaredProposalKeys.has(item.topic.annotationKey)) && !item.sawUnavailable && !item.budgetExhausted;
+    const pending = [...componentResults.values()].filter(item => !item.budgetExhausted && !item.supported.length &&
+      eligibleForRound(item) && assessedForStage(item).size < CANDIDATE_SHORTLIST_SIZE * 2 &&
+      (round !== "replacement" || replacementByItem?.has(item.topic.annotationKey)));
+    if (!pending.length) return;
+    if (assessmentExhausted()) {
+      const exhaustionReason = assessmentRun.stats.exhaustionReason ?? (assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ? "call_limit" : "time_limit");
+      pending.forEach(item => { item.budgetExhausted = true; item.budgetExhaustionReason = exhaustionReason; item.retrievalStatus.truncated = true; });
+      return;
+    }
+    for (const item of pending) {
+      const proposed = round === "proposed" ? bindings?.get(item.topic.annotationKey) ?? [] : [];
+      // Remember that a proposal existed for this stage: it is the difference
+      // between "reviewed and refused" and "nothing was ever proposed".
+      if (round === "proposed" && proposed.length) item.proposalStages.add(stageKey);
+      // One content item contributes at most one fixed record here, whatever
+      // the stage pool or the scheduler batch looks like.
+      const fixed = round === "replacement" ? replacementByItem.get(item.topic.annotationKey) : null;
+      const candidates = round === "proposed" ? proposed : fixed && fixed.stageKey === stageKey ? [fixed.book] : [];
+      const ranked = candidates
+        .filter(book => pool.some(candidate => candidate.id === book.id))
+        .map(book => bundleFor(book, item)).filter(Boolean)
+        .sort(rankBundles);
+      // A proposal wider than the bounded batch is reported as truncated rather
+      // than quietly reviewed only in part.
+      if (ranked.length > CANDIDATE_SHORTLIST_SIZE) item.shortlistTruncated = true;
+      if (ranked.length) item.sawCandidate = true;
+      if (round === "proposed") item.proposedUnjudged = proposed.length > 0 && ranked.length === 0;
+      // The replacement round is one judgment per claim, never a shortlist.
+      item.queue = (round === "replacement" ? ranked.slice(0, 1) : ranked.slice(0, CANDIDATE_SHORTLIST_SIZE))
+        .flatMap(bundle => bundle.evidence.slice(0, 1).map(evidenceRecord => ({ book: bundle.book, evidenceRecord })));
+      if (item.queue.length && round === "replacement") repairedRows.add(item.requirement.rowId);
+    }
+    const assessNextRound = async item => {
+      if (item.budgetExhausted || item.supported.length) return;
+      const next = item.queue.shift();
+      if (!next) return;
+      searchStats.evidencePairs++;
+      searchStats[`${counter}Candidates`]++;
+      item.assessedEvidence.add(fingerprint([catalogSourceFingerprint(next.book), next.evidenceRecord]));
+      if (!item.assessedBooksByStage.has(stageKey)) item.assessedBooksByStage.set(stageKey, new Set());
+      item.assessedBooksByStage.get(stageKey).add(next.book.id);
+      const decision = await decide(item.component.phrase, next.evidenceRecord, next.book, item.requirement, item.topic);
+      signal?.throwIfAborted();
+      if (decision.reason === "budget_exhausted") { item.retrievalStatus.truncated = true; item.budgetExhausted = true; item.budgetExhaustionReason = assessmentRun.stats.exhaustionReason ?? "unknown"; }
+      if (decision.verdict === "supported") { item.supported.push({ ...next, decision }); searchStats[`${counter}Components`]++; return; }
+      if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true; recordSuitability(item, next, decision, "unavailable"); return; }
+      recordSuitability(item, next, decision, suitabilityOfDecision(decision));
+    };
+    let queued = pending.filter(item => item.queue.length);
+    while (queued.length) {
+      // One candidate per component per round, so a cached fast judgment cannot
+      // consume the whole allowance before every other short component is seen.
+      const results = await Promise.allSettled(queued.map(assessNextRound));
+      const failure = results.find(result => result.status === "rejected");
+      if (failure) throw failure.reason;
+      // A component that became supported or ran out of allowance stops
+      // consuming, and any candidate left in its queue is deliberately dropped:
+      // keeping it would re-enter a round that can never drain it.
+      queued = queued.filter(item => item.queue.length && !item.budgetExhausted && !item.supported.length);
+    }
+  };
+  /**
+   * Fix the replacement set BEFORE any replacement is judged: one record per
+   * eligible content item (its `annotationKey`, which every component of that
+   * line shares), chosen from the retained pools by the same eligibility and
+   * ranking the review uses. Because the map is keyed by content item for the
+   * whole pass, neither an extra source pool, an extra component nor a bigger
+   * retained pool can add a second record - and an item nobody proposed, or a
+   * failure caused by the provider or the allowance, gets no record at all.
+   */
+  const selectReplacementSet = async ({ stageTagsList, bindings }) => {
+    if (assessmentExhausted()) return;
+    const eligibleItems = [...componentResults.values()].filter(item => !item.supported.length && !item.budgetExhausted &&
+      !item.sawUnavailable && (item.proposalStages.size || declaredProposalKeys.has(item.topic.annotationKey)));
+    const claimsByItem = new Map();
+    for (const item of eligibleItems) {
+      const key = item.topic.annotationKey;
+      if (!key) continue;
+      claimsByItem.set(key, [...(claimsByItem.get(key) ?? []), item]);
+    }
+    for (const [key, claims] of claimsByItem) {
+      const proposedIds = new Set((bindings?.get(key) ?? []).map(book => book.id));
+      const totals = new Map();
+      for (const stage of await Promise.all(stageTagsList.map(stageContextFor))) {
+        // Never reconsider a record this item already failed on, in this or any
+        // other pool, and never re-offer the proposal that was just refused.
+        const alreadyAssessed = new Set(claims.flatMap(claim => [...(claim.assessedBooksByStage.get(stage.stageKey) ?? [])]));
+        for (const claim of claims) {
+          const ranked = stage.pool
+            .filter(book => !alreadyAssessed.has(book.id) && !proposedIds.has(book.id))
+            .map(book => stage.bundleFor(book, claim)).filter(Boolean)
+            .sort(rankBundles).slice(0, CANDIDATE_SHORTLIST_SIZE);
+          for (const bundle of ranked) {
+            const previous = totals.get(bundle.book.id);
+            totals.set(bundle.book.id, previous ? { ...previous, score: previous.score + bundle.score } : { ...bundle, score: bundle.score });
+          }
+        }
+      }
+      const chosen = [...totals.values()].sort(rankBundles)[0];
+      if (!chosen) continue;
+      replacementByItem.set(key, chosen);
+      searchStats.replacementItems += 1;
+      if (!replacementRecordIds.has(chosen.book.id)) { replacementRecordIds.add(chosen.book.id); searchStats.replacementRecords += 1; }
+    }
+  };
   const stages = options.selectedBooks ? [sourceTags] : [sourceTags.filter(tag => tag === KOHA_TAG), sourceTags.filter(tag => tag !== KOHA_TAG)].filter(tags => tags.length);
-  const phases = stages.flatMap(stageTags => (options.selectedBooks ? ["selected"] :
+  // The draft already carried catalog evidence, so the per-component discovery
+  // sweep is replaced outright: proposals first, then the one fixed replacement
+  // record per short content item.
+  const catalogAssisted = Boolean(options.catalogAssisted) && !options.selectedBooks;
+  const declaredProposalKeys = catalogAssisted ? options.declaredBindings ?? new Set() : new Set();
+  const replacementByItem = new Map();
+  const replacementRecordIds = new Set();
+  const emptyPoolStages = new Set();
+  // The annotations ride on the draft's own response. When that payload did not
+  // arrive, or arrived unreadable, there is no proposal set to review — and the
+  // retained pool says nothing about whether a source exists for a component
+  // nobody proposed. Treating it as "everything failed" would re-open the
+  // whole-pool sweep under a different name, so both rounds are skipped and the
+  // affected components report the transport itself as the unresolved state.
+  const annotationTransportMissing = catalogAssisted && ["absent", "malformed"].includes(options.annotationTransport);
+  if (catalogAssisted && !annotationTransportMissing) {
+    signal?.throwIfAborted();
+    for (const stageTags of stages) await reviewRetainedRound({ stageTags, round: "proposed", bindings: options.proposedBindings });
+    signal?.throwIfAborted();
+    // Named-proposal work is counted by content item, and a proposal that was
+    // never judgeable is counted apart from one that was judged and refused.
+    const proposedKeys = new Set([...componentResults.values()].filter(item => item.proposalStages.size).map(item => item.topic.annotationKey));
+    searchStats.proposedItems = proposedKeys.size;
+    searchStats.namedExcludedNoEvidence = new Set([...componentResults.values()].filter(item => item.proposedUnjudged)
+      .map(item => item.topic.annotationKey)).size;
+    // The set is fixed before any replacement is judged, and it is one record
+    // per content item across every pool of this pass.
+    await selectReplacementSet({ stageTagsList: stages, bindings: options.proposedBindings });
+    for (const stageTags of stages) {
+      signal?.throwIfAborted();
+      await reviewRetainedRound({ stageTags, round: "replacement", replacementByItem });
+    }
+  }
+  // An assisted pass whose pool was empty everywhere reports the pool, not the
+  // draft: "nothing was retained" and "nothing was proposed" are different
+  // facts about different fixes.
+  const assistedPoolEmpty = catalogAssisted && !annotationTransportMissing &&
+    stages.every(stageTags => emptyPoolStages.has(stageTags.join(",")));
+  const phases = catalogAssisted ? [] : stages.flatMap(stageTags => (options.selectedBooks ? ["selected"] :
     [...(options.catalogEvidence || bibliographyBooks.length ? ["retained"] : []), ...(options.catalogEvidence ? ["block", "shared"] : []), "component"])
     .map(phase => ({ stageTags, phase })));
   for (const { stageTags, phase } of phases) {
@@ -514,7 +767,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           gaps.push({ componentId: component.id, phrase: component.phrase, status: "unavailable", reason: "ambiguous_topic" });
           continue;
         }
-        const { supported, sawCandidate, sawUnavailable, budgetExhausted, budgetExhaustionReason, policyBlocked, shortlistTruncated, retrievalStatus: componentRetrieval } = componentResults.get(component);
+        const { supported, sawCandidate, sawUnavailable, budgetExhausted, budgetExhaustionReason, policyBlocked, shortlistTruncated, proposalStages, retrievalStatus: componentRetrieval } = componentResults.get(component);
         retrievalStatus.pathsCompleted += componentRetrieval.pathsCompleted;
         retrievalStatus.truncated ||= componentRetrieval.truncated;
         retrievalStatus.unavailable ||= componentRetrieval.unavailable;
@@ -570,12 +823,20 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           // shortlist overflow never relabels this component. Budget
           // exhaustion names whether calls or time ran out; shortlist overflow
           // is bounded-but-healthy retrieval, distinct from truncated paths.
+          // Catalog-assisted runs name the states that are NOT evidence about
+          // the catalog: a proposal payload that never arrived, identifiers the
+          // draft named that resolved to nothing this request kept, and a
+          // component the draft proposed nothing for at all.
+          const assistedGapReason = !catalogAssisted || proposalStages.size ? null
+            : annotationTransportMissing ? "annotation_transport_missing"
+            : declaredProposalKeys.has(topic.annotationKey) && !sawCandidate ? "proposed_source_unresolved"
+            : assistedPoolEmpty ? null : "no_proposal";
           const unavailable = sawUnavailable || budgetExhausted || !sawCandidate || componentRetrieval.unavailable || componentRetrieval.truncated || shortlistTruncated;
           gaps.push({
             componentId: component.id,
             phrase: component.phrase,
             status: unavailable ? "unavailable" : "unsupported",
-            reason: policyBlocked ? "bibliography_constraint" : budgetExhausted ? `budget_exhausted_${budgetExhaustionReason ?? "unknown"}` : sawUnavailable ? "provider_unavailable" : componentRetrieval.unavailable ? "retrieval_unavailable" : componentRetrieval.truncated ? "search_truncated" : shortlistTruncated ? "shortlist_truncated" : sawCandidate ? "no_supported_evidence" : "no_usable_candidates",
+            reason: policyBlocked ? "bibliography_constraint" : budgetExhausted ? `budget_exhausted_${budgetExhaustionReason ?? "unknown"}` : sawUnavailable ? "provider_unavailable" : componentRetrieval.unavailable ? "retrieval_unavailable" : componentRetrieval.truncated ? "search_truncated" : shortlistTruncated ? "shortlist_truncated" : assistedGapReason ?? (sawCandidate ? "no_supported_evidence" : "no_usable_candidates"),
           });
         }
       }
@@ -610,7 +871,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       topicHash: requirement.topicHash,
       topicText: requirement.topicText,
       classification: requirement.classification,
-      topics: requirement.topics.map(({ id, text, hash, components, relationship }) => ({ id, text, hash, components, ...(relationship ? { relationship } : {}) })),
+      topics: requirement.topics.map(({ id, text, hash, components, relationship, purpose, purposeSource }) => ({ id, text, hash, components,
+        ...(purpose ? { purpose } : {}), ...(purposeSource ? { purposeSource } : {}), ...(relationship ? { relationship } : {}) })),
       sources: selectedSources,
       evidence: [...evidenceRecords.values()],
       assignments,
@@ -625,6 +887,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         truncated: retrievalStatus.truncated,
         unavailable: retrievalStatus.unavailable,
       },
+      ...(suitabilityByRow.get(requirement.rowId)?.size ? { suitableReadings: [...suitabilityByRow.get(requirement.rowId).values()] } : {}),
+      ...(repairedRows.has(requirement.rowId) ? { repairRound: 1 } : {}),
     };
     if (options.citationPolicy) mapping.citationPolicy = options.citationPolicy;
     if (requirement.assessmentScope) mapping.assessmentScope = requirement.assessmentScope;
@@ -699,9 +963,20 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     try { onEvent?.("grounding_gap", `Bibliography constraints need review: ${summary.policyGaps.join(", ")}. No unrelated sources were added to fill a quota.`); } catch (_) {}
   }
 
+  summary.catalogAssisted = catalogAssisted;
+  summary.annotationTransport = catalogAssisted ? options.annotationTransport ?? "ok" : null;
+  summary.suitableReadings = [...suitabilityByRow.values()]
+    .reduce((count, readings) => count + [...readings.values()].filter(reading => reading.verdict === "suitable_reading").length, 0);
+  summary.repairedRows = repairedRows.size;
   summary.assessmentBudget = assessmentRun.stats;
   signal?.throwIfAborted();
-  try { onEvent?.("citation_reuse", `Tried ${searchStats.retainedCandidates} retained and ${searchStats.sharedCandidates} post-block shared candidate/component pair(s); ${searchStats.retainedComponents} and ${searchStats.sharedComponents} component(s) supported respectively. Shared block searches: ${searchStats.blockQueries}. Attempts may reuse a decision or remain unassessed when the budget ends.`); } catch (_) {}
+  try { onEvent?.("citation_reuse", catalogAssisted
+    ? annotationTransportMissing
+      // Named out loud, because a silent zero here reads as "the catalog had
+      // nothing" instead of "this request never got the draft's proposals".
+      ? `The block draft's source proposals did not survive its response (${options.annotationTransport}), so no source/exercise pair was reviewed and no replacement was issued. Components still short of coverage report 'annotation_transport_missing', which is an integration gap in this run — not an empty catalog.`
+      : `Reviewed ${searchStats.proposedCandidates} proposed source/exercise pair(s) from ${searchStats.proposedItems} content item(s) in the draft's own catalog lookups (${searchStats.proposedComponents} component(s) supported; ${searchStats.namedExcludedNoEvidence} item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of ${searchStats.replacementItems} short content item(s) - ${searchStats.replacementRecords} distinct record(s), ${searchStats.repairCandidates} pair(s), ${searchStats.repairComponents} component(s) supported. No second candidate, no pool sweep and no per-component catalog search in this pass; every attempt shares the request's existing assessment allowance.`
+    : `Tried ${searchStats.retainedCandidates} retained and ${searchStats.sharedCandidates} post-block shared candidate/component pair(s); ${searchStats.retainedComponents} and ${searchStats.sharedComponents} component(s) supported respectively. Shared block searches: ${searchStats.blockQueries}. Attempts may reuse a decision or remain unassessed when the budget ends.`); } catch (_) {}
   try { onEvent?.("citation_timing", `Discovery batches: ${searchStats.discoveryWallMs}ms wall time; assessment model calls: ${assessmentRun.stats.modelDurationMs ?? 0}ms cumulative request time, peak ${assessmentRun.stats.peakInFlight ?? 0} in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request.` +
     ` Discovery requests: ${searchStats.pathMetrics.requests} summing ${searchStats.pathMetrics.totalMs}ms path time (${Object.entries(searchStats.pathMetrics.pathMs).map(([path, ms]) => `${path} ${ms}ms`).join(", ") || "no path metrics"}); ${searchStats.pathMetrics.candidates} candidates, ${searchStats.pathMetrics.chunkOnlyCandidates} from chunks only (${searchStats.pathMetrics.chunkOnlyWithChunks} with retained chunks).`); } catch (_) {}
   try { onEvent?.("citation_plan", `Component-level citation planning: ${summary.complete} complete, ${summary.partial} partial, ${summary.unsupported} without support, ${summary.gaps} uncovered component(s). Searches: ${searchStats.campusQueries} campus, ${searchStats.backupQueries} backup; ${searchStats.evidencePairs} evidence pair(s). Assessment calls: ${assessmentRun.stats.calls}/${assessmentRun.stats.maxCalls}; elapsed ${Math.round(assessmentRun.stats.elapsedMs / 1000)}s/${assessmentRun.stats.maxDurationMs / 1000}s${assessmentRun.stats.exhausted ? `; budget exhausted (${assessmentRun.stats.exhaustionReason})` : ""}.`); } catch (_) {}

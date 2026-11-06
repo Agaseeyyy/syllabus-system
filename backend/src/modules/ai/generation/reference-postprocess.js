@@ -149,6 +149,24 @@ function clearUnverifiableReferencesOnOutage(referenceEntries, result, { toolTex
 }
 
 /**
+ * The course subject every citation decision in this request is keyed on.
+ * Retained catalog evidence, the drafting tool and the planner must agree on it
+ * exactly: the evidence store partitions by a fingerprint of this triple, so a
+ * tool that retained under the saved description while the planner read under
+ * the generated one would find an empty pool and silently re-search everything.
+ */
+function citationCourseSubjectFrom(entries, working = {}, currentContents = {}, course = null) {
+  const courseSubject = {
+    title: course?.title ?? null,
+    code: course?.courseCode ?? null,
+    description: course?.description ?? null,
+  };
+  const descriptionEntry = (entries ?? []).find(entry => entry.binding === "course_description" || entry.semantic?.role === "course_description");
+  if (descriptionEntry) courseSubject.description = working?.[descriptionEntry.name] ?? currentContents?.[descriptionEntry.name] ?? courseSubject.description;
+  return courseSubject;
+}
+
+/**
  * Entry-point parity for the citation contract (plan §5 phase 4): run the
  * component-level citation planner over every learning-plan loop the result
  * carries, after content scrubbing and before proposal groups are built.
@@ -156,7 +174,7 @@ function clearUnverifiableReferencesOnOutage(referenceEntries, result, { toolTex
  * text and registry membership consistent. Shared by the chunked finalizer
  * caller and the single-call path.
  */
-async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false } = {}) {
+async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok" } = {}) {
   signal?.throwIfAborted();
   const { learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
   const { planWeeklyCitations } = require("../references/topic-citation-planner");
@@ -201,13 +219,7 @@ async function planSectionReferenceCitations(result, structure, { course = null,
   const writableKeys = writableReferenceEntries.map(entry => entry.name);
   const policy = citationPolicy(request, writableKeys);
   const initialBibliographyCount = citationLinesFromReferenceText(bibliographyText()).length;
-  const courseSubject = {
-    title: course?.title ?? null,
-    code: course?.courseCode ?? null,
-    description: course?.description ?? null,
-  };
-  const descriptionEntry = entries.find(entry => entry.binding === "course_description" || entry.semantic?.role === "course_description");
-  if (descriptionEntry) courseSubject.description = working[descriptionEntry.name] ?? currentContents?.[descriptionEntry.name] ?? courseSubject.description;
+  const courseSubject = citationCourseSubjectFrom(entries, working, currentContents, course);
   const { buildTopicRequirements, assertTopicRequirementsCurrent } = require("../references/plan-topics");
   const { fingerprint, courseContextFingerprint, validateRowMapping, citationCellHash } = require("../references/topic-citation-bindings");
   const { AppError } = require("../../../shared/utils/AppError");
@@ -298,6 +310,7 @@ async function planSectionReferenceCitations(result, structure, { course = null,
         signal,
         assessmentRun,
         catalogEvidence,
+        ...(catalogAssisted ? { catalogAssisted: true, proposedBindings: proposedBindingsByPlan.get(loop.name) ?? new Map(), declaredBindings: declaredBindingsByPlan.get(loop.name) ?? new Set(), annotationTransport } : {}),
         protectedCitationIds: planLoops.flatMap(entry => working[entry.name].flatMap(row => row.referenceMapping?.sources.map(source => source.citationId) ?? [])),
         courseSubject,
         callModel,
@@ -534,6 +547,7 @@ module.exports = {
   rebuildCategorizedReferenceGroups,
   humanizeReferenceKeys,
   clearUnverifiableReferencesOnOutage,
+  citationCourseSubjectFrom,
   countReferenceEntries,
   trimReferenceEntries,
   planSectionReferenceCitations,

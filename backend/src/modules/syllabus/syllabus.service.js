@@ -370,7 +370,7 @@ function reconcileReferenceMappings(incomingContents, existingContents, structur
       );
       const storedBinding = stored?._referenceMapping;
       if (!storedBinding) continue;
-      const independentWeeklySources = [3, 4].includes(storedBinding.contractVersion) && storedBinding.sourceMembership === "weekly";
+      const independentWeeklySources = storedBinding.contractVersion >= 3 && storedBinding.sourceMembership === "weekly";
       if ((independentWeeklySources && !allowsIndependentWeeklySources(structure)) ||
         (bibliographyChanged && !independentWeeklySources)) continue;
       const assessmentScopeChanged = storedBinding.assessmentScope?.some(scope => {

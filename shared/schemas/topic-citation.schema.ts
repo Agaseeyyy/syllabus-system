@@ -18,12 +18,42 @@ export const CitationPolicySchema = CitationRequestSchema.extend({
   writableBibliographyKeys: z.array(z.string().min(1)),
 }).strict();
 
-export const CITATION_MAPPING_VERSION = 4;
+// v5 adds row-level suitability metadata. v2-v4 remain readable: proposals
+// created before this contract must still apply unchanged, and none of the new
+// fields is required for them.
+export const CITATION_MAPPING_VERSION = 5;
 export const CITATION_POLICY_VERSION = "topic-citations/v4-policy-verified-web-evidence-12";
 export const CitationEvidenceBasisSchema = z.enum(["catalog_title", "catalog_contents", "catalog_description", "catalog_subject", "identified_page", "unidentified_text", "web_record"]);
 export const CitationDecisionMethodSchema = z.enum(["direct_phrase", "synonym", "semantic_judgment"]);
 export const CitationRowStatusSchema = z.enum(["complete", "partial", "unsupported", "unavailable"]);
 export const CitationComponentStatusSchema = z.enum(["supported", "unsupported", "insufficient_evidence", "unavailable"]);
+
+// Draft-stage judgment of what one scheduled content item IS. A source-availability
+// decision, never a curriculum decision: no purpose exempts a required subject.
+export const CitationContentPurposeSchema = z.enum([
+  "academic_instruction", "institutional_administrative", "assessment_review", "milestone_deliverable",
+]);
+
+// Source-level review outcome that is NOT coverage. Verified component coverage
+// has exactly one representation in this contract — an assignment edge — so a
+// suitability verdict structurally cannot close a gap. It is self-contained
+// rather than an id into `evidence`: a suitable reading was never selected into
+// the row's sources, and `sources`/`evidence` are filtered by bibliography
+// selection. The exact retained excerpt it was judged on travels with it.
+export const CitationSuitabilityVerdictSchema = z.enum(["suitable_reading", "not_suitable", "unavailable"]);
+
+export const CitationSuitableReadingSchema = z.object({
+  sourceId: z.string().min(1), title: z.string().min(1), identityFingerprint: z.string().min(1),
+  // Reviewed specificity: which required content item this source falls short
+  // on, so a block's unresolved part is named rather than averaged away.
+  componentId: z.string().min(1), phrase: z.string().min(1),
+  verdict: CitationSuitabilityVerdictSchema,
+  evidence: z.object({
+    basis: CitationEvidenceBasisSchema, text: z.string().min(1).max(2000),
+    locator: z.string().max(8192).nullable(), contentHash: z.string().min(8),
+  }).strict().optional(),
+  reason: z.string().min(1).max(350),
+}).strict();
 
 export const CitationAssignmentSchema = z.object({
   componentId: z.string().min(1), sourceId: z.string().min(1), evidenceId: z.string().min(1),
@@ -64,6 +94,8 @@ export const CitationEvidenceSchema = z.object({
 
 export const CitationTopicSchema = z.object({
   id: z.string().min(1), text: z.string().min(1), hash: z.string().min(8),
+  purpose: CitationContentPurposeSchema.optional(),
+  purposeSource: z.enum(["model_annotation", "phrase_fallback", "conflict"]).optional(),
   components: z.array(z.object({
     id: z.string().min(1), phrase: z.string().min(1), inherited: z.boolean().optional(),
     sourceSpan: z.object({ lineIndex: z.number().int().min(0), text: z.string().min(1),
@@ -75,8 +107,9 @@ export const CitationTopicSchema = z.object({
 
 export const RowCitationMappingSchema = z.object({
   // v2 is bibliography-only; v3 adds independent weekly catalog membership;
-  // v4 adds explicit non-book snapshots. Stored drafts are not migrated.
-  contractVersion: z.union([z.literal(2), z.literal(3), z.literal(CITATION_MAPPING_VERSION)]),
+  // v4 adds explicit non-book snapshots; v5 adds row-level suitability and
+  // content-purpose provenance. Stored drafts are not migrated.
+  contractVersion: z.union([z.literal(2), z.literal(3), z.literal(4), z.literal(CITATION_MAPPING_VERSION)]),
   sourceMembership: z.enum(["bibliography", "weekly"]).optional(),
   rowId: z.string().min(1), rowIndex: z.number().int().min(0),
   topicField: z.string().min(1), topicHash: z.string().min(8), topicText: z.string(),
@@ -91,8 +124,16 @@ export const RowCitationMappingSchema = z.object({
     weekField: z.string().min(1), weekText: z.string(),
   }).strict()).optional(),
   retrievalStatus: z.object({ pathsCompleted: z.number().int().min(0), truncated: z.boolean(), unavailable: z.boolean() }).strict(),
+  // Reviewed sources that are worth recommending without proving a component.
+  // Metadata only: never rendered into the citation cell, never an assignment.
+  suitableReadings: z.array(CitationSuitableReadingSchema).optional(),
+  // 1 when the single targeted reference-repair round ran for this row. Counted
+  // against the shared request-wide assessment allowance, never reset.
+  repairRound: z.number().int().min(0).max(1).optional(),
 }).strict();
 
 export type CitationRequest = z.infer<typeof CitationRequestSchema>;
 export type CitationPolicy = z.infer<typeof CitationPolicySchema>;
+export type CitationSuitableReading = z.infer<typeof CitationSuitableReadingSchema>;
+export type CitationContentPurpose = z.infer<typeof CitationContentPurposeSchema>;
 export type RowCitationMapping = z.infer<typeof RowCitationMappingSchema>;

@@ -2,6 +2,7 @@
 
 const { z } = require("zod");
 const { getTopicContentField, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
+const { stripCitationWorkingState } = require("../references/plan-topics");
 const {
   ROW_TYPE_FIELD,
   NORMAL_WEEK_ROW_TYPE,
@@ -375,8 +376,12 @@ function constraintLinesOf(constraints = {}) {
 }
 
 function readOnlyValueOf(value) {
-  if (Array.isArray(value)) return value.length > 0 ? JSON.stringify(value, null, 2) : "(the section is empty)";
-  if (typeof value === "string") return value.trim() !== "" ? value : "(the section is empty)";
+  // Saved learning-plan rows carry the citation review's own records. They are
+  // authoritative text the model must keep consistent with, not content to
+  // read: the review state is server-side and can dwarf the section itself.
+  const modelFacing = stripCitationWorkingState(value);
+  if (Array.isArray(modelFacing)) return modelFacing.length > 0 ? JSON.stringify(modelFacing, null, 2) : "(the section is empty)";
+  if (typeof modelFacing === "string") return modelFacing.trim() !== "" ? modelFacing : "(the section is empty)";
   return "(no saved content)";
 }
 

@@ -1,5 +1,6 @@
 "use strict";
-const { learningPlanColumnRoles } = require("../../templates");
+const { learningPlanColumnRoles, fieldByMeaning } = require("../../templates");
+const { capTopicLines } = require("../references/subject-anchor");
 const { AppError } = require("../../../shared/utils/AppError");
 const { isAcademicTopic } = require("../references/plan-topics");
 
@@ -114,6 +115,44 @@ function collectPlanTopics(accumulatedContext, structure) {
 }
 
 /**
+ * Outcome statements from the generated course-outcomes chunk, as capped topic
+ * lines for the catalog-search gate and relevance-filter authority. Loops are
+ * selected by their declared semantic role (never by loop name); rows come
+ * from the accumulated context of the same generation, which has produced the
+ * outcomes chunk before scheduled_blocks runs. Returns [] when no outcome loop
+ * has run or produced no usable rows — an empty list must not change behavior.
+ * @param {object} accumulatedContext - generated-so-far chunk results
+ * @param {object} structure - template structure
+ * @returns {string[]}
+ */
+function collectOutcomeTopicLines(accumulatedContext, structure) {
+  const lines = [];
+  for (const loop of structure?.loops ?? []) {
+    if (loop?.semantic?.confirmed !== true || loop?.semantic?.role !== "course_outcomes") continue;
+    const rows = accumulatedContext?.[loop.name];
+    if (!Array.isArray(rows)) continue;
+    const fields = Array.isArray(loop.fields) ? loop.fields : [];
+    // The statement column is whatever the template declares (name returned by
+    // fieldByMeaning), with the same fallbacks the proposal delta checks use.
+    const statementField = fieldByMeaning(fields, "course_outcome")
+      ?? (fields.find((field) => field?.semantic?.role === "course_outcome") ?? {}).name
+      ?? (fields.find((field) => /outcome|description/i.test(`${field?.name ?? ""} ${field?.label ?? ""}`)) ?? {}).name;
+    if (!statementField) continue;
+    const codeField = fieldByMeaning(fields, "outcome_code")
+      ?? (fields.find((field) => field?.semantic?.role === "outcome_code") ?? {}).name
+      ?? null;
+    for (const row of rows) {
+      if (!row || typeof row !== "object") continue;
+      const statement = String(row[statementField] ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+      if (!statement) continue;
+      const code = codeField ? String(row[codeField] ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() : "";
+      lines.push(code ? `${code}: ${statement}` : statement);
+    }
+  }
+  return capTopicLines(lines);
+}
+
+/**
  * Catalog-search queries for the references chunk: sample across the term so
  * the pool spans the whole course (first/middle/last thirds). The verifier
  * checks ALL topics — see collectPlanTopics — while the model's query count
@@ -149,5 +188,6 @@ module.exports = {
   classifyKeysToChunks,
   estimateTokensForChunk,
   collectPlanTopics,
+  collectOutcomeTopicLines,
   deriveTopicQueries,
 };

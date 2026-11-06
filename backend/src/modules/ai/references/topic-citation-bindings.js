@@ -125,6 +125,37 @@ function assertMappingInvariants(mapping) {
       throw new Error(`title-based support must record the actual title span`);
     }
   }
+  // Suitability is a separate claim from coverage, so it is anchored separately:
+  // a reviewed verdict must carry the exact retained excerpt it was judged on,
+  // from a basis that can describe a book at all. It never appears in
+  // `assignments`, never satisfies a component, and never changes `status`,
+  // which is computed from assignment edges alone.
+  const suitabilityKeys = new Set();
+  const creditedPairs = new Set((mapping.assignments ?? []).map(edge => `${edge.sourceId}\u0000${edge.componentId}`));
+  for (const reading of mapping.suitableReadings ?? []) {
+    if (!reading.sourceId || !reading.identityFingerprint) throw new Error("suitable reading has no source identity");
+    if (!components.has(reading.componentId)) throw new Error(`suitable reading references unknown component ${reading.componentId}`);
+    if (reading.phrase !== components.get(reading.componentId).phrase) throw new Error("suitable reading names a different requirement");
+    const pairKey = `${reading.sourceId}\u0000${reading.componentId}`;
+    if (suitabilityKeys.has(pairKey)) throw new Error(`source ${reading.sourceId} has two suitability verdicts for one component`);
+    if (creditedPairs.has(pairKey)) throw new Error("a source cannot be both credited and merely suitable for one component");
+    suitabilityKeys.add(pairKey);
+    if (reading.verdict === "unavailable") {
+      if (reading.evidence) throw new Error("an unavailable verdict cannot carry an evidence anchor");
+      continue;
+    }
+    if (!["catalog_title", "catalog_contents", "catalog_description", "identified_page"].includes(reading.evidence?.basis)) {
+      throw new Error("a reviewed suitability verdict has no anchored catalog evidence");
+    }
+    if (reading.evidence.contentHash.length < 8) throw new Error("a reviewed suitability verdict has no evidence hash");
+  }
+  // An unresolved classification never exempts required content: a conflict is
+  // recorded on the side that keeps the lesson searchable.
+  for (const topic of mapping.topics ?? []) {
+    if (topic.purposeSource === "conflict" && topic.purpose !== "academic_instruction") {
+      throw new Error("a conflicting content classification silently exempted a topic");
+    }
+  }
   const { uncovered, complete } = aggregateCoverage(mapping);
   const gapIds = new Set(mapping.gaps.map(gap => gap.componentId));
   if (gapIds.size !== mapping.gaps.length || gapIds.size !== uncovered.length || uncovered.some(id => !gapIds.has(id))) throw new Error("gaps do not match uncovered components");
@@ -207,6 +238,9 @@ function reviewFromMapping(mapping) {
     uncoveredSubtopics: mapping.gaps.map(gap => gap.phrase),
     citationMappingVersion: mapping.contractVersion,
     rowStatus: mapping.status,
+    // Distinct from coverage: what a reviewed source is good to claim.
+    ...(mapping.suitableReadings?.length ? { suitableReadings: mapping.suitableReadings } : {}),
+    ...(mapping.repairRound ? { repairRound: mapping.repairRound } : {}),
   };
 }
 

@@ -155,15 +155,22 @@ async function evaluateTopicEvidence(cases, callModel, { signal, termGate = true
     }
     const decision = parsed.data;
     if (counts.get(decision.id) !== 1 || !candidates.some(item => item.id === decision.id)) continue;
-    if (decision.verdict === "unsupported") { results[decision.id] = { verdict: "unsupported" }; continue; }
+    // A component-mode refusal keeps every check the reviewer itself reported.
+    // Collapsing them into a bare relation code would let "teaches part of
+    // this" be recommended without the two positive treatment checks, and a
+    // later consumer could not tell a refusal from an unexamined case.
+    // Acceptance is unchanged: full component coverage is still required for a
+    // supported verdict.
+    const refuse = reason => termGate ? { verdict: "unsupported" }
+      : { verdict: "unsupported", reason, explanation: decision.reason,
+        coverageRelation: decision.coverageRelation, substantiveCoverage: decision.substantiveCoverage,
+        sameInstructionalMeaning: decision.sameInstructionalMeaning };
+    if (decision.verdict === "unsupported") { results[decision.id] = refuse(decision.coverageRelation); continue; }
     if (!termGate && (!decision.sameInstructionalMeaning || !decision.substantiveCoverage)) {
-      results[decision.id] = { verdict: "unsupported", reason: !decision.sameInstructionalMeaning ? "different_instructional_meaning" : "incidental_mention" };
+      results[decision.id] = refuse(!decision.sameInstructionalMeaning ? "different_instructional_meaning" : "incidental_mention");
       continue;
     }
-    if (!termGate && decision.coverageRelation !== "full_component") {
-      results[decision.id] = { verdict: "unsupported", reason: decision.coverageRelation };
-      continue;
-    }
+    if (!termGate && decision.coverageRelation !== "full_component") { results[decision.id] = refuse(decision.coverageRelation); continue; }
     const item = candidates.find(candidate => candidate.id === decision.id);
     const quote = normalizeQuotedText(decision.quote ?? "");
     // An empty quote is contained in anything, so it must be rejected

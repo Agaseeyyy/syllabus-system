@@ -9,7 +9,7 @@ const { isAiEditableTemplateField } = require("@syllabus-system/shared");
 
 // Scheduled rows establish curriculum and assessment intent before sources or
 // presentation detail. Read-only mode never chooses authority for linked edits.
-function buildScheduledBlocks(contents, structure, { strict = true, renderFieldsByPlan = {} } = {}) {
+function buildScheduledBlocks(contents, structure, { strict = true, renderFieldsByPlan = {}, itemClassifications = null } = {}) {
   const plans = (structure?.loops ?? []).filter(loop => loop.semantic?.confirmed && loop.semantic.role === "learning_plan" && Array.isArray(contents?.[loop.name]));
   const schedules = [];
   for (const plan of plans) {
@@ -17,7 +17,8 @@ function buildScheduledBlocks(contents, structure, { strict = true, renderFields
     if (!columns.weekField || !columns.topicField) continue;
     // Reading a partial saved schedule must not assign identities or pretend
     // it is a newly generated, contiguous whole-term schedule.
-    const requirements = buildTopicRequirements(strict ? contents[plan.name] : structuredClone(contents[plan.name]), columns);
+    const requirements = buildTopicRequirements(strict ? contents[plan.name] : structuredClone(contents[plan.name]), columns,
+      { itemClassifications: itemClassifications?.[plan.name] ?? null });
     const renderFields = renderFieldsByPlan[plan.name] ?? [];
     if (renderFields.length) for (const requirement of requirements) {
       requirement.renderFields = renderFields;
