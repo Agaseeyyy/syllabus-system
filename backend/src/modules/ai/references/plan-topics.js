@@ -16,6 +16,13 @@ const CARE_HEADING = /^care\s*week(?:\s+and\s+(?:midterm|mid-term|final)\s+(?:ex
 const CARE_PREFIX = /^care\s*week\s*[-–—:]\s*/i;
 const ORIENTATION_PART = /^(?:(?:institutional\s+)?vmg(?:o)?|institutional\s+vision|mission|goals|objectives|course\s+requirements|grading\s+(?:system|polic(?:y|ies)|criteria)|(?:course|classroom|institutional)\s+polic(?:y|ies)|(?:course|classroom)\s+rules)$/i;
 const FLEXIBLE_ARRANGEMENT = /^flexible\s+learning\s+arrangement\s*:\s*\d{1,3}%\s+on(?:site|[- ]site),?\s+\d{1,3}%\s+off(?:site|[- ]site)$/i;
+// Administrative conjuncts inside a coordination whose first conjunct is not
+// itself a bare orientation label ("VMG of the institution, classroom
+// policies, grading system"). Bare mission/goals/objectives stay ambiguous —
+// "Mission and trajectory planning" is instructional.
+const ADMINISTRATIVE_CONJUNCT = /^(?:(?:institutional\s+)?vmgo?(?:\s+of\s+the\s+institution)?|course\s+overview|requirements|deliverables)$/i;
+const isAdministrativeConjunct = part => !/^(?:mission|goals|objectives)$/i.test(part) &&
+  (ADMINISTRATIVE_LABEL.test(part) || ORIENTATION_ADMINISTRATIVE_LABEL.test(part) || ORIENTATION_PART.test(part) || ADMINISTRATIVE_CONJUNCT.test(part));
 
 function academicLine(text, isCareWeek) {
   const line = text.trim();
@@ -37,6 +44,14 @@ function academicLine(text, isCareWeek) {
     return content.slice(content.toLowerCase().indexOf(parts[firstAcademic].toLowerCase())).trim();
   }
   if (care && parts.length > 1 && parts.every(part => ORIENTATION_PART.test(part) || CARE_ADMINISTRATIVE_LABEL.test(part))) return null;
+  // A coordination that does not start with an orientation label can still
+  // mix administrative conjuncts ("Course overview, requirements, and
+  // deliverables"); only the academic conjuncts stay searchable.
+  if (!care && parts.length > 1) {
+    const academicParts = parts.filter(part => !isAdministrativeConjunct(part));
+    if (!academicParts.length) return null;
+    if (academicParts.length < parts.length) return academicParts.join(", ");
+  }
   return content;
 }
 
@@ -133,7 +148,7 @@ function selectRepairTopics(rows, limit = 12) {
 // "data structures and algorithms" stays "data structures" + "algorithms",
 // and "object-oriented and event-driven programming" is not mangled into
 // "object-oriented event-driven programming".
-const GENERIC_HEAD_NOUNS = new Set(["services", "measures", "functions", "management", "administration", "principles", "techniques", "methods", "concepts", "applications", "processes", "operations", "resources", "considerations", "integration", "protection", "governance", "procedures", "practices", "standards", "trends", "issues", "ethics", "architecture", "configuration", "topologies", "systems", "types", "protocols"]);
+const GENERIC_HEAD_NOUNS = new Set(["services", "measures", "functions", "management", "administration", "principles", "techniques", "methods", "concepts", "applications", "processes", "operations", "resources", "considerations", "integration", "protection", "governance", "procedures", "practices", "standards", "trends", "issues", "ethics", "architecture", "configuration", "topologies", "systems", "types", "protocols", "conversions", "structures", "outputs", "specifications"]);
 
 const RELATIONSHIP_VERBS = /^(?:compare|contrast|differentiate|distinguish|evaluate|analyze|apply|demonstrate|design|create|build|develop|implement|install|configure|perform|identify|explain|discuss|describe|demonstrates?|understanding of|introduction to|overview of)\b/i;
 
@@ -159,6 +174,8 @@ function phraseTokens(text) {
  *    "Internet protocols and services" -> "Internet protocols" +
  *    "Internet services"; "Security threats and protection measures" ->
  *    "security threats" + "security protection measures".
+ *  - A conjunct with no head noun (bare adjective, possessive determiner)
+ *    merges the coordination back into one whole component.
  *  - A specific head never inherits ("Data structures and algorithms" stays
  *    "data structures" + "algorithms"; "CPU and motherboard" stays two
  *    unqualified components).
@@ -205,6 +222,15 @@ function decomposeTopicPhrase(text) {
     const sharedHead = finalTokens.slice(1).join(" ");
     return { components: parts.map((part, index) => ({ phrase: index < parts.length - 1 ? `${part} ${sharedHead}` : part,
       inherited: index < parts.length - 1 })), relationship };
+  }
+  // A conjunct with no head of its own must not stand alone: a bare
+  // adjective ("Mechanical and electromechanical computing devices") or a
+  // possessive conjunct ("Computer generations and their defining
+  // technologies") keeps the coordination as ONE component.
+  if (parts.some(part => /^(?:their|its|our|your)\b/i.test(part)) ||
+    parts.some(part => !/\s/.test(part) && !GENERIC_HEAD_NOUNS.has(part.toLowerCase()) &&
+      /(?:al|ic|ive|able|ible|ous|ful|less)$/i.test(part))) {
+    return { components: [{ phrase, inherited: false }], relationship };
   }
   const firstTokens = phraseTokens(parts[0]);
   const firstHead = firstTokens[firstTokens.length - 1] ?? "";

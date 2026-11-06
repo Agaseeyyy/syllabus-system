@@ -76,6 +76,53 @@ test("observed inline CARE and orientation boilerplate is excluded without dropp
   }
 });
 
+test("administrative conjuncts and headless fragments never become citation requirements", () => {
+  const { buildTopicRequirements, decomposeTopicPhrase } = require("../src/modules/ai/references/plan-topics");
+  assert.deepEqual(extractAcademicSubtopics("<ul><li>VMG of the institution, classroom policies, grading system</li></ul>", null), []);
+  assert.deepEqual(extractAcademicSubtopics("<ul><li>Course overview, requirements, and deliverables</li></ul>", null), []);
+  for (const topic of ["<ul><li>VMG of the institution, classroom policies, grading system</li></ul>", "<ul><li>Course overview, requirements, and deliverables</li></ul>"]) {
+    const [requirement] = buildTopicRequirements([{ topic }], { topicField: "topic" });
+    assert.equal(requirement.classification, "administrative", topic);
+    assert.deepEqual(requirement.topics, [], topic);
+  }
+  assert.equal(isAcademicTopic("VMG and classroom policies for analysis"), true, "a scoped administrative conjunct stays academic");
+  assert.deepEqual(decomposeTopicPhrase("Mechanical and electromechanical computing devices").components.map(component => component.phrase),
+    ["Mechanical and electromechanical computing devices"]);
+  assert.deepEqual(decomposeTopicPhrase("Computer generations and their defining technologies").components.map(component => component.phrase),
+    ["Computer generations and their defining technologies"]);
+});
+
+test("generic shared heads inherit while multi-token conjuncts keep their own scope", () => {
+  const { decomposeTopicPhrase } = require("../src/modules/ai/references/plan-topics");
+  const conversions = decomposeTopicPhrase("Binary, octal, decimal, and hexadecimal conversions").components;
+  assert.deepEqual(conversions.map(component => component.phrase), ["Binary conversions", "octal conversions", "decimal conversions", "hexadecimal conversions"]);
+  assert.deepEqual(conversions.map(component => component.inherited), [true, true, true, false]);
+  assert.deepEqual(decomposeTopicPhrase("Sequence, selection, and iteration structures").components.map(component => component.phrase),
+    ["Sequence structures", "selection structures", "iteration structures"]);
+  assert.deepEqual(decomposeTopicPhrase("Organizing, formatting, and sharing productivity outputs").components.map(component => component.phrase),
+    ["Organizing productivity outputs", "formatting productivity outputs", "sharing productivity outputs"]);
+  assert.deepEqual(decomposeTopicPhrase("Hardware standards and specifications").components.map(component => component.phrase),
+    ["Hardware standards", "Hardware specifications"]);
+  // Multi-token conjuncts never inherit a qualifier: the safe-practices
+  // compound keeps its own scope instead of becoming "Security safe practices".
+  assert.deepEqual(decomposeTopicPhrase("Security threats, safeguards, and safe practices").components.map(component => component.phrase),
+    ["Security threats", "safeguards", "safe practices"]);
+  assert.deepEqual(decomposeTopicPhrase("File systems, user accounts, and resource management").components.map(component => component.phrase),
+    ["File systems", "user accounts", "resource management"]);
+  assert.deepEqual(decomposeTopicPhrase("object-oriented and event-driven programming").components.map(component => component.phrase),
+    ["object-oriented and event-driven programming"]);
+  assert.deepEqual(decomposeTopicPhrase("Binary arithmetic").components.map(component => component.phrase), ["Binary arithmetic"]);
+});
+
+test("mixed orientation rows classify instructional and keep only the academic components", () => {
+  const { buildTopicRequirements } = require("../src/modules/ai/references/plan-topics");
+  const topic = "<p>Orientation</p><ul><li>VMG of the institution, classroom policies, grading system</li><li>Mechanical and electromechanical computing devices</li></ul>";
+  const [requirement] = buildTopicRequirements([{ topic }], { topicField: "topic" });
+  assert.equal(requirement.classification, "instructional");
+  assert.deepEqual(requirement.topics.map(item => item.text), ["Mechanical and electromechanical computing devices"]);
+  assert.deepEqual(requirement.topics[0].components.map(component => component.phrase), ["Mechanical and electromechanical computing devices"]);
+});
+
 test("planner uses declared CARE marker rather than hard-coded row_type", () => {
   const structure = { loops: [{ name: "plan", semantic: { confirmed: true, role: "learning_plan" }, fields: [
     { name: "topic", semantic: { confirmed: true, role: "learning_content" } },

@@ -19,7 +19,7 @@ export const CitationPolicySchema = CitationRequestSchema.extend({
 }).strict();
 
 export const CITATION_MAPPING_VERSION = 4;
-export const CITATION_POLICY_VERSION = "topic-citations/v4-policy-verified-web-evidence-11";
+export const CITATION_POLICY_VERSION = "topic-citations/v4-policy-verified-web-evidence-12";
 export const CitationEvidenceBasisSchema = z.enum(["catalog_title", "catalog_contents", "catalog_description", "catalog_subject", "identified_page", "unidentified_text", "web_record"]);
 export const CitationDecisionMethodSchema = z.enum(["direct_phrase", "synonym", "semantic_judgment"]);
 export const CitationRowStatusSchema = z.enum(["complete", "partial", "unsupported", "unavailable"]);

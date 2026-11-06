@@ -252,7 +252,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const componentResults = new Map(active.flatMap(requirement => requirement.topics.flatMap(topic => topic.components
     .filter(() => !topic.decompositionPending).map(component => [component, { component, topic, requirement,
       contextQuery: [...new Set([courseSubject?.title, requirement.headingContext, topic.text, component.phrase].filter(Boolean))].join(". "),
-      supported: [], sawCandidate: false, sawUnavailable: false, budgetExhausted: false, policyBlocked: false,
+      supported: [], sawCandidate: false, sawUnavailable: false, budgetExhausted: false, budgetExhaustionReason: null, policyBlocked: false, shortlistTruncated: false,
       assessedEvidence: new Set(),
       assessedBooksByStage: new Map(),
       retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false } }]))));
@@ -309,7 +309,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     return pending;
   };
 
-  const searchStats = { campusQueries: 0, backupQueries: 0, evidencePairs: 0, retainedCandidates: 0, retainedComponents: 0, blockQueries: 0, sharedCandidates: 0, sharedComponents: 0, discoveryWallMs: 0 };
+  const searchStats = { campusQueries: 0, backupQueries: 0, evidencePairs: 0, retainedCandidates: 0, retainedComponents: 0, blockQueries: 0, sharedCandidates: 0, sharedComponents: 0, discoveryWallMs: 0,
+    pathMetrics: { requests: 0, totalMs: 0, pathMs: {}, chunkOnlyCandidates: 0, chunkOnlyWithChunks: 0, candidates: 0 } };
   const stages = options.selectedBooks ? [sourceTags] : [sourceTags.filter(tag => tag === KOHA_TAG), sourceTags.filter(tag => tag !== KOHA_TAG)].filter(tags => tags.length);
   const phases = stages.flatMap(stageTags => (options.selectedBooks ? ["selected"] :
     [...(options.catalogEvidence || bibliographyBooks.length ? ["retained"] : []), ...(options.catalogEvidence ? ["block", "shared"] : []), "component"])
@@ -321,7 +322,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     if (!pendingComponents.length) continue;
     if (["block", "component"].includes(phase) && callModel && (assessmentRun.stats.exhausted || assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ||
       assessmentRun.stats.calls > 0 && assessmentRun.stats.elapsedMs >= assessmentRun.stats.maxDurationMs)) {
-      pendingComponents.forEach(item => { item.budgetExhausted = true; item.retrievalStatus.truncated = true; });
+      const exhaustionReason = assessmentRun.stats.exhaustionReason ?? (assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ? "call_limit" : "time_limit");
+      pendingComponents.forEach(item => { item.budgetExhausted = true; item.budgetExhaustionReason = exhaustionReason; item.retrievalStatus.truncated = true; });
       break;
     }
     const discoveries = new Map();
@@ -343,7 +345,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       item.assessedBooksByStage.get(stageKey).add(next.book.id);
       const decision = await decide(item.component.phrase, next.evidenceRecord, next.book, item.requirement, item.topic);
       signal?.throwIfAborted();
-      if (decision.reason === "budget_exhausted") { item.retrievalStatus.truncated = true; item.budgetExhausted = true; }
+      if (decision.reason === "budget_exhausted") { item.retrievalStatus.truncated = true; item.budgetExhausted = true; item.budgetExhaustionReason = assessmentRun.stats.exhaustionReason ?? "unknown"; }
       if (decision.verdict === "supported") {
         item.supported.push({ ...next, decision });
         if (phase === "retained") searchStats.retainedComponents++;
@@ -359,8 +361,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         signal?.throwIfAborted();
         if (["block", "component"].includes(phase) && callModel && (assessmentRun.stats.exhausted || assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ||
           assessmentRun.stats.calls > 0 && assessmentRun.stats.elapsedMs >= assessmentRun.stats.maxDurationMs)) {
+          const exhaustionReason = assessmentRun.stats.exhaustionReason ?? (assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ? "call_limit" : "time_limit");
           const unsearched = new Set(searches.slice(offset).map(searchKey));
-          pendingComponents.filter(item => unsearched.has(searchKey(item))).forEach(item => { item.budgetExhausted = true; item.retrievalStatus.truncated = true; });
+          pendingComponents.filter(item => unsearched.has(searchKey(item))).forEach(item => { item.budgetExhausted = true; item.budgetExhaustionReason = exhaustionReason; item.retrievalStatus.truncated = true; });
           break;
         }
         const discoveryStartedAt = ["block", "component"].includes(phase) ? Date.now() : null;
@@ -383,6 +386,15 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
                 vectorSearch: findBooksByVectorSimilarity });
             signal?.throwIfAborted();
             discoveries.set(searchKey(item), result);
+            const metrics = result.metrics;
+            if (metrics) {
+              searchStats.pathMetrics.requests++;
+              searchStats.pathMetrics.totalMs += metrics.totalMs ?? 0;
+              for (const [path, ms] of Object.entries(metrics.pathMs ?? {})) searchStats.pathMetrics.pathMs[path] = (searchStats.pathMetrics.pathMs[path] ?? 0) + ms;
+              searchStats.pathMetrics.chunkOnlyCandidates += metrics.chunkOnlyCandidates ?? 0;
+              searchStats.pathMetrics.chunkOnlyWithChunks += metrics.chunkOnlyWithChunks ?? 0;
+              searchStats.pathMetrics.candidates += metrics.candidateCount ?? 0;
+            }
           } catch (error) {
             signal?.throwIfAborted();
             discoveries.set(searchKey(item), { candidates: [], chunksByBookId: new Map(), status: { discovery: "unavailable" }, discoveryFailed: true });
@@ -410,7 +422,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           if (!discovery) continue;
           // A course/block pool is not an exhaustive component search. Its path
           // failures remain in the request store; a gap gets its own discovery.
-          const states = ["retained", "block", "shared"].includes(phase) ? [] : Object.values(discovery.status);
+          const states = ["retained", "block", "shared"].includes(phase) ? [] : Object.values(discovery.status).filter(state => typeof state === "string");
           item.retrievalStatus.pathsCompleted += states.filter(state => state === "completed").length;
           item.retrievalStatus.truncated ||= states.includes("truncated");
           item.retrievalStatus.unavailable ||= states.includes("unavailable");
@@ -433,10 +445,10 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
               const contextMatches = contextTokens.filter(token => tokens.has(stem(token))).length;
               return [{ book: withAuthors, evidence, score: Number(containsPhrase(evidence[0].text, item.component.phrase)) * 2 + contextMatches / Math.max(1, contextTokens.length) }];
             }).sort((left, right) => Number(isCampusBook(right.book)) - Number(isCampusBook(left.book)) || right.score - left.score);
-          if (ranked.length > CANDIDATE_SHORTLIST_SIZE && !options.selectedBooks) item.retrievalStatus.truncated = true;
+          if (ranked.length > CANDIDATE_SHORTLIST_SIZE && !options.selectedBooks) item.shortlistTruncated = true;
           const assessedBooks = item.assessedBooksByStage.get(stageKey) ?? new Set();
           const remainingCandidates = Math.max(0, CANDIDATE_SHORTLIST_SIZE - assessedBooks.size);
-          if (!options.selectedBooks && ranked.length > remainingCandidates) item.retrievalStatus.truncated = true;
+          if (!options.selectedBooks && ranked.length > remainingCandidates) item.shortlistTruncated = true;
           // Try the strongest shared-pool candidate first. Reserve the remaining
           // existing allowance for gap-specific discovery instead of exhausting
           // all three judgments on a broad course/block pool.
@@ -475,7 +487,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       item.sawCandidate = true;
       searchStats.evidencePairs++;
       const decision = await decide(item.component.phrase, evidenceRecord, record, item.requirement, item.topic);
-      if (decision.reason === "budget_exhausted") { item.budgetExhausted = true; item.retrievalStatus.truncated = true; }
+      if (decision.reason === "budget_exhausted") { item.budgetExhausted = true; item.budgetExhaustionReason = assessmentRun.stats.exhaustionReason ?? "unknown"; item.retrievalStatus.truncated = true; }
       if (decision.verdict === "supported") item.supported.push({ webSource, evidenceRecord, decision });
       if (decision.verdict === "unavailable") { item.sawUnavailable = true; item.retrievalStatus.unavailable = true; }
     }));
@@ -502,7 +514,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           gaps.push({ componentId: component.id, phrase: component.phrase, status: "unavailable", reason: "ambiguous_topic" });
           continue;
         }
-        const { supported, sawCandidate, sawUnavailable, budgetExhausted, policyBlocked, retrievalStatus: componentRetrieval } = componentResults.get(component);
+        const { supported, sawCandidate, sawUnavailable, budgetExhausted, budgetExhaustionReason, policyBlocked, shortlistTruncated, retrievalStatus: componentRetrieval } = componentResults.get(component);
         retrievalStatus.pathsCompleted += componentRetrieval.pathsCompleted;
         retrievalStatus.truncated ||= componentRetrieval.truncated;
         retrievalStatus.unavailable ||= componentRetrieval.unavailable;
@@ -553,13 +565,17 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         } else {
           // Outcomes stay distinct (plan §E): assessed-and-refused is
           // unsupported; a provider/model failure or an absent candidate pool
-          // is unavailable and proves nothing about the catalog.
-          const unavailable = sawUnavailable || budgetExhausted || !sawCandidate || retrievalStatus.unavailable || retrievalStatus.truncated;
+          // is unavailable and proves nothing about the catalog. The gap label
+          // reads component-local state only — a sibling's failed path or
+          // shortlist overflow never relabels this component. Budget
+          // exhaustion names whether calls or time ran out; shortlist overflow
+          // is bounded-but-healthy retrieval, distinct from truncated paths.
+          const unavailable = sawUnavailable || budgetExhausted || !sawCandidate || componentRetrieval.unavailable || componentRetrieval.truncated || shortlistTruncated;
           gaps.push({
             componentId: component.id,
             phrase: component.phrase,
             status: unavailable ? "unavailable" : "unsupported",
-            reason: policyBlocked ? "bibliography_constraint" : budgetExhausted ? "budget_exhausted" : sawUnavailable ? "provider_unavailable" : retrievalStatus.unavailable ? "retrieval_unavailable" : retrievalStatus.truncated ? "search_truncated" : sawCandidate ? "no_supported_evidence" : "no_usable_candidates",
+            reason: policyBlocked ? "bibliography_constraint" : budgetExhausted ? `budget_exhausted_${budgetExhaustionReason ?? "unknown"}` : sawUnavailable ? "provider_unavailable" : componentRetrieval.unavailable ? "retrieval_unavailable" : componentRetrieval.truncated ? "search_truncated" : shortlistTruncated ? "shortlist_truncated" : sawCandidate ? "no_supported_evidence" : "no_usable_candidates",
           });
         }
       }
@@ -626,6 +642,13 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     writableLines: options.writableBibliographyLines, protectedCitationIds, allowAdditions: allowBibliographyAdditions,
     referenceLimit, requiredBookIds: options.selectedBooks?.map(book => book.id) ?? null,
     maxAdditions: options.citationPolicy?.countMode === "add" ? options.citationPolicy.requestedCount : null });
+  const refusals = selection.refusals ?? [];
+  if (refusals.length) {
+    const byReason = new Map();
+    for (const refusal of refusals) byReason.set(refusal.reason, (byReason.get(refusal.reason) ?? 0) + 1);
+    const detail = refusals.slice(0, 6).map(refusal => `${refusal.reason}: ${String(refusal.title).slice(0, 60)}`).join("; ");
+    try { onEvent?.("citation_selection", `Final selection refused ${refusals.length} supported source(s) with uncovered edges (${[...byReason].map(([reason, count]) => `${reason} ${count}`).join(", ")}). Examples: ${detail}. Refusal is a capacity/identity constraint, not evidence the catalog lacks support.`); } catch (_) {}
+  }
   for (const mapping of mappings) {
     mapping.sources = mapping.sources.filter(source => source.kind === "web" || selection.selected.has(source.bookId));
     for (const source of mapping.sources) source.inBibliography = !independentWeeklySources ||
@@ -679,7 +702,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   summary.assessmentBudget = assessmentRun.stats;
   signal?.throwIfAborted();
   try { onEvent?.("citation_reuse", `Tried ${searchStats.retainedCandidates} retained and ${searchStats.sharedCandidates} post-block shared candidate/component pair(s); ${searchStats.retainedComponents} and ${searchStats.sharedComponents} component(s) supported respectively. Shared block searches: ${searchStats.blockQueries}. Attempts may reuse a decision or remain unassessed when the budget ends.`); } catch (_) {}
-  try { onEvent?.("citation_timing", `Discovery batches: ${searchStats.discoveryWallMs}ms wall time; assessment model calls: ${assessmentRun.stats.modelDurationMs ?? 0}ms cumulative request time, peak ${assessmentRun.stats.peakInFlight ?? 0} in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request.`); } catch (_) {}
+  try { onEvent?.("citation_timing", `Discovery batches: ${searchStats.discoveryWallMs}ms wall time; assessment model calls: ${assessmentRun.stats.modelDurationMs ?? 0}ms cumulative request time, peak ${assessmentRun.stats.peakInFlight ?? 0} in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request.` +
+    ` Discovery requests: ${searchStats.pathMetrics.requests} summing ${searchStats.pathMetrics.totalMs}ms path time (${Object.entries(searchStats.pathMetrics.pathMs).map(([path, ms]) => `${path} ${ms}ms`).join(", ") || "no path metrics"}); ${searchStats.pathMetrics.candidates} candidates, ${searchStats.pathMetrics.chunkOnlyCandidates} from chunks only (${searchStats.pathMetrics.chunkOnlyWithChunks} with retained chunks).`); } catch (_) {}
   try { onEvent?.("citation_plan", `Component-level citation planning: ${summary.complete} complete, ${summary.partial} partial, ${summary.unsupported} without support, ${summary.gaps} uncovered component(s). Searches: ${searchStats.campusQueries} campus, ${searchStats.backupQueries} backup; ${searchStats.evidencePairs} evidence pair(s). Assessment calls: ${assessmentRun.stats.calls}/${assessmentRun.stats.maxCalls}; elapsed ${Math.round(assessmentRun.stats.elapsedMs / 1000)}s/${assessmentRun.stats.maxDurationMs / 1000}s${assessmentRun.stats.exhausted ? `; budget exhausted (${assessmentRun.stats.exhaustionReason})` : ""}.`); } catch (_) {}
   return { mappings, referenceText: independentWeeklySources ? options.renderedReferenceText ?? referenceText : updatedReferenceText,
     sourceRegistryText: updatedReferenceText, additions: independentWeeklySources ? [] : additions,

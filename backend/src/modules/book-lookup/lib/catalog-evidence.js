@@ -91,7 +91,14 @@ async function discoverCandidates(query, {
   };
   const tasks = [];
 
+  // Read-only instrumentation for discovery cost/yield attribution. Additive
+  // to the returned object only; status values stay plain strings.
+  const startedAt = Date.now();
+  const pathStarts = {};
+  const pathMs = { title: 0, vector: 0, description: 0, contents: 0, subjects: 0, chunks: 0, embedMs: 0 };
+
   const runTitle = (async () => {
+    pathStarts.title = Date.now();
     const rows = await scopedQuery("title", scope => Prisma.sql`
       SELECT ${BOOK_COLUMNS},
         GREATEST(
@@ -111,9 +118,10 @@ async function discoverCandidates(query, {
     status.title = "unavailable";
     console.warn("[book-lookup/catalog-evidence] title path failed:", error?.message);
     return [];
-  });
+  }).finally(() => { pathMs.title = Date.now() - pathStarts.title; });
 
   const runVector = (async () => {
+    pathStarts.vector = Date.now();
     // Vector book search without requireChunks: title-embedded books match
     // even when the catalog holds no chunks for them. Lexical exact-title
     // hits from the title path are merged afterwards and are never dropped
@@ -121,7 +129,9 @@ async function discoverCandidates(query, {
     const { embedOne } = require("./embedding.model");
     // Keep lexical paths literal so context cannot hide an explicitly named
     // title. Semantic paths disambiguate the component within its course/row.
+    const embedStartedAt = Date.now();
     const queryVector = await embedOne(contextQuery);
+    pathMs.embedMs += Date.now() - embedStartedAt;
     const pools = await Promise.allSettled((sourceTags.length ? sourceTags : [null]).map(sourceTag =>
       vectorSearch(queryVector, { limit: limitPerPool, sourceTag, bookIds, excludeBookIds }),
     ));
@@ -145,9 +155,10 @@ async function discoverCandidates(query, {
     status.vector = "unavailable";
     console.warn("[book-lookup/catalog-evidence] vector path failed:", error?.message);
     return [];
-  });
+  }).finally(() => { pathMs.vector = Date.now() - pathStarts.vector; });
 
   const runMetadata = (column, key) => (async () => {
+    pathStarts[key] = Date.now();
     const rows = await scopedQuery(key, scope => Prisma.sql`
       SELECT ${BOOK_COLUMNS}
       FROM book b
@@ -163,9 +174,10 @@ async function discoverCandidates(query, {
     status[key] = "unavailable";
     console.warn(`[book-lookup/catalog-evidence] ${key} path failed:`, error?.message);
     return [];
-  });
+  }).finally(() => { pathMs[key] = Date.now() - pathStarts[key]; });
 
   const runContents = (async () => {
+    pathStarts.contents = Date.now();
     const rows = await scopedQuery("contents", scope => Prisma.sql`
       SELECT ${BOOK_COLUMNS}
       FROM book b
@@ -184,9 +196,10 @@ async function discoverCandidates(query, {
     status.contents = "unavailable";
     console.warn("[book-lookup/catalog-evidence] contents path failed:", error?.message);
     return [];
-  });
+  }).finally(() => { pathMs.contents = Date.now() - pathStarts.contents; });
 
   const runSubjects = (async () => {
+    pathStarts.subjects = Date.now();
     const rows = await scopedQuery("subjects", scope => Prisma.sql`
       SELECT ${BOOK_COLUMNS}
       FROM book b
@@ -205,8 +218,9 @@ async function discoverCandidates(query, {
     status.subjects = "unavailable";
     console.warn("[book-lookup/catalog-evidence] subjects path failed:", error?.message);
     return [];
-  });
+  }).finally(() => { pathMs.subjects = Date.now() - pathStarts.subjects; });
 
+  pathStarts.chunks = Date.now();
   const runChunks = Promise.all((sourceTags.length ? sourceTags : [null]).map(sourceTag => searchChunks(contextQuery, {
     limit: chunkLimit,
     minSimilarity: chunkMinSimilarity,
@@ -219,7 +233,7 @@ async function discoverCandidates(query, {
     status.chunks = "unavailable";
     console.warn("[book-lookup/catalog-evidence] chunk path failed:", error?.message);
     return [];
-  }))).then(pools => pools.flat());
+  }))).then(pools => pools.flat()).finally(() => { pathMs.chunks = Date.now() - pathStarts.chunks; });
 
   tasks.push(runTitle, runVector, runMetadata(Prisma.sql`b.description`, "description"), runContents, runSubjects, runChunks);
   const [titleRows, vectorRows, descriptionRows, contentsRows, subjectRows, chunkRows] = await Promise.all(tasks);
@@ -267,7 +281,34 @@ async function discoverCandidates(query, {
     else chunkByBook.delete(bookId);
   }
 
-  return { candidates, chunksByBookId: chunkByBook, status };
+  // Attribution: ranked-merge candidates carry the per-path keys recorded in
+  // entry.paths; chunk-appended candidates carry none, so the chunk path's
+  // candidate contribution is measured separately from its evidence basis.
+  const chunkOnlyCandidates = candidates.filter(book => !book.paths || Object.keys(book.paths).length === 0);
+  const pathCandidateContributions = { title: 0, vector: 0, description: 0, contents: 0, subjects: 0, chunks: 0 };
+  for (const book of candidates) {
+    for (const path of Object.keys(book.paths ?? {})) {
+      if (path in pathCandidateContributions) pathCandidateContributions[path] += 1;
+    }
+  }
+  const metrics = {
+    pathMs,
+    totalMs: Date.now() - startedAt,
+    pathRows: {
+      title: titleRows.length,
+      vector: vectorRows.length,
+      description: descriptionRows.length,
+      contents: contentsRows.length,
+      subjects: subjectRows.length,
+      chunks: (chunkRows ?? []).length,
+    },
+    pathCandidateContributions,
+    chunkOnlyCandidates: chunkOnlyCandidates.length,
+    chunkOnlyWithChunks: chunkOnlyCandidates.filter(book => chunkByBook.has(book.id)).length,
+    candidateCount: candidates.length,
+  };
+
+  return { candidates, chunksByBookId: chunkByBook, status, metrics };
 }
 
 module.exports = { discoverCandidates, evidenceIdFor, DEFAULTS };

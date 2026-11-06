@@ -568,15 +568,67 @@ test("planner batches independent components and leaves explicit gaps when the s
       { callModel: model, courseSubject: { title: "Introduction to Computing" }, assessmentRun: run, catalogEvidence: store });
     assert.deepEqual(batches.map(batch => batch.length), [10]);
     assert.equal(result.mappings.filter(mapping => mapping.status === "complete").length, 10);
-    assert.ok(result.mappings.slice(10).every(mapping => mapping.gaps[0].reason === "budget_exhausted" && mapping.status === "unavailable"));
+    assert.ok(result.mappings.slice(10).every(mapping => mapping.gaps[0].reason === "budget_exhausted_call_limit" && mapping.status === "unavailable"));
     const repeated = await planner([{ topic: topics[0], refs: "" }], COLUMNS,
       { callModel: model, courseSubject: { title: "Introduction to Computing" }, assessmentRun: run, catalogEvidence: store });
     assert.equal(repeated.mappings[0].status, "complete", "frozen support can be reused after the call budget is spent");
     const next = await planner([{ topic: topics[0], refs: "" }], COLUMNS,
       { callModel: model, courseSubject: { title: "A different course context" }, assessmentRun: run, catalogEvidence: store });
-    assert.equal(next.mappings[0].gaps[0].reason, "budget_exhausted");
+    assert.equal(next.mappings[0].gaps[0].reason, "budget_exhausted_call_limit");
     assert.equal(batches.length, 1, "a second loop or scoped row must not reset the request allowance");
   });
+});
+
+test("a sibling's retrieval outage never relabels a cleanly searched component's gap", async () => {
+  const catalog = {
+    "CPU": async () => { throw new Error("campus discovery down"); },
+    "motherboard": [{ id: "board", title: "Motherboard guide", description: "Motherboard layouts and chipsets.", sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] }],
+  };
+  const result = await withPlannerStubs(catalog, null, planner =>
+    planner([{ topic: "CPU and motherboard", refs: "" }], COLUMNS, { referenceText: "", callModel: fixedModel({}) }));
+  const gaps = result.mappings[0].gaps;
+  assert.deepEqual(gaps.map(gap => [gap.phrase, gap.reason]), [["CPU", "retrieval_unavailable"], ["motherboard", "no_supported_evidence"]]);
+  assert.equal(gaps.find(gap => gap.phrase === "motherboard").status, "unsupported", "an assessed refusal stays an honest judgment gap");
+});
+
+test("budget exhaustion names whether the call count or the elapsed time ran out", async () => {
+  const { createCitationAssessmentRun } = require("../src/modules/ai/references/citation-assessment-run");
+  const book = { id: "cpu-book", title: "CPU", description: "CPU executes instructions.", sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
+  await withPlannerStubs({ CPU: [book] }, null, async planner => {
+    const callLimited = await planner([{ topic: "CPU", refs: "" }], COLUMNS,
+      { callModel: fixedModel({}), assessmentRun: createCitationAssessmentRun({ maxCalls: 0 }) });
+    assert.equal(callLimited.mappings[0].gaps[0].reason, "budget_exhausted_call_limit");
+    const timeLimited = await planner([{ topic: "CPU", refs: "" }], COLUMNS,
+      { callModel: fixedModel({}), assessmentRun: createCitationAssessmentRun({ maxDurationMs: 0 }) });
+    assert.equal(timeLimited.mappings[0].gaps[0].reason, "budget_exhausted_time_limit");
+  });
+});
+
+test("shortlist overflow reports shortlist_truncated instead of overloading search_truncated", async () => {
+  const books = Array.from({ length: 5 }, (_, index) => ({ id: `overflow-${index}`, title: `CPU survey ${index}`,
+    description: "CPU fundamentals and instruction sets.", sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] }));
+  const result = await withPlannerStubs({ CPU: books }, null, planner =>
+    planner([{ topic: "CPU", refs: "" }], COLUMNS, { referenceText: "", callModel: fixedModel({}) }));
+  assert.equal(result.mappings[0].gaps[0].reason, "shortlist_truncated");
+});
+
+test("budget and shortlist gap reasons validate as free-form contract strings", () => {
+  const mapping = {
+    contractVersion: 2, rowId: "row_001", rowIndex: 0, topicField: "topic",
+    topicHash: "abcd1234abcd", topicText: "CPU", classification: "instructional",
+    topics: [{ id: "t1", text: "CPU", hash: "abcd1234abcd", components: [
+      { id: "c1", phrase: "CPU" }, { id: "c2", phrase: "RAM" }, { id: "c3", phrase: "cache" } ] }],
+    sources: [], evidence: [], assignments: [],
+    gaps: [
+      { componentId: "c1", phrase: "CPU", status: "unavailable", reason: "budget_exhausted_call_limit" },
+      { componentId: "c2", phrase: "RAM", status: "unavailable", reason: "budget_exhausted_time_limit" },
+      { componentId: "c3", phrase: "cache", status: "unavailable", reason: "shortlist_truncated" },
+    ],
+    status: "unavailable", citationCellHash: citationCellHash(""), renderedCitations: [],
+    policyVersion: require("@syllabus-system/shared").CITATION_POLICY_VERSION, courseContextHash: null,
+    retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false },
+  };
+  assert.ok(validateRowMapping(mapping).ok, "the gap contract accepts the distinguished exhaustion labels");
 });
 
 test("planner cancels an in-flight assessment without mutating weekly citation cells", async () => {
@@ -1067,7 +1119,7 @@ test("retained and targeted phases share three judgments while reserving gap-spe
       { courseSubject: subject, sourceTags: ["CSPC_LIBRARY"], catalogEvidence: store, callModel: fixedModel({}) });
     assert.equal(result.summary.searchStats.evidencePairs, 3);
     assert.equal(calls.length, 1, "a broad retained pool cannot consume every slot before targeted gap discovery");
-    assert.equal(result.mappings[0].gaps[0].reason, "search_truncated");
+    assert.equal(result.mappings[0].gaps[0].reason, "shortlist_truncated");
   });
 });
 
@@ -1101,7 +1153,7 @@ test("ranked shortlists prefer explicit contextual evidence, cap rejected candid
       { sourceTags: ["CSPC_LIBRARY"], courseSubject: { title: "Introduction to Computing" }, callModel: model });
     assert.equal(seen.length, 3, "one excerpt per shortlisted book, never six candidates times two excerpts");
     assert.match(seen[0].bookContext, /Operating Systems/);
-    assert.equal(result.mappings[0].gaps[0].reason, "search_truncated", "shortlist exhaustion is not model-budget exhaustion or proof of catalog absence");
+    assert.equal(result.mappings[0].gaps[0].reason, "shortlist_truncated", "shortlist exhaustion is not model-budget exhaustion or proof of catalog absence");
   });
 });
 
@@ -1135,7 +1187,7 @@ test("forty unsupported components stay within the request budget with three cam
     assert.equal(result.summary.assessmentBudget.exhausted, false);
     assert.equal(result.summary.searchStats.evidencePairs, 240);
     assert.ok(batches.every(batch => batch.length === 10));
-    assert.ok(result.mappings.every(mapping => mapping.gaps[0].reason === "search_truncated"));
+    assert.ok(result.mappings.every(mapping => mapping.gaps[0].reason === "shortlist_truncated"));
   });
 });
 
@@ -1591,7 +1643,7 @@ test("the section finalizer shares its assessment allowance across all learning-
     });
     assert.equal(result.first[0].referenceMapping.status, "complete");
     assert.equal(result.second[0].referenceMapping.status, "unavailable");
-    assert.equal(result.second[0].referenceMapping.gaps[0].reason, "budget_exhausted");
+    assert.equal(result.second[0].referenceMapping.gaps[0].reason, "budget_exhausted_call_limit");
   } finally { require.cache[plannerPath] = cached; }
 });
 

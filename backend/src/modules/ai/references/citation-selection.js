@@ -21,6 +21,9 @@ function selectCitationSources(candidates, { bibliographyLines, bibliographyBook
   const protectedIds = new Set(protectedCitationIds);
   const additions = [];
   const removals = [];
+  // Read-only refusal capture: why a supported book failed to install, so
+  // bibliography_constraint gaps can be attributed to a concrete cause.
+  const refusals = [];
   // A newly generated bibliography is a candidate list, not authored content
   // or general-reading authorization. Select from supported edges instead of
   // letting an earlier quota-filled list consume every available slot.
@@ -49,14 +52,25 @@ function selectCitationSources(candidates, { bibliographyLines, bibliographyBook
     const id = catalogCitationId(candidate.book);
     const line = canonicalCitation(candidate.book);
     const present = [...current].some(([text, book]) => book?.id === candidate.book.id || extractCatalogLinkId(text) === id || text === line);
-    if ([...byLine].some(([, book]) => book && book.id !== candidate.book.id && aliases(book).some(alias => aliases(candidate.book).includes(alias)))) return false;
-    if ([...selected.values()].some(other => other.book.id !== candidate.book.id && aliases(other.book).some(alias => aliases(candidate.book).includes(alias)))) return false;
-    if (!present && [...current.values()].some(book => book && aliases(book).some(alias => aliases(candidate.book).includes(alias)))) return false;
+    const refuse = (reason, conflictWith) => {
+      if (refusals.some(refusal => refusal.bookId === candidate.book.id)) return false;
+      const entry = { bookId: candidate.book.id, title: candidate.book.title, reason, edges: candidate.edges.map(key) };
+      if (conflictWith) entry.conflictWith = conflictWith;
+      refusals.push(entry);
+      return false;
+    };
+    const clashes = book => book && book.id !== candidate.book.id && aliases(book).some(alias => aliases(candidate.book).includes(alias));
+    const byLineClash = [...byLine.values()].find(clashes);
+    if (byLineClash) return refuse("alias_conflict", byLineClash.id);
+    const selectedClash = [...selected.values()].find(other => clashes(other.book));
+    if (selectedClash) return refuse("alias_conflict", selectedClash.book.id);
     if (!present) {
-      if (!allowAdditions || current.size > limit || maxAdditions !== null && additions.length >= maxAdditions) return false;
+      const currentClash = [...current.values()].find(clashes);
+      if (currentClash) return refuse("alias_conflict", currentClash.id);
+      if (!allowAdditions || current.size > limit || maxAdditions !== null && additions.length >= maxAdditions) return refuse("additions_disallowed");
       const needsExchange = current.size === limit || !campus(candidate.book) && supplementary() >= SUPP_MAX_CITES;
       const exchange = needsExchange ? [...current].find(([text, book]) => canRemove(text, book, candidate.book)) : null;
-      if (needsExchange && !exchange) return false;
+      if (needsExchange && !exchange) return refuse(current.size === limit ? "at_limit_no_exchange" : "supplementary_cap");
       if (exchange) { current.delete(exchange[0]); removals.push(exchange[0]); }
       current.set(line, candidate.book);
       additions.push(line);
@@ -81,7 +95,7 @@ function selectCitationSources(candidates, { bibliographyLines, bibliographyBook
       if (gain(candidate) > 0) install(candidate);
     }
   }
-  return { selected, additions, removals };
+  return { selected, additions, removals, refusals };
 }
 
 module.exports = { selectCitationSources };
