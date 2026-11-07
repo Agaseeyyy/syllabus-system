@@ -245,6 +245,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const supportCapReached = item => weekScope
     ? item.supported.length >= MAX_SOURCES_PER_WEEK
     : item.supported.length > 0;
+
   signal?.throwIfAborted();
   const assessmentRun = options.assessmentRun ?? createCitationAssessmentRun({ signal });
   const selectedWebSources = options.selectedWebSources ?? [];
@@ -460,7 +461,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     // never proposed, and any item whose failure was the provider or the
     // allowance, stays an honest gap instead of earning assessment work.
     const eligibleForRound = item => round === "proposed" ||
-      (item.proposalStages.size || annotationTopicKeys(item.topic).some(key => declaredProposalKeys.has(key))) && !item.sawUnavailable && !item.budgetExhausted;
+      ((item.proposalStages.size || annotationTopicKeys(item.topic).some(key => declaredProposalKeys.has(key)) ||
+      (unproposedFallback && round === "replacement" && !item.assessedBooksByStage.size)) && !item.sawUnavailable && !item.budgetExhausted);
     const pending = [...componentResults.values()].filter(item => !item.budgetExhausted && !supportCapReached(item) &&
       eligibleForRound(item) && assessedForStage(item).size < CANDIDATE_SHORTLIST_SIZE * 2 &&
       (round !== "replacement" || replacementByItem?.has(item.topic.annotationKey)));
@@ -553,7 +555,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const selectReplacementSet = async ({ stageTagsList, bindings }) => {
     if (assessmentExhausted()) return;
     const eligibleItems = [...componentResults.values()].filter(item => !item.supported.length && !item.budgetExhausted &&
-      !item.sawUnavailable && (item.proposalStages.size || annotationTopicKeys(item.topic).some(key => declaredProposalKeys.has(key))));
+      !item.sawUnavailable && ((item.proposalStages.size || annotationTopicKeys(item.topic).some(key => declaredProposalKeys.has(key))) ||
+      (unproposedFallback && !item.assessedBooksByStage.size)));
     const claimsByItem = new Map();
     for (const item of eligibleItems) {
       const key = item.topic.annotationKey;
@@ -591,6 +594,12 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // sweep is replaced outright: proposals first, then the one fixed replacement
   // record per short content item.
   const catalogAssisted = Boolean(options.catalogAssisted) && !options.selectedBooks;
+  // Zero-proposal fallback: when the draft searched the catalog but proposed
+  // nothing (annotation transport "ok" with empty sourceIds), uncovered weeks
+  // still earn their one fixed replacement candidate from the retained pool.
+  // The model's annotations stay a bonus; a silent [] run can no longer zero
+  // out coverage. Refused or provider-failed weeks are never re-swept.
+  const unproposedFallback = weekScope && catalogAssisted && options.annotationTransport === "ok";
   const declaredProposalKeys = catalogAssisted ? options.declaredBindings ?? new Set() : new Set();
   const replacementByItem = new Map();
   const replacementRecordIds = new Set();
