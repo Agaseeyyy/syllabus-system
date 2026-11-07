@@ -647,6 +647,19 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     signal?.throwIfAborted();
     mergedResult = { ...mergedResult, ...result };
     accumulatedContext = { ...accumulatedContext, ...result };
+    // The percentage column is grade-source-owned: the model never writes it
+    // (locked field, removed from its row shape). Re-attach the saved
+    // percentages by row position after a grading merge so the managed
+    // weights survive AI regeneration of the criteria text.
+    const gradingRows = mergedResult.grading_system;
+    const savedGradingRows = basePromptArgs.currentContents?.grading_system;
+    if (Array.isArray(gradingRows) && Array.isArray(savedGradingRows)) {
+      gradingRows.forEach((row, index) => {
+        if (row && row.percentage == null && savedGradingRows[index]?.percentage != null) {
+          row.percentage = savedGradingRows[index].percentage;
+        }
+      });
+    }
     if (final) doneSet.add(chunk.name);
     emitProgress();
     // Partial delivery: ship finished, final-on-delivery sections so users

@@ -150,6 +150,12 @@ function isAiEnabledLoop(loop) {
     return loop.aiConfig?.enabled !== false && editableLoopFields(loop).length > 0;
   }
   if (["course", "grading"].includes(loop?.valueSource)) {
+    // A grading loop's own lock marks it managed (percentages come from the
+    // grade source), but its unlocked fields (criteria descriptions) are
+    // still writable by generation when the template enables the loop.
+    if (loop?.valueSource === "grading") {
+      return loop.aiConfig?.enabled !== false && editableLoopFields(loop).length > 0;
+    }
     return !loop.locked && loop.aiConfig?.enabled !== false && editableLoopFields(loop).length > 0;
   }
   if (NEVER_AI_SOURCES.has(loop?.valueSource)) return false;

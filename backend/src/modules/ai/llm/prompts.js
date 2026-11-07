@@ -581,6 +581,7 @@ ASSESSMENTS & REQUIREMENTS:
 GRADING SYSTEM (when your template has grading fields):
 - Use two-period grading: Midterm and Finals only.
 - Use ONE consistent set of assessment weights across ALL sections; every weight distribution must sum to exactly 100%.
+- Write each grading criterion in its full form: the criterion name followed by a parenthetical naming the specific activities, exercises, rubrics or examinations from the weekly plan that feed it (e.g. "Class Standing (Deliverables, Participation Rubric Rating, Attendance)", "Examination (Midterm Examination covering Weeks 1-9 topics)"). Keep the component order and the TOTAL row; never change the percentages.
 
 ${
   scheduledBlocksStage
