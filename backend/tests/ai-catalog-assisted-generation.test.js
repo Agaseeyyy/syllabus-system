@@ -861,6 +861,24 @@ test("without generated outcomes the lookup subject gains no topic lines", async
     "no outcome lines are invented when the outcomes loop produced none");
 });
 
+test("a pair is judged on the union of its top two evidence windows, so a TOC-anchored quote can pass", async () => {
+  // Window 0 is prose naming the topic; the TOC entry lives in a later
+  // description window. Before the merge, only window 0 was judged and a quote
+  // anchored in the TOC failed containment; now the pair is judged on both.
+  const longDescription = "Teaches network configuration thoroughly. " + "x".repeat(1200)
+    + " Table of Contents: Network types and topologies -- Network devices -- Network security. " + "y".repeat(500);
+  const mapping = await suitableVerdictFor({
+    verdict: "supported", sameInstructionalMeaning: true, substantiveCoverage: true,
+    coverageRelation: "full_component", quote: "Network types and topologies", reason: "Explicit treatment.",
+  }, campusBook("merged-src", "Computer Networking", longDescription));
+  assert.equal(mapping.assignments.length, 1, "a quote anchored in the second window anchors against the merged excerpt");
+  assert.equal(mapping.assignments[0].quote, "Network types and topologies");
+  assert.ok(mapping.evidence.some(record => record.text.includes("Table of Contents")),
+    "the judged excerpt carries the TOC window");
+  assert.ok(mapping.evidence[0].text.includes("Teaches network configuration"),
+    "the prose window is still part of the judged excerpt");
+});
+
 test("a block without a catalog tool keeps the original single-pass behaviour", async () => {
   const { result, observed } = await runGenerationFixture({ tools: { tools: {} }, planRows: WEEKED_ROWS, annotations: [] });
   assert.ok(!observed.toolCalls.find(call => call.key === "plan").tools.includes("lookupBook"), "an unconfigured run keeps drafting tool-free");
@@ -937,8 +955,8 @@ test("the generated schedule, not a stub, hands classified items to the planner"
 
 const PARTIAL_CASE = [{ week: "Weeks 1-2", topic: "Network configuration", refs: "" }];
 
-async function suitableVerdictFor(reviewerOutput) {
-  const source = campusBook("partial-source", "Computer Networking", "Teaches network configuration at an introductory level.");
+async function suitableVerdictFor(reviewerOutput, book = campusBook("partial-source", "Computer Networking", "Teaches network configuration at an introductory level.")) {
+  const source = book;
   let verdict;
   await withDraftAssist({
     rows: structuredClone(PARTIAL_CASE), books: [source],

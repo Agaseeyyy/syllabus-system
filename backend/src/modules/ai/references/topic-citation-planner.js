@@ -480,8 +480,26 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       if (ranked.length) item.sawCandidate = true;
       if (round === "proposed") item.proposedUnjudged = proposed.length > 0 && ranked.length === 0;
       // The replacement round is one judgment per claim, never a shortlist.
+      // One judgment per pair — but the judged excerpt is the union of the top
+      // two evidence records (prose window + the description window that
+      // usually carries the table of contents). A single 1600-character
+      // window routinely hides the TOC that names the week's topics, and the
+      // acceptance verdicts were being lost to excerpts that could not show
+      // the coverage the reviewer had already recognized.
       item.queue = (round === "replacement" ? ranked.slice(0, 1) : ranked.slice(0, CANDIDATE_SHORTLIST_SIZE))
-        .flatMap(bundle => bundle.evidence.slice(0, 1).map(evidenceRecord => ({ book: bundle.book, evidenceRecord })));
+        .flatMap(bundle => {
+          const records = bundle.evidence.slice(0, 2);
+          if (records.length <= 1) return records.map(evidenceRecord => ({ book: bundle.book, evidenceRecord }));
+          const merged = {
+            evidenceId: `m_${records.map(record => record.evidenceId).join("_")}`,
+            sourceId: records[0].sourceId,
+            basis: records[0].basis,
+            contentHash: fingerprint(["merged", ...records.map(record => record.contentHash)]),
+            text: records.map(record => record.text).join("\n"),
+            locator: records.map(record => record.locator).join("+"),
+          };
+          return [{ book: bundle.book, evidenceRecord: merged }];
+        });
       if (item.queue.length && round === "replacement") repairedRows.add(item.requirement.rowId);
     }
     const assessNextRound = async item => {

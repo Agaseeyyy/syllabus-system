@@ -297,3 +297,43 @@ test("diagnostics stay bounded for hostile field names and handle primitive deci
   assert.equal(diagnostics[0].receivedType, "null");
   assert.match(warnings.join(" "), /diagnostics=10/);
 });
+
+test("a supported verdict with a broken quote is re-anchored once and re-validated with the same guard", async () => {
+  const calls = [];
+  const result = await evaluateTopicEvidence([{ topic: "Operating systems", evidence: EXCERPT }], async options => {
+    calls.push(JSON.parse(options.syllabusPrompt));
+    if (calls.length === 1) return { decisions: [{ id: 0, verdict: "supported", quote: "covers operating system components in detail",
+      sameInstructionalMeaning: true, substantiveCoverage: true, coverageRelation: "full_component", reason: "Explicit treatment." }] };
+    const requote = calls[1];
+    assert.equal(requote.spans.length, 1);
+    assert.equal(requote.spans[0].id, 0);
+    assert.ok(requote.spans[0].rejectedSpan.length > 0, "the rejected span is shown so the model can correct course");
+    return { requotes: [{ id: 0, quote: SUPPORTED_QUOTE }] };
+  }, { termGate: false });
+  assert.deepEqual(result, [{ verdict: "supported", quote: SUPPORTED_QUOTE }], "the re-anchored span passes the identical guard");
+  assert.equal(calls.length, 2, "exactly one bounded re-quote call");
+});
+
+test("a re-quote that still fails stays quote_unverified; clean quotes never trigger the extra call", async () => {
+  let calls = 0;
+  const failed = await evaluateTopicEvidence([{ topic: "Operating systems", evidence: EXCERPT }], async options => {
+    calls += 1;
+    const parsed = JSON.parse(options.syllabusPrompt);
+    if (parsed.cases) return { decisions: [{ id: 0, verdict: "supported", quote: "covers operating system components in detail",
+      sameInstructionalMeaning: true, substantiveCoverage: true, coverageRelation: "full_component", reason: "Explicit treatment." }] };
+    return { requotes: [{ id: 0, quote: "still a paraphrase of the excerpt" }] };
+  }, { termGate: false });
+  assert.deepEqual(failed, [{ verdict: "unsupported", reason: "quote_unverified" }]);
+  assert.equal(calls, 2);
+
+  calls = 0;
+  const clean = await evaluateTopicEvidence([{ topic: "Operating systems", evidence: EXCERPT }], async options => {
+    calls += 1;
+    if (JSON.parse(options.syllabusPrompt).cases) return { decisions: [{ id: 0, verdict: "supported", quote: SUPPORTED_QUOTE,
+      sameInstructionalMeaning: true, substantiveCoverage: true, coverageRelation: "full_component", reason: "Explicit treatment." }] };
+    calls = 99;
+    return { requotes: [] };
+  }, { termGate: false });
+  assert.deepEqual(clean, [{ verdict: "supported", quote: SUPPORTED_QUOTE }]);
+  assert.equal(calls, 1, "no re-quote call when every quote anchors");
+});
