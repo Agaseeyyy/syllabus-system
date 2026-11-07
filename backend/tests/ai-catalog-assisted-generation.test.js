@@ -1153,3 +1153,22 @@ test("the same template and administrative inputs get the same default treatment
   assert.equal(outcomes[0].boundItems, 0);
   assert.deepEqual(outcomes[0].refs, ["", ""], "template defaults are followed; nothing is inferred into a blank cell");
 });
+
+test("week scope keeps multiple verified sources for one week, like the real syllabus References cell", async () => {
+  const bookA = campusBook("multi-a", "Computer Networking Essentials", "Teaches network configuration, devices and protocols.");
+  const bookB = campusBook("multi-b", "Networking in Practice", "Covers network configuration, topologies and cabling.");
+  let mapping;
+  await withDraftAssist({
+    rows: PARTIAL_CASE,
+    books: [bookA, bookB],
+    annotations: [{ planKey: "plan", blockKey: "Weeks 1-2", items: [
+      { text: "Network configuration", purpose: "academic_instruction", sourceIds: [catalogRefId(bookA), catalogRefId(bookB)] }] }],
+    decisions: { "Network configuration": { verdict: "supported", sameInstructionalMeaning: true, substantiveCoverage: true,
+      coverageRelation: "full_component", quote: "network configuration", reason: "Explicit treatment." } },
+    citationScope: "week",
+  }, ({ outcome }) => { mapping = outcome.mappings[0]; });
+  assert.ok(mapping.assignments.length >= 2, `both verified sources are kept for the week: ${mapping.assignments.length}`);
+  assert.deepEqual(new Set(mapping.assignments.map(a => a.sourceId)).size, mapping.assignments.length, "distinct books");
+  assert.ok(mapping.sources.length >= 2, "the week cell renders both sources");
+  assert.ok(validateRowMapping(mapping).ok);
+});

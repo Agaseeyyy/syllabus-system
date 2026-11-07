@@ -42,6 +42,11 @@ const POLICY_VERSION = CITATION_POLICY_VERSION;
 // Ordinary discovery assesses one strongest excerpt from at most three books
 // per stage. Explicitly selected sources retain their corroboration contract.
 const CANDIDATE_SHORTLIST_SIZE = 3;
+// The real BSCS syllabi cite 2-4 full references inside each week's
+// References cell (ITA-315/IT-4113 samples), repeating core books across
+// weeks. Week scope therefore keeps up to three verified sources per week;
+// component scope stays one-per-component.
+const MAX_SOURCES_PER_WEEK = 3;
 const SELECTED_BOOK_EXCERPT_LIMIT = 2;
 const DESCRIPTION_WINDOW = 1600;
 const MAX_DESCRIPTION_WINDOWS = 2;
@@ -235,6 +240,11 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const { referenceText = "", courseSubject = null, callModel = null, sourceTags = options.citationPolicy?.allowedSourceTags ?? CATALOG_SOURCE_TAGS, onEvent = null, allowBibliographyAdditions = true, yearFloor = options.citationPolicy?.yearFloor ?? null, referenceLimit = options.citationPolicy?.countMode === "replace" ? options.citationPolicy.requestedCount ?? REFERENCE_TOTAL_ENTRIES : REFERENCE_TOTAL_ENTRIES } = options;
   const { signal } = options;
   const weekScope = options.citationScope === "week";
+  // A week fills when it holds the cap in week scope; every other scope fills
+  // at the first verified source.
+  const supportCapReached = item => weekScope
+    ? item.supported.length >= MAX_SOURCES_PER_WEEK
+    : item.supported.length > 0;
   signal?.throwIfAborted();
   const assessmentRun = options.assessmentRun ?? createCitationAssessmentRun({ signal });
   const selectedWebSources = options.selectedWebSources ?? [];
@@ -451,7 +461,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     // allowance, stays an honest gap instead of earning assessment work.
     const eligibleForRound = item => round === "proposed" ||
       (item.proposalStages.size || annotationTopicKeys(item.topic).some(key => declaredProposalKeys.has(key))) && !item.sawUnavailable && !item.budgetExhausted;
-    const pending = [...componentResults.values()].filter(item => !item.budgetExhausted && !item.supported.length &&
+    const pending = [...componentResults.values()].filter(item => !item.budgetExhausted && !supportCapReached(item) &&
       eligibleForRound(item) && assessedForStage(item).size < CANDIDATE_SHORTLIST_SIZE * 2 &&
       (round !== "replacement" || replacementByItem?.has(item.topic.annotationKey)));
     if (!pending.length) return;
@@ -503,7 +513,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       if (item.queue.length && round === "replacement") repairedRows.add(item.requirement.rowId);
     }
     const assessNextRound = async item => {
-      if (item.budgetExhausted || item.supported.length) return;
+      if (item.budgetExhausted || supportCapReached(item)) return;
       const next = item.queue.shift();
       if (!next) return;
       searchStats.evidencePairs++;
@@ -528,7 +538,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       // A component that became supported or ran out of allowance stops
       // consuming, and any candidate left in its queue is deliberately dropped:
       // keeping it would re-enter a round that can never drain it.
-      queued = queued.filter(item => item.queue.length && !item.budgetExhausted && !item.supported.length);
+      queued = queued.filter(item => item.queue.length && !item.budgetExhausted && !supportCapReached(item));
     }
   };
   /**
@@ -955,7 +965,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     rebuildBibliography: options.rebuildBibliography,
     writableLines: options.writableBibliographyLines, protectedCitationIds, allowAdditions: allowBibliographyAdditions,
     referenceLimit, requiredBookIds: options.selectedBooks?.map(book => book.id) ?? null,
-    maxAdditions: options.citationPolicy?.countMode === "add" ? options.citationPolicy.requestedCount : null });
+    maxAdditions: options.citationPolicy?.countMode === "add" ? options.citationPolicy.requestedCount : null,
+    weekScope, maxSourcesPerWeek: MAX_SOURCES_PER_WEEK });
   const refusals = selection.refusals ?? [];
   if (refusals.length) {
     const byReason = new Map();

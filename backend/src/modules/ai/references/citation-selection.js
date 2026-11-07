@@ -8,7 +8,8 @@ const { composeCatalogCitation } = require("./catalog-format");
 // A bounded set-cover heuristic over assessed edges, never a second semantic
 // judge. Each exchange protects all selected/cited identities and policy floors.
 function selectCitationSources(candidates, { bibliographyLines, bibliographyBooks, writableLines = bibliographyLines,
-  protectedCitationIds = [], allowAdditions = true, referenceLimit = REFERENCE_TOTAL_ENTRIES, requiredBookIds = null, maxAdditions = null, bibliographyByLine = null, rebuildBibliography = false }) {
+  protectedCitationIds = [], allowAdditions = true, referenceLimit = REFERENCE_TOTAL_ENTRIES, requiredBookIds = null, maxAdditions = null, bibliographyByLine = null, rebuildBibliography = false,
+  weekScope = false, maxSourcesPerWeek = 1 }) {
   const campus = book => book.sourceTags?.includes(KOHA_TAG) === true;
   const recentFloor = new Date().getFullYear() - REF_RECENCY_WINDOW_YEARS;
   const recent = book => Number(book?.publishYear) >= recentFloor;
@@ -18,6 +19,13 @@ function selectCitationSources(candidates, { bibliographyLines, bibliographyBook
   const current = new Map(byLine);
   const selected = new Map();
   const covered = new Set();
+  // Week scope keeps supplementary verified sources per week: the real BSCS
+  // syllabi cite 2-4 books inside one week's References cell even though they
+  // cover the same week, so a zero-gain candidate is not redundant there.
+  const installedPerRow = new Map();
+  const bumpRows = candidate => { for (const edge of candidate.edges) installedPerRow.set(edge.rowIndex, (installedPerRow.get(edge.rowIndex) ?? 0) + 1); };
+  const rowHasCapacity = candidate => [...new Set(candidate.edges.map(edge => edge.rowIndex))]
+    .some(rowIndex => (installedPerRow.get(rowIndex) ?? 0) < maxSourcesPerWeek);
   const protectedIds = new Set(protectedCitationIds);
   const additions = [];
   const removals = [];
@@ -92,7 +100,8 @@ function selectCitationSources(candidates, { bibliographyLines, bibliographyBook
       remaining.sort((a, b) => Number(campus(b.book)) - Number(campus(a.book)) || gain(b) - gain(a) ||
         Number(recent(b.book)) - Number(recent(a.book)) || a.book.id.localeCompare(b.book.id));
       const candidate = remaining.shift();
-      if (gain(candidate) > 0) install(candidate);
+      if (gain(candidate) > 0) { install(candidate); bumpRows(candidate); continue; }
+      if (weekScope && rowHasCapacity(candidate) && install(candidate)) bumpRows(candidate);
     }
   }
   return { selected, additions, removals, refusals };
