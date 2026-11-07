@@ -896,7 +896,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           // the catalog: a proposal payload that never arrived, identifiers the
           // draft named that resolved to nothing this request kept, and a
           // component the draft proposed nothing for at all.
-          const assistedGapReason = !catalogAssisted || proposalStages.size ? null
+          const assistedGapReason = !catalogAssisted || proposalStages.size || sawCandidate ? null
             : annotationTransportMissing ? "annotation_transport_missing"
             : annotationTopicKeys(topic).some(key => declaredProposalKeys.has(key)) && !sawCandidate ? "proposed_source_unresolved"
             : assistedPoolEmpty ? null : "no_proposal";

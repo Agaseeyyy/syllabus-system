@@ -1208,3 +1208,24 @@ test("week scope keeps multiple verified sources for one week, like the real syl
   assert.ok(mapping.sources.length >= 2, "the week cell renders both sources");
   assert.ok(validateRowMapping(mapping).ok);
 });
+
+test("zero-proposal fallback sweeps unproposed weeks and reports no_supported_evidence when replacement is assessed and refused", async () => {
+  const book = campusBook("fallback-cand", "Computer Networking Essentials", "Teaches network configuration, devices and protocols.");
+  let mapping;
+  await withDraftAssist({
+    rows: PARTIAL_CASE,
+    books: [book],
+    annotations: [{ planKey: "plan", blockKey: "Weeks 1-2", items: [
+      { text: "Network configuration", purpose: "academic_instruction", sourceIds: [] }] }],
+    decisions: { "Network configuration": { verdict: "unsupported", sameInstructionalMeaning: false, substantiveCoverage: false,
+      coverageRelation: "none", reason: "Different subject." } },
+    citationScope: "week",
+  }, ({ outcome }) => { mapping = outcome.mappings[0]; });
+
+  assert.equal(mapping.assignments.length, 0);
+  assert.equal(mapping.status, "unsupported");
+  assert.equal(mapping.gaps.length, 1);
+  assert.equal(mapping.gaps[0].reason, "no_supported_evidence", "gap reason reflects evaluated candidate refusal rather than no_proposal");
+  assert.equal(mapping.gaps[0].status, "unsupported");
+});
+
