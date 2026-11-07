@@ -110,7 +110,7 @@ function judgeFromEvidence(item) {
  * replaced by a bounded decision table, so a fixture can prove the assisted path
  * issues no per-component search.
  */
-async function withAssistedPlanner({ rows, requirements, bindings, declared, annotationTransport = "ok", store, decisions = {}, course = COURSE, modelFails = false, maxCalls, assessmentRun: suppliedRun = null }, run) {
+async function withAssistedPlanner({ rows, requirements, bindings, declared, annotationTransport = "ok", store, decisions = {}, course = COURSE, modelFails = false, maxCalls, assessmentRun: suppliedRun = null, citationScope = null }, run) {
   const originalLoad = Module._load;
   const searches = [];
   Module._load = function (request, parent, ...args) {
@@ -157,6 +157,7 @@ async function withAssistedPlanner({ rows, requirements, bindings, declared, ann
       catalogEvidence: store, assessmentRun, decisionCache: assessmentRun.decisionCache,
       callModel, catalogAssisted: true, proposedBindings: bindings,
       declaredBindings: declared ?? new Set(), annotationTransport,
+      ...(citationScope ? { citationScope } : {}),
     });
     return await run({ outcome, searches, assessmentRun });
   } finally {
@@ -168,11 +169,11 @@ async function withAssistedPlanner({ rows, requirements, bindings, declared, ann
 // Fixture entry point: build the schedule from the rows first (which mints
 // their identities and classifies their items), then run the assisted planner
 // over the same rows, exactly as generation does.
-async function withDraftAssist({ rows, annotations, books, decisions = {}, store = null, annotationTransport = "ok", maxCalls, modelFails = false }, run) {
+async function withDraftAssist({ rows, annotations, books, decisions = {}, store = null, annotationTransport = "ok", maxCalls, modelFails = false, citationScope = null }, run) {
   const catalogStore = store ?? retainedStore([["draft", books ?? []]]);
   const draft = resolveDraft(rows, annotations, catalogStore);
   return withAssistedPlanner({ rows, requirements: draft.requirements, bindings: draft.bindings, declared: draft.declared,
-    annotationTransport, store: catalogStore, decisions, maxCalls, modelFails }, outcome => run({ ...outcome, draft }));
+    annotationTransport, store: catalogStore, decisions, maxCalls, modelFails, citationScope }, outcome => run({ ...outcome, draft }));
 }
 
 // ---------------------------------------------------------------------------
@@ -302,6 +303,32 @@ test("complementary sources jointly serve a block and one passing source cannot 
     assert.equal(mapping.sources.length, 1);
     assert.equal(mapping.assignments.length, 1);
     assert.deepEqual(mapping.gaps.map(gap => gap.reason), ["no_usable_candidates"]);
+  });
+});
+
+test("week scope reviews a proposal from any content line against the block as one unit", async () => {
+  const rows = [{ week: "Weeks 1-2", topic: "<ul><li>Research ethics</li><li>Responsible AI</li></ul>", refs: "" }];
+  const book = campusBook("ai-ethics", "Responsible AI", "Responsible AI in practice.");
+  await withDraftAssist({
+    rows, books: [book],
+    annotations: [{ planKey: "plan", blockKey: "Weeks 1-2", items: [
+      { text: "Research ethics", purpose: "academic_instruction", sourceIds: [] },
+      { text: "Responsible AI", purpose: "academic_instruction", sourceIds: [catalogRefId(book)] },
+    ] }],
+    decisions: { "Research ethics; Responsible AI": { verdict: "supported", quote: "Responsible AI in practice.",
+      sameInstructionalMeaning: true, substantiveCoverage: true, coverageRelation: "partial_component",
+      reason: "Substantive part of the scheduled block." } },
+    citationScope: "week",
+  }, ({ outcome, searches }) => {
+    const mapping = outcome.mappings[0];
+    assert.deepEqual(searches, [], "the assisted path still reviews retained records only");
+    assert.equal(mapping.topics.length, 1, "the block is one assessed topic");
+    assert.equal(mapping.topics[0].components.length, 1, "the block is one required unit");
+    assert.equal(mapping.status, "complete", "a proposal from one line covers the week after review");
+    assert.equal(mapping.assignments.length, 1);
+    assert.equal(mapping.assignments[0].sourceId, book.id);
+    assert.equal(mapping.gaps.length, 0);
+    assert.ok(validateRowMapping(mapping).ok);
   });
 });
 

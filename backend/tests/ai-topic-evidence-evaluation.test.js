@@ -158,6 +158,40 @@ test("partial or related treatment cannot authorize an entire component even wit
     { termGate: false }), [{ verdict: "unavailable", reason: "invalid_decision" }]);
 });
 
+test("week scope accepts a substantive part of the scheduled block and still refuses adjacent or incidental treatment", async () => {
+  const scope = "Computer Hardware; Processor, memory, and motherboard; Storage devices";
+  const evidence = [
+    "This chapter explains how processors and memory work together on the motherboard.",
+    "Storage devices include hard drives and solid-state drives.",
+    "A motherboard is a printed circuit board.",
+    "A shopping list includes memory cards and storage boxes.",
+    "The history of computer hardware spans several decades.",
+  ];
+  const cases = evidence.map(text => ({ topic: scope, headingContext: "Computer Hardware", evidence: text }));
+  const relations = [
+    { sameInstructionalMeaning: true, substantiveCoverage: true, coverageRelation: "partial_component" },
+    { sameInstructionalMeaning: true, substantiveCoverage: true, coverageRelation: "full_component" },
+    { sameInstructionalMeaning: false, substantiveCoverage: true, coverageRelation: "partial_component" },
+    { sameInstructionalMeaning: true, substantiveCoverage: true, coverageRelation: "related_only" },
+    { sameInstructionalMeaning: true, substantiveCoverage: false, coverageRelation: "partial_component" },
+  ];
+  const results = await evaluateTopicEvidence(cases, async ({ syllabusPrompt, systemPrompt }) => {
+    assert.match(systemPrompt, /scheduled week's scope/);
+    assert.match(systemPrompt, /partial_component when it establishes a substantive part/);
+    return { decisions: JSON.parse(syllabusPrompt).cases.map(item => ({ id: item.id, verdict: "supported", quote: item.evidence,
+      ...relations[item.id], reason: "Assess the scheduled week as a whole." })) };
+  }, { termGate: false, scope: "week" });
+  assert.deepEqual(results.map(result => result.verdict), ["supported", "supported", "unsupported", "unsupported", "unsupported"]);
+  assert.equal(results[2].reason, "different_instructional_meaning");
+  assert.equal(results[3].reason, "related_only");
+  assert.equal(results[4].reason, "incidental_mention");
+  // Component scope keeps its stricter rule on the same partial decision.
+  assert.equal((await evaluateTopicEvidence([cases[0]], async ({ syllabusPrompt }) => ({
+    decisions: [{ id: 0, verdict: "supported", quote: JSON.parse(syllabusPrompt).cases[0].evidence,
+      ...relations[0], reason: "Only part of the component." }],
+  }), { termGate: false }))[0].verdict, "unsupported");
+});
+
 test("transport retains malformed decisions for independent strict validation without weakening the requested schema", async () => {
   const { z } = require("zod");
   const { parseAndValidate } = require("../src/modules/ai/llm/parse-validate");

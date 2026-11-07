@@ -50,12 +50,26 @@ function parseDraftAnnotations(value) {
 
 // A block key is the week range the model itself wrote for that row. The server
 // owns persistent identities, so the key only ever selects a row within this
-// request, and an ambiguous or unknown key resolves to nothing.
-function resolveBlockRow(requirements, blockKey) {
+// request, and an ambiguous or unknown key resolves to nothing. The line-set
+// fallback exists only for annotations carried over from a pass whose rows a
+// retry re-shipped with a different week column; an ordinary unknown key still
+// claims nothing.
+function resolveBlockRow(requirements, blockKey, items = null, allowLineFallback = false) {
   const key = lineMatchKey(blockKey);
   if (!key) return null;
   const matches = requirements.filter(requirement => lineMatchKey(requirement.weekText ?? "") === key);
-  return matches.length === 1 ? matches[0] : null;
+  if (matches.length === 1) return matches[0];
+  if (!allowLineFallback || matches.length > 1 || !items?.length) return null;
+  // A retry may have rewritten the week column without changing the content.
+  // The exact canonical line set is the stronger identity, but only when it
+  // names one row; anything ambiguous still resolves to nothing.
+  const itemKeys = new Set(items.map(item => lineMatchKey(item.text)));
+  const byLines = requirements.filter(requirement => {
+    const lineKeys = requirement.lineTexts.map(lineMatchKey);
+    return lineKeys.length === itemKeys.size && new Set(lineKeys).size === lineKeys.length &&
+      lineKeys.every(lineKey => itemKeys.has(lineKey));
+  });
+  return byLines.length === 1 ? byLines[0] : null;
 }
 
 /**
@@ -101,7 +115,7 @@ function indexRetainedSources(candidates) {
  *   -> classification / proposed records / items that named any identifier,
  *   the same key plan-topics.js puts on each searchable topic.
  */
-function resolveDraftAnnotations(annotations, requirementsByPlan, sourcesByHandle) {
+function resolveDraftAnnotations(annotations, requirementsByPlan, sourcesByHandle, { lineFallbackPlans = null } = {}) {
   const classifications = {};
   const bindings = {};
   // Items the draft named a source for, even when every identifier was
@@ -115,7 +129,7 @@ function resolveDraftAnnotations(annotations, requirementsByPlan, sourcesByHandl
   for (const annotation of annotations ?? []) {
     const requirements = requirementsByPlan.get(annotation.planKey);
     if (!requirements) { diagnostics.unknownPlans++; continue; }
-    const row = resolveBlockRow(requirements, annotation.blockKey);
+    const row = resolveBlockRow(requirements, annotation.blockKey, annotation.items, lineFallbackPlans?.has(annotation.planKey) === true);
     if (!row) { diagnostics.unmatchedBlocks++; continue; }
     const canonicalKeys = row.lineTexts.map(lineMatchKey);
     const itemKeys = annotation.items.map(item => lineMatchKey(item.text));

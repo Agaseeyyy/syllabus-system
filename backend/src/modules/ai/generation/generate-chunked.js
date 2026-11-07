@@ -223,6 +223,9 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   // integration gap.
   let scheduledAnnotationTransport = "not_solicited";
   let draftCatalogLookups = 0;
+  // Plans whose annotations survived from the first pass for rows a retry
+  // re-shipped without any; only these may resolve a stale week key by lines.
+  let scheduledLineFallbackPlans = new Set();
   // Resolved from the draft's own proposals: line-level classifications that
   // rebuild the canonical requirements, the source bindings each searchable
   // topic was proposed with, and what had to be refused.
@@ -403,6 +406,10 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       : null;
     if (annotationDrafts) delete result.scheduledContentAnnotations;
     const acceptedFromRetry = new Set();
+    // Plans whose annotations came from the first pass because a retry
+    // re-shipped the rows without any. Their week column may have changed, so
+    // only these plans may resolve a block key by its exact canonical lines.
+    const lineFallbackPlans = new Set();
 
     // Output review: reject chunks whose loop rows are all-empty shells,
     // mostly-empty ("partial") rows, or rows of a week-based loop that name no
@@ -562,33 +569,56 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     const remainingRubricErrors = findRubricStructureErrors(result, structure);
     if (remainingRubricErrors.length) throw new AppError(remainingRubricErrors.join(" "), 422);
     if (annotationDrafts) {
-      // Annotations are admissible only for the pass that supplied the shipped
-      // rows, and the transport state is reported from those same passes: a
-      // plan whose rows came from the retry must not be judged against the
-      // first pass's proposals, and a payload that never arrived is named as
-      // such instead of looking like an empty catalog.
+      // Annotations describe canonical content lines, not a pass. The retry
+      // owns the shipped rows, so its annotations win for every plan it
+      // supplied; when it supplied none, the first pass's proposals are still
+      // admissible because resolveDraftAnnotations re-checks the exact line
+      // set. A retry that changed only the week text must not erase them.
       const first = { ...parseDraftAnnotations(annotationDrafts.first), present: annotationDrafts.first !== undefined };
       const retry = annotationDrafts.retryRan
         ? { ...parseDraftAnnotations(annotationDrafts.retry), present: annotationDrafts.retry !== undefined }
         : null;
-      const kept = [
-        ...(retry ? retry.annotations.filter(entry => acceptedFromRetry.has(entry.planKey)) : []),
-        ...first.annotations.filter(entry => !acceptedFromRetry.has(entry.planKey)),
-      ];
-      // Which pass shipped the rows decides whose payload is authoritative -
-      // rows that arrived without annotations are the absent state, not a
-      // successful handoff inherited from the other pass.
-      const shippedByRetry = retry !== null && acceptedFromRetry.size > 0;
-      const contributing = [
-        ...(shippedByRetry ? [retry] : []),
-        ...(chunk.keys.some(key => !acceptedFromRetry.has(key)) ? [first] : []),
-      ];
+      const byPlan = pass => {
+        const grouped = new Map();
+        for (const entry of pass?.annotations ?? []) grouped.set(entry.planKey, [...(grouped.get(entry.planKey) ?? []), entry]);
+        return grouped;
+      };
+      const firstByPlan = byPlan(first);
+      const retryByPlan = byPlan(retry);
+      const kept = [];
+      let usedFirst = false;
+      let usedRetry = false;
+      for (const key of chunk.keys) {
+        const retryEntries = acceptedFromRetry.has(key) ? retryByPlan.get(key) : null;
+        if (retryEntries?.length) {
+          kept.push(...retryEntries);
+          usedRetry = true;
+          continue;
+        }
+        const firstEntries = firstByPlan.get(key);
+        if (firstEntries?.length) {
+          kept.push(...firstEntries);
+          usedFirst = true;
+          if (acceptedFromRetry.has(key)) lineFallbackPlans.add(key);
+        }
+      }
       draftCatalogLookups = lookupBudget?.count ?? 0;
       scheduledAnnotations = kept;
+      scheduledLineFallbackPlans = lineFallbackPlans;
+      // The transport state describes the payload actually used. A malformed
+      // retry that fell back to usable first-pass annotations is an "ok"
+      // handoff; a payload that was never supplied and had no fallback stays
+      // absent, and an unusable one with no fallback stays malformed. When no
+      // entries survive at all, the pass that owns the shipped rows still
+      // decides the state, so an empty valid payload stays distinct from an
+      // unreadable one.
+      const contributing = [];
+      if (usedRetry) contributing.push(retry);
+      if (usedFirst) contributing.push(first);
+      if (!contributing.length) {
+        for (const key of chunk.keys) contributing.push(retry && acceptedFromRetry.has(key) ? retry : first);
+      }
       scheduledAnnotationError = contributing.find(pass => pass.present && pass.error)?.error ?? null;
-      // A payload that was supplied and did not fit its schema is malformed
-      // however few searches ran: masking it as "never solicited" would blame
-      // the model's silence for a handoff that broke.
       scheduledAnnotationTransport = contributing.some(pass => pass.present && pass.error) ? "malformed"
         : contributing.some(pass => pass.present) ? "ok"
         : draftCatalogLookups ? "absent"
@@ -786,7 +816,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         sourceTags: CATALOG_SOURCE_TAGS, yearFloor: referenceYearFloor });
       const resolved = resolveDraftAnnotations(scheduledAnnotations,
         new Map(validationBlocks.map(schedule => [schedule.planKey, schedule.requirements])),
-        indexRetainedSources(retained?.candidates ?? []));
+        indexRetainedSources(retained?.candidates ?? []), { lineFallbackPlans: scheduledLineFallbackPlans });
       citationClassifications = Object.keys(resolved.classifications).length ? resolved.classifications : null;
       for (const [planKey, bindingsByItem] of Object.entries(resolved.bindings)) if (bindingsByItem.size) proposedBindingsByPlan.set(planKey, bindingsByItem);
       // Items that named an identifier at all, resolved or not: repair is

@@ -188,6 +188,32 @@ function buildEvidenceForBook(book, chunks = [], phrase = "") {
   return { evidence, diagnostics };
 }
 
+// Week scope collapses a scheduled block into one assessed unit. The bullets
+// still scope the search and the review, but they are not independently
+// required citations; the block heading and its searchable lines become one
+// required topic. Row identity, topic hash and annotation keys stay server-owned.
+function weekRequirement(requirement) {
+  if (!requirement.topics.length) return requirement;
+  const lines = [...new Set(requirement.topics.map(topic => topic.text))];
+  const scope = [requirement.headingContext, ...lines].filter(Boolean).join("; ").trim();
+  if (!scope) return requirement;
+  return {
+    ...requirement,
+    topics: [{
+      id: "t1",
+      text: scope,
+      hash: requirement.topicHash,
+      annotationKey: requirement.topics[0].annotationKey,
+      annotationKeys: [...new Set(requirement.topics.map(topic => topic.annotationKey).filter(Boolean))],
+      components: [{ id: "t1:c1", phrase: scope, inherited: false }],
+    }],
+  };
+}
+
+function annotationTopicKeys(topic) {
+  return topic?.annotationKeys?.length ? topic.annotationKeys : topic?.annotationKey ? [topic.annotationKey] : [];
+}
+
 /**
  * Plan weekly citations for learning-plan rows.
  *
@@ -208,6 +234,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   if (!topicField || !referencesField || !Array.isArray(planRows) || planRows.length === 0) return null;
   const { referenceText = "", courseSubject = null, callModel = null, sourceTags = options.citationPolicy?.allowedSourceTags ?? CATALOG_SOURCE_TAGS, onEvent = null, allowBibliographyAdditions = true, yearFloor = options.citationPolicy?.yearFloor ?? null, referenceLimit = options.citationPolicy?.countMode === "replace" ? options.citationPolicy.requestedCount ?? REFERENCE_TOTAL_ENTRIES : REFERENCE_TOTAL_ENTRIES } = options;
   const { signal } = options;
+  const weekScope = options.citationScope === "week";
   signal?.throwIfAborted();
   const assessmentRun = options.assessmentRun ?? createCitationAssessmentRun({ signal });
   const selectedWebSources = options.selectedWebSources ?? [];
@@ -219,9 +246,12 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const requirements = options.requirements ?? buildTopicRequirements(planRows, columns, { itemClassifications: options.itemClassifications ?? null });
   assertTopicRequirementsCurrent(requirements, planRows, columns);
   const writableRequirements = options.writableRowIndices ? requirements.filter(item => options.writableRowIndices.has(item.rowIndex)) : requirements;
-  await resolveAmbiguousTopics(writableRequirements, callModel ? args => assessmentRun.runModel(callModel, args) : null, { signal });
+  // Decomposition is a component-scope concern. A week is assessed as written,
+  // so the ambiguous-topic model call is skipped entirely.
+  if (!weekScope) await resolveAmbiguousTopics(writableRequirements, callModel ? args => assessmentRun.runModel(callModel, args) : null, { signal });
   signal?.throwIfAborted();
-  const active = writableRequirements.filter(item => ["instructional", "assessment"].includes(item.classification) && item.topics.length > 0);
+  const active = (weekScope ? writableRequirements.map(weekRequirement) : writableRequirements)
+    .filter(item => ["instructional", "assessment"].includes(item.classification) && item.topics.length > 0);
   for (const requirement of requirements.filter(item => item.classification === "assessment" && !item.assessmentScope)) {
     try { onEvent?.("grounding_gap", `Row ${requirement.rowIndex + 1}: review scope is unknown. Specify earlier weeks before inheriting readings.`); } catch (_) {}
   }
@@ -305,7 +335,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       bookContext: book.kind === "web" ? `${book.title}\nVerified non-book page: ${book.url}. Page identity is not evidence of instructional treatment or institutional authority.` :
         [book.title, book.subtitle, book.description].filter(Boolean).join("\n").slice(0, 4000),
       evidenceBasis: evidenceRecord.basis,
-    }, callModel).then(result => ({ ...result, method: result.verdict === "supported" ? "semantic_judgment" : undefined }));
+    }, callModel, { scope: weekScope ? "week" : "component" }).then(result => ({ ...result, method: result.verdict === "supported" ? "semantic_judgment" : undefined }));
     decisionCache.set(key, pending);
     return pending;
   };
@@ -420,7 +450,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     // never proposed, and any item whose failure was the provider or the
     // allowance, stays an honest gap instead of earning assessment work.
     const eligibleForRound = item => round === "proposed" ||
-      (item.proposalStages.size || declaredProposalKeys.has(item.topic.annotationKey)) && !item.sawUnavailable && !item.budgetExhausted;
+      (item.proposalStages.size || annotationTopicKeys(item.topic).some(key => declaredProposalKeys.has(key))) && !item.sawUnavailable && !item.budgetExhausted;
     const pending = [...componentResults.values()].filter(item => !item.budgetExhausted && !item.supported.length &&
       eligibleForRound(item) && assessedForStage(item).size < CANDIDATE_SHORTLIST_SIZE * 2 &&
       (round !== "replacement" || replacementByItem?.has(item.topic.annotationKey)));
@@ -431,7 +461,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       return;
     }
     for (const item of pending) {
-      const proposed = round === "proposed" ? bindings?.get(item.topic.annotationKey) ?? [] : [];
+      const proposed = round === "proposed" ? [...new Map(annotationTopicKeys(item.topic)
+        .flatMap(key => bindings?.get(key) ?? []).map(book => [book.id, book])).values()] : [];
       // Remember that a proposal existed for this stage: it is the difference
       // between "reviewed and refused" and "nothing was ever proposed".
       if (round === "proposed" && proposed.length) item.proposalStages.add(stageKey);
@@ -494,7 +525,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const selectReplacementSet = async ({ stageTagsList, bindings }) => {
     if (assessmentExhausted()) return;
     const eligibleItems = [...componentResults.values()].filter(item => !item.supported.length && !item.budgetExhausted &&
-      !item.sawUnavailable && (item.proposalStages.size || declaredProposalKeys.has(item.topic.annotationKey)));
+      !item.sawUnavailable && (item.proposalStages.size || annotationTopicKeys(item.topic).some(key => declaredProposalKeys.has(key))));
     const claimsByItem = new Map();
     for (const item of eligibleItems) {
       const key = item.topic.annotationKey;
@@ -502,7 +533,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       claimsByItem.set(key, [...(claimsByItem.get(key) ?? []), item]);
     }
     for (const [key, claims] of claimsByItem) {
-      const proposedIds = new Set((bindings?.get(key) ?? []).map(book => book.id));
+      const proposedIds = new Set(annotationTopicKeys(claims[0].topic)
+        .flatMap(itemKey => bindings?.get(itemKey) ?? []).map(book => book.id));
       const totals = new Map();
       for (const stage of await Promise.all(stageTagsList.map(stageContextFor))) {
         // Never reconsider a record this item already failed on, in this or any
@@ -829,7 +861,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           // component the draft proposed nothing for at all.
           const assistedGapReason = !catalogAssisted || proposalStages.size ? null
             : annotationTransportMissing ? "annotation_transport_missing"
-            : declaredProposalKeys.has(topic.annotationKey) && !sawCandidate ? "proposed_source_unresolved"
+            : annotationTopicKeys(topic).some(key => declaredProposalKeys.has(key)) && !sawCandidate ? "proposed_source_unresolved"
             : assistedPoolEmpty ? null : "no_proposal";
           const unavailable = sawUnavailable || budgetExhausted || !sawCandidate || componentRetrieval.unavailable || componentRetrieval.truncated || shortlistTruncated;
           gaps.push({

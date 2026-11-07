@@ -342,7 +342,7 @@ function SectionContentDiff({
           <div key={item.rowIndex} className="mt-2 border-l-2 border-warning pl-3">
             <p className="font-medium">Row {item.rowIndex + 1}: {item.evidenceStatus === "candidate" ? item.bookTitle || "Evidence candidate" : "No evidence available"}</p>
             {item.message && <p className="mt-1">{item.message}</p>}
-            {item.rowStatus && <p className="mt-1">Coverage: {item.rowStatus === "complete" ? "every required component is covered" : item.rowStatus === "partial" ? "some components are still uncovered" : item.rowStatus === "unsupported" ? "no supported evidence was found" : "assessment could not complete"}.</p>}
+            {item.rowStatus && <p className="mt-1">Coverage: {item.rowStatus === "complete" ? "the week topic is covered" : item.rowStatus === "partial" ? "the week topic is still uncovered" : item.rowStatus === "unsupported" ? "no supported evidence was found" : "assessment could not complete"}.</p>}
             {item.advisoryVerdict && <p className="mt-1">AI assessment (experimental): {item.advisoryVerdict}. Human review required.</p>}
             {item.chunkExcerpt && <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{item.chunkExcerpt}</p>}
             {item.sourceUrl && /^https?:\/\//i.test(item.sourceUrl) && <a className="text-primary underline" href={item.sourceUrl} target="_blank" rel="noreferrer">Open source</a>}
@@ -352,7 +352,7 @@ function SectionContentDiff({
 
       {referenceMapping?.length ? <details className="text-sm">
         <summary className="cursor-pointer font-medium">Topic coverage matrix</summary>
-        <p className="mt-1 text-muted-foreground">Which source supports which required topic component, and what is still uncovered. Title/metadata support is not book-text evidence.</p>
+        <p className="mt-1 text-muted-foreground">Which source supports the week's topic scope, and what is still uncovered. Title/metadata support is not book-text evidence.</p>
         {referenceMapping.filter(item => activeViewMode === "grid" || item.rowIndex === safeIndex).map(item => (
           <div key={item.rowId} className="mt-2 border-l-2 border-muted-foreground/40 pl-3">
             <p className="font-medium">Row {item.rowIndex + 1}: {item.status === "complete" ? "fully covered" : item.status === "partial" ? "partially covered" : item.status}</p>

@@ -287,6 +287,7 @@ async function planSectionReferenceCitations(result, structure, { course = null,
       columns,
       {
         requirements,
+        citationScope: "week",
         ...(preserveExistingCitations.includes(loop.name) ? { writableRowIndices: new Set(working[loop.name].flatMap((row, index) => {
           const previous = row._rowId ? currentContents?.[loop.name]?.find(previous => previous._rowId === row._rowId) ?? currentContents?.[loop.name]?.[index] : currentContents?.[loop.name]?.[index];
           return String(previous?.[columns.referencesField] ?? "").replace(/<[^>]*>/g, "").trim() ? [] : [index];
@@ -506,6 +507,7 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       const trial = [structuredClone(plan.rows[rowIndex])];
       const requirement = plan.requirements.find(requirement => requirement.rowIndex === rowIndex);
       const planned = await planWeeklyCitations(trial, columns, {
+        citationScope: "week",
         // Membership uses the rendered view below. Book selection and quota
         // accounting must not count retained non-book pages from other rows.
         referenceText: catalogReferenceText,

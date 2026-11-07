@@ -505,6 +505,8 @@ async function runDraftTransport({ planScripts, lookupsRun = 0, pool = [], useRe
           declared: [...(options.declaredBindingsByPlan?.values() ?? [])].flatMap(keys => [...keys]).length,
           proposed: [...(options.proposedBindingsByPlan?.values() ?? [])]
             .flatMap(map => [...map.values()]).filter(records => records.length).length,
+          proposedIds: [...(options.proposedBindingsByPlan?.values() ?? [])]
+            .flatMap(map => [...map.values()]).flat().map(record => record.id),
           events: observed.events.length });
         return null;
       },
@@ -628,24 +630,42 @@ test("the orchestration classifies each proposal transport state from the real p
   }
 });
 
-test("accepted retry rows own their annotations, missing or malformed", async () => {
-  const book = campusBook("binary", "Digital Foundations", "Teaches binary number systems and base conversion.");
+test("accepted retry rows fall back to first-pass annotations only when the retry supplied none", async () => {
+  const firstBook = campusBook("binary-first", "Digital Foundations", "Teaches binary number systems and base conversion.");
+  const retryBook = campusBook("binary-retry", "Number Systems", "Teaches binary number systems and base conversion.");
+  const firstPayload = goodProposal(catalogRefId(firstBook));
   for (const [label, retryPayload, expected] of [
-    ["missing on the accepted pass", MISSING, "absent"],
-    ["malformed on the accepted pass", null, "malformed"],
-    ["valid on the accepted pass", goodProposal(catalogRefId(book)), "ok"],
+    ["missing on the accepted pass", MISSING, firstBook.id],
+    ["malformed on the accepted pass", null, firstBook.id],
+    ["valid on the accepted pass", goodProposal(catalogRefId(retryBook)), retryBook.id],
   ]) {
     const defective = JSON.stringify({ plan: [{ ...DRAFT_ROWS[0], topic: DEFECT_MARKER }, DRAFT_ROWS[1]],
-      scheduledContentAnnotations: goodProposal(catalogRefId(book)) });
+      scheduledContentAnnotations: firstPayload });
     const observed = await runDraftTransport({
       planScripts: [defective, planPayload(retryPayload)],
-      lookupsRun: 1, pool: [book],
+      lookupsRun: 1, pool: [firstBook, retryBook],
     });
     assert.equal(observed.planAttempts, 2, `${label}: the quality review re-requested the defective rows`);
-    assert.equal(observed.transport, expected, `${label}: classification follows the accepted pass, not the first one`);
-    assert.equal(observed.proposed, expected === "ok" ? 1 : 0, `${label}: first-pass proposals are never reused for retry rows`);
+    assert.equal(observed.transport, "ok", `${label}: a usable pass is reported, not the empty retry`);
+    assert.equal(observed.proposed, 1, `${label}: the proposal handoff survives`);
+    assert.deepEqual(observed.proposedIds, [expected], `${label}: the accepted pass wins when it has annotations; otherwise the first pass is used`);
     assert.equal(Object.hasOwn(observed.result, "scheduledContentAnnotations"), false, `${label}: stripped before merge`);
   }
+});
+
+test("a retry that changes only the week text still resolves the first pass's line bindings", async () => {
+  const book = campusBook("binary", "Digital Foundations", "Teaches binary number systems and base conversion.");
+  const defective = JSON.stringify({ plan: [{ ...DRAFT_ROWS[0], topic: DEFECT_MARKER }, DRAFT_ROWS[1]],
+    scheduledContentAnnotations: goodProposal(catalogRefId(book)) });
+  const changedWeek = JSON.stringify({ plan: [{ ...DRAFT_ROWS[0], week: "Week 1" }, { ...DRAFT_ROWS[1], week: "Weeks 2-4" }] });
+  const observed = await runDraftTransport({
+    planScripts: [defective, changedWeek],
+    lookupsRun: 1, pool: [book],
+  });
+  assert.equal(observed.planAttempts, 2);
+  assert.equal(observed.transport, "ok", "the first pass's annotations are admissible for the shipped lines");
+  assert.deepEqual(observed.proposedIds, [book.id], "the exact line set resolves the stale week key");
+  assert.equal(Object.hasOwn(observed.result, "scheduledContentAnnotations"), false);
 });
 
 test("a transport state the classifier produced really stops the assessment pass", async () => {

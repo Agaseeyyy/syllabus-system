@@ -78,14 +78,15 @@ function createCitationAssessmentRun({ signal, maxCalls = MAX_CITATION_ASSESSMEN
       const first = pending.shift();
       const batch = [first];
       if (first.evidenceCase) {
-        while (batch.length < TOPIC_EVIDENCE_BATCH_SIZE && pending[0]?.evidenceCase && pending[0].callModel === first.callModel) {
+        while (batch.length < TOPIC_EVIDENCE_BATCH_SIZE && pending[0]?.evidenceCase && pending[0].callModel === first.callModel &&
+          pending[0].scope === first.scope) {
           batch.push(pending.shift());
         }
       }
       inFlight++;
       peakInFlight = Math.max(peakInFlight, inFlight);
       const work = first.evidenceCase
-        ? evaluateTopicEvidence(batch.map(item => item.evidenceCase), options => callWithinBudget(first.callModel, options), { termGate: false })
+        ? evaluateTopicEvidence(batch.map(item => item.evidenceCase), options => callWithinBudget(first.callModel, options), { termGate: false, scope: first.scope })
         : callWithinBudget(first.callModel, first.options);
       Promise.resolve(work).then(result => {
         signal?.throwIfAborted();
@@ -120,10 +121,10 @@ function createCitationAssessmentRun({ signal, maxCalls = MAX_CITATION_ASSESSMEN
       });
     },
     decisionCache: new Map(),
-    assess(evidenceCase, callModel) {
+    assess(evidenceCase, callModel, { scope = "component" } = {}) {
       signal?.throwIfAborted();
       return new Promise((resolve, reject) => {
-        pending.push({ evidenceCase, callModel, resolve, reject });
+        pending.push({ evidenceCase, callModel, scope, resolve, reject });
         signal?.addEventListener("abort", schedule, { once: true });
         schedule();
       });
