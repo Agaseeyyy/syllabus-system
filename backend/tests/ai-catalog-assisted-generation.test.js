@@ -719,7 +719,8 @@ async function runGenerationFixture({ tools, planRows, annotations, generatedDes
     "../llm/prompts": { getSystemPrompt: () => "", getSyllabusPrompt: () => "", getRevisionPrompt: () => "", pickFormulaHostKey: () => null, hasFormulaSignalKeys: () => false },
     "../llm/llm-call": { generateChunkWithRetry: async options => {
       const key = options.schemaOptions.includeKeys[0];
-      observed.toolCalls.push({ key, tools: Object.keys(options.tools ?? {}).sort(), schemaKeys: Object.keys(options.zodSchema?.shape ?? {}) });
+      observed.toolCalls.push({ key, tools: Object.keys(options.tools ?? {}).sort(), schemaKeys: Object.keys(options.zodSchema?.shape ?? {}),
+        parallelSearchInstruction: String(options.syllabusPrompt ?? "").includes("SINGLE block of parallel tool calls") });
       if (key === "outcomes") return { outcomes: structuredClone(outcomeRows) };
       if (key === "plan") {
         // The drafting model calling the catalog is the precondition the
@@ -849,6 +850,8 @@ test("the scheduled_blocks lookup authority carries the generated outcome lines"
   assert.ok(assisted.length > 0, "the scheduled_blocks tool instance is identifiable");
   assert.ok(assisted.every(subject => subject.topicLines?.includes("CO1: Apply flowcharts to solve problems.")),
     `the extracted outcome line joins the gate authority: ${JSON.stringify(assisted.map(subject => subject.topicLines))}`);
+  const planCall = observed.toolCalls.find(call => call.key === "plan");
+  assert.equal(planCall?.parallelSearchInstruction, true, "the block draft is told to batch its catalog searches in one parallel block");
 });
 
 test("without generated outcomes the lookup subject gains no topic lines", async () => {
