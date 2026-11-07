@@ -721,7 +721,8 @@ async function runGenerationFixture({ tools, planRows, annotations, generatedDes
       const key = options.schemaOptions.includeKeys[0];
       observed.toolCalls.push({ key, tools: Object.keys(options.tools ?? {}).sort(), schemaKeys: Object.keys(options.zodSchema?.shape ?? {}),
         parallelSearchInstruction: String(options.syllabusPrompt ?? "").includes("SINGLE block of parallel tool calls"),
-        hoursMandate: String(options.syllabusPrompt ?? "").includes("never write a bare week range") });
+        hoursMandate: String(options.syllabusPrompt ?? "").includes("never write a bare week range"),
+        numberingMandate: String(options.syllabusPrompt ?? "").includes("continuing per-type numbers") });
       if (key === "outcomes") return { outcomes: structuredClone(outcomeRows) };
       if (key === "plan") {
         // The drafting model calling the catalog is the precondition the
@@ -848,6 +849,7 @@ test("the block draft's Time Frame mandate carries the term's computed contact h
   });
   const planCall = observed.toolCalls.find(call => call.key === "plan");
   assert.equal(planCall?.hoursMandate, true, "the Time Frame hours mandate (computed from the form's weekly hours) reaches the plan chunk");
+  assert.equal(planCall?.numberingMandate, true, "the per-type assessment numbering mandate reaches the plan chunk");
 });
 
 test("the scheduled_blocks lookup authority carries the generated outcome lines", async () => {
