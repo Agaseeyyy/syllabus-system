@@ -712,7 +712,7 @@ test("an unavailable reviewer is reported as unassessed, never as a refusal", as
 // §3 wiring: the draft stage searches, the annotations stay internal.
 // ---------------------------------------------------------------------------
 
-async function runGenerationFixture({ tools, planRows, annotations, generatedDescription = null, finalizer = null, catalogEvidence = null, lookupsRun = 0, outcomeRows = null }) {
+async function runGenerationFixture({ tools, planRows, annotations, generatedDescription = null, finalizer = null, catalogEvidence = null, lookupsRun = 0, outcomeRows = null, contactHoursLec = null, contactHoursLab = null }) {
   const originalLoad = Module._load;
   const observed = { toolCalls: [], toolDescriptions: [], toolSubjects: [], finalizerArgs: [], validationOnly: [], events: [] };
   const stubs = {
@@ -720,7 +720,8 @@ async function runGenerationFixture({ tools, planRows, annotations, generatedDes
     "../llm/llm-call": { generateChunkWithRetry: async options => {
       const key = options.schemaOptions.includeKeys[0];
       observed.toolCalls.push({ key, tools: Object.keys(options.tools ?? {}).sort(), schemaKeys: Object.keys(options.zodSchema?.shape ?? {}),
-        parallelSearchInstruction: String(options.syllabusPrompt ?? "").includes("SINGLE block of parallel tool calls") });
+        parallelSearchInstruction: String(options.syllabusPrompt ?? "").includes("SINGLE block of parallel tool calls"),
+        hoursMandate: String(options.syllabusPrompt ?? "").includes("never write a bare week range") });
       if (key === "outcomes") return { outcomes: structuredClone(outcomeRows) };
       if (key === "plan") {
         // The drafting model calling the catalog is the precondition the
@@ -792,7 +793,7 @@ async function runGenerationFixture({ tools, planRows, annotations, generatedDes
     const { generateFullChunked } = require(generationPath);
     const result = await generateFullChunked({
       structure, schemaOptions: {}, contextSections: {}, lockedFields: {},
-      basePromptArgs: { courseTitle: COURSE.title, courseCode: COURSE.code, courseDescription: COURSE.description, currentContents: {} },
+      basePromptArgs: { courseTitle: COURSE.title, courseCode: COURSE.code, courseDescription: COURSE.description, currentContents: contactHoursLec != null ? { contact_hours_lec: String(contactHoursLec), contact_hours_lab: String(contactHoursLab) } : {} },
       lookupBudget: { count: 0 }, contextReadKeysByKey: {}, catalogEvidence,
       onEvent: (type, message) => observed.events.push({ type, message }), ...tools,
     });
@@ -838,6 +839,15 @@ test("the draft's lookups are retained under the identity the planner reads back
   // under the old text would leave the planner with an empty pool.
   assert.deepEqual([...new Set(observed.toolDescriptions)], [generatedDescription]);
   assert.equal(observed.finalizerArgs[0].catalogAssisted, true, "the sweep is still replaced when the draft found nothing to bind");
+});
+
+test("the block draft's Time Frame mandate carries the term's computed contact hours", async () => {
+  const { observed } = await runGenerationFixture({
+    tools: { tools: { lookupBook: {} }, lookupSubject: { title: COURSE.title, code: COURSE.code, description: COURSE.description } },
+    planRows: WEEKED_ROWS, annotations: [], contactHoursLec: 2, contactHoursLab: 3,
+  });
+  const planCall = observed.toolCalls.find(call => call.key === "plan");
+  assert.equal(planCall?.hoursMandate, true, "the Time Frame hours mandate (computed from the form's weekly hours) reaches the plan chunk");
 });
 
 test("the scheduled_blocks lookup authority carries the generated outcome lines", async () => {
