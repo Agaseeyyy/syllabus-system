@@ -498,10 +498,13 @@ const planLoops = (structure?.loops ?? []).filter(isLearningPlanLoop);
 const quoteColumns = (names) => names.map(name => `"${name}"`).join(" or ");
 const careMarkers = [...new Set(planLoops.map(loop => learningPlanColumnRoles(loop).careWeekField).filter(Boolean))];
 const weekColumns = [...new Set(planLoops.map(loop => learningPlanColumnRoles(loop).weekField).filter(Boolean))];
+const midtermExamWeek = Math.max(1, midtermWeek - 1);
+const finalExamWeek = Math.max(midtermExamWeek + 1, curriculumContext.weeks - 1);
 const careWeekGuidance = careMarkers.length === 0
   ? "- Do not create care-week rows: this template's weekly matrix declares no CARE-week marker column."
   : `- Set ${quoteColumns(careMarkers)} to "normal" for regular instructional blocks and "care_week" only for institutional care-week breaks.
-- Include exactly TWO "care_week" rows: one at "Week ${midtermWeek}" (mid-term CARE Week) and one at "Week ${curriculumContext.weeks}" (final CARE Week). A care-week row sets ${quoteColumns(careMarkers)} to "care_week"${weekColumns.length > 0 ? `, ${quoteColumns(weekColumns)} to "Week ${midtermWeek}" or "Week ${curriculumContext.weeks}" respectively,` : ","} and all other content fields to the care-week text used by TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). These care weeks are institutional consultation periods for reviewing class standing and addressing missed requirements. If TEMPLATE EXAMPLE ROWS shows a different care-week week number, follow the template.`;
+- Include exactly TWO "care_week" rows: one at "Week ${midtermWeek}" (mid-term CARE Week) and one at "Week ${curriculumContext.weeks}" (final CARE Week). A care-week row sets ${quoteColumns(careMarkers)} to "care_week"${weekColumns.length > 0 ? `, ${quoteColumns(weekColumns)} to "Week ${midtermWeek}" or "Week ${curriculumContext.weeks}" respectively,` : ","} and all other content fields to the care-week text used by TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). These care weeks are institutional consultation periods for reviewing class standing and addressing missed requirements. If TEMPLATE EXAMPLE ROWS shows a different care-week week number, follow the template.
+- Include exactly TWO milestone assessment rows: one at "Week ${midtermExamWeek}" (midterm examination) and one at "Week ${finalExamWeek}" (final examination or defense). A milestone row's Content Area names the topics from the earlier weeks being assessed or integrated - never the exam event itself; the exam belongs in Assessment Tasks. Its learning content repeats and integrates the earlier weeks' lessons, so the same sources that covered those weeks cover this row.`;
 
   return `You are an expert OBE curriculum designer for ${programNames}, Year ${curriculumContext.yearLevel}.
 
@@ -996,6 +999,8 @@ function getSyllabusPrompt({
   // Update validation does not use this formula: it reads the weeks actually
   // marked care_week in the saved draft.
 const midtermWeek = Math.max(2, Math.floor((curriculumContext.weeks - 2) / 2) + 1) + 1;
+  const midtermExamWeek = Math.max(1, midtermWeek - 1);
+  const finalExamWeek = Math.max(midtermExamWeek + 1, curriculumContext.weeks - 1);
   const onsitePct = curriculumContext.onsitePct ?? 70;
   const offsitePct = curriculumContext.offsitePct ?? 30;
   const instructionConflictBlock = buildInstructionConflictBlock(guardConflict);
@@ -1078,6 +1083,7 @@ This term follows a ${onsitePct}/${offsitePct} onsite/offsite flexible learning 
 
 CRITICAL: Week 1 MUST be "Course Orientation". Include orientation content (grading system, policies, VMG, course overview) AND the introductory topic for the course in Week 1.
 
+  MILESTONE ROWS: The plan must also include exactly two milestone assessment rows: one at "Week ${midtermExamWeek}" (midterm examination) and one at "Week ${finalExamWeek}" (final examination or defense). A milestone row's Content Area names the topics from the earlier weeks being assessed or integrated - never the exam event itself; the exam belongs in Assessment Tasks. Its learning content repeats and integrates the earlier weeks' lessons, so the same sources that covered those weeks cover this row.
 CARE WEEKS: Week ${midtermWeek} and Week ${curriculumContext.weeks} are institutional CARE Weeks (Consultation, Assessment, Reflection, Engagement). During CARE Week, students schedule appointments with instructors for course consultations regarding their class standing, address missed course requirements, and resolve academic concerns. Care-week rows use the care-week text shown in TEMPLATE EXAMPLE ROWS when present (e.g. "CARE WEEK" with "N/A" in the other cells). Otherwise write a short institutional care-week description.\n${buildOutcomeVocabularyGuide(selectedPO)}` + getAcademicQualityBlock(structure, { lockedFields, curriculumContext, courseTitle, courseCode: effectiveCourseCode, courseDescription, includeKeys, targetSection, currentContents, scheduledBlocksStage }) + buildFormulaHostRule(formulaHostKey, passingThresholdSentence);
 }
 

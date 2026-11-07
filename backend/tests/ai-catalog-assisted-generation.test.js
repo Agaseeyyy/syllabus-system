@@ -34,6 +34,7 @@ const { createCatalogEvidenceStore } = require("../src/modules/ai/references/cat
 const { citationPolicy, defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
 const { createCitationAssessmentRun } = require("../src/modules/ai/references/citation-assessment-run");
 const { citationCourseSubjectFrom } = require("../src/modules/ai/generation/reference-postprocess");
+const { getSyllabusPrompt } = require("../src/modules/ai/llm/prompts");
 const { buildScheduledBlocks } = require("../src/modules/ai/generation/scheduled-blocks");
 const { CATALOG_SOURCE_TAGS } = require("../src/modules/ai/references/constants");
 const { learningPlanColumnRoles } = require("../src/modules/templates");
@@ -877,6 +878,26 @@ test("a pair is judged on the union of its top two evidence windows, so a TOC-an
     "the judged excerpt carries the TOC window");
   assert.ok(mapping.evidence[0].text.includes("Teaches network configuration"),
     "the prose window is still part of the judged excerpt");
+});
+
+test("milestone assessment rows are mandated at the computed weeks in the scheduled-blocks user prompt", () => {
+  const prompt = getSyllabusPrompt({ curriculumContext: { weeks: 18, programs: [], onsitePct: 70, offsitePct: 30 },
+    courseTitle: "Introduction to Computing", courseCode: "IT 101", courseDescription: "Computing fundamentals.",
+    structure: { variables: [], sectionOrder: ["plan"], loops: [{ name: "plan", valueSource: "user", minRows: 1,
+      semantic: { role: "learning_plan", confirmed: true }, fields: [{ name: "week", valueSource: "user" }, { name: "topic", valueSource: "user" }] }] },
+    includeKeys: ["plan"], selectedPO: [], lockedFields: {}, currentContents: {}, contextSections: {},
+    scheduledBlocksStage: true });
+  assert.ok(prompt.includes('one at "Week 9" (midterm examination)'), "18-week term places the midterm at Week 9");
+  assert.ok(prompt.includes('one at "Week 17" (final examination or defense)'), "18-week term places the final at Week 17");
+  assert.ok(prompt.includes("never the exam event itself"), "the Content Area names the assessed topics, not the exam event");
+  const shortTerm = getSyllabusPrompt({ curriculumContext: { weeks: 10, programs: [], onsitePct: 70, offsitePct: 30 },
+    courseTitle: "Introduction to Computing", courseCode: "IT 101", courseDescription: "Computing fundamentals.",
+    structure: { variables: [], sectionOrder: ["plan"], loops: [{ name: "plan", valueSource: "user", minRows: 1,
+      semantic: { role: "learning_plan", confirmed: true }, fields: [{ name: "week", valueSource: "user" }, { name: "topic", valueSource: "user" }] }] },
+    includeKeys: ["plan"], selectedPO: [], lockedFields: {}, currentContents: {}, contextSections: {},
+    scheduledBlocksStage: true });
+  assert.ok(shortTerm.includes('one at "Week 5" (midterm examination)'), "10-week term computes its own midterm week");
+  assert.ok(shortTerm.includes('one at "Week 9" (final examination or defense)'), "10-week term places the final before its last CARE week");
 });
 
 test("a block without a catalog tool keeps the original single-pass behaviour", async () => {
