@@ -4,6 +4,7 @@ const { embedTexts } = require("./embedding.model");
 const { fetchWithTimeout, extractTextFromHtml, isBotChallenge } = require("./content-scraper");
 const { chunkText } = require("../utils/text-chunker");
 const { DEFAULT_EMBEDDING_MODEL, DESCRIPTION_FIRST_MIN_CHARS, KOHA_DESCRIPTION_MIN_CHARS, RRF_K, RAG_MAX_HTML_CHARS, RAG_MAX_PDF_BYTES, RAG_MAX_PDF_PAGES } = require("../utils/constants");
+const { chunkCatalogDescription } = require("../utils/catalog-chunker");
 const crypto = require("crypto");
 const { matchPageIdentity } = require("../utils/page-identity");
 const { classifyProvenance } = require("../utils/evidence-provenance");
@@ -98,6 +99,13 @@ async function ingestBookContent(bookId, sourceUrls = [], description = null, { 
   // directly, skipping slow and usually-walled publisher fetches.
   // forceFetch bypasses the shortcut (upgrade pass: re-try source URLs).
   if (!forceFetch && descText.length >= minChars) {
+    // Koha descriptions are an assembled block (summary + TOC + subjects).
+    // Chunk them structurally so a chapter list becomes evidence instead of
+    // diluting one giant chunk.
+    if (isKoha) {
+      const units = chunkCatalogDescription(descText);
+      return ingestText(bookId, units.map((unit) => ({ text: unit.text, sourceUrl: null })));
+    }
     return ingestText(bookId, [{ text: descText, sourceUrl: null }]);
   }
 
