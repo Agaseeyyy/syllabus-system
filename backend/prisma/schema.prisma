@@ -460,8 +460,12 @@ model Book {
 
   chunks BookChunk[]
 
-  @@unique([isbn13])
+  // ISBN identifies a *publication*, not a catalog record: the same ISBN can
+  // legitimately appear on several biblio records (different year, printing,
+  // copy). Catalog identity is rawData->>'biblioId', indexed uniquely once the
+  // duplicate-biblio groups are merged.
   @@index([title])
+  @@index([isbn13])
   @@index([isbn10])
   @@index([openLibraryKey])
   @@map("book")
