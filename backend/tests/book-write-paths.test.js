@@ -27,7 +27,28 @@ function makeStub() {
       findFirst: async (args) => {
         calls.bookFindFirst.push(args);
         // Match by OR predicate against seeded rows (isbn13/isbn10/openLibraryKey/title).
-        const or = args.where.OR || [];
+        // Match by OR predicate against seeded rows (isbn13/isbn10/openLibraryKey/title)
+        // and by biblioId, which is how CSPC rows are identified.
+        const where = args.where || {};
+        if (where.rawData?.path?.[0] === "biblioId") {
+          const wanted = String(where.rawData.equals);
+          for (const book of books.values()) {
+            if (String(book.rawData?.biblioId) === wanted) return book;
+          }
+          return null;
+        }
+        if (where.sourceTags) {
+          // CSPC-scoped lookups must not match non-CSPC rows.
+          for (const book of books.values()) {
+            if (!(book.sourceTags || []).includes("CSPC_LIBRARY")) continue;
+            for (const cond of where.OR || []) {
+              if (cond.isbn13 && book.isbn13 === cond.isbn13) return book;
+              if (cond.title && book.title === cond.title) return book;
+            }
+          }
+          return null;
+        }
+        const or = where.OR || [];
         for (const book of books.values()) {
           for (const cond of or) {
             if (cond.isbn13 && book.isbn13 === cond.isbn13) return book;
@@ -192,6 +213,46 @@ test("upsertBook stores a blank description as null", async () => {
     const { upsertBook } = freshRequire(bookRepoPath);
     const { book } = await upsertBook({ title: "Blank", description: "   ", sourceUrls: [] });
     assert.equal(book.description, null);
+  });
+});
+
+test("CSPC books match by biblioId, not by title or ISBN", async () => {
+  const stub = makeStub();
+  await withStub(stub, async () => {
+    const { upsertBook, findExistingBook } = freshRequire(bookRepoPath);
+    // Two different books that happen to share a title and an ISBN-looking value.
+    stub.books.set("bA", {
+      id: "bA",
+      title: "Human resource management",
+      isbn13: "9780170421843",
+      sourceTags: ["CSPC_LIBRARY"],
+      sourceUrls: ["https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32718"],
+      rawData: { biblioId: "32718" },
+    });
+    stub.books.set("bB", {
+      id: "bB",
+      title: "Human resource management",
+      isbn13: "9781529600674",
+      sourceTags: ["CSPC_LIBRARY"],
+      sourceUrls: ["https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32699"],
+      rawData: { biblioId: "32699" },
+    });
+
+    // Matching must resolve each biblio to its own row.
+    assert.equal((await findExistingBook({ title: "Human resource management", isbn13: "9781529600674", sourceTags: ["CSPC_LIBRARY"], rawData: { biblioId: "32699" } })).id, "bB");
+    assert.equal((await findExistingBook({ title: "Human resource management", sourceTags: ["CSPC_LIBRARY"], rawData: { biblioId: "32718" } })).id, "bA");
+
+    // An upsert for biblio 32699 must not touch biblio 32718's row.
+    await upsertBook({
+      title: "Human resource management",
+      subtitle: "strategic and international perspectives",
+      isbn13: "9781529600674",
+      sourceTags: ["CSPC_LIBRARY"],
+      sourceUrls: ["https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32699"],
+      rawData: { biblioId: "32699" },
+    });
+    assert.equal(stub.books.get("bA").subtitle, undefined, "biblio 32718 row must be untouched");
+    assert.equal(stub.books.get("bB").subtitle, "strategic and international perspectives");
   });
 });
 

@@ -11,23 +11,59 @@ const {
 // handle URI). Pruned on every upsert so they stop accumulating.
 const BROKEN_OAPEN_URL_RE = /\/bitstream\/https?:\/\//;
 
+// CSPC (Koha) records are identified by their biblio id. Matching them by ISBN
+// or title is what conflated separate books into one row (and what let a
+// duplicate import overwrite a neighbour's metadata). Non-CSPC sources keep
+// the ISBN/OpenAlex/title matching they have always used.
+const CSPC_TAG = "CSPC_LIBRARY";
+
+async function findCspcBookByBiblioId(biblioId) {
+  if (biblioId == null || biblioId === "") return null;
+  return prisma.book.findFirst({
+    where: {
+      sourceTags: { array_contains: CSPC_TAG },
+      rawData: { path: ["biblioId"], equals: String(biblioId) },
+    },
+    select: {
+      id: true,
+      description: true,
+      publishYear: true,
+      isbn13: true,
+      isbn10: true,
+      publisher: true,
+    },
+  });
+}
+
 async function upsertBook(rawBook) {
   if (!rawBook?.title) return { book: null, created: false };
 
   const isbn13 = rawBook.isbn13 || null;
   const isbn10 = rawBook.isbn10 || null;
   const openLibraryKey = rawBook.openLibraryKey || null;
+  const isCspc = Array.isArray(rawBook.sourceTags) && rawBook.sourceTags.includes(CSPC_TAG);
 
-  const existing = await prisma.book.findFirst({
-    where: {
-      OR: [
-        isbn13 ? { isbn13 } : undefined,
-        isbn10 ? { isbn10 } : undefined,
-        openLibraryKey ? { openLibraryKey } : undefined,
-        { title: rawBook.title },
-      ].filter(Boolean),
-    },
-  });
+  const existing = isCspc
+    ? (await findCspcBookByBiblioId(rawBook.rawData?.biblioId)) ?? await prisma.book.findFirst({
+        where: {
+          sourceTags: { array_contains: CSPC_TAG },
+          OR: [
+            isbn13 ? { isbn13 } : undefined,
+            isbn10 ? { isbn10 } : undefined,
+            { title: rawBook.title },
+          ].filter(Boolean),
+        },
+      })
+    : await prisma.book.findFirst({
+        where: {
+          OR: [
+            isbn13 ? { isbn13 } : undefined,
+            isbn10 ? { isbn10 } : undefined,
+            openLibraryKey ? { openLibraryKey } : undefined,
+            { title: rawBook.title },
+          ].filter(Boolean),
+        },
+      });
 
   const incomingTags = rawBook.sourceTags || [];
   const mergedTags = existing
@@ -73,6 +109,12 @@ async function upsertBook(rawBook) {
     rawData,
     lastSyncedAt: new Date(),
   };
+
+  // A CSPC row's biblio id is its identity; once matched by it, don't let a
+  // stale scalar overwrite the authoritative ISBN/publisher of the same book.
+  if (isCspc && existing?.id) {
+    if (!data.isbn13 && existing.isbn13) data.isbn13 = existing.isbn13;
+  }
 
   const book = existing
     ? await prisma.book.update({ where: { id: existing.id }, data })
@@ -131,13 +173,23 @@ async function findExistingBook(rawBook) {
   const isbn13 = rawBook.isbn13 || null;
   const isbn10 = rawBook.isbn10 || null;
   const openLibraryKey = rawBook.openLibraryKey || null;
+  const isCspc = Array.isArray(rawBook.sourceTags) && rawBook.sourceTags.includes(CSPC_TAG);
+  const biblioId = rawBook.rawData?.biblioId;
+
+  // Same identity order as upsertBook, so a thin row matched here is the row
+  // that will actually be updated.
+  if (isCspc && biblioId != null && biblioId !== "") {
+    const byBiblio = await findCspcBookByBiblioId(biblioId);
+    if (byBiblio) return byBiblio;
+  }
 
   return await prisma.book.findFirst({
     where: {
+      ...(isCspc ? { sourceTags: { array_contains: CSPC_TAG } } : {}),
       OR: [
         isbn13 ? { isbn13 } : undefined,
         isbn10 ? { isbn10 } : undefined,
-        openLibraryKey ? { openLibraryKey } : undefined,
+        !isCspc && openLibraryKey ? { openLibraryKey } : undefined,
         rawBook.title ? { title: rawBook.title } : undefined,
       ].filter(Boolean),
     },
@@ -152,4 +204,4 @@ async function findExistingBook(rawBook) {
   });
 }
 
-module.exports = { upsertBook, purgeStaleBooks, findExistingBook, BROKEN_OAPEN_URL_RE };
+module.exports = { upsertBook, purgeStaleBooks, findExistingBook, findCspcBookByBiblioId, BROKEN_OAPEN_URL_RE, CSPC_TAG };
