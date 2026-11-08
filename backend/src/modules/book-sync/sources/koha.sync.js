@@ -1,12 +1,11 @@
+const { prisma } = require("../../../shared/lib/db");
 const { SOURCE_TYPES, KOHA_MIN_YEAR } = require("../utils/constants");
 const {
-  cleanTitlePart,
   deduplicateBooks,
-  isBlankText,
-  mergeAuthors,
-  mergeRawData,
+  mergeMarcDetail,
+  needsMarcReenrichment,
   normalizeDescription,
-} = require("../utils/book-sync.utils");
+} = require("../utils/koha-record-merge");
 const { createAdaptiveConcurrencyGate } = require("../utils/koha-concurrency");
 const { resolveOfficialLibrarySource } = require("../clients/koha.adapter");
 const { refreshMissingKohaYears } = require("./koha-year-refresh");
@@ -19,45 +18,155 @@ function isKohaYearInRange(publishYear) {
   return !publishYear || publishYear >= KOHA_MIN_YEAR;
 }
 
-// Prefer MARC publication/copyright dates over the item-callnumber year fallback.
-function mergeMarcDetail(raw, detail) {
-  if (!detail) return;
+function isStoredKohaBookMatch(raw, book) {
+  const biblioId = raw?.rawData?.biblioId;
+  const storedBiblioId = book?.rawData?.biblioId;
+  return Boolean(biblioId) && String(storedBiblioId) === String(biblioId);
+}
 
-  const currentDescription = normalizeDescription(raw.description);
-  const detailDescription = normalizeDescription(detail.description);
-  if (
-    detailDescription &&
-    (!currentDescription ||
-      (currentDescription.length <= 50 && detailDescription.length > currentDescription.length))
-  ) {
-    raw.description = detailDescription;
-  }
+// Stored rows can carry a biblioId left over from an earlier linkage while
+// their sourceUrls point at different records (the legacy title-match/URL-union
+// upsert). For those rows the URL record is the one the user clicked and the
+// one citations resolve to, so prefer it.
+function resolveRowBiblioId(row) {
+  const urls = Array.isArray(row?.sourceUrls) ? row.sourceUrls : [];
+  const fromUrl = urls
+    .map((u) => (typeof u === "string" ? u.match(/biblionumber=(\d+)/)?.[1] : null))
+    .find(Boolean);
+  const stored = row?.rawData?.biblioId;
+  if (fromUrl && stored && fromUrl !== String(stored)) return fromUrl;
+  return fromUrl || (stored != null ? String(stored) : null);
+}
 
-  if (detail.title && (isBlankText(raw.title) || cleanTitlePart(raw.title) !== raw.title.trim())) {
-    raw.title = detail.title;
-  }
-  if (detail.subtitle) {
-    if (isBlankText(raw.subtitle) || cleanTitlePart(raw.subtitle) !== raw.subtitle.trim()) {
-      raw.subtitle = detail.subtitle;
+/**
+ * Bounded, resumable MARC re-enrichment for stored CSPC rows that a pre-fix
+ * sync left thin (blank/whitespace/short description, no TOC, no chunks).
+ * Only refreshes MARC-derived metadata on existing rows — never creates,
+ * merges, or deletes rows, so a batch cannot lose catalog content. The cursor
+ * (last processed book id) lets a capped run continue where it stopped.
+ */
+async function repairStoredKohaDescriptions({
+  source,
+  marcGate,
+  deadline = null,
+  limit = 1000,
+  batchSize = 50,
+  afterId = null,
+  rechunk = false,
+  dryRun = false,
+}) {
+  const { ingestBookContent } = require("../../book-lookup");
+  const summary = { scanned: 0, inspected: 0, repaired: 0, fetchFailures: 0, rechunked: 0 };
+  const results = [];
+  let cursor = afterId;
+  let stopReason = "limit";
+
+  while (summary.scanned < limit) {
+    const rows = await prisma.book.findMany({
+      where: {
+        sourceTags: { array_contains: SOURCE_TYPES.CSPC_LIBRARY },
+        ...(cursor ? { id: { gt: cursor } } : {}),
+        OR: [
+          { description: null },
+          { description: { not: { contains: "Table of Contents" } } },
+          { chunks: { none: {} } },
+        ],
+      },
+      orderBy: { id: "asc" },
+      take: Math.min(batchSize, limit - summary.scanned),
+      select: {
+        id: true,
+        title: true,
+        subtitle: true,
+        description: true,
+        authors: { select: { name: true, openLibraryKey: true } },
+        publishYear: true,
+        rawData: true,
+        sourceUrls: true,
+        _count: { select: { chunks: true } },
+      },
+    });
+    if (rows.length === 0) {
+      stopReason = "end";
+      break;
     }
-  } else if (isBlankText(raw.subtitle)) {
-    raw.subtitle = null;
+
+    const thin = rows.filter((row) => needsMarcReenrichment(row));
+    summary.scanned += rows.length;
+    summary.inspected += thin.length;
+
+    await Promise.all(thin.map(async (row) => {
+      const biblioId = resolveRowBiblioId(row);
+      if (!biblioId) return;
+      await marcGate.acquire();
+      let outcome = "ok";
+      try {
+        const detail = await source.getBiblioMarc(biblioId);
+        if (!detail) {
+          summary.fetchFailures += 1;
+          outcome = "fail";
+          return;
+        }
+        const raw = {
+          title: row.title,
+          subtitle: row.subtitle,
+          description: row.description,
+          authors: row.authors || [],
+          publishYear: row.publishYear,
+          rawData: row.rawData,
+          sourceUrls: row.sourceUrls || [],
+        };
+        mergeMarcDetail(raw, detail);
+        // The detail's rawData carries the biblioId that was just fetched, so
+        // this also re-anchors a row whose stored biblioId had drifted.
+        if (!isStoredKohaBookMatch(raw, { ...row, rawData: { biblioId } })) return;
+
+        if (dryRun) {
+          summary.repaired += 1;
+          results.push({ title: raw.title, before: row.title, description: raw.description });
+          return;
+        }
+
+        await prisma.book.update({
+          where: { id: row.id },
+          data: {
+            title: raw.title,
+            subtitle: raw.subtitle,
+            description: raw.description,
+            rawData: raw.rawData,
+            ...(raw.publishYear != null ? { publishYear: raw.publishYear } : {}),
+          },
+        });
+        summary.repaired += 1;
+        results.push({ title: raw.title, authors: raw.authors, sourceUrls: raw.sourceUrls });
+
+        if (rechunk) {
+          const { chunksCreated } = await ingestBookContent(row.id, [], raw.description);
+          if (chunksCreated > 0) summary.rechunked += 1;
+        }
+      } catch (err) {
+        summary.fetchFailures += 1;
+        outcome = "fail";
+        console.warn(`[bookSync] MARC repair failed for "${row.title}":`, err?.message);
+      } finally {
+        marcGate.release(outcome);
+      }
+    }));
+
+    cursor = rows[rows.length - 1].id;
+    if (deadline && Date.now() >= deadline) {
+      stopReason = "deadline";
+      break;
+    }
   }
 
-  if (detail.isbn13 && !raw.isbn13) raw.isbn13 = detail.isbn13;
-  if (detail.isbn10 && !raw.isbn10) raw.isbn10 = detail.isbn10;
-  const currentYearPriority = raw.publishYearSource === "publication" ? 2 : raw.publishYearSource === "copyright" ? 1 : 0;
-  const detailYearPriority = detail.publishYearSource === "publication" ? 2 : detail.publishYearSource === "copyright" ? 1 : 0;
-  if (detail.publishYear && detailYearPriority >= currentYearPriority) {
-    raw.publishYear = detail.publishYear;
-    raw.publishYearSource = detail.publishYearSource;
-  }
-  if (detail.publisher && !raw.publisher) raw.publisher = detail.publisher;
-  raw.authors = mergeAuthors(raw.authors, detail.authors);
-  if (detail.rawData) raw.rawData = mergeRawData(raw.rawData, detail.rawData);
-  if (raw.publishYearSource && raw.rawData) {
-    raw.rawData.kohaPublishYearSource = raw.publishYearSource;
-  }
+  summary.failed = summary.fetchFailures;
+  return {
+    ...summary,
+    summary: { ...summary, stopReason },
+    nextAfterId: stopReason === "end" ? null : cursor,
+    results,
+  };
 }
 
 /**
@@ -67,6 +176,10 @@ function mergeMarcDetail(raw, detail) {
  * after each processed or recorded-skipped page so the caller can persist progress.
  * refreshMissingYearsFirst resolves stored null-year Koha books from saved item
  * metadata and MARC IDs before a manual full catalog walk.
+ * repairStoredDescriptions runs a bounded, resumable MARC re-enrichment pass
+ * over stored CSPC rows whose description/TOC/chunks are still thin — the rows
+ * a pre-fix sync left behind. It never deletes rows; it only refreshes MARC
+ * metadata (and chunks with rechunkAfterRepair).
  */
 async function syncBooksFromKoha({
   maxPages = 500,
@@ -78,6 +191,11 @@ async function syncBooksFromKoha({
   retryPages = [],
   persistRetryState = false,
   refreshMissingYearsFirst = false,
+  repairStoredDescriptions = false,
+  repairBatchSize = 50,
+  repairMaxRows = 1000,
+  repairAfterId = null,
+  rechunkAfterRepair = false,
 } = {}) {
   const pendingFailedPages = new Set(
     [...new Set(retryPages.filter((page) => Number.isInteger(page) && page >= 1 && page <= maxPages))],
@@ -141,6 +259,50 @@ async function syncBooksFromKoha({
       fetched += yearRefresh.marcFetchAttempts;
       updated += yearRefresh.marcYearResolved;
       failed += yearRefresh.marcYearUnresolved;
+    }
+
+    if (repairStoredDescriptions) {
+      const repair = await repairStoredKohaDescriptions({
+        source,
+        marcGate,
+        deadline: deadlineMs ? Date.now() + deadlineMs : null,
+        limit: repairMaxRows,
+        batchSize: repairBatchSize,
+        afterId: repairAfterId,
+        rechunk: rechunkAfterRepair,
+      });
+      fetched += repair.scanned;
+      updated += repair.repaired;
+      failed += repair.failed;
+      books.push(...repair.results);
+      console.log(
+        `[bookSync] MARC repair: ${repair.repaired}/${repair.scanned} stored rows refreshed (${repair.failed} fetch failures)`,
+      );
+      await updateSyncJobProgress(job.id, {
+        recordsFetched: fetched,
+        recordsUpdated: updated,
+        recordsFailed: failed,
+      });
+      await finishSyncJob(job.id, {
+        status: repair.failed > 0 ? "FAILED" : "COMPLETED",
+        recordsFetched: fetched,
+        recordsCreated: 0,
+        recordsUpdated: updated,
+        recordsFailed: failed,
+        metadata: { repair: { ...repair.summary, nextAfterId: repair.nextAfterId } },
+      });
+      return {
+        jobId: job.id,
+        fetched,
+        created: 0,
+        updated,
+        failed,
+        books,
+        endReached: repair.nextAfterId == null,
+        cancelled: false,
+        repair: repair.summary,
+        nextAfterId: repair.nextAfterId,
+      };
     }
 
     const deadline = deadlineMs ? Date.now() + deadlineMs : null;
@@ -385,4 +547,4 @@ async function syncBooksFromKoha({
   return { jobId: job.id, fetched, created, updated, failed, books, endReached: reachedCatalogEnd, cancelled };
 }
 
-module.exports = { isKohaYearInRange, mergeMarcDetail, syncBooksFromKoha };
+module.exports = { isKohaYearInRange, mergeMarcDetail, repairStoredKohaDescriptions, syncBooksFromKoha };

@@ -105,12 +105,17 @@ async function rechunkBooksWithShortContent({ batchSize = 20, minChunkTokens = 1
 
     let rechunked = 0;
     for (const book of toRechunk) {
+      // Ingest before deleting: a book whose description is still blank would
+      // otherwise lose its existing chunks and produce nothing.
+      const before = book.chunks.length;
       try {
-        await prisma.bookChunk.deleteMany({ where: { bookId: book.id } });
         const result = await ingestBookContent(book.id, [], book.description);
         if (result.chunksCreated > 0) {
           rechunked += 1;
           console.log(`[bookSync] Rechunked "${book.title}" → ${result.chunksCreated} chunks`);
+        } else if (before > 0) {
+          // Nothing usable to re-ingest: leave the stored chunks untouched.
+          console.warn(`[bookSync] Kept existing ${before} chunk(s) for "${book.title}" (nothing to rechunk)`);
         }
       } catch (err) {
         console.warn(`[bookSync] Rechunk failed for "${book.title}":`, err.message);
