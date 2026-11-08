@@ -63,7 +63,17 @@ test("chunkCatalogDescription keeps a summary separate from subjects", () => {
   assert.equal(units[1].text, "Subjects: Chemistry, Biology");
 });
 
+test("chunkCatalogDescription falls back to boilerplate rather than wiping a book's only evidence", () => {
+  const units = chunkCatalogDescription("Revision of: Essentials of pharmacology. [2019], 8th ed.");
+  assert.equal(units.length, 1);
+  assert.match(units[0].text, /Revision of/);
+
+  const indexOnly = chunkCatalogDescription("Includes index.");
+  assert.equal(indexOnly.length, 1, "must never produce zero chunks for a non-empty description");
+  assert.equal(indexOnly[0].text, "Includes index.");
+});
+
 test("chunkCatalogDescription returns no units for boilerplate-only text", () => {
-  assert.deepEqual(chunkCatalogDescription("Includes index."), []);
+  assert.deepEqual(chunkCatalogDescription(""), []);
   assert.deepEqual(chunkCatalogDescription(null), []);
 });

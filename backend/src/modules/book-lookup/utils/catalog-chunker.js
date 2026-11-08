@@ -29,7 +29,8 @@ function isBoilerplateNote(line) {
 }
 
 // Split the stored description into { prose, tocEntries, subjects, notes }.
-function parseCatalogDescription(description) {
+// With keepBoilerplate, informational notes survive instead of being dropped.
+function parseCatalogDescription(description, { keepBoilerplate = false } = {}) {
   const text = typeof description === "string" ? description.replace(/\r\n/g, "\n").trim() : "";
   if (!text) return { prose: "", tocEntries: [], subjects: [], notes: [] };
 
@@ -63,13 +64,12 @@ function parseCatalogDescription(description) {
       continue;
     }
 
-    const kept = lines.filter((line) => !isBoilerplateNote(line));
+    const kept = keepBoilerplate ? lines : lines.filter((line) => !isBoilerplateNote(line));
     if (kept.length > 0) prose.push(kept.join("\n"));
   }
 
   return { prose: prose.join("\n\n").trim(), tocEntries, subjects, notes };
 }
-
 // Merge short TOC entries so a 40-chapter list becomes a handful of chunks
 // instead of 40 three-word ones, while never exceeding the embedding window.
 function groupTocEntries(entries) {
@@ -111,6 +111,14 @@ function chunkCatalogDescription(description, { chunkSize } = {}) {
   }
   if (subjects.length > 0) {
     units.push({ text: `Subjects: ${subjects.join(", ")}`, kind: "subjects" });
+  }
+
+  // A description made only of boilerplate still carries the book's identity
+  // note ("Revision of: ... [2019], 8th ed."). Keeping it as one weak chunk
+  // beats wiping the book's only stored evidence.
+  if (units.length === 0) {
+    const fallback = parseCatalogDescription(description, { keepBoilerplate: true }).prose;
+    if (fallback) units.push({ text: fallback, kind: "summary" });
   }
 
   return units;
