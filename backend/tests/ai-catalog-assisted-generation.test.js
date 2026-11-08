@@ -1229,3 +1229,22 @@ test("zero-proposal fallback sweeps unproposed weeks and reports no_supported_ev
   assert.equal(mapping.gaps[0].status, "unsupported");
 });
 
+test("assessor tolerates subjectiveCoverage typo and evaluates support successfully", async () => {
+  const book = campusBook("typo-book", "Computer Networking Essentials", "Teaches network configuration, devices and protocols.");
+  let mapping;
+  await withDraftAssist({
+    rows: PARTIAL_CASE,
+    books: [book],
+    annotations: [{ planKey: "plan", blockKey: "Weeks 1-2", items: [
+      { text: "Network configuration", purpose: "academic_instruction", sourceIds: [catalogRefId(book)] }] }],
+    decisions: { "Network configuration": { verdict: "supported", sameInstructionalMeaning: true, subjectiveCoverage: true,
+      coverageRelation: "full_component", quote: "network configuration", reason: "Explicit treatment." } },
+    citationScope: "week",
+  }, ({ outcome }) => { mapping = outcome.mappings[0]; });
+
+  assert.equal(mapping.assignments.length, 1);
+  assert.equal(mapping.status, "complete");
+  assert.equal(mapping.gaps.length, 0);
+});
+
+

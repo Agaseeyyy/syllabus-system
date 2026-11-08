@@ -42,7 +42,9 @@ function selectCitationSources(candidates, { bibliographyLines, bibliographyBook
       removals.push(line);
     }
   }
-  const limit = Math.min(referenceLimit, REFERENCE_TOTAL_ENTRIES);
+  const totalLimit = weekScope ? Math.max(referenceLimit, 30) : REFERENCE_TOTAL_ENTRIES;
+  const limit = Math.min(referenceLimit, totalLimit);
+  const maxSupplementary = weekScope ? 10 : SUPP_MAX_CITES;
   const key = edge => `${edge.rowIndex}:${edge.componentId}`;
   const aliases = book => [...catalogCitationIds(book), ...[book.isbn10, book.isbn13].filter(Boolean).map(isbn => `isbn:${isbn.replace(/[\s-]/g, "")}`), `book:${book.id}`];
   const count = predicate => [...current].filter(([line, book]) => predicate(book, line)).length;
@@ -51,7 +53,7 @@ function selectCitationSources(candidates, { bibliographyLines, bibliographyBook
     if (maxAdditions !== null) return false; // An addition request never authorizes replacement.
     const id = oldBook ? catalogCitationId(oldBook) : extractCatalogLinkId(line);
     if (!oldBook || !writableLines.includes(line) || protectedIds.has(id)) return false;
-    if (!campus(replacement) && supplementary() >= SUPP_MAX_CITES && campus(oldBook)) return false;
+    if (!campus(replacement) && supplementary() >= maxSupplementary && campus(oldBook)) return false;
     if (campus(oldBook) && !campus(replacement) && count(book => book && campus(book)) <= KOHA_MIN_CITES) return false;
     if (recent(oldBook) && !recent(replacement) && count(book => book && recent(book)) <= REF_MIN_RECENT_ENTRIES) return false;
     return true;
@@ -76,7 +78,7 @@ function selectCitationSources(candidates, { bibliographyLines, bibliographyBook
       const currentClash = [...current.values()].find(clashes);
       if (currentClash) return refuse("alias_conflict", currentClash.id);
       if (!allowAdditions || current.size > limit || maxAdditions !== null && additions.length >= maxAdditions) return refuse("additions_disallowed");
-      const needsExchange = current.size === limit || !campus(candidate.book) && supplementary() >= SUPP_MAX_CITES;
+      const needsExchange = current.size === limit || !campus(candidate.book) && supplementary() >= maxSupplementary;
       const exchange = needsExchange ? [...current].find(([text, book]) => canRemove(text, book, candidate.book)) : null;
       if (needsExchange && !exchange) return refuse(current.size === limit ? "at_limit_no_exchange" : "supplementary_cap");
       if (exchange) { current.delete(exchange[0]); removals.push(exchange[0]); }

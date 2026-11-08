@@ -176,7 +176,24 @@ async function evaluateTopicEvidence(cases, callModel, { signal, termGate = true
   const pendingRequotes = [];
   const batchId = randomUUID();
   for (const [decisionIndex, rawDecision] of response.decisions.entries()) {
-    const parsed = decisionSchema.safeParse(rawDecision);
+    let normalizedRaw = rawDecision;
+    if (rawDecision && typeof rawDecision === "object" && !Array.isArray(rawDecision)) {
+      normalizedRaw = { ...rawDecision };
+      if (normalizedRaw.subjectiveCoverage !== undefined || normalizedRaw.substantive_coverage !== undefined) {
+        normalizedRaw.substantiveCoverage ??= normalizedRaw.subjectiveCoverage ?? normalizedRaw.substantive_coverage;
+        delete normalizedRaw.subjectiveCoverage;
+        delete normalizedRaw.substantive_coverage;
+      }
+      if (normalizedRaw.same_instructional_meaning !== undefined) {
+        normalizedRaw.sameInstructionalMeaning ??= normalizedRaw.same_instructional_meaning;
+        delete normalizedRaw.same_instructional_meaning;
+      }
+      if (normalizedRaw.coverage_relation !== undefined) {
+        normalizedRaw.coverageRelation ??= normalizedRaw.coverage_relation;
+        delete normalizedRaw.coverage_relation;
+      }
+    }
+    const parsed = decisionSchema.safeParse(normalizedRaw);
     if (!parsed.success) {
       invalidDecisions++;
       if (invalidDecisions <= TOPIC_EVIDENCE_BATCH_SIZE) logInvalidDecision(rawDecision, parsed.error.issues, batchId, decisionIndex);
