@@ -1,5 +1,12 @@
 const { SOURCE_TYPES, KOHA_MIN_YEAR } = require("../utils/constants");
-const { deduplicateBooks } = require("../utils/book-sync.utils");
+const {
+  cleanTitlePart,
+  deduplicateBooks,
+  isBlankText,
+  mergeAuthors,
+  mergeRawData,
+  normalizeDescription,
+} = require("../utils/book-sync.utils");
 const { createAdaptiveConcurrencyGate } = require("../utils/koha-concurrency");
 const { resolveOfficialLibrarySource } = require("../clients/koha.adapter");
 const { refreshMissingKohaYears } = require("./koha-year-refresh");
@@ -15,7 +22,28 @@ function isKohaYearInRange(publishYear) {
 // Prefer MARC publication/copyright dates over the item-callnumber year fallback.
 function mergeMarcDetail(raw, detail) {
   if (!detail) return;
-  if (detail.description && !raw.description) raw.description = detail.description;
+
+  const currentDescription = normalizeDescription(raw.description);
+  const detailDescription = normalizeDescription(detail.description);
+  if (
+    detailDescription &&
+    (!currentDescription ||
+      (currentDescription.length <= 50 && detailDescription.length > currentDescription.length))
+  ) {
+    raw.description = detailDescription;
+  }
+
+  if (detail.title && (isBlankText(raw.title) || cleanTitlePart(raw.title) !== raw.title.trim())) {
+    raw.title = detail.title;
+  }
+  if (detail.subtitle) {
+    if (isBlankText(raw.subtitle) || cleanTitlePart(raw.subtitle) !== raw.subtitle.trim()) {
+      raw.subtitle = detail.subtitle;
+    }
+  } else if (isBlankText(raw.subtitle)) {
+    raw.subtitle = null;
+  }
+
   if (detail.isbn13 && !raw.isbn13) raw.isbn13 = detail.isbn13;
   if (detail.isbn10 && !raw.isbn10) raw.isbn10 = detail.isbn10;
   const currentYearPriority = raw.publishYearSource === "publication" ? 2 : raw.publishYearSource === "copyright" ? 1 : 0;
@@ -25,8 +53,8 @@ function mergeMarcDetail(raw, detail) {
     raw.publishYearSource = detail.publishYearSource;
   }
   if (detail.publisher && !raw.publisher) raw.publisher = detail.publisher;
-  if (detail.authors?.length > 0 && (!raw.authors || raw.authors.length === 0)) raw.authors = detail.authors;
-  if (detail.rawData) raw.rawData = { ...raw.rawData, ...detail.rawData };
+  raw.authors = mergeAuthors(raw.authors, detail.authors);
+  if (detail.rawData) raw.rawData = mergeRawData(raw.rawData, detail.rawData);
   if (raw.publishYearSource && raw.rawData) {
     raw.rawData.kohaPublishYearSource = raw.publishYearSource;
   }
@@ -200,7 +228,8 @@ async function syncBooksFromKoha({
         try {
           const biblioId = raw.rawData?.biblioId || (raw.sourceUrls?.[0] ? raw.sourceUrls[0].match(/biblionumber=(\d+)/)?.[1] : null);
           const existing = await findExistingBook(raw);
-          const hasFullDescription = existing?.description && existing.description.length > 50;
+          const existingDescription = normalizeDescription(existing?.description);
+          const hasFullDescription = existingDescription && existingDescription.length > 50;
           const missingYear = raw.publishYear == null && existing?.publishYear == null;
           const needsDateEnrichment = existing?.publishYear == null && raw.publishYearSource !== "publication";
           if (missingYear) dateEnrichment.missingYearRecordsSeen += 1;
@@ -225,8 +254,9 @@ async function syncBooksFromKoha({
             dateEnrichment.marcYearUnresolved += 1;
             failed += 1;
           }
-          if (existing?.description && existing.description.length > (raw.description?.length ?? 0)) {
-            raw.description = existing.description;
+          const rawDescription = normalizeDescription(raw.description);
+          if (existingDescription && existingDescription.length > (rawDescription?.length ?? 0)) {
+            raw.description = existingDescription;
           }
           if (!isKohaYearInRange(raw.publishYear)) return;
 
@@ -355,4 +385,4 @@ async function syncBooksFromKoha({
   return { jobId: job.id, fetched, created, updated, failed, books, endReached: reachedCatalogEnd, cancelled };
 }
 
-module.exports = { isKohaYearInRange, syncBooksFromKoha };
+module.exports = { isKohaYearInRange, mergeMarcDetail, syncBooksFromKoha };

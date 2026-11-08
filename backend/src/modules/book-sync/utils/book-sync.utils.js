@@ -67,9 +67,78 @@ function normalizeAuthorName(name) {
     .replace(/\s+/g, " ");
 }
 
+function cleanTitlePart(value) {
+  if (typeof value !== "string") return null;
+  const cleaned = value
+    .replace(/\s+/g, " ")
+    .replace(/[\s/:;,]+$/g, "")
+    .trim();
+  return cleaned || null;
+}
+
+function cleanAuthorName(value) {
+  if (typeof value !== "string") return null;
+  const cleaned = value
+    .replace(/\[.*?\]/g, "")
+    .replace(/\(.*?\)/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/[.,;:/]+$/g, "")
+    .trim();
+  return cleaned || null;
+}
+
+function normalizeDescription(value) {
+  if (typeof value !== "string") return null;
+  const cleaned = value.trim();
+  return cleaned || null;
+}
+
+function isBlankText(value) {
+  return typeof value !== "string" || value.trim().length === 0;
+}
+
+function mergeRawData(existing, incoming) {
+  const base = existing && typeof existing === "object" && !Array.isArray(existing) ? existing : null;
+  const next = incoming && typeof incoming === "object" && !Array.isArray(incoming) ? incoming : null;
+  if (!base) return next ? { ...next } : null;
+  if (!next) return { ...base };
+
+  const merged = { ...base };
+  for (const [key, value] of Object.entries(next)) {
+    if (value == null) continue;
+    if (Array.isArray(value) && value.length === 0 && Array.isArray(merged[key]) && merged[key].length > 0) {
+      continue;
+    }
+    merged[key] = value;
+  }
+  return merged;
+}
+
+function mergeAuthors(...lists) {
+  const seen = new Set();
+  const out = [];
+  for (const list of lists) {
+    for (const author of list || []) {
+      if (!author?.name) continue;
+      const name = author.name.replace(/\s+/g, " ").trim();
+      const normalized = normalizeAuthorName(name);
+      if (!normalized || seen.has(normalized)) continue;
+      seen.add(normalized);
+      out.push({ ...author, name });
+    }
+  }
+  return out;
+}
+
 module.exports = {
   deduplicateBooks,
   buildSearchQueriesFromCourses,
   mergeSourceTags,
   normalizeAuthorName,
+  cleanTitlePart,
+  cleanAuthorName,
+  normalizeDescription,
+  isBlankText,
+  mergeRawData,
+  mergeAuthors,
 };

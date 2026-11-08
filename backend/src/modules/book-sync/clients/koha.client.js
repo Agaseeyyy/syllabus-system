@@ -1,4 +1,9 @@
 const { getNextUserAgent } = require("./rotating-ua");
+const {
+  cleanAuthorName,
+  cleanTitlePart,
+  normalizeDescription,
+} = require("../utils/book-sync.utils");
 let _dispatcher = null;
 function getDispatcher() {
   if (_dispatcher) return _dispatcher;
@@ -179,15 +184,12 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
           }
 
           if (tag === "245") {
-            title = (sub.a || "").replace(/\s*\/$/, "").trim();
-            if (sub.b) subtitle = sub.b.replace(/\s*\/$/, "").trim();
+            title = cleanTitlePart(sub.a);
+            if (sub.b) subtitle = cleanTitlePart(sub.b);
           } else if (tag === "250" && sub.a) {
             edition = sub.a.replace(/[.,;:]+$/, "").trim();
-          } else if (tag === "100" && sub.a) {
-            const name = sub.a.replace(/[.,;:]+$/, "").trim();
-            if (name) authors.push({ name, openLibraryKey: null });
-          } else if (tag === "700" && sub.a) {
-            const name = sub.a.replace(/[.,;:]+$/, "").trim();
+          } else if (["100", "110", "111", "700", "710", "711"].includes(tag) && sub.a) {
+            const name = cleanAuthorName(sub.a);
             if (name) authors.push({ name, openLibraryKey: null });
           } else if (tag === "650" && sub.a) {
             const subj = sub.a.replace(/[.,;:]+$/, "").trim();
@@ -230,7 +232,7 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
       if (subjects.length > 0) descriptionBlocks.push(`Subjects: ${subjects.join(", ")}`);
       if (notes.length > 0) descriptionBlocks.push(notes.join("\n"));
 
-      const description = descriptionBlocks.length > 0 ? descriptionBlocks.join("\n\n") : null;
+      const description = normalizeDescription(descriptionBlocks.join("\n\n"));
 
       return {
         title,
@@ -288,7 +290,8 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
       const b = item.biblio || {};
       const { isbn10, isbn13 } = parseIsbn(b.isbn);
       const authors = parseAuthors(b.author);
-      const title = (b.title || "").replace(/\s*\/$/, "").trim();
+      const title = cleanTitlePart(b.title);
+      const description = normalizeDescription(b.abstract) || normalizeDescription(b.notes) || null;
       const publicationYear = parseKohaYear(b.publication_year);
       const copyrightYear = parseKohaYear(b.copyright_date);
       const callnumberYear = parseKohaCallnumberYear(item.callnumber);
@@ -297,8 +300,8 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
 
       return {
         title,
-        subtitle: b.subtitle || null,
-        description: b.notes || null,
+        subtitle: cleanTitlePart(b.subtitle),
+        description,
         authors,
         isbn10,
         isbn13,

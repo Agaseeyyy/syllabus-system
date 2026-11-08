@@ -1,6 +1,11 @@
 const { prisma } = require("../../shared/lib/db");
 const { MAX_BOOK_AGE_YEARS } = require("./utils/constants");
-const { mergeSourceTags, normalizeAuthorName } = require("./utils/book-sync.utils");
+const {
+  mergeRawData,
+  mergeSourceTags,
+  normalizeAuthorName,
+  normalizeDescription,
+} = require("./utils/book-sync.utils");
 
 // Legacy malformed OAPEN bitstream URLs (pre-fix mapper embedded the full
 // handle URI). Pruned on every upsert so they stop accumulating.
@@ -41,10 +46,7 @@ async function upsertBook(rawBook) {
     existing?.publishYear != null &&
     (rawBook.publishYear == null ||
       (rawBook.publishYearSource != null && rawBook.publishYearSource !== "publication"));
-  const rawData =
-    rawBook.rawData && typeof rawBook.rawData === "object" && !Array.isArray(rawBook.rawData)
-      ? { ...rawBook.rawData }
-      : rawBook.rawData || null;
+  const rawData = mergeRawData(existing?.rawData, rawBook.rawData);
   if (rawData && Object.hasOwn(rawBook, "publishYearSource")) {
     if (keepExistingYear) {
       const existingYearSource = existing?.rawData?.kohaPublishYearSource;
@@ -58,7 +60,7 @@ async function upsertBook(rawBook) {
   const data = {
     title: rawBook.title,
     subtitle: rawBook.subtitle || null,
-    description: rawBook.description || null,
+    description: normalizeDescription(rawBook.description) ?? normalizeDescription(existing?.description) ?? null,
     isbn10,
     isbn13,
     publishYear: keepExistingYear ? existing.publishYear : rawBook.publishYear ?? existing?.publishYear ?? null,

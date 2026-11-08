@@ -24,6 +24,10 @@ const {
   buildSearchQueriesFromCourses,
   mergeSourceTags,
   normalizeAuthorName,
+  cleanTitlePart,
+  normalizeDescription,
+  mergeRawData,
+  mergeAuthors,
 } = require(bookSyncUtilsPath);
 
 // ---------------------------------------------------------------------------
@@ -170,6 +174,40 @@ test("mergeSourceTags unions and drops falsy entries", () => {
 test("normalizeAuthorName lowercases, trims, and collapses whitespace", () => {
   assert.equal(normalizeAuthorName("  Jose   Rizal "), "jose rizal");
   assert.equal(normalizeAuthorName(null), "");
+});
+
+test("cleanTitlePart strips trailing ISBD punctuation but keeps inner colons", () => {
+  assert.equal(cleanTitlePart("Core concepts in mathematics :"), "Core concepts in mathematics");
+  assert.equal(cleanTitlePart("Thesis /"), "Thesis");
+  assert.equal(cleanTitlePart("Web systems : design /"), "Web systems : design");
+  assert.equal(cleanTitlePart("  Spaced   out , "), "Spaced out");
+  assert.equal(cleanTitlePart("   "), null);
+  assert.equal(cleanTitlePart(null), null);
+});
+
+test("normalizeDescription trims and maps blanks to null", () => {
+  assert.equal(normalizeDescription("  text "), "text");
+  assert.equal(normalizeDescription(" "), null);
+  assert.equal(normalizeDescription(""), null);
+  assert.equal(normalizeDescription(undefined), null);
+});
+
+test("mergeRawData keeps stored fields and ignores empty incoming arrays", () => {
+  assert.deepEqual(
+    mergeRawData({ biblioId: 1, tableOfContents: ["a"], subjects: ["s"] }, { biblioId: 1, subjects: [], itemId: 3 }),
+    { biblioId: 1, tableOfContents: ["a"], subjects: ["s"], itemId: 3 },
+  );
+  assert.deepEqual(mergeRawData(null, { a: 1 }), { a: 1 });
+  assert.deepEqual(mergeRawData({ a: 1 }, null), { a: 1 });
+  assert.equal(mergeRawData(null, null), null);
+});
+
+test("mergeAuthors dedupes by normalized name", () => {
+  assert.deepEqual(
+    mergeAuthors([{ name: "Cruz, Jose" }], [{ name: "cruz,  jose" }, { name: "3G E-Learning" }]).map((a) => a.name),
+    ["Cruz, Jose", "3G E-Learning"],
+  );
+  assert.deepEqual(mergeAuthors(null, null), []);
 });
 
 test("buildSearchQueriesFromCourses dedupes and derives candidates", () => {

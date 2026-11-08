@@ -1,4 +1,4 @@
-const { prisma } = require("../../../shared/lib/db");
+const { prisma, Prisma } = require("../../../shared/lib/db");
 const { fetchWithTimeout, extractDescriptionFromHtml } = require("../../book-lookup");
 const { runBatched } = require("../utils/batch");
 
@@ -7,21 +7,24 @@ async function backfillDescriptions({ batchSize = 20, concurrency = 5, allowedTa
   let idleRounds = 0;
 
   while (true) {
-    const books = await prisma.book.findMany({
-      where: {
-        description: null,
-        sourceUrls: { not: [] },
-        ...(allowedTags?.length
-          ? {
-              OR: allowedTags.map((t) => ({
-                sourceTags: { array_contains: t },
-              })),
-            }
-          : {}),
-      },
-      orderBy: { id: "asc" },
-      take: batchSize,
-    });
+    const tagFilters = allowedTags?.length
+      ? Prisma.join(
+          allowedTags.map(
+            (t) => Prisma.sql`"sourceTags" @> ${JSON.stringify([t])}::jsonb`,
+          ),
+          " OR ",
+        )
+      : null;
+    const books = await prisma.$queryRaw(Prisma.sql`
+      SELECT id, title, "sourceUrls"
+      FROM "book"
+      WHERE (description IS NULL OR btrim(description) = '')
+        AND jsonb_typeof("sourceUrls") = 'array'
+        AND jsonb_array_length("sourceUrls") > 0
+        ${tagFilters ? Prisma.sql`AND (${tagFilters})` : Prisma.empty}
+      ORDER BY id ASC
+      LIMIT ${batchSize}
+    `);
 
     if (books.length === 0) break;
 

@@ -154,6 +154,47 @@ test("upsertBook returns { book: null, created: false } for title-less input", a
   });
 });
 
+test("upsertBook merges rawData instead of erasing stored MARC fields", async () => {
+  const stub = makeStub();
+  await withStub(stub, async () => {
+    const { upsertBook } = freshRequire(bookRepoPath);
+    stub.books.set("b7", {
+      id: "b7",
+      title: "Stored",
+      isbn13: "9784444444444",
+      description: "  A stored description.  ",
+      rawData: { biblioId: 77, tableOfContents: ["Ch. 1"], subjects: ["Databases"] },
+      sourceTags: ["CSPC_LIBRARY"],
+      sourceUrls: [],
+    });
+
+    const { book } = await upsertBook({
+      title: "Stored",
+      isbn13: "9784444444444",
+      description: " ",
+      sourceTags: ["CSPC_LIBRARY"],
+      rawData: { biblioId: 77, itemId: 5, subjects: [] },
+    });
+
+    assert.deepEqual(book.rawData, {
+      biblioId: 77,
+      tableOfContents: ["Ch. 1"],
+      subjects: ["Databases"],
+      itemId: 5,
+    });
+    assert.equal(book.description, "A stored description.");
+  });
+});
+
+test("upsertBook stores a blank description as null", async () => {
+  const stub = makeStub();
+  await withStub(stub, async () => {
+    const { upsertBook } = freshRequire(bookRepoPath);
+    const { book } = await upsertBook({ title: "Blank", description: "   ", sourceUrls: [] });
+    assert.equal(book.description, null);
+  });
+});
+
 // --- createSyncJob / finishSyncJob -----------------------------------------
 
 test("createSyncJob starts a RUNNING job; finishSyncJob closes it with counters", async () => {
