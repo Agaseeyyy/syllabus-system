@@ -25,6 +25,8 @@ const {
   mergeSourceTags,
   normalizeAuthorName,
   cleanTitlePart,
+  stripTitlePunctuation,
+  titleNeedsCleanup,
   normalizeDescription,
   mergeRawData,
   mergeAuthors,
@@ -183,6 +185,23 @@ test("cleanTitlePart strips trailing ISBD punctuation but keeps inner colons", (
   assert.equal(cleanTitlePart("  Spaced   out , "), "Spaced out");
   assert.equal(cleanTitlePart("   "), null);
   assert.equal(cleanTitlePart(null), null);
+});
+
+test("stripTitlePunctuation removes ISBD trailing punctuation only", () => {
+  assert.equal(stripTitlePunctuation("Fundamentals of Internet of things :"), "Fundamentals of Internet of things");
+  assert.equal(stripTitlePunctuation("Elements of robotics /"), "Elements of robotics");
+  assert.equal(stripTitlePunctuation("Title ;"), "Title");
+  assert.equal(stripTitlePunctuation("Title ,"), "Title");
+  assert.equal(stripTitlePunctuation("Web systems : design /"), "Web systems : design");
+  assert.equal(stripTitlePunctuation("CNC basics."), "CNC basics.");
+  assert.equal(stripTitlePunctuation("Title.."), "Title");
+  assert.equal(stripTitlePunctuation("Title ."), "Title");
+  assert.equal(stripTitlePunctuation("U.S. Army manual"), "U.S. Army manual");
+  assert.equal(stripTitlePunctuation("   "), null);
+  assert.equal(stripTitlePunctuation(null), null);
+  assert.equal(titleNeedsCleanup("Elements of robotics /"), true);
+  assert.equal(titleNeedsCleanup("CNC basics."), false);
+  assert.equal(titleNeedsCleanup("Handbooks / guides"), false);
 });
 
 test("normalizeDescription trims and maps blanks to null", () => {

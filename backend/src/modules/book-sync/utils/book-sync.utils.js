@@ -76,6 +76,27 @@ function cleanTitlePart(value) {
   return cleaned || null;
 }
 
+// Trailing ISBD punctuation left behind by imports: "Title :", "Title /",
+// "Title ," and statement-of-responsibility colons. A trailing period is kept
+// for normal sentence titles ("CNC basics.") and only removed when it is part
+// of " ." or repeated ("Title..").
+function stripTitlePunctuation(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.replace(/\s+/g, " ").trim();
+  const cleaned = trimmed
+    .replace(/[\s:/;,]+$/, "")
+    .replace(/(?<=\S)\.{2,}$/, "")
+    .replace(/\s+\.$/, "")
+    .trim();
+  return cleaned || null;
+}
+
+function titleNeedsCleanup(value) {
+  if (typeof value !== "string") return false;
+  const cleaned = stripTitlePunctuation(value);
+  return cleaned != null && cleaned !== value.replace(/\s+/g, " ").trim();
+}
+
 function cleanAuthorName(value) {
   if (typeof value !== "string") return null;
   const cleaned = value
@@ -137,6 +158,8 @@ module.exports = {
   normalizeAuthorName,
   cleanTitlePart,
   cleanAuthorName,
+  stripTitlePunctuation,
+  titleNeedsCleanup,
   normalizeDescription,
   isBlankText,
   mergeRawData,
