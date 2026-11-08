@@ -317,6 +317,7 @@ export function useDraftSyllabusAi({
       let data: SyllabusAiSuggestion | null = null;
       let failed: string | null = null;
       let authNoticeShown = false;
+      let consecutivePollErrors = 0;
 
       while (!data && !failed) {
         await new Promise((r) => setTimeout(r, 2000));
@@ -328,12 +329,18 @@ export function useDraftSyllabusAi({
             authNoticeShown = true;
             continue;
           }
+          consecutivePollErrors++;
+          if (consecutivePollErrors < 5) {
+            // Transient network/polling glitch during long-running generation — retry poll
+            continue;
+          }
           failed = polled.error;
           if (polled.requiresClarification && polled.clarificationPrompt) {
             setClarificationPrompt(polled.clarificationPrompt);
           }
           break;
         }
+        consecutivePollErrors = 0;
         if (polled.status === "done") {
           data = {
             ...polled.result,

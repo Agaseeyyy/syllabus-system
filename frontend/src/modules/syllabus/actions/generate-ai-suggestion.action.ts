@@ -132,88 +132,98 @@ export async function getSyllabusGenerationJob(
   jobId: string,
 ): Promise<GetSyllabusGenerationJobResult> {
   if (!await getSession()) return { ok: false, unauthenticated: true, error: "Sign in again to resume this generation request.", events: [], partialSuggestion: null };
-  try {
-    const poll = await fetch(
-      `${API_BASE_URL}/v1/ai/generate-syllabus/${encodeURIComponent(jobId)}`,
-      { headers: await authHeaders() },
-    );
-    if (!poll.ok) {
-      const error = await readApiError(poll);
-      return { ok: false, unauthenticated: poll.status === 401, error, events: [], partialSuggestion: null };
-    }
-    const body = await poll.json();
-    // Decision history travels on every poll state — the panel accumulates
-    // it even for failed jobs (guard rejections arrive with status failed).
-    const events = (body.events as GenerationEvent[] | undefined) ?? [];
-    // Mid-run sections shipped by the backend as they finalize — null once
-    // the job is terminal (the full result replaces it).
-    const partialSuggestion =
-      (body.partialResult as Partial<SyllabusContents> | undefined) ?? null;
-    const proposal =
-      (body.proposal as AiUpdateProposal | undefined) ??
-      (body.result?.proposal as AiUpdateProposal | undefined) ??
-      null;
-    const requiresClarification = Boolean(
-      body.requiresClarification ??
-        proposal?.requiresClarification ??
-        body.result?.requiresClarification,
-    );
-    const clarificationPrompt =
-      (body.clarificationPrompt as string | undefined) ??
-      (proposal?.clarificationPrompt as string | undefined) ??
-      (body.result?.clarificationPrompt as string | undefined) ??
-      null;
+  const headers = await authHeaders();
+  const url = `${API_BASE_URL}/v1/ai/generate-syllabus/${encodeURIComponent(jobId)}`;
 
-    if (body.status === "done") {
-      const result = (body.result ?? {}) as SyllabusAiSuggestion;
-      if (proposal && !result.proposal) {
-        result.proposal = proposal;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      if (attempt > 0) await new Promise((r) => setTimeout(r, 500));
+      const poll = await fetch(url, { headers });
+      if (!poll.ok) {
+        const error = await readApiError(poll);
+        return { ok: false, unauthenticated: poll.status === 401, error, events: [], partialSuggestion: null };
       }
-      if (requiresClarification) {
-        result.requiresClarification = true;
-        result.clarificationPrompt = clarificationPrompt;
+      const body = await poll.json();
+      // Decision history travels on every poll state — the panel accumulates
+      // it even for failed jobs (guard rejections arrive with status failed).
+      const events = (body.events as GenerationEvent[] | undefined) ?? [];
+      // Mid-run sections shipped by the backend as they finalize — null once
+      // the job is terminal (the full result replaces it).
+      const partialSuggestion =
+        (body.partialResult as Partial<SyllabusContents> | undefined) ?? null;
+      const proposal =
+        (body.proposal as AiUpdateProposal | undefined) ??
+        (body.result?.proposal as AiUpdateProposal | undefined) ??
+        null;
+      const requiresClarification = Boolean(
+        body.requiresClarification ??
+          proposal?.requiresClarification ??
+          body.result?.requiresClarification,
+      );
+      const clarificationPrompt =
+        (body.clarificationPrompt as string | undefined) ??
+        (proposal?.clarificationPrompt as string | undefined) ??
+        (body.result?.clarificationPrompt as string | undefined) ??
+        null;
+
+      if (body.status === "done") {
+        const result = (body.result ?? {}) as SyllabusAiSuggestion;
+        if (proposal && !result.proposal) {
+          result.proposal = proposal;
+        }
+        if (requiresClarification) {
+          result.requiresClarification = true;
+          result.clarificationPrompt = clarificationPrompt;
+        }
+        return {
+          ok: true,
+          status: "done",
+          standardsRevision: body.standardsRevision,
+          result,
+          events,
+          partialSuggestion,
+          proposal,
+          requiresClarification,
+          clarificationPrompt,
+        };
+      }
+      if (body.status === "failed") {
+        return {
+          ok: false,
+          error: body.error ?? "Generation failed. Try again.",
+          events,
+          partialSuggestion,
+          proposal,
+          requiresClarification,
+          clarificationPrompt,
+        };
       }
       return {
         ok: true,
-        status: "done",
+        status: body.status,
         standardsRevision: body.standardsRevision,
-        result,
+        progress: (body.progress as GenerationProgress | null) ?? null,
         events,
         partialSuggestion,
         proposal,
         requiresClarification,
         clarificationPrompt,
       };
-    }
-    if (body.status === "failed") {
+    } catch (error) {
+      if (attempt === 0) continue;
       return {
         ok: false,
-        error: body.error ?? "Generation failed. Try again.",
-        events,
-        partialSuggestion,
-        proposal,
-        requiresClarification,
-        clarificationPrompt,
+        error:
+          error instanceof Error ? error.message : "Could not check generation status. Refresh the page.",
+        events: [],
+        partialSuggestion: null,
       };
     }
-    return {
-      ok: true,
-      status: body.status,
-      standardsRevision: body.standardsRevision,
-      progress: (body.progress as GenerationProgress | null) ?? null,
-      events,
-      partialSuggestion,
-      proposal,
-      requiresClarification,
-      clarificationPrompt,
-    };
-  } catch (error) {
-    return {
-      ok: false,
-      error:
-        error instanceof Error ? error.message : "Could not check generation status. Refresh the page.",
-      events: [],
-      partialSuggestion: null,
-    };
   }
+  return {
+    ok: false,
+    error: "Could not check generation status. Refresh the page.",
+    events: [],
+    partialSuggestion: null,
+  };
 }
