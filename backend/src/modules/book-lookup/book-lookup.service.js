@@ -13,6 +13,11 @@ const { embedOne } = require("./lib/embedding.model");
 const {
   findBooksByVectorSimilarity,
 } = require("./embedding.repository");
+const {
+  composeCatalogCitation,
+  tableOfContentsPreview,
+  sourceTagsOf,
+} = require("./utils/citation-format");
 
 
 class LruCache {
@@ -130,7 +135,7 @@ async function fetchAndFormatFullBooks(vecResults) {
   });
   const orderMap = new Map(ids.map((id, index) => [id, index]));
   fullBooks.sort((a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0));
-  return fullBooks.map(formatBookForTool);
+  return fullBooks.map(formatBookForSearch);
 }
 
 
@@ -151,30 +156,31 @@ async function hybridSearch(query, limit) {
   }
   if (vecResults.length === 0) return kwResults.slice(0, limit);
 
+  // Merge on the catalog record's own identity. Keying by ISBN or title
+  // collapsed separate biblio records into one (the schema notes an ISBN
+  // identifies a publication, not a record), so a faculty member could not
+  // select the second edition of a book the search had already shown.
+  const recordKey = (book) => book.id ?? `t:${book.title}`;
 
   const kwRankMap = new Map();
   kwResults.forEach((book, i) => {
-    const key = book.isbn13 || book.title;
-    kwRankMap.set(key, i + 1);
+    kwRankMap.set(recordKey(book), i + 1);
   });
 
   const vecRankMap = new Map();
   vecResults.forEach((row, i) => {
-    const key = row.isbn13 || row.title;
-    vecRankMap.set(key, i + 1);
+    vecRankMap.set(recordKey(row), i + 1);
   });
 
 
   const allBooksById = new Map();
   for (const book of kwResults) {
-    const key = book.isbn13 || book.title;
-    allBooksById.set(key, book);
+    allBooksById.set(recordKey(book), book);
   }
 
 
   const onlyInVec = vecResults.filter((r) => {
-    const key = r.isbn13 || r.title;
-    return !allBooksById.has(key);
+    return !allBooksById.has(recordKey(r));
   });
 
   if (onlyInVec.length > 0) {
@@ -184,9 +190,8 @@ async function hybridSearch(query, limit) {
       include: { authors: true },
     });
     for (const book of fullBooks) {
-      const formatted = formatBookForTool(book);
-      const key = formatted.isbn13 || formatted.title;
-      allBooksById.set(key, formatted);
+      const formatted = formatBookForSearch(book);
+      allBooksById.set(recordKey(formatted), formatted);
     }
   }
 
@@ -247,7 +252,7 @@ async function queryDatabase(query, limit) {
     return bYear - aYear;
   });
 
-  return books.map(formatBookForTool).slice(0, limit);
+  return books.map(formatBookForSearch).slice(0, limit);
 }
 
 
@@ -278,7 +283,37 @@ function formatBookForTool(book) {
   };
 }
 
+/**
+ * The search result a faculty member selects from and later sends back as a
+ * pre-generation target. Same bibliographic fields as the tool projection,
+ * plus the record identity and the catalog evidence a selector needs to judge
+ * relevance: source tags for the badge, and the description / table-of-contents
+ * the citation assessor will later read as Evidence.
+ * @param {object} book - prisma book row with authors included
+ * @returns {object} serialized search result
+ */
+function formatBookForSearch(book) {
+  const authors = (book.authors ?? []).map((author) => author.name);
+  return {
+    id: book.id,
+    title: book.title,
+    subtitle: book.subtitle ?? null,
+    authors,
+    year: book.publishYear ?? null,
+    publisher: book.publisher ?? null,
+    isbn13: book.isbn13 ?? null,
+    sourceTags: sourceTagsOf(book),
+    sourceUrls: Array.isArray(book.sourceUrls) ? book.sourceUrls.filter((url) => typeof url === "string") : [],
+    description: book.description ? book.description.trim() : null,
+    tableOfContents: tableOfContentsPreview(book),
+    // Rendered from the same canonical form the reference pipeline writes, so
+    // hand-added Section VI lines resolve to this record when verified.
+    citation: composeCatalogCitation({ ...book, authors }),
+  };
+}
+
 module.exports = {
   searchBooks,
   getBookById,
+  formatBookForSearch,
 };

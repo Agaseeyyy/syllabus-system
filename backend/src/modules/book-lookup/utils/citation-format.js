@@ -1,0 +1,89 @@
+"use strict";
+
+// Canonical catalog citation rendering.
+//
+// This is the SAME bibliography form the AI reference pipeline writes into
+// Section VI (`ai/references/catalog-format.composeCatalogCitation` plus
+// `reference-humanizer`), kept here as a pure helper so a book a faculty
+// member adds by hand from the catalog search panel produces a line that is
+// byte-identical to a generated one. That matters beyond cosmetics: the
+// citation verifier resolves Section VI lines back to catalog records by
+// matching this rendered form, so a hand-added line in a different style
+// (APA parentheses, for instance) would be flagged as ungrounded.
+//
+// Kept in sync with ai/references/catalog-format.js deliberately rather than
+// imported: book-lookup is a lower module than ai, and the ai module would
+// otherwise depend on itself through the book-lookup barrel
+// (citation-registry -> book-lookup). A test pins the two renderings equal.
+
+function authorNames(value) {
+  if (Array.isArray(value)) {
+    return value.map((author) => (typeof author === "string" ? author : author?.name)).filter(Boolean).join(", ");
+  }
+  return typeof value === "string" ? value : "";
+}
+
+function firstSourceUrl(value) {
+  if (!Array.isArray(value)) return undefined;
+  return value.find((url) => /biblionumber=\d+/.test(url)) ?? value.find(Boolean);
+}
+
+function rawDataDoi(value) {
+  if (!value || typeof value !== "object") return undefined;
+  return value.doi ?? value.DOI ?? value.Doi;
+}
+
+/**
+ * Render a catalog record as its canonical bibliography line:
+ * "Authors. Year. Title. Publisher. URL."
+ * @param {object} book - catalog record (id, title, publishYear/year, authors, publisher, sourceUrls, rawData)
+ * @returns {string} the citation line, ending in a period
+ */
+function composeCatalogCitation(book) {
+  const authors = authorNames(book?.authors);
+  const year = book?.publishYear ?? book?.year;
+  const url = firstSourceUrl(book?.sourceUrls);
+  const doi = rawDataDoi(book?.rawData);
+  const link = url || (doi ? `https://doi.org/${doi}` : null);
+  return [
+    authors || book?.publisher || "(no author)",
+    year || "(unknown year)",
+    book?.title || "(untitled)",
+    book?.publisher || "",
+    link || "",
+  ]
+    .filter((part) => part !== "")
+    .join(". ")
+    .replace(/\.\./g, ".")
+    .replace(/[.,;:]+$/, "")
+    .concat(".");
+}
+
+/**
+ * Table-of-contents entries kept for the search panel's preview. MARC 505
+ * lists are already short; this only bounds a pathological record.
+ * @param {object} book - catalog record
+ * @param {number} [limit] - maximum entries
+ * @returns {string[]}
+ */
+function tableOfContentsPreview(book, limit = 12) {
+  const toc = book?.rawData?.tableOfContents;
+  if (!Array.isArray(toc)) return [];
+  return toc.map((entry) => String(entry ?? "").trim()).filter(Boolean).slice(0, limit);
+}
+
+/**
+ * Source tags as a plain string array, tolerating a JSON column that is null
+ * or holds something unexpected.
+ * @param {object} book - catalog record
+ * @returns {string[]}
+ */
+function sourceTagsOf(book) {
+  return Array.isArray(book?.sourceTags) ? book.sourceTags.filter((tag) => typeof tag === "string") : [];
+}
+
+module.exports = {
+  composeCatalogCitation,
+  tableOfContentsPreview,
+  sourceTagsOf,
+};

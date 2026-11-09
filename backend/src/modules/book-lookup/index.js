@@ -6,7 +6,7 @@
 // into infrastructure/integrations/utils directly — so book-lookup internals
 // can move without breaking consumers (see backend/eslint.config.mjs).
 
-const { searchBooks, getBookById } = require("./book-lookup.service");
+const { searchBooks, getBookById, formatBookForSearch } = require("./book-lookup.service");
 const { ingestBookContent, ingestIdentifiedPage, searchChunks, getChunksByIds } = require("./lib/rag");
 const { discoverCandidates } = require("./lib/catalog-evidence");
 const { classifyProvenance } = require("./utils/evidence-provenance");
@@ -36,6 +36,7 @@ const {
 module.exports = {
   searchBooks,
   getBookById,
+  formatBookForSearch,
   ingestBookContent,
   ingestIdentifiedPage,
   searchChunks,
