@@ -214,6 +214,7 @@ async function syncBooksFromKoha({
       ? { kohaSweep: { pendingFailedPages: [...pendingFailedPages] } }
       : {}),
     dateEnrichment: { ...dateEnrichment },
+    ...(skippedNoYear > 0 || skippedTooOld > 0 ? { skippedByYearPolicy: { noYear: skippedNoYear, beforeMinYear: skippedTooOld } } : {}),
   });
   const source = resolveOfficialLibrarySource();
   const job = await createSyncJob(
@@ -233,6 +234,11 @@ async function syncBooksFromKoha({
   let created = 0;
   let updated = 0;
   let failed = 0;
+  // Books the catalog cannot date at all, or dates before KOHA_MIN_YEAR, are
+  // skipped by policy rather than broken. Counting them as failures marked a
+  // clean page FAILED whenever the shelf held an old or undated title.
+  let skippedNoYear = 0;
+  let skippedTooOld = 0;
   let reachedCatalogEnd = false;
   let cancelled = false;
   let consecutiveEmptyPages = 0;
@@ -381,7 +387,14 @@ async function syncBooksFromKoha({
       if (!retry) consecutiveFetchFailures = 0;
       fetched += batch.books.length;
       const deduped = deduplicateBooks(batch.books);
-      const filtered = deduped.filter((book) => isKohaYearInRange(book.publishYear));
+      // Undated books still need a MARC lookup, so they continue through the
+      // loop below. Books already dated before the floor (by the item record,
+      // or by an earlier MARC pass) are dropped here, counted as skips.
+      const filtered = [];
+      for (const book of deduped) {
+        if (book.publishYear == null || isKohaYearInRange(book.publishYear)) filtered.push(book);
+        else skippedTooOld += 1;
+      }
 
       let pageNewBooksCount = 0;
       const pageMarcFailures = [];
@@ -406,25 +419,30 @@ async function syncBooksFromKoha({
             if (detail) {
               mergeMarcDetail(raw, detail);
               if (missingYear) {
-                if (raw.publishYear == null) {
-                  dateEnrichment.marcYearUnresolved += 1;
-                  failed += 1;
-                } else {
-                  dateEnrichment.marcYearResolved += 1;
-                }
+                if (raw.publishYear == null) dateEnrichment.marcYearUnresolved += 1;
+                else dateEnrichment.marcYearResolved += 1;
               }
             } else {
               pageMarcFailures.push({ raw, biblioId, missingYear });
             }
           } else if (missingYear) {
             dateEnrichment.marcYearUnresolved += 1;
-            failed += 1;
           }
           const rawDescription = normalizeDescription(raw.description);
           if (existingDescription && existingDescription.length > (rawDescription?.length ?? 0)) {
             raw.description = existingDescription;
           }
-          if (!isKohaYearInRange(raw.publishYear)) return;
+          if (raw.publishYear == null) {
+            // The item and the MARC both lack a date. Treated as a skip, not a
+            // failure: nothing was written, so nothing broke.
+            skippedNoYear += 1;
+            return;
+          }
+          if (!isKohaYearInRange(raw.publishYear)) {
+            // Policy skip: dated, but older than the catalog floor.
+            skippedTooOld += 1;
+            return;
+          }
 
           const { created: isNew } = await upsertBook(raw);
           if (isNew) {
@@ -493,19 +511,22 @@ async function syncBooksFromKoha({
         const detail = await source.getBiblioMarc(biblioId);
         if (!detail) {
           if (missingYear) dateEnrichment.marcYearUnresolved += 1;
+          // No MARC at all. If the item already carried a year this row was
+          // upserted in the first pass; here it is only a MARC retry failure.
           failed += 1;
           continue;
         }
         mergeMarcDetail(raw, detail);
+        if (raw.publishYear != null && !isKohaYearInRange(raw.publishYear)) {
+          // The retry resolved a date below the floor: policy skip.
+          skippedTooOld += 1;
+          continue;
+        }
         await upsertBook(raw);
         repaired += 1;
         if (missingYear) {
-          if (raw.publishYear == null) {
-            dateEnrichment.marcYearUnresolved += 1;
-            failed += 1;
-          } else {
-            dateEnrichment.marcYearResolved += 1;
-          }
+          if (raw.publishYear == null) dateEnrichment.marcYearUnresolved += 1;
+          else dateEnrichment.marcYearResolved += 1;
         }
       }
       await updateSyncJobProgress(job.id, {
@@ -529,6 +550,13 @@ async function syncBooksFromKoha({
       errorMessages.push(`Catalog pages unresolved: ${unresolvedPages.join(", ")}`);
     }
     if (failed > 0) errorMessages.push(`${failed} record or MARC enrichment failure(s)`);
+    const skipped = skippedNoYear + skippedTooOld;
+    if (skipped > 0) {
+      const parts = [];
+      if (skippedNoYear > 0) parts.push(`${skippedNoYear} with no date in the catalog`);
+      if (skippedTooOld > 0) parts.push(`${skippedTooOld} older than ${KOHA_MIN_YEAR}`);
+      errorMessages.push(`${skipped} book(s) skipped by year policy (${parts.join(", ")})`);
+    }
     const finalError = errorMessages.length > 0 ? errorMessages.join("; ") : null;
     await finishSyncJob(job.id, {
       status: finalStatus,
@@ -557,7 +585,7 @@ async function syncBooksFromKoha({
     throw err;
   }
 
-  return { jobId: job.id, fetched, created, updated, failed, books, endReached: reachedCatalogEnd, cancelled };
+  return { jobId: job.id, fetched, created, updated, failed, skippedNoYear, skippedTooOld, books, endReached: reachedCatalogEnd, cancelled };
 }
 
 module.exports = { isKohaYearInRange, mergeMarcDetail, repairStoredKohaDescriptions, syncBooksFromKoha };
