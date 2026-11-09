@@ -502,9 +502,12 @@ async function syncBooksFromKoha({
             existing != null &&
             existing.publishYear != null &&
             isKohaYearInRange(existing.publishYear) &&
-            raw.publishYear != null &&
-            !isKohaYearInRange(raw.publishYear)
+            (raw.publishYear == null || !isKohaYearInRange(raw.publishYear))
           ) {
+            // Covers two ways a fresh read undercuts a good stored year: the
+            // item/MARC year is below the floor, or the MARC has no year at
+            // all (but a 505). Both would otherwise hit a skip guard below and
+            // strand an in-scope row, thin forever.
             raw.publishYear = existing.publishYear;
             raw.publishYearSource = "publication";
             dateEnrichment.storedRowYearPreserved += 1;
