@@ -16,6 +16,9 @@ const BROKEN_OAPEN_URL_RE = /\/bitstream\/https?:\/\//;
 // duplicate import overwrite a neighbour's metadata). Non-CSPC sources keep
 // the ISBN/OpenAlex/title matching they have always used.
 const CSPC_TAG = "CSPC_LIBRARY";
+// rawData must be selected: upsertBook merges it onto the stored row, and a
+// lookup that hides it makes every write replace the whole object, dropping
+// tableOfContents, subjects and the stored year source.
 const CSPC_BIBLIO_SELECT = {
   id: true,
   description: true,
@@ -23,6 +26,7 @@ const CSPC_BIBLIO_SELECT = {
   isbn13: true,
   isbn10: true,
   publisher: true,
+  rawData: true,
 };
 
 // rawData.biblioId is stored as text everywhere, but rows written before that
@@ -264,6 +268,7 @@ async function findExistingBook(rawBook) {
       isbn13: true,
       isbn10: true,
       publisher: true,
+      rawData: true,
     },
   });
 }

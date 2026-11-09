@@ -258,6 +258,24 @@ test("CSPC books match by biblioId, not by title or ISBN", async () => {
 
 // --- createSyncJob / finishSyncJob -----------------------------------------
 
+test("biblioId matching works when the stored value was written as a number", async () => {
+  const stub = makeStub();
+  await withStub(stub, async () => {
+    const { findCspcBookByBiblioId } = freshRequire(bookRepoPath);
+    // Rows written by the batch mapper before the type was normalised.
+    stub.books.set("bNum", {
+      id: "bNum",
+      title: "Research methodology",
+      isbn13: null,
+      sourceTags: ["CSPC_LIBRARY"],
+      sourceUrls: ["https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29239"],
+      rawData: { biblioId: 29239 },
+    });
+    const found = await findCspcBookByBiblioId("29239");
+    assert.equal(found?.id, "bNum");
+    assert.equal((await findCspcBookByBiblioId(29239))?.id, "bNum");
+  });
+});
 test("createSyncJob starts a RUNNING job; finishSyncJob closes it with counters", async () => {
   const stub = makeStub();
   stub.prisma.bookSyncJob = {
