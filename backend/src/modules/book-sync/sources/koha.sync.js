@@ -269,7 +269,6 @@ async function syncBooksFromKoha({
   let reachedCatalogEnd = false;
   let cancelled = false;
   let consecutiveEmptyPages = 0;
-  let consecutiveFetchFailures = 0;
   // One gate per run so degradation carries across pages (the server degrades
   // under a sustained scan, not per page).
   const marcGate = createAdaptiveConcurrencyGate();
@@ -392,26 +391,22 @@ async function syncBooksFromKoha({
         }
       } catch (err) {
         // Record the failed page and continue so a localized Koha error does
-        // not pin the catalog cursor. Stop this pass after repeated failures.
-        if (!retry) consecutiveFetchFailures += 1;
+        // not pin the catalog cursor. A page that fails is queued for a retry
+        // pass; the walk itself never stops on consecutive failures, because
+        // stopping here silently left the rest of the catalog unscanned.
         if (retry) pendingFailedPages.delete(page);
         pendingFailedPages.add(page);
         if (persistRetryState) {
           await updateSyncJobProgress(job.id, { metadata: jobMetadata() });
         }
-        // Persist the skip and advance before trying another page. If the run
-        // stops after consecutive failures, the next sweep starts past them.
+        // Persist the skip and advance before trying another page, so a run
+        // that ends early still resumes past the failures.
         if (!retry && onPageDone) await onPageDone(page + 1);
         console.error(retry
           ? `[bookSync] Koha retry page ${page} failed; keeping it queued: ${err?.message}`
-          : `[bookSync] Koha catalog batch page ${page} failed (${consecutiveFetchFailures}/5 consecutive): ${err?.message}`);
-        if (!retry && consecutiveFetchFailures >= 5) {
-          console.error(`[bookSync] 5 consecutive page failures, aborting Koha pagination.`);
-          break;
-        }
+          : `[bookSync] Koha catalog batch page ${page} failed; queued for retry: ${err?.message}`);
         continue;
       }
-      if (!retry) consecutiveFetchFailures = 0;
       fetched += batch.books.length;
       const deduped = deduplicateBooks(batch.books);
       // Undated books still need a MARC lookup, so they continue through the
