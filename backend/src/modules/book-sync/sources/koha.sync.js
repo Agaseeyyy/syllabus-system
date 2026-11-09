@@ -26,6 +26,18 @@ function isKohaYearInRange(publishYear) {
   return !publishYear || publishYear >= KOHA_MIN_YEAR;
 }
 
+// The prefilter drops pre-2020 items before the MARC enrichment loop, to keep
+// a full sweep from re-reading tens of thousands of excluded books. But the
+// item-level year is often a callnumber guess years off from the real date: a
+// row already ingested as in-range must survive, because the loop re-reads the
+// authoritative MARC year and heals a missing TOC/subjects. Dropping it there
+// left such rows permanently thin, reported only as an innocuous "skip".
+// Returns true only when the row can be skipped outright.
+function isPrefilterYearSkip(book, inScopeStoredBiblioIds) {
+  if (book.publishYear == null || isKohaYearInRange(book.publishYear)) return false;
+  return !inScopeStoredBiblioIds.has(String(book.rawData?.biblioId ?? ""));
+}
+
 function isStoredKohaBookMatch(raw, book) {
   const biblioId = raw?.rawData?.biblioId;
   const storedBiblioId = book?.rawData?.biblioId;
@@ -235,6 +247,9 @@ async function syncBooksFromKoha({
     // Rows re-read because the stored row had no tableOfContents key. Visible
     // so a sweep that keeps re-reading damaged rows is not silent.
     tocRepairAttempts: 0,
+    // Pre-2020 items whose stored row is still in scope, kept in the walk so
+    // their metadata heals instead of being stranded by the year cutoff.
+    storedRowYearPreserved: 0,
   };
   const jobMetadata = () => ({
     ...(persistRetryState
@@ -354,6 +369,23 @@ async function syncBooksFromKoha({
         retry: false,
       })),
     ];
+    // One snapshot, not a lookup per pre-2020 item (which added ~15s per page).
+    // These are the biblio ids we have already decided to keep in the catalog;
+    // the prefilter must let their items through so the MARC loop can heal a
+    // thin row or correct a callnumber-guessed year with the authoritative one.
+    const inScopeRows = await prisma.book.findMany({
+      where: {
+        sourceTags: { array_contains: SOURCE_TYPES.CSPC_LIBRARY },
+        OR: [{ publishYear: null }, { publishYear: { gte: KOHA_MIN_YEAR } }],
+      },
+      select: { rawData: true },
+    });
+    const inScopeStoredBiblioIds = new Set(
+      inScopeRows
+        .map((row) => row.rawData?.biblioId)
+        .filter((id) => id != null && id !== "")
+        .map(String),
+    );
     for (const { page, retry } of pages) {
       // Cooperative cancel: an admin flipped this job to CANCEL_REQUESTED.
       // Stop at the page boundary — the sweep cursor was already persisted
@@ -414,8 +446,8 @@ async function syncBooksFromKoha({
       // or by an earlier MARC pass) are dropped here, counted as skips.
       const filtered = [];
       for (const book of deduped) {
-        if (book.publishYear == null || isKohaYearInRange(book.publishYear)) filtered.push(book);
-        else skippedTooOld += 1;
+        if (isPrefilterYearSkip(book, inScopeStoredBiblioIds)) skippedTooOld += 1;
+        else filtered.push(book);
       }
 
       let pageNewBooksCount = 0;
@@ -460,6 +492,22 @@ async function syncBooksFromKoha({
           const rawDescription = normalizeDescription(raw.description);
           if (existingDescription && existingDescription.length > (rawDescription?.length ?? 0)) {
             raw.description = existingDescription;
+          }
+          // The catalog's item year and even the MARC year can both be older
+          // than the floor while the stored row was correctly ingested as
+          // in-range by an earlier pass. Keep that authoritative membership so
+          // the row heals (TOC/subjects) instead of being re-excluded — and so
+          // a stale MARC date never downgrades a good stored year.
+          if (
+            existing != null &&
+            existing.publishYear != null &&
+            isKohaYearInRange(existing.publishYear) &&
+            raw.publishYear != null &&
+            !isKohaYearInRange(raw.publishYear)
+          ) {
+            raw.publishYear = existing.publishYear;
+            raw.publishYearSource = "publication";
+            dateEnrichment.storedRowYearPreserved += 1;
           }
           if (raw.publishYear == null) {
             // The item and the MARC both lack a date. Treated as a skip, not a
@@ -617,4 +665,4 @@ async function syncBooksFromKoha({
   return { jobId: job.id, fetched, created, updated, failed, skippedNoYear, skippedTooOld, books, endReached: reachedCatalogEnd, cancelled };
 }
 
-module.exports = { isKohaYearInRange, mergeMarcDetail, repairStoredKohaDescriptions, syncBooksFromKoha };
+module.exports = { isKohaYearInRange, isPrefilterYearSkip, mergeMarcDetail, repairStoredKohaDescriptions, syncBooksFromKoha };
