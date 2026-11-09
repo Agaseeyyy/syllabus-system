@@ -69,11 +69,7 @@ function normalizeAuthorName(name) {
 
 function cleanTitlePart(value) {
   if (typeof value !== "string") return null;
-  const cleaned = value
-    .replace(/\s+/g, " ")
-    .replace(/[\s/:;,]+$/g, "")
-    .trim();
-  return cleaned || null;
+  return stripTitlePunctuation(value);
 }
 
 // Trailing ISBD punctuation left behind by imports: "Title :", "Title /",
