@@ -232,6 +232,9 @@ async function syncBooksFromKoha({
     marcFetchAttempts: 0,
     marcYearResolved: 0,
     marcYearUnresolved: 0,
+    // Rows re-read because the stored row had no tableOfContents key. Visible
+    // so a sweep that keeps re-reading damaged rows is not silent.
+    tocRepairAttempts: 0,
   };
   const jobMetadata = () => ({
     ...(persistRetryState
@@ -435,9 +438,16 @@ async function syncBooksFromKoha({
           const hasFullDescription = existingDescription && existingDescription.length > 50;
           const missingYear = raw.publishYear == null && existing?.publishYear == null;
           const needsDateEnrichment = existing?.publishYear == null && raw.publishYearSource !== "publication";
+          // The stored row has no TOC key at all: no MARC read has recorded a
+          // 505 for it, or an old write dropped it. Re-read so a damaged row
+          // heals on its next sweep instead of staying thin forever.
+          const needsTocEnrichment =
+            existing != null &&
+            !Object.hasOwn(existing.rawData && typeof existing.rawData === "object" ? existing.rawData : {}, "tableOfContents");
           if (missingYear) dateEnrichment.missingYearRecordsSeen += 1;
-          if ((!hasFullDescription || needsDateEnrichment) && biblioId) {
+          if ((!hasFullDescription || needsDateEnrichment || needsTocEnrichment) && biblioId) {
             if (needsDateEnrichment) dateEnrichment.marcFetchAttempts += 1;
+            if (needsTocEnrichment) dateEnrichment.tocRepairAttempts += 1;
             const detail = await source.getBiblioMarc(biblioId);
             marcOutcome = detail ? "ok" : "fail";
             if (detail) {
