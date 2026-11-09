@@ -15,9 +15,13 @@ const KOHA_MIN_YEAR = 2020;
 const SUPPLEMENTARY_MAX_PER_COURSE = 8;
 
 // Nightly Koha sweep: walk the catalog from the persisted cursor for at most
-// this long, then resume the next night. ~450 pages total; at a few minutes
-// per page a full cycle completes in roughly a week.
-const KOHA_SWEEP_TIME_BUDGET_MS = 75 * 60 * 1000;
+// this long, then resume the next night. ~460 pages total. The library's
+// server is the variable we do not control: healthy nights run 40-60 min end
+// to end, while a degraded night measured ~59 items/min (13 hours for the
+// whole catalog). The budget is sized so even a slow night finishes a full
+// pass, and a fast one is over well before it matters. Each run is resumable
+// at a page boundary, so this is a ceiling, not a work estimate.
+const KOHA_SWEEP_TIME_BUDGET_MS = 5 * 60 * 60 * 1000;
 // Upper bound on catalog pages (45k items / 100 per page ≈ 450).
 const KOHA_CATALOG_MAX_PAGES = 500;
 
