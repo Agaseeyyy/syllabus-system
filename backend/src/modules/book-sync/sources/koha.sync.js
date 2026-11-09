@@ -4,8 +4,8 @@ const {
   deduplicateBooks,
   mergeMarcDetail,
   needsMarcReenrichment,
-  normalizeDescription,
 } = require("../utils/koha-record-merge");
+const { normalizeDescription } = require("../utils/book-sync.utils");
 const { createAdaptiveConcurrencyGate } = require("../utils/koha-concurrency");
 const { resolveOfficialLibrarySource } = require("../clients/koha.adapter");
 const { refreshMissingKohaYears } = require("./koha-year-refresh");
