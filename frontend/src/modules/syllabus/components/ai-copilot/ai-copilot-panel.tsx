@@ -21,9 +21,10 @@ import { SuggestedBooksPanel } from "./suggested-books-panel";
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
 import type { AICopilotPanelProps, LinkedUpdateFinding } from "@/modules/syllabus/types/ai";
 
-// Reference-tab book search is not wired to the reference section on this branch yet.
-// Flip to true once the book-sync worktree merges.
-const SHOW_SUGGESTED_BOOKS: boolean = false;
+// Catalog book search lives under the Reference tab: instructors browse the
+// CSPC/OpenAlex/OAPEN catalog, add books to the references section, and target
+// books that SAM should prioritize when it builds the learning plan.
+const SHOW_SUGGESTED_BOOKS: boolean = true;
 
 // Backend chunk names → human labels. Unknown names fall back to prettified raw.
 const CHUNK_LABELS: Record<string, string> = {
@@ -97,6 +98,17 @@ export function AICopilotPanel({
   onBookQueryChange,
   onSearchBooks,
   onAddBookToReferences,
+  checkedBookIds = [],
+  onToggleCheckedBook,
+  onToggleCheckAll,
+  onAddCheckedBooks,
+  targetBooks = [],
+  onTargetBook,
+  onTargetCheckedBooks,
+  onRemoveTargetBook,
+  onClearTargetBooks,
+  isBookChecked,
+  isBookTargeted,
 }: AICopilotPanelProps) {
   const [tab, setTab] = useState<"assist" | "reference">("assist");
   const [dismissedWarnings, setDismissedWarnings] = useState<string[]>([]);
@@ -454,6 +466,17 @@ export function AICopilotPanel({
                     onQueryChange={onBookQueryChange ?? (() => {})}
                     onSearch={onSearchBooks ?? (() => {})}
                     onAdd={onAddBookToReferences ?? (() => {})}
+                    checkedBookIds={checkedBookIds}
+                    onToggleChecked={onToggleCheckedBook}
+                    onToggleCheckAll={onToggleCheckAll}
+                    onAddChecked={onAddCheckedBooks}
+                    targetBooks={targetBooks}
+                    onTargetBook={onTargetBook}
+                    onTargetChecked={onTargetCheckedBooks}
+                    onRemoveTarget={onRemoveTargetBook}
+                    onClearTargets={onClearTargetBooks}
+                    isChecked={isBookChecked}
+                    isTargeted={isBookTargeted}
                   />
                 ) : null}
               </div>

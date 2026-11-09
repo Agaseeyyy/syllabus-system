@@ -115,18 +115,26 @@ function formatAuthors(authorsInput: string[]): string {
 
 /**
  * Formats a BookSearchResult into a standardized bibliographic reference string.
+ *
+ * A catalog result carries a `citation` rendered by the backend from the same
+ * canonical form the AI reference pipeline writes; prefer it so hand-added and
+ * generated references are indistinguishable. The local formatter remains as a
+ * fallback for results that predate the field.
  */
 export function formatBookReference(
   book: BookSearchResult,
   index?: number,
 ): string {
+  const numIndex = typeof index === "number" && index > 0 ? `[${index}] ` : "";
+  const canonical = book.citation?.trim();
+  if (canonical) return `${numIndex}${canonical}`;
+
   const authorsStr = formatAuthors(book.authors || []);
   const yearStr =
     book.year !== null && book.year !== undefined ? String(book.year) : "n.d.";
   const title = book.title?.trim() || "(Untitled)";
   const publisher = book.publisher?.trim();
   const isbn = book.isbn13 ? `ISBN: ${book.isbn13}` : null;
-  const numIndex = typeof index === "number" && index > 0 ? `[${index}] ` : "";
 
   const parts = [
     `${numIndex}${ensureDot(authorsStr)} ${yearStr}. ${ensureDot(cleanTrailingPunctuation(title))}`,
@@ -135,6 +143,12 @@ export function formatBookReference(
   ].filter(Boolean);
   return parts.join(" ");
 }
+
+/** Stable identity for deduplicating a book inside a reference list. */
+export function bookIdentity(book: BookSearchResult): string {
+  return book.id?.trim() || book.isbn13?.trim() || `${book.title}|${book.year ?? ""}`;
+}
+
 
 /**
  * Checks if a section or field has semantic binding or keyword match for references.

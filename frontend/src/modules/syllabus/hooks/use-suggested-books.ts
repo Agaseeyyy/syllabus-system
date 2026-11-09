@@ -1,30 +1,76 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
 import { searchBooks } from "@/modules/syllabus/data/search-books";
 import {
-  formatBookReference,
-  resolveReferenceFieldKey,
-} from "@/modules/syllabus/utils/book-references";
+  appendBooksToRows,
+  appendBooksToTextField,
+  isLoopReferencesSection,
+} from "@/modules/syllabus/utils/book-reference-append";
+import { bookIdentity, resolveReferenceFieldKey } from "@/modules/syllabus/utils/book-references";
 import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
 
+const TARGET_STORAGE_PREFIX = "sam-target-books:";
+
+function targetStorageKey(syllabusId?: string): string {
+  return `${TARGET_STORAGE_PREFIX}${syllabusId ?? "draft"}`;
+}
+
+/** Read the persisted target books for this syllabus, tolerating bad JSON. */
+function readStoredTargets(syllabusId?: string): BookSearchResult[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.sessionStorage.getItem(targetStorageKey(syllabusId));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((item) => item && typeof item === "object") : [];
+  } catch {
+    return [];
+  }
+}
+
 /**
- * Suggested-books state for the AI copilot: query, search results, and adding
- * a selected book to the draft's references field dynamically.
+ * Suggested-books state for the AI copilot: catalog search results, the
+ * books the instructor has checked, the books targeted for generation, and
+ * adding either set to the draft's references field.
  */
 export function useSuggestedBooks(
   form: UseFormReturn<SyllabusDraftFormValues>,
   sections?: EditableSyllabusSection[],
+  syllabusId?: string,
 ) {
   const [suggestedBooks, setSuggestedBooks] = useState<BookSearchResult[]>([]);
   const [isSuggestingBooks, setIsSuggestingBooks] = useState(false);
   const [suggestBooksError, setSuggestBooksError] = useState<string | null>(null);
   const [bookQuery, setBookQuery] = useState("");
+  const [checkedBookIds, setCheckedBookIds] = useState<string[]>([]);
+  const [targetBooks, setTargetBooks] = useState<BookSearchResult[]>([]);
+
+  // Target books survive a refresh within this browser session. They are a
+  // generation input, not draft content, so they are not saved to the server:
+  // a stale target list silently shaping the next run is worse than losing it.
+  useEffect(() => {
+    setTargetBooks(readStoredTargets(syllabusId));
+  }, [syllabusId]);
+
+  const persistTargets = useCallback(
+    (next: BookSearchResult[]) => {
+      setTargetBooks(next);
+      if (typeof window === "undefined") return;
+      try {
+        window.sessionStorage.setItem(targetStorageKey(syllabusId), JSON.stringify(next));
+      } catch {
+        // Storage can be unavailable in private browsing; the in-memory list
+        // still drives the current run.
+      }
+    },
+    [syllabusId],
+  );
 
   const suggestBooks = useCallback(async (query: string) => {
     if (!query.trim()) {
@@ -40,52 +86,148 @@ export function useSuggestedBooks(
       return;
     }
     setSuggestedBooks(result.books);
+    setCheckedBookIds([]);
     if (result.books.length === 0) {
       toast.message("No books found for that query.");
     }
   }, []);
 
-  const addBookToReferences = useCallback(
-    (book: BookSearchResult, activeSectionId?: string) => {
+  const toggleCheckedBook = useCallback((book: BookSearchResult) => {
+    const identity = bookIdentity(book);
+    setCheckedBookIds((prev) =>
+      prev.includes(identity) ? prev.filter((id) => id !== identity) : [...prev, identity],
+    );
+  }, []);
+
+  const toggleCheckAll = useCallback(() => {
+    setCheckedBookIds((prev) =>
+      prev.length === suggestedBooks.length ? [] : suggestedBooks.map((book) => bookIdentity(book)),
+    );
+  }, [suggestedBooks]);
+
+  const checkedBooks = useMemo(
+    () => suggestedBooks.filter((book) => checkedBookIds.includes(bookIdentity(book))),
+    [suggestedBooks, checkedBookIds],
+  );
+
+  const isChecked = useCallback(
+    (book: BookSearchResult) => checkedBookIds.includes(bookIdentity(book)),
+    [checkedBookIds],
+  );
+
+  const isTargeted = useCallback(
+    (book: BookSearchResult) =>
+      targetBooks.some((target) => bookIdentity(target) === bookIdentity(book)),
+    [targetBooks],
+  );
+
+  /**
+   * Write books into the references field, choosing the append that fits the
+   * field's actual shape (rich text, plain text, or structured rows).
+   */
+  const addBooksToReferences = useCallback(
+    (books: BookSearchResult[], activeSectionId?: string) => {
+      if (books.length === 0) return;
       const current: SyllabusDraftFormValues["contents"] =
         form.getValues("contents") || {};
       const targetKey = resolveReferenceFieldKey(current, sections, activeSectionId);
-      const refs = current[targetKey];
+      const field = current[targetKey];
+      const section = sections?.find((candidate) => candidate.id === targetKey);
+      const targetLabel = section?.label || "references";
 
-      if (Array.isArray(refs)) {
-        toast.error(
-          "This syllabus uses structured reference rows. Please copy the book details manually.",
+      if (Array.isArray(field)) {
+        if (!isLoopReferencesSection(section)) {
+          toast.error(
+            "This syllabus stores references in a table this panel cannot edit. Add the book from the references section instead.",
+          );
+          return;
+        }
+        const { value, added } = appendBooksToRows(
+          field as Record<string, string>[],
+          books,
+          section,
         );
+        if (added === 0) {
+          toast.message(`Those books are already listed in ${targetLabel}.`);
+          return;
+        }
+        form.setValue("contents", { ...current, [targetKey]: value } as SyllabusDraftFormValues["contents"], {
+          shouldDirty: true,
+          shouldTouch: true,
+          shouldValidate: true,
+        });
+        toast.success(added === 1 ? `Added 1 book to ${targetLabel}` : `Added ${added} books to ${targetLabel}`);
         return;
       }
 
-      let index: number | undefined;
-      if (typeof refs === "string") {
-        const matches = refs.match(/\[(\d+)\]/g);
-        index = matches ? matches.length + 1 : 1;
+      if (typeof field !== "string" && field !== undefined && field !== null) {
+        toast.error(`The ${targetLabel} field is not a format this panel can append to.`);
+        return;
       }
 
-      const refStr = formatBookReference(book, index);
-      const updatedRef =
-        typeof refs === "string" && refs.trim()
-          ? `${refs}\n${refStr}`
-          : refStr;
-      const updated: SyllabusDraftFormValues["contents"] = {
-        ...current,
-        [targetKey]: updatedRef,
-      };
-      form.setValue("contents", updated, {
+      const value = typeof field === "string" ? field : "";
+      // Rich text when the template marks the field so, or when the value is
+      // already markup; either way the entries must go in as list items.
+      const isRichText = Boolean(section?.kind === "variable" && section.field?.richText) ||
+        /<[a-z][\s\S]*>/i.test(value);
+      const result = appendBooksToTextField(value, books, isRichText);
+      if (result.added === 0) {
+        toast.message(`Those books are already listed in ${targetLabel}.`);
+        return;
+      }
+      form.setValue("contents", { ...current, [targetKey]: result.value } as SyllabusDraftFormValues["contents"], {
         shouldDirty: true,
         shouldTouch: true,
         shouldValidate: true,
       });
-
-      const targetLabel =
-        sections?.find((s) => s.id === targetKey)?.label || "references";
-      toast.success(`Added "${book.title}" to ${targetLabel}`);
+      toast.success(
+        result.added === 1 ? `Added 1 book to ${targetLabel}` : `Added ${result.added} books to ${targetLabel}`,
+      );
     },
     [form, sections],
   );
+
+  /** Add a single book straight to the references section. */
+  const addBookToReferences = useCallback(
+    (book: BookSearchResult, activeSectionId?: string) => addBooksToReferences([book], activeSectionId),
+    [addBooksToReferences],
+  );
+
+  /** Pin books as context for the next generation run. */
+  const addBooksToTargets = useCallback(
+    (books: BookSearchResult[]) => {
+      if (books.length === 0) return;
+      const next = [...targetBooks];
+      let added = 0;
+      for (const book of books) {
+        const identity = bookIdentity(book);
+        if (next.some((target) => bookIdentity(target) === identity)) continue;
+        next.push(book);
+        added += 1;
+      }
+      if (added === 0) {
+        toast.message("Those books are already targeted for generation.");
+        return;
+      }
+      persistTargets(next);
+      toast.success(
+        added === 1
+          ? `"${books[0].title}" will be prioritized when SAM builds the learning plan`
+          : `${added} books will be prioritized when SAM builds the learning plan`,
+      );
+    },
+    [targetBooks, persistTargets],
+  );
+
+  const removeTargetBook = useCallback(
+    (book: BookSearchResult) => {
+      const identity = bookIdentity(book);
+      persistTargets(targetBooks.filter((target) => bookIdentity(target) !== identity));
+    },
+    [targetBooks, persistTargets],
+  );
+
+  const clearTargetBooks = useCallback(() => persistTargets([]), [persistTargets]);
 
   return {
     suggestedBooks,
@@ -95,6 +237,17 @@ export function useSuggestedBooks(
     setBookQuery,
     suggestBooks,
     addBookToReferences,
+    addBooksToReferences,
     setSuggestedBooks,
+    checkedBookIds,
+    checkedBooks,
+    toggleCheckedBook,
+    toggleCheckAll,
+    isChecked,
+    targetBooks,
+    addBooksToTargets,
+    removeTargetBook,
+    clearTargetBooks,
+    isTargeted,
   };
 }

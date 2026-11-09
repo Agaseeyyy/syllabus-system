@@ -26,6 +26,12 @@ export type StartSyllabusGenerationParams = {
   instruction?: string;
   structuredRequest?: CopilotStructuredRequest;
   withBookLookup?: boolean;
+  /**
+   * Catalog records the instructor targeted before generating. The pipeline
+   * seeds these into the retained pool and evaluates them first for weekly
+   * citations; the strict evidence check still decides every citation.
+   */
+  selectedBookIds?: string[];
   // Revision grounding: switches the AI to the revise system prompt and lets
   // it load the approved source contents for diffing (backend fetches the
   // source by id when oldSyllabusContents is omitted).
@@ -46,6 +52,7 @@ export async function startSyllabusGeneration({
   instruction,
   structuredRequest,
   withBookLookup,
+  selectedBookIds,
   isRevision,
   revisionSourceId,
   standardsRevision,
@@ -67,6 +74,7 @@ export async function startSyllabusGeneration({
         instruction,
         structuredRequest,
         withBookLookup,
+        selectedBookIds,
         isRevision,
         revisionSourceId,
         standardsRevision,

@@ -9,6 +9,7 @@ import { AICopilotPanel } from "@/modules/syllabus/components/ai-copilot/ai-copi
 import { isAiCopilotEligibleSection } from "@/modules/syllabus/utils/ai-copilot";
 import { computeCopilotWarnings } from "@/modules/syllabus/utils/copilot-warnings";
 import type { useDraftSyllabusAi } from "@/modules/syllabus/hooks/use-draft-syllabus-ai";
+import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
 import type { useDraftSyllabusNavigation } from "@/modules/syllabus/hooks/use-draft-syllabus-navigation";
 import type { SyllabusDraft } from "@/modules/syllabus/types/syllabus";
 
@@ -87,6 +88,17 @@ export function buildDraftCopilotProps({
     onBookQueryChange: ai.setBookQuery,
     onSearchBooks: () => ai.suggestBooks(ai.bookQuery),
     onAddBookToReferences: ai.addBookToReferences,
+    checkedBookIds: ai.checkedBookIds,
+    onToggleCheckedBook: ai.toggleCheckedBook,
+    onToggleCheckAll: ai.toggleCheckAll,
+    onAddCheckedBooks: () => ai.addBooksToReferences(ai.checkedBooks, activeSection?.id),
+    targetBooks: ai.targetBooks,
+    onTargetBook: (book: BookSearchResult) => ai.addBooksToTargets([book]),
+    onTargetCheckedBooks: () => ai.addBooksToTargets(ai.checkedBooks),
+    onRemoveTargetBook: ai.removeTargetBook,
+    onClearTargetBooks: ai.clearTargetBooks,
+    isBookChecked: ai.isChecked,
+    isBookTargeted: ai.isTargeted,
   };
 }
 

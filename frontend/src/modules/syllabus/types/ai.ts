@@ -170,6 +170,19 @@ export type AICopilotPanelProps = {
   onAddBookToReferences?: (
     book: BookSearchResult,
   ) => void;
+
+  // --- Catalog multi-selection and generation targets ---
+  checkedBookIds?: string[];
+  onToggleCheckedBook?: (book: BookSearchResult) => void;
+  onToggleCheckAll?: () => void;
+  onAddCheckedBooks?: () => void;
+  targetBooks?: BookSearchResult[];
+  onTargetBook?: (book: BookSearchResult) => void;
+  onTargetCheckedBooks?: () => void;
+  onRemoveTargetBook?: (book: BookSearchResult) => void;
+  onClearTargetBooks?: () => void;
+  isBookChecked?: (book: BookSearchResult) => boolean;
+  isBookTargeted?: (book: BookSearchResult) => boolean;
 };
 
 export type GenerationProgress = {

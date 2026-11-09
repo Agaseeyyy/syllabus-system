@@ -8,6 +8,11 @@ import { readApiError } from "@/modules/syllabus/utils/api-error";
 
 /**
  * Book lookup search result — same shape as the backend serialises.
+ *
+ * `citation` is rendered server-side from the same canonical form the AI
+ * reference pipeline writes, so a book added by hand produces a Section VI
+ * line that resolves back to this catalog record when references are verified.
+ * The bibliographic fields stay available for display.
  */
 export type BookSearchResult = {
   title: string;
@@ -15,6 +20,16 @@ export type BookSearchResult = {
   year: number | null;
   publisher: string | null;
   isbn13: string | null;
+  /** Catalog record identity; the handle sent back when targeting generation. */
+  id?: string;
+  subtitle?: string | null;
+  /** Catalog sources holding this record, e.g. ["CSPC_LIBRARY", "OPEN_ALEX"]. */
+  sourceTags?: string[];
+  sourceUrls?: string[];
+  description?: string | null;
+  tableOfContents?: string[];
+  /** Pre-rendered bibliography line (canonical catalog citation form). */
+  citation?: string | null;
 };
 
 /**

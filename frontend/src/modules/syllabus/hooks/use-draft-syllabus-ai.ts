@@ -23,6 +23,7 @@ import type {
   SyllabusAiSuggestion,
 } from "@/modules/syllabus/types/ai";
 import { useSuggestedBooks } from "@/modules/syllabus/hooks/use-suggested-books";
+import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
 import {
   mergeAiSuggestion,
   hasAiAuthoredContent,
@@ -144,7 +145,7 @@ export function useDraftSyllabusAi({
   const acceptedGroupIds = useRef<Set<string>>(new Set());
   const partialDeliveredKeys = useRef<Set<string>>(new Set());
 
-  // Suggested-books state (query, results, add-to-references)
+  // Suggested-books state (query, results, multi-selection, targets, append)
   const {
     suggestedBooks,
     isSuggestingBooks,
@@ -153,8 +154,19 @@ export function useDraftSyllabusAi({
     setBookQuery,
     suggestBooks,
     addBookToReferences,
+    addBooksToReferences,
+    checkedBookIds,
+    checkedBooks,
+    toggleCheckedBook,
+    toggleCheckAll,
+    isChecked,
+    targetBooks,
+    addBooksToTargets,
+    removeTargetBook,
+    clearTargetBooks,
+    isTargeted,
     setSuggestedBooks,
-  } = useSuggestedBooks(form, sections);
+  } = useSuggestedBooks(form, sections, syllabi.id);
 
   const visibleContents = useWatch({ control: form.control, name: "contents" });
   const pendingAiByKey = useMemo(
@@ -295,6 +307,12 @@ export function useDraftSyllabusAi({
         instruction: (instructionOverride ?? fullDraftInstruction).trim() || undefined,
         structuredRequest: runOptions?.structuredRequest,
         withBookLookup: true,
+        // Books the instructor targeted in the catalog panel: the pipeline
+        // seeds them into the retained pool and prioritizes them for weekly
+        // citations instead of relying on the model to discover their topic.
+        selectedBookIds: (targetBooks ?? []).length > 0
+          ? (targetBooks ?? []).map((book: BookSearchResult) => book.id).filter((id: string | undefined): id is string => Boolean(id))
+          : undefined,
         isRevision: runOptions?.isRevision,
         revisionSourceId: runOptions?.revisionSourceId,
         standardsRevision: syllabi.standardsRevision ?? undefined,
@@ -503,6 +521,7 @@ export function useDraftSyllabusAi({
       syllabi.id,
       syllabi.selectedProgramOutcomes.length,
       syllabi.standardsRevision,
+      targetBooks,
     ],
   );
 
@@ -923,5 +942,16 @@ export function useDraftSyllabusAi({
     setBookQuery,
     suggestBooks,
     addBookToReferences,
+    addBooksToReferences,
+    checkedBookIds,
+    checkedBooks,
+    toggleCheckedBook,
+    toggleCheckAll,
+    isChecked,
+    targetBooks,
+    addBooksToTargets,
+    removeTargetBook,
+    clearTargetBooks,
+    isTargeted,
   };
 }

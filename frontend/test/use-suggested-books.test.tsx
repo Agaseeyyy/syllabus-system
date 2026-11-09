@@ -82,19 +82,33 @@ describe("useSuggestedBooks", () => {
   });
 
   describe("addBookToReferences", () => {
-    it("appends a numbered reference after existing string refs", () => {
-      const { result, setValue } = setup({ references: "[1] a" });
+    it("appends the citation after existing plain-text refs", () => {
+      const { result, setValue } = setup({ references: "An existing line. 2020. A book. Press." });
       act(() => result.current.addBookToReferences(hobbit));
       expect(setValue).toHaveBeenCalledWith(
         "contents",
         {
           references:
-            "[1] a\n[2] Smith, J. 1937. The Hobbit. Allen & Unwin. ISBN: 9780547928227",
+            "An existing line. 2020. A book. Press.\nSmith, J. 1937. The Hobbit. Allen & Unwin. ISBN: 9780547928227",
         },
         { shouldDirty: true, shouldTouch: true, shouldValidate: true },
       );
       expect(mocks.toast.success).toHaveBeenCalledWith(
-        'Added "The Hobbit" to references',
+        'Added 1 book to references',
+      );
+    });
+
+    it("prefers the catalog's canonical citation over the local fallback", () => {
+      const cataloged = {
+        ...hobbit,
+        citation: "John Smith. 1937. The Hobbit. Allen & Unwin.",
+      } as BookSearchResult;
+      const { result, setValue } = setup({});
+      act(() => result.current.addBookToReferences(cataloged));
+      expect(setValue).toHaveBeenCalledWith(
+        "contents",
+        { references: "John Smith. 1937. The Hobbit. Allen & Unwin." },
+        { shouldDirty: true, shouldTouch: true, shouldValidate: true },
       );
     });
 
@@ -113,16 +127,75 @@ describe("useSuggestedBooks", () => {
         { shouldDirty: true, shouldTouch: true, shouldValidate: true },
       );
       expect(mocks.toast.success).toHaveBeenCalledWith(
-        'Added "The Hobbit" to Resources',
+        'Added 1 book to Resources',
       );
     });
 
-    it("refuses to touch structured reference rows", () => {
+    it("appends a row when the references section is a structured loop", () => {
+      const sections = [
+        {
+          id: "references",
+          label: "References",
+          kind: "loop",
+          fields: [{ name: "title" }, { name: "year" }, { name: "citation" }],
+        },
+      ] as unknown as EditableSyllabusSection[];
+      const { result, setValue } = setup({ references: [] }, sections);
+      act(() => result.current.addBookToReferences(hobbit));
+      expect(setValue).toHaveBeenCalledWith(
+        "contents",
+        {
+          references: [
+            {
+              title: "The Hobbit",
+              year: "1937",
+              citation: "Smith, J. 1937. The Hobbit. Allen & Unwin. ISBN: 9780547928227",
+            },
+          ],
+        },
+        { shouldDirty: true, shouldTouch: true, shouldValidate: true },
+      );
+    });
+
+    it("refuses a structured field whose section is not a known loop", () => {
       const { result, setValue } = setup({ references: [{ author: "x" }] });
       act(() => result.current.addBookToReferences(hobbit));
       expect(setValue).not.toHaveBeenCalled();
       expect(mocks.toast.error).toHaveBeenCalledWith(
-        "This syllabus uses structured reference rows. Please copy the book details manually.",
+        "This syllabus stores references in a table this panel cannot edit. Add the book from the references section instead.",
+      );
+    });
+
+    it("does not add a book that is already listed", () => {
+      const { result, setValue } = setup({
+        references: "Smith, J. 1937. The Hobbit. Allen & Unwin. ISBN: 9780547928227",
+      });
+      act(() => result.current.addBookToReferences(hobbit));
+      expect(setValue).not.toHaveBeenCalled();
+      expect(mocks.toast.message).toHaveBeenCalledWith(
+        "Those books are already listed in references.",
+      );
+    });
+  });
+
+  describe("generation targets", () => {
+    it("pins books as targets and removes them again", () => {
+      const { result } = setup({});
+      act(() => result.current.addBooksToTargets([hobbit]));
+      expect(result.current.targetBooks).toEqual([hobbit]);
+      expect(result.current.isTargeted(hobbit)).toBe(true);
+
+      act(() => result.current.removeTargetBook(hobbit));
+      expect(result.current.targetBooks).toEqual([]);
+    });
+
+    it("does not add the same target twice", () => {
+      const { result } = setup({});
+      act(() => result.current.addBooksToTargets([hobbit]));
+      act(() => result.current.addBooksToTargets([hobbit]));
+      expect(result.current.targetBooks).toHaveLength(1);
+      expect(mocks.toast.message).toHaveBeenCalledWith(
+        "Those books are already targeted for generation.",
       );
     });
   });
