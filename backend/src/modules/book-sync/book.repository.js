@@ -16,22 +16,37 @@ const BROKEN_OAPEN_URL_RE = /\/bitstream\/https?:\/\//;
 // duplicate import overwrite a neighbour's metadata). Non-CSPC sources keep
 // the ISBN/OpenAlex/title matching they have always used.
 const CSPC_TAG = "CSPC_LIBRARY";
+const CSPC_BIBLIO_SELECT = {
+  id: true,
+  description: true,
+  publishYear: true,
+  isbn13: true,
+  isbn10: true,
+  publisher: true,
+};
 
+// rawData.biblioId is stored as text everywhere, but rows written before that
+// was enforced may hold a JSON number. Match the text form first, then the
+// numeric one, so existing data keeps working until it is normalised.
 async function findCspcBookByBiblioId(biblioId) {
   if (biblioId == null || biblioId === "") return null;
+  const asText = String(biblioId);
+  const asNumber = /^\d+$/.test(asText) ? Number(asText) : null;
+
+  const base = {
+    sourceTags: { array_contains: CSPC_TAG },
+    rawData: { path: ["biblioId"], equals: asText },
+  };
+  const byText = await prisma.book.findFirst({ where: base, select: CSPC_BIBLIO_SELECT });
+  if (byText) return byText;
+  if (asNumber == null) return null;
+
   return prisma.book.findFirst({
     where: {
       sourceTags: { array_contains: CSPC_TAG },
-      rawData: { path: ["biblioId"], equals: String(biblioId) },
+      rawData: { path: ["biblioId"], equals: asNumber },
     },
-    select: {
-      id: true,
-      description: true,
-      publishYear: true,
-      isbn13: true,
-      isbn10: true,
-      publisher: true,
-    },
+    select: CSPC_BIBLIO_SELECT,
   });
 }
 
@@ -149,8 +164,57 @@ async function upsertBook(rawBook) {
   return { book, created: !existing };
 }
 
-async function purgeStaleBooks() {
-  const currentYear = new Date().getFullYear();
+/**
+ * Create-only counterpart to upsertBook, for migrations that must never mutate
+ * an existing row (the conflated-row split). Returns { created, reason } and
+ * never updates: if a row already exists for this biblio (or isbn/title when no
+ * biblio is given) the caller has to decide what to do.
+ */
+async function createBookIfAbsent(rawBook, { authors = [] } = {}) {
+  if (!rawBook?.title) return { book: null, created: false, reason: "no-title" };
+
+  const biblioId = rawBook.rawData?.biblioId;
+  if (biblioId != null) {
+    const existing = await findCspcBookByBiblioId(biblioId);
+    if (existing) return { book: existing, created: false, reason: "biblio-exists" };
+  }
+
+  const book = await prisma.book.create({
+    data: {
+      title: rawBook.title,
+      subtitle: rawBook.subtitle || null,
+      description: normalizeDescription(rawBook.description),
+      isbn10: rawBook.isbn10 || null,
+      isbn13: rawBook.isbn13 || null,
+      publishYear: rawBook.publishYear ?? null,
+      publisher: rawBook.publisher || null,
+      sourceTags: rawBook.sourceTags || [],
+      sourceUrls: rawBook.sourceUrls || [],
+      rawData: mergeRawData(null, rawBook.rawData),
+      lastSyncedAt: new Date(),
+    },
+  });
+
+  const connects = [];
+  for (const entry of authors) {
+    if (!entry?.name) continue;
+    const normalizedName = normalizeAuthorName(entry.name);
+    if (!normalizedName) continue;
+    const author = await prisma.author.upsert({
+      where: { normalizedName },
+      update: { name: entry.name },
+      create: { name: entry.name, normalizedName },
+    });
+    connects.push({ id: author.id });
+  }
+  if (connects.length > 0) {
+    await prisma.book.update({ where: { id: book.id }, data: { authors: { set: connects } } });
+  }
+
+  return { book, created: true, reason: "created" };
+}
+
+async function purgeStaleBooks() {  const currentYear = new Date().getFullYear();
   const cutoffYear = currentYear - MAX_BOOK_AGE_YEARS;
 
   // KOHA (CSPC_LIBRARY) is the primary source (keep from 2015) — never purge it here.
@@ -204,4 +268,4 @@ async function findExistingBook(rawBook) {
   });
 }
 
-module.exports = { upsertBook, purgeStaleBooks, findExistingBook, findCspcBookByBiblioId, BROKEN_OAPEN_URL_RE, CSPC_TAG };
+module.exports = { upsertBook, createBookIfAbsent, purgeStaleBooks, findExistingBook, findCspcBookByBiblioId, BROKEN_OAPEN_URL_RE, CSPC_TAG };

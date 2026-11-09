@@ -132,6 +132,9 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
 
   async function getBiblioMarc(biblioId) {
     if (!biblioId) return null;
+    // Normalise at the boundary: callers pass ids from item JSON (number), MARC
+    // (string) and URL regexes (string). Stored rawData must not depend on which.
+    biblioId = String(biblioId);
     const url = `${base}${KOHA_PUBLIC_BIBLIO_PATH}/${encodeURIComponent(biblioId)}`;
     const opacDetailUrl = `${base}${KOHA_DETAIL_PATH}?biblionumber=${encodeURIComponent(biblioId)}`;
 
@@ -320,7 +323,11 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
         sourceTags: ["CSPC_LIBRARY"],
         sourceUrls: [opacUrl],
         rawData: {
-          biblioId: item.biblio_id,
+          // Koha's JSON API returns biblio_id as an integer, while the MARC
+          // path and the OPAC URL regex produce strings. Storing the text form
+          // everywhere is what lets biblioId-based matching work at all —
+          // Prisma JSON `equals` will not match a number against a string.
+          biblioId: item.biblio_id != null ? String(item.biblio_id) : null,
           itemId: item.item_id,
           itemTypeId: item.item_type_id,
           itemTypeName: item._strings?.item_type_id?.str || item.item_type_id,
