@@ -13,11 +13,6 @@ test("needsMarcReenrichment flags blank, stub, weak-TOC-less and chunk-less rows
   assert.equal(needsMarcReenrichment({ description: null, rawData: {} }), true);
   assert.equal(needsMarcReenrichment({ description: " ", rawData: {} }), true);
   assert.equal(needsMarcReenrichment({ description: "short stub", rawData: {} }), true);
-  // Weak description without a TOC: eligible (a MARC 505/520 can still help).
-  assert.equal(
-    needsMarcReenrichment({ description: "x".repeat(150), rawData: { tableOfContents: [] }, _count: { chunks: 3 } }),
-    true,
-  );
   // Strong description but no chunks: eligible.
   assert.equal(
     needsMarcReenrichment({ description: "x".repeat(200), rawData: { tableOfContents: ["Ch. 1"] }, _count: { chunks: 0 } }),
@@ -28,7 +23,15 @@ test("needsMarcReenrichment flags blank, stub, weak-TOC-less and chunk-less rows
     needsMarcReenrichment({ description: "x".repeat(200), rawData: { tableOfContents: ["Ch. 1"] }, _count: { chunks: 4 } }),
     false,
   );
-  // Strong description, no TOC, chunks: not re-fetched (most MARC records have no 505).
+  // Strong description and no TOC key at all: the row never had a MARC read
+  // store one, or a write dropped it, so it is eligible regardless of length.
+  assert.equal(
+    needsMarcReenrichment({ description: "x".repeat(1200), rawData: {}, _count: { chunks: 2 } }),
+    true,
+  );
+  // Strong description, TOC key present but empty, chunks: not re-fetched.
+  // [] is what mergeMarcDetail stores when a record has no MARC 505, so
+  // re-reading it could never add anything.
   assert.equal(
     needsMarcReenrichment({ description: "x".repeat(1200), rawData: { tableOfContents: [] }, _count: { chunks: 2 } }),
     false,

@@ -16,6 +16,11 @@ const MAX_FAILED_PAGES_TO_RETRY_PER_RUN = 20;
 // Row-level errors are logged per row but only the first few are echoed into
 // the job metadata; a systemic break would otherwise store thousands of copies.
 const MAX_ROW_ERRORS_LOGGED = 10;
+// The repair query over-fetches this many rows per batch so the absent-TOC
+// predicate (which Prisma cannot express as a where clause) still gets its
+// share of the window. In the clone, 21% of CSPC rows qualified only through
+// that predicate, so 4x leaves a wide margin.
+const REPAIR_OVERFETCH = 4;
 
 function isKohaYearInRange(publishYear) {
   return !publishYear || publishYear >= KOHA_MIN_YEAR;
@@ -73,10 +78,18 @@ async function repairStoredKohaDescriptions({
           { description: null },
           { description: { not: { contains: "Table of Contents" } } },
           { chunks: { none: {} } },
+          // Prisma JSON path filters only match keys that are present, so the
+          // "TOC key was never written" case (the one the old upsert wipe
+          // produced) cannot be expressed as a where clause. This predicate
+          // matches every row and keeps a SQL-only count from being needed;
+          // the real filter is needsMarcReenrichment on the fetched rows.
+          { NOT: { rawData: { path: ["tableOfContents"], array_starts_with: [] } } },
         ],
       },
       orderBy: { id: "asc" },
-      take: Math.min(batchSize, limit - summary.scanned),
+      // Fetch wider than the batch so absent-TOC rows are not starved by rows
+      // the predicate below rejects; the loop advances on the last fetched id.
+      take: Math.min(batchSize * REPAIR_OVERFETCH, limit - summary.scanned),
       select: {
         id: true,
         title: true,
@@ -94,6 +107,9 @@ async function repairStoredKohaDescriptions({
       break;
     }
 
+    // A missing TOC key survives a description that never needed repair, so the
+    // predicate has to run over the wider window, not only over the candidates
+    // the where clause picked.
     const thin = rows.filter((row) => needsMarcReenrichment(row));
     summary.scanned += rows.length;
     summary.inspected += thin.length;
@@ -157,6 +173,12 @@ async function repairStoredKohaDescriptions({
     }));
 
     cursor = rows[rows.length - 1].id;
+    // The window is now batchSize * REPAIR_OVERFETCH wide; stop once the
+    // requested number of rows has been examined, not one batch in.
+    if (summary.scanned >= limit) {
+      stopReason = "limit";
+      break;
+    }
     if (deadline && Date.now() >= deadline) {
       stopReason = "deadline";
       break;
@@ -167,6 +189,8 @@ async function repairStoredKohaDescriptions({
   return {
     ...summary,
     summary: { ...summary, stopReason },
+    // A run stopped by "limit" can be resumed from the last fetched id; "end"
+    // means there is nothing left, so the next pass starts over.
     nextAfterId: stopReason === "end" ? null : cursor,
     results,
   };

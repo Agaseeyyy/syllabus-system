@@ -55,16 +55,20 @@ function mergeMarcDetail(raw, detail) {
   }
 }
 
-// A stored row is "thin" when its description never got past stub scale, or it
-// never produced chunks. A missing TOC is only eligible when the description is
-// also weak: most MARC records simply have no 505, so treating "no TOC" alone as
-// thin would re-fetch MARC for most of the catalog on every pass.
+// A stored row is "thin" when its description never got past stub scale, never
+// produced chunks, or carries no TOC key at all. An empty TOC array is not
+// thin: mergeMarcDetail always writes the field, so [] means the MARC 505 was
+// read and is empty. Only an absent key means no MARC read has landed yet.
 function needsMarcReenrichment(book) {
   const description = normalizeDescription(book.description);
   if (!description || description.length <= STUB_DESCRIPTION_MAX_CHARS) return true;
   const raw = book.rawData && typeof book.rawData === "object" ? book.rawData : {};
-  const hasToc = Array.isArray(raw.tableOfContents) && raw.tableOfContents.length > 0;
-  if (!hasToc && description.length <= 200) return true;
+  // The TOC key being absent means no MARC read ever stored one for this row,
+  // so it is worth a fresh MARC read whatever the description length. An
+  // empty array is different: mergeMarcDetail always writes the field, so []
+  // records that the MARC 505 was read and is empty. Re-fetching those would
+  // cost a request per row per sweep and never change anything.
+  if (!Object.hasOwn(raw, "tableOfContents")) return true;
   return (book._count?.chunks ?? 0) === 0;
 }
 
