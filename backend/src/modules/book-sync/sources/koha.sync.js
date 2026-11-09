@@ -251,11 +251,19 @@ async function syncBooksFromKoha({
     // their metadata heals instead of being stranded by the year cutoff.
     storedRowYearPreserved: 0,
   };
+  // A persistent-500 page recovered by the client's aligned sub-page fallback:
+  // some item ranks can still be unreadable (500 even at perPage=1). Keep them
+  // visible in job metadata rather than silently dropping them with the page.
+  const unreadableItems = [];
+  let catalogPageFallbacks = 0;
   const jobMetadata = () => ({
     ...(persistRetryState
       ? { kohaSweep: { pendingFailedPages: [...pendingFailedPages] } }
       : {}),
     dateEnrichment: { ...dateEnrichment },
+    ...(catalogPageFallbacks > 0
+      ? { catalogPageFallbacks, unreadableItems: [...unreadableItems] }
+      : {}),
     ...(skippedNoYear > 0 || skippedTooOld > 0 ? { skippedByYearPolicy: { noYear: skippedNoYear, beforeMinYear: skippedTooOld } } : {}),
   });
   const source = resolveOfficialLibrarySource();
@@ -439,6 +447,10 @@ async function syncBooksFromKoha({
           : `[bookSync] Koha catalog batch page ${page} failed; queued for retry: ${err?.message}`);
         continue;
       }
+      if (batch.catalogPageFallback) {
+        catalogPageFallbacks += 1;
+        if (batch.unreadableItems?.length) unreadableItems.push(...batch.unreadableItems);
+      }
       fetched += batch.books.length;
       const deduped = deduplicateBooks(batch.books);
       // Undated books still need a MARC lookup, so they continue through the
@@ -562,7 +574,10 @@ async function syncBooksFromKoha({
 
       if (!retry && onPageDone) await onPageDone(page + 1);
 
-      if (!retry && batch.books.length < perPage) {
+      // A fallback page can legitimately return fewer than perPage books: the
+      // unreadable ranks were dropped, not the end of the catalog. Only a full
+      // primary fetch that comes back short signals the tail of the catalog.
+      if (!retry && !batch.catalogPageFallback && batch.books.length < perPage) {
         reachedCatalogEnd = true;
         break;
       }
@@ -630,6 +645,14 @@ async function syncBooksFromKoha({
       errorMessages.push(`Catalog pages unresolved: ${unresolvedPages.join(", ")}`);
     }
     if (failed > 0) errorMessages.push(`${failed} record or MARC enrichment failure(s)`);
+    if (catalogPageFallbacks > 0) {
+      errorMessages.push(
+        `${catalogPageFallbacks} Koha page(s) recovered by aligned sub-page fallback` +
+        (unreadableItems.length > 0
+          ? `; ${unreadableItems.length} item rank(s) still unreadable: ${unreadableItems.join(", ")}`
+          : ""),
+      );
+    }
     const skipped = skippedNoYear + skippedTooOld;
     if (skipped > 0) {
       const parts = [];
