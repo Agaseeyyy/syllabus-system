@@ -13,6 +13,9 @@ const { upsertBook, findExistingBook } = require("../book.repository");
 const { createSyncJob, updateSyncJobProgress, finishSyncJob, isCancelRequested } = require("../sync-job.repository");
 
 const MAX_FAILED_PAGES_TO_RETRY_PER_RUN = 20;
+// Row-level errors are logged per row but only the first few are echoed into
+// the job metadata; a systemic break would otherwise store thousands of copies.
+const MAX_ROW_ERRORS_LOGGED = 10;
 
 function isKohaYearInRange(publishYear) {
   return !publishYear || publishYear >= KOHA_MIN_YEAR;
@@ -238,6 +241,7 @@ async function syncBooksFromKoha({
   // under a sustained scan, not per page).
   const marcGate = createAdaptiveConcurrencyGate();
   const marcFailures = [];
+  const rowErrors = [];
   const books = [];
 
   try {
@@ -430,8 +434,16 @@ async function syncBooksFromKoha({
             updated += 1;
           }
           books.push({ title: raw.title, authors: raw.authors, sourceUrls: raw.sourceUrls });
-        } catch {
+        } catch (err) {
+          // A silent counter hid a broken import for days: every row threw and
+          // the run still reported "ran". Keep the count, but always say why.
           failed += 1;
+          if (rowErrors.length < MAX_ROW_ERRORS_LOGGED) {
+            rowErrors.push(`${raw.rawData?.biblioId ?? "?"}: ${err?.message ?? err}`);
+          }
+          console.error(
+            `[bookSync] row failed (biblio ${raw.rawData?.biblioId ?? "?"}): ${err?.message ?? err}`,
+          );
         } finally {
           marcGate.release(marcOutcome);
         }
@@ -529,6 +541,7 @@ async function syncBooksFromKoha({
         ...(unresolvedPages.length > 0
           ? { skippedPages: unresolvedPages, skippedPagesNote: `Koha pages skipped after persistent errors: ${unresolvedPages.join(", ")}` }
           : {}),
+        ...(rowErrors.length > 0 ? { rowErrors } : {}),
       },
       ...(finalError ? { errorMessage: finalError } : {}),
     });
