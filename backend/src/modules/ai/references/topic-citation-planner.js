@@ -48,6 +48,10 @@ const CANDIDATE_SHORTLIST_SIZE = 3;
 // component scope stays one-per-component.
 const MAX_SOURCES_PER_WEEK = 3;
 const SELECTED_BOOK_EXCERPT_LIMIT = 2;
+// How many instructor-selected catalog books one request may pin as priority
+// context. Bounded because every one of them joins the retained pool and the
+// draft prompt; the panel's selection surface is what keeps it small.
+const MAX_SELECTED_BOOKS = 20;
 const DESCRIPTION_WINDOW = 1600;
 const MAX_DESCRIPTION_WINDOWS = 2;
 
@@ -444,7 +448,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     stageContexts.set(stageKey, context);
     return context;
   };
-  const rankBundles = (left, right) => Number(isCampusBook(right.book)) - Number(isCampusBook(left.book)) || right.score - left.score;
+  const rankBundles = (left, right) => Number(isPriorityBook(right.book)) - Number(isPriorityBook(left.book)) ||
+    Number(isCampusBook(right.book)) - Number(isCampusBook(left.book)) || right.score - left.score;
   // The single test both rounds use, so a spent allowance stops replacement
   // SELECTION as well as replacement review - exhaustion never buys extra work.
   const assessmentExhausted = () => Boolean(callModel) && (assessmentRun.stats.exhausted || assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ||
@@ -601,6 +606,12 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // out coverage. Refused or provider-failed weeks are never re-swept.
   const unproposedFallback = weekScope && catalogAssisted && options.annotationTransport === "ok";
   const declaredProposalKeys = catalogAssisted ? options.declaredBindings ?? new Set() : new Set();
+  // Instructor-selected books. They enter the retained pool before this pass
+  // and are ranked ahead of everything else so a week is judged against them
+  // first. This is a priority, not an approval: the existing assessment still
+  // decides whether any of them actually supports the week.
+  const priorityBookIds = new Set(Array.isArray(options.priorityBookIds) ? options.priorityBookIds.filter(Boolean) : []);
+  const isPriorityBook = book => Boolean(book?.id) && priorityBookIds.has(book.id);
   const replacementByItem = new Map();
   const replacementRecordIds = new Set();
   const emptyPoolStages = new Set();
@@ -611,6 +622,91 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // whole-pool sweep under a different name, so both rounds are skipped and the
   // affected components report the transport itself as the unresolved state.
   const annotationTransportMissing = catalogAssisted && ["absent", "malformed"].includes(options.annotationTransport);
+  /**
+   * Instructor-selected books, evaluated first. For every week that is still
+   * uncovered, the priority books that have judgeable evidence for that week
+   * are queued and assessed in priority order, so a target book is judged
+   * before the model's own proposals get the allowance. A book only becomes a
+   * week's citation if the assessor approves it; a refusal is recorded exactly
+   * like any other refusal, so the week falls through to the normal rounds.
+   */
+  const reviewPriorityRound = async () => {
+    if (!priorityBookIds.size || !callModel) return;
+    for (const stageTags of stages) {
+      const { stageKey, pool, bundleFor } = await stageContextFor(stageTags);
+      const priorityPool = pool.filter(book => isPriorityBook(book));
+      if (!priorityPool.length) continue;
+      const pending = [...componentResults.values()].filter(item => !item.budgetExhausted && !supportCapReached(item) && !item.sawUnavailable);
+      if (!pending.length) continue;
+      // Rank the priority books once per week against that week's own topics.
+      const queues = new Map();
+      for (const item of pending) {
+        const ranked = priorityPool.map(book => bundleFor(book, item)).filter(Boolean).sort(rankBundles);
+        if (ranked.length) queues.set(item, ranked);
+      }
+      if (!queues.size) continue;
+      if (assessmentExhausted()) {
+        const exhaustionReason = assessmentRun.stats.exhaustionReason ?? (assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ? "call_limit" : "time_limit");
+        for (const item of queues.keys()) { item.budgetExhausted = true; item.budgetExhaustionReason = exhaustionReason; item.retrievalStatus.truncated = true; }
+        continue;
+      }
+      // One judgment per week per pass; the priority list is a head start, not
+      // an exemption from the per-week source cap.
+      for (const [item, ranked] of queues) {
+        if (item.budgetExhausted || supportCapReached(item)) continue;
+        // The allowance is request-wide and the priority round is not exempt:
+        // re-check it per judgment so a batch of components cannot overshoot
+        // the ceiling the rest of the pass respects.
+        if (assessmentExhausted()) {
+          const reason = assessmentRun.stats.exhaustionReason ?? (assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ? "call_limit" : "time_limit");
+          item.budgetExhausted = true;
+          item.budgetExhaustionReason = reason;
+          item.retrievalStatus.truncated = true;
+          continue;
+        }
+        const bundle = ranked[0];
+        if (!bundle) continue;
+        const records = bundle.evidence.slice(0, SELECTED_BOOK_EXCERPT_LIMIT);
+        const evidenceRecord = records.length <= 1 ? records[0] : {
+          evidenceId: `p_${records.map(record => record.evidenceId).join("_")}`,
+          sourceId: records[0].sourceId,
+          basis: records[0].basis,
+          contentHash: fingerprint(["merged", ...records.map(record => record.contentHash)]),
+          text: records.map(record => record.text).join("\n"),
+          locator: records.map(record => record.locator).join("+"),
+        };
+        if (!evidenceRecord) continue;
+        item.sawCandidate = true;
+        searchStats.evidencePairs++;
+        searchStats.priorityCandidates = (searchStats.priorityCandidates ?? 0) + 1;
+        item.assessedEvidence.add(fingerprint([catalogSourceFingerprint(bundle.book), evidenceRecord]));
+        if (!item.assessedBooksByStage.has(stageKey)) item.assessedBooksByStage.set(stageKey, new Set());
+        item.assessedBooksByStage.get(stageKey).add(bundle.book.id);
+        const decision = await decide(item.component.phrase, evidenceRecord, bundle.book, item.requirement, item.topic);
+        signal?.throwIfAborted();
+        if (decision.reason === "budget_exhausted") {
+          item.retrievalStatus.truncated = true;
+          item.budgetExhausted = true;
+          item.budgetExhaustionReason = assessmentRun.stats.exhaustionReason ?? "unknown";
+          continue;
+        }
+        if (decision.verdict === "supported") {
+          item.supported.push({ book: bundle.book, evidenceRecord, decision });
+          searchStats.priorityComponents = (searchStats.priorityComponents ?? 0) + 1;
+          continue;
+        }
+        if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true; recordSuitability(item, { book: bundle.book, evidenceRecord }, decision, "unavailable"); continue; }
+        recordSuitability(item, { book: bundle.book, evidenceRecord }, decision, suitabilityOfDecision(decision));
+      }
+    }
+  };
+  if (catalogAssisted && !annotationTransportMissing && priorityBookIds.size) {
+    signal?.throwIfAborted();
+    await reviewPriorityRound();
+    try {
+      onEvent?.("citation_selection", `Instructor-selected books were assessed first for every open week: ${searchStats.priorityComponents ?? 0} supported, ${searchStats.priorityCandidates ?? 0} candidate(s) reviewed. Refused targets stay refused; the remaining weeks continue with the draft's own proposals.`);
+    } catch (_) {}
+  }
   if (catalogAssisted && !annotationTransportMissing) {
     signal?.throwIfAborted();
     for (const stageTags of stages) await reviewRetainedRound({ stageTags, round: "proposed", bindings: options.proposedBindings });
@@ -1056,4 +1152,4 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     selectedBooks: [...selection.selected.values()].map(candidate => candidate.book), summary };
 }
 
-module.exports = { planWeeklyCitations, POLICY_VERSION };
+module.exports = { planWeeklyCitations, POLICY_VERSION, MAX_SELECTED_BOOKS };

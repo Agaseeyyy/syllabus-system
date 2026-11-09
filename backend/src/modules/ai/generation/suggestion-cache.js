@@ -34,6 +34,7 @@ function finalSuggestionKey({
   revisionSourceId,
   oldSyllabusContents,
   withBookLookup = false,
+  selectedBookIds = [],
   templateId,
   curriculumId,
   standardsRevision,
@@ -63,6 +64,11 @@ function finalSuggestionKey({
     // Tool availability changes grounding behavior.
     // QA finding: changing withBookLookup from false to true previously served the toolless result.
     withBookLookup: Boolean(withBookLookup),
+    // Instructor-selected catalog books change which sources a run may cite,
+    // so two runs with different targets are different requests.
+    selectedBookIds: Array.isArray(selectedBookIds)
+      ? [...new Set(selectedBookIds.map((id) => String(id).trim()).filter(Boolean))].sort()
+      : [],
     // Template and curriculum identity.
     // A revised template or different curriculum changes structure and content.
     // Outputs created for one must not serve another (QA finding).

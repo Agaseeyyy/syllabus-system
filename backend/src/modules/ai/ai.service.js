@@ -52,6 +52,7 @@ const { detectLinkedDrift, buildLinkedUpdateInstruction, validateRelatedPairs, c
 const { z } = require("zod");
 const { NO_CHANGE_MESSAGE, isExplicitNoChangeInstruction, isNoChangeOutcome } = require("./generation/no-op");
 const { referenceCountPolicy } = require("./references/reference-count");
+const { MAX_SELECTED_BOOKS } = require("./references/topic-citation-planner");
 const { scrubInstructionBleed } = require("./guard/instruction-scrub");
 const {
   activeLoopsFor,
@@ -421,6 +422,10 @@ async function runSyllabusSuggestion(params) {
     oldSyllabusContents = null,
     revisionSourceId = null,
     withBookLookup = false,
+    // Catalog records the instructor selected before generating. Resolved here
+    // to full book rows and then handed to the chunked pipeline, which seeds
+    // them into the retained pool and prioritizes them for weekly citations.
+    selectedBookIds = null,
     onProgress = null,
     onEvent = null,
     onPartial = null,
@@ -873,6 +878,14 @@ async function runSyllabusSuggestion(params) {
     ? requestStrategy?.requestedTermWeeks ?? null
     : null;
 
+  // Instructor-selected catalog books. Normalized here rather than trusted
+  // from the request: the client sends ids, and the records the pipeline will
+  // cite must be the server's own rows. Policy filtering happens where the
+  // citation policy is known, so this only bounds and dedupes the request.
+  const requestedBookIds = Array.isArray(selectedBookIds)
+    ? [...new Set(selectedBookIds.filter((id) => typeof id === "string" && id.trim()).map((id) => id.trim()))].slice(0, MAX_SELECTED_BOOKS)
+    : [];
+
   const plan = await buildGenerationPlan({
     context,
     course,
@@ -1116,6 +1129,17 @@ async function runSyllabusSuggestion(params) {
   const hasSelectedPlan = selectedEntries.some(entry => entry.semantic?.confirmed && entry.semantic.role === "learning_plan");
   const wholeFullGeneration = mode === "full" && (enabledCount > 3 || hasSelectedPlan) && !isPopulatedUpdateRun &&
     !intent?.authorization && !preservesGeneratedContent && !selectedEntries.some(entry => requestStrategy?.fillFieldKeys?.[entry.name]?.length);
+  // Instructor-selected catalog books, resolved to the server's own rows.
+  const priorityBooks = requestedBookIds.length && includesReferences
+    ? await prisma.book.findMany({ where: { id: { in: requestedBookIds } }, include: { authors: true } })
+    : [];
+  if (requestedBookIds.length && priorityBooks.length === 0) {
+    console.warn(`[ai] ${requestedBookIds.length} selected catalog book id(s) resolved to no records; continuing without targets`);
+  } else if (priorityBooks.length && typeof onEvent === "function") {
+    onEvent({ type: "chunk_done", key: "priority_books",
+      message: `${priorityBooks.length} instructor-selected catalog book(s) will be prioritized when matching weekly sources.` });
+  }
+
   if (wholeFullGeneration || coordinatedGeneration) {
     const basePromptArgs = {
       curriculumContext,
@@ -1148,6 +1172,7 @@ async function runSyllabusSuggestion(params) {
       tools,
       lookupBudget,
       lookupSubject: lookupSubjectForChunked,
+      priorityBooks,
       contextSections: generationContextSections,
       lockedFields: resolvedLockedFields,
       onProgress,
