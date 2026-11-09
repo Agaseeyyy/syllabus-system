@@ -3,7 +3,17 @@ function deduplicateBooks(rawBooks) {
 
   const seen = new Map();
   for (const book of rawBooks) {
-    const key = book?.isbn13 || book?.isbn10 || book?.openLibraryKey || book?.title;
+    // A Koha biblio is the catalog record; two biblios that share an ISBN or a
+    // title are still two books (another copy, another printing, another issue
+    // of a serial). Keying CSPC rows by isbn/title silently dropped those —
+    // 175 of 10,000 live items collapsed into a neighbour before their first
+    // upsert. Non-CSPC sources have no biblio id and keep the old keys.
+    // The biblio id decides on its own: a CSPC row always carries one, and
+    // trailing merge tags (e.g. OPEN_ALEX) must not push it back to isbn keys.
+    const biblioId = book?.rawData?.biblioId;
+    const key = biblioId != null && biblioId !== ""
+      ? `cspc:${biblioId}`
+      : book?.isbn13 || book?.isbn10 || book?.openLibraryKey || book?.title;
     if (!key) continue;
 
     const existing = seen.get(key);

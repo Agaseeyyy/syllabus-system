@@ -168,6 +168,37 @@ test("deduplicateBooks returns [] for non-array input", () => {
   assert.deepEqual(deduplicateBooks(null), []);
 });
 
+test("deduplicateBooks keeps CSPC biblios apart when they share an isbn", () => {
+  // Two copies of the same publication: same ISBN, different biblio. Both are
+  // catalog records and both must reach upsertBook.
+  const out = deduplicateBooks([
+    { isbn13: "9780323751568", title: "Health promotion", sourceTags: ["CSPC_LIBRARY"], rawData: { biblioId: "27435" } },
+    { isbn13: "9780323751568", title: "Health promotion", sourceTags: ["CSPC_LIBRARY"], rawData: { biblioId: "32136" } },
+  ]);
+  assert.equal(out.length, 2);
+  assert.deepEqual(out.map((b) => b.rawData.biblioId), ["27435", "32136"]);
+});
+
+test("deduplicateBooks keeps CSPC biblios apart when they share a title", () => {
+  // Separate issues of a serial share a title and have no ISBN.
+  const out = deduplicateBooks([
+    { title: "Development research news.", sourceTags: ["CSPC_LIBRARY"], rawData: { biblioId: "32997" } },
+    { title: "Development research news.", sourceTags: ["CSPC_LIBRARY"], rawData: { biblioId: "33539" } },
+    { title: "Development research news.", sourceTags: ["CSPC_LIBRARY"], rawData: { biblioId: "33872" } },
+  ]);
+  assert.equal(out.length, 3);
+});
+
+test("deduplicateBooks still collapses repeat items of one CSPC biblio and unions tags", () => {
+  const out = deduplicateBooks([
+    { title: "Chem", sourceTags: ["CSPC_LIBRARY"], rawData: { biblioId: "5" } },
+    { title: "Chem", sourceTags: ["OPEN_ALEX"], rawData: { biblioId: "5" } },
+    { title: "Other", sourceTags: ["CSPC_LIBRARY"], rawData: { biblioId: "6" } },
+  ]);
+  assert.equal(out.length, 2);
+  assert.deepEqual(out[0].sourceTags, ["CSPC_LIBRARY", "OPEN_ALEX"]);
+});
+
 test("mergeSourceTags unions and drops falsy entries", () => {
   assert.deepEqual(mergeSourceTags(["A", "B"], ["B", "C", null, ""]), ["A", "B", "C"]);
   assert.deepEqual(mergeSourceTags(null, ["D"]), ["D"]);
