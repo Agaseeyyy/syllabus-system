@@ -12,6 +12,11 @@ const {
 // fields the catalogue needs, so discovery is: build an eligible corpus from
 // the feed (English, recent, Computing/IT, has a PDF), then rank it against the
 // AI-generated course keywords — the same relevance layer OpenAlex uses.
+//
+// Note: generateKeywords() returns ONE de-duplicated flat list, so keywords
+// here carry no course identity and selection/capping is global, exactly as in
+// the OpenAlex path. Per-course selection would need a structured keyword
+// export from the generator (shared with OpenAlex), which is out of scope here.
 
 // RFC-4180 CSV row parser. The feed quotes fields containing commas and uses
 // "" for embedded quotes; splitting on commas naively corrupts every title
