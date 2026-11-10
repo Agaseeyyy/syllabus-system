@@ -16,6 +16,11 @@ import {
 } from "@/shared/components/ui/dropdown-menu";
 import { Input } from "@/shared/components/ui/input";
 import { Spinner } from "@/shared/components/ui/spinner";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/shared/components/ui/tooltip";
 
 import type { BookSearchResult, BookSourceTag } from "@/modules/syllabus/data/search-books";
 
@@ -202,72 +207,6 @@ export function SuggestedBooksPanel({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-xs text-muted-foreground">
-        Sources for this syllabus. SAM cites them in the learning plan and lists them under references
-        where their contents support the topic.
-      </p>
-
-      <div className="flex gap-2">
-        <Input
-          placeholder="Search by title, author, or topic…"
-          value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !isLoading) onSearch();
-          }}
-          disabled={isLoading}
-          className="flex-1"
-        />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              size="icon-sm"
-              variant={sourceFilter.length ? "outline" : "quiet"}
-              aria-label="Filter by catalog"
-              title={sourceFilter.length ? `Filtered: ${sourceFilter.map(sourceLabel).join(", ")}` : "Filter by catalog"}
-              disabled={isLoading}
-              className="cursor-pointer"
-            >
-              <ListFilter />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Catalog</DropdownMenuLabel>
-            {SOURCE_TAGS.map((tag) => (
-              <DropdownMenuCheckboxItem
-                key={tag}
-                checked={sourceFilter.includes(tag)}
-                onCheckedChange={(checked) => {
-                  const next = checked ? [...sourceFilter, tag] : sourceFilter.filter((item) => item !== tag);
-                  onSourceFilterChange?.(next);
-                }}
-              >
-                {sourceLabel(tag)}
-              </DropdownMenuCheckboxItem>
-            ))}
-            {sourceFilter.length ? (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => onSourceFilterChange?.([])}>Clear filter</DropdownMenuItem>
-              </>
-            ) : null}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <Button type="button" size="icon-sm" disabled={!query.trim() || isLoading} onClick={onSearch} aria-label="Search">
-          {isLoading ? <Spinner /> : <Search />}
-        </Button>
-      </div>
-
-      {isLoading ? (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Spinner />
-          Searching the catalog…
-        </p>
-      ) : null}
-
-      {error ? <p className="text-xs text-destructive">{error}</p> : null}
-
       {targetBooks.length > 0 ? (
         <div className="rounded-lg border border-primary/30 bg-primary/5 p-2.5">
           <div className="flex items-center justify-between">
@@ -324,9 +263,61 @@ export function SuggestedBooksPanel({
         </div>
       ) : null}
 
-      {hasResults ? (
-        <>
-          <div className="flex items-center justify-between gap-2">
+      <div className="sticky top-0 z-10 -mx-1 flex flex-col gap-2.5 bg-card px-1 pb-2 pt-0.5">
+        <div className="flex gap-2">
+          <Input
+            placeholder="Search by title, author, or topic…"
+            value={query}
+            onChange={(e) => onQueryChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !isLoading) onSearch();
+            }}
+            disabled={isLoading}
+            className="flex-1"
+          />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant={sourceFilter.length ? "outline" : "quiet"}
+                aria-label="Filter by catalog"
+                title={sourceFilter.length ? `Filtered: ${sourceFilter.map(sourceLabel).join(", ")}` : "Filter by catalog"}
+                disabled={isLoading}
+                className="cursor-pointer"
+              >
+                <ListFilter />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>Catalog</DropdownMenuLabel>
+              {SOURCE_TAGS.map((tag) => (
+                <DropdownMenuCheckboxItem
+                  key={tag}
+                  checked={sourceFilter.includes(tag)}
+                  onCheckedChange={(checked) => {
+                    const next = checked ? [...sourceFilter, tag] : sourceFilter.filter((item) => item !== tag);
+                    onSourceFilterChange?.(next);
+                  }}
+                >
+                  {sourceLabel(tag)}
+                </DropdownMenuCheckboxItem>
+              ))}
+              {sourceFilter.length ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => onSourceFilterChange?.([])}>Clear filter</DropdownMenuItem>
+                </>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button type="button" size="icon-sm" disabled={!query.trim() || isLoading} onClick={onSearch} aria-label="Search">
+            {isLoading ? <Spinner /> : <Search />}
+          </Button>
+        </div>
+
+        {hasResults ? (
+          <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
             <div className="flex items-center gap-1.5">
               <Button
                 type="button"
@@ -344,32 +335,52 @@ export function SuggestedBooksPanel({
               </span>
             </div>
 
-            {checkedCount > 0 ? (
-              <Button
-                type="button"
-                size="xs"
-                className="cursor-pointer"
-                onClick={onAddSelected}
-                disabled={!onAddSelected}
-              >
-                <BookMarked data-icon="inline-start" />
-                Add {checkedCount > 1 ? `${checkedCount} sources` : "source"}
-              </Button>
-            ) : null}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="inline-block">
+                  <Button
+                    type="button"
+                    size="xs"
+                    className="cursor-pointer"
+                    onClick={onAddSelected}
+                    disabled={checkedCount === 0 || !onAddSelected}
+                  >
+                    <BookMarked data-icon="inline-start" />
+                    {checkedCount > 1 ? `Add sources (${checkedCount})` : "Add source"}
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                {checkedCount === 0
+                  ? "Select one or more books to add as sources"
+                  : `Add ${checkedCount} selected book${checkedCount > 1 ? "s" : ""} to this syllabus`}
+              </TooltipContent>
+            </Tooltip>
           </div>
+        ) : null}
+      </div>
 
-          <div className="flex flex-col gap-2">
-            {books.map((book, idx) => (
-              <BookResultCard
-                key={book.id ?? `${book.title}-${idx}`}
-                book={book}
-                checked={isChecked ? isChecked(book) : false}
-                added={isAdded(book)}
-                onToggle={() => onToggleChecked?.(book)}
-              />
-            ))}
-          </div>
-        </>
+      {isLoading ? (
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Spinner />
+          Searching the catalog…
+        </p>
+      ) : null}
+
+      {error ? <p className="text-xs text-destructive">{error}</p> : null}
+
+      {hasResults ? (
+        <div className="flex flex-col gap-2">
+          {books.map((book, idx) => (
+            <BookResultCard
+              key={book.id ?? `${book.title}-${idx}`}
+              book={book}
+              checked={isChecked ? isChecked(book) : false}
+              added={isAdded(book)}
+              onToggle={() => onToggleChecked?.(book)}
+            />
+          ))}
+        </div>
       ) : !isLoading && query.trim() ? (
         <p className="text-xs text-muted-foreground">
           No books found. Try a broader topic, or a title or author name.
