@@ -341,6 +341,7 @@ export function SuggestedBooksPanel({
                   <Button
                     type="button"
                     size="xs"
+                    variant={checkedCount > 0 ? "default" : "outline"}
                     className="cursor-pointer"
                     onClick={onAddSelected}
                     disabled={checkedCount === 0 || !onAddSelected}
