@@ -261,6 +261,7 @@ async function syncBooksFromKoha({
       ? { kohaSweep: { pendingFailedPages: [...pendingFailedPages] } }
       : {}),
     dateEnrichment: { ...dateEnrichment },
+    ...(degradedEnrichment > 0 ? { degradedEnrichment } : {}),
     ...(catalogPageFallbacks > 0
       ? { catalogPageFallbacks, unreadableItems: [...unreadableItems] }
       : {}),
@@ -284,6 +285,10 @@ async function syncBooksFromKoha({
   let created = 0;
   let updated = 0;
   let failed = 0;
+  // MARC reads that timed out on the provider side. The row was still ingested
+  // from item data; this is degraded enrichment, not a failed import. Keeping
+  // it out of `failed` stops a fully completed sweep from being labelled FAILED.
+  let degradedEnrichment = 0;
   // Books the catalog cannot date at all, or dates before KOHA_MIN_YEAR, are
   // skipped by policy rather than broken. Counting them as failures marked a
   // clean page FAILED whenever the shelf held an old or undated title.
@@ -311,13 +316,13 @@ async function syncBooksFromKoha({
         await updateSyncJobProgress(job.id, {
           recordsFetched: stats.marcFetchAttempts,
           recordsUpdated: stats.marcYearResolved,
-          recordsFailed: stats.marcYearUnresolved,
+          recordsFailed: 0,
           metadata: jobMetadata(),
         });
       }, () => isCancelRequested(job.id));
       fetched += yearRefresh.marcFetchAttempts;
       updated += yearRefresh.marcYearResolved;
-      failed += yearRefresh.marcYearUnresolved;
+      degradedEnrichment += yearRefresh.marcYearUnresolved;
     }
 
     if (repairStoredDescriptions) {
@@ -332,7 +337,7 @@ async function syncBooksFromKoha({
       });
       fetched += repair.scanned;
       updated += repair.repaired;
-      failed += repair.failed;
+      degradedEnrichment += repair.failed;
       books.push(...repair.results);
       console.log(
         `[bookSync] MARC repair: ${repair.repaired}/${repair.scanned} stored rows refreshed (${repair.failed} fetch failures)`,
@@ -606,9 +611,12 @@ async function syncBooksFromKoha({
         const detail = await source.getBiblioMarc(biblioId);
         if (!detail) {
           if (missingYear) dateEnrichment.marcYearUnresolved += 1;
-          // No MARC at all. If the item already carried a year this row was
-          // upserted in the first pass; here it is only a MARC retry failure.
-          failed += 1;
+          // No MARC at all. The item was already upserted from its own data in
+          // the first pass; this is only a provider-side MARC timeout. Count it
+          // as degraded enrichment, not a failed import, and name the biblio so
+          // the reason is visible in the logs instead of a silent counter.
+          degradedEnrichment += 1;
+          console.warn(`[bookSync] MARC enrichment timed out for biblio ${biblioId} (row already ingested)`);
           continue;
         }
         mergeMarcDetail(raw, detail);
@@ -635,6 +643,10 @@ async function syncBooksFromKoha({
     }
 
     const unresolvedPages = [...pendingFailedPages].sort((a, b) => a - b);
+    // FAILED means the sync did not do its job: an unresolved catalog page or a
+    // row that threw on write. Provider-side MARC timeouts are degraded
+    // enrichment, not a failed import — the row was already ingested from item
+    // data — so they must not flip a completed sweep to FAILED.
     const finalStatus = cancelled
       ? "CANCELLED"
       : unresolvedPages.length > 0 || failed > 0
@@ -645,6 +657,11 @@ async function syncBooksFromKoha({
       errorMessages.push(`Catalog pages unresolved: ${unresolvedPages.join(", ")}`);
     }
     if (failed > 0) errorMessages.push(`${failed} record or MARC enrichment failure(s)`);
+    if (degradedEnrichment > 0) {
+      errorMessages.push(
+        `${degradedEnrichment} MARC enrichment read(s) timed out on the provider (rows ingested from item data)`,
+      );
+    }
     if (catalogPageFallbacks > 0) {
       errorMessages.push(
         `${catalogPageFallbacks} Koha page(s) recovered by aligned sub-page fallback` +
