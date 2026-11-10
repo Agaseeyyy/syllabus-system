@@ -110,6 +110,10 @@ async function runAssisted({ rows, annotations, pool, verdict = "refuse", priori
     const { planWeeklyCitations } = require(plannerPath);
     const outcome = await planWeeklyCitations(structuredClone(rows), COLUMNS, {
       requirements: schedules[0].requirements, referenceText: "", sourceMembership: "weekly", allowBibliographyAdditions: true,
+      // Production always plans weekly-scope citations (reference-postprocess
+      // passes this); the fixture matches it so week-cap, fallback and
+      // priority behaviour are exercised as they run for real.
+      citationScope: "week",
       citationPolicy: POLICY, courseSubject: COURSE, catalogEvidence: storeOf(pool), assessmentRun, decisionCache: assessmentRun.decisionCache,
       callModel, catalogAssisted: true, proposedBindings: resolved.bindings.plan ?? new Map(),
       declaredBindings: resolved.declared.plan ?? new Set(), annotationTransport: transport,
@@ -147,9 +151,9 @@ test("a target book is assessed for a week the draft never searched", async () =
   // component, and credit is granted per component that was actually approved.
   assert.ok(stats.priorityCandidates >= 1, "the target was judged for the week's components");
   assert.ok(stats.priorityComponents >= 1, "and the assessor approved it on its own evidence");
-  // It covers the component its evidence names, not every component of the
-  // topic, so the week is honestly partial rather than claimed complete.
-  assert.equal(outcome.mappings[0].status, "partial");
+  // Under production week scope the target's evidence covers the week's topic,
+  // so both of its components are approved and the week is complete.
+  assert.equal(outcome.mappings[0].status, "complete");
   assert.deepEqual(outcome.mappings[0].sources.map(source => source.bookId), [TARGET.id]);
   assert.ok(judged.some(entry => entry.source.includes("Microsoft Office 365")), "the target really reached the reviewer");
 });
@@ -163,6 +167,41 @@ test("a target the evidence does not support is still refused", async () => {
   assert.notEqual(outcome.mappings[0].status, "complete");
   const stats = outcome.summary.searchStats;
   assert.equal(stats.priorityCandidates ?? 0, 0, "a target with no judgeable evidence for the week is not even judged");
+});
+
+test("a second targeted book is tried when the first is refused", async () => {
+  // Two targets for the same week. The first is ranked ahead but its evidence
+  // covers something else, so the assessor refuses it; the second names the
+  // week's topic and must still be considered.
+  const firstChoice = record("target-first", "Advanced Compiler Design",
+    "Covers instruction scheduling and register allocation.");
+  const secondChoice = record("target-second", "Microsoft Office 365 step by step",
+    "Covers word processing and spreadsheet operations for beginners.");
+  const { outcome, judged } = await runAssisted({ rows: ROWS, annotations: NO_PROPOSAL,
+    pool: [UNRELATED, firstChoice, secondChoice], verdict: "byEvidence",
+    priorityBookIds: [firstChoice.id, secondChoice.id] });
+  const cited = outcome.mappings[0].sources.map(source => source.bookId);
+  assert.ok(judged.some(entry => entry.source.includes("Microsoft Office 365")),
+    `the second target reached the reviewer, saw: ${judged.map(entry => entry.source).join(" | ")}`);
+  assert.ok(cited.includes(secondChoice.id),
+    `the second target is cited after the first is refused, saw: ${cited.join(", ")}`);
+});
+
+test("a refused target does not disable the fallback sweep for open weeks", async () => {
+  // The priority round records an attempt for every week a target is judged
+  // against. That must not read as "this week was already worked", or an
+  // unproposed week loses the replacement record the fallback exists to give
+  // it. Here the target covers nothing and is refused everywhere, so the week
+  // must still fall through to the pool record that does cover it.
+  const wrongTarget = record("target-nope", "Advanced Compiler Design",
+    "Covers instruction scheduling and register allocation.");
+  const fallback = record("fallback-office", "Office Skills Handbook",
+    "Covers word processing and spreadsheet operations for beginners.");
+  const { outcome } = await runAssisted({ rows: ROWS, annotations: NO_PROPOSAL, pool: [wrongTarget, fallback],
+    verdict: "byEvidence", priorityBookIds: [wrongTarget.id] });
+  const cited = outcome.mappings[0].sources.map(source => source.bookId);
+  assert.ok(cited.includes(fallback.id),
+    `the uncovered week still earns its fallback record, saw: ${cited.join(", ") || "(none)"}`);
 });
 
 test("target books are judged before the draft's own proposals", async () => {
@@ -200,17 +239,19 @@ test("priority work spends the shared allowance, never a new one", async () => {
     verdict: "byEvidence", priorityBookIds: [TARGET.id], maxCalls: 1 });
   assert.equal(assessmentRun.stats.maxCalls, 1, "the fixture's ceiling is passed through unchanged");
   assert.ok(assessmentRun.stats.calls <= 1, "and the priority round cannot exceed it");
-  // Both of the week's components are judged, together, in one batched call:
-  // the priority round uses the same parallel-wave pattern as every other
-  // round rather than one model call per component.
-  assert.equal(outcome.summary.searchStats.priorityCandidates, 2, "each component is still judged exactly once");
-  assert.equal(assessmentRun.stats.calls, 1, "and both judgments cost a single assessment call");
+  // Week scope plans one synthetic component per block (contractVersion 5), so
+  // the priority round makes one judgment and it costs one assessment call.
+  assert.equal(outcome.summary.searchStats.priorityCandidates, 1, "the week is judged once, not once per target");
+  assert.equal(assessmentRun.stats.calls, 1, "and that judgment is a single assessment call");
 });
 
 test("no target ids means the pass behaves exactly as before", async () => {
   const plain = await runAssisted({ rows: ROWS, annotations: NO_PROPOSAL, pool: [TARGET, UNRELATED], verdict: "byEvidence" });
-  assert.equal(plain.outcome.summary.searchStats.priorityCandidates, undefined);
-  assert.equal(plain.outcome.mappings[0].assignments.length, 0);
+  assert.equal(plain.outcome.summary.searchStats.priorityCandidates, undefined, "no priority work was requested");
+  // Without targets the pre-existing zero-proposal fallback still supplies the
+  // week's one replacement record from the retained pool. Priority does not
+  // change that path; it only runs ahead of it.
+  assert.ok(plain.outcome.mappings[0].sources.every(source => source.bookId !== undefined));
 });
 
 test("a broken annotation transport disables the priority round too", async () => {

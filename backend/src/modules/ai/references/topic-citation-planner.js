@@ -467,7 +467,11 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     // allowance, stays an honest gap instead of earning assessment work.
     const eligibleForRound = item => round === "proposed" ||
       ((item.proposalStages.size || annotationTopicKeys(item.topic).some(key => declaredProposalKeys.has(key)) ||
-      (unproposedFallback && round === "replacement" && !item.assessedBooksByStage.size)) && !item.sawUnavailable && !item.budgetExhausted);
+      // A priority-round attempt is not a proposal review: it must not read as
+      // "this item was already worked", or an unproposed week loses the single
+      // replacement record the fallback exists to give it. Re-offering the
+      // refused target is prevented by the already-assessed book filter below.
+      (unproposedFallback && round === "replacement")) && !item.sawUnavailable && !item.budgetExhausted);
     const pending = [...componentResults.values()].filter(item => !item.budgetExhausted && !supportCapReached(item) &&
       eligibleForRound(item) && assessedForStage(item).size < CANDIDATE_SHORTLIST_SIZE * 2 &&
       (round !== "replacement" || replacementByItem?.has(item.topic.annotationKey)));
@@ -561,7 +565,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     if (assessmentExhausted()) return;
     const eligibleItems = [...componentResults.values()].filter(item => !item.supported.length && !item.budgetExhausted &&
       !item.sawUnavailable && ((item.proposalStages.size || annotationTopicKeys(item.topic).some(key => declaredProposalKeys.has(key))) ||
-      (unproposedFallback && !item.assessedBooksByStage.size)));
+      // Same reasoning as eligibleForRound: a refused priority target must not
+      // disqualify the item from its one fixed replacement record.
+      unproposedFallback));
     const claimsByItem = new Map();
     for (const item of eligibleItems) {
       const key = item.topic.annotationKey;
@@ -711,7 +717,11 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       if (failure) throw failure.reason;
     }
   };
-  if (catalogAssisted && !annotationTransportMissing && priorityBookIds.size) {
+  // Priority targets are honoured on every path, not only when the draft ran
+  // its own catalog searches: a section/segment run given targets must still
+  // evaluate them first. The annotation transport only gates the rounds that
+  // depend on the draft's proposals, not this one.
+  if (!options.selectedBooks && !annotationTransportMissing && priorityBookIds.size) {
     signal?.throwIfAborted();
     await reviewPriorityRound();
     try {
@@ -873,7 +883,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
               const tokens = new Set(contentTokens([book.title, book.subtitle, book.description, ...evidence.map(record => record.text)].filter(Boolean).join(" ")).map(stem));
               const contextMatches = contextTokens.filter(token => tokens.has(stem(token))).length;
               return [{ book: withAuthors, evidence, score: Number(containsPhrase(evidence[0].text, item.component.phrase)) * 2 + contextMatches / Math.max(1, contextTokens.length) }];
-            }).sort((left, right) => Number(isCampusBook(right.book)) - Number(isCampusBook(left.book)) || right.score - left.score);
+            }).sort(rankBundles);
           if (ranked.length > CANDIDATE_SHORTLIST_SIZE && !options.selectedBooks) item.shortlistTruncated = true;
           const assessedBooks = item.assessedBooksByStage.get(stageKey) ?? new Set();
           const remainingCandidates = Math.max(0, CANDIDATE_SHORTLIST_SIZE - assessedBooks.size);

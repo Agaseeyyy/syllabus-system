@@ -266,6 +266,10 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       yearFloor: referenceYearFloor,
       result: { candidates: books, chunksByBookId: new Map(books.map(book => [book.id, []])), status: { selected: "completed" } } });
     for (const book of books) priorityBookIds.add(book.id);
+    if (typeof onEvent === "function") {
+      onEvent({ type: "chunk_done", key: "priority_books",
+        message: `${books.length} instructor-selected catalog book(s) will be prioritized when matching weekly sources.` });
+    }
     return formatCatalogBooksWithEvidence(books, { query });
   })();
   const priorityCatalogBlock = priorityCatalogText

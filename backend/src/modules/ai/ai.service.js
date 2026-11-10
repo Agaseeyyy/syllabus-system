@@ -1174,14 +1174,9 @@ async function runSyllabusSuggestion(params) {
   }
 
   if (wholeFullGeneration || coordinatedGeneration) {
-    // Announced here rather than before the branch: the single-call path seeds
-    // the books itself and reports its own outcome, so an unconditional event
-    // would tell the instructor their books were prioritized by a run that
-    // might ignore them.
-    if (priorityBooks.length && typeof onEvent === "function") {
-      onEvent({ type: "chunk_done", key: "priority_books",
-        message: `${priorityBooks.length} instructor-selected catalog book(s) will be prioritized when matching weekly sources.` });
-    }
+    // The announcement is emitted by generateFullChunked instead: only it knows
+    // how many targets survive the citation policy and recency-window filters,
+    // and it reports the count that was actually seeded.
     const basePromptArgs = {
       curriculumContext,
       courseTitle: course?.title || effectiveCourseDescription?.slice(0, 100) || "Course",
@@ -1337,10 +1332,18 @@ async function runSyllabusSuggestion(params) {
   // The single-call path honors instructor-selected books too, so the promise
   // the UI makes ("these will be prioritized") is true wherever generation
   // runs, not only in coordinated full drafts.
-  const singleCallPriorityIds = seedPriorityBooksIntoEvidence({
-    priorityBooks, catalogEvidence, structure, currentContents: generationContents, result,
-    course: { ...course, description: effectiveCourseDescription }, citationRequest, instruction,
-  });
+  // Seeds and announces targets only when a learning plan is in scope: without
+  // one, planSectionReferenceCitations returns immediately and claiming the
+  // books will be prioritized would be untrue.
+  const singleCallHasPlan = [...(structure?.loops ?? [])].some(loop =>
+    loop?.semantic?.confirmed === true && loop.semantic.role === "learning_plan" &&
+    authorizedOutputKeys.has(loop.name) && Array.isArray(result?.[loop.name]) && result[loop.name].length > 0);
+  const singleCallPriorityIds = singleCallHasPlan
+    ? seedPriorityBooksIntoEvidence({
+      priorityBooks, catalogEvidence, structure, currentContents: generationContents, result,
+      course: { ...course, description: effectiveCourseDescription }, citationRequest, instruction,
+    })
+    : [];
   if (singleCallPriorityIds.length && typeof onEvent === "function") {
     onEvent({ type: "chunk_done", key: "priority_books",
       message: `${singleCallPriorityIds.length} instructor-selected catalog book(s) will be prioritized when matching weekly sources.` });
