@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BotIcon, ChevronLeft, ChevronRight, Send, TriangleAlert, X } from "lucide-react";
+import { BotIcon, ChevronLeft, ChevronRight, Plus, Send, TriangleAlert, X } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -10,21 +10,14 @@ import MultiSelect from "@/shared/components/ui/multi-select";
 import { Empty, EmptyDescription } from "@/shared/components/ui/empty";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { Separator } from "@/shared/components/ui/separator";
-import { SidebarGroupLabel } from "@/shared/components/ui/sidebar";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/shared/components/ui/tabs";
 
 import { GenerationStatus } from "./generation-status";
 import { CopilotReadyBanner } from "./copilot-ready-banner";
-import { ProgramOutcomesReference } from "./program-outcomes-tab";
 import { SuggestedBooksPanel } from "./suggested-books-panel";
 import { ProcessingStepProgress } from "@/shared/components/feedback/processing-step-progress";
 import type { AICopilotPanelProps, LinkedUpdateFinding } from "@/modules/syllabus/types/ai";
-
-// Catalog book search lives under the Reference tab: instructors browse the
-// CSPC/OpenAlex/OAPEN catalog, add books to the references section, and target
-// books that SAM should prioritize when it builds the learning plan.
-const SHOW_SUGGESTED_BOOKS: boolean = true;
 
 // Backend chunk names → human labels. Unknown names fall back to prettified raw.
 const CHUNK_LABELS: Record<string, string> = {
@@ -97,20 +90,16 @@ export function AICopilotPanel({
   bookQuery = "",
   onBookQueryChange,
   onSearchBooks,
-  onAddBookToReferences,
   checkedBookIds = [],
   onToggleCheckedBook,
   onToggleCheckAll,
   onAddCheckedBooks,
   targetBooks = [],
-  onTargetBook,
-  onTargetCheckedBooks,
   onRemoveTargetBook,
   onClearTargetBooks,
   isBookChecked,
-  isBookTargeted,
 }: AICopilotPanelProps) {
-  const [tab, setTab] = useState<"assist" | "reference">("assist");
+  const [tab, setTab] = useState<"assist" | "books">("assist");
   const [dismissedWarnings, setDismissedWarnings] = useState<string[]>([]);
   const [warningIndex, setWarningIndex] = useState(0);
   const assistScrollRef = useRef<HTMLDivElement>(null);
@@ -218,15 +207,15 @@ export function AICopilotPanel({
       <div className="flex min-h-0 flex-1 flex-col px-4 py-3">
         <Tabs
           value={tab}
-          onValueChange={(value) => setTab(value as "assist" | "reference")}
+          onValueChange={(value) => setTab(value as "assist" | "books")}
           className="flex min-h-0 flex-1 flex-col"
         >
           <TabsList className="w-full">
             <TabsTrigger value="assist" className="flex-1">
               Assist
             </TabsTrigger>
-            <TabsTrigger value="reference" className="flex-1">
-              Reference
+            <TabsTrigger value="books" className="flex-1">
+              Books
             </TabsTrigger>
           </TabsList>
 
@@ -406,7 +395,20 @@ export function AICopilotPanel({
                         {selectedSectionIds.length} section
                         {selectedSectionIds.length > 1 ? "s" : ""} selected
                       </span>
-                    ) : null}
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="quiet"
+                        size="xs"
+                        className="mr-auto cursor-pointer"
+                        disabled={!canUseAi || busy}
+                        onClick={() => setTab("books")}
+                      >
+                        <Plus data-icon="inline-start" />
+                        Add source
+                        {targetBooks.length > 0 ? ` (${targetBooks.length})` : ""}
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       size="icon-sm"
@@ -438,26 +440,10 @@ export function AICopilotPanel({
             </div>
           </TabsContent>
 
-          <TabsContent value="reference" className="flex min-h-0 flex-1 flex-col">
+          <TabsContent value="books" className="flex min-h-0 flex-1 flex-col">
             <ScrollArea className="min-h-0 flex-1">
-              <div className="flex flex-col gap-5 pb-2 pr-3">
-                <div className="flex flex-col gap-3">
-                  <SidebarGroupLabel className="h-auto">
-                    Selected Program Outcomes
-                  </SidebarGroupLabel>
-                  {selectedProgramOutcomes.length > 0 ? (
-                    <ProgramOutcomesReference selectedOutcomes={selectedProgramOutcomes} />
-                  ) : (
-                    <Empty className="min-h-0 flex-none">
-                      <EmptyDescription>
-                        This draft has no program outcomes. Set program outcomes when you create the
-                        syllabus.
-                      </EmptyDescription>
-                    </Empty>
-                  )}
-                </div>
-
-                {SHOW_SUGGESTED_BOOKS && canUseAi ? (
+              <div className="flex flex-col gap-4 pb-2 pr-3">
+                {canUseAi ? (
                   <SuggestedBooksPanel
                     books={suggestedBooks}
                     isLoading={isSuggestingBooks}
@@ -465,20 +451,23 @@ export function AICopilotPanel({
                     query={bookQuery}
                     onQueryChange={onBookQueryChange ?? (() => {})}
                     onSearch={onSearchBooks ?? (() => {})}
-                    onAdd={onAddBookToReferences ?? (() => {})}
+                    onAddSelected={onAddCheckedBooks}
                     checkedBookIds={checkedBookIds}
                     onToggleChecked={onToggleCheckedBook}
                     onToggleCheckAll={onToggleCheckAll}
-                    onAddChecked={onAddCheckedBooks}
                     targetBooks={targetBooks}
-                    onTargetBook={onTargetBook}
-                    onTargetChecked={onTargetCheckedBooks}
                     onRemoveTarget={onRemoveTargetBook}
                     onClearTargets={onClearTargetBooks}
+                    onReviewGeneration={() => setTab("assist")}
                     isChecked={isBookChecked}
-                    isTargeted={isBookTargeted}
                   />
-                ) : null}
+                ) : (
+                  <Empty className="min-h-0 flex-none">
+                    <EmptyDescription>
+                      Select at least one program outcome to search for books.
+                    </EmptyDescription>
+                  </Empty>
+                )}
               </div>
             </ScrollArea>
           </TabsContent>

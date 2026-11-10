@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BookMarked, ChevronDown, ChevronRight, Library, ListPlus, Target, X } from "lucide-react";
+import { BookMarked, ChevronDown, ChevronRight, Library, Search } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -9,7 +9,6 @@ import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Input } from "@/shared/components/ui/input";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { Spinner } from "@/shared/components/ui/spinner";
-import { SidebarGroupLabel } from "@/shared/components/ui/sidebar";
 
 import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
 
@@ -23,138 +22,126 @@ function sourceLabel(tag: string): string {
   return SOURCE_LABELS[tag] ?? tag.replace(/_/g, " ").toLowerCase();
 }
 
-/** One catalog result: checkbox, bibliographic facts, source badges, preview. */
+/**
+ * Where the user can actually get the book. A catalog record may be a physical
+ * copy, an open-access PDF, or a publisher page behind a paywall, and saying so
+ * is more useful than one generic "view" label.
+ */
+function sourceLink(book: BookSearchResult): { href: string; label: string } | null {
+  const href = book.sourceUrls?.[0];
+  if (!href) return null;
+  const tags = book.sourceTags ?? [];
+  if (tags.includes("CSPC_LIBRARY")) return { href, label: "View in library catalog" };
+  if (tags.includes("OAPEN")) return { href, label: "Read full text" };
+  return { href, label: "View publication" };
+}
+
+/** Shelf location for a physical copy, when the catalog carries it. */
+function shelfLine(book: BookSearchResult): string | null {
+  const parts = [book.libraryLocation, book.callNumber].filter(Boolean);
+  return parts.length ? parts.join(" · ") : null;
+}
+
+/** One catalog result: select, bibliographic facts, source link, excerpt. */
 function BookResultCard({
   book,
   checked,
-  targeted,
+  added,
   onToggle,
-  onAdd,
-  onTarget,
 }: {
   book: BookSearchResult;
   checked: boolean;
-  targeted: boolean;
+  added: boolean;
   onToggle: () => void;
-  onAdd: () => void;
-  onTarget: () => void;
 }) {
-  const [showPreview, setShowPreview] = useState(false);
+  const [showExcerpt, setShowExcerpt] = useState(false);
   const toc = book.tableOfContents ?? [];
-  const hasPreview = Boolean(book.description) || toc.length > 0;
+  const hasExcerpt = Boolean(book.description) || toc.length > 0;
+  const link = sourceLink(book);
+  const shelf = shelfLine(book);
 
   return (
     <div
-      className={`rounded-lg border p-2.5 transition-colors ${
-        checked ? "border-primary/40 bg-primary/5" : "border-border bg-card"
+      className={`rounded-lg border p-3 transition-colors ${
+        added ? "border-primary/30 bg-primary/5" : checked ? "border-primary/40 bg-background" : "border-border bg-card"
       }`}
     >
-      <div className="flex items-start gap-2">
-        <Checkbox
-          checked={checked}
-          onCheckedChange={onToggle}
-          aria-label={`Select ${book.title}`}
-          className="mt-0.5"
-        />
+      <div className="flex items-start gap-2.5">
+        {added ? (
+          <BookMarked className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+        ) : (
+          <Checkbox
+            checked={checked}
+            onCheckedChange={onToggle}
+            aria-label={`Select ${book.title}`}
+            className="mt-0.5"
+          />
+        )}
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium leading-snug text-foreground">{book.title}</p>
-          <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
-            {(book.authors ?? []).join(", ") || "Unknown author"}
-            {book.year !== null ? ` · ${book.year}` : ""}
-          </p>
-          {book.publisher ? (
-            <p className="text-xs leading-snug text-muted-foreground">{book.publisher}</p>
-          ) : null}
-
-          <div className="mt-1.5 flex flex-wrap items-center gap-1">
-            {(book.sourceTags ?? []).length > 0 ? (
-              (book.sourceTags ?? []).map((tag) => (
-                <Badge
-                  key={tag}
-                  variant="outline"
-                  size="xs"
-                  tint={tag === "CSPC_LIBRARY" ? "primary" : "chart-2"}
-                >
-                  {tag === "CSPC_LIBRARY" ? <Library data-icon="inline-start" /> : null}
-                  {sourceLabel(tag)}
-                </Badge>
-              ))
-            ) : (
-              <Badge variant="muted" size="xs">
-                Source unknown
-              </Badge>
-            )}
-            {targeted ? (
-              <Badge variant="outline" size="xs" tint="chart-3">
-                <Target data-icon="inline-start" />
-                Targeted
-              </Badge>
+          <div className="flex items-start justify-between gap-2">
+            <button
+              type="button"
+              className="min-w-0 flex-1 cursor-pointer text-left"
+              onClick={() => hasExcerpt && setShowExcerpt((prev) => !prev)}
+              aria-expanded={showExcerpt}
+            >
+              <span className="text-xs font-medium leading-snug text-foreground">{book.title}</span>
+            </button>
+            {hasExcerpt ? (
+              showExcerpt ? (
+                <ChevronDown className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+              ) : (
+                <ChevronRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+              )
             ) : null}
           </div>
 
-          {hasPreview ? (
-            <div className="mt-1.5">
-              <Button
-                type="button"
-                variant="quiet"
-                size="xs"
-                className="cursor-pointer"
-                onClick={() => setShowPreview((prev) => !prev)}
-              >
-                {showPreview ? <ChevronDown data-icon="inline-start" /> : <ChevronRight data-icon="inline-start" />}
-                {showPreview ? "Hide" : "Show"} description and contents
-              </Button>
-              {showPreview ? (
-                <div className="mt-1 space-y-1.5 rounded-md bg-muted/50 p-2">
-                  {book.description ? (
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      {book.description}
-                    </p>
-                  ) : null}
-                  {toc.length > 0 ? (
-                    <ul className="space-y-0.5">
-                      {toc.map((entry, index) => (
-                        <li key={index} className="text-xs leading-snug text-muted-foreground">
-                          {entry}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  <p className="text-xs italic text-muted-foreground">
-                    Evidence SAM will check when citing this book.
-                  </p>
-                </div>
-              ) : null}
-            </div>
-          ) : (
-            <p className="mt-1.5 text-xs italic text-muted-foreground">
-              No description or contents on file.
-            </p>
-          )}
+          <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
+            {(book.authors ?? []).join(", ") || "Unknown author"}
+            {book.year !== null ? ` · ${book.year}` : ""}
+            {book.publisher ? ` · ${book.publisher}` : ""}
+          </p>
 
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              className="cursor-pointer"
-              onClick={onAdd}
-            >
-              <ListPlus data-icon="inline-start" />
-              Add to references
-            </Button>
-            <Button
-              type="button"
-              size="xs"
-              variant={targeted ? "quiet" : "outline"}
-              className="cursor-pointer"
-              onClick={onTarget}
-              disabled={targeted}
-            >
-              <Target data-icon="inline-start" />
-              {targeted ? "Targeted" : "Use for generation"}
-            </Button>
+          {shelf ? <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{shelf}</p> : null}
+
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+            {(book.sourceTags ?? []).map((tag) => (
+              <Badge key={tag} variant="outline" size="xs" tint={tag === "CSPC_LIBRARY" ? "primary" : "chart-2"}>
+                {tag === "CSPC_LIBRARY" ? <Library data-icon="inline-start" /> : null}
+                {sourceLabel(tag)}
+              </Badge>
+            ))}
+            {link ? (
+              <a
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-primary underline-offset-2 hover:underline"
+              >
+                {link.label}
+              </a>
+            ) : null}
           </div>
+
+          {showExcerpt ? (
+            <div className="mt-2 space-y-1.5 rounded-md bg-muted/50 p-2">
+              {book.description ? (
+                <p className="text-xs leading-relaxed text-muted-foreground">{book.description}</p>
+              ) : null}
+              {toc.length > 0 ? (
+                <ul className="space-y-0.5">
+                  {toc.map((entry, index) => (
+                    <li key={index} className="text-xs leading-snug text-muted-foreground">
+                      {entry}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <p className="text-xs italic text-muted-foreground">
+                Catalog excerpt. Open the source above for the full text.
+              </p>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
@@ -168,19 +155,16 @@ export type SuggestedBooksPanelProps = {
   query: string;
   onQueryChange: (q: string) => void;
   onSearch: () => void;
-  onAdd: (book: BookSearchResult) => void;
-  /** Multi-select state; when omitted the panel falls back to per-card actions. */
+  /** Add the selected books to the syllabus as sources for this draft. */
+  onAddSelected?: () => void;
   checkedBookIds?: string[];
   onToggleChecked?: (book: BookSearchResult) => void;
   onToggleCheckAll?: () => void;
-  onAddChecked?: () => void;
-  /** Books pinned as generation context. */
+  /** Books already added to this draft. */
   targetBooks?: BookSearchResult[];
-  onTargetBook?: (book: BookSearchResult) => void;
-  onTargetChecked?: () => void;
   onRemoveTarget?: (book: BookSearchResult) => void;
   onClearTargets?: () => void;
-  isTargeted?: (book: BookSearchResult) => boolean;
+  onReviewGeneration?: () => void;
   isChecked?: (book: BookSearchResult) => boolean;
 };
 
@@ -191,45 +175,32 @@ export function SuggestedBooksPanel({
   query,
   onQueryChange,
   onSearch,
-  onAdd,
+  onAddSelected,
   checkedBookIds = [],
   onToggleChecked,
   onToggleCheckAll,
-  onAddChecked,
   targetBooks = [],
-  onTargetBook,
-  onTargetChecked,
   onRemoveTarget,
   onClearTargets,
-  isTargeted,
+  onReviewGeneration,
   isChecked,
 }: SuggestedBooksPanelProps) {
   const hasResults = books.length > 0 && !isLoading;
   const checkedCount = checkedBookIds.length;
   const allChecked = hasResults && checkedCount === books.length;
+  const addedIds = new Set(targetBooks.map((book) => book.id).filter(Boolean));
+  const isAdded = (book: BookSearchResult) => Boolean(book.id && addedIds.has(book.id));
 
   return (
-    <div className="flex shrink-0 flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <SidebarGroupLabel className="h-auto">
-          Book References
-        </SidebarGroupLabel>
-        {targetBooks.length > 0 ? (
-          <Badge variant="outline" size="xs" tint="chart-3">
-            <Target data-icon="inline-start" />
-            {targetBooks.length} targeted
-          </Badge>
-        ) : null}
-      </div>
-
-      <p className="text-muted-foreground text-xs">
-        Search the library catalog for textbooks and references that match course topics. Add them to
-        the references section, or target them so SAM prioritizes them when it builds the learning plan.
+    <div className="flex flex-col gap-3">
+      <p className="text-xs text-muted-foreground">
+        Sources for this syllabus. SAM cites them in the learning plan and lists them under references
+        where their contents support the topic.
       </p>
 
       <div className="flex gap-2">
         <Input
-          placeholder="Search for books by title, author, or topic…"
+          placeholder="Search by title, author, or topic…"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
           onKeyDown={(e) => {
@@ -239,70 +210,73 @@ export function SuggestedBooksPanel({
           className="flex-1"
         />
         <Button type="button" size="sm" disabled={!query.trim() || isLoading} onClick={onSearch}>
-          {isLoading ? <Spinner data-icon="inline-start" /> : null}
+          {isLoading ? <Spinner data-icon="inline-start" /> : <Search data-icon="inline-start" />}
           Search
         </Button>
       </div>
 
       {isLoading ? (
-        <p className="flex items-center gap-2 text-muted-foreground text-sm">
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <Spinner />
           Searching the catalog…
         </p>
       ) : null}
 
-      {error ? <p className="text-destructive text-xs">{error}</p> : null}
+      {error ? <p className="text-xs text-destructive">{error}</p> : null}
 
       {targetBooks.length > 0 ? (
-        <div className="rounded-lg border border-chart-3/30 bg-chart-3/5 p-2">
+        <div className="rounded-lg border border-primary/30 bg-primary/5 p-2.5">
           <div className="flex items-center justify-between">
             <p className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-              <Target className="size-3 text-chart-3" />
-              Target books for generation
+              <BookMarked className="size-3.5 text-primary" aria-hidden />
+              Added to this syllabus ({targetBooks.length})
             </p>
-            {onClearTargets ? (
-              <Button
-                type="button"
-                variant="quiet"
-                size="xs"
-                className="cursor-pointer"
-                onClick={onClearTargets}
-              >
-                Clear all
-              </Button>
-            ) : null}
+            <div className="flex items-center gap-1">
+              {onReviewGeneration ? (
+                <Button
+                  type="button"
+                  variant="quiet"
+                  size="xs"
+                  className="cursor-pointer"
+                  onClick={onReviewGeneration}
+                >
+                  Back to Assist
+                </Button>
+              ) : null}
+              {onClearTargets ? (
+                <Button
+                  type="button"
+                  variant="quiet-destructive"
+                  size="xs"
+                  className="cursor-pointer"
+                  onClick={onClearTargets}
+                >
+                  Clear
+                </Button>
+              ) : null}
+            </div>
           </div>
-          <ul className="mt-1 space-y-1">
+          <ul className="mt-1.5 space-y-1">
             {targetBooks.map((book) => (
-              <li
-                key={book.id ?? book.title}
-                className="flex items-start justify-between gap-2 text-xs leading-snug"
-              >
-                <span className="min-w-0 flex-1 text-foreground">
+              <li key={book.id ?? book.title} className="flex items-start justify-between gap-2">
+                <span className="min-w-0 flex-1 text-xs leading-snug text-foreground">
                   {book.title}
-                  {book.year !== null ? (
-                    <span className="text-muted-foreground"> ({book.year})</span>
-                  ) : null}
+                  {book.year !== null ? <span className="text-muted-foreground"> ({book.year})</span> : null}
                 </span>
                 {onRemoveTarget ? (
                   <Button
                     type="button"
                     variant="quiet-destructive"
-                    size="icon-xs"
-                    aria-label={`Remove ${book.title} from generation targets`}
+                    size="xs"
                     className="shrink-0 cursor-pointer"
                     onClick={() => onRemoveTarget(book)}
                   >
-                    <X />
+                    Remove
                   </Button>
                 ) : null}
               </li>
             ))}
           </ul>
-          <p className="mt-1.5 text-xs italic text-muted-foreground">
-            SAM searches these first for weekly citations. A book is still cited only where its
-            contents actually support the week.
-          </p>
         </div>
       ) : null}
 
@@ -325,33 +299,6 @@ export function SuggestedBooksPanel({
             </span>
           </div>
 
-          {checkedCount > 0 ? (
-            <div className="flex flex-wrap gap-1.5 rounded-md bg-muted/60 p-1.5">
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                className="cursor-pointer"
-                onClick={onAddChecked}
-                disabled={!onAddChecked}
-              >
-                <ListPlus data-icon="inline-start" />
-                Add {checkedCount} to references
-              </Button>
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                className="cursor-pointer"
-                onClick={onTargetChecked}
-                disabled={!onTargetChecked}
-              >
-                <Target data-icon="inline-start" />
-                Use {checkedCount} for generation
-              </Button>
-            </div>
-          ) : null}
-
           <ScrollArea className="max-h-80">
             <div className="flex flex-col gap-2 pr-2">
               {books.map((book, idx) => (
@@ -359,22 +306,37 @@ export function SuggestedBooksPanel({
                   key={book.id ?? `${book.title}-${idx}`}
                   book={book}
                   checked={isChecked ? isChecked(book) : false}
-                  targeted={isTargeted ? isTargeted(book) : false}
+                  added={isAdded(book)}
                   onToggle={() => onToggleChecked?.(book)}
-                  onAdd={() => onAdd(book)}
-                  onTarget={() => onTargetBook?.(book)}
                 />
               ))}
             </div>
           </ScrollArea>
+
+          {checkedCount > 0 ? (
+            <div className="sticky bottom-0 flex items-center justify-between gap-2 rounded-lg border border-border bg-background p-2">
+              <span className="text-xs text-muted-foreground">
+                {checkedCount} selected
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                className="cursor-pointer"
+                onClick={onAddSelected}
+                disabled={!onAddSelected}
+              >
+                <BookMarked data-icon="inline-start" />
+                Add source{checkedCount > 1 ? "s" : ""}
+              </Button>
+            </div>
+          ) : null}
         </>
       ) : !isLoading && query.trim() ? (
-        <p className="text-muted-foreground text-xs">
+        <p className="text-xs text-muted-foreground">
           No books found. Try a broader topic, or a title or author name.
         </p>
       ) : !isLoading ? (
-        <p className="flex items-center gap-1.5 text-muted-foreground text-xs">
-          <BookMarked className="size-3" />
+        <p className="text-xs text-muted-foreground">
           Search CSPC Library, OpenAlex, and OAPEN together.
         </p>
       ) : null}

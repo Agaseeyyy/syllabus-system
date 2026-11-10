@@ -194,9 +194,15 @@ describe("useSuggestedBooks", () => {
       act(() => result.current.addBooksToTargets([hobbit]));
       act(() => result.current.addBooksToTargets([hobbit]));
       expect(result.current.targetBooks).toHaveLength(1);
-      expect(mocks.toast.message).toHaveBeenCalledWith(
-        "Those books are already targeted for generation.",
-      );
+    });
+
+    it("adds a source to the reference list and attaches it for generation", () => {
+      const { result, setValue } = setup({});
+      act(() => result.current.addSources([hobbit]));
+      // One action, both outcomes: the book is visible in the references and
+      // attached to the request the planner reads.
+      expect(setValue).toHaveBeenCalled();
+      expect(result.current.targetBooks).toEqual([hobbit]);
     });
   });
 });

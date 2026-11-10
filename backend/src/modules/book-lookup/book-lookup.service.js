@@ -306,6 +306,10 @@ function formatBookForSearch(book) {
     sourceUrls: Array.isArray(book.sourceUrls) ? book.sourceUrls.filter((url) => typeof url === "string") : [],
     description: book.description ? book.description.trim() : null,
     tableOfContents: tableOfContentsPreview(book),
+    // Where a physical copy lives. Only Koha records carry these; a student
+    // looking for a campus book needs the shelf, not a web link.
+    libraryLocation: typeof book.rawData?.location === "string" ? book.rawData.location : null,
+    callNumber: typeof book.rawData?.callnumber === "string" ? book.rawData.callnumber : null,
     // Rendered from the same canonical form the reference pipeline writes, so
     // hand-added Section VI lines resolve to this record when verified.
     citation: composeCatalogCitation({ ...book, authors }),

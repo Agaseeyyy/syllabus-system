@@ -28,6 +28,10 @@ export type BookSearchResult = {
   sourceUrls?: string[];
   description?: string | null;
   tableOfContents?: string[];
+  /** Campus shelf location, for a physical library copy. */
+  libraryLocation?: string | null;
+  /** Campus call number, for a physical library copy. */
+  callNumber?: string | null;
   /** Pre-rendered bibliography line (canonical catalog citation form). */
   citation?: string | null;
 };

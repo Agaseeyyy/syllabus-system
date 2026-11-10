@@ -175,14 +175,12 @@ export type AICopilotPanelProps = {
   checkedBookIds?: string[];
   onToggleCheckedBook?: (book: BookSearchResult) => void;
   onToggleCheckAll?: () => void;
+  /** Add the selected books as sources for this draft. */
   onAddCheckedBooks?: () => void;
   targetBooks?: BookSearchResult[];
-  onTargetBook?: (book: BookSearchResult) => void;
-  onTargetCheckedBooks?: () => void;
   onRemoveTargetBook?: (book: BookSearchResult) => void;
   onClearTargetBooks?: () => void;
   isBookChecked?: (book: BookSearchResult) => boolean;
-  isBookTargeted?: (book: BookSearchResult) => boolean;
 };
 
 export type GenerationProgress = {
