@@ -403,6 +403,42 @@ async function runAuthorizedUpdatePath({
   };
 }
 
+/**
+ * Seed instructor-selected books into the request's catalog evidence for the
+ * single-call path, and return the ids that actually qualified.
+ *
+ * Coordinated full drafts do this inside generateFullChunked, which owns the
+ * same book rows and the same retrieval subject. This path has neither, so it
+ * builds them here: the books join the pool under the identity the planner
+ * reads back with, filtered by the citation policy and any literal recency
+ * window. The store partitions by that identity, so a mismatch would make the
+ * books invisible — which is why the subject is built the way the planner
+ * builds it.
+ * @returns {string[]} ids retained, empty when nothing qualified
+ */
+function seedPriorityBooksIntoEvidence({ priorityBooks, catalogEvidence, structure, currentContents, result, course, citationRequest, instruction }) {
+  if (!Array.isArray(priorityBooks) || priorityBooks.length === 0 || !catalogEvidence) return [];
+  const { citationCourseSubjectFrom } = require("./generation/reference-postprocess");
+  const { bookMeetsCitationPolicy } = require("./references/citation-policy");
+  const { referenceYearWindow } = require("./generation/request-interpretation");
+  const { CATALOG_SOURCE_TAGS } = require("./references/constants");
+  const entries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])];
+  const subject = citationCourseSubjectFrom(entries, result ?? {}, currentContents ?? {}, course);
+  const yearFloor = citationRequest?.yearFloor ?? referenceYearWindow(instruction);
+  const books = priorityBooks
+    .filter(book => book?.id)
+    .filter(book => bookMeetsCitationPolicy(book, citationRequest))
+    .filter(book => !yearFloor || (book.publishYear && book.publishYear >= yearFloor));
+  if (!books.length) return [];
+  const sources = [...new Set(books.flatMap(book => (Array.isArray(book.sourceTags) ? book.sourceTags : []))
+    .filter(tag => CATALOG_SOURCE_TAGS.includes(tag)))];
+  const query = `Instructor-selected reference books for ${subject?.title ?? course?.title ?? "this course"}`;
+  catalogEvidence.retain({ query, contextQuery: query, courseSubject: subject, citationPolicy: citationRequest,
+    sourceTags: sources.length ? sources : CATALOG_SOURCE_TAGS, yearFloor,
+    result: { candidates: books, chunksByBookId: new Map(books.map(book => [book.id, []])), status: { selected: "completed" } } });
+  return books.map(book => book.id);
+}
+
 async function runSyllabusSuggestion(params) {
   const {
     signal,
@@ -1135,12 +1171,17 @@ async function runSyllabusSuggestion(params) {
     : [];
   if (requestedBookIds.length && priorityBooks.length === 0) {
     console.warn(`[ai] ${requestedBookIds.length} selected catalog book id(s) resolved to no records; continuing without targets`);
-  } else if (priorityBooks.length && typeof onEvent === "function") {
-    onEvent({ type: "chunk_done", key: "priority_books",
-      message: `${priorityBooks.length} instructor-selected catalog book(s) will be prioritized when matching weekly sources.` });
   }
 
   if (wholeFullGeneration || coordinatedGeneration) {
+    // Announced here rather than before the branch: the single-call path seeds
+    // the books itself and reports its own outcome, so an unconditional event
+    // would tell the instructor their books were prioritized by a run that
+    // might ignore them.
+    if (priorityBooks.length && typeof onEvent === "function") {
+      onEvent({ type: "chunk_done", key: "priority_books",
+        message: `${priorityBooks.length} instructor-selected catalog book(s) will be prioritized when matching weekly sources.` });
+    }
     const basePromptArgs = {
       curriculumContext,
       courseTitle: course?.title || effectiveCourseDescription?.slice(0, 100) || "Course",
@@ -1293,6 +1334,17 @@ async function runSyllabusSuggestion(params) {
     scheduledBlocks = buildScheduledBlocks(result, structure);
     validateOutlineSchedule(result, structure, scheduledBlocks);
   }
+  // The single-call path honors instructor-selected books too, so the promise
+  // the UI makes ("these will be prioritized") is true wherever generation
+  // runs, not only in coordinated full drafts.
+  const singleCallPriorityIds = seedPriorityBooksIntoEvidence({
+    priorityBooks, catalogEvidence, structure, currentContents: generationContents, result,
+    course: { ...course, description: effectiveCourseDescription }, citationRequest, instruction,
+  });
+  if (singleCallPriorityIds.length && typeof onEvent === "function") {
+    onEvent({ type: "chunk_done", key: "priority_books",
+      message: `${singleCallPriorityIds.length} instructor-selected catalog book(s) will be prioritized when matching weekly sources.` });
+  }
   await planSectionReferenceCitations(result, structure, {
     signal,
     assessmentRun,
@@ -1304,6 +1356,7 @@ async function runSyllabusSuggestion(params) {
         ? [...authorizedOutputKeys].filter(key => !requestStrategy?.regenerateKeys?.includes(key)) : [])])],
     course: { ...course, description: effectiveCourseDescription }, currentContents: generationContents,
     instruction, citationRequest, referenceEvidenceByKey, allowedFields: requestStrategy?.fillFieldKeys, callModel: generateOnce, onEvent,
+    ...(singleCallPriorityIds.length ? { priorityBookIds: singleCallPriorityIds } : {}),
   });
   documentContext.validate(result);
   for (const key of Object.keys(result)) contextReadKeysByKey[key] = [...documentContext.readKeys];

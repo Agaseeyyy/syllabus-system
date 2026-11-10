@@ -69,6 +69,39 @@ export function booksNotYetCited(
 }
 
 /**
+ * Locate the references list to append into.
+ *
+ * A categorized references section is not one list: it can end with a
+ * "Tools / Software" heading and its own `<ul>`. Appending into the LAST list
+ * would bury the book under the wrong heading, and the backend verifier only
+ * reads `<li>` entries under a References/Bibliography heading, so the book
+ * would look added and never be seen.
+ * @returns {{end: number, isReferences: boolean}} index just past the closing
+ *   tag, and whether that list sits under a references heading
+ */
+function referenceList(html: string): { end: number; isReferences: boolean } | null {
+  const headingOrList = /<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>|<(\/?)(?:ul|ol)\b[^>]*>/gi;
+  let inReferences = !/<h[1-6]\b/i.test(html);
+  let found: { end: number; isReferences: boolean } | null = null;
+  let lastList: { end: number; isReferences: boolean } | null = null;
+  let match: RegExpExecArray | null;
+  while ((match = headingOrList.exec(html)) !== null) {
+    if (match[1]) {
+      inReferences = /references|bibliography/i.test(plainText(match[2] ?? ""));
+      continue;
+    }
+    if (match[3] === "/") {
+      // `end` marks where the new entries go, i.e. immediately BEFORE this
+      // closing tag, so they land inside the list rather than after it.
+      const entry = { end: match.index, isReferences: inReferences };
+      lastList = entry;
+      if (inReferences) found = entry;
+    }
+  }
+  return found ?? lastList;
+}
+
+/**
  * Append citations to a rich-text or plain-text references field.
  * Returns the new value, whether it is HTML, and how many entries were added.
  */
@@ -90,14 +123,14 @@ export function appendBooksToTextField(
   const items = fresh
     .map((book) => `<li>${escapeHtml(formatBookReference(book).trim())}</li>`)
     .join("");
-  const lastListClose = existing.lastIndexOf("</ul>");
-  if (lastListClose !== -1) {
-    // Keep the entry in the list the instructor already has, at its end.
-    const value = `${existing.slice(0, lastListClose)}${items}${existing.slice(lastListClose)}`;
-    return { value, added: fresh.length };
+  const list = referenceList(existing);
+  if (list?.isReferences) {
+    // Stay inside the reference list the instructor already has, at its end.
+    return { value: `${existing.slice(0, list.end)}${items}${existing.slice(list.end)}`, added: fresh.length };
   }
-  const value = existing.trim() ? `${existing}<ul>${items}</ul>` : `<ul>${items}</ul>`;
-  return { value, added: fresh.length };
+  // No reference list to join: start a new one under its own heading, so the
+  // entry is readable as a reference and visible to the backend verifier.
+  return { value: `${existing}${existing.trim() ? "<h4>References</h4>" : ""}<ul>${items}</ul>`, added: fresh.length };
 }
 
 /**

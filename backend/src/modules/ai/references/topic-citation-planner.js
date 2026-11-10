@@ -599,19 +599,26 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // sweep is replaced outright: proposals first, then the one fixed replacement
   // record per short content item.
   const catalogAssisted = Boolean(options.catalogAssisted) && !options.selectedBooks;
-  // Zero-proposal fallback: when the draft searched the catalog but proposed
-  // nothing (annotation transport "ok" with empty sourceIds), uncovered weeks
-  // still earn their one fixed replacement candidate from the retained pool.
-  // The model's annotations stay a bonus; a silent [] run can no longer zero
-  // out coverage. Refused or provider-failed weeks are never re-swept.
-  const unproposedFallback = weekScope && catalogAssisted && options.annotationTransport === "ok";
-  const declaredProposalKeys = catalogAssisted ? options.declaredBindings ?? new Set() : new Set();
   // Instructor-selected books. They enter the retained pool before this pass
   // and are ranked ahead of everything else so a week is judged against them
   // first. This is a priority, not an approval: the existing assessment still
   // decides whether any of them actually supports the week.
   const priorityBookIds = new Set(Array.isArray(options.priorityBookIds) ? options.priorityBookIds.filter(Boolean) : []);
   const isPriorityBook = book => Boolean(book?.id) && priorityBookIds.has(book.id);
+  // Targets make a silent "no search" draft safe to sweep. When the instructor
+  // supplies books, the model may reasonably skip its own searches and return
+  // no annotations ("not_solicited"); without this, the replacement sweep stays
+  // closed and a second targeted book that would have been accepted is never
+  // tried. The sweep still evaluates real evidence, so nothing is approved by
+  // this alone.
+  const prioritySweep = priorityBookIds.size > 0 && ["ok", "not_solicited"].includes(options.annotationTransport);
+  // Zero-proposal fallback: when the draft searched the catalog but proposed
+  // nothing (annotation transport "ok" with empty sourceIds), uncovered weeks
+  // still earn their one fixed replacement candidate from the retained pool.
+  // The model's annotations stay a bonus; a silent [] run can no longer zero
+  // out coverage. Refused or provider-failed weeks are never re-swept.
+  const unproposedFallback = weekScope && catalogAssisted && (options.annotationTransport === "ok" || prioritySweep);
+  const declaredProposalKeys = catalogAssisted ? options.declaredBindings ?? new Set() : new Set();
   const replacementByItem = new Map();
   const replacementRecordIds = new Set();
   const emptyPoolStages = new Set();
@@ -651,19 +658,12 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         continue;
       }
       // One judgment per week per pass; the priority list is a head start, not
-      // an exemption from the per-week source cap.
+      // an exemption from the per-week source cap. Judgments run as one
+      // parallel wave, matching every other round in this pass: the assessment
+      // run batches them into a single model call instead of one per week.
+      const wave = [];
       for (const [item, ranked] of queues) {
         if (item.budgetExhausted || supportCapReached(item)) continue;
-        // The allowance is request-wide and the priority round is not exempt:
-        // re-check it per judgment so a batch of components cannot overshoot
-        // the ceiling the rest of the pass respects.
-        if (assessmentExhausted()) {
-          const reason = assessmentRun.stats.exhaustionReason ?? (assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ? "call_limit" : "time_limit");
-          item.budgetExhausted = true;
-          item.budgetExhaustionReason = reason;
-          item.retrievalStatus.truncated = true;
-          continue;
-        }
         const bundle = ranked[0];
         if (!bundle) continue;
         const records = bundle.evidence.slice(0, SELECTED_BOOK_EXCERPT_LIMIT);
@@ -682,22 +682,33 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         item.assessedEvidence.add(fingerprint([catalogSourceFingerprint(bundle.book), evidenceRecord]));
         if (!item.assessedBooksByStage.has(stageKey)) item.assessedBooksByStage.set(stageKey, new Set());
         item.assessedBooksByStage.get(stageKey).add(bundle.book.id);
+        wave.push({ item, bundle, evidenceRecord });
+      }
+      if (!wave.length) continue;
+      if (assessmentExhausted()) {
+        const reason = assessmentRun.stats.exhaustionReason ?? (assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ? "call_limit" : "time_limit");
+        for (const { item } of wave) { item.budgetExhausted = true; item.budgetExhaustionReason = reason; item.retrievalStatus.truncated = true; }
+        continue;
+      }
+      const results = await Promise.allSettled(wave.map(async ({ item, bundle, evidenceRecord }) => {
         const decision = await decide(item.component.phrase, evidenceRecord, bundle.book, item.requirement, item.topic);
         signal?.throwIfAborted();
         if (decision.reason === "budget_exhausted") {
           item.retrievalStatus.truncated = true;
           item.budgetExhausted = true;
           item.budgetExhaustionReason = assessmentRun.stats.exhaustionReason ?? "unknown";
-          continue;
+          return;
         }
         if (decision.verdict === "supported") {
           item.supported.push({ book: bundle.book, evidenceRecord, decision });
           searchStats.priorityComponents = (searchStats.priorityComponents ?? 0) + 1;
-          continue;
+          return;
         }
-        if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true; recordSuitability(item, { book: bundle.book, evidenceRecord }, decision, "unavailable"); continue; }
+        if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true; recordSuitability(item, { book: bundle.book, evidenceRecord }, decision, "unavailable"); return; }
         recordSuitability(item, { book: bundle.book, evidenceRecord }, decision, suitabilityOfDecision(decision));
-      }
+      }));
+      const failure = results.find(result => result.status === "rejected");
+      if (failure) throw failure.reason;
     }
   };
   if (catalogAssisted && !annotationTransportMissing && priorityBookIds.size) {

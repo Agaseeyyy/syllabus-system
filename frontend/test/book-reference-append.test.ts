@@ -37,13 +37,21 @@ describe("appendBooksToTextField", () => {
     expect(result.value.startsWith("Existing. 2020. A book. Press.")).toBe(true);
   });
 
-  it("inserts a list item into the last existing list in a rich-text field", () => {
-    const existing = "<h4>Campus</h4><ul><li>Some. 2019. Other book. Press.</li></ul>";
+  it("appends into an existing references list in a rich-text field", () => {
+    const existing = "<h4>References</h4><ul><li>Some. 2019. Other book. Press.</li></ul>";
     const result = appendBooksToTextField(existing, [book()], true);
     expect(result.added).toBe(1);
     expect(result.value).toBe(
-      "<h4>Campus</h4><ul><li>Some. 2019. Other book. Press.</li><li>Joan Lambert. 2022. Microsoft Office 365 step by step. Microsoft Press.</li></ul>",
+      "<h4>References</h4><ul><li>Some. 2019. Other book. Press.</li><li>Joan Lambert. 2022. Microsoft Office 365 step by step. Microsoft Press.</li></ul>",
     );
+  });
+
+  it("starts a references list when the only list belongs to another heading", () => {
+    // "<h4>Campus</h4>" is not a references heading; a book appended into that
+    // list would be invisible to the backend verifier.
+    const result = appendBooksToTextField("<h4>Campus</h4><ul><li>Unrelated. 2019. Book.</li></ul>", [book()], true);
+    expect(result.added).toBe(1);
+    expect(result.value).toContain("</ul><h4>References</h4><ul><li>Joan Lambert. 2022.");
   });
 
   it("creates a list when a rich-text field has no list yet", () => {
@@ -80,6 +88,29 @@ describe("appendBooksToTextField", () => {
   it("treats a shared biblionumber as the same record even with different rendering", () => {
     const existing = '<ul><li><a href="https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=987">Office 365</a></li></ul>';
     expect(booksNotYetCited(existing, [book()])).toHaveLength(0);
+  });
+
+  it("appends under the References heading, not a trailing Tools list", () => {
+    // A categorized section whose last list belongs to "Tools". Appending into
+    // it would hide the book from the backend verifier, which only reads <li>
+    // entries under a References/Bibliography heading.
+    const existing =
+      "<h4>References</h4><ul><li>Some. 2019. Other book. Press.</li></ul>" +
+      "<h4>Tools / Software</h4><ul><li>Microsoft Excel</li></ul>";
+    const result = appendBooksToTextField(existing, [book()], true);
+    expect(result.added).toBe(1);
+    const referencesList = result.value.slice(
+      result.value.indexOf("<h4>References</h4>"),
+      result.value.indexOf("<h4>Tools / Software</h4>"),
+    );
+    expect(referencesList).toContain("Microsoft Office 365 step by step");
+    // The tools list is untouched.
+    expect(result.value.endsWith("<h4>Tools / Software</h4><ul><li>Microsoft Excel</li></ul>")).toBe(true);
+  });
+
+  it("gives a heading-less rich-text fragment its own references heading", () => {
+    const result = appendBooksToTextField("<p>Reading list</p>", [book()], true);
+    expect(result.value).toContain("<h4>References</h4><ul><li>");
   });
 });
 

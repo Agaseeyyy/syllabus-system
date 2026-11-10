@@ -174,7 +174,7 @@ function citationCourseSubjectFrom(entries, working = {}, currentContents = {}, 
  * text and registry membership consistent. Shared by the chunked finalizer
  * caller and the single-call path.
  */
-async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [] } = {}) {
+async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], yearFloor: explicitYearFloor } = {}) {
   signal?.throwIfAborted();
   const { learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
   const { planWeeklyCitations } = require("../references/topic-citation-planner");
@@ -218,6 +218,13 @@ async function planSectionReferenceCitations(result, structure, { course = null,
   const request = citationRequest ?? citationPlans.get(planLoops[0].name)?.request ?? await resolveCitationRequest(instruction, callModel);
   const writableKeys = writableReferenceEntries.map(entry => entry.name);
   const policy = citationPolicy(request, writableKeys);
+  // Catalog evidence is partitioned by the year floor, so the floor this pass
+  // READS with must be the one the pool was RETAINED with. A literal window in
+  // the instructor's instruction (referenceYearWindow) is enforced at retention
+  // but is not necessarily inside the parsed policy; reading with the policy's
+  // null would look in a different partition and silently see no books at all.
+  const { referenceYearWindow } = require("./request-interpretation");
+  const effectiveYearFloor = policy?.yearFloor ?? explicitYearFloor ?? referenceYearWindow(instruction);
   const initialBibliographyCount = citationLinesFromReferenceText(bibliographyText()).length;
   const courseSubject = citationCourseSubjectFrom(entries, working, currentContents, course);
   const { buildTopicRequirements, assertTopicRequirementsCurrent } = require("../references/plan-topics");
@@ -304,6 +311,7 @@ async function planSectionReferenceCitations(result, structure, { course = null,
           !instruction?.trim() && referenceEntries.every(entry =>
           citationLinesFromReferenceText(currentContents?.[entry.name]).length === 0),
         citationPolicy: policy,
+        yearFloor: effectiveYearFloor,
         ...(request.countMode === "add" && request.requestedCount ? { referenceLimit: Math.min(REFERENCE_TOTAL_ENTRIES, initialBibliographyCount + request.requestedCount) } : {}),
         bibliographyBooks: registry.books,
         bibliographyByLine: registry.byLine,

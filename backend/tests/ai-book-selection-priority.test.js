@@ -200,7 +200,11 @@ test("priority work spends the shared allowance, never a new one", async () => {
     verdict: "byEvidence", priorityBookIds: [TARGET.id], maxCalls: 1 });
   assert.equal(assessmentRun.stats.maxCalls, 1, "the fixture's ceiling is passed through unchanged");
   assert.ok(assessmentRun.stats.calls <= 1, "and the priority round cannot exceed it");
-  assert.equal(outcome.summary.searchStats.priorityCandidates, 1);
+  // Both of the week's components are judged, together, in one batched call:
+  // the priority round uses the same parallel-wave pattern as every other
+  // round rather than one model call per component.
+  assert.equal(outcome.summary.searchStats.priorityCandidates, 2, "each component is still judged exactly once");
+  assert.equal(assessmentRun.stats.calls, 1, "and both judgments cost a single assessment call");
 });
 
 test("no target ids means the pass behaves exactly as before", async () => {

@@ -910,7 +910,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   await planSectionReferenceCitations(mergedResult, structure, {
     signal, assessmentRun, catalogEvidence, scheduledBlocks, citationPlans,
     catalogAssisted: blocksMayLookup, proposedBindingsByPlan, declaredBindingsByPlan, annotationTransport: scheduledAnnotationTransport,
-    priorityBookIds: [...priorityBookIds],
+    priorityBookIds: [...priorityBookIds], yearFloor: referenceYearFloor,
     course: { title: courseSubject.title, courseCode: courseSubject.code, description: courseSubject.description },
     currentContents: basePromptArgs.currentContents, instruction: basePromptArgs.instruction,
     citationRequest: basePromptArgs.citationRequest, referenceEvidenceByKey,
