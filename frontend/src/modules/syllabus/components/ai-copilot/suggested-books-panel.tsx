@@ -15,7 +15,6 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import { Input } from "@/shared/components/ui/input";
-import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { Spinner } from "@/shared/components/ui/spinner";
 
 import type { BookSearchResult, BookSourceTag } from "@/modules/syllabus/data/search-books";
@@ -327,54 +326,49 @@ export function SuggestedBooksPanel({
 
       {hasResults ? (
         <>
-          <div className="flex items-center justify-between">
-            <Button
-              type="button"
-              variant="quiet"
-              size="xs"
-              className="cursor-pointer"
-              onClick={onToggleCheckAll}
-              disabled={!onToggleCheckAll}
-            >
-              {allChecked ? "Clear selection" : "Select all"}
-            </Button>
-            <span className="text-xs text-muted-foreground">
-              {books.length} result{books.length === 1 ? "" : "s"}
-              {checkedCount > 0 ? ` · ${checkedCount} selected` : ""}
-            </span>
-          </div>
-
-          <ScrollArea className="max-h-80">
-            <div className="flex flex-col gap-2 pr-2">
-              {books.map((book, idx) => (
-                <BookResultCard
-                  key={book.id ?? `${book.title}-${idx}`}
-                  book={book}
-                  checked={isChecked ? isChecked(book) : false}
-                  added={isAdded(book)}
-                  onToggle={() => onToggleChecked?.(book)}
-                />
-              ))}
-            </div>
-          </ScrollArea>
-
-          {checkedCount > 0 ? (
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 p-2">
-              <span className="text-xs text-muted-foreground">
-                {checkedCount} selected
-              </span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
               <Button
                 type="button"
-                size="sm"
+                variant="quiet"
+                size="xs"
+                className="cursor-pointer"
+                onClick={onToggleCheckAll}
+                disabled={!onToggleCheckAll}
+              >
+                {allChecked ? "Clear selection" : "Select all"}
+              </Button>
+              <span className="text-xs text-muted-foreground">
+                {books.length} result{books.length === 1 ? "" : "s"}
+                {checkedCount > 0 ? ` · ${checkedCount} selected` : ""}
+              </span>
+            </div>
+
+            {checkedCount > 0 ? (
+              <Button
+                type="button"
+                size="xs"
                 className="cursor-pointer"
                 onClick={onAddSelected}
                 disabled={!onAddSelected}
               >
                 <BookMarked data-icon="inline-start" />
-                Add source{checkedCount > 1 ? "s" : ""}
+                Add {checkedCount > 1 ? `${checkedCount} sources` : "source"}
               </Button>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
+
+          <div className="flex flex-col gap-2">
+            {books.map((book, idx) => (
+              <BookResultCard
+                key={book.id ?? `${book.title}-${idx}`}
+                book={book}
+                checked={isChecked ? isChecked(book) : false}
+                added={isAdded(book)}
+                onToggle={() => onToggleChecked?.(book)}
+              />
+            ))}
+          </div>
         </>
       ) : !isLoading && query.trim() ? (
         <p className="text-xs text-muted-foreground">
