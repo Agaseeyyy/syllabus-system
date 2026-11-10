@@ -439,10 +439,13 @@ function seedPriorityBooksIntoEvidence({ priorityBooks, catalogEvidence, structu
   const subject = citationCourseSubjectFrom(entries, result ?? {}, currentContents ?? {}, course);
   const yearFloor = citationRequest?.yearFloor ?? referenceYearWindow(instruction);
   const requested = priorityBooks.filter(book => book?.id);
-  const allowedByPolicy = requested.filter(book => bookMeetsCitationPolicy(book, citationRequest));
-  const books = allowedByPolicy.filter(book => !yearFloor || (book.publishYear && book.publishYear >= yearFloor));
-  const droppedByPolicy = requested.length - allowedByPolicy.length;
-  const droppedByYear = allowedByPolicy.length - books.length;
+  // bookMeetsCitationPolicy already folds the floor in, so the two must be
+  // compared against the same value or a year exclusion is reported as a
+  // source restriction.
+  const withinWindow = book => !yearFloor || (Boolean(book.publishYear) && book.publishYear >= yearFloor);
+  const books = requested.filter(book => bookMeetsCitationPolicy(book, citationRequest));
+  const droppedByYear = requested.filter(book => withinWindow(book) === false).length;
+  const droppedByPolicy = requested.filter(book => withinWindow(book) && !bookMeetsCitationPolicy(book, citationRequest)).length;
   if (!books.length) return { ...empty, droppedByPolicy, droppedByYear, yearFloor };
   const sources = [...new Set(books.flatMap(book => (Array.isArray(book.sourceTags) ? book.sourceTags : []))
     .filter(tag => CATALOG_SOURCE_TAGS.includes(tag)))];
@@ -1368,13 +1371,12 @@ async function runSyllabusSuggestion(params) {
         singleCallSeed.droppedByPolicy ? `${singleCallSeed.droppedByPolicy} outside the requested source catalogs` : null,
         singleCallSeed.droppedByYear ? `${singleCallSeed.droppedByYear} published before ${singleCallSeed.yearFloor}` : null,
       ].filter(Boolean).join(" and ");
-      onEvent({ type: "chunk_done", key: "priority_books",
-        message: `${dropped} instructor-selected book(s) were not used: ${reasons}.${singleCallPriorityIds.length
+      onEvent("citation_selection",
+        `${dropped} instructor-selected book(s) were not used: ${reasons}.${singleCallPriorityIds.length
           ? ` The remaining ${singleCallPriorityIds.length} will be prioritized when matching weekly sources.`
-          : " No selected book could be used under this request."}` });
+          : " No selected book could be used under this request."}`);
     } else if (singleCallPriorityIds.length) {
-      onEvent({ type: "chunk_done", key: "priority_books",
-        message: `${singleCallPriorityIds.length} instructor-selected catalog book(s) will be prioritized when matching weekly sources.` });
+      onEvent("citation_selection", `${singleCallPriorityIds.length} instructor-selected catalog book(s) will be prioritized when matching weekly sources.`);
     }
   }
   await planSectionReferenceCitations(result, structure, {

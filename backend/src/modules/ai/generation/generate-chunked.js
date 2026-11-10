@@ -252,38 +252,38 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     const subject = citationCourseSubject();
     const policy = basePromptArgs.citationRequest;
     const requested = priorityBooks.filter(book => book?.id);
-    const allowedByPolicy = requested.filter(book => bookMeetsCitationPolicy(book, policy));
-    const books = allowedByPolicy.filter(book => !referenceYearFloor || (book.publishYear && book.publishYear >= referenceYearFloor));
-    // Say what happened to the rest. Dropping a chosen book because the request
-    // restricts sources or years is correct, but doing it silently made the
-    // instructor's selection look broken: they picked books and nothing, not
-    // even an explanation, came back.
-    const droppedByPolicy = requested.length - allowedByPolicy.length;
-    const droppedByYear = allowedByPolicy.length - books.length;
-    if (typeof onEvent === "function" && (droppedByPolicy || droppedByYear)) {
+    // The effective floor is the one the policy actually enforces; a model-read
+    // window ("published after 2020") never appears in referenceYearFloor, and
+    // bookMeetsCitationPolicy already folds the floor in, so the two must be
+    // compared against the same value or the message blames the wrong rule.
+    const policyFloor = policy?.yearFloor ?? referenceYearFloor ?? null;
+    const withinWindow = book => !policyFloor || (Boolean(book.publishYear) && book.publishYear >= policyFloor);
+    const books = requested.filter(book => bookMeetsCitationPolicy(book, policy));
+    const droppedByYear = requested.filter(book => withinWindow(book) === false).length;
+    const droppedByPolicy = requested.filter(book => withinWindow(book) && !bookMeetsCitationPolicy(book, policy)).length;
+    if (droppedByPolicy || droppedByYear) {
       const reasons = [
         droppedByPolicy ? `${droppedByPolicy} outside the requested source catalogs` : null,
-        droppedByYear ? `${droppedByYear} published before ${referenceYearFloor}` : null,
+        droppedByYear ? `${droppedByYear} published before ${policyFloor}` : null,
       ].filter(Boolean).join(" and ");
-      onEvent({ type: "chunk_done", key: "priority_books",
-        message: `${droppedByPolicy + droppedByYear} of ${requested.length} instructor-selected book(s) were not used: ${reasons}.${books.length
-          ? ` The remaining ${books.length} will be prioritized when matching weekly sources.`
-          : " No selected book could be used under this request."}` });
+      emitEvent("citation_selection", `${droppedByPolicy + droppedByYear} of ${requested.length} instructor-selected book(s) were not used: ${reasons}.${books.length
+        ? ` The remaining ${books.length} will be prioritized when matching weekly sources.`
+        : " No selected book could be used under this request."}`);
     }
     if (!books.length) return "";
     const sources = [...new Set(books.flatMap(book => (Array.isArray(book.sourceTags) ? book.sourceTags : []))
       .filter(tag => CATALOG_SOURCE_TAGS.includes(tag)))];
     const query = `Instructor-selected reference books for ${subject?.title ?? basePromptArgs.courseTitle ?? "this course"}`;
     // Retain under the identity the planner reads back with, so these records
-    // join the same pool a lookupBook hit would.
+    // join the same pool a lookupBook hit would. The floor here must be the one
+    // the planner will read with (the policy's), not only the literal one.
     catalogEvidence.retain({ query, contextQuery: query, courseSubject: subject, citationPolicy: policy,
       sourceTags: sources.length ? sources : CATALOG_SOURCE_TAGS,
-      yearFloor: referenceYearFloor,
+      yearFloor: policyFloor,
       result: { candidates: books, chunksByBookId: new Map(books.map(book => [book.id, []])), status: { selected: "completed" } } });
     for (const book of books) priorityBookIds.add(book.id);
-    if (typeof onEvent === "function" && !droppedByPolicy && !droppedByYear) {
-      onEvent({ type: "chunk_done", key: "priority_books",
-        message: `${books.length} instructor-selected catalog book(s) will be prioritized when matching weekly sources.` });
+    if (!droppedByPolicy && !droppedByYear) {
+      emitEvent("citation_selection", `${books.length} instructor-selected catalog book(s) will be prioritized when matching weekly sources.`);
     }
     return formatCatalogBooksWithEvidence(books, { query });
   })();

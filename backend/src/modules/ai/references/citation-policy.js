@@ -18,17 +18,22 @@ async function resolveCitationRequest(instruction, callModel) {
     schemaOptions: { noCoercion: true },
   }));
   const literalFloor = referenceYearWindow(instruction);
-  // The model is the primary reader of the instruction; the literal parse only
-  // corroborates it. A literal result of null means the phrase did not match
-  // the narrow patterns (e.g. "published after 2020"), which is not a conflict:
-  // the model's reading stands. A real conflict is the two parsers naming
-  // DIFFERENT years for the same request, and that still stops generation.
-  if (literalFloor && request.yearFloor && request.yearFloor !== literalFloor) {
+  const currentYear = new Date().getFullYear();
+  // The model reads phrasing the patterns miss, but it is not exempt from
+  // sanity: an extracted year outside any plausible publication range is
+  // discarded rather than carried into filtering and count arithmetic, which
+  // is what once turned "from 3000" into a crash.
+  const plausible = year => Number.isInteger(year) && year >= 1900 && year <= currentYear + 1;
+  const modelFloor = plausible(request.yearFloor) ? request.yearFloor : null;
+  // A genuine conflict is the two readers naming DIFFERENT years for the same
+  // request. A literal null means "the patterns did not match", not "the model
+  // is wrong", so it neither conflicts nor overrides.
+  if (literalFloor && modelFloor && modelFloor !== literalFloor) {
     throw new AppError("The citation year window could not be resolved consistently. Clarify the requested publication years.", 422);
   }
-  // When the model understood a window the literal parser missed, adopt it so
-  // every later stage filters on the same floor.
-  const yearFloor = request.yearFloor ?? literalFloor ?? null;
+  // The model is primary (it understands more phrasing); the literal parse
+  // covers a model that reported nothing.
+  const yearFloor = modelFloor ?? literalFloor ?? null;
   return { ...request, yearFloor };
 }
 

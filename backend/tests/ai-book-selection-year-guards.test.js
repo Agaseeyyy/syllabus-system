@@ -65,6 +65,21 @@ test("the model's reading is adopted when the literal parser has no opinion", as
   assert.equal(bookMeetsCitationPolicy({ id: "new", title: "New", publishYear: 2021, sourceTags: ["CSPC_LIBRARY"] }, policy), true);
 });
 
+test("an extracted year outside any plausible range is discarded, not adopted", async () => {
+  // The model is a reader, not an authority on arithmetic: "from 3000" once
+  // came back as yearFloor 3000 and that value propagated into count/limit
+  // arithmetic and crashed the run.
+  const request = await resolveCitationRequest("use books from 3000", modelReporting(3000));
+  assert.equal(request.yearFloor, null, "an impossible publication year imposes no floor");
+  const ancient = await resolveCitationRequest("use books from 1500", modelReporting(1500));
+  assert.equal(ancient.yearFloor, null);
+});
+
+test("a plausible extracted year is still adopted", async () => {
+  const request = await resolveCitationRequest("use books published after 2020", modelReporting(2020));
+  assert.equal(request.yearFloor, 2020);
+});
+
 test("the literal parse is the fallback when the model reports no floor", async () => {
   const request = await resolveCitationRequest("use books from the last 8 years", modelReporting(null));
   assert.equal(request.yearFloor, YEAR - 8, "a model that returns null does not erase a window the instruction names");
