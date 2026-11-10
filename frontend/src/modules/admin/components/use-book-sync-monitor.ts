@@ -48,7 +48,10 @@ export function useBookSyncMonitor(initialSnapshot: SyncMonitorSnapshot | null) 
   const [isCancelling, setIsCancelling] = useState(false);
   const [logs, setLogs] = useState<SyncLogLine[]>([]);
   const [logQuery, setLogQuery] = useState("");
-  const [showAllLogs, setShowAllLogs] = useState(true);
+  // Default to sync-related lines only. "All logs" previously defaulted on,
+  // flooding the view with unrelated email-outbox and rechunk noise and hiding
+  // the page progress / fallback / failure lines that explain a run.
+  const [showAllLogs, setShowAllLogs] = useState(false);
   const [logsOpen, setLogsOpen] = useState(false);
   const logBoxRef = useRef<HTMLDivElement | null>(null);
   const errorCount = (logs || []).filter((l) => l.level === "error").length;
