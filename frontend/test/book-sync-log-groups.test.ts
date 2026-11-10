@@ -6,6 +6,9 @@ const line = (ts: string, text: string, level: LogLine["level"] = "info"): LogLi
 
 describe("logGroupOf", () => {
   it("classifies repetitive rechunk / ingest lines", () => {
+    expect(logGroupOf(line("t", "[bookSync] Rechunk round: 180 book(s) rechunked → 512 chunks, 4 kept unchanged"))).toBe("rechunk");
+    expect(logGroupOf(line("t", "[bookSync] Upgrade round: 12 book(s) → 30 chunks"))).toBe("rechunk");
+    expect(logGroupOf(line("t", "[bookSync] Ingestion round: 8 book(s) → 20 chunks"))).toBe("ingest");
     expect(logGroupOf(line("t", '[bookSync] Rechunked "Book A" → 3 chunks'))).toBe("rechunk");
     expect(logGroupOf(line("t", '[bookSync] Kept existing 2 chunk(s) for "Book A" (nothing to rechunk)'))).toBe("rechunk");
     expect(logGroupOf(line("t", '[bookSync] Ingested 4 chunks for "Book A"'))).toBe("ingest");
@@ -58,5 +61,22 @@ describe("groupLogLines", () => {
       line("t2", "[email-outbox] row x failed", "error"),
     ]);
     expect(rows[1]).toEqual({ kind: "line", line: { ts: "t2", level: "error", text: "[email-outbox] row x failed" } });
+  });
+
+  it("keeps the start of a sync visible when a rechunk round follows it", () => {
+    const rows = groupLogLines([
+      line("10:00:00", "[bookSync] Koha sweep starting at page 1"),
+      line("10:00:01", "[bookSync] Koha page 1: 100 items"),
+      line("10:05:00", "[bookSync] Rechunk round: 180 book(s) rechunked → 512 chunks, 4 kept unchanged"),
+      line("10:05:01", "[bookSync] Rechunk round: 92 book(s) rechunked → 201 chunks, 0 kept unchanged"),
+      line("10:05:02", "[bookSync] manual book sync completed"),
+    ]);
+    // Start + two pages are plain lines (never folded), rounds are one group,
+    // and the completion line is plain again.
+    expect(rows.map((r) => r.kind)).toEqual(["line", "line", "group", "line"]);
+    expect(rows[2]).toMatchObject({ kind: "group", group: "rechunk" });
+    if (rows[2].kind === "group") expect(rows[2].lines).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ kind: "line" });
+    expect(rows[3]).toMatchObject({ kind: "line" });
   });
 });

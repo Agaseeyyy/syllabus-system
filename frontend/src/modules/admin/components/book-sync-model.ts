@@ -100,8 +100,17 @@ export type LogLine = { ts: string; level: "info" | "warn" | "error"; text: stri
 // progress, fallback and failure lines that actually explain a run.
 export function logGroupOf(line: LogLine): "rechunk" | "ingest" | "other" {
   const t = line.text;
-  if (t.startsWith("[bookSync] Rechunked") || t.startsWith("[bookSync] Kept existing")) return "rechunk";
-  if (t.startsWith("[bookSync] Ingested")) return "ingest";
+  // "Rechunk round:" is the aggregate summary emitted once per round; the two
+  // older per-book forms are still matched so logs buffered before the change
+  // stay grouped instead of flooding the viewer.
+  if (
+    t.startsWith("[bookSync] Rechunk round:") ||
+    t.startsWith("[bookSync] Rechunked") ||
+    t.startsWith("[bookSync] Kept existing") ||
+    t.startsWith("[bookSync] Upgrade round:") ||
+    t.startsWith("[bookSync] Upgraded ")
+  ) return "rechunk";
+  if (t.startsWith("[bookSync] Ingestion round:") || t.startsWith("[bookSync] Ingested")) return "ingest";
   return "other";
 }
 

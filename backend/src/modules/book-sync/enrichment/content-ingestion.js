@@ -34,6 +34,7 @@ async function ingestContentForBooks({ batchSize = 50, concurrency = 3, allowedT
     if (books.length === 0) break;
 
     let ingested = 0;
+    let chunksWritten = 0;
 
     await runBatched(
       books,
@@ -46,7 +47,7 @@ async function ingestContentForBooks({ batchSize = 50, concurrency = 3, allowedT
           );
           if (result.chunksCreated > 0) {
             ingested += 1;
-            console.log(`[bookSync] Ingested ${result.chunksCreated} chunks for "${book.title}"`);
+            chunksWritten += result.chunksCreated;
           }
         } catch (err) {
           console.warn(`[bookSync] Content ingestion failed for "${book.title}":`, err.message);
@@ -54,6 +55,10 @@ async function ingestContentForBooks({ batchSize = 50, concurrency = 3, allowedT
       },
       { concurrency },
     );
+    // One line per round, not one per book (see rechunk summary above).
+    if (ingested > 0) {
+      console.log(`[bookSync] Ingestion round: ${ingested} book(s) → ${chunksWritten} chunks`);
+    }
     if (ingested === 0) {
       idleRounds += 1;
       if (idleRounds >= 3) {
@@ -103,7 +108,13 @@ async function rechunkBooksWithShortContent({ batchSize = 20, minChunkTokens = 1
       continue;
     }
 
+    // One summary line per round, not one per book: a few hundred per-book
+    // lines evicted the start of the sync from the 1,000-line in-memory buffer
+    // before an admin could open the log viewer. Failures stay individual —
+    // they are rare and worth seeing — but the routine churn is aggregated.
     let rechunked = 0;
+    let kept = 0;
+    let chunksWritten = 0;
     for (const book of toRechunk) {
       // Ingest before deleting: a book whose description is still blank would
       // otherwise lose its existing chunks and produce nothing.
@@ -112,15 +123,18 @@ async function rechunkBooksWithShortContent({ batchSize = 20, minChunkTokens = 1
         const result = await ingestBookContent(book.id, [], book.description);
         if (result.chunksCreated > 0) {
           rechunked += 1;
-          console.log(`[bookSync] Rechunked "${book.title}" → ${result.chunksCreated} chunks`);
+          chunksWritten += result.chunksCreated;
         } else if (before > 0) {
           // Nothing usable to re-ingest: leave the stored chunks untouched.
-          console.warn(`[bookSync] Kept existing ${before} chunk(s) for "${book.title}" (nothing to rechunk)`);
+          kept += 1;
         }
       } catch (err) {
         console.warn(`[bookSync] Rechunk failed for "${book.title}":`, err.message);
       }
     }
+    console.log(
+      `[bookSync] Rechunk round: ${rechunked} book(s) rechunked → ${chunksWritten} chunks, ${kept} kept unchanged`,
+    );
     totalRechunked += rechunked;
     skip += books.length;
   }
@@ -175,6 +189,8 @@ async function upgradeThinBooks({ batchSize = 20, maxTokens = 500, allowedTags =
       return true;
     });
 
+    const before = upgraded;
+    let chunksWritten = 0;
     await runBatched(
       candidates,
       async (book) => {
@@ -189,7 +205,7 @@ async function upgradeThinBooks({ batchSize = 20, maxTokens = 500, allowedTags =
           });
           if (result.chunksCreated > 0) {
             upgraded += 1;
-            console.log(`[bookSync] Upgraded "${book.title}" → ${result.chunksCreated} chunks`);
+            chunksWritten += result.chunksCreated;
           }
         } catch (err) {
           console.warn(`[bookSync] Upgrade failed for "${book.title}":`, err.message);
@@ -197,6 +213,10 @@ async function upgradeThinBooks({ batchSize = 20, maxTokens = 500, allowedTags =
       },
       { concurrency },
     );
+    // One line per round, not one per book (see rechunk summary above).
+    if (upgraded > before) {
+      console.log(`[bookSync] Upgrade round: ${upgraded - before} book(s) → ${chunksWritten} chunks`);
+    }
 
     skip += books.length;
   }
