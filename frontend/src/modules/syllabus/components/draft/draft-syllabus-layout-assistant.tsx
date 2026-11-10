@@ -86,6 +86,8 @@ export function buildDraftCopilotProps({
     bookQuery: ai.bookQuery,
     onBookQueryChange: ai.setBookQuery,
     onSearchBooks: () => ai.suggestBooks(ai.bookQuery),
+    sourceFilter: ai.sourceFilter,
+    onSourceFilterChange: ai.setSourceFilter,
     onAddBookToReferences: ai.addBookToReferences,
     checkedBookIds: ai.checkedBookIds,
     onToggleCheckedBook: ai.toggleCheckedBook,

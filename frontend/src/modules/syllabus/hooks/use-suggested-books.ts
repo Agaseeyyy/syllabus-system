@@ -11,7 +11,7 @@ import {
   isLoopReferencesSection,
 } from "@/modules/syllabus/utils/book-reference-append";
 import { bookIdentity, resolveReferenceFieldKey } from "@/modules/syllabus/utils/book-references";
-import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
+import type { BookSearchResult, BookSourceTag } from "@/modules/syllabus/data/search-books";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
 
@@ -72,6 +72,8 @@ export function useSuggestedBooks(
     [syllabusId],
   );
 
+  const [sourceFilter, setSourceFilter] = useState<BookSourceTag[]>([]);
+
   const suggestBooks = useCallback(async (query: string) => {
     if (!query.trim()) {
       setSuggestBooksError("Enter a search query");
@@ -79,7 +81,7 @@ export function useSuggestedBooks(
     }
     setIsSuggestingBooks(true);
     setSuggestBooksError(null);
-    const result = await searchBooks(query);
+    const result = await searchBooks(query, undefined, sourceFilter.length ? sourceFilter : undefined);
     setIsSuggestingBooks(false);
     if (!result.ok) {
       setSuggestBooksError(result.error);
@@ -88,9 +90,9 @@ export function useSuggestedBooks(
     setSuggestedBooks(result.books);
     setCheckedBookIds([]);
     if (result.books.length === 0) {
-      toast.message("No books found for that query.");
+      toast.message(sourceFilter.length ? "No books found in the selected catalogs." : "No books found for that query.");
     }
-  }, []);
+  }, [sourceFilter]);
 
   const toggleCheckedBook = useCallback((book: BookSearchResult) => {
     const identity = bookIdentity(book);
@@ -250,6 +252,8 @@ export function useSuggestedBooks(
     suggestBooksError,
     bookQuery,
     setBookQuery,
+    sourceFilter,
+    setSourceFilter,
     suggestBooks,
     addSources,
     addBookToReferences,

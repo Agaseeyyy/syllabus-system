@@ -83,7 +83,7 @@ function normalizeQuery(query) {
 }
 
 
-async function searchBooks({ query, limit = DEFAULT_MAX_RESULTS, useVector = true }) {
+async function searchBooks({ query, limit = DEFAULT_MAX_RESULTS, useVector = true, sourceTags = null }) {
   const inputSchema = z.object({
     query: z.string().min(1, "query must not be empty"),
     limit: z
@@ -101,9 +101,12 @@ async function searchBooks({ query, limit = DEFAULT_MAX_RESULTS, useVector = tru
 
   const normalized = normalizeQuery(rawQuery);
   const capped = Math.min(rawLimit, MAX_MAX_RESULTS);
+  // An empty filter means every source; a non-empty one restricts the result
+  // to records held by any of those catalogs.
+  const filterTags = Array.isArray(sourceTags) && sourceTags.length ? [...new Set(sourceTags)] : null;
+  const matchesFilter = (book) => !filterTags || filterTags.some((tag) => book.sourceTags?.includes(tag));
 
-
-  const cacheKey = rawUseVector ? normalized : `${normalized}:kw-only`;
+  const cacheKey = `${rawUseVector ? normalized : `${normalized}:kw-only`}${filterTags ? `|${[...filterTags].sort().join(",")}` : ""}`;
   const cached = cache.get(cacheKey);
   if (cached !== undefined) {
     return cached.slice(0, capped);
@@ -115,6 +118,10 @@ async function searchBooks({ query, limit = DEFAULT_MAX_RESULTS, useVector = tru
   } else {
     results = await hybridSearch(rawQuery, capped);
   }
+
+  // Filtering after ranking can return fewer than `limit`; that is the honest
+  // answer to "only this catalog", not a reason to pad with other sources.
+  if (filterTags) results = results.filter(matchesFilter);
 
   cache.set(cacheKey, results);
   return results.slice(0, capped);

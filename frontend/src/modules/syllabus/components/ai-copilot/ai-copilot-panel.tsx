@@ -90,6 +90,8 @@ export function AICopilotPanel({
   bookQuery = "",
   onBookQueryChange,
   onSearchBooks,
+  sourceFilter,
+  onSourceFilterChange,
   checkedBookIds = [],
   onToggleCheckedBook,
   onToggleCheckAll,
@@ -451,6 +453,8 @@ export function AICopilotPanel({
                     query={bookQuery}
                     onQueryChange={onBookQueryChange ?? (() => {})}
                     onSearch={onSearchBooks ?? (() => {})}
+                    sourceFilter={sourceFilter}
+                    onSourceFilterChange={onSourceFilterChange}
                     onAddSelected={onAddCheckedBooks}
                     checkedBookIds={checkedBookIds}
                     onToggleChecked={onToggleCheckedBook}

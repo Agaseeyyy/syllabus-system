@@ -14,6 +14,8 @@ import { readApiError } from "@/modules/syllabus/utils/api-error";
  * line that resolves back to this catalog record when references are verified.
  * The bibliographic fields stay available for display.
  */
+export type BookSourceTag = "CSPC_LIBRARY" | "OPEN_ALEX" | "OAPEN";
+
 export type BookSearchResult = {
   title: string;
   authors: string[];
@@ -43,6 +45,7 @@ export type BookSearchResult = {
 export async function searchBooks(
   query: string,
   maxResults?: number,
+  sourceTags?: BookSourceTag[],
 ): Promise<{ ok: true; books: BookSearchResult[] } | { ok: false; error: string }> {
   await requireUser();
   try {
@@ -52,6 +55,7 @@ export async function searchBooks(
       body: JSON.stringify({
         query,
         ...(maxResults !== undefined ? { maxResults } : {}),
+        ...(sourceTags?.length ? { sourceTags } : {}),
       }),
     });
 

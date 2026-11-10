@@ -15,11 +15,13 @@ async function searchBooks(req, res, next) {
         .max(MAX_MAX_RESULTS)
         .optional()
         .default(DEFAULT_MAX_RESULTS),
+      // Optional catalog filter. Omitted means every source.
+      sourceTags: z.array(z.enum(["CSPC_LIBRARY", "OPEN_ALEX", "OAPEN"])).min(1).optional(),
     });
 
-    const { query, maxResults } = schema.parse(req.body);
+    const { query, maxResults, sourceTags } = schema.parse(req.body);
 
-    const books = await searchSvc({ query, limit: maxResults });
+    const books = await searchSvc({ query, limit: maxResults, sourceTags });
 
     res.status(200).json({
       ok: true,

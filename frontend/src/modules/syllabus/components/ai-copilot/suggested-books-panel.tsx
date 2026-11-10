@@ -1,25 +1,35 @@
 "use client";
 
 import { useState } from "react";
-import { BookMarked, ChevronDown, ChevronRight, Library, Search } from "lucide-react";
+import { BookMarked, ChevronDown, ChevronRight, ExternalLink, ListFilter, Search } from "lucide-react";
 
-import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
 import { Input } from "@/shared/components/ui/input";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import { Spinner } from "@/shared/components/ui/spinner";
 
-import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
+import type { BookSearchResult, BookSourceTag } from "@/modules/syllabus/data/search-books";
 
-const SOURCE_LABELS: Record<string, string> = {
+const SOURCE_LABELS: Record<BookSourceTag, string> = {
   CSPC_LIBRARY: "CSPC Library",
   OPEN_ALEX: "OpenAlex",
   OAPEN: "OAPEN",
 };
 
+const SOURCE_TAGS: BookSourceTag[] = ["CSPC_LIBRARY", "OPEN_ALEX", "OAPEN"];
+
 function sourceLabel(tag: string): string {
-  return SOURCE_LABELS[tag] ?? tag.replace(/_/g, " ").toLowerCase();
+  return SOURCE_LABELS[tag as BookSourceTag] ?? tag.replace(/_/g, " ").toLowerCase();
 }
 
 /**
@@ -99,29 +109,24 @@ function BookResultCard({
           <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
             {(book.authors ?? []).join(", ") || "Unknown author"}
             {book.year !== null ? ` · ${book.year}` : ""}
-            {book.publisher ? ` · ${book.publisher}` : ""}
           </p>
-
+          {book.publisher ? (
+            <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{book.publisher}</p>
+          ) : null}
           {shelf ? <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{shelf}</p> : null}
 
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-            {(book.sourceTags ?? []).map((tag) => (
-              <Badge key={tag} variant="outline" size="xs" tint={tag === "CSPC_LIBRARY" ? "primary" : "chart-2"}>
-                {tag === "CSPC_LIBRARY" ? <Library data-icon="inline-start" /> : null}
-                {sourceLabel(tag)}
-              </Badge>
-            ))}
-            {link ? (
-              <a
-                href={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-primary underline-offset-2 hover:underline"
-              >
-                {link.label}
-              </a>
-            ) : null}
-          </div>
+          {link ? (
+            <a
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={link.label}
+              className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-2 hover:underline"
+            >
+              View
+              <ExternalLink className="size-3" aria-hidden />
+            </a>
+          ) : null}
 
           {showExcerpt ? (
             <div className="mt-2 space-y-1.5 rounded-md bg-muted/50 p-2">
@@ -155,6 +160,9 @@ export type SuggestedBooksPanelProps = {
   query: string;
   onQueryChange: (q: string) => void;
   onSearch: () => void;
+  /** Catalog filter; empty means every source. */
+  sourceFilter?: BookSourceTag[];
+  onSourceFilterChange?: (tags: BookSourceTag[]) => void;
   /** Add the selected books to the syllabus as sources for this draft. */
   onAddSelected?: () => void;
   checkedBookIds?: string[];
@@ -175,6 +183,8 @@ export function SuggestedBooksPanel({
   query,
   onQueryChange,
   onSearch,
+  sourceFilter = [],
+  onSourceFilterChange,
   onAddSelected,
   checkedBookIds = [],
   onToggleChecked,
@@ -209,9 +219,44 @@ export function SuggestedBooksPanel({
           disabled={isLoading}
           className="flex-1"
         />
-        <Button type="button" size="sm" disabled={!query.trim() || isLoading} onClick={onSearch}>
-          {isLoading ? <Spinner data-icon="inline-start" /> : <Search data-icon="inline-start" />}
-          Search
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant={sourceFilter.length ? "outline" : "quiet"}
+              aria-label="Filter by catalog"
+              title={sourceFilter.length ? `Filtered: ${sourceFilter.map(sourceLabel).join(", ")}` : "Filter by catalog"}
+              disabled={isLoading}
+              className="cursor-pointer"
+            >
+              <ListFilter />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuLabel>Catalog</DropdownMenuLabel>
+            {SOURCE_TAGS.map((tag) => (
+              <DropdownMenuCheckboxItem
+                key={tag}
+                checked={sourceFilter.includes(tag)}
+                onCheckedChange={(checked) => {
+                  const next = checked ? [...sourceFilter, tag] : sourceFilter.filter((item) => item !== tag);
+                  onSourceFilterChange?.(next);
+                }}
+              >
+                {sourceLabel(tag)}
+              </DropdownMenuCheckboxItem>
+            ))}
+            {sourceFilter.length ? (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => onSourceFilterChange?.([])}>Clear filter</DropdownMenuItem>
+              </>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Button type="button" size="icon-sm" disabled={!query.trim() || isLoading} onClick={onSearch} aria-label="Search">
+          {isLoading ? <Spinner /> : <Search />}
         </Button>
       </div>
 
@@ -314,7 +359,7 @@ export function SuggestedBooksPanel({
           </ScrollArea>
 
           {checkedCount > 0 ? (
-            <div className="sticky bottom-0 flex items-center justify-between gap-2 rounded-lg border border-border bg-background p-2">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 p-2">
               <span className="text-xs text-muted-foreground">
                 {checkedCount} selected
               </span>

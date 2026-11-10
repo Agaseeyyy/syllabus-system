@@ -58,7 +58,7 @@ describe("useSuggestedBooks", () => {
       mocks.searchBooks.mockResolvedValue({ ok: true, books: [hobbit] });
       const { result } = setup({});
       await act(() => result.current.suggestBooks("hobbit"));
-      expect(mocks.searchBooks).toHaveBeenCalledWith("hobbit");
+      expect(mocks.searchBooks).toHaveBeenCalledWith("hobbit", undefined, undefined);
       expect(result.current.suggestedBooks).toEqual([hobbit]);
       expect(result.current.suggestBooksError).toBeNull();
     });

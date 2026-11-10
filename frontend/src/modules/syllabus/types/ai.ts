@@ -3,7 +3,7 @@ import type { ProgramOutcome } from "@/shared/types/template";
 
 import type { EditableSyllabusSection } from "./editor";
 import type { SyllabusContents } from "./syllabus";
-import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
+import type { BookSearchResult, BookSourceTag } from "@/modules/syllabus/data/search-books";
 
 export type ScheduleCoverage = {
   coveredThrough: number;
@@ -167,6 +167,9 @@ export type AICopilotPanelProps = {
   bookQuery?: string;
   onBookQueryChange?: (q: string) => void;
   onSearchBooks?: () => void;
+  /** Catalog filter; empty means every source. */
+  sourceFilter?: BookSourceTag[];
+  onSourceFilterChange?: (tags: BookSourceTag[]) => void;
   onAddBookToReferences?: (
     book: BookSearchResult,
   ) => void;
