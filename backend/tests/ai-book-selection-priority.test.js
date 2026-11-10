@@ -254,11 +254,28 @@ test("no target ids means the pass behaves exactly as before", async () => {
   assert.ok(plain.outcome.mappings[0].sources.every(source => source.bookId !== undefined));
 });
 
-test("a broken annotation transport disables the priority round too", async () => {
+test("a broken annotation transport does not disable the priority round", async () => {
+  // The priority round reads the retained pool, not the draft's proposals, so a
+  // draft that searched but returned no annotation payload must still get its
+  // instructor-selected books assessed. Gating this was the defect: in a full
+  // run the book was announced as prioritized and then never looked at.
   for (const transport of ["absent", "malformed"]) {
-    const { outcome, judged } = await runAssisted({ rows: ROWS, annotations: NO_PROPOSAL, pool: [TARGET, UNRELATED],
+    const { outcome } = await runAssisted({ rows: ROWS, annotations: NO_PROPOSAL, pool: [TARGET, UNRELATED],
       verdict: "byEvidence", priorityBookIds: [TARGET.id], transport });
-    assert.equal(judged.length, 0, `${transport}: no assessment without a readable draft`);
-    assert.equal(outcome.summary.searchStats.priorityCandidates, undefined, `${transport}: no priority work`);
+    const stats = outcome.summary.searchStats;
+    assert.ok((stats.priorityCandidates ?? 0) > 0, `${transport}: the target is still assessed`);
+    assert.ok((stats.priorityComponents ?? 0) > 0, `${transport}: and can still be supported`);
+    assert.ok(outcome.mappings[0].sources.some(source => source.bookId === TARGET.id),
+      `${transport}: the selected book reaches the week`);
+  }
+});
+
+test("a broken annotation transport still closes the proposal-driven rounds", async () => {
+  // The transport gate keeps doing its job for the rounds that read the draft's
+  // proposals: nothing is replaced or swept when no payload arrived.
+  for (const transport of ["absent", "malformed"]) {
+    const { outcome } = await runAssisted({ rows: ROWS, annotations: NO_PROPOSAL, pool: [UNRELATED],
+      verdict: "byEvidence", transport });
+    assert.equal(outcome.summary.searchStats.replacementRecords, 0, `${transport}: no replacement without a proposal`);
   }
 });

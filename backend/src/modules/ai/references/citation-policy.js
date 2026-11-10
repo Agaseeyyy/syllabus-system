@@ -24,7 +24,12 @@ async function resolveCitationRequest(instruction, callModel) {
   // discarded rather than carried into filtering and count arithmetic, which
   // is what once turned "from 3000" into a crash.
   const plausible = year => Number.isInteger(year) && year >= 1900 && year <= currentYear + 1;
-  const modelFloor = plausible(request.yearFloor) ? request.yearFloor : null;
+  // "last 0 years" is not a constraint. The literal parser rejects it, but the
+  // extractor computes currentYear-0 and hands back the current year, which is
+  // plausible and would silently floor the run. The instruction says so, so
+  // zero years is detected from the text rather than inferred from the value.
+  const zeroWindow = /\b(?:within\s+the\s+|last|past|previous)\s+0\s+years?\b/i.test(String(instruction ?? ""));
+  const modelFloor = !zeroWindow && plausible(request.yearFloor) ? request.yearFloor : null;
   // A genuine conflict is the two readers naming DIFFERENT years for the same
   // request. A literal null means "the patterns did not match", not "the model
   // is wrong", so it neither conflicts nor overrides.

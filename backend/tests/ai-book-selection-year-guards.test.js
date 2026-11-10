@@ -65,6 +65,16 @@ test("the model's reading is adopted when the literal parser has no opinion", as
   assert.equal(bookMeetsCitationPolicy({ id: "new", title: "New", publishYear: 2021, sourceTags: ["CSPC_LIBRARY"] }, policy), true);
 });
 
+test("a zero-year window imposes no floor, whichever reader sees it", async () => {
+  // "last 0 years" is not a constraint. The extractor computes
+  // currentYear-0 and returns the current year, which is plausible and would
+  // silently floor the whole run.
+  const fromModel = await resolveCitationRequest("use books from the last 0 years", modelReporting(YEAR));
+  assert.equal(fromModel.yearFloor, null);
+  // And the literal reader already agrees.
+  assert.equal(referenceYearWindow("use books from the last 0 years"), null);
+});
+
 test("an extracted year outside any plausible range is discarded, not adopted", async () => {
   // The model is a reader, not an authority on arithmetic: "from 3000" once
   // came back as yearFloor 3000 and that value propagated into count/limit

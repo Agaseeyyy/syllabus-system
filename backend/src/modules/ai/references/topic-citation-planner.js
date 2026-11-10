@@ -719,9 +719,12 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   };
   // Priority targets are honoured on every path, not only when the draft ran
   // its own catalog searches: a section/segment run given targets must still
-  // evaluate them first. The annotation transport only gates the rounds that
-  // depend on the draft's proposals, not this one.
-  if (!options.selectedBooks && !annotationTransportMissing && priorityBookIds.size) {
+  // evaluate them first, and so must a full run whose draft searched but
+  // returned no annotation payload. The annotation transport gates only the
+  // rounds that read the draft's proposals, not this one — gating it here
+  // meant an instructor's chosen book was silently never assessed in exactly
+  // the full-draft case the feature exists for.
+  if (!options.selectedBooks && priorityBookIds.size) {
     signal?.throwIfAborted();
     await reviewPriorityRound();
     try {
