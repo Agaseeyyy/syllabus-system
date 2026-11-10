@@ -416,8 +416,21 @@ async function runAuthorizedUpdatePath({
  * builds it.
  * @returns {string[]} ids retained, empty when nothing qualified
  */
+/**
+ * Seed instructor-selected books into the request's catalog evidence for the
+ * single-call path.
+ *
+ * Coordinated full drafts do this inside generateFullChunked, which owns the
+ * same book rows and the same retrieval subject. This path has neither, so it
+ * builds them here: the books join the pool under the identity the planner
+ * reads back with, filtered by the citation policy and any recency window.
+ * The store partitions by that identity, so a mismatch would make the books
+ * invisible — which is why the subject is built the way the planner builds it.
+ * @returns {{ids: string[], droppedByPolicy: number, droppedByYear: number, yearFloor: number|null}}
+ */
 function seedPriorityBooksIntoEvidence({ priorityBooks, catalogEvidence, structure, currentContents, result, course, citationRequest, instruction }) {
-  if (!Array.isArray(priorityBooks) || priorityBooks.length === 0 || !catalogEvidence) return [];
+  const empty = { ids: [], droppedByPolicy: 0, droppedByYear: 0, yearFloor: null };
+  if (!Array.isArray(priorityBooks) || priorityBooks.length === 0 || !catalogEvidence) return empty;
   const { citationCourseSubjectFrom } = require("./generation/reference-postprocess");
   const { bookMeetsCitationPolicy } = require("./references/citation-policy");
   const { referenceYearWindow } = require("./generation/request-interpretation");
@@ -425,18 +438,19 @@ function seedPriorityBooksIntoEvidence({ priorityBooks, catalogEvidence, structu
   const entries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])];
   const subject = citationCourseSubjectFrom(entries, result ?? {}, currentContents ?? {}, course);
   const yearFloor = citationRequest?.yearFloor ?? referenceYearWindow(instruction);
-  const books = priorityBooks
-    .filter(book => book?.id)
-    .filter(book => bookMeetsCitationPolicy(book, citationRequest))
-    .filter(book => !yearFloor || (book.publishYear && book.publishYear >= yearFloor));
-  if (!books.length) return [];
+  const requested = priorityBooks.filter(book => book?.id);
+  const allowedByPolicy = requested.filter(book => bookMeetsCitationPolicy(book, citationRequest));
+  const books = allowedByPolicy.filter(book => !yearFloor || (book.publishYear && book.publishYear >= yearFloor));
+  const droppedByPolicy = requested.length - allowedByPolicy.length;
+  const droppedByYear = allowedByPolicy.length - books.length;
+  if (!books.length) return { ...empty, droppedByPolicy, droppedByYear, yearFloor };
   const sources = [...new Set(books.flatMap(book => (Array.isArray(book.sourceTags) ? book.sourceTags : []))
     .filter(tag => CATALOG_SOURCE_TAGS.includes(tag)))];
   const query = `Instructor-selected reference books for ${subject?.title ?? course?.title ?? "this course"}`;
   catalogEvidence.retain({ query, contextQuery: query, courseSubject: subject, citationPolicy: citationRequest,
     sourceTags: sources.length ? sources : CATALOG_SOURCE_TAGS, yearFloor,
     result: { candidates: books, chunksByBookId: new Map(books.map(book => [book.id, []])), status: { selected: "completed" } } });
-  return books.map(book => book.id);
+  return { ids: books.map(book => book.id), droppedByPolicy, droppedByYear, yearFloor };
 }
 
 async function runSyllabusSuggestion(params) {
@@ -1338,15 +1352,30 @@ async function runSyllabusSuggestion(params) {
   const singleCallHasPlan = [...(structure?.loops ?? [])].some(loop =>
     loop?.semantic?.confirmed === true && loop.semantic.role === "learning_plan" &&
     authorizedOutputKeys.has(loop.name) && Array.isArray(result?.[loop.name]) && result[loop.name].length > 0);
-  const singleCallPriorityIds = singleCallHasPlan
+  const singleCallSeed = singleCallHasPlan
     ? seedPriorityBooksIntoEvidence({
       priorityBooks, catalogEvidence, structure, currentContents: generationContents, result,
       course: { ...course, description: effectiveCourseDescription }, citationRequest, instruction,
     })
-    : [];
-  if (singleCallPriorityIds.length && typeof onEvent === "function") {
-    onEvent({ type: "chunk_done", key: "priority_books",
-      message: `${singleCallPriorityIds.length} instructor-selected catalog book(s) will be prioritized when matching weekly sources.` });
+    : { ids: [], droppedByPolicy: 0, droppedByYear: 0, yearFloor: null };
+  const singleCallPriorityIds = singleCallSeed.ids;
+  if (typeof onEvent === "function") {
+    const dropped = singleCallSeed.droppedByPolicy + singleCallSeed.droppedByYear;
+    if (dropped) {
+      // A chosen book the request excludes is filtered out, but never silently:
+      // the instructor needs to know their selection did not apply and why.
+      const reasons = [
+        singleCallSeed.droppedByPolicy ? `${singleCallSeed.droppedByPolicy} outside the requested source catalogs` : null,
+        singleCallSeed.droppedByYear ? `${singleCallSeed.droppedByYear} published before ${singleCallSeed.yearFloor}` : null,
+      ].filter(Boolean).join(" and ");
+      onEvent({ type: "chunk_done", key: "priority_books",
+        message: `${dropped} instructor-selected book(s) were not used: ${reasons}.${singleCallPriorityIds.length
+          ? ` The remaining ${singleCallPriorityIds.length} will be prioritized when matching weekly sources.`
+          : " No selected book could be used under this request."}` });
+    } else if (singleCallPriorityIds.length) {
+      onEvent({ type: "chunk_done", key: "priority_books",
+        message: `${singleCallPriorityIds.length} instructor-selected catalog book(s) will be prioritized when matching weekly sources.` });
+    }
   }
   await planSectionReferenceCitations(result, structure, {
     signal,

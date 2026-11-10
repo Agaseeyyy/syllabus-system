@@ -251,10 +251,25 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     if (!Array.isArray(priorityBooks) || priorityBooks.length === 0) return "";
     const subject = citationCourseSubject();
     const policy = basePromptArgs.citationRequest;
-    const books = priorityBooks
-      .filter(book => book?.id)
-      .filter(book => bookMeetsCitationPolicy(book, policy))
-      .filter(book => !referenceYearFloor || (book.publishYear && book.publishYear >= referenceYearFloor));
+    const requested = priorityBooks.filter(book => book?.id);
+    const allowedByPolicy = requested.filter(book => bookMeetsCitationPolicy(book, policy));
+    const books = allowedByPolicy.filter(book => !referenceYearFloor || (book.publishYear && book.publishYear >= referenceYearFloor));
+    // Say what happened to the rest. Dropping a chosen book because the request
+    // restricts sources or years is correct, but doing it silently made the
+    // instructor's selection look broken: they picked books and nothing, not
+    // even an explanation, came back.
+    const droppedByPolicy = requested.length - allowedByPolicy.length;
+    const droppedByYear = allowedByPolicy.length - books.length;
+    if (typeof onEvent === "function" && (droppedByPolicy || droppedByYear)) {
+      const reasons = [
+        droppedByPolicy ? `${droppedByPolicy} outside the requested source catalogs` : null,
+        droppedByYear ? `${droppedByYear} published before ${referenceYearFloor}` : null,
+      ].filter(Boolean).join(" and ");
+      onEvent({ type: "chunk_done", key: "priority_books",
+        message: `${droppedByPolicy + droppedByYear} of ${requested.length} instructor-selected book(s) were not used: ${reasons}.${books.length
+          ? ` The remaining ${books.length} will be prioritized when matching weekly sources.`
+          : " No selected book could be used under this request."}` });
+    }
     if (!books.length) return "";
     const sources = [...new Set(books.flatMap(book => (Array.isArray(book.sourceTags) ? book.sourceTags : []))
       .filter(tag => CATALOG_SOURCE_TAGS.includes(tag)))];
@@ -266,7 +281,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       yearFloor: referenceYearFloor,
       result: { candidates: books, chunksByBookId: new Map(books.map(book => [book.id, []])), status: { selected: "completed" } } });
     for (const book of books) priorityBookIds.add(book.id);
-    if (typeof onEvent === "function") {
+    if (typeof onEvent === "function" && !droppedByPolicy && !droppedByYear) {
       onEvent({ type: "chunk_done", key: "priority_books",
         message: `${books.length} instructor-selected catalog book(s) will be prioritized when matching weekly sources.` });
     }

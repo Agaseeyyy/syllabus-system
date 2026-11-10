@@ -224,6 +224,9 @@ async function planSectionReferenceCitations(result, structure, { course = null,
   // but is not necessarily inside the parsed policy; reading with the policy's
   // null would look in a different partition and silently see no books at all.
   const { referenceYearWindow } = require("./request-interpretation");
+  // The policy already reconciled the model's reading with the literal parse
+  // (citation-policy.resolveCitationRequest), so it is the single source of
+  // truth here; the literal parse is only a last resort when no policy exists.
   const effectiveYearFloor = policy?.yearFloor ?? explicitYearFloor ?? referenceYearWindow(instruction);
   const initialBibliographyCount = citationLinesFromReferenceText(bibliographyText()).length;
   const courseSubject = citationCourseSubjectFrom(entries, working, currentContents, course);

@@ -91,10 +91,20 @@ function referenceYearWindow(instruction, currentYear = new Date().getFullYear()
     .exec(String(instruction));
   if (relative) {
     const value = Number(relative[1]) || WINDOW_NUMBER_WORDS[relative[1].toLowerCase()];
+    // A zero or negative window would put the floor at or beyond the current
+    // year; the later range check rejects it, so "last 0 years" keeps no floor.
     if (Number.isInteger(value) && value >= 1 && value <= 60) return currentYear - value;
   }
-  const since = /\b(?:since|from)\s+(19\d{2}|20\d{2})\b/i.exec(String(instruction));
-  return since ? Number(since[1]) : null;
+  // Anchored to a plausible publication year. A wider \d{4} match once let
+  // "from 3000" through, producing a floor in the future that propagated into
+  // count/limit arithmetic and crashed generation downstream. A year that
+  // cannot be a publication year is not a constraint: it is ignored, exactly
+  // like a request that names no year at all.
+  const since = /\b(?:since|from)\s+(\d{4})\b/i.exec(String(instruction));
+  if (!since) return null;
+  const year = Number(since[1]);
+  if (!Number.isInteger(year) || year < 1900 || year > currentYear + 1) return null;
+  return year;
 }
 
 function interpretRequestSemantics(instruction) {

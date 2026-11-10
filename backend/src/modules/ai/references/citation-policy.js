@@ -18,8 +18,18 @@ async function resolveCitationRequest(instruction, callModel) {
     schemaOptions: { noCoercion: true },
   }));
   const literalFloor = referenceYearWindow(instruction);
-  if (literalFloor && request.yearFloor !== literalFloor) throw new AppError("The citation year window could not be resolved consistently. Clarify the requested publication years.", 422);
-  return request;
+  // The model is the primary reader of the instruction; the literal parse only
+  // corroborates it. A literal result of null means the phrase did not match
+  // the narrow patterns (e.g. "published after 2020"), which is not a conflict:
+  // the model's reading stands. A real conflict is the two parsers naming
+  // DIFFERENT years for the same request, and that still stops generation.
+  if (literalFloor && request.yearFloor && request.yearFloor !== literalFloor) {
+    throw new AppError("The citation year window could not be resolved consistently. Clarify the requested publication years.", 422);
+  }
+  // When the model understood a window the literal parser missed, adopt it so
+  // every later stage filters on the same floor.
+  const yearFloor = request.yearFloor ?? literalFloor ?? null;
+  return { ...request, yearFloor };
 }
 
 function citationPolicy(request, writableBibliographyKeys = []) {
