@@ -163,6 +163,24 @@ function isEligibleOapenRow(row, { minYear, booksOnly = true } = {}) {
   return isItPrimary(row["dc.subject.classification.description"]);
 }
 
+// Phrases the AI generator emits ("c++ programming textbook") almost never
+// appear verbatim, so a whole-phrase substring test scored zero across the
+// catalogue. Match significant tokens instead and ignore the words every query
+// shares ("textbook", "book", "introduction"), which carry no topical signal.
+const KEYWORD_STOPWORDS = new Set([
+  "a", "an", "and", "of", "the", "for", "to", "in", "on", "with", "book", "books",
+  "textbook", "textbooks", "introduction", "intro", "guide", "handbook", "manual",
+  "essentials", "advanced", "basic", "basics", "practical", "principles", "fundamentals",
+]);
+
+function keywordTokens(keyword) {
+  return String(keyword ?? "")
+    .toLowerCase()
+    .split(/[^a-z0-9+#]+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2 && !KEYWORD_STOPWORDS.has(t));
+}
+
 function scoreRow(row, keywords) {
   if (!keywords.length) return 0;
   const blob = [
@@ -172,10 +190,18 @@ function scoreRow(row, keywords) {
     row["dc.subject.other"],
     row["dc.description.abstract"],
   ].join(" ").toLowerCase();
+  // Token frequency per keyword: how many distinct significant tokens hit.
   let score = 0;
   for (const kw of keywords) {
-    const k = String(kw ?? "").trim().toLowerCase();
-    if (k && blob.includes(k)) score += k.length >= 8 ? 2 : 1;
+    const tokens = [...new Set(keywordTokens(kw))];
+    if (tokens.length === 0) continue;
+    let hits = 0;
+    for (const token of tokens) if (blob.includes(token)) hits += 1;
+    // Require at least half the significant tokens (min 1) to count a keyword,
+    // so a stray generic word ("data") does not pull in unrelated books.
+    if (hits === 0) continue;
+    if (hits / tokens.length < 0.5) continue;
+    score += hits;
   }
   return score;
 }

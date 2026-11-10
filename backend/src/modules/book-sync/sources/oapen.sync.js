@@ -38,6 +38,9 @@ async function syncBooksFromOapen({ queries = [] } = {}) {
       keywords, minYear, maxResults, booksOnly: true,
     });
     console.log(`[bookSync] OAPEN CSV: ${scanned} rows scanned, ${rawBooks.length} selected for ${keywords.length} keyword(s), min year ${minYear}`);
+    if (rawBooks.length === 0) {
+      console.log(`[bookSync] OAPEN keyword sample: ${JSON.stringify(keywords.slice(0, 8))}`);
+    }
 
     fetched = rawBooks.length;
     // selectOapenBooks already applied the per-keyword cap.

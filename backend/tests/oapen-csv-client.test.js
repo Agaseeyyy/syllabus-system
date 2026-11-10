@@ -106,11 +106,36 @@ test("selectOapenBooks ranks by keyword hits and respects the cap", () => {
     minYear: 2021,
     maxResults: 10,
   });
-  // Both score 2 (one 8+ char keyword hit each); the tie breaks on recency.
+  // "machine learning" contributes 2 token hits, "programming" 1, so Edge AI
+  // ranks first even though the other book is newer.
   assert.deepEqual(picked.map((b) => b.title), [
-    "Programming for Beginners", // 2025
-    "Beyond Horizons: Edge AI",  // 2024
+    "Beyond Horizons: Edge AI",
+    "Programming for Beginners",
   ]);
+});
+
+test("multi-word AI phrases match on significant tokens, not verbatim", () => {
+  // The generator emits phrases like this; none appear verbatim in a title.
+  const rows = parseCsv(CSV);
+  const picked = selectOapenBooks(rows, {
+    keywords: ["machine learning textbook", "beginner programming book"],
+    minYear: 2021,
+    maxResults: 10,
+  });
+  assert.deepEqual(picked.map((b) => b.title).sort(), [
+    "Beyond Horizons: Edge AI",
+    "Programming for Beginners",
+  ]);
+});
+
+test("stopwords alone do not select anything", () => {
+  const rows = parseCsv(CSV);
+  const picked = selectOapenBooks(rows, {
+    keywords: ["textbook", "introduction to the book", "advanced guide"],
+    minYear: 2021,
+    maxResults: 10,
+  });
+  assert.equal(picked.length, 0);
 });
 
 test("selectOapenBooks returns nothing without keywords (no arbitrary slice)", () => {
@@ -135,7 +160,7 @@ test("selectOapenBooksFromFile streams a file and yields the same ranking", asyn
       booksOnly: true,
     });
     assert.equal(scanned, 6);
-    assert.deepEqual(books.map((b) => b.title), ["Programming for Beginners", "Beyond Horizons: Edge AI"]);
+    assert.deepEqual(books.map((b) => b.title), ["Beyond Horizons: Edge AI", "Programming for Beginners"]);
   } finally {
     fs.unlinkSync(file);
   }
@@ -195,7 +220,7 @@ test("selectOapenBooksFromFile keeps only the top N without retaining the rest",
       booksOnly: true,
     });
     assert.equal(books.length, 1);
-    assert.equal(books[0].title, "Programming for Beginners");
+    assert.equal(books[0].title, "Beyond Horizons: Edge AI");
   } finally {
     fs.unlinkSync(file);
   }
