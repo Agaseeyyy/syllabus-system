@@ -141,6 +141,49 @@ test("selectOapenBooksFromFile streams a file and yields the same ranking", asyn
   }
 });
 
+test("fetchOapenCsv removes a partial .tmp when the download fails", async () => {
+  const { fetchOapenCsv } = require("../src/modules/book-sync/clients/oapen-csv.client");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "oapen-fail-"));
+  const cachePath = path.join(dir, "feed.csv");
+  const originalFetch = global.fetch;
+  // Stream that errors after the first chunk, simulating a dropped connection.
+  global.fetch = async () => {
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("id,dc.title\n"));
+        controller.error(new Error("connection reset"));
+      },
+    });
+    return new Response(stream, { status: 200 });
+  };
+  try {
+    await assert.rejects(() => fetchOapenCsv({ cachePath, maxAgeMs: 0 }));
+    assert.equal(fs.existsSync(`${cachePath}.tmp`), false, "partial tmp must be removed");
+    assert.equal(fs.existsSync(cachePath), false, "cache must not be created from a partial feed");
+  } finally {
+    global.fetch = originalFetch;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("fetchOapenCsv reuses a fresh cache and does not re-download", async () => {
+  const { fetchOapenCsv } = require("../src/modules/book-sync/clients/oapen-csv.client");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "oapen-cache-"));
+  const cachePath = path.join(dir, "feed.csv");
+  fs.writeFileSync(cachePath, "id,dc.title\n1,cached\n");
+  const originalFetch = global.fetch;
+  let calls = 0;
+  global.fetch = async () => { calls++; return new Response("x", { status: 500 }); };
+  try {
+    const p = await fetchOapenCsv({ cachePath, maxAgeMs: 60_000 });
+    assert.equal(p, cachePath);
+    assert.equal(calls, 0, "fresh cache must not trigger a download");
+  } finally {
+    global.fetch = originalFetch;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("selectOapenBooksFromFile keeps only the top N without retaining the rest", async () => {
   const file = path.join(os.tmpdir(), `oapen-cap-${process.pid}.csv`);
   fs.writeFileSync(file, CSV);

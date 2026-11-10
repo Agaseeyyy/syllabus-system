@@ -249,8 +249,17 @@ async function fetchOapenCsv({ cachePath = OAPEN_CSV_CACHE_PATH, maxAgeMs = OAPE
   const tmp = `${cachePath}.tmp`;
   const { Readable } = require("node:stream");
   const { pipeline } = require("node:stream/promises");
-  await pipeline(Readable.fromWeb(response.body), fs.createWriteStream(tmp));
-  fs.renameSync(tmp, cachePath);
+  try {
+    await pipeline(Readable.fromWeb(response.body), fs.createWriteStream(tmp));
+    // Atomic swap only after a complete download: a truncated feed must never
+    // replace a good cache.
+    fs.renameSync(tmp, cachePath);
+  } catch (err) {
+    // A failed/aborted download leaves a partial .tmp behind; without this it
+    // would sit on disk forever beside the real cache.
+    try { fs.unlinkSync(tmp); } catch { /* already gone */ }
+    throw err;
+  }
   return cachePath;
 }
 
