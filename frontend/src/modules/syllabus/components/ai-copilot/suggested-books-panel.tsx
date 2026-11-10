@@ -263,7 +263,7 @@ export function SuggestedBooksPanel({
         </div>
       ) : null}
 
-      <div className="sticky top-0 z-10 -mx-1 flex flex-col gap-2.5 bg-card px-1 pb-2 pt-0.5">
+      <div className="sticky top-0 z-10 -mx-1 flex flex-col gap-2.5 bg-sidebar/95 px-1 pb-2 pt-0.5 backdrop-blur-xs">
         <div className="flex gap-2">
           <Input
             placeholder="Search by title, author, or topic…"
