@@ -1076,7 +1076,10 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         truncated: retrievalStatus.truncated,
         unavailable: retrievalStatus.unavailable,
       },
-      ...(suitabilityByRow.get(requirement.rowId)?.size ? { suitableReadings: [...suitabilityByRow.get(requirement.rowId).values()] } : {}),
+      ...(suitabilityByRow.get(requirement.rowId)?.size ? {
+        suitableReadings: [...suitabilityByRow.get(requirement.rowId).values()]
+          .filter(reading => !assignments.some(edge => edge.sourceId === reading.sourceId && edge.componentId === reading.componentId)),
+      } : {}),
       ...(repairedRows.has(requirement.rowId) ? { repairRound: 1 } : {}),
     };
     if (options.citationPolicy) mapping.citationPolicy = options.citationPolicy;

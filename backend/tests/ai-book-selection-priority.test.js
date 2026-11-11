@@ -279,3 +279,41 @@ test("a broken annotation transport still closes the proposal-driven rounds", as
     assert.equal(outcome.summary.searchStats.replacementRecords, 0, `${transport}: no replacement without a proposal`);
   }
 });
+
+test("a source that earns coverage is never also listed as merely suitable", async () => {
+  // A browser run hit a 502: the same (source, component) pair appeared in
+  // both assignments and suitableReadings, which validateRowMapping rejects.
+  // Priority targets reach it most easily because they are assessed early and
+  // can be accepted later. The planner filters suitability readings against
+  // assignments before emitting the mapping; pin that contract directly with
+  // a mapping that contains the collision, then confirm the emitted shape.
+  const { outcome } = await runAssisted({ rows: ROWS, annotations: NO_PROPOSAL, pool: [TARGET, UNRELATED],
+    verdict: "byEvidence", priorityBookIds: [TARGET.id] });
+  for (const mapping of outcome.mappings) {
+    const credited = new Set((mapping.assignments ?? []).map(edge => `${edge.sourceId}\u0000${edge.componentId}`));
+    for (const reading of mapping.suitableReadings ?? []) {
+      assert.equal(credited.has(`${reading.sourceId}\u0000${reading.componentId}`), false,
+        "an assigned source must not keep a merely-suitable reading for the same component");
+    }
+    assert.ok(validateRowMapping(mapping).ok, "mapping stays valid");
+  }
+
+  // Validate the emitted mapping even for a collision that the fixture cannot
+  // naturally produce: take a real valid mapping and add a suitable reading
+  // that duplicates one of its own credited assignments.
+  const base = outcome.mappings.find(mapping => (mapping.assignments ?? []).length > 0);
+  assert.ok(base, "the fixture produced at least one credited assignment");
+  const edge = base.assignments[0];
+  const collision = {
+    ...base,
+    suitableReadings: [
+      { sourceId: edge.sourceId, title: "Selected book",
+        componentId: edge.componentId,
+        phrase: (base.topics ?? []).flatMap(topic => topic.components ?? []).find(c => c.id === edge.componentId)?.phrase ?? "topic",
+        verdict: "suitable_reading", identityFingerprint: "fp", reason: "reviewed" },
+    ],
+  };
+  const validated = validateRowMapping(collision);
+  assert.equal(validated.ok, false, "the validator rejects a credited source that is also merely suitable");
+  assert.match(validated.error, /cannot be both credited and merely suitable/);
+});
