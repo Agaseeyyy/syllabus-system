@@ -1,0 +1,169 @@
+# Instructor source selection remediation handoff
+
+Date: 2026-11-13  
+Branch: `feature/user-book-selection`  
+Worktree: `/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection`  
+Application HEAD when written: `5c4f66da`  
+Status: **implementation in progress; not ready to merge or claim complete**.
+
+This file concerns instructor-selected **book sources** for syllabus generation; its name follows the requested handoff filename. The user asked to continue implementing the remediation and **commit each completed unit**. All application changes described below were committed in separate checkpoints. Do not interpret a commit or a passing narrow test as proof that all routes satisfy the feature contract.
+
+## 1. Read these first
+
+1. Full remediation plan: `/home/agaseeyyy/.opencode/plan/instructor-source-selection-remediation.md` (external to repository).
+2. Original architecture: `/home/agaseeyyy/.opencode/plan/topic-level-citations-architecture.md`.
+3. Shipped week-scope architecture and fixes: `/home/agaseeyyy/Documents/projects/personal/syllabus-system/handoff-zcode.md`.
+4. Feature history and original decisions: `INSTRUCTOR-SOURCE-SELECTION.md` (its environment/status figures are stale).
+5. Browser matrix and historical findings: `BOOK-SELECTION-TEST-PLAN.md`, `BOOK-SELECTION-TEST-REPORT.md`, `MANUAL-TEST-PROMPTS.md`.
+6. Inspect current `git status`, log, and relevant `AGENTS.md` files before editing. The working tree was clean before this handoff file was created.
+
+The existing generation, citation, evidence, proposal, and apply pipeline is the required architecture. Do not add a second book-selection pipeline.
+
+## 2. User decisions and preserved invariants
+
+- A selected book is a **generation input and priority candidate**, not an approved citation or manual Section VI edit. Other eligible books are allowed by default; only the explicit checkbox requests exclusivity.
+- Strict evidence review is mandatory: no unsupported citations, no fabricated evidence, no forced citation. Both semantic checks and verbatim **quote** containment remain; a quote need not contain the entire week phrasing. Substantive partial week coverage can qualify.
+- Preserve citation `contractVersion: 5`, week-scope assessment, `MAX_SOURCES_PER_WEEK = 3`, the 30-total/10-supplementary week-scope capacity, the separate additional-reference-view quotas, `subjectiveCoverage` normalization and bounded re-quote.
+- Preserve bare `CARE WEEK` formatting, contact hours, task numbering, narrow authorization, frozen decisions, request-wide assessment budget, evidence-store partitions, proposal contracts and atomic apply.
+- Generated canonical citations are `Authors. Year. Title. Publisher. URL.` An explicitly authorized formatting edit is a separate identity-preserving operation.
+- UI retains one **Add source** action, compact presentation, tooltip explanations, Back to Assist/Clear/icon-only Remove controls. Sources and exclusivity persist per syllabus in `sessionStorage`, not as draft database preferences.
+- Keep `backend/src/modules/ai/references/evaluate-topic-evidence.js`, `backend/src/modules/ai/references/citation-selection.js`, and `backend/src/modules/ai/llm/prompts.js` unchanged unless a separately demonstrated defect and explicit approval justify a change. They have not been changed in this remediation.
+- Course descriptions are instructor setup. Legacy drafts and unrelated template/column-mapping failures are separate issues. Do not weaken production validation to make a fixture pass.
+- Do not reset/revert unrelated work, run ingestion, accept proposals, or save/edit user drafts during investigation. Do not automatically rebase, merge, or push.
+
+## 3. Correct diagnosis and original observations
+
+The original report's causal claims were reviewed against code and raw artifacts:
+
+- **Not proven:** Auto scope loses an approved selected-book support. B1 reached priority assessment and had zero supports; C3 had one on a different generated schedule.
+- **Not proven:** a weaker book beat a stronger book. The former priority round assessed only one ranked selected candidate per week per source pool, so the other candidate might never have received an equivalent judgment.
+- **Not proven:** D1/D2 show exclusivity has no effect. They generated different schedules; annotation transport was `absent` versus `malformed`.
+- Confirmed C2 returned HTML instead of JSON; C4 contained trailing content after a JSON object. The chunked path already had JSON feedback/retry; single-call did not.
+- D4 actually ran chunked generation and completed outcomes before `SDG selections must contain official catalog IDs.` The precise generated value/caller was not captured. Do not assert an exact retrospective cause.
+- Matrix: **18 cases total: A2 selection-only plus 17 generation cases**. The latter had 14 completed and three failed terminal outcomes, not a semantic pass/fail score. B7 events show **0 complete, 11 unsupported, 0 cited**; its report previously copied B6's eight cited rows and 1,577-character Section VI. Verify its durable proposal before claiming its Section VI contents.
+- B2 cited the word-processing book, C3 cited the spreadsheet book, and D1 cited a selected networking book. Default-mode fallback to an unselected eligible record is permitted.
+- Preserving pre-existing references/Tools or formatting prompts requires separately approved populated baselines; the historical empty-draft runs do not prove preservation.
+
+Raw historical artifacts: `/tmp/opencode/booksel2/`; backend log: `/tmp/opencode/wt-be-exclusive.log`. They do not reliably contain all submitted payloads, raw responses, exact decisions, or proposal IDs. Prior poll failures did not kill in-memory jobs; several original D1/D2/D3 attempts persisted proposals.
+
+## 4. Remediation commits already made
+
+The initial feature branch had 29 commits beyond its merge base with `main`. The following **22 remediation commits**, oldest first, were added after feature HEAD `592c4c05`:
+
+| Commit | Implemented checkpoint | Important limitation |
+| --- | --- | --- |
+| `13821f65` | Planner candidate waves, empty exclusive planner set, single-call JSON retry, tests and cache version bump. | Route-level parity and UI were not complete. |
+| `96a03e41` | Correct historical report counts and causal claims. | Historical source/test-plan text can still contain stale assumptions. |
+| `b6a7dcda` | Make server-selected catalog records available to section reference grounding without altering the actual lookup collector. | Verify preservation and identity ambiguity in integration cases. |
+| `7909bb20` | Quality check uses mapped week field instead of a week in any cell. | Does not yet validate full contiguous schedule before retry. |
+| `98762269` | Repair row-quality retry fixture by disabling coordinated scheduling for that non-coordinated fixture. | Not a replacement for full schedule integration tests. |
+| `1a995f0a` | Reuse year reconciliation for already-extracted operation citation policy. | Check policy reuse in all finalizers and older operation paths. |
+| `f326d732` | Thread selected books to operation engine and filter its lookup results in exclusive mode. | Initially insertion-only; replacement and legacy paths still need review. |
+| `d6b6a933` | Reject unselected newly introduced scoped weekly citations in exclusive mode. | Existing citations and formatting must remain identity-preserving. |
+| `46e0bf47` | Fail closed on unselected new reference-only entries in section postprocessing; restrict repair pool. | Check pre/post normalization, existing references, Tools, RefId selections, web, and true record identity. |
+| `96ea18cf` | Report missing/over-limit selected IDs and clarify exclusive mode with no IDs when `includesReferences`. | `includesReferences` is not necessarily precise authorized scope; test non-citation/format-only requests. |
+| `4d9079fe` | Display `citation_selection` events with generation evidence details. | Events are not durable complete per-book diagnostics. |
+| `8a699025` | Avoid claiming all candidates were assessed in progress event. | Candidate count can still include unavailable/budget cases; inspect semantics. |
+| `4f064128` | Harness uses `syllabusAiUpdate`, writes unique attempt files, stops arbitrary first-result fallback. | Harness is still unfinished; see section 7. |
+| `e1af618f` | Supply selected server records to authorized insertion generation, no lookup required. | Selected records must still satisfy requested topic; evaluate actual enforcement, not prompt alone. |
+| `ea9c5df5` | Fix regression from initial JSON retry change by permitting an injected `generateAttempt`; service passes its `generateOnce`. | Add real production-wiring malformed-JSON regression, including retries/queue/budget behavior. |
+| `6ad0d7cf` | Add B1–B7, C1–C5, D1–D4, E1/A2 specs, exact `data-book-id`, request capture. | No live verification after edits; scope selectors, request interception, IDs, payload privacy, and polling need verification. |
+| `428060b1` | SDG errors identify section/row/field without exposing topic text. | Exact D4 cause remains unknown. |
+| `342b6b26` | Capture priority assessment verdicts in request-owned assessment run and include optional summary in fresh-proposal group metadata. | **Partial:** no full unassessed/cap/no-evidence reasons, final citation/view membership, operation parity, or complete recovery semantics. |
+| `abe41efe` | Render optional summary on loop section review. | Not complete for reference-only scalar sections, all proposal engines, and final-use accounting. |
+| `f1a17036` | Mark policy-excluded selected records in the initial summary. | One coarse reason; no source/year/ID distinction. |
+| `ce323b80` | Move chunk SDG validation into existing bounded quality retry. | Needs focused real-orchestrator success/exhaustion/annotation-ownership tests. |
+| `5c4f66da` | Move single-call SDG validation into existing bounded quality retry. | Needs focused real-orchestrator tests and careful confirmation that candidate merge/locks remain safe. |
+
+No production database migration, generation run, browser retest, proposal acceptance, or draft edit occurred during this remediation implementation.
+
+## 5. Existing implementation: verify before extending
+
+### Weekly planner
+
+`references/topic-citation-planner.js` now processes priority queues in waves within each source pool and uses the existing assessment run. Focused tests cover genuine refusal followed by another candidate, three supported sources, cross-week fairness, dual-tag dedupe, and empty-exclusive fallback. Review cross-pool fairness, evidence fingerprint reuse, cached/unavailable decisions, budget/cancellation, and interactions with proposal/replacement rounds. Do not increase request-wide budget or retry refused evidence to fish for support.
+
+### Selected records and policy
+
+`ai.service.js` resolves selected database rows before the authorized-operation early returns, conditional on `includesReferences`; this is a partial adapter, not the planned complete shared preparation. It still has duplicated full/single-call seeding and may use template-wide scope rather than actual authorized citation fields. Ensure missing IDs and empty eligibility cannot open unrestricted paths and that format-only/non-citation operations remain inert.
+
+Evidence-store `retain()`/`read()` must agree on `courseContextFingerprint`, source policy, and reconciled effective `yearFloor`. `citation-policy.js` now exports `reconcileCitationRequest()` to avoid a second extraction for operations. Do not reinterpret the planner's `selectedBooks` option (exact authorized records) as priority IDs.
+
+### Reference-only and operations
+
+`section-reference-postprocess.js` adapts selected records to the existing catalog verification text without appending fake lookup events to the original collector. In exclusive mode, it checks new lines against selected records and restricts the repair pool. This is a conservative initial guard, not complete evidence of correct list-only behavior. In particular:
+
+- Test existing unselected authored citations, unchanged Tools and mixed categories, formatting-only edits, RefId/HTML cases, shared catalog aliases, empty eligible sets, year floors, retries, and exclusive filtering **after** all normalizers.
+- Check whether the outage backstop or normalization removes retained existing authored content; exclusivity is not permission to delete it. Reject or preserve according to existing authorization, never silently replace.
+- Explicit web additions remain governed by existing web authorization; do not use them to escape an empty exclusive book set.
+
+`operation-run.js` receives selected records, filters unselected lookup results in exclusive mode, and can generate insertions using eligible selected records. It currently validates `insert_text` specially; audit `replace_text`, full-list operations, and legacy `operationVersion !== 3`. Ensure unselected source replacements cannot bypass restriction while identity-preserving formatting remains valid. A selected book must not satisfy an explicitly unrelated topic merely because it is selected. The current selected record is made available in the model context; verify whether deterministic/server-side relevance gates are sufficient before treating this as complete.
+
+`finalizeScopedCitationGroups()` validates changed weekly citation cells using exact sources. The new exclusive guard compares added citation lines with previous lines; test identity-preserving style changes and aliases, not only string equality. Preserve existing sources without authorizing extra writes.
+
+### SDG and schedule recovery
+
+`generateChunkWithRetry()` is reused by single-call generation, with `generateAttempt` injection preserved for test seams. It already has bounded JSON/schema/provider/tool-budget logic. Do not stack another retry ladder or enqueue nested semantic work into a saturated queue.
+
+Generated SDG values are strictly validated through `documentContext.validate()` inside chunk and single-call quality-retry opportunities. Confirm generated `_sdgIds` malformed strings, scalar/object, valid serialized arrays, out-of-course official IDs, failure exhaustion, locked fields, annotation ownership, and no bad persisted proposal. Never silently turn invalid values into `[]` or use tolerant `readSdgIds()` as validation.
+
+The mapped-week quality check catches a week written in another cell, but full schedule overlap/gap/reversal/term validation must still be moved or reused before the existing retry and before frozen citation requirements. Preserve CARE compatibility, current legitimate partial-edit rules, and never restamp weeks.
+
+### Diagnostic summary
+
+`assessmentRun.selectionDecisions` currently collects priority decisions and fresh proposal metadata can store `selectionSummary`. The current UI displays this in loop review and shows `citation_selection` events on completion. This is **not** the complete agreed feature:
+
+- distinguish not found, source/title/ID/year exclusion, no judgeable evidence, actually refused, unavailable, capacity-limited, budget-limited, and out-of-scope;
+- distinguish support from final selected/rendered citation and additional-reference-view presence using final validated mapping/identity, not title substring matching;
+- include authorized operations and reference-only sections, proposal recovery and older proposals with no metadata;
+- do not create a new database table, new citation coverage contract, saved source default, or duplicate unbounded evidence/model output;
+- do not claim every candidate was assessed or that results were applied when they are only proposed.
+
+## 6. Test state and known failures
+
+Focused results from this remediation (historical outputs, not a guarantee of the current checkout):
+
+- `node --test tests/ai-book-selection-priority.test.js`: **18/18 passed** after candidate waves, fairness, dual-pool dedupe, and empty-exclusive tests.
+- `tests/ai-reference-count.test.js` and `tests/ai-operation-references.test.js`: **16/16 passed** at the reference-only exclusive checkpoint; operation suite later passed **8/8** with selected-record insertion.
+- `tests/ai-row-quality.test.js`: **9/9 passed** after the non-coordinated fixture fix.
+- `tests/sdg-semantic-mapping.test.js`: **24/24 passed** after location diagnostics.
+- Frontend `test/ai-schedule-review.test.tsx` and `test/generation-status-selection.test.tsx`: **6/6 passed**; frontend `npx tsc --noEmit` passed at the relevant checkpoint.
+- Earlier broader citation/operation/schedule/SDG focused run: **193/195 passed** before the row fixture fix. The other failure was `replay: a coordinated full generation runs the assisted path end to end`, which expects component decomposition instead of the current week-scope unit. Verify intended test contract before changing it.
+- Full backend run before the retry-injection fix: **1,483 tests, 1,435 passed, 41 failed** (remaining results include skipped/cancelled as reported by Node). Log: `/tmp/opencode/book-selection-backend-tests.log`. Some failures were caused by the retry-seam regression and many others have not been compared to the original baseline. Do **not** call all 41 pre-existing.
+- After `ea9c5df5`, `tests/ai-update-generation-pipeline.test.js` passed **22/24**. The two remaining failures are `Real Learning Plan fields append three distinct rows and reject unchanged regeneration without persistence` and `RF01/RF02: reference generation grounds three additions and preserves adjacent lists; missing catalog evidence rejects`. Both logs show the test fake returned `newRows`/`refIds` when a citation-policy schema was requested. Investigate baseline versus a genuine extra call before modifying tests. Log: `/tmp/opencode/update-pipeline-after.log`.
+- Scoped ESLint passed for changed service, section postprocessor, operation engine and tests at relevant checkpoints. Linting `topic-citation-planner.js` reported an existing-looking `no-unsafe-finally` at approximately line 920 in an unchanged part of the file; verify against baseline. `git diff --check` had passed at checkpoints.
+
+**Next verification:** rerun the focused suites at current HEAD, then compare exact full-suite failures to a safely isolated baseline checkout or existing trustworthy baseline logs. Do not discard this branch or use destructive git commands. Run frontend tests, type check, and relevant lint/boundary checks. Previous handoff counts such as 698/6 and 206/2 are historical and cannot substitute for a current baseline.
+
+## 7. Browser retest: not run, harness still needs work
+
+The user previously required the browser-testing subagent to use **`omniroute/cx/gpt-6.1-terra-medium`**, record the application's actual generation model separately, record exact prompts/books/scopes/results, and complete the agreed sequence without repeatedly asking to continue. The user expressly authorized that testing-subagent workflow. Preserve it when executing the retest.
+
+Use **only** database `syllabus_catalog_prod_clone_20261103`; every direct DB script must guard with `SELECT current_database()`. Never use `cspc_sam`. Existing user-created drafts are IT 101 `cmweqphg30001u9seyysrzc3i` and IT 1211 `cmweqs6rl0002u9senxnps20m`; check present state before using them. Deleted old seed drafts must not be recreated automatically. A populated preservation/formatting baseline requires separate approval.
+
+`backend/tests/manual/book-selection-browser-harness.cjs` is improved but **not yet suitable as a trusted retest without further verification**:
+
+- It now uses `prisma.syllabusAiUpdate`, unique run files/screenshots, exact `data-book-id`, and an 18-case list, but it has not been run against the current UI.
+- Validate UI selectors, actual model endpoint/request interception and payload shape. The `page.on("request")` listener captures a POST to a URL containing `generate-syllabus`; this may miss a Next server-action submission or capture the wrong transport. Explicitly compare actual submitted selected IDs, exclusive flag and resolved scope to expectations before declaring a valid case. Redact credentials, cookies, tokens and personal data.
+- Capture terminal raw response, request/job/proposal IDs, elapsed time, events, correct proposal `groups[].targetSection`, string/array changes, and `metadata.referenceMapping`. Saved draft contents are not generated proposal contents until apply; generation completion is not an applied update.
+- The harness's `dbState()` still has fixture-specific field names for plan rows. Generalize or clearly flag unknown mappings, and link the exact proposal to the request rather than relying on latest rows.
+- Ensure screenshot/error handling and append-only summaries work across processes; the current summary is keyed by process ID and may not be globally unique over time.
+- Exact result IDs are now exposed on the card. Validate the `data-book-id` selector and record IDs rather than selecting by ambiguous title. Test absence of a selected result and ambiguity fail closed.
+- Recheck course/setup snapshots, scope names, exclusive checkbox and per-syllabus `sessionStorage`; A2 must prove no draft write. Run serially, recover polls without duplicate submissions, and distinguish attempt, harness, terminal, and semantic outcomes.
+- Run B1–B7, C1–C5, D1–D4, E1 plus A2 and targeted exclusive-empty/populated-operation tests. Do not compare different generated schedules as a paired assessor experiment or rerun to inflate citation counts. No citation for genuinely unsupported evidence can be correct.
+
+## 8. Recommended next work, in order
+
+1. **Validate and correct current commits before broadening the feature.** Run focused production-wiring regressions and baseline comparisons; pay particular attention to exclusive reference lists/operations, existing content preservation, the injected retry seam, SDG and schedule retry acceptance, and user-visible diagnostics.
+2. **Complete shared selected-source preparation and scope parity.** Replace duplicated seed/filter decisions with a narrowly owned adapter; resolve applicability based on authorized targets, not template-wide flags. Preserve requested exclusive intent even when records are missing or policy-ineligible, and match evidence partitions/year floors. Add actual service-level tests for early authorized returns and reference-only generation.
+3. **Finish exclusive enforcement without expanding scope.** Cover reference-only retry/repair, catalog replacement and older operation paths, full/chunked reference views and scoped finalization. Preserve existing unselected authored sources outside replacement authority, formatting-only edits, Tools and explicit web operations. Fail closed with an explanatory constraint when requests conflict.
+4. **Finish outcomes and UI.** Capture each selected book's actual eligibility, assessed/unassessed reason, support, final validated weekly use, reference-view appearance, and installation constraints in optional proposal metadata. Surface in existing loop and scalar reference review, including recovered and older proposals. Ensure event messages do not overclaim.
+5. **Finish recovery and real regression coverage.** Add strict SDG retry success/exhaustion tests on both paths and full schedule validation before bounded repair, including CARE and partial-edit cases. Test malformed JSON, tool exhaustion, permanent errors, abort, and queue ownership through real single-call wiring. Reproduce any annotation producer/consumer mismatch before changing its all-line accountability/transport gates.
+6. **Repair and verify browser harness**, complete agreed controlled serial retest, then run full backend/frontend suites and report exact remaining baseline failures. No automatic apply, catalog refresh, rebase, merge, or push.
+
+## 9. Branch/integration state
+
+- Application branch was at `5c4f66da` before this handoff. Local `main` was last observed at `2f534ace`; `git rev-list --left-right --count main...HEAD` returned **11 main-only / 51 feature-only** commits at handoff creation. Main-only work is largely book-sync/admin. Recheck before making any integration decision.
+- The application working tree was clean before writing this handoff. This handoff is new user-requested work; inspect its Git status and commit it if following the user's instruction to commit completed units.
+- Fallow walkthrough of the earlier feature validated four graph anchors without stale/rejected anchors; it did **not** prove semantic correctness. No additional review is implied by the commits above.
+- A meaningful completion report must say which tests were run, the exact remaining failures and whether they reproduce on the pinned baseline, whether browser scenarios actually ran, and any remaining scope or evidence gaps. Do not claim completion based only on narrow tests or commits.
