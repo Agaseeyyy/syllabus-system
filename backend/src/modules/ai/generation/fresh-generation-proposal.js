@@ -79,7 +79,13 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
         ...(referenceEvidenceByKey[entry.name]?.length ? { referenceEvidence: referenceEvidenceByKey[entry.name] } : {}),
         ...(referenceReview.length ? { referenceReview } : {}),
         ...(referenceMapping.length ? { referenceMapping } : {}),
-        ...(selectionSummary && (referenceMapping.length || referenceEvidenceByKey[entry.name]?.length) ? { selectionSummary } : {}),
+        // The snapshot also survives a run whose citation sections ended up
+        // empty (every selected book refused, or an exclusive set that cleared
+        // the list): that is exactly the outcome the instructor needs explained
+        // in review and recovery, not only in transient progress events.
+        ...(selectionSummary && (referenceMapping.length || referenceEvidenceByKey[entry.name]?.length ||
+          entry.semantic?.role === "references" || entry.semantic?.role === "learning_plan" ||
+          ["references", "mixed"].includes(entry.resourceContent)) ? { selectionSummary } : {}),
       },
       authorization: { mode: isLoop ? "section_rows" : "section_text", targetSection: entry.name,
         ...(isLoop ? { fields: fields.map(field => field.name) } : {}) },
