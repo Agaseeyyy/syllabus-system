@@ -4,7 +4,9 @@
 **Worktree:** `/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection`
 **HEAD:** `85d0c3fc`
 **Base:** main @ `8aa427c6` (main has since moved 1 commit ahead → `38547e26`)
-**Status:** 22 commits, **not merged**, clean working tree. Rebase onto main still pending.
+**Status:** 22 commits, **not merged**, working tree clean after this doc. Rebase onto main still pending.
+
+**Companion doc:** `MANUAL-TEST-PROMPTS.md` — every prompt actually run, by series, plus the one test still outstanding.
 
 ---
 
@@ -160,7 +162,9 @@ Most surface as: *"Map the week range, learning content and references columns�
 
 ## 8. Live-verified results
 
-**Clean DB run (`cx/gpt-6.1-terra-medium`, 4 completed proposals):**
+**Nov 12 run (`cx/gpt-6.1-terra-medium`, 4 completed proposals, backend-invoked with
+`persistProposal` stubbed — not browser clicks). Files in `/tmp/opencode/shots9/`:**
+
 | Run | Book in proposal Section VI |
 |---|---|
 | IT 101 Auto | ✅ |
@@ -171,6 +175,11 @@ Most surface as: *"Map the week range, learning content and references columns�
 **2/4 is correct behavior**, not a bug. Sources are candidates; the assessor decides. The earlier test brief wrongly asserted the book must always appear — that brief was wrong, not the code.
 
 **Earlier full-generation run:** Row 3 (Word processing / spreadsheets) cited *Illustrated series, Microsoft 365 office 2021 advanced* + *Microsoft Excel 365 bible* after the annotation-transport fix.
+
+**No browser-driven run has produced a proposal since Nov 12.** The Nov 13 browser
+sessions stopped before generation: `shots6` (12:57–13:03) saved screenshots only
+with no result record, and `shots8` (14:13–14:17) ran the S1/S7/S10 matrix three
+times each and died in 8–10s. Treat the Nov 12 numbers as the last real evidence.
 
 **Exclusive mode is unit-tested but NOT browser-tested.**
 
@@ -188,6 +197,15 @@ Most surface as: *"Map the week range, learning content and references columns�
 | "add more references" when book already listed → `422 no reviewable changes` | Dedupe working as designed |
 | Model typo `substangementCoverage` discards a decision | Pre-existing JSON-lapse defect |
 | Exclusive mode: consider warning modal with "don't show again" | User mentioned; currently tooltip only |
+
+### Explicitly out of scope — do not chase these
+
+| Thing | Why it is not ours |
+|---|---|
+| **`Course description is required for AI generation.`** | The instructor supplies the course description as setup. A course without one is a fixture choice, not a feature bug. |
+| **Legacy / stale syllabi** | Old syllabi should not be tested at all. |
+| **`Map the Week range and Learning content columns …`** | Template-mapping / column-role issue on drafts using generic columns. Separate problem. |
+| **`422 no reviewable changes`** | Dedupe working as designed when the source is already listed. |
 
 ---
 
@@ -251,7 +269,13 @@ Three DRAFT syllabi, template `CCS official test mappings` (has valid `week_rang
 | IT 1211 Networking 2 | `cmwekwdah0001bjse3b8y7mh7` |
 | ITA 315 Methods of Research | `cmwekwdb60002bjseo6r45wui` |
 
-**Important:** `course_description` is a managed field that resolves from `curriculumCourse.courseDescription` (`templates/structure/course-metadata.js:56`). The three placements were populated with the user's supplied descriptions. Instructors edit it in the **curriculum placement** UI, not the syllabus editor.
+**Important:** `course_description` is a managed field that resolves from `curriculum_course.courseDescription` (`src/modules/templates/structure/course-metadata.js:55`, `course_description: ({ curriculum }) => curriculum?.courseDescription`). Instructors supply it in the **curriculum placement** UI, not the syllabus editor.
+
+**It is out of scope for this feature.** A course description is test setup the
+instructor provides, like choosing the template. A run that fails with
+`Course description is required for AI generation.` is pointed at a course that has
+none — do not investigate it, and do not read it as evidence about source
+selection.
 
 ---
 
