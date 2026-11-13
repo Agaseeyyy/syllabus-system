@@ -482,6 +482,14 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         .concat(chunk.keys.flatMap((key) => (!preserveEmptyRows.has(key) && hasEmptyRows(obj[key]) ? [{ key, rowIndex: -1 }] : [])));
     let defects = defectsIn(result);
     const rubricErrors = findRubricStructureErrors(result, structure);
+    const sdgErrorsFor = candidate => {
+      try { documentContext.validate(candidate); return []; }
+      catch (error) {
+        if (!/SDG/i.test(String(error?.message))) throw error;
+        return [error.message];
+      }
+    };
+    const sdgErrors = sdgErrorsFor(result);
     // References chunk only: grounded-citation checks. Zero lookups means the
     // model wrote references from memory (measured live on a tolerant
     // provider); topic coverage + KOHA share are verified against the vector DB.
@@ -500,9 +508,9 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         ledger: citationLedger,
       });
     }
-    if (defects.length > 0 || refFeedback || rubricErrors.length > 0) {
+    if (defects.length > 0 || refFeedback || rubricErrors.length > 0 || sdgErrors.length > 0) {
       const retryPrompt = buildChunkPrompt(
-        (defects.length > 0 ? buildQualityFeedback({ partialDefects: defects }) : "") + refFeedback + `\n${rubricErrors.join("\n")}`,
+        (defects.length > 0 ? buildQualityFeedback({ partialDefects: defects }) : "") + refFeedback + `\n${[...rubricErrors, ...sdgErrors].join("\n")}`,
       );
       try {
         const retryResult = await generateChunkWithRetry({
@@ -532,7 +540,8 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
             retryResult[key] !== undefined &&
             (defectsIn({ [key]: retryResult[key] }).length < defectsIn({ [key]: result[key] }).length ||
               findRubricStructureErrors({ [key]: result[key] }, structure).length > 0 &&
-              findRubricStructureErrors({ [key]: retryResult[key] }, structure).length === 0)
+              findRubricStructureErrors({ [key]: retryResult[key] }, structure).length === 0 ||
+              sdgErrorsFor({ [key]: result[key] }).length > 0 && sdgErrorsFor({ [key]: retryResult[key] }).length === 0)
           ) {
             result[key] = retryResult[key];
             acceptedFromRetry.add(key);
@@ -623,6 +632,8 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     }
     const remainingRubricErrors = findRubricStructureErrors(result, structure);
     if (remainingRubricErrors.length) throw new AppError(remainingRubricErrors.join(" "), 422);
+    const remainingSdgErrors = sdgErrorsFor(result);
+    if (remainingSdgErrors.length) throw new AppError(remainingSdgErrors.join(" "), 422);
     if (annotationDrafts) {
       // Annotations describe canonical content lines, not a pass. The retry
       // owns the shipped rows, so its annotations win for every plan it
