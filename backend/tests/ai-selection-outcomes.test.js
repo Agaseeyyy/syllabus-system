@@ -43,6 +43,21 @@ test("suitable readings and reference-list evidence are distinct from credited w
   assert.equal(uses.get("book-a")[0].kind, "weekly");
 });
 
+test("planner suitability records key the book as sourceId and still derive suitable_reading", () => {
+  // The planner's recordSuitability writes sourceId, not bookId; a reading
+  // stored under either spelling must resolve, and a book refused for citation
+  // but suitable as background reports the reading, not the refusal.
+  const uses = collectBookUses([group({ referenceMapping: [mapping({
+    suitableReadings: [{ sourceId: "book-s", title: "Suitable", componentId: "c1", phrase: "related background", verdict: "not_suitable" }],
+  })] })]);
+  assert.equal(uses.get("book-s")?.[0]?.kind, "suitable_reading");
+  const summary = { exclusive: false, books: [{ id: "book-s", title: "Suitable", eligibility: "resolved",
+    decisions: [{ verdict: "unsupported" }] }] };
+  const enriched = enrichSelectionSummary(summary, [group({ referenceMapping: [mapping({
+    suitableReadings: [{ sourceId: "book-s", phrase: "related background" }] })] })]);
+  assert.equal(enriched.books[0].finalStatus, "suitable_reading");
+});
+
 test("authorized-operation reference evidence is a reference-list appearance", () => {
   const uses = collectBookUses([group({ referenceEvidence: [
     { bookId: "op-book", renderedCitation: "Author. 2024. Op Book. Publisher." },

@@ -74,8 +74,11 @@ function collectBookUses(groups, { referenceEvidenceByKey = {} } = {}) {
       });
       // Reviewed-but-refused sources that became recommended readings are a real
       // outcome for the instructor, but are never a credited weekly citation.
+      // The planner's suitability records key the book as sourceId; accept the
+      // bookId spelling too so alternate producers still resolve.
       for (const reading of mapping.suitableReadings ?? []) {
-        if (reading?.bookId) add(reading.bookId, {
+        const readingBookId = reading?.sourceId ?? reading?.bookId;
+        if (readingBookId) add(readingBookId, {
           kind: "suitable_reading", rowIndex, topic: boundedText(reading.phrase ?? topic),
           role: "general_reading", inBibliography: false, renderedCitation: "",
         });
