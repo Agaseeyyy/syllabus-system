@@ -58,14 +58,14 @@ test("an N/A shell row is a defect although no cell is blank", () => {
   ]);
 });
 
-test("a row that names a week anywhere is scheduled", () => {
+test("a week mentioned outside the mapped week field is not a schedule", () => {
   const rows = {
     learning_plan: [
       { week: "Weeks 3-4", content_area: "Number systems", activities: "" },
       { week: "N/A", content_area: "Wrap-up of Week 9 before the exam", activities: "Review" },
     ],
   };
-  assert.deepEqual(findUndeclaredWeekRows(rows, loops), []);
+  assert.deepEqual(findUndeclaredWeekRows(rows, loops), [{ key: "learning_plan", rowIndex: 1, kind: "week" }]);
 });
 
 test("a CARE row keeps its N/A cells", () => {
@@ -110,7 +110,7 @@ test("feedback names each defect kind and keeps whole-loop wording", () => {
     ],
   });
   assert.match(feedback, /MOSTLY EMPTY cells: "learning_plan" \(entire rows\)/);
-  assert.match(feedback, /name no week at all: "course_outline" rows \[3\]/);
+  assert.match(feedback, /name no week at all in the mapped Week column: "course_outline" rows \[3\]/);
   assert.equal(buildQualityFeedback({ partialDefects: [] }), "");
 });
 

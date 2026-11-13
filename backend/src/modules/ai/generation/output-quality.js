@@ -62,10 +62,8 @@ function findPartialRowDefects(parsedResult, loops) {
   return defects;
 }
 
-// A row the schedule cannot read: no cell names a week and no cell is a CARE
-// week. Blank shells are already caught above, but an "N/A" row is not blank —
-// it is non-empty text that declares nothing, so it slipped through generation
-// while the copilot's coverage check (same rule, same reading) reported a gap.
+// A scheduled row must name its week in the mapped week field, not in an
+// unrelated topic or activity cell. Existing CARE-only rows remain exempt.
 function findUndeclaredWeekRows(parsedResult, loops) {
   const defects = [];
   for (const loop of loops ?? []) {
@@ -74,8 +72,7 @@ function findUndeclaredWeekRows(parsedResult, loops) {
     if (!Array.isArray(rows)) continue;
     rows.forEach((row, rowIndex) => {
       if (!row || typeof row !== "object") return;
-      const declaresWeek = Object.entries(row).some(([key, value]) =>
-        !key.startsWith("_") && typeof value === "string" && weekSpanFrom(value));
+      const declaresWeek = typeof row[loop.weekField] === "string" && weekSpanFrom(row[loop.weekField]);
       if (declaresWeek || rowDeclaresCare(row)) return;
       defects.push({ key: loop.name, rowIndex, kind: "week" });
     });
@@ -180,7 +177,7 @@ function buildQualityFeedback({ partialDefects = [] } = {}) {
   const undeclared = partialDefects.filter((d) => d.kind === "week");
   if (undeclared.length > 0) {
     parts.push(
-      `WEEK DEFECTS: the following week-based loop rows name no week at all: ${groupRowDetail(undeclared)}. Every row must state the week or week range it covers in its Week column (e.g. "Week 3" or "Weeks 3-4") unless it is a CARE Week row, which names the week and says so.`,
+      `WEEK DEFECTS: the following week-based loop rows name no week at all in the mapped Week column: ${groupRowDetail(undeclared)}. Every row must state the week or week range it covers in its Week column (e.g. "Week 3" or "Weeks 3-4") unless it is a CARE Week row, which names the week and says so.`,
     );
   }
   return parts.length ? "\n\nCRITICAL REVISION REQUIRED:\n- " + parts.join("\n- ") : "";
