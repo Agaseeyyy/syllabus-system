@@ -5,9 +5,12 @@ Branch: `feature/user-book-selection` @ `ecccf41b`
 Tester model: `omniroute/cx/gpt-6.1-terra-medium`
 DB: `syllabus_catalog_prod_clone_20261103`
 
-> **Status: PARTIAL.** Two cases have real evidence. The rest were not run — see
-> "Why this is incomplete" at the end. Nothing here is claimed as passing without
-> an observation behind it.
+> **Evidence correction, 2026-11-13:** This is a historical observation log, not a
+> validated causal analysis. The agreed matrix contains 18 cases: A2 and 17
+> generation scenarios. Fourteen generation scenarios completed and three failed;
+> completion is not a semantic pass. Some case-level interpretations below predate
+> the evidence review and must not be treated as established causes. The original
+> harness did not reliably capture submitted payloads, proposal IDs or final mappings.
 
 ---
 
@@ -26,7 +29,7 @@ DB: `syllabus_catalog_prod_clone_20261103`
 |---|---|---|
 | **A2** | Add 3 sources, confirm draft untouched | **PASS** |
 | **D1** | 3 networking books, exclusive ON, Auto, blank | PASS on exclusivity |
-| **D2** | Same 3 books, exclusive OFF (control) | PASS — proves exclusivity is not the limit |
+| **D2** | Same 3 books, exclusive OFF (control) | Completed; not a controlled coverage comparison with D1 |
 | **D3** | Non-fitting book, exclusive ON | **PASS** — refused correctly |
 | **B1** | Spreadsheets for Librarians, IT 101, Auto, blank | **FAIL** — selected book never cited |
 | **B2** | Spreadsheets + word processing, IT 101, Auto | PARTIAL — 1 of 2 cited |
@@ -43,11 +46,14 @@ DB: `syllabus_catalog_prod_clone_20261103`
 | **D4** | "Add more references", exclusive ON | **FAIL** — `SDG selections must contain official catalog IDs` |
 | **E1** | No sources, Auto, blank (control) | **PASS** — 4/13 cited |
 
-**15 of 19 cases executed. 4 passed outright, 11 failed, 4 partial/control.**
+**18 cases observed: one selection-only case and 17 generation scenarios.** Fourteen
+generations completed and three failed. These are terminal outcomes, not semantic
+pass/fail counts; earlier attempts and polling failures are separate.
 
 ### The headline finding
 
-Exclusive mode is **not** the cause of thin coverage. The control run proves it.
+D1 and D2 cannot isolate the effect of exclusive mode on coverage: their schedules
+differed and their annotation transports were absent and malformed, respectively.
 
 | Run | Exclusive | Weeks cited | Books cited |
 |---|---|---|---|
@@ -55,10 +61,8 @@ Exclusive mode is **not** the cause of thin coverage. The control run proves it.
 | D2 | OFF | **1 / 13** | Routing & Switching only |
 | D3 | ON | **0 / 13** | none (correct) |
 
-With exclusivity **off**, the run cited exactly as few weeks as with it on — and
-still cited only a selected book, with the model's own catalog searches adding
-nothing. **The binding constraint is the assessor's evidence matching, not the
-exclusive filter.**
+Both runs cited one week, but equal totals across different generated schedules do
+not establish a cause or prove that exclusivity has no effect.
 
 ---
 
@@ -141,23 +145,22 @@ experience worth flagging:
   plausible-but-weak assessment, not obviously wrong.
 - Exclusive mode says "a week with no supporting source stays uncited", and that is
   literally what happened. The checkbox behaved as documented.
-- The deeper cause is the known evidence limitation: citation evidence is catalog
-  metadata only (description windows, TOC). A book whose description does not
-  verbatim contain the week's phrasing cannot be supported.
+- The available evidence was catalog metadata, including descriptions and contents.
+  Supporting quotes must be contained in that evidence, but need not reproduce the
+  entire week phrasing; substantive partial week coverage can qualify.
 
 **Verdict: PARTIAL.** Exclusivity verified. Whether "1/11 weeks cited" is acceptable
 is a product judgement, not a test failure.
 
-### A genuine defect discovered
+### Unresolved observation
 
 The proposal's weekly rows are **missing the citation on the week that best matches
 the book**. Packet Tracer was cited on weeks 12-13 (VLANs and trunking) but not on
 weeks 4-7 where the content is explicitly "Switch Fundamentals and Basic Device
 Configuration" and "IP Addressing and Subnetting" — the subject of that book.
 
-This is the same class of failure as the original motivating bug (the productivity
-week that got no citation): the assessor picks a defensible-but-not-best week. Worth
-investigating; not a blocker for exclusive mode.
+The available records do not establish which evidence was assessed for those weeks,
+or that another week was the objectively best match. This needs a controlled replay.
 
 ### First attempt at D1 failed
 
@@ -194,14 +197,8 @@ citation_plan       1 complete, 0 partial, 9 without support, 10 uncovered compo
 **Result: 1 of 13 weeks cited, and it was a selected book (Routing & Switching, week 8).**
 No non-selected book was cited either.
 
-**Verdict: PASS as a control; verdict on the feature is "exclusivity is innocent".**
-Turning exclusivity off did not increase coverage by a single week. The 1/11 and 1/13
-results are not caused by the exclusive filter — they are what the assessor does with
-these three books regardless.
-
-This is the most important result of the session. It relocates the problem: the
-limitation is citation evidence (catalog descriptions and tables of contents that
-rarely contain the week's phrasing verbatim), not the source-selection feature.
+**Verdict: completed control run.** The different schedules and annotation transport
+states prevent a causal comparison with D1.
 
 ---
 
@@ -254,9 +251,8 @@ Instead, six weeks were filled with books the instructor never selected:
 | 8 | Weeks 11-12 | Bhardwaj 2021, *Computer fundamentals* |
 | 11 | Week 16 | Bhardwaj 2021, *Computer fundamentals* |
 
-This is the exact failure the feature was built to prevent: the instructor's choice
-is ignored and the model's own catalog picks take over. It is **worse** than the
-original bug, because the instructor now believes their source is being used.
+The selected book was assessed and received no support. Other eligible books may be
+used in default priority mode; this observation alone does not establish a defect.
 
 **Verdict: FAIL.**
 
@@ -282,16 +278,15 @@ original bug, because the instructor now believes their source is being used.
   citation_plan       2 complete, 0 partial, 10 without support, 10 uncovered component(s).
   ```
 
-**Partial success, and it names the culprit.**
+**Observed partial selected-book use.**
 
 - *Basics of word processing* — **cited**, on Week 8 ("Productivity Tools and
   Configuration Planning: Word processing..."), which is exactly right.
 - *Spreadsheets for Librarians* — **cited zero times**, despite Week 8 being about
   productivity tools and the syllabus covering spreadsheets.
 
-Both books sit under the same week's topic. One was accepted, the other refused. That
-isolates the failure to per-book evidence matching, not topic coverage: the assessor
-found the word-processing description sufficient and the spreadsheets one not.
+The word-processing book was cited; the available events do not show whether the
+other book was actually judged for that same week, so the cause is not isolated.
 
 **Verdict: PARTIAL.** One of two selected books reached the syllabus. The other
 vanished with no message telling the instructor it had been dropped.
@@ -306,10 +301,9 @@ vanished with no message telling the instructor it had been dropped.
 D1 cited Packet Tracer on weeks 12–13 (VLANs and trunking) and left weeks 4–7
 (IP addressing, switch fundamentals) empty. D2 cited Routing & Switching on week 8 only.
 
-Both runs pick one defensible week and abandon the rest. This is **not** the original
-productivity-week bug (which was zero citations because the topic was never searched) —
-the topics *are* searched here. It is the assessor requiring near-verbatim topical
-containment and stopping at the first supported week rather than spreading coverage.
+These observations do not establish whether other weeks received equivalent evidence
+assessment, or why they remained uncited. Quote containment is required; near-verbatim
+topic phrasing is not.
 
 ## B3 — a selected book with no evidence, Auto, blank prompt
 
@@ -332,10 +326,8 @@ This is the crucial control. The same draft, same scope, same prompt as B1 — b
 selected book with literally no evidence. The syllabus filled **9 of 13 weeks** with
 catalog books when the selected book could not contribute anything.
 
-**Verdict: PASS on the refusal** (no evidence, correctly refused, nothing fabricated)
-**but it proves the reporting defect conclusively**: the more the selected book is
-refused, the *more* unrelated books fill the syllabus, and the instructor is still
-told only `0 supported`.
+**Verdict: no selected-book citation.** No candidate was judged in the priority round;
+that differs from an assessor refusal. Other eligible books are allowed in default mode.
 
 Note `0 candidate(s) reviewed` differs from B1's `0 supported, 12 reviewed`. When a
 book has no evidence at all it is never even queued; when it has thin evidence it is
@@ -362,11 +354,9 @@ references did not cause the selected book to be used or reported.
 - Result: **done 106s**. `0 supported, 11 candidate(s) reviewed`. 13 rows, 3 cited,
   Section VI 349 characters. **Selected book present: false.**
 
-**Verdict: FAIL, and this is the most damning case.** This is the *same* book that
-was accepted in B2 on the productivity week. Here, with an unrelated request in the
-prompt, it is refused across all 11 candidate pairs. Adding an instruction that has
-nothing to do with the book caused the book to be dropped — the priority assessment
-appears to be steered by the prompt rather than purely by the week's topic.
+**Verdict: selected book not cited.** This is the same book cited in B2, but the
+generated schedule and request differ, so this does not establish why it was not cited.
+The empty-draft fixture also cannot prove preservation of existing references or Tools.
 
 ---
 
@@ -386,8 +376,9 @@ the smallest support.
 
 - Draft: IT 101, Auto · Book: Basics of word processing (2026)
 - Prompt: `Ensure all course references and weekly readings are published in 2018 or later. Integrate the library reference books into the laboratory schedule.`
-- Result: **done**. `0 supported, 11 candidate(s) reviewed`. 13 rows, 8 cited,
-  Section VI 1,577 characters. **Selected book present: false.**
+- Result: **done**. Raw events report `0 complete, 11 unsupported, 0 cited`.
+  The earlier eight-cited/1,577-character figures were copied from B6. Verify the
+  durable B7 proposal before making a Section VI claim.
 
 **Verdict: FAIL.** The selected book is from 2026, comfortably inside the 2018 floor,
 so the year filter cannot explain the refusal. The year constraint was resolved
@@ -397,8 +388,8 @@ correctly; the book was still dropped.
 
 ## The B-series pattern
 
-Seven runs, one selected book each. Only B2 cited a selected book, and only because the
-word-processing book's description happens to contain the week's vocabulary.
+Seven runs; B2 selected two books. The recorded results do not establish why one
+book was cited while another was not.
 
 | Case | Prompt | Candidates reviewed | Selected book cited |
 |---|---|---|---|
@@ -410,9 +401,8 @@ word-processing book's description happens to contain the week's vocabulary.
 | B6 | plan-only regeneration | 9 | no |
 | B7 | year floor 2018+ | 11 | no |
 
-**The more the prompt steers the run, the more likely the selected book is dropped.**
-B5 is the proof: same book, same draft, worked in B2 and failed with an unrelated
-prompt attached.
+Different prompts produced different schedules; these runs do not establish a causal
+relationship between prompt wording and a selected book being uncited.
 
 ---
 
@@ -448,8 +438,9 @@ stored state returns them correctly. The draft was not modified by the run
 (`updatedAt` still 08:53:50). So the 422 is produced from request-scoped state, not
 from bad stored data.
 
-The reference-only prompt triggers a path that re-reads SDG choices and fails. Any
-instructor asking to "add more references" would hit this.
+D4 ran chunked generation and completed outcomes. The failing generated value and
+caller were not captured, so neither the precise cause nor general reproducibility
+is established.
 
 **Verdict: FAIL.** Separate from book selection; should be filed independently.
 
@@ -467,9 +458,9 @@ Scope options in the UI are section titles, not ids. Selecting
 | C2 | VI. SUGGESTED ADDITIONAL REFERENCES only | **FAILED** `AI returned invalid JSON` (18s) | — |
 | C3 | V. LEARNING PLAN + VI. SUGGESTED ADDITIONAL REFERENCES | **done 70s, `1 supported, 8 reviewed`** | **YES** |
 | C4 | II. CONSTRUCTIVE ALIGNMENT MATRIX + III. COURSE OUTLINE | **FAILED** `AI returned invalid JSON` (22s) | — |
-| C5 | VI. SUGGESTED ADDITIONAL REFERENCES + prompt | not run (harness selector, then time) | — |
+| C5 | VI. SUGGESTED ADDITIONAL REFERENCES + prompt | completed | not cited |
 
-### C3 is the first success, and it identifies the missing ingredient
+### C3: selected book cited
 
 - Scope: **V. LEARNING PLAN + VI. SUGGESTED ADDITIONAL REFERENCES**
 - Proposal `prop_af394afadde21…`, 14 plan rows, 7 cited, Section VI 582 characters
@@ -484,17 +475,16 @@ Week 8 — "Productivity Tools for Business and Organizational Problems
 
 **Verdict: PASS.** This is the outcome the feature was designed for.
 
-Why it worked here and nowhere else: this run put a **references section in scope**.
-C1 (plan + outline only) refused the book; every B-series run used Auto scope and
-refused it. The only two scopes that ever cited a selected book were the ones that
-included Section VI.
+C3 was not the first selected-book success: B2 and D1 also cited selected books.
+B1 and C3 generated different schedules; B1 recorded no selected-book supports, so
+the comparison does not demonstrate that Auto scope lost an approved assignment.
 
 ### C2 and C4 fail with `AI returned invalid JSON`
 
 Selecting the references section **alone** (C2, 18s) or outcomes+outline (C4, 22s)
-fails. 18 seconds is far too fast to be model output quality on a full generation —
-the response never got past parsing. Whether this is the same defect as D4's SDG 422
-is unresolved; both are "scoped run fails early with a data-shaped error".
+failed parsing. Backend diagnostics show that C2 received HTML and C4 received
+trailing content after a JSON object. Whether D4 shares any underlying provider issue
+is not established.
 
 **Verdict: FAIL.** Two of five scoped combinations end in an error with no content.
 
@@ -502,7 +492,7 @@ is unresolved; both are "scoped run fails early with a data-shaped error".
 
 ## Coverage and caveats
 
-**Cases executed: 19.** A2, B1–B7, C1–C5, D1–D4, E1.
+**Cases executed: 18.** A2, B1–B7, C1–C5, D1–D4, E1.
 **Not executed:** A1, A3–A8, E2, E3 (selection mechanics and edge cases; low value
 relative to generation, which is where every defect surfaced).
 
@@ -510,12 +500,13 @@ relative to generation, which is where every defect surfaced).
 scope options are section **titles** (`V. LEARNING PLAN`), not ids, which failed
 C1–C5 on the first pass; and the book result checkbox is
 `button[role="checkbox"][aria-label="Select <title>"]`. Both are fixed in the
-committed harness.
+scratch runner; the committed harness still needs repair and must not be assumed to
+capture proposal truth correctly.
 
 **Generation reliability.** Two runs needed retries for reasons unrelated to book
 selection: D1 attempt 1 ended with `unreadable, missing or overlapping week at row 6`,
 and C2/C4 ended with `AI returned invalid JSON`. Any test of this pipeline should
-expect roughly a 1-in-5 retry rate.
+not establish a general retry rate.
 
 **The first agent** (launched on the wrong model) was stopped after recon having run
 zero cases. Its replacement ran D1/D2/D3 concurrently and lost all three to a dropped
@@ -531,15 +522,15 @@ and records DB truth.
 3. **E3** — adding the same book twice.
 4. **A1** — View-link destination and shelf location on a card.
 
-## Genuine bugs found
+## Historical hypotheses (not established root causes)
 
-### Root cause of the coverage failures: evidence poverty, then silence
+### Evidence and visibility
 
 Before the bug list, the mechanism, because it changes what a fix looks like.
 
-The priority round is **not** broken. `reviewPriorityRound()` assessed the selected book
-against every open week and reported `0 supported, 12 candidate(s) reviewed`. The
-refusal is downstream of that, and the assessor is doing what it was built to do.
+The B1 event reports `0 supported, 12 candidate(s) reviewed`. It does not prove that
+every selected candidate was assessed in multi-book runs. Code review found that the
+priority round tried only one ranked candidate per week and source pool.
 
 The assessor may only read catalog metadata. Both IT 101 books have a single
 paragraph of description and a **zero-entry table of contents**. The whole catalog has
@@ -552,9 +543,8 @@ anywhere to fall back on.
 > secrets of Excel, Sheets, and other types of spreadsheets. While some librarians
 > have become very skilled at using the full power of Excel and Sheets..."
 
-Every sentence is framed around librarians, not around administrative productivity in
-a computing course. The assessor will not stretch that to "Productivity Tools and
-Configuration Planning".
+The description's applicability to a generated week requires a contextual evidence
+assessment; the excerpt alone does not establish its decision for every schedule.
 
 `Basics of word processing for thesis writing` (`cmuvx1htr016hpy8k0thsb55i`), the one
 that **was** accepted:
@@ -563,15 +553,12 @@ that **was** accepted:
 > writing to the polished completion of an academic thesis. Beginning with essential
 > concepts such as operating systems, file organization, and keyboard layouts..."
 
-It mentions operating systems, file organization and digital writing, which lands
-inside the week's topical field. Same course, same week, different description quality
-— that is why one was accepted and the other refused.
+The records do not contain enough comparable judgment detail to establish why one
+was accepted and the other was not, or to rank their evidentiary strength.
 
-A genuinely relevant book whose metadata cannot prove relevance will be refused, and
-that part is correct. But C3 later showed the book **could** be supported on that same
-productivity week once the references section was in scope — so metadata quality is
-not the whole story. What varies by scope is whether the priority round's finding
-survives into the final draft.
+A book can be refused when its available metadata does not establish support. C3 used
+a different generated schedule and does not demonstrate scope-dependent loss of an
+approved priority decision.
 
 What is unambiguously a bug is the silence. `0 supported, 12 reviewed` reads like
 progress, then six weeks come back cited by a book the instructor never chose, with no
@@ -587,30 +574,25 @@ books. B2: two selected books, one cited, the other absent everywhere, with no m
 The instructor has no way to know their source was dropped. The run reports
 `1 supported, 12 candidate(s) reviewed` and then proceeds with the model's own picks.
 
-### BUG-2 — The assessor accepts a weaker book over a stronger one for the same week
+### Hypothesis 2 — A weaker book wins over a stronger one
 
 B2's Week 8 is "Productivity Tools and Configuration Planning: Word processing...".
-Two selected books cover that topic. *Basics of word processing* was accepted,
-*Spreadsheets for Librarians* was refused. No explanation reaches the instructor.
+The word-processing book was cited; the evidence does not establish that both books
+were judged on identical terms, nor which was stronger. Per-book detail was not shown.
 
-### BUG-3 — Automatic scope rarely cites the instructor's book; scoped runs with references do
+### Hypothesis 3 — Automatic scope loses supported selections
 
-This is the sharpest finding, and it reframes BUG-1.
+These are observations, not a controlled scope comparison.
 
 | Scope | Runs | Selected book cited |
 |---|---|---|
-| Auto (no sections selected) | B1–B7, D1–D4, E1 | **only B2, one of two books** |
+| Auto (no sections selected) | B1–B7, D1–D4, E1 | B2 and D1 cited selected books; other outcomes vary |
 | learning plan + references | C3 | **yes** |
 | learning plan + outline only | C1 | no |
 | references only | C2, C5 | C2 errored; C5 not cited |
 
-C3 put `VI. SUGGESTED ADDITIONAL REFERENCES` in scope and the book was cited on
-exactly the right week. Every Auto run with an equivalent book refused it.
-
-So the priority round's effect is scope-dependent: it lands when a references section
-is in scope, and it is usually lost when the whole draft regenerates. An instructor
-using the default (Auto) scope — the common case — will usually find their selection
-ignored.
+C3 cited a selected book on a productivity week. Its schedule differed from B1, which
+recorded no supports. A frozen-input route comparison is needed to test parity.
 
 ### BUG-4 — Scoped runs fail early with data-shaped errors
 
@@ -621,13 +603,13 @@ ignored.
 - **C2** (references only): `AI returned invalid JSON` after 18s.
 - **C4** (outcomes + outline): `AI returned invalid JSON` after 22s.
 
-18–22 seconds is too fast to be a completed generation; the response never parsed.
-Two of five scoped combinations produce an error and no content.
+C2 received HTML and C4 received trailing content after a JSON object. D4's exact
+failing value is unknown. These failures do not establish a shared cause.
 
 ### BUG-5 (minor) — Generation intermittently fails on malformed week output
 
-D1 attempt 1 ended with `unreadable, missing or overlapping week at row 6`. The same
-failure killed all nine runs on Nov 13. Retrying succeeded.
+D1 attempt 1 ended with `unreadable, missing or overlapping week at row 6`. A later
+attempt completed. No general failure rate follows from this observation.
 
 ## Things that look wrong but are correct
 
