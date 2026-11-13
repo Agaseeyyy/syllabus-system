@@ -6,7 +6,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { collectBookUses, enrichSelectionSummary, MAX_USES_PER_BOOK } = require("../src/modules/ai/references/selection-outcomes");
+const { collectBookUses, enrichSelectionSummary, buildSelectionSnapshot, selectionScopeApplicable, MAX_USES_PER_BOOK } = require("../src/modules/ai/references/selection-outcomes");
 
 function mapping(overrides = {}) {
   return {
@@ -105,4 +105,56 @@ test("reference-list-only books report appearance without a weekly citation", ()
 test("a null or malformed summary stays null", () => {
   assert.equal(enrichSelectionSummary(null, []), null);
   assert.equal(enrichSelectionSummary({}, []), null);
+});
+
+test("buildSelectionSnapshot reports over-limit and missing IDs distinctly", () => {
+  const { bookMeetsCitationPolicy } = require("../src/modules/ai/references/citation-policy");
+  const { defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
+  const records = [{ id: "resolved", title: "R", sourceTags: ["CSPC_LIBRARY"], publishYear: 2023 },
+    { id: "excluded", title: "E", sourceTags: ["OPEN_ALEX"], publishYear: 2020 }];
+  const policy = { ...defaultCitationRequest(), allowedSourceTags: ["CSPC_LIBRARY"] };
+  const snapshot = buildSelectionSnapshot({ normalizedIds: ["resolved", "missing", "excluded", "over"],
+    requestedIds: ["resolved", "missing", "excluded"], records, exclusiveBooks: true, policy,
+    assessmentRun: { selectionDecisions: [{ bookId: "resolved", verdict: "supported" }] }, bookMeetsCitationPolicy });
+  assert.equal(snapshot.exclusive, true);
+  const byId = Object.fromEntries(snapshot.books.map(book => [book.id, book]));
+  assert.equal(byId.resolved.eligibility, "resolved");
+  assert.equal(byId.resolved.decisions.length, 1);
+  assert.equal(byId.missing.eligibility, "not_found");
+  assert.equal(byId.excluded.eligibility, "policy_excluded");
+  assert.equal(byId.over.eligibility, "limit_exceeded");
+  assert.equal(buildSelectionSnapshot({ normalizedIds: [], requestedIds: [] }), null);
+});
+
+const APPLICABLE_STRUCTURE = {
+  variables: [
+    { name: "references", semantic: { confirmed: true, role: "references" } },
+    { name: "policies", semantic: { confirmed: true, role: "generic" } },
+  ],
+  loops: [
+    { name: "plan", semantic: { confirmed: true, role: "learning_plan" }, fields: [
+      { name: "topic", semantic: { confirmed: true, role: "learning_content" } },
+      { name: "refs", semantic: { confirmed: true, role: "references" } },
+    ] },
+    { name: "outcomes", semantic: { confirmed: true, role: "course_outcomes" }, fields: [
+      { name: "code", semantic: { confirmed: true, role: "generic" } },
+    ] },
+  ],
+};
+
+test("selection applies only to authorized citation-bearing scopes", () => {
+  const base = { structure: APPLICABLE_STRUCTURE, includesReferences: true };
+  assert.equal(selectionScopeApplicable({ ...base, requestedScope: ["references"] }).applies, true);
+  assert.equal(selectionScopeApplicable({ ...base, requestedScope: ["plan"] }).applies, true);
+  assert.equal(selectionScopeApplicable({ ...base, requestedScope: ["policies", "outcomes"] }).applies, false,
+    "an outline/policies-only edit has nowhere to cite a book");
+  assert.equal(selectionScopeApplicable({ ...base, requestedScope: null }).applies, true, "whole generation uses the template");
+  assert.equal(selectionScopeApplicable({ ...base, requestedScope: null, includesReferences: false }).applies, false);
+});
+
+test("formatting-only edits keep selection inert even when a reference section is in scope", () => {
+  const result = selectionScopeApplicable({ structure: APPLICABLE_STRUCTURE, includesReferences: true,
+    requestedScope: ["references"], referenceAction: "reformat" });
+  assert.equal(result.applies, false);
+  assert.equal(result.reason, "formatting_only");
 });

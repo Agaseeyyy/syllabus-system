@@ -146,19 +146,65 @@ function enrichSelectionSummary(summary, groups, options = {}) {
  * @param {object} args
  * @returns {object|null} null when no selection was made.
  */
-function buildSelectionSnapshot({ normalizedIds = [], requestedIds = [], records = [], exclusiveBooks = false, policy = null, assessmentRun = null, bookMeetsCitationPolicy = null }) {
+function buildSelectionSnapshot({ normalizedIds = [], requestedIds = [], records = [], exclusiveBooks = false, policy = null, assessmentRun = null, bookMeetsCitationPolicy = null, applies = true, scopeReason = null }) {
   if (!normalizedIds.length) return null;
   const decisions = assessmentRun?.selectionDecisions ?? [];
   const books = normalizedIds.map(id => {
     const book = records.find(record => record.id === id);
     let eligibility = "resolved";
-    if (!requestedIds.includes(id)) eligibility = "limit_exceeded";
+    if (!applies) eligibility = "out_of_scope";
+    else if (!requestedIds.includes(id)) eligibility = "limit_exceeded";
     else if (!book) eligibility = "not_found";
     else if (policy && bookMeetsCitationPolicy && !bookMeetsCitationPolicy(book, policy)) eligibility = "policy_excluded";
     return { id, title: book?.title ?? null, eligibility,
       decisions: decisions.filter(decision => decision.bookId === id) };
   });
-  return { exclusive: Boolean(exclusiveBooks), books };
+  return { exclusive: Boolean(exclusiveBooks), applies, ...(scopeReason ? { scopeReason } : {}), books };
 }
 
-module.exports = { collectBookUses, enrichSelectionSummary, buildSelectionSnapshot, MAX_USES_PER_BOOK };
+/**
+ * Whether an instructor's book selection applies to THIS authorized request.
+ * Selection is inert on non-citation and formatting-only edits: injecting
+ * selected records into a restyle or an outline-only request would widen the
+ * edit beyond its authorization. Applicability comes from the actual authorized
+ * section/operation roles, never the template-wide "has a references section"
+ * flag.
+ *
+ * @param {object} args
+ * @param {object} args.structure - analyzed template structure.
+ * @param {string[]|null} args.requestedScope - explicitly authorized section
+ *   keys (normalized), or null for a whole-draft generation.
+ * @param {string} [args.referenceAction] - request strategy's reference action.
+ * @param {boolean} args.includesReferences - template-wide reference presence.
+ * @returns {{applies: boolean, reason: string}}
+ */
+function selectionScopeApplicable({ structure, requestedScope = null, referenceAction = "none", includesReferences = false } = {}) {
+  // A restyle/reformat may relabel or reorder existing citations but must not
+  // introduce new books, so selection stays inert regardless of scope.
+  if (referenceAction === "reformat") return { applies: false, reason: "formatting_only" };
+  const entries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])];
+  const canCite = entry => {
+    if (!entry) return false;
+    const role = entry.semantic?.confirmed ? entry.semantic.role : null;
+    if (role === "references" || entry.resourceContent === "references" || entry.resourceContent === "mixed") return true;
+    // A learning plan with a reference column can install weekly citations.
+    if (role === "learning_plan") {
+      const fields = entry.fields ?? [];
+      return fields.some(field => (field.semantic?.confirmed && field.semantic.role === "references") ||
+        ["references", "mixed"].includes(field.resourceContent));
+    }
+    return false;
+  };
+  if (Array.isArray(requestedScope) && requestedScope.length) {
+    const applicable = requestedScope.some(key => canCite(entries.find(entry => entry.name === key)));
+    return applicable
+      ? { applies: true, reason: "authorized_citation_scope" }
+      : { applies: false, reason: "no_citation_section_in_scope" };
+  }
+  // Whole-draft generation: the template decides whether books can be cited.
+  return includesReferences
+    ? { applies: true, reason: "whole_generation" }
+    : { applies: false, reason: "no_reference_sections" };
+}
+
+module.exports = { collectBookUses, enrichSelectionSummary, buildSelectionSnapshot, selectionScopeApplicable, MAX_USES_PER_BOOK };

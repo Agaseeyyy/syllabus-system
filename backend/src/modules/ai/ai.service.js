@@ -998,7 +998,15 @@ async function runSyllabusSuggestion(params) {
     curriculumContext,
     includesReferences,
   } = plan;
-  if (exclusiveBooks && !requestedBookIds.length && includesReferences) {
+  // Applicability comes from the ACTUAL authorized citation scope, not the
+  // template-wide reference flag. A formatting-only or outline/policies-only
+  // edit keeps the selection inert: injecting chosen books there would widen
+  // the edit beyond its authorization.
+  const { selectionScopeApplicable } = require("./references/selection-outcomes");
+  const selectionScope = selectionScopeApplicable({ structure, requestedScope,
+    referenceAction: requestStrategy?.referenceAction ?? "none", includesReferences });
+  const selectionApplies = selectionScope.applies;
+  if (exclusiveBooks && !requestedBookIds.length && selectionApplies) {
     const error = new AppError("Select at least one book or turn off the selected-books-only restriction.", 422);
     error.requiresClarification = true;
     throw error;
@@ -1043,10 +1051,10 @@ async function runSyllabusSuggestion(params) {
   // One record of every source this request has been given, shared by both
   // engines so the same book cannot be offered twice in one proposal.
   const citationLedger = createCitationLedger();
-  const priorityBooks = requestedBookIds.length && includesReferences
+  const priorityBooks = requestedBookIds.length && selectionApplies
     ? await prisma.book.findMany({ where: { id: { in: requestedBookIds } }, include: { authors: true } })
     : [];
-  if (includesReferences) {
+  if (selectionApplies) {
     const foundIds = new Set(priorityBooks.map(book => book.id));
     const missing = requestedBookIds.filter(id => !foundIds.has(id));
     if (missing.length) onEvent?.("citation_selection", `${missing.length} selected book(s) could not be found in the catalog and were not considered.`);
@@ -1054,7 +1062,8 @@ async function runSyllabusSuggestion(params) {
   const { buildSelectionSnapshot } = require("./references/selection-outcomes");
   const { bookMeetsCitationPolicy } = require("./references/citation-policy");
   const selectionContext = { normalizedIds: normalizedBookIds, requestedIds: requestedBookIds,
-    records: priorityBooks, exclusiveBooks, policy: null, assessmentRun };
+    records: priorityBooks, exclusiveBooks, policy: null, assessmentRun,
+    applies: selectionApplies, scopeReason: selectionScope.reason };
   const selectionSummary = policy => buildSelectionSnapshot({ ...selectionContext, policy, bookMeetsCitationPolicy });
 
   // A populated target with a frozen authorization is an UPDATE, in every mode:
@@ -1282,7 +1291,7 @@ async function runSyllabusSuggestion(params) {
       lookupBudget,
       lookupSubject: lookupSubjectForChunked,
       priorityBooks,
-      exclusiveBooks: Boolean(exclusiveBooks && requestedBookIds.length),
+      exclusiveBooks: Boolean(selectionApplies && exclusiveBooks && requestedBookIds.length),
       contextSections: generationContextSections,
       lockedFields: resolvedLockedFields,
       onProgress,
@@ -1317,7 +1326,7 @@ async function runSyllabusSuggestion(params) {
   // chunked path injects its own catalogue block; this path otherwise has no
   // way to know the books exist, so it could only cite what it searched for —
   // which is why a references-only regeneration ignored the selection.
-  if (includesReferences && priorityBooks.length) {
+  if (selectionApplies && priorityBooks.length) {
     const { formatCatalogBooksWithEvidence } = require("./references/catalog-format");
     const { bookMeetsCitationPolicy } = require("./references/citation-policy");
     const usable = priorityBooks
@@ -1353,7 +1362,7 @@ async function runSyllabusSuggestion(params) {
   });
   await postProcessSectionReferences({
     referenceEvidenceByKey,
-    selectedBooks: includesReferences ? priorityBooks : [],
+    selectedBooks: selectionApplies ? priorityBooks : [],
     exclusiveBooks: Boolean(exclusiveBooks),
     deferCitationDiscovery: (structure.loops ?? []).some(loop => {
       const columns = learningPlanColumnRoles(loop);
@@ -1432,7 +1441,7 @@ async function runSyllabusSuggestion(params) {
   const singleCallHasPlan = [...(structure?.loops ?? [])].some(loop =>
     loop?.semantic?.confirmed === true && loop.semantic.role === "learning_plan" &&
     authorizedOutputKeys.has(loop.name) && Array.isArray(result?.[loop.name]) && result[loop.name].length > 0);
-  const singleCallSeed = includesReferences
+  const singleCallSeed = selectionApplies
     ? seedPriorityBooksIntoEvidence({
       priorityBooks, catalogEvidence, structure, currentContents: generationContents, result,
       course: { ...course, description: effectiveCourseDescription }, citationRequest, instruction,
@@ -1471,7 +1480,7 @@ async function runSyllabusSuggestion(params) {
     course: { ...course, description: effectiveCourseDescription }, currentContents: generationContents,
     instruction, citationRequest, referenceEvidenceByKey, allowedFields: requestStrategy?.fillFieldKeys, callModel: generateOnce, onEvent,
     ...(singleCallPriorityIds.length ? { priorityBookIds: singleCallPriorityIds } : {}),
-    exclusiveBooks: Boolean(exclusiveBooks),
+    exclusiveBooks: Boolean(selectionApplies && exclusiveBooks),
   });
   documentContext.validate(result);
   for (const key of Object.keys(result)) contextReadKeysByKey[key] = [...documentContext.readKeys];

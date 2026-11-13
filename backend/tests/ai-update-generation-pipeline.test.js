@@ -463,8 +463,12 @@ test("an authorized edit carries a bounded selection summary even with an inert 
     assert.ok(summary, "the durable proposal carries the requested-selection snapshot");
     assert.equal(summary.exclusive, false);
     assert.deepEqual(summary.books.map(book => book.id), ["missing-book-a", "missing-book-b"]);
-    assert.ok(summary.books.every(book => book.eligibility === "not_found"));
-    assert.ok(summary.books.every(book => book.finalStatus === "not_found"));
+    // The learning-plan append has no citation column in scope, so the selection
+    // is reported as out of scope rather than resolved/missing.
+    assert.equal(summary.applies, false);
+    assert.equal(summary.scopeReason, "no_citation_section_in_scope");
+    assert.ok(summary.books.every(book => book.eligibility === "out_of_scope"));
+    assert.ok(summary.books.every(book => book.finalStatus === "out_of_scope"));
     assert.ok(summary.books.every(book => Array.isArray(book.uses) && book.uses.length === 0),
       "a non-citation edit mints no weekly or reference-list uses");
   } finally { db.restore(); }

@@ -29,6 +29,8 @@ export type ReferenceMappingTopic = RowCitationMapping["topics"][number];
 export type ReferenceMapping = RowCitationMapping;
 export type SelectionSummary = {
   exclusive: boolean;
+  applies?: boolean;
+  scopeReason?: string;
   books: {
     id: string;
     title: string | null;
