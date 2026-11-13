@@ -431,6 +431,16 @@ function SectionContentDiff({
                 </li>)}
               </ul>
             </div> : null}
+            {item.suitableReadings?.length ? <div className="mt-3">
+              <p className="font-medium">Suggested readings</p>
+              <p className="text-muted-foreground">Reviewed as suitable background for this week but not credited with covering its topic.</p>
+              <ul className="ml-4 list-disc">
+                {item.suitableReadings.map(reading => <li key={`${reading.sourceId}:${reading.componentId}`}>
+                  <span>{reading.title}</span>
+                  <span className="block text-muted-foreground">{reading.reason}</span>
+                </li>)}
+              </ul>
+            </div> : null}
           </div>
         ))}
       </details> : null}
