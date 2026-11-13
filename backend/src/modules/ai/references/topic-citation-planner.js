@@ -245,7 +245,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // selected. Every candidate pool in every round is narrowed to those ids;
   // the strict assessor still decides which of them actually supports a week.
   const priorityBookIds = new Set(Array.isArray(options.priorityBookIds) ? options.priorityBookIds.filter(Boolean) : []);
-  const exclusiveBooks = options.exclusiveBooks === true && priorityBookIds.size > 0;
+  const exclusiveBooks = options.exclusiveBooks === true;
   const { referenceText = "", courseSubject = null, callModel = null, sourceTags = options.citationPolicy?.allowedSourceTags ?? CATALOG_SOURCE_TAGS, onEvent = null, allowBibliographyAdditions = true, yearFloor = options.citationPolicy?.yearFloor ?? null, referenceLimit = options.citationPolicy?.countMode === "replace" ? options.citationPolicy.requestedCount ?? REFERENCE_TOTAL_ENTRIES : REFERENCE_TOTAL_ENTRIES } = options;
   const { signal } = options;
   const weekScope = options.citationScope === "week";
@@ -648,6 +648,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
    */
   const reviewPriorityRound = async () => {
     if (!priorityBookIds.size || !callModel) return;
+    const seenByItem = new Map();
     for (const stageTags of stages) {
       const { stageKey, pool, bundleFor } = await stageContextFor(stageTags);
       const priorityPool = pool.filter(book => isPriorityBook(book));
@@ -657,7 +658,10 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       // Rank the priority books once per week against that week's own topics.
       const queues = new Map();
       for (const item of pending) {
-        const ranked = priorityPool.map(book => bundleFor(book, item)).filter(Boolean).sort(rankBundles);
+        const seen = seenByItem.get(item) ?? new Set();
+        seenByItem.set(item, seen);
+        const ranked = priorityPool.filter(book => !seen.has(book.id)).map(book => bundleFor(book, item)).filter(Boolean)
+          .sort((left, right) => rankBundles(left, right) || String(left.book.id).localeCompare(String(right.book.id)));
         if (ranked.length) queues.set(item, ranked);
       }
       if (!queues.size) continue;
@@ -666,58 +670,59 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         for (const item of queues.keys()) { item.budgetExhausted = true; item.budgetExhaustionReason = exhaustionReason; item.retrievalStatus.truncated = true; }
         continue;
       }
-      // One judgment per week per pass; the priority list is a head start, not
-      // an exemption from the per-week source cap. Judgments run as one
-      // parallel wave, matching every other round in this pass: the assessment
-      // run batches them into a single model call instead of one per week.
-      const wave = [];
-      for (const [item, ranked] of queues) {
-        if (item.budgetExhausted || supportCapReached(item)) continue;
-        const bundle = ranked[0];
-        if (!bundle) continue;
-        const records = bundle.evidence.slice(0, SELECTED_BOOK_EXCERPT_LIMIT);
-        const evidenceRecord = records.length <= 1 ? records[0] : {
-          evidenceId: `p_${records.map(record => record.evidenceId).join("_")}`,
-          sourceId: records[0].sourceId,
-          basis: records[0].basis,
-          contentHash: fingerprint(["merged", ...records.map(record => record.contentHash)]),
-          text: records.map(record => record.text).join("\n"),
-          locator: records.map(record => record.locator).join("+"),
-        };
-        if (!evidenceRecord) continue;
-        item.sawCandidate = true;
-        searchStats.evidencePairs++;
-        searchStats.priorityCandidates = (searchStats.priorityCandidates ?? 0) + 1;
-        item.assessedEvidence.add(fingerprint([catalogSourceFingerprint(bundle.book), evidenceRecord]));
-        if (!item.assessedBooksByStage.has(stageKey)) item.assessedBooksByStage.set(stageKey, new Set());
-        item.assessedBooksByStage.get(stageKey).add(bundle.book.id);
-        wave.push({ item, bundle, evidenceRecord });
-      }
-      if (!wave.length) continue;
-      if (assessmentExhausted()) {
-        const reason = assessmentRun.stats.exhaustionReason ?? (assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ? "call_limit" : "time_limit");
-        for (const { item } of wave) { item.budgetExhausted = true; item.budgetExhaustionReason = reason; item.retrievalStatus.truncated = true; }
-        continue;
-      }
-      const results = await Promise.allSettled(wave.map(async ({ item, bundle, evidenceRecord }) => {
-        const decision = await decide(item.component.phrase, evidenceRecord, bundle.book, item.requirement, item.topic);
-        signal?.throwIfAborted();
-        if (decision.reason === "budget_exhausted") {
-          item.retrievalStatus.truncated = true;
-          item.budgetExhausted = true;
-          item.budgetExhaustionReason = assessmentRun.stats.exhaustionReason ?? "unknown";
-          return;
+      // One candidate per open week in each wave shares the existing batch
+      // scheduler fairly before another candidate for the same week is tried.
+      while ([...queues.values()].some(ranked => ranked.length)) {
+        const wave = [];
+        for (const [item, ranked] of queues) {
+          if (item.budgetExhausted || item.sawUnavailable || supportCapReached(item)) { ranked.length = 0; continue; }
+          const bundle = ranked.shift();
+          if (!bundle) continue;
+          seenByItem.get(item).add(bundle.book.id);
+          const records = bundle.evidence.slice(0, SELECTED_BOOK_EXCERPT_LIMIT);
+          const evidenceRecord = records.length <= 1 ? records[0] : {
+            evidenceId: `p_${records.map(record => record.evidenceId).join("_")}`,
+            sourceId: records[0].sourceId,
+            basis: records[0].basis,
+            contentHash: fingerprint(["merged", ...records.map(record => record.contentHash)]),
+            text: records.map(record => record.text).join("\n"),
+            locator: records.map(record => record.locator).join("+"),
+          };
+          if (!evidenceRecord) continue;
+          item.sawCandidate = true;
+          searchStats.evidencePairs++;
+          searchStats.priorityCandidates = (searchStats.priorityCandidates ?? 0) + 1;
+          item.assessedEvidence.add(fingerprint([catalogSourceFingerprint(bundle.book), evidenceRecord]));
+          if (!item.assessedBooksByStage.has(stageKey)) item.assessedBooksByStage.set(stageKey, new Set());
+          item.assessedBooksByStage.get(stageKey).add(bundle.book.id);
+          wave.push({ item, bundle, evidenceRecord });
         }
-        if (decision.verdict === "supported") {
-          item.supported.push({ book: bundle.book, evidenceRecord, decision });
-          searchStats.priorityComponents = (searchStats.priorityComponents ?? 0) + 1;
-          return;
+        if (!wave.length) break;
+        if (assessmentExhausted()) {
+          const reason = assessmentRun.stats.exhaustionReason ?? (assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ? "call_limit" : "time_limit");
+          for (const { item } of wave) { item.budgetExhausted = true; item.budgetExhaustionReason = reason; item.retrievalStatus.truncated = true; }
+          break;
         }
-        if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true; recordSuitability(item, { book: bundle.book, evidenceRecord }, decision, "unavailable"); return; }
-        recordSuitability(item, { book: bundle.book, evidenceRecord }, decision, suitabilityOfDecision(decision));
-      }));
-      const failure = results.find(result => result.status === "rejected");
-      if (failure) throw failure.reason;
+        const results = await Promise.allSettled(wave.map(async ({ item, bundle, evidenceRecord }) => {
+          const decision = await decide(item.component.phrase, evidenceRecord, bundle.book, item.requirement, item.topic);
+          signal?.throwIfAborted();
+          if (decision.reason === "budget_exhausted") {
+            item.retrievalStatus.truncated = true;
+            item.budgetExhausted = true;
+            item.budgetExhaustionReason = assessmentRun.stats.exhaustionReason ?? "unknown";
+            return;
+          }
+          if (decision.verdict === "supported") {
+            item.supported.push({ book: bundle.book, evidenceRecord, decision });
+            searchStats.priorityComponents = (searchStats.priorityComponents ?? 0) + 1;
+            return;
+          }
+          if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true; recordSuitability(item, { book: bundle.book, evidenceRecord }, decision, "unavailable"); return; }
+          recordSuitability(item, { book: bundle.book, evidenceRecord }, decision, suitabilityOfDecision(decision));
+        }));
+        const failure = results.find(result => result.status === "rejected");
+        if (failure) throw failure.reason;
+      }
     }
   };
   // Priority targets are honoured on every path, not only when the draft ran

@@ -7,7 +7,7 @@
 
 const FINAL_SUGGESTION_TTL_MS = Number(process.env.AI_SUGGESTION_CACHE_TTL_MS) || 6 * 60 * 60 * 1000;
 const FINAL_SUGGESTION_MAX_ENTRIES = Number(process.env.AI_SUGGESTION_CACHE_MAX_ENTRIES) || 200;
-const FINAL_SUGGESTION_PROMPT_VERSION = "rich-tables-topic-citations-v4-verified-web-evidence-11-scheduled-rendering-6-additional-view-1-record-identity-1-assessment-budget-1-topic-row-uuid-1-coordinated-routing-2-assessment-isolation-1";
+const FINAL_SUGGESTION_PROMPT_VERSION = "rich-tables-topic-citations-v4-verified-web-evidence-11-scheduled-rendering-6-additional-view-1-record-identity-1-assessment-budget-1-topic-row-uuid-1-coordinated-routing-2-assessment-isolation-1-priority-waves-1";
 
 const finalSuggestionCache = new Map();
 

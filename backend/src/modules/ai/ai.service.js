@@ -7,7 +7,6 @@ const {
   getRevisionPrompt,
 } = require("./llm/prompts");
 const {
-  withRetry,
   isProviderBusyError,
   isTransientProviderError,
   sleep,
@@ -16,7 +15,7 @@ const { prisma } = require("../../shared/lib/db");
 const { AppError } = require("../../shared/utils/AppError");
 const { getVercelModel } = require("../../shared/lib/llm-client");
 const aiQueue = require("./queue");
-const { generateOnce } = require("./llm/llm-call");
+const { generateOnce, generateChunkWithRetry } = require("./llm/llm-call");
 const { generateFullChunked } = require("./generation/generate-chunked");
 const { createDocumentContext } = require("./generation/document-context");
 const updateRun = require("./generation/update-run");
@@ -178,19 +177,17 @@ async function generateSingleCallWithQualityRetry({
   let result = await aiQueue.enqueue({
     signal,
     fn: () =>
-      withRetry(() =>
-        generateOnce({
-          signal,
-          llmModel,
-          systemPrompt,
-          syllabusPrompt,
-          zodSchema,
-          structure,
-          schemaOptions,
-          tools,
-          toolCollector: toolTexts,
-        }),
-      ),
+      generateChunkWithRetry({
+        signal,
+        llmModel,
+        systemPrompt,
+        syllabusPrompt,
+        zodSchema,
+        structure,
+        schemaOptions,
+        tools,
+        toolCollector: toolTexts,
+      }),
   });
 
   const partialDefects = findRowDefects(result, loops);
@@ -201,19 +198,17 @@ async function generateSingleCallWithQualityRetry({
       const retried = await aiQueue.enqueue({
         signal,
         fn: () =>
-          withRetry(() =>
-            generateOnce({
-              signal,
-              llmModel,
-              systemPrompt,
-              syllabusPrompt: retryPrompt,
-              zodSchema,
-              structure,
-              schemaOptions,
-              tools,
-              toolCollector: toolTexts,
-            }),
-          ),
+          generateChunkWithRetry({
+            signal,
+            llmModel,
+            systemPrompt,
+            syllabusPrompt: retryPrompt,
+            zodSchema,
+            structure,
+            schemaOptions,
+            tools,
+            toolCollector: toolTexts,
+          }),
       });
       const problemKeys = new Set(partialDefects.map((d) => d.key));
       if (rubricErrors.length) {
@@ -1415,7 +1410,7 @@ async function runSyllabusSuggestion(params) {
     course: { ...course, description: effectiveCourseDescription }, currentContents: generationContents,
     instruction, citationRequest, referenceEvidenceByKey, allowedFields: requestStrategy?.fillFieldKeys, callModel: generateOnce, onEvent,
     ...(singleCallPriorityIds.length ? { priorityBookIds: singleCallPriorityIds } : {}),
-    exclusiveBooks: Boolean(exclusiveBooks && singleCallPriorityIds.length),
+    exclusiveBooks: Boolean(exclusiveBooks),
   });
   documentContext.validate(result);
   for (const key of Object.keys(result)) contextReadKeysByKey[key] = [...documentContext.readKeys];

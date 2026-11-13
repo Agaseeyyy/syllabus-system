@@ -92,7 +92,7 @@ async function runAssisted({ rows, annotations, pool, verdict = "refuse", priori
     const cases = JSON.parse(options.syllabusPrompt).cases ?? [];
     return { decisions: cases.map(item => {
       judged.push({ claim: item.topic, source: String(item.bookContext ?? "").split("\n")[0] });
-      const supports = verdict === "support" || (verdict === "byEvidence" && String(item.evidence).toLowerCase().includes(String(item.topic).toLowerCase()));
+      const supports = typeof verdict === "function" ? verdict(item) : verdict === "support" || (verdict === "byEvidence" && String(item.evidence).toLowerCase().includes(String(item.topic).toLowerCase()));
       return { id: item.id, ...(supports
         ? { verdict: "supported", quote: item.topic, sameInstructionalMeaning: true, substantiveCoverage: true,
           coverageRelation: "full_component", reason: "Names the subject and task." }
@@ -188,6 +188,16 @@ test("a second targeted book is tried when the first is refused", async () => {
     `the second target is cited after the first is refused, saw: ${cited.join(", ")}`);
 });
 
+test("a second judgeable target is assessed after an actual refusal", async () => {
+  const targets = ["Alpha", "Beta"].map(name => record(`target-${name}`, `Office ${name}`,
+    "Covers word processing and spreadsheet operations for beginners."));
+  let calls = 0;
+  const { outcome, judged } = await runAssisted({ rows: ROWS, annotations: NO_PROPOSAL, pool: targets,
+    priorityBookIds: targets.map(book => book.id), transport: "absent", verdict: () => ++calls > 1 });
+  assert.equal(judged.length, 2, "both judgeable targets reach the assessor");
+  assert.equal(outcome.mappings[0].sources.length, 1, "only the approved target is cited");
+});
+
 test("a refused target does not disable the fallback sweep for open weeks", async () => {
   // The priority round records an attempt for every week a target is judged
   // against. That must not read as "this week was already worked", or an
@@ -225,14 +235,31 @@ test("the per-week source cap still bounds priority books", async () => {
     "Covers word processing and spreadsheet operations for beginners."));
   const { outcome } = await runAssisted({ rows: ROWS, annotations: NO_PROPOSAL, pool: [...targets, UNRELATED],
     verdict: "byEvidence", priorityBookIds: targets.map(book => book.id) });
-  // One judgment per component in the priority round, never a shortlist, so a
-  // pile of targets cannot spend the whole allowance; MAX_SOURCES_PER_WEEK
-  // remains the ceiling on how many sources a week may hold.
-  const components = outcome.mappings[0].topics.flatMap(topic => topic.components).length;
-  assert.equal(outcome.summary.searchStats.priorityCandidates, components,
-    `exactly one priority judgment per component (${components}), not one per target book`);
-  assert.ok(outcome.mappings[0].sources.length <= 3, "the week-scope cap of three sources is unchanged");
+  assert.equal(outcome.summary.searchStats.priorityCandidates, 3, "only three supported targets are assessed");
+  assert.equal(outcome.mappings[0].sources.length, 3, "three supported sources can fill the week-scope cap");
   assert.ok(outcome.mappings.every(mapping => validateRowMapping(mapping).ok), "the mapping contract holds");
+});
+
+test("priority waves give each week a turn before revisiting it", async () => {
+  const rows = [{ week: "Weeks 1-2", topic: TOPIC, refs: "" },
+    { week: "Weeks 3-4", topic: "Network configuration and maintenance", refs: "" }];
+  const annotations = rows.map(row => ({ planKey: "plan", blockKey: row.week, items: [
+    { text: row.topic, purpose: "academic_instruction", sourceIds: [] }] }));
+  const targets = ["Alpha", "Beta"].map(name => record(`target-${name}`, `Computing ${name}`,
+    "Covers word processing and spreadsheet operations and network configuration and maintenance."));
+  const { judged } = await runAssisted({ rows, annotations, pool: targets, transport: "absent",
+    priorityBookIds: targets.map(book => book.id), verdict: "byEvidence" });
+  assert.equal(judged.length, 4);
+  assert.notEqual(judged[0].claim, judged[1].claim, "the first wave assesses both weeks");
+  assert.notEqual(judged[2].claim, judged[3].claim, "the second wave assesses both weeks");
+});
+
+test("a selected book in two catalog pools is assessed only once per week", async () => {
+  const target = record("target-dual", "Office dual catalog",
+    "Covers word processing and spreadsheet operations for beginners.", ["CSPC_LIBRARY", "OPEN_ALEX"]);
+  const { judged } = await runAssisted({ rows: ROWS, annotations: NO_PROPOSAL, pool: [target],
+    priorityBookIds: [target.id], transport: "absent", verdict: "byEvidence" });
+  assert.equal(judged.length, 1);
 });
 
 test("priority work spends the shared allowance, never a new one", async () => {
@@ -338,6 +365,15 @@ test("exclusive mode cites only the instructor-selected books", async () => {
   assert.ok(judged.every(entry => !entry.source.includes("Spreadsheets for beginners")),
     "a non-selected book is never even assessed");
   assert.equal(cited.size, 0, "the week stays uncited when no selected book supports it");
+});
+
+test("exclusive mode with no eligible IDs never falls back to other books", async () => {
+  const other = record("other-campus", "Spreadsheets for beginners",
+    "Covers word processing and spreadsheet operations for beginners.");
+  const { outcome, judged } = await runAssisted({ rows: ROWS, annotations: NO_PROPOSAL,
+    pool: [other], verdict: "byEvidence", priorityBookIds: [], exclusiveBooks: true });
+  assert.equal(outcome.mappings[0].sources.length, 0);
+  assert.equal(judged.length, 0);
 });
 
 test("without exclusive mode other catalog books remain eligible", async () => {
