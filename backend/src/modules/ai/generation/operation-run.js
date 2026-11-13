@@ -16,10 +16,13 @@ const { createWebReferenceTools, webReferenceCapability, resolveWebCitation } = 
 
 const NO_ONLINE_PATTERN = /\b(?:no|not|don't|do not|without|avoid|exclude|excluding|disable)\b[^.]{0,50}\b(?:online|web|internet|urls?|websites?|external sources?)\b/i;
 
-async function runOperationUpdate({ instruction, keys, currentContents, structure, locked, course, curriculumContext, callModel, contextCallModel = callModel, llmModel, onEvent, signal, citationLedger = null, catalogEvidence }) {
+async function runOperationUpdate({ instruction, keys, currentContents, structure, locked, course, curriculumContext, callModel, contextCallModel = callModel, llmModel, onEvent, signal, citationLedger = null, catalogEvidence, priorityBooks = [], exclusiveBooks = false }) {
   const planningContext = createDocumentContext({ contents: currentContents, structure, course, curriculumContext, callModel: contextCallModel, llmModel, signal });
   const { document, scopes, citationRequest: extractedCitationRequest, webReferencesRequested: requestedWebReferences } = await resolveOperationScopes({ instruction, keys, currentContents, structure, locked, course, callModel, llmModel, signal, documentContext: planningContext, webReferencesAvailable: webReferenceCapability() });
   const citationRequest = reconcileCitationRequest(extractedCitationRequest, instruction);
+  const { bookMeetsCitationPolicy } = require("../references/citation-policy");
+  const eligibleSelected = priorityBooks.filter(book => book?.id && bookMeetsCitationPolicy(book, citationRequest));
+  const selectedIds = new Set(eligibleSelected.map(book => book.id));
   const webReferencesRequested = requestedWebReferences && !NO_ONLINE_PATTERN.test(instruction);
   // A window the instructor named literally is a floor the additions must obey.
   const referenceYearFloor = citationRequest.yearFloor ?? referenceYearWindow(instruction);
@@ -89,8 +92,9 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
         const response = await lookup.execute(args);
         signal?.throwIfAborted();
         const entries = parseCatalogEntries([response]);
-        verifiedEntries.push(...entries.filter(entry => entry.citation));
-        verifiedCitations.push(...entries.map(entry => entry.citation).filter(Boolean));
+        const eligible = entries.filter(entry => entry.citation && (!exclusiveBooks || selectedIds.has(entry.bookId)));
+        verifiedEntries.push(...eligible);
+        verifiedCitations.push(...eligible.map(entry => entry.citation));
         onEvent?.("catalog_search", `Searched ${args.sourceTags?.join(", ") || "all stored sources"} for "${args.query}"; ${entries.length} verified candidate(s). ${response.split("\n")[0]}`);
         return response;
       } };

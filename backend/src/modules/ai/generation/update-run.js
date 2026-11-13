@@ -267,6 +267,8 @@ async function runAuthorizedUpdate({
   // Shared across both engines of one run; a caller without one still gets a private ledger.
   citationLedger = deps?.citationLedger ?? createCitationLedger(),
   catalogEvidence,
+  priorityBooks = [],
+  exclusiveBooks = false,
 }) {
   const callModel = deps?.callModel ?? defaultCallModel;
   const locked = lockedFieldNames({ lockedFields });
@@ -285,7 +287,7 @@ async function runAuthorizedUpdate({
     }
     const executeModel = deps?.callModel ?? (args => aiQueue.enqueue({ signal, fn: () => llmCall.generateOnce({ ...args, signal }) }));
     return require("./operation-run").runOperationUpdate({ instruction, keys, currentContents, structure, locked, course, curriculumContext, callModel: executeModel,
-      contextCallModel: deps?.callModel ?? llmCall.generateOnce, llmModel, onEvent, signal, citationLedger, catalogEvidence });
+      contextCallModel: deps?.callModel ?? llmCall.generateOnce, llmModel, onEvent, signal, citationLedger, catalogEvidence, priorityBooks, exclusiveBooks });
   }
 
   // One shape-based resolver freezes targets before replacement generation.

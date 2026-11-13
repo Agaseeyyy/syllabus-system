@@ -84,6 +84,31 @@ test("reference insertion searches the requested topic and rejects unverified su
   await assert.rejects(runOperationUpdate(params), /preserve verified catalog titles, years and bibliographic facts/);
 });
 
+test("exclusive reference insertion rejects an unselected lookup result", async context => {
+  const references = require("../src/modules/ai/references");
+  const citation = "Author. 2024. Graph algorithms. Publisher.";
+  context.mock.method(references, "createLookupBookTool", () => ({ execute: async () => "lookup result" }));
+  context.mock.method(references, "parseCatalogEntries", () => [{ bookId: "other", citation, title: "Graph algorithms", year: 2024 }]);
+  const modulePath = require.resolve("../src/modules/ai/generation/operation-run");
+  const savedModule = require.cache[modulePath];
+  delete require.cache[modulePath];
+  context.after(() => { if (savedModule) require.cache[modulePath] = savedModule; else delete require.cache[modulePath]; });
+  const { runOperationUpdate } = require(modulePath);
+  const structure = { variables: [{ name: "references", semantic: { id: "ref", role: "references", confirmed: true } }], loops: [] };
+  await assert.rejects(runOperationUpdate({ instruction: "Add one graph reference.", keys: ["references"],
+    currentContents: { references: "<p>Existing source.</p>" }, structure, course: { title: "Computing" }, curriculumContext: {},
+    exclusiveBooks: true, priorityBooks: [{ id: "selected" }], callModel: async args => {
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const block = JSON.parse(args.syllabusPrompt).catalogue[0].targets.find(target => target.kind === "block");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [{ kind: "insert_text", targetId: block.id, selectionIds: [], anchorId: null, position: "after", findText: null, mark: null, listType: null, count: 1, instruction: "Add one graph reference." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      await args.tools.lookupBook.execute({ query: "graph algorithms" });
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      return { values: [{ operationId: input.tasks[0].operation.id, value: citation }] };
+    } }), /No verified catalog references|verified catalog titles/);
+});
+
 test("reference matching permits citation presentation changes but rejects invented facts", () => {
   const { matchesFormattedCitation } = require("../src/modules/ai/references/citation-matching");
   const entry = { title: "Researching information systems and computing", year: 2022,

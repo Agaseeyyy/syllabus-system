@@ -243,6 +243,8 @@ async function runAuthorizedUpdatePath({
   citationLedger = null,
   assessmentRun,
   catalogEvidence,
+  priorityBooks = [],
+  exclusiveBooks = false,
   // Handed back for a merged proposal instead of persisted on its own, so one
   // request yields exactly one review even when both engines contribute.
   groupsOnly = false,
@@ -301,6 +303,8 @@ async function runAuthorizedUpdatePath({
       operationVersion: deps?.operationVersion ?? 3,
       citationLedger,
       catalogEvidence,
+      priorityBooks,
+      exclusiveBooks,
       signal,
       instruction,
       operation: intent.operation,
@@ -1001,6 +1005,9 @@ async function runSyllabusSuggestion(params) {
   // One record of every source this request has been given, shared by both
   // engines so the same book cannot be offered twice in one proposal.
   const citationLedger = createCitationLedger();
+  const priorityBooks = requestedBookIds.length && includesReferences
+    ? await prisma.book.findMany({ where: { id: { in: requestedBookIds } }, include: { authors: true } })
+    : [];
 
   // A populated target with a frozen authorization is an UPDATE, in every mode:
   // it must produce a durable proposal for review, and must never fall through
@@ -1021,6 +1028,8 @@ async function runSyllabusSuggestion(params) {
       assessmentRun,
       citationLedger,
       catalogEvidence,
+      priorityBooks,
+      exclusiveBooks,
       signal,
       intent: {
         ...intent,
@@ -1058,6 +1067,8 @@ async function runSyllabusSuggestion(params) {
       assessmentRun,
       citationLedger,
       catalogEvidence,
+      priorityBooks,
+      exclusiveBooks,
       signal,
       intent,
       instruction,
@@ -1181,9 +1192,6 @@ async function runSyllabusSuggestion(params) {
   const wholeFullGeneration = mode === "full" && (enabledCount > 3 || hasSelectedPlan) && !isPopulatedUpdateRun &&
     !intent?.authorization && !preservesGeneratedContent && !selectedEntries.some(entry => requestStrategy?.fillFieldKeys?.[entry.name]?.length);
   // Instructor-selected catalog books, resolved to the server's own rows.
-  const priorityBooks = requestedBookIds.length && includesReferences
-    ? await prisma.book.findMany({ where: { id: { in: requestedBookIds } }, include: { authors: true } })
-    : [];
   if (requestedBookIds.length && priorityBooks.length === 0) {
     console.warn(`[ai] ${requestedBookIds.length} selected catalog book id(s) resolved to no records; continuing without targets`);
   }
