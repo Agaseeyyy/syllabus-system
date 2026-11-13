@@ -341,7 +341,7 @@ function SectionContentDiff({
         <summary className="cursor-pointer font-medium">Selected source assessment</summary>
         <p className="mt-1 text-muted-foreground">These are proposed results, not applied changes. A support decision does not guarantee a citation.</p>
         <ul className="mt-2 space-y-2">{selectionSummary.books.map(book => <li key={book.id}>
-          <span className="font-medium">{book.title ?? book.id}</span>: {book.eligibility === "not_found" ? "Not found in the catalog" : book.eligibility === "limit_exceeded" ? "Not considered: selection limit reached" : book.decisions.length ? `${book.decisions.length} assessment(s)` : "No weekly assessment recorded"}
+          <span className="font-medium">{book.title ?? book.id}</span>: {book.eligibility === "not_found" ? "Not found in the catalog" : book.eligibility === "limit_exceeded" ? "Not considered: selection limit reached" : book.eligibility === "policy_excluded" ? "Excluded by the request's catalog or year policy" : book.decisions.length ? `${book.decisions.length} assessment(s)` : "No weekly assessment recorded"}
           {book.decisions.length > 0 && <ul className="ml-4 list-disc">{book.decisions.map((decision, index) => <li key={`${decision.rowId}-${index}`}>{decision.topic}: {decision.verdict}{decision.reason ? ` (${decision.reason.replaceAll("_", " ")})` : ""}</li>)}</ul>}
         </li>)}</ul>
       </details> : null}
