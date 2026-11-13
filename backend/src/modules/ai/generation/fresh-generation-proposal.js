@@ -6,7 +6,7 @@ const { AppError } = require("../../../shared/utils/AppError");
 const { reviewFromMapping } = require("../references/topic-citation-bindings");
 
 // Full-generation review uses the same durable baseline and apply path as edits.
-async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], signal, ...context }) {
+async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, selectionSummary = null, priorGroups = [], excludeSections = [], unfulfilledFacets = [], signal, ...context }) {
   signal?.throwIfAborted();
   // Sections another engine owns for this request. Generation scope is derived
   // from the template (a reference-like entry registers everywhere), so the
@@ -78,6 +78,7 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
         ...(referenceEvidenceByKey[entry.name]?.length ? { referenceEvidence: referenceEvidenceByKey[entry.name] } : {}),
         ...(referenceReview.length ? { referenceReview } : {}),
         ...(referenceMapping.length ? { referenceMapping } : {}),
+        ...(selectionSummary && (referenceMapping.length || referenceEvidenceByKey[entry.name]?.length) ? { selectionSummary } : {}),
       },
       authorization: { mode: isLoop ? "section_rows" : "section_text", targetSection: entry.name,
         ...(isLoop ? { fields: fields.map(field => field.name) } : {}) },

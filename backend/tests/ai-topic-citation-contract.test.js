@@ -1644,9 +1644,11 @@ test("full finalization and durable proposal preserve the selected record behind
     assert.deepEqual(result.plan[0].referenceMapping.sources.map(source => source.bookId), [selected.id]);
     context.mock.method(proposalService, "persistProposal", async proposal => proposal);
     const proposal = await persistFreshGenerationProposal({ suggestion: result, structure, currentContents: baseline,
-      syllabusId: "draft", actorId: "admin", citationRequest: defaultCitationRequest(), referenceEvidenceByKey });
+      syllabusId: "draft", actorId: "admin", citationRequest: defaultCitationRequest(), referenceEvidenceByKey,
+      selectionSummary: { exclusive: true, books: [{ id: selected.id, title: selected.title, decisions: [] }] } });
     const group = proposal.groups.find(group => group.targetSection === "bibliography");
     assert.ok(group.metadata.referenceEvidence.every(item => item.bookId === selected.id));
+    assert.equal(group.metadata.selectionSummary.books[0].id, selected.id);
     assert.ok(!JSON.stringify(group.changes).includes("bookId"), "identity belongs in metadata, not authored citation text");
   } finally { require.cache[plannerPath] = cached; }
 });

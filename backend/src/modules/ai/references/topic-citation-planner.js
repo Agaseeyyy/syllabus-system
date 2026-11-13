@@ -706,6 +706,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
         const results = await Promise.allSettled(wave.map(async ({ item, bundle, evidenceRecord }) => {
           const decision = await decide(item.component.phrase, evidenceRecord, bundle.book, item.requirement, item.topic);
           signal?.throwIfAborted();
+          assessmentRun.selectionDecisions?.push({ bookId: bundle.book.id, rowId: item.requirement.rowId,
+            topic: item.topic.text, verdict: decision.verdict, reason: decision.reason ?? null });
           if (decision.reason === "budget_exhausted") {
             item.retrievalStatus.truncated = true;
             item.budgetExhausted = true;

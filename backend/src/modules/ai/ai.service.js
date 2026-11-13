@@ -1024,6 +1024,12 @@ async function runSyllabusSuggestion(params) {
     const missing = requestedBookIds.filter(id => !foundIds.has(id));
     if (missing.length) onEvent?.("citation_selection", `${missing.length} selected book(s) could not be found in the catalog and were not considered.`);
   }
+  const selectionSummary = () => ({ exclusive: Boolean(exclusiveBooks), books: normalizedBookIds.map(id => {
+    const book = priorityBooks.find(record => record.id === id);
+    return { id, title: book?.title ?? null,
+      eligibility: !requestedBookIds.includes(id) ? "limit_exceeded" : !book ? "not_found" : "resolved",
+      decisions: (assessmentRun?.selectionDecisions ?? []).filter(decision => decision.bookId === id) };
+  }) });
 
   // A populated target with a frozen authorization is an UPDATE, in every mode:
   // it must produce a durable proposal for review, and must never fall through
@@ -1271,7 +1277,7 @@ async function runSyllabusSuggestion(params) {
     signal?.throwIfAborted();
     const proposal = syllabusId ? await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsOwned,
       suggestion: chunkedResult, structure, currentContents, syllabusId, actorId,
-      baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, signal,
+      baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionSummary: normalizedBookIds.length ? selectionSummary() : null, signal,
     }) : null;
     const suggestion = proposal ? { ...chunkedResult,
       ...Object.fromEntries(proposal.groups.map(group => [group.targetSection, group.changes])) } : chunkedResult;
@@ -1443,7 +1449,7 @@ async function runSyllabusSuggestion(params) {
   if (intent?.operation === "REGENERATE" && !intent.authorization && (intent.isEmptySection || intent.regeneratePopulated || !instruction?.trim())) {
     signal?.throwIfAborted();
     proposal = await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsOwned, suggestion: result, structure, currentContents,
-      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, signal });
+      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionSummary: normalizedBookIds.length ? selectionSummary() : null, signal });
   } else if (intent) {
     const effectiveTarget = intent.targetSection || targetSection || (includeKeys && includeKeys[0]);
 

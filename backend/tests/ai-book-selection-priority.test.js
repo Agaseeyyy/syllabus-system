@@ -192,10 +192,11 @@ test("a second judgeable target is assessed after an actual refusal", async () =
   const targets = ["Alpha", "Beta"].map(name => record(`target-${name}`, `Office ${name}`,
     "Covers word processing and spreadsheet operations for beginners."));
   let calls = 0;
-  const { outcome, judged } = await runAssisted({ rows: ROWS, annotations: NO_PROPOSAL, pool: targets,
+  const { outcome, judged, assessmentRun } = await runAssisted({ rows: ROWS, annotations: NO_PROPOSAL, pool: targets,
     priorityBookIds: targets.map(book => book.id), transport: "absent", verdict: () => ++calls > 1 });
   assert.equal(judged.length, 2, "both judgeable targets reach the assessor");
   assert.equal(outcome.mappings[0].sources.length, 1, "only the approved target is cited");
+  assert.deepEqual(assessmentRun.selectionDecisions.map(entry => entry.verdict), ["unsupported", "supported"]);
 });
 
 test("a refused target does not disable the fallback sweep for open weeks", async () => {

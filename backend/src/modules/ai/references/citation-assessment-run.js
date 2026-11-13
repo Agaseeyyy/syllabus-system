@@ -121,6 +121,7 @@ function createCitationAssessmentRun({ signal, maxCalls = MAX_CITATION_ASSESSMEN
       });
     },
     decisionCache: new Map(),
+    selectionDecisions: [],
     assess(evidenceCase, callModel, { scope = "component" } = {}) {
       signal?.throwIfAborted();
       return new Promise((resolve, reject) => {
