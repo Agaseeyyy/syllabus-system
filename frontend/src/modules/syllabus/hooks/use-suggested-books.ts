@@ -1,19 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 
 import { searchBooks } from "@/modules/syllabus/data/search-books";
-import {
-  appendBooksToRows,
-  appendBooksToTextField,
-  isLoopReferencesSection,
-} from "@/modules/syllabus/utils/book-reference-append";
-import { bookIdentity, resolveReferenceFieldKey } from "@/modules/syllabus/utils/book-references";
+import { bookIdentity } from "@/modules/syllabus/utils/book-references";
 import type { BookSearchResult, BookSourceTag } from "@/modules/syllabus/data/search-books";
-import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
-import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
 
 const TARGET_STORAGE_PREFIX = "sam-target-books:";
 
@@ -21,7 +13,7 @@ function targetStorageKey(syllabusId?: string): string {
   return `${TARGET_STORAGE_PREFIX}${syllabusId ?? "draft"}`;
 }
 
-/** Read the persisted target books for this syllabus, tolerating bad JSON. */
+/** Read the persisted sources for this syllabus, tolerating bad JSON. */
 function readStoredTargets(syllabusId?: string): BookSearchResult[] {
   if (typeof window === "undefined") return [];
   try {
@@ -35,25 +27,29 @@ function readStoredTargets(syllabusId?: string): BookSearchResult[] {
 }
 
 /**
- * Suggested-books state for the AI copilot: catalog search results, the
- * books the instructor has checked, the books targeted for generation, and
- * adding either set to the draft's references field.
+ * Sources state for the AI copilot.
+ *
+ * A "source" is a book the instructor adds so SAM uses it when it builds the
+ * learning plan and references. It is a generation input, not a draft edit:
+ * selecting a book never writes a citation into the syllabus by hand. The
+ * pipeline decides which books to cite and where, adding them to the
+ * bibliography and the weekly cells during generation. That keeps one mental
+ * model (NotebookLM-style: add sources, then ask) and leaves Section VI edits
+ * to an explicit instructor instruction instead of a side effect of picking a
+ * book.
  */
-export function useSuggestedBooks(
-  form: UseFormReturn<SyllabusDraftFormValues>,
-  sections?: EditableSyllabusSection[],
-  syllabusId?: string,
-) {
+export function useSuggestedBooks(syllabusId?: string) {
   const [suggestedBooks, setSuggestedBooks] = useState<BookSearchResult[]>([]);
   const [isSuggestingBooks, setIsSuggestingBooks] = useState(false);
   const [suggestBooksError, setSuggestBooksError] = useState<string | null>(null);
   const [bookQuery, setBookQuery] = useState("");
   const [checkedBookIds, setCheckedBookIds] = useState<string[]>([]);
   const [targetBooks, setTargetBooks] = useState<BookSearchResult[]>([]);
+  const [sourceFilter, setSourceFilter] = useState<BookSourceTag[]>([]);
 
-  // Target books survive a refresh within this browser session. They are a
+  // Sources survive a refresh within this browser session. They are a
   // generation input, not draft content, so they are not saved to the server:
-  // a stale target list silently shaping the next run is worse than losing it.
+  // a stale source list silently shaping the next run is worse than losing it.
   useEffect(() => {
     setTargetBooks(readStoredTargets(syllabusId));
   }, [syllabusId]);
@@ -71,8 +67,6 @@ export function useSuggestedBooks(
     },
     [syllabusId],
   );
-
-  const [sourceFilter, setSourceFilter] = useState<BookSourceTag[]>([]);
 
   const suggestBooks = useCallback(async (query: string) => {
     if (!query.trim()) {
@@ -118,108 +112,12 @@ export function useSuggestedBooks(
   );
 
   const isTargeted = useCallback(
-    (book: BookSearchResult) =>
-      targetBooks.some((target) => bookIdentity(target) === bookIdentity(book)),
+    (book: BookSearchResult) => targetBooks.some((target) => bookIdentity(target) === bookIdentity(book)),
     [targetBooks],
   );
 
-  /**
-   * Write books into the references field, choosing the append that fits the
-   * field's actual shape (rich text, plain text, or structured rows).
-   */
-  const addBooksToReferences = useCallback(
-    (books: BookSearchResult[], activeSectionId?: string) => {
-      if (books.length === 0) return;
-      const current: SyllabusDraftFormValues["contents"] =
-        form.getValues("contents") || {};
-      const targetKey = resolveReferenceFieldKey(current, sections, activeSectionId);
-      const field = current[targetKey];
-      const section = sections?.find((candidate) => candidate.id === targetKey);
-      const targetLabel = section?.label || "references";
-
-      if (Array.isArray(field)) {
-        if (!isLoopReferencesSection(section)) {
-          toast.error(
-            "This syllabus stores references in a table this panel cannot edit. Add the book from the references section instead.",
-          );
-          return;
-        }
-        const { value, added } = appendBooksToRows(
-          field as Record<string, string>[],
-          books,
-          section,
-        );
-        if (added === 0) {
-          toast.message(`Those books are already listed in ${targetLabel}.`);
-          return;
-        }
-        form.setValue("contents", { ...current, [targetKey]: value } as SyllabusDraftFormValues["contents"], {
-          shouldDirty: true,
-          shouldTouch: true,
-          shouldValidate: true,
-        });
-        toast.success(added === 1 ? `Added 1 book to ${targetLabel}` : `Added ${added} books to ${targetLabel}`);
-        return;
-      }
-
-      if (typeof field !== "string" && field !== undefined && field !== null) {
-        toast.error(`The ${targetLabel} field is not a format this panel can append to.`);
-        return;
-      }
-
-      const value = typeof field === "string" ? field : "";
-      // Rich text when the template marks the field so, or when the value is
-      // already markup; either way the entries must go in as list items.
-      const isRichText = Boolean(section?.kind === "variable" && section.field?.richText) ||
-        /<[a-z][\s\S]*>/i.test(value);
-      const result = appendBooksToTextField(value, books, isRichText);
-      if (result.added === 0) {
-        toast.message(`Those books are already listed in ${targetLabel}.`);
-        return;
-      }
-      form.setValue("contents", { ...current, [targetKey]: result.value } as SyllabusDraftFormValues["contents"], {
-        shouldDirty: true,
-        shouldTouch: true,
-        shouldValidate: true,
-      });
-      toast.success(
-        result.added === 1 ? `Added 1 book to ${targetLabel}` : `Added ${result.added} books to ${targetLabel}`,
-      );
-    },
-    [form, sections],
-  );
-
-  /**
-   * The single "Add source" action.
-   *
-   * A source is one concept for the user, so adding one does what they expect
-   * regardless of how the pipeline splits the work internally: the book joins
-   * the syllabus reference list immediately (visible, and kept even if no week
-   * ends up citing it), and it is attached to the request so the citation
-   * planner sees it in the retained pool and evaluates it first for each week.
-   * Neither half is optional: adding only the target would let a refused book
-   * vanish without a trace, which is the confusing state this replaces.
-   */
+  /** The single "Add source" action: attach books to the next generation run. */
   const addSources = useCallback(
-    (books: BookSearchResult[], activeSectionId?: string) => {
-      if (books.length === 0) return;
-      const fresh = books.filter((book) => !targetBooks.some((target) => bookIdentity(target) === bookIdentity(book)));
-      // The reference list is the visible outcome, so write it first; the
-      // target list is what the next run reads.
-      addBooksToReferences(books, activeSectionId);
-      if (fresh.length) persistTargets([...targetBooks, ...fresh]);
-    },
-    [addBooksToReferences, targetBooks, persistTargets],
-  );
-
-  /** Add a single book straight to the references section. */
-  const addBookToReferences = useCallback(
-    (book: BookSearchResult, activeSectionId?: string) => addBooksToReferences([book], activeSectionId),
-    [addBooksToReferences],
-  );
-
-  /** Attach books to the next generation run without touching the references. */
-  const addBooksToTargets = useCallback(
     (books: BookSearchResult[]) => {
       if (books.length === 0) return;
       const next = [...targetBooks];
@@ -230,8 +128,16 @@ export function useSuggestedBooks(
         next.push(book);
         added += 1;
       }
-      if (added === 0) return;
+      if (added === 0) {
+        toast.message("Those books are already added as sources.");
+        return;
+      }
       persistTargets(next);
+      toast.success(
+        added === 1
+          ? `"${books[0].title}" added as a source`
+          : `${added} books added as sources`,
+      );
     },
     [targetBooks, persistTargets],
   );
@@ -256,8 +162,6 @@ export function useSuggestedBooks(
     setSourceFilter,
     suggestBooks,
     addSources,
-    addBookToReferences,
-    addBooksToReferences,
     setSuggestedBooks,
     checkedBookIds,
     checkedBooks,
@@ -265,7 +169,6 @@ export function useSuggestedBooks(
     toggleCheckAll,
     isChecked,
     targetBooks,
-    addBooksToTargets,
     removeTargetBook,
     clearTargetBooks,
     isTargeted,

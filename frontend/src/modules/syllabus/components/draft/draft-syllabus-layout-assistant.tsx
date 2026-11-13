@@ -88,13 +88,12 @@ export function buildDraftCopilotProps({
     onSearchBooks: () => ai.suggestBooks(ai.bookQuery),
     sourceFilter: ai.sourceFilter,
     onSourceFilterChange: ai.setSourceFilter,
-    onAddBookToReferences: ai.addBookToReferences,
     checkedBookIds: ai.checkedBookIds,
     onToggleCheckedBook: ai.toggleCheckedBook,
     onToggleCheckAll: ai.toggleCheckAll,
-    // "Add source" is one action: the book joins the reference list and is
-    // attached to the request so the planner evaluates it first.
-    onAddCheckedBooks: () => ai.addSources(ai.checkedBooks, activeSection?.id),
+    // Sources are generation inputs, not draft edits: the pipeline adds them
+    // to the learning plan and references during generation.
+    onAddCheckedBooks: () => ai.addSources(ai.checkedBooks),
     targetBooks: ai.targetBooks,
     onRemoveTargetBook: ai.removeTargetBook,
     onClearTargetBooks: ai.clearTargetBooks,

@@ -156,20 +156,17 @@ export function useDraftSyllabusAi({
     setSourceFilter,
     suggestBooks,
     addSources,
-    addBookToReferences,
-    addBooksToReferences,
     checkedBookIds,
     checkedBooks,
     toggleCheckedBook,
     toggleCheckAll,
     isChecked,
     targetBooks,
-    addBooksToTargets,
     removeTargetBook,
     clearTargetBooks,
     isTargeted,
     setSuggestedBooks,
-  } = useSuggestedBooks(form, sections, syllabi.id);
+  } = useSuggestedBooks(syllabi.id);
 
   const visibleContents = useWatch({ control: form.control, name: "contents" });
   const pendingAiByKey = useMemo(
@@ -947,15 +944,12 @@ export function useDraftSyllabusAi({
     setSourceFilter,
     suggestBooks,
     addSources,
-    addBookToReferences,
-    addBooksToReferences,
     checkedBookIds,
     checkedBooks,
     toggleCheckedBook,
     toggleCheckAll,
     isChecked,
     targetBooks,
-    addBooksToTargets,
     removeTargetBook,
     clearTargetBooks,
     isTargeted,

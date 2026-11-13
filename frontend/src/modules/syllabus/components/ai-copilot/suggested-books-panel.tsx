@@ -212,7 +212,7 @@ export function SuggestedBooksPanel({
           <div className="flex items-center justify-between">
             <p className="flex items-center gap-1.5 text-xs font-medium text-foreground">
               <BookMarked className="size-3.5 text-primary" aria-hidden />
-              Added to this syllabus ({targetBooks.length})
+              Sources for this draft ({targetBooks.length})
             </p>
             <div className="flex items-center gap-1">
               {onReviewGeneration ? (
@@ -240,9 +240,9 @@ export function SuggestedBooksPanel({
             </div>
           </div>
           <p className="mt-1 text-xs leading-snug text-muted-foreground">
-            Added to your references and used first when SAM builds the learning plan. Cited only
-            where the book supports the week. Selecting the book already sets this up, so there is
-            no need to repeat it in the instruction.
+            Used by SAM when it builds the learning plan and references, and cited only where the
+            book supports the week. Nothing is added to the syllabus until you generate; to place a
+            book in the references yourself, ask for it in the instruction.
           </p>
           <ul className="mt-1.5 space-y-1">
             {targetBooks.map((book) => (

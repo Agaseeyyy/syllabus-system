@@ -1,6 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import type { UseFormReturn } from "react-hook-form";
 
 const mocks = vi.hoisted(() => ({
   searchBooks: vi.fn(),
@@ -20,10 +19,9 @@ vi.mock("sonner", () => ({ toast: mocks.toast }));
 
 import { useSuggestedBooks } from "@/modules/syllabus/hooks/use-suggested-books";
 import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
-import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
-import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
 
 const hobbit = {
+  id: "book_1",
   title: "The Hobbit",
   authors: ["John Smith"],
   year: 1937,
@@ -31,24 +29,27 @@ const hobbit = {
   isbn13: "9780547928227",
 } as unknown as BookSearchResult;
 
-function setup(contents: Record<string, unknown>, sections?: EditableSyllabusSection[]) {
-  const setValue = vi.fn();
-  const form = {
-    getValues: (key: string) => (key === "contents" ? contents : undefined),
-    setValue,
-  } as unknown as UseFormReturn<SyllabusDraftFormValues>;
-  const { result } = renderHook(() => useSuggestedBooks(form, sections));
-  return { result, setValue };
+const second = {
+  ...hobbit,
+  id: "book_2",
+  title: "The Lord of the Rings",
+} as BookSearchResult;
+
+function setup() {
+  // A source is a generation input, so the hook takes only a syllabus id and
+  // never receives (or writes to) the draft form.
+  return renderHook(() => useSuggestedBooks("draft-1"));
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.sessionStorage.clear();
 });
 
 describe("useSuggestedBooks", () => {
   describe("suggestBooks", () => {
     it("flags an empty query without calling the search API", async () => {
-      const { result } = setup({});
+      const { result } = setup();
       await act(() => result.current.suggestBooks("   "));
       expect(result.current.suggestBooksError).toBe("Enter a search query");
       expect(mocks.searchBooks).not.toHaveBeenCalled();
@@ -56,153 +57,102 @@ describe("useSuggestedBooks", () => {
 
     it("stores search results on success", async () => {
       mocks.searchBooks.mockResolvedValue({ ok: true, books: [hobbit] });
-      const { result } = setup({});
+      const { result } = setup();
       await act(() => result.current.suggestBooks("hobbit"));
       expect(mocks.searchBooks).toHaveBeenCalledWith("hobbit", undefined, undefined);
       expect(result.current.suggestedBooks).toEqual([hobbit]);
       expect(result.current.suggestBooksError).toBeNull();
     });
 
+    it("passes the catalog filter to the search", async () => {
+      mocks.searchBooks.mockResolvedValue({ ok: true, books: [hobbit] });
+      const { result } = setup();
+      act(() => result.current.setSourceFilter(["CSPC_LIBRARY"]));
+      await act(() => result.current.suggestBooks("hobbit"));
+      expect(mocks.searchBooks).toHaveBeenCalledWith("hobbit", undefined, ["CSPC_LIBRARY"]);
+    });
+
     it("toasts when no books are found", async () => {
       mocks.searchBooks.mockResolvedValue({ ok: true, books: [] });
-      const { result } = setup({});
+      const { result } = setup();
       await act(() => result.current.suggestBooks("nothing"));
-      expect(mocks.toast.message).toHaveBeenCalledWith(
-        "No books found for that query.",
-      );
+      expect(mocks.toast.message).toHaveBeenCalledWith("No books found for that query.");
       expect(result.current.suggestedBooks).toEqual([]);
     });
 
     it("surfaces the search error message on failure", async () => {
       mocks.searchBooks.mockResolvedValue({ ok: false, error: "boom" });
-      const { result } = setup({});
+      const { result } = setup();
       await act(() => result.current.suggestBooks("x"));
       expect(result.current.suggestBooksError).toBe("boom");
     });
   });
 
-  describe("addBookToReferences", () => {
-    it("appends the citation after existing plain-text refs", () => {
-      const { result, setValue } = setup({ references: "An existing line. 2020. A book. Press." });
-      act(() => result.current.addBookToReferences(hobbit));
-      expect(setValue).toHaveBeenCalledWith(
-        "contents",
-        {
-          references:
-            "An existing line. 2020. A book. Press.\nSmith, J. 1937. The Hobbit. Allen & Unwin. ISBN: 9780547928227",
-        },
-        { shouldDirty: true, shouldTouch: true, shouldValidate: true },
-      );
-      expect(mocks.toast.success).toHaveBeenCalledWith(
-        'Added 1 book to references',
-      );
+  describe("addSources", () => {
+    it("attaches the books as sources WITHOUT touching the draft", () => {
+      // The whole contract: a source is a generation input, not a manual
+      // citation. The hook has no form reference at all, so it cannot write
+      // anything into Section VI; the pipeline does that during generation.
+      const { result } = setup();
+      act(() => result.current.addSources([hobbit, second]));
+      expect(result.current.targetBooks).toEqual([hobbit, second]);
     });
 
-    it("prefers the catalog's canonical citation over the local fallback", () => {
-      const cataloged = {
-        ...hobbit,
-        citation: "John Smith. 1937. The Hobbit. Allen & Unwin.",
-      } as BookSearchResult;
-      const { result, setValue } = setup({});
-      act(() => result.current.addBookToReferences(cataloged));
-      expect(setValue).toHaveBeenCalledWith(
-        "contents",
-        { references: "John Smith. 1937. The Hobbit. Allen & Unwin." },
-        { shouldDirty: true, shouldTouch: true, shouldValidate: true },
-      );
+    it("confirms the addition to the instructor", () => {
+      const { result } = setup();
+      act(() => result.current.addSources([hobbit]));
+      expect(mocks.toast.success).toHaveBeenCalledWith('"The Hobbit" added as a source');
     });
 
-    it("targets the semantic reference section when one exists", () => {
-      const sections = [
-        { id: "resources", label: "Resources" },
-      ] as unknown as EditableSyllabusSection[];
-      const { result, setValue } = setup({}, sections);
-      act(() => result.current.addBookToReferences(hobbit));
-      expect(setValue).toHaveBeenCalledWith(
-        "contents",
-        {
-          resources:
-            "Smith, J. 1937. The Hobbit. Allen & Unwin. ISBN: 9780547928227",
-        },
-        { shouldDirty: true, shouldTouch: true, shouldValidate: true },
-      );
-      expect(mocks.toast.success).toHaveBeenCalledWith(
-        'Added 1 book to Resources',
-      );
+    it("does not add the same source twice", () => {
+      const { result } = setup();
+      act(() => result.current.addSources([hobbit]));
+      act(() => result.current.addSources([hobbit]));
+      expect(result.current.targetBooks).toHaveLength(1);
+      expect(mocks.toast.message).toHaveBeenCalledWith("Those books are already added as sources.");
     });
 
-    it("appends a row when the references section is a structured loop", () => {
-      const sections = [
-        {
-          id: "references",
-          label: "References",
-          kind: "loop",
-          fields: [{ name: "title" }, { name: "year" }, { name: "citation" }],
-        },
-      ] as unknown as EditableSyllabusSection[];
-      const { result, setValue } = setup({ references: [] }, sections);
-      act(() => result.current.addBookToReferences(hobbit));
-      expect(setValue).toHaveBeenCalledWith(
-        "contents",
-        {
-          references: [
-            {
-              title: "The Hobbit",
-              year: "1937",
-              citation: "Smith, J. 1937. The Hobbit. Allen & Unwin. ISBN: 9780547928227",
-            },
-          ],
-        },
-        { shouldDirty: true, shouldTouch: true, shouldValidate: true },
-      );
-    });
-
-    it("refuses a structured field whose section is not a known loop", () => {
-      const { result, setValue } = setup({ references: [{ author: "x" }] });
-      act(() => result.current.addBookToReferences(hobbit));
-      expect(setValue).not.toHaveBeenCalled();
-      expect(mocks.toast.error).toHaveBeenCalledWith(
-        "This syllabus stores references in a table this panel cannot edit. Add the book from the references section instead.",
-      );
-    });
-
-    it("does not add a book that is already listed", () => {
-      const { result, setValue } = setup({
-        references: "Smith, J. 1937. The Hobbit. Allen & Unwin. ISBN: 9780547928227",
-      });
-      act(() => result.current.addBookToReferences(hobbit));
-      expect(setValue).not.toHaveBeenCalled();
-      expect(mocks.toast.message).toHaveBeenCalledWith(
-        "Those books are already listed in references.",
-      );
+    it("persists the sources in sessionStorage", () => {
+      const { result } = setup();
+      act(() => result.current.addSources([hobbit]));
+      const stored = JSON.parse(window.sessionStorage.getItem("sam-target-books:draft-1") ?? "null");
+      expect(stored).toEqual([hobbit]);
     });
   });
 
-  describe("generation targets", () => {
-    it("pins books as targets and removes them again", () => {
-      const { result } = setup({});
-      act(() => result.current.addBooksToTargets([hobbit]));
-      expect(result.current.targetBooks).toEqual([hobbit]);
-      expect(result.current.isTargeted(hobbit)).toBe(true);
-
+  describe("source lifecycle", () => {
+    it("removes a single source and clears all of them", () => {
+      const { result } = setup();
+      act(() => result.current.addSources([hobbit, second]));
       act(() => result.current.removeTargetBook(hobbit));
+      expect(result.current.targetBooks).toEqual([second]);
+      act(() => result.current.clearTargetBooks());
       expect(result.current.targetBooks).toEqual([]);
     });
 
-    it("does not add the same target twice", () => {
-      const { result } = setup({});
-      act(() => result.current.addBooksToTargets([hobbit]));
-      act(() => result.current.addBooksToTargets([hobbit]));
-      expect(result.current.targetBooks).toHaveLength(1);
-    });
-
-    it("adds a source to the reference list and attaches it for generation", () => {
-      const { result, setValue } = setup({});
+    it("reports whether a book is already a source", () => {
+      const { result } = setup();
+      expect(result.current.isTargeted(hobbit)).toBe(false);
       act(() => result.current.addSources([hobbit]));
-      // One action, both outcomes: the book is visible in the references and
-      // attached to the request the planner reads.
-      expect(setValue).toHaveBeenCalled();
-      expect(result.current.targetBooks).toEqual([hobbit]);
+      expect(result.current.isTargeted(hobbit)).toBe(true);
+    });
+  });
+
+  describe("selection", () => {
+    it("tracks checked books and supports select all / clear", async () => {
+      mocks.searchBooks.mockResolvedValue({ ok: true, books: [hobbit, second] });
+      const { result } = setup();
+      await act(() => result.current.suggestBooks("tolkien"));
+
+      act(() => result.current.toggleCheckedBook(hobbit));
+      expect(result.current.checkedBooks).toEqual([hobbit]);
+      expect(result.current.isChecked(hobbit)).toBe(true);
+
+      act(() => result.current.toggleCheckAll());
+      expect(result.current.checkedBooks).toHaveLength(2);
+
+      act(() => result.current.toggleCheckAll());
+      expect(result.current.checkedBooks).toHaveLength(0);
     });
   });
 });

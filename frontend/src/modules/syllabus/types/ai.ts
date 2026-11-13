@@ -170,9 +170,6 @@ export type AICopilotPanelProps = {
   /** Catalog filter; empty means every source. */
   sourceFilter?: BookSourceTag[];
   onSourceFilterChange?: (tags: BookSourceTag[]) => void;
-  onAddBookToReferences?: (
-    book: BookSearchResult,
-  ) => void;
 
   // --- Catalog multi-selection and generation targets ---
   checkedBookIds?: string[];
