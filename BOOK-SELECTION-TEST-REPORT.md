@@ -298,6 +298,38 @@ productivity-week bug (which was zero citations because the topic was never sear
 the topics *are* searched here. It is the assessor requiring near-verbatim topical
 containment and stopping at the first supported week rather than spreading coverage.
 
+## B3 — a selected book with no evidence, Auto, blank prompt
+
+- Draft: `cmweqphg30001u9seyysrzc3i` (IT 101), Scope: Auto, Prompt: *(blank)*
+- Book: Museums of Computing (`cmvehvg8r047yst8k28mmz2c6`) — **0-character description,
+  0 TOC entries**. Exclusive: OFF.
+- Result: **done in 152s**. Proposal `prop_ae5dfd087e48…`
+- Events:
+  ```
+  citation_selection  1 instructor-selected catalog book(s) will be prioritized.
+  citation_selection  Instructor-selected books were assessed first: 0 supported, 0 candidate(s) reviewed.
+  citation_plan       9 complete, 0 partial, 1 without support, 2 uncovered component(s).
+                      Searches: 0 campus, 0 backup; 36 evidence pair(s).
+  ```
+
+**Result: 13 plan rows, 9 of them cited, Section VI 1,878 characters — and
+"Museums of Computing" appears nowhere.** Confirmed by direct search of the proposal.
+
+This is the crucial control. The same draft, same scope, same prompt as B1 — but a
+selected book with literally no evidence. The syllabus filled **9 of 13 weeks** with
+catalog books when the selected book could not contribute anything.
+
+**Verdict: PASS on the refusal** (no evidence, correctly refused, nothing fabricated)
+**but it proves the reporting defect conclusively**: the more the selected book is
+refused, the *more* unrelated books fill the syllabus, and the instructor is still
+told only `0 supported`.
+
+Note `0 candidate(s) reviewed` differs from B1's `0 supported, 12 reviewed`. When a
+book has no evidence at all it is never even queued; when it has thin evidence it is
+queued and refused. Both produce the same silent outcome.
+
+---
+
 ## Why this is incomplete
 
 The first agent (launched by mistake on the wrong model) was stopped after recon and
@@ -313,6 +345,47 @@ A2, B1, B2, D1, D2 and D3 completed with real evidence. The C-series (scoped
 generation) and the rest of A, B and E did not run.
 
 ## Genuine bugs found
+
+### Root cause of the coverage failures: evidence poverty, then silence
+
+Before the bug list, the mechanism, because it changes what a fix looks like.
+
+The priority round is **not** broken. `reviewPriorityRound()` assessed the selected book
+against every open week and reported `0 supported, 12 candidate(s) reviewed`. The
+refusal is downstream of that, and the assessor is doing what it was built to do.
+
+The assessor may only read catalog metadata. Both IT 101 books have a single
+paragraph of description and a **zero-entry table of contents**. The whole catalog has
+49,730 `book_chunk` rows and **none** carry a page identity, so there is no full text
+anywhere to fall back on.
+
+`Spreadsheets for Librarians` (`cmvyg8d4303v4hk8kx2ealzti`, OPEN_ALEX):
+
+> "Work smarter and save time with the librarian's guide to the hidden-in-plain-sight
+> secrets of Excel, Sheets, and other types of spreadsheets. While some librarians
+> have become very skilled at using the full power of Excel and Sheets..."
+
+Every sentence is framed around librarians, not around administrative productivity in
+a computing course. The assessor will not stretch that to "Productivity Tools and
+Configuration Planning".
+
+`Basics of word processing for thesis writing` (`cmuvx1htr016hpy8k0thsb55i`), the one
+that **was** accepted:
+
+> "...designed to take students and researchers from the fundamentals of digital
+> writing to the polished completion of an academic thesis. Beginning with essential
+> concepts such as operating systems, file organization, and keyboard layouts..."
+
+It mentions operating systems, file organization and digital writing, which lands
+inside the week's topical field. Same course, same week, different description quality
+— that is why one was accepted and the other refused.
+
+So the coverage failures are **not a selection bug**. A genuinely relevant book whose
+metadata cannot prove relevance will be refused, and should be.
+
+What is a bug is that nothing tells the instructor. `0 supported, 12 reviewed` reads
+like progress, then six weeks come back cited by a book the instructor never chose,
+with no line connecting the two facts.
 
 ### BUG-1 — A selected book can be silently ignored while other books are cited
 
