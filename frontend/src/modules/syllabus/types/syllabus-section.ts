@@ -29,7 +29,16 @@ export type ReferenceMappingTopic = RowCitationMapping["topics"][number];
 export type ReferenceMapping = RowCitationMapping;
 export type SelectionSummary = {
   exclusive: boolean;
-  books: { id: string; title: string | null; eligibility: string; decisions: { rowId: string; topic: string; verdict: string; reason: string | null }[] }[];
+  books: {
+    id: string;
+    title: string | null;
+    eligibility: string;
+    decisions: { rowId: string; topic: string; verdict: string; reason: string | null }[];
+    // Optional on recovered/older proposals: final validated uses and their
+    // derived status are added by the server from the v5 citation mapping.
+    finalStatus?: string;
+    uses?: { kind: "weekly" | "reference_list" | "suitable_reading"; rowIndex: number | null; topic: string; role: string; inBibliography: boolean; renderedCitation?: string; section?: string }[];
+  }[];
 };
 import type {
   SyllabusContents,

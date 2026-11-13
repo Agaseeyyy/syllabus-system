@@ -1,0 +1,97 @@
+"use strict";
+
+// Instructor-selected book outcome accounting: final validated uses are derived
+// from the server-owned citation contract, never invented from progress events.
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const { collectBookUses, enrichSelectionSummary, MAX_USES_PER_BOOK } = require("../src/modules/ai/references/selection-outcomes");
+
+function mapping(overrides = {}) {
+  return {
+    rowIndex: 0,
+    topicText: "Graph algorithms and shortest paths",
+    renderedCitations: ["Author. 2024. Graph Algorithms. Publisher."],
+    sources: [{ sourceId: "src1", bookId: "book-a", citationId: null, title: "Graph Algorithms",
+      identityFingerprint: "fp", role: "credited", campus: true, inBibliography: true }],
+    suitableReadings: [],
+    ...overrides,
+  };
+}
+
+function group(metadata) {
+  return { targetSection: "plan", metadata };
+}
+
+test("a credited weekly catalog source is a final use, not merely a support decision", () => {
+  const uses = collectBookUses([group({ referenceMapping: [mapping()] })]);
+  assert.equal(uses.get("book-a").length, 1);
+  assert.equal(uses.get("book-a")[0].kind, "weekly");
+  assert.equal(uses.get("book-a")[0].role, "credited");
+  assert.equal(uses.get("book-a")[0].inBibliography, true);
+  assert.equal(uses.get("book-a")[0].renderedCitation, "Author. 2024. Graph Algorithms. Publisher.");
+});
+
+test("suitable readings and reference-list evidence are distinct from credited weekly citations", () => {
+  const uses = collectBookUses([
+    group({ referenceMapping: [mapping({ suitableReadings: [{ bookId: "book-b", phrase: "wide background" }] })] }),
+  ], { referenceEvidenceByKey: { references: [{ bookId: "book-c", renderedCitation: "Author. 2023. C. Publisher." }] } });
+  assert.equal(uses.get("book-b")[0].kind, "suitable_reading");
+  assert.equal(uses.get("book-c")[0].kind, "reference_list");
+  assert.equal(uses.get("book-c")[0].inBibliography, true);
+  assert.equal(uses.get("book-a")[0].kind, "weekly");
+});
+
+test("web sources never produce a catalog book use", () => {
+  const uses = collectBookUses([group({ referenceMapping: [mapping({
+    sources: [{ kind: "web", sourceId: "w", citationId: "c", title: "SDG", identityFingerprint: "fp",
+      role: "credited", campus: false, inBibliography: false, record: {} }],
+  })] })]);
+  assert.equal(uses.size, 0);
+});
+
+test("uses are bounded and topic text is truncated", () => {
+  const many = Array.from({ length: MAX_USES_PER_BOOK + 5 }, (_, i) => mapping({
+    rowIndex: i, topicText: "x".repeat(500), sources: [{ sourceId: `s${i}`, bookId: "book-a", citationId: null,
+      title: "T", identityFingerprint: "fp", role: "credited", campus: true, inBibliography: false }],
+  }));
+  const uses = collectBookUses([group({ referenceMapping: many })]);
+  assert.equal(uses.get("book-a").length, MAX_USES_PER_BOOK);
+  assert.ok(uses.get("book-a").every(use => use.topic.length <= 120));
+});
+
+test("supported-but-not-installed, cited, refused and missing records get distinct statuses", () => {
+  const summary = { exclusive: false, books: [
+    { id: "cited", title: "Cited", eligibility: "resolved", decisions: [{ verdict: "supported" }] },
+    { id: "supported-only", title: "Supported", eligibility: "resolved", decisions: [{ verdict: "supported" }] },
+    { id: "refused", title: "Refused", eligibility: "resolved", decisions: [{ verdict: "unsupported" }] },
+    { id: "missing", title: "Missing", eligibility: "not_found", decisions: [] },
+    { id: "unassessed", title: "Unassessed", eligibility: "resolved", decisions: [] },
+  ] };
+  const groups = [group({ referenceMapping: [mapping({ sources: [{ sourceId: "s", bookId: "cited", citationId: null,
+    title: "T", identityFingerprint: "fp", role: "credited", campus: true, inBibliography: false }] })] })];
+  const enriched = enrichSelectionSummary(summary, groups);
+  const status = id => enriched.books.find(book => book.id === id).finalStatus;
+  assert.equal(status("cited"), "cited_weekly");
+  assert.equal(status("supported-only"), "supported_not_installed");
+  assert.equal(status("refused"), "refused");
+  assert.equal(status("missing"), "not_found");
+  assert.equal(status("unassessed"), "no_weekly_assessment");
+  // The input summary is not mutated.
+  assert.equal(summary.books[0].uses, undefined);
+});
+
+test("reference-list-only books report appearance without a weekly citation", () => {
+  const summary = { exclusive: false, books: [{ id: "listed", title: "Listed", eligibility: "resolved", decisions: [] }] };
+  const enriched = enrichSelectionSummary(summary, [], { referenceEvidenceByKey: {
+    references: [{ bookId: "listed", renderedCitation: "Author. 2022. L. Publisher." }],
+  } });
+  assert.equal(enriched.books[0].finalStatus, "in_reference_list");
+  assert.equal(enriched.books[0].uses[0].kind, "reference_list");
+});
+
+test("a null or malformed summary stays null", () => {
+  assert.equal(enrichSelectionSummary(null, []), null);
+  assert.equal(enrichSelectionSummary({}, []), null);
+});

@@ -1649,6 +1649,10 @@ test("full finalization and durable proposal preserve the selected record behind
     const group = proposal.groups.find(group => group.targetSection === "bibliography");
     assert.ok(group.metadata.referenceEvidence.every(item => item.bookId === selected.id));
     assert.equal(group.metadata.selectionSummary.books[0].id, selected.id);
+    // Final validated weekly use comes from the real v5 mapping, not the
+    // progress events. The durable proposal carries it as a bounded diagnostic.
+    assert.equal(group.metadata.selectionSummary.books[0].finalStatus, "cited_weekly");
+    assert.ok(group.metadata.selectionSummary.books[0].uses.some(use => use.kind === "weekly" && use.role === "credited"));
     assert.ok(!JSON.stringify(group.changes).includes("bookId"), "identity belongs in metadata, not authored citation text");
   } finally { require.cache[plannerPath] = cached; }
 });

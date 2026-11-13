@@ -14,11 +14,16 @@ it("renders durable selected-source decisions without claiming they were applied
   const section = { id: "schedule", kind: "loop", label: "Learning Plan", fields: [{ name: "topic" }] } as EditableSyllabusSection;
   render(<SectionAiDiff section={section} existing={[{ topic: "Old" }]} pending={[{ topic: "New" }]}
     selectionSummary={{ exclusive: true, books: [{ id: "book", title: "Selected book", eligibility: "resolved",
+      finalStatus: "cited_weekly",
+      uses: [{ kind: "weekly", rowIndex: 0, topic: "Network configuration", role: "credited", inBibliography: true }],
       decisions: [{ rowId: "row", topic: "Network configuration", verdict: "unsupported", reason: null }] }] }}
     onAccept={() => {}} onReject={() => {}} />);
   expect(screen.getByText("Selected source assessment")).toBeTruthy();
   expect(screen.getByText(/Network configuration: unsupported/)).toBeTruthy();
   expect(screen.getByText(/proposed results, not applied/)).toBeTruthy();
+  // Final validated use is shown distinctly from the refusal decision.
+  expect(screen.getByText(/cited in a weekly plan/)).toBeTruthy();
+  expect(screen.getByText(/Cited in week row 1/)).toBeTruthy();
 });
 const bundle = [{ sectionKey: "schedule" }, { sectionKey: "requirements" }];
 const proposal: AiUpdateProposal = { proposalId: "p", syllabusId: "s", actorId: "u", baseUpdatedAt: "v", contractVersion: 2,

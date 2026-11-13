@@ -4,6 +4,7 @@ const proposalService = require("./proposal-service");
 const { isAiEditableTemplateField, TOPIC_SDG_IDS, TOPIC_SDG_MAPPING } = require("@syllabus-system/shared");
 const { AppError } = require("../../../shared/utils/AppError");
 const { reviewFromMapping } = require("../references/topic-citation-bindings");
+const { enrichSelectionSummary } = require("../references/selection-outcomes");
 
 // Full-generation review uses the same durable baseline and apply path as edits.
 async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, selectionSummary = null, priorGroups = [], excludeSections = [], unfulfilledFacets = [], signal, ...context }) {
@@ -105,9 +106,20 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
   if (new Set(ownedSections).size !== ownedSections.length) {
     throw new AppError("Two engines claimed the same section for one request. Nothing was saved.", 500);
   }
+  // Final book-specific outcomes are computed once over every finalized group,
+  // then copied onto each group that carries the requested-selection snapshot.
+  // Deriving them here (after referenceMapping exists) keeps "supported" distinct
+  // from "actually installed as a citation", and keeps the diagnostic bounded.
+  const enrichedSummary = enrichSelectionSummary(selectionSummary, merged, { referenceEvidenceByKey });
+  const finalized = merged.map((group, index) => ({
+    ...group,
+    id: `group_${index + 1}`,
+    ...(enrichedSummary && group.metadata?.selectionSummary
+      ? { metadata: { ...group.metadata, selectionSummary: enrichedSummary } } : {}),
+  }));
   const proposal = proposalService.createProposal({ ...context, template: structure,
     baselineContents: currentContents,
-    groups: merged.map((group, index) => ({ ...group, id: `group_${index + 1}` })),
+    groups: finalized,
     unfulfilledFacets });
   const validation = proposalService.validateProposal(proposal, currentContents ?? {}, { structure });
   if (!validation.valid) {

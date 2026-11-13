@@ -33,6 +33,23 @@ import { hasAiContentChanges } from "@/modules/syllabus/utils/ai-field-content";
 
 export type { LoopPreviewColumn };
 
+// Stable, human-facing labels for the server's derived book outcome. Older
+// proposals without a status simply omit this line.
+function selectionOutcomeLabel(status: string): string {
+  switch (status) {
+    case "cited_weekly": return "cited in a weekly plan";
+    case "in_reference_list": return "listed in the reference section";
+    case "supported_not_installed": return "supported by evidence but not installed as a citation";
+    case "suitable_reading": return "suggested as background reading";
+    case "refused": return "assessed and refused";
+    case "no_weekly_assessment": return "no weekly assessment recorded";
+    case "not_found": return "not found in the catalog";
+    case "policy_excluded": return "excluded by the request policy";
+    case "limit_exceeded": return "not considered: selection limit reached";
+    default: return status.replaceAll("_", " ");
+  }
+}
+
 export type SectionAiDiffProps = {
   reviewFormatting?: boolean;
   operations?: AiOperationReview[];
@@ -342,6 +359,10 @@ function SectionContentDiff({
         <p className="mt-1 text-muted-foreground">These are proposed results, not applied changes. A support decision does not guarantee a citation.</p>
         <ul className="mt-2 space-y-2">{selectionSummary.books.map(book => <li key={book.id}>
           <span className="font-medium">{book.title ?? book.id}</span>: {book.eligibility === "not_found" ? "Not found in the catalog" : book.eligibility === "limit_exceeded" ? "Not considered: selection limit reached" : book.eligibility === "policy_excluded" ? "Excluded by the request's catalog or year policy" : book.decisions.length ? `${book.decisions.length} assessment(s)` : "No weekly assessment recorded"}
+          {book.finalStatus && <span className="ml-1 text-muted-foreground">Outcome: {selectionOutcomeLabel(book.finalStatus)}.</span>}
+          {book.uses && book.uses.length > 0 && <ul className="ml-4 list-disc">{book.uses.map((use, index) => <li key={index}>
+            {use.kind === "weekly" ? `Cited in week row ${Number.isInteger(use.rowIndex) ? (use.rowIndex ?? 0) + 1 : "?"}${use.inBibliography ? ", also listed in references" : ""}` : use.kind === "reference_list" ? "Listed in the reference section" : "Suggested as background reading"}
+          </li>)}</ul>}
           {book.decisions.length > 0 && <ul className="ml-4 list-disc">{book.decisions.map((decision, index) => <li key={`${decision.rowId}-${index}`}>{decision.topic}: {decision.verdict}{decision.reason ? ` (${decision.reason.replaceAll("_", " ")})` : ""}</li>)}</ul>}
         </li>)}</ul>
       </details> : null}
