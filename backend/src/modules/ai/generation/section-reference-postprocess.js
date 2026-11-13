@@ -125,7 +125,8 @@ async function postProcessSectionReferences(p) {
   // Keep the actual tool collector untouched while adapting the records to the
   // existing verification and identity-preserving repair contract.
   const selectedCatalogText = formatCatalogBooks(selectedBooks);
-  p = { ...p, toolTexts: [...(p.toolTexts ?? []), ...(selectedCatalogText ? [selectedCatalogText] : [])] };
+  p = { ...p, deferCitationDiscovery: p.exclusiveBooks || p.deferCitationDiscovery,
+    toolTexts: [...(p.exclusiveBooks ? [] : p.toolTexts ?? []), ...(selectedCatalogText ? [selectedCatalogText] : [])] };
   const {
     result,
     structure,
@@ -145,6 +146,19 @@ async function postProcessSectionReferences(p) {
   const referenceKeys = [...(structure.variables ?? []), ...(structure.loops ?? [])]
     .filter((entry) => isReferenceLikeEntry(entry) && result[entry?.name] !== undefined)
     .map((entry) => entry.name);
+  const assertExclusiveReferences = () => {
+    if (!p.exclusiveBooks) return;
+    const { citationLinesFromReferenceText, matchesFormattedCitation } = require("../references/citation-matching");
+    const selectedEntries = parseCatalogEntries(selectedCatalogText ? [selectedCatalogText] : []);
+    for (const key of referenceKeys) {
+      const previous = new Set(citationLinesFromReferenceText(currentContents?.[key]));
+      const additions = citationLinesFromReferenceText(result[key]).filter(line => !previous.has(line));
+      if (additions.some(line => !selectedEntries.some(entry => matchesFormattedCitation(line, entry)))) {
+        throw new AppError("A newly generated reference is outside the instructor-selected books or cannot be verified. No content was changed.", 422);
+      }
+    }
+  };
+  assertExclusiveReferences();
   const entryByName = new Map(
     [...(structure.variables ?? []), ...(structure.loops ?? [])].map((entry) => [entry?.name, entry]),
   );
@@ -192,6 +206,7 @@ async function postProcessSectionReferences(p) {
   }));
   clearUnverifiableReferencesOnOutage(referenceEntries, result, { toolTexts, logLabel: "ai.service" });
   stripAllEmptyRows(result, loops);
+  assertExclusiveReferences();
   // A requested count is honored or refused, and the refusal cannot depend on
   // the catalog having answered. An outage empties the section above, which is
   // honest for an unqualified rewrite but not for "replace with N references":

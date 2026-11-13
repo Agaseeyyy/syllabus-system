@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const { parseRequestedReferenceCount, referenceCountPolicy } = require("../src/modules/ai/references/reference-count");
 const { countReferenceEntries, trimReferenceEntries } = require("../src/modules/ai/generation/reference-postprocess");
 const { postProcessSectionReferences } = require("../src/modules/ai/generation/section-reference-postprocess");
-const { composeCatalogCitation } = require("../src/modules/ai/references/catalog-format");
+const { composeCatalogCitation, formatCatalogBooks } = require("../src/modules/ai/references/catalog-format");
 const { defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
 
 test("reference counts are parsed from add and replace instructions", () => {
@@ -116,4 +116,15 @@ test("an excluded selected record cannot ground a reference", async () => {
     structure: { variables: [{ name: "references", semantic: { confirmed: true, role: "references" } }], loops: [] },
     collectAnchoredOutlineTopicTexts: async () => [] });
   assert.equal(result.references, "");
+});
+
+test("exclusive reference-only grounding cannot introduce an unselected lookup record", async () => {
+  const other = { id: "other", title: "Unselected Office Book", publishYear: 2023,
+    publisher: "Press", authors: [{ name: "A. Author" }], sourceTags: ["CSPC_LIBRARY"],
+    sourceUrls: ["https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=456"] };
+  const result = { references: `<p>${composeCatalogCitation(other)}</p>` };
+  await assert.rejects(postProcessSectionReferences({ result, selectedBooks: [], exclusiveBooks: true, toolTexts: [formatCatalogBooks([other])],
+    citationRequest: defaultCitationRequest(), instruction: "", loops: [],
+    structure: { variables: [{ name: "references", semantic: { confirmed: true, role: "references" } }], loops: [] },
+    collectAnchoredOutlineTopicTexts: async () => [] }), /outside the instructor-selected books/);
 });
