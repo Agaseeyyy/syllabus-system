@@ -1294,6 +1294,7 @@ async function runSyllabusSuggestion(params) {
   });
   await postProcessSectionReferences({
     referenceEvidenceByKey,
+    selectedBooks: includesReferences ? priorityBooks : [],
     deferCitationDiscovery: (structure.loops ?? []).some(loop => {
       const columns = learningPlanColumnRoles(loop);
       return loop.semantic?.confirmed && loop.semantic.role === "learning_plan" &&

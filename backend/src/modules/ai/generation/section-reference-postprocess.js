@@ -118,6 +118,14 @@ async function verifyAndRetryReferences(p, plan) {
  * @param {Function|null} p.onEvent
  */
 async function postProcessSectionReferences(p) {
+  const { formatCatalogBooks } = require("../references/catalog-format");
+  const { bookMeetsCitationPolicy } = require("../references/citation-policy");
+  const selectedBooks = (p.selectedBooks ?? []).filter(book => book?.id && bookMeetsCitationPolicy(book, p.citationRequest));
+  // Selected records are server-resolved catalog evidence, not lookup events.
+  // Keep the actual tool collector untouched while adapting the records to the
+  // existing verification and identity-preserving repair contract.
+  const selectedCatalogText = formatCatalogBooks(selectedBooks);
+  p = { ...p, toolTexts: [...(p.toolTexts ?? []), ...(selectedCatalogText ? [selectedCatalogText] : [])] };
   const {
     result,
     structure,

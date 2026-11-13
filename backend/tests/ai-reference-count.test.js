@@ -6,6 +6,8 @@ const assert = require("node:assert/strict");
 const { parseRequestedReferenceCount, referenceCountPolicy } = require("../src/modules/ai/references/reference-count");
 const { countReferenceEntries, trimReferenceEntries } = require("../src/modules/ai/generation/reference-postprocess");
 const { postProcessSectionReferences } = require("../src/modules/ai/generation/section-reference-postprocess");
+const { composeCatalogCitation } = require("../src/modules/ai/references/catalog-format");
+const { defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
 
 test("reference counts are parsed from add and replace instructions", () => {
   assert.deepEqual(parseRequestedReferenceCount("Add three recent, catalog-verified references about web development."), { count: 3, verb: "add" });
@@ -87,4 +89,31 @@ test("a requested count is refused when the catalog delivers nothing", async () 
   } finally {
     console.warn = warn;
   }
+});
+
+test("a selected catalog record grounds a reference without a model lookup", async () => {
+  const book = { id: "selected-office", title: "Office Productivity", publishYear: 2023,
+    publisher: "Press", authors: [{ name: "A. Author" }], sourceTags: ["CSPC_LIBRARY"],
+    sourceUrls: ["https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=123"] };
+  const result = { references: `<p>${composeCatalogCitation(book)}</p>` };
+  const referenceEvidenceByKey = {};
+  const toolTexts = [];
+  await postProcessSectionReferences({ result, referenceEvidenceByKey, selectedBooks: [book], toolTexts,
+    citationRequest: defaultCitationRequest(), instruction: "", loops: [],
+    structure: { variables: [{ name: "references", semantic: { confirmed: true, role: "references" } }], loops: [] },
+    collectAnchoredOutlineTopicTexts: async () => [] });
+  assert.match(result.references, /Office Productivity/);
+  assert.equal(referenceEvidenceByKey.references?.[0]?.bookId, book.id);
+  assert.deepEqual(toolTexts, [], "selected records are not recorded as lookup calls");
+});
+
+test("an excluded selected record cannot ground a reference", async () => {
+  const book = { id: "excluded", title: "Excluded Book", publishYear: 2023,
+    publisher: "Press", authors: [{ name: "A. Author" }], sourceTags: ["OPEN_ALEX"], sourceUrls: [] };
+  const result = { references: `<p>${composeCatalogCitation(book)}</p>` };
+  await postProcessSectionReferences({ result, selectedBooks: [book], toolTexts: [],
+    citationRequest: { ...defaultCitationRequest(), allowedSourceTags: ["CSPC_LIBRARY"] }, instruction: "", loops: [],
+    structure: { variables: [{ name: "references", semantic: { confirmed: true, role: "references" } }], loops: [] },
+    collectAnchoredOutlineTopicTexts: async () => [] });
+  assert.equal(result.references, "");
 });
