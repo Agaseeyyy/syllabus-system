@@ -8,6 +8,11 @@ const { sanitizeMapped, applyStoredDefaultsToContents } = require("../src/module
 const structure = { variables: [], loops: [{ name: "opaque_rows", semantic: { id: "loop-id", role: "learning_plan", confirmed: true },
   fields: [{ name: "opaque_content", semantic: { id: "field-id", role: "learning_content", confirmed: true } }], minRows: 1 }] };
 
+test("invalid generated SDG IDs identify the section and row without exposing content", () => {
+  assert.throws(() => resolveTopicSdgs({ opaque_rows: [{ opaque_content: "private topic", _sdgIds: "not-json" }] }, structure, ["SDG4"], "test"),
+    error => /opaque_rows, row 1, field _sdgIds/.test(error.message) && !error.message.includes("private topic"));
+});
+
 test("semantic source ranges replace an unfamiliar annotation while preserving surrounding styled prose", async () => {
   const original = '<p style="text-align:left"><strong>Research ethics</strong></p><p><em>Metas mundiales:</em><br>Educación de calidad</p><p>Keep this assessment note.</p>';
   const source = { opaque_rows: [{ opaque_content: original }] };

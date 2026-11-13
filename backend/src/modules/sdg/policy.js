@@ -77,7 +77,7 @@ function resolveTopicSdgs(contents, structure, courseIds, namespace, { strict = 
     const field = getTopicContentField(loop);
     if (!field || !Array.isArray(contents[loop.name])) continue;
     const occurrences = new Map();
-    next[loop.name] = contents[loop.name].map(row => {
+    next[loop.name] = contents[loop.name].map((row, rowIndex) => {
       const fingerprint = JSON.stringify(Object.entries(row).filter(([key]) => !key.startsWith("_")).sort());
       const occurrence = occurrences.get(fingerprint) ?? 0;
       occurrences.set(fingerprint, occurrence + 1);
@@ -93,7 +93,11 @@ function resolveTopicSdgs(contents, structure, courseIds, namespace, { strict = 
       const body = removeSdgAnnotation(row[field.name]);
       const mentioned = mentionedSdgIds(body);
       const original = String(row[field.name] ?? "");
-      const selected = parseSdgIds(row[TOPIC_SDG_IDS]);
+      let selected;
+      try { selected = parseSdgIds(row[TOPIC_SDG_IDS]); }
+      catch (error) {
+        throw new AppError(`Invalid topic SDG IDs in ${loop.label ?? loop.name}, row ${rowIndex + 1}, field ${TOPIC_SDG_IDS}: ${error.message}`, 422);
+      }
       if ([...selected, ...mentioned].some(sdg => !allowed.has(sdg))) {
         reject(`Topic SDGs in ${loop.label ?? loop.name} must belong to the course SDG selection. Update Selections or remove the out-of-scope reference.`);
       }
