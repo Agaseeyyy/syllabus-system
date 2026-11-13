@@ -391,7 +391,7 @@ function SectionContentDiff({
 
       {referenceMapping?.length ? <details className="text-sm">
         <summary className="cursor-pointer font-medium">Topic coverage matrix</summary>
-        <p className="mt-1 text-muted-foreground">Which source supports the week's topic scope, and what is still uncovered. Title/metadata support is not book-text evidence.</p>
+        <p className="mt-1 text-muted-foreground">Which source supports the topic scope of each week, and what is still uncovered. Title/metadata support is not book-text evidence.</p>
         {referenceMapping.filter(item => activeViewMode === "grid" || item.rowIndex === safeIndex).map(item => (
           <div key={item.rowId} className="mt-2 border-l-2 border-muted-foreground/40 pl-3">
             <p className="font-medium">Row {item.rowIndex + 1}: {item.status === "complete" ? "fully covered" : item.status === "partial" ? "partially covered" : item.status}</p>
