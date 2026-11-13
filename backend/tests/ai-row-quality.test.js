@@ -6,6 +6,7 @@ const assert = require("node:assert/strict");
 const {
   activeLoopsFor,
   findUndeclaredWeekRows,
+  findScheduleContiguityDefects,
   findRowDefects,
   buildQualityFeedback,
 } = require("../src/modules/ai/generation/output-quality");
@@ -86,6 +87,40 @@ test("weeks declared with markup and contact hours still count", () => {
 test("only week-based loops are checked", () => {
   const rows = { grading_system: [{ category: "Exams", weight: "40%" }, { category: "N/A", weight: "N/A" }] };
   assert.deepEqual(findUndeclaredWeekRows(rows, loops), []);
+});
+
+test("a contiguous schedule from Week 1 has no order defect", () => {
+  const rows = { learning_plan: [
+    { week: "Week 1", content_area: "Intro", activities: "Lecture" },
+    { week: "Weeks 2-3", content_area: "Foundations", activities: "Lab" },
+    { week: "Week 4", content_area: "CARE WEEK", activities: "N/A" },
+    { week: "Week 5", content_area: "Applications", activities: "Lab" },
+  ] };
+  assert.deepEqual(findScheduleContiguityDefects(rows, loops), []);
+});
+
+test("a gap, overlap or reversal in the generated schedule is an order defect", () => {
+  const gap = { learning_plan: [{ week: "Week 1", content_area: "A", activities: "B" }, { week: "Week 3", content_area: "C", activities: "D" }] };
+  assert.deepEqual(findScheduleContiguityDefects(gap, loops), [{ key: "learning_plan", rowIndex: 1, kind: "week_order" }]);
+  const overlap = { learning_plan: [{ week: "Weeks 1-3", content_area: "A", activities: "B" }, { week: "Week 3", content_area: "C", activities: "D" }] };
+  assert.equal(findScheduleContiguityDefects(overlap, loops).length, 1);
+  const startsLate = { learning_plan: [{ week: "Week 5", content_area: "A", activities: "B" }] };
+  assert.deepEqual(findScheduleContiguityDefects(startsLate, loops), [{ key: "learning_plan", rowIndex: 0, kind: "week_order" }]);
+});
+
+test("a CARE row without an explicit week advances the contiguous run", () => {
+  const rows = { learning_plan: [
+    { week: "Week 1", content_area: "Intro", activities: "Lecture" },
+    { week: "N/A", content_area: "Care Week", activities: "N/A" },
+    { week: "Week 3", content_area: "Continues", activities: "Lab" },
+  ] };
+  assert.deepEqual(findScheduleContiguityDefects(rows, loops), []);
+});
+
+test("schedule order defects produce targeted retry feedback, not an empty-cell message", () => {
+  const feedback = buildQualityFeedback({ partialDefects: [{ key: "learning_plan", rowIndex: 1, kind: "week_order" }] });
+  assert.match(feedback, /SCHEDULE ORDER DEFECTS/);
+  assert.doesNotMatch(feedback, /MOSTLY EMPTY/);
 });
 
 test("row defects report empty and undeclared-week rows together", () => {
@@ -181,4 +216,64 @@ test("the chunked generator retries an N/A shell row and names the week rule", a
   assert.equal(planCalls, 2, "the defective chunk is retried once");
   assert.match(prompts[1], /WEEK DEFECTS/);
   assert.equal(result.plan[0].topic, "Course orientation", "the corrected rows are kept");
+});
+
+test("a whole-schedule gap reaches the chunk retry before the strict schedule build", async () => {
+  const Module = require("node:module");
+  const generationPath = require.resolve("../src/modules/ai/generation/generate-chunked");
+  const planLoop = {
+    name: "plan", valueSource: "course",
+    semantic: { id: "plan", role: "learning_plan", confirmed: true },
+    fields: [
+      { name: "week", valueSource: "user", semantic: { role: "week_range", confirmed: true } },
+      { name: "topic", valueSource: "user", semantic: { role: "learning_content", confirmed: true } },
+      { name: "refs", valueSource: "user", semantic: { role: "references", confirmed: true } },
+    ],
+  };
+  const prompts = [];
+  let planCalls = 0;
+  const gapped = [{ week: "Week 1", topic: "Intro", refs: "" }, { week: "Week 3", topic: "Skipped a week", refs: "" }];
+  const contiguous = [{ week: "Week 1", topic: "Intro", refs: "" }, { week: "Week 2", topic: "Foundations", refs: "" }];
+  const stubs = {
+    "../llm/prompts": { getSystemPrompt: () => "", getSyllabusPrompt: () => "", getRevisionPrompt: () => "", pickFormulaHostKey: () => null, hasFormulaSignalKeys: () => false },
+    "../llm/llm-call": { generateChunkWithRetry: async (options) => {
+      const keys = options.schemaOptions.includeKeys;
+      prompts.push(options.syllabusPrompt);
+      if (keys.includes("plan")) { planCalls += 1; return { plan: planCalls === 1 ? gapped : contiguous }; }
+      return Object.fromEntries(keys.map(key => [key, "Generated content"]));
+    } },
+    "../../templates": {
+      ...require("../src/modules/templates"),
+      buildZodSchema: () => ({}), buildJsonShapeGuide: () => "",
+      editableVariableNames: s => s.variables.map(v => v.name),
+      editableLoops: s => s.loops, lockedFieldNames: () => new Set(),
+    },
+    "../../../shared/lib/llm-client": { setTtfbTimeoutOverride: () => {} },
+    "../references": { createLookupBookTool: () => ({ execute: async () => "" }), parseCatalogEntries: () => [], verifyReferencesCoverage: async () => "", repairReferencesFromCatalog: async () => ({ kept: 0, restored: 0 }), anchoredTopicTexts: async topics => topics },
+    "./reference-postprocess": { resolveReferenceSelections: () => {}, rebuildCategorizedReferenceGroups: async () => {}, clearUnverifiableReferencesOnOutage: () => false, planSectionReferenceCitations: async () => null },
+    "../references/topic-citation-planner": { planWeeklyCitations: async () => null },
+    "./document-context": { createDocumentContext: () => ({ prompt: "", tools: {}, validate: () => {} }) },
+  };
+  const originalLoad = Module._load;
+  const loadWithStubs = function (request, parent, ...args) {
+    if (parent?.filename === generationPath && Object.hasOwn(stubs, request)) return stubs[request];
+    return originalLoad.call(this, request, parent, ...args);
+  };
+  const previousThinking = process.env.AI_THINKING_CHUNKS;
+  delete process.env.AI_THINKING_CHUNKS;
+  try {
+    Module._load = loadWithStubs;
+    delete require.cache[generationPath];
+    const { generateFullChunked } = require(generationPath);
+    // coordinateSchedule true = a whole generated schedule, which must be contiguous.
+    await generateFullChunked({ structure: { variables: [], loops: [planLoop] }, coordinateSchedule: true,
+      basePromptArgs: {}, schemaOptions: {}, contextSections: {}, lockedFields: {}, tools: {}, lookupBudget: { count: 0 } });
+  } finally {
+    Module._load = originalLoad;
+    delete require.cache[generationPath];
+    if (previousThinking === undefined) delete process.env.AI_THINKING_CHUNKS;
+    else process.env.AI_THINKING_CHUNKS = previousThinking;
+  }
+  assert.equal(planCalls, 2, "the gapped whole schedule is retried once before the strict build");
+  assert.match(prompts[1], /SCHEDULE ORDER DEFECTS/);
 });

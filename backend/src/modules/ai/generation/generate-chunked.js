@@ -16,7 +16,7 @@ const { getSystemPrompt, getSyllabusPrompt, getRevisionPrompt, pickFormulaHostKe
 const { generateChunkWithRetry, generateOnce } = require("../llm/llm-call");
 const { CHUNK_NAMES, estimateTokensForChunk, classifyKeysToChunks, deriveTopicQueries, collectPlanTopics, collectOutcomeTopicLines } = require("./chunk-planner");
 const { capTopicLines } = require("../references/subject-anchor");
-const { activeLoopsFor, findRowDefects, findRubricStructureErrors, buildQualityFeedback } = require("./output-quality");
+const { activeLoopsFor, findRowDefects, findScheduleContiguityDefects, findRubricStructureErrors, buildQualityFeedback } = require("./output-quality");
 const { buildZodSchema, buildJsonShapeGuide, editableVariableNames, editableLoops, lockedFieldNames, learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
 const { setTtfbTimeoutOverride } = require("../../../shared/lib/llm-client");
 const { AppError } = require("../../../shared/utils/AppError");
@@ -477,9 +477,15 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
         if (!preserveEmptyRows.has(key) && Array.isArray(obj[key])) obj[key] = obj[key].filter((row) => !isAllEmptyRow(row));
       }
     };
-    const defectsIn = (obj) =>
-      findRowDefects(Object.fromEntries(chunk.keys.filter((key) => key in obj).map((key) => [key, obj[key]])), chunkLoops)
+    const defectsIn = (obj) => {
+      const scoped = Object.fromEntries(chunk.keys.filter((key) => key in obj).map((key) => [key, obj[key]]));
+      const rowDefects = findRowDefects(scoped, chunkLoops);
+      // Whole-schedule generation only: a contiguous week run is required. A
+      // scoped/partial edit legitimately starts mid-term, so it is exempt.
+      const orderDefects = coordinateSchedule ? findScheduleContiguityDefects(scoped, chunkLoops) : [];
+      return rowDefects.concat(orderDefects)
         .concat(chunk.keys.flatMap((key) => (!preserveEmptyRows.has(key) && hasEmptyRows(obj[key]) ? [{ key, rowIndex: -1 }] : [])));
+    };
     let defects = defectsIn(result);
     const rubricErrors = findRubricStructureErrors(result, structure);
     const sdgErrorsFor = candidate => {

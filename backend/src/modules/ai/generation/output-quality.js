@@ -80,6 +80,34 @@ function findUndeclaredWeekRows(parsedResult, loops) {
   return defects;
 }
 
+// A whole generated schedule must run contiguously from Week 1: each row starts
+// the week after the previous one. Mirrors the strict buildScheduledBlocks rule
+// (a CARE row without an explicit week advances by one) so a bad range reaches
+// the existing quality retry instead of failing only at the final schedule build.
+// Scoped/partial edits do NOT call this: they legitimately begin mid-term.
+function findScheduleContiguityDefects(parsedResult, loops) {
+  const defects = [];
+  for (const loop of loops ?? []) {
+    if (!loop.weekField || loop.preserveEmptyRows) continue;
+    const rows = parsedResult?.[loop.name];
+    if (!Array.isArray(rows) || rows.length === 0) continue;
+    let previousEnd = 0;
+    rows.forEach((row, rowIndex) => {
+      if (!row || typeof row !== "object") return;
+      const care = rowDeclaresCare(row);
+      const span = weekSpanFrom(row[loop.weekField]) ?? (care ? { start: previousEnd + 1, end: previousEnd + 1 } : null);
+      const valid = span && span.start >= 1 && span.end >= span.start && span.end <= 52;
+      if (!valid || span.start !== previousEnd + 1) {
+        defects.push({ key: loop.name, rowIndex, kind: "week_order" });
+        previousEnd = null;
+        return;
+      }
+      previousEnd = span.end;
+    });
+  }
+  return defects;
+}
+
 // Every row-level defect a generated section can carry, for one retry decision.
 function findRowDefects(parsedResult, loops) {
   return [...findPartialRowDefects(parsedResult, loops), ...findUndeclaredWeekRows(parsedResult, loops)];
@@ -168,7 +196,7 @@ function groupRowDetail(defects) {
 // Content quality remains prompt-driven; structural defects receive explicit feedback.
 function buildQualityFeedback({ partialDefects = [] } = {}) {
   const parts = [];
-  const empty = partialDefects.filter((d) => d.kind !== "week");
+  const empty = partialDefects.filter((d) => d.kind !== "week" && d.kind !== "week_order");
   if (empty.length > 0) {
     parts.push(
       `QUALITY DEFECTS: the following loop rows have MOSTLY EMPTY cells: ${groupRowDetail(empty)}. Regenerate these sections populating EVERY field of EVERY listed row with complete, specific academic content (no placeholders like "None", "TBA", or "N/A").`,
@@ -180,6 +208,12 @@ function buildQualityFeedback({ partialDefects = [] } = {}) {
       `WEEK DEFECTS: the following week-based loop rows name no week at all in the mapped Week column: ${groupRowDetail(undeclared)}. Every row must state the week or week range it covers in its Week column (e.g. "Week 3" or "Weeks 3-4") unless it is a CARE Week row, which names the week and says so.`,
     );
   }
+  const unordered = partialDefects.filter((d) => d.kind === "week_order");
+  if (unordered.length > 0) {
+    parts.push(
+      `SCHEDULE ORDER DEFECTS: the following week-based loop rows do not continue the term contiguously from Week 1 (a gap, overlap or reversal): ${groupRowDetail(unordered)}. Renumber so each row starts the week after the previous row ends and the schedule runs from Week 1 without gaps or overlaps. Do not move topics or invent extra weeks.`,
+    );
+  }
   return parts.length ? "\n\nCRITICAL REVISION REQUIRED:\n- " + parts.join("\n- ") : "";
 }
 
@@ -188,6 +222,7 @@ module.exports = {
   activeLoopsFor,
   findPartialRowDefects,
   findUndeclaredWeekRows,
+  findScheduleContiguityDefects,
   findRowDefects,
   stripAllEmptyRows,
   buildQualityFeedback,
