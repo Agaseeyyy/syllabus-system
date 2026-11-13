@@ -239,6 +239,11 @@ export function SuggestedBooksPanel({
               ) : null}
             </div>
           </div>
+          <p className="mt-1 text-xs leading-snug text-muted-foreground">
+            Added to your references and used first when SAM builds the learning plan. Cited only
+            where the book supports the week. Selecting the book already sets this up, so there is
+            no need to repeat it in the instruction.
+          </p>
           <ul className="mt-1.5 space-y-1">
             {targetBooks.map((book) => (
               <li key={book.id ?? book.title} className="flex items-start justify-between gap-2">
