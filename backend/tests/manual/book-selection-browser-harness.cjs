@@ -16,7 +16,10 @@ const path = require("path");
 const OUT = "/tmp/opencode/booksel2";
 fs.mkdirSync(OUT, { recursive: true });
 
-const BASE = "http://localhost:3000";
+const BASE = process.env.APP_BASE || "http://localhost:3000";
+// The job-status endpoint is served by the backend, which the frontend proxies
+// or points at directly. Override with API_BASE when they differ.
+const API_BASE = process.env.API_BASE || "http://127.0.0.1:5000";
 const DRAFTS = {
   IT101: "cmweqphg30001u9seyysrzc3i",
   IT1211: "cmweqs6rl0002u9senxnps20m",
@@ -56,6 +59,28 @@ const CASES = {
 const now = () => new Date().toISOString();
 const log = (id, msg) => console.log(`[${now().slice(11, 19)}] [${id}] ${msg}`);
 
+// Resolve learning-plan week/reference columns and the primary reference section
+// from the syllabus template roles, not hard-coded fixture keys. Anything the
+// resolver cannot map is reported as "unmapped" so a reader never mistakes a
+// fixture-specific key for a general assertion.
+async function resolveFixtureKeys(draftId) {
+  const [s] = await prisma.$queryRawUnsafe(`SELECT template FROM syllabus WHERE id=$1`, draftId);
+  const structure = s?.template?.structure ?? {};
+  const loops = Array.isArray(structure.loops) ? structure.loops : [];
+  const variables = Array.isArray(structure.variables) ? structure.variables : [];
+  const roleOf = entry => entry?.semantic?.confirmed ? entry.semantic.role : null;
+  const planLoop = loops.find(loop => roleOf(loop) === "learning_plan") ?? null;
+  const fieldRole = (loop, name) => {
+    const field = (loop?.fields ?? []).find(candidate => candidate.name === name);
+    return field?.semantic?.confirmed ? field.semantic.role : null;
+  };
+  const weekField = planLoop ? (planLoop.fields ?? []).find(f => fieldRole(planLoop, f.name) === "week_range")?.name ?? null : null;
+  const refField = planLoop ? (planLoop.fields ?? []).find(f => fieldRole(planLoop, f.name) === "references")?.name ?? null : null;
+  const referenceSection = variables.find(entry => roleOf(entry) === "references")?.name
+    ?? variables.find(entry => ["references", "mixed"].includes(entry.resourceContent))?.name ?? null;
+  return { planKey: planLoop?.name ?? null, weekField, refField, referenceSection };
+}
+
 async function dbState(draftId) {
   const [db] = await prisma.$queryRawUnsafe("SELECT current_database()");
   if (db.current_database !== "syllabus_catalog_prod_clone_20261103") {
@@ -63,19 +88,21 @@ async function dbState(draftId) {
   }
   const [s] = await prisma.$queryRawUnsafe(`SELECT * FROM syllabus WHERE id=$1`, draftId);
   const c = s?.contents || {};
-  const lp = Array.isArray(c.learning_plan) ? c.learning_plan : [];
-  const refs = c.suggested_additional_references ?? null;
+  const keys = await resolveFixtureKeys(draftId);
+  const planRows = keys.planKey && Array.isArray(c[keys.planKey]) ? c[keys.planKey] : [];
+  const referenceText = keys.referenceSection ? c[keys.referenceSection] ?? null : null;
   const props = await prisma.syllabusAiUpdate.findMany({ where: { syllabusId: draftId },
     orderBy: { createdAt: "desc" }, take: 10, select: { id: true, requestId: true, status: true, createdAt: true, groups: true } });
   return {
     db: db.current_database,
     draftUpdatedAt: s ? new Date(s.updatedAt).toISOString() : null,
-    planRows: lp.length,
-    planReferences: lp.map((r) => ({
-      week: r.time_frame ?? null,
-      refs: r.references ?? null,
+    mapped: { planKey: keys.planKey ?? "unmapped", weekField: keys.weekField ?? "unmapped", refField: keys.refField ?? "unmapped", referenceSection: keys.referenceSection ?? "unmapped" },
+    planRows: planRows.length,
+    planReferences: planRows.map((r) => ({
+      week: keys.weekField ? r[keys.weekField] ?? null : null,
+      refs: keys.refField ? r[keys.refField] ?? null : null,
     })).filter((r) => r.refs && String(r.refs).trim()),
-    sectionVI: refs,
+    sectionVI: referenceText,
     proposals: props.map((p) => ({ id: p.id, requestId: p.requestId, status: p.status, at: new Date(p.createdAt).toISOString(), groups: p.groups })),
   };
 }
@@ -103,8 +130,18 @@ async function runCase(caseId) {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     page = await ctx.newPage();
     page.on("request", request => {
-      if (request.method() !== "POST" || !request.url().includes("generate-syllabus")) return;
-      try { rec.submittedPayload = request.postDataJSON(); } catch { rec.errors.push("Could not decode generation request payload"); }
+      if (request.method() !== "POST") return;
+      let body;
+      try { body = request.postDataJSON(); } catch { return; }
+      // Accept whichever transport carries the selection; prefer a payload that
+      // actually names selectedBookIds so a Next server-action envelope does not
+      // mask the real submission.
+      const text = JSON.stringify(body ?? {});
+      if (!/selectedBookIds|exclusiveBooks|generate-syllabus|instruction/i.test(text)) return;
+      if (/selectedBookIds/.test(text) || !rec.submittedPayload) {
+        rec.submittedPayload = body;
+        rec.submittedUrl = request.url();
+      }
       save();
     });
 
@@ -245,7 +282,7 @@ async function runCase(caseId) {
       await page.waitForTimeout(2000);
       let j;
       try {
-        const r = await fetch(`http://127.0.0.1:5000/api/v1/ai/generate-syllabus/${jobId}`, {
+        const r = await fetch(`${API_BASE}/api/v1/ai/generate-syllabus/${jobId}`, {
           headers: { Cookie: await cookies() },
         });
         if (!r.ok) continue;
@@ -267,7 +304,7 @@ async function runCase(caseId) {
   } catch (e) {
     rec.errors.push(String(e?.message || e));
     log(caseId, `ERROR ${e?.message || e}`);
-    try { await page?.screenshot({ path: path.join(OUT, `${runId}-error.png`) }); } catch {}
+    try { await page?.screenshot({ path: path.join(OUT, `${runId}-error.png`) }); } catch (screenshotError) { rec.errors.push(`Screenshot failed: ${screenshotError.message}`); }
   } finally {
     rec.end = now();
     try { rec.after = await dbState(draftId); } catch (error) { rec.errors.push(`Database inspection failed: ${error.message}`); }
@@ -288,8 +325,9 @@ async function runCase(caseId) {
       case: id,
       status: rec.terminalStatus ?? "ERROR",
       errors: rec.errors,
-      secVI: rec.after?.sectionVICount ?? null,
+      sectionVI: rec.after?.sectionVI ?? null,
       planWeeks: rec.after?.planReferences?.length ?? null,
+      mapped: rec.after?.mapped ?? null,
       elapsed: rec.elapsedSec ? Math.round(rec.elapsedSec) : null,
     });
     fs.writeFileSync(path.join(OUT, `summary-${process.pid}.json`), JSON.stringify(summary, null, 2));
