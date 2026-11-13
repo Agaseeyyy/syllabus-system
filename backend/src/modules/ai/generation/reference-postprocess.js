@@ -536,8 +536,16 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       if (options.exclusiveBooks) {
         const { bookMeetsCitationPolicy } = require("../references/citation-policy");
         const permitted = new Set((options.priorityBooks ?? []).filter(book => bookMeetsCitationPolicy(book, request)).map(book => book.id));
-        const priorCitations = new Set(citationLinesFromReferenceText(previous?.[columns.referencesField]));
-        if (selectedBooks.some((book, index) => !priorCitations.has(catalogCitations[index]) && (!book || !permitted.has(book.id)))) {
+        const priorLines = citationLinesFromReferenceText(previous?.[columns.referencesField]);
+        const priorCitations = new Set(priorLines);
+        // Identity-preserving restyles rewrite an existing source's presentation,
+        // so the new line differs by string but is not a new catalog identity.
+        // Resolve the prior lines to their records before deciding "new".
+        const priorBooks = new Set(priorLines.length
+          ? (await resolveCitationRegistry(priorLines.join("\n"), registry.books, undefined, referenceEvidence)).books.map(book => book.id)
+          : []);
+        if (selectedBooks.some((book, index) => !priorCitations.has(catalogCitations[index]) &&
+          (!book || (!permitted.has(book.id) && !priorBooks.has(book.id))))) {
           throw new AppError("A newly added weekly citation is outside the instructor-selected books. No content was changed.", 422);
         }
       }

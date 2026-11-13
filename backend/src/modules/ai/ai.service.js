@@ -341,7 +341,11 @@ async function runAuthorizedUpdatePath({
     return { mode, targetSection: intent.targetSection, suggestion: {}, noChanges: true, message: NO_CHANGE_MESSAGE };
   }
 
-  await finalizeScopedCitationGroups(groups, currentContents, structure, { course, instruction, callModel: deps?.callModel ?? generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks });
+  // Exclusivity constrains NEW catalog identities only for a citation-applicable
+  // scope; a formatting-only or out-of-scope edit keeps selection inert so an
+  // identity-preserving restyle of existing (unselected) sources is not refused.
+  const effectiveExclusiveBooks = Boolean(exclusiveBooks && selectionContext?.applies !== false);
+  await finalizeScopedCitationGroups(groups, currentContents, structure, { course, instruction, callModel: deps?.callModel ?? generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: effectiveExclusiveBooks });
   // Authorized edits get the same bounded, book-specific outcome accounting as
   // fresh generation. Uses are derived from this path's finalized groups; the
   // weekly planner's priority decisions may be empty here, which is reported

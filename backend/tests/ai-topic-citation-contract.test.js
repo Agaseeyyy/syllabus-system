@@ -1383,6 +1383,28 @@ test("real scoped finalizer preserves authorized text, binds its sources and nev
   } finally { require.cache[plannerPath] = cached; }
 });
 
+test("exclusive mode retains an existing weekly citation even with no selected books", async () => {
+  const { finalizeScopedCitationGroups } = require("../src/modules/ai/generation/reference-postprocess");
+  const book = { id: "cpu", title: "CPU", publisher: "Campus Press", publishYear: 2026, sourceTags: ["CSPC_LIBRARY"], sourceUrls: ["https://lib/biblionumber=1"] };
+  const model = fixedModel({ CPU: "supported" });
+  const structure = { variables: [{ name: "bibliography", semantic: { role: "references", confirmed: true } }], loops: [{ name: "plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
+    { name: "topic", semantic: { role: "learning_content", confirmed: true } }, { name: "refs", semantic: { role: "references", confirmed: true } },
+  ] }] };
+  const canonical = "Campus Press. 2026. CPU. https://lib/biblionumber=1.";
+  // The row already carries the source; a topic edit keeps it in place. Exclusivity
+  // constrains NEW identities, so the existing (unselected) citation is retained.
+  const baseline = { bibliography: "", plan: [{ _rowId: "row_001", topic: "CPU", refs: canonical }] };
+  const groups = [{ operation: "REFINE", targetSection: "plan", authorization: { mode: "cells", cells: ["0:topic"] }, changes: { 0: { topic: "CPU scheduling" } } }];
+  const cached = require.cache[plannerPath];
+  try {
+    await withPlannerStubs({ CPU: [book] }, model, async planner => {
+      require.cache[plannerPath].exports.planWeeklyCitations = planner;
+      await finalizeScopedCitationGroups(structuredClone(groups), baseline, structure,
+        { course: { title: "Computing" }, callModel: model, exclusiveBooks: true, priorityBooks: [] });
+    });
+  } finally { require.cache[plannerPath] = cached; }
+});
+
 test("exclusive mode rejects an unselected book added by a whole-bibliography replacement", async () => {
   const { finalizeScopedCitationGroups } = require("../src/modules/ai/generation/reference-postprocess");
   const selected = { id: "sel", title: "Selected Networking", publisher: "Campus Press", publishYear: 2025,
