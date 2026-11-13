@@ -1367,7 +1367,11 @@ async function runSyllabusSuggestion(params) {
   await postProcessSectionReferences({
     referenceEvidenceByKey,
     selectedBooks: selectionApplies ? priorityBooks : [],
-    exclusiveBooks: Boolean(exclusiveBooks),
+    // Same applicability gate as every other selection consumer: a formatting-
+    // only or out-of-scope edit keeps the selection fully inert, so dropping the
+    // model's lookup texts here cannot trigger the catalog-outage backstop
+    // against reference content this edit was never authorized to touch.
+    exclusiveBooks: Boolean(selectionApplies && exclusiveBooks),
     deferCitationDiscovery: (structure.loops ?? []).some(loop => {
       const columns = learningPlanColumnRoles(loop);
       return loop.semantic?.confirmed && loop.semantic.role === "learning_plan" &&
