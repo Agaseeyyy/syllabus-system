@@ -326,7 +326,7 @@ async function runAuthorizedUpdatePath({
     return { mode, targetSection: intent.targetSection, suggestion: {}, noChanges: true, message: NO_CHANGE_MESSAGE };
   }
 
-  await finalizeScopedCitationGroups(groups, currentContents, structure, { course, instruction, callModel: deps?.callModel ?? generateOnce, onEvent, signal, assessmentRun, catalogEvidence });
+  await finalizeScopedCitationGroups(groups, currentContents, structure, { course, instruction, callModel: deps?.callModel ?? generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks });
   const proposal = proposalService.createProposal({
     syllabusId,
     actorId,

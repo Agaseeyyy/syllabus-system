@@ -1369,6 +1369,8 @@ test("real scoped finalizer preserves authorized text, binds its sources and nev
   try {
     await withPlannerStubs({ CPU: [book] }, model, async planner => {
       require.cache[plannerPath].exports.planWeeklyCitations = planner;
+      await assert.rejects(finalizeScopedCitationGroups(structuredClone(groups), baseline, structure,
+        { course: { title: "Computing" }, callModel: model, exclusiveBooks: true, priorityBooks: [] }), /outside the instructor-selected books/);
       await finalizeScopedCitationGroups(groups, baseline, structure, { course: { title: "Computing" }, callModel: model });
     });
     assert.equal(groups[0].changes[0].refs, cell);

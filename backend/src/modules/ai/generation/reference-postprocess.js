@@ -510,6 +510,14 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       const catalogCitations = citations.filter(citation => !selectedWebSources.some(source => source.renderedCitation === citation));
       const selectedRegistry = await resolveCitationRegistry(catalogCitations.join("\n"), registry.books, undefined, referenceEvidence);
       const selectedBooks = catalogCitations.map(citation => selectedRegistry.byLine.get(citation));
+      if (options.exclusiveBooks) {
+        const { bookMeetsCitationPolicy } = require("../references/citation-policy");
+        const permitted = new Set((options.priorityBooks ?? []).filter(book => bookMeetsCitationPolicy(book, request)).map(book => book.id));
+        const priorCitations = new Set(citationLinesFromReferenceText(previous?.[columns.referencesField]));
+        if (selectedBooks.some((book, index) => !priorCitations.has(catalogCitations[index]) && (!book || !permitted.has(book.id)))) {
+          throw new AppError("A newly added weekly citation is outside the instructor-selected books. No content was changed.", 422);
+        }
+      }
       const bibliographyIds = new Set(registry.books.map(book => book.id));
       if (selectedBooks.some(book => !book || !independentWeeklySources && !bibliographyIds.has(book.id)) ||
         new Set(selectedBooks.map(book => book.id)).size !== catalogCitations.length ||
