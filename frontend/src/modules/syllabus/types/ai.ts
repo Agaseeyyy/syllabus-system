@@ -201,6 +201,7 @@ export type GenerationEvent = {
     | "guard_rejected"
     | "chunk_done"
     | "grounding_gap"
+    | "citation_selection"
     | "repaired"
     | "aligned"
     | "deduped"

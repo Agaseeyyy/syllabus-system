@@ -220,7 +220,7 @@ export function GenerationStatus({
         : "Draft generated",
     ];
     if (repaired || aligned) summaryParts.push("library references checked");
-    const evidenceEvents = events.filter(event => event.type === "grounding_gap");
+    const evidenceEvents = events.filter(event => event.type === "grounding_gap" || event.type === "citation_selection");
     return (
       <>
         {guardFlagBanner}
