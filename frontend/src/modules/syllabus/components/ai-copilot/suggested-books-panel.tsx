@@ -76,6 +76,7 @@ function BookResultCard({
 
   return (
     <div
+      data-book-id={book.id ?? undefined}
       className={`rounded-lg border p-3 transition-colors ${
         added ? "border-primary/30 bg-primary/5" : checked ? "border-primary/40 bg-background" : "border-border bg-card"
       }`}

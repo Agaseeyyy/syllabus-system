@@ -39,6 +39,18 @@ const CASES = {
   D3: { draft: "IT1211", books: ["spreadsheets"], exclusive: true, scope: [], prompt: "" },
   B1: { draft: "IT101", books: ["spreadsheets"], exclusive: false, scope: [], prompt: "" },
   B2: { draft: "IT101", books: ["spreadsheets", "wordproc"], exclusive: false, scope: [], prompt: "" },
+  B3: { draft: "IT101", books: ["museums"], exclusive: false, scope: [], prompt: "" },
+  B4: { draft: "IT101", books: ["spreadsheets"], exclusive: false, scope: [], prompt: "Use APA format for the references in both the Learning Plan and Suggested Additional References. Keep the same sources and all other content unchanged." },
+  B5: { draft: "IT101", books: ["wordproc"], exclusive: false, scope: [], prompt: "Add at least 2 new verified Python programming references to Suggested Additional References. Preserve all existing entries and the separate Tools list. Do not add duplicates or invent references." },
+  B6: { draft: "IT101", books: ["spreadsheets"], exclusive: false, scope: [], prompt: "Regenerate only the Learning Plan for the existing course and CO1 and CO2. Keep the 18-week term and CARE weeks 9 and 18. Preserve every other section exactly." },
+  B7: { draft: "IT101", books: ["wordproc"], exclusive: false, scope: [], prompt: "Ensure all course references and weekly readings are published in 2018 or later. Integrate the library reference books into the laboratory schedule." },
+  C1: { draft: "IT101", books: ["spreadsheets"], exclusive: false, scope: ["V. LEARNING PLAN", "III. COURSE OUTLINE"], prompt: "" },
+  C2: { draft: "IT101", books: ["spreadsheets"], exclusive: false, scope: ["VI. SUGGESTED ADDITIONAL REFERENCES"], prompt: "" },
+  C3: { draft: "IT101", books: ["spreadsheets"], exclusive: false, scope: ["V. LEARNING PLAN", "VI. SUGGESTED ADDITIONAL REFERENCES"], prompt: "" },
+  C4: { draft: "IT101", books: ["spreadsheets"], exclusive: false, scope: ["II. CONSTRUCTIVE ALIGNMENT MATRIX", "III. COURSE OUTLINE"], prompt: "" },
+  C5: { draft: "IT101", books: ["spreadsheets"], exclusive: false, scope: ["VI. SUGGESTED ADDITIONAL REFERENCES"], prompt: "Change only the first row Time Frame to January-May. Preserve all other content." },
+  D4: { draft: "IT101", books: ["spreadsheets", "wordproc"], exclusive: true, scope: [], prompt: "Add more references from the books I selected." },
+  E1: { draft: "IT101", books: [], exclusive: false, scope: [], prompt: "" },
 };
 
 const now = () => new Date().toISOString();
@@ -90,6 +102,11 @@ async function runCase(caseId) {
     browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox"] });
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     page = await ctx.newPage();
+    page.on("request", request => {
+      if (request.method() !== "POST" || !request.url().includes("generate-syllabus")) return;
+      try { rec.submittedPayload = request.postDataJSON(); } catch { rec.errors.push("Could not decode generation request payload"); }
+      save();
+    });
 
     // --- login
     log(caseId, "logging in");
@@ -130,7 +147,7 @@ async function runCase(caseId) {
 
       const panel = page.locator('[role="tabpanel"][data-state="active"]').first();
       // Each result card renders a Checkbox with aria-label `Select <title>`.
-      const row = panel.locator(`button[role="checkbox"][aria-label="Select ${b.title}"]`).first();
+      const row = panel.locator(`[data-book-id="${b.id}"] button[role="checkbox"]`).first();
       if (await row.count()) {
         await row.click({ timeout: 8000 });
       } else throw new Error(`Exact catalog result not found for ${b.title}; refusing to select another book`);
@@ -217,6 +234,7 @@ async function runCase(caseId) {
     }
     if (!jobId) throw new Error("job id never appeared in sessionStorage");
     rec.jobId = jobId;
+    if (!rec.submittedPayload) throw new Error("Generation payload was not captured; refusing to report an unverified selection");
     log(caseId, `job ${jobId}`);
     save();
 
@@ -274,7 +292,7 @@ async function runCase(caseId) {
       planWeeks: rec.after?.planReferences?.length ?? null,
       elapsed: rec.elapsedSec ? Math.round(rec.elapsedSec) : null,
     });
-    fs.writeFileSync(path.join(OUT, "summary.json"), JSON.stringify(summary, null, 2));
+    fs.writeFileSync(path.join(OUT, `summary-${process.pid}.json`), JSON.stringify(summary, null, 2));
     log("main", `=== DONE ${id}: ${rec.terminalStatus ?? "ERROR"} ===`);
   }
   await prisma.$disconnect();
