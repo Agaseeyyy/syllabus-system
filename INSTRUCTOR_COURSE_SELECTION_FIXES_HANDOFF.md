@@ -97,6 +97,18 @@ No production database migration, generation run, browser retest, proposal accep
 
 All focused suites listed pass; the only failures observed are the pre-existing ones in section 6 (confirmed at the pinned baseline). The exclusive reference-section guard and applicability gating were added after the second full-suite run, so run the full backend/frontend suites again before integration.
 
+### Session 3: independent review of session 2 (2026-11-14)
+
+A separate review re-verified the remediation against the plan and the pinned baseline, then fixed the defects it found. Verification evidence: full backend suite at session-2 HEAD reproduced the claimed `1510 tests / 1466 passed / 37 failed / 7 skipped` exactly, including the `DOCBUILDER_PATH` artifact (this worktree's `backend/.env` points at the same `/opt/onlyoffice/documentbuilder-9.4` binary, so that failure is expected here); frontend solo run `206 passed / 2 failed` deterministic (`generation-job-clarification`, `topic-sdgs`, both pre-existing), with extra parallel-run failures proven to be worker flakiness (13/13 in isolation). Protected files remain at zero diff.
+
+| Commit | Fix | Tested with |
+| --- | --- | --- |
+| `27bf2db9` | `postProcessSectionReferences` now receives `exclusiveBooks` gated by `selectionScopeApplicable` like every other consumer; an out-of-scope or formatting-only edit can no longer drop the lookup texts and trip the catalog-outage backstop against untouched reference content. | focused selection/reference suites 35/35, pipeline 23/25 (2 known pre-existing), contract 77/77, priority+row-quality 32/32, scoped ESLint. |
+| `4ab0175b` | `collectBookUses` reads the planner's `sourceId` spelling for `suitableReadings` (with `bookId` fallback); the `suitable_reading` final status was previously unreachable and refused-but-suitable books showed as `refused`. | new regression in `ai-selection-outcomes.test.js`. |
+| `1e00aa49` | `persistFreshGenerationProposal` attaches the selection snapshot to citation-capable groups even when their citation sections end empty (all refusals, exclusive-empty cleared lists), so the durable outcome survives recovery instead of living only in transient events. | no new orchestration test (prisma-bound `withDb` helper is suite-local); existing wiring test unchanged; verify in the browser retest. |
+
+Known gaps that remain open after the review (do not rediscover them as new): the legacy `operationVersion !== 3` path still lacks a reconciled `citationRequest` at finalize (the two pre-existing pipeline failures); both seed sites report missing-`publishYear` books as "published before the floor"; `findScheduleContiguityDefects` over-reports rows after the first defect (`previousEnd = null` cascade — noisy feedback, not unsafe); the exclusive reference-section guard string-diffs additions, so an identity-preserving restyle of an existing unselected citation raises a 422 on populated baselines (the weekly-cell guard resolves prior identities; the reference-section guard does not).
+
 ## 5. Existing implementation: verify before extending
 
 ### Weekly planner
@@ -201,7 +213,7 @@ Use **only** database `syllabus_catalog_prod_clone_20261103`; every direct DB sc
 
 ## 9. Branch/integration state
 
-- Application branch was at `5c4f66da` before this handoff. Local `main` was last observed at `2f534ace`; `git rev-list --left-right --count main...HEAD` returned **11 main-only / 51 feature-only** commits at handoff creation. Main-only work is largely book-sync/admin. Recheck before making any integration decision.
+- Application branch was at `5c4f66da` before this handoff; after sessions 2–3 it is at `1e00aa49`. Local `main` was last observed at `2f534ace`; `git rev-list --left-right --count main...HEAD` returned **11 main-only / 73 feature-only** commits as of session 3. Main-only work is largely book-sync/admin. Recheck before making any integration decision.
 - The application working tree was clean before writing this handoff. This handoff is new user-requested work; inspect its Git status and commit it if following the user's instruction to commit completed units.
 - Fallow walkthrough of the earlier feature validated four graph anchors without stale/rejected anchors; it did **not** prove semantic correctness. No additional review is implied by the commits above.
 - A meaningful completion report must say which tests were run, the exact remaining failures and whether they reproduce on the pinned baseline, whether browser scenarios actually ran, and any remaining scope or evidence gaps. Do not claim completion based only on narrow tests or commits.
