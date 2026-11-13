@@ -173,6 +173,7 @@ async function generateSingleCallWithQualityRetry({
   tools,
   toolTexts,
   loops,
+  validateCandidate = () => {},
 }) {
   let result = await aiQueue.enqueue({
     signal,
@@ -193,8 +194,13 @@ async function generateSingleCallWithQualityRetry({
 
   const partialDefects = findRowDefects(result, loops);
   const rubricErrors = findRubricStructureErrors(result, structure);
-  if (partialDefects.length > 0 || rubricErrors.length > 0) {
-    const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects }) + `\n${rubricErrors.join("\n")}`;
+  const sdgErrorsFor = candidate => {
+    try { validateCandidate(candidate); return []; }
+    catch (error) { if (!/SDG/i.test(String(error?.message))) throw error; return [error.message]; }
+  };
+  const sdgErrors = sdgErrorsFor(result);
+  if (partialDefects.length > 0 || rubricErrors.length > 0 || sdgErrors.length > 0) {
+    const retryPrompt = syllabusPrompt + buildQualityFeedback({ partialDefects }) + `\n${[...rubricErrors, ...sdgErrors].join("\n")}`;
     try {
       const retried = await aiQueue.enqueue({
         signal,
@@ -213,6 +219,9 @@ async function generateSingleCallWithQualityRetry({
           }),
       });
       const problemKeys = new Set(partialDefects.map((d) => d.key));
+      if (sdgErrors.length) for (const key of Object.keys(result)) {
+        if (sdgErrorsFor({ [key]: result[key] }).length) problemKeys.add(key);
+      }
       if (rubricErrors.length) {
         for (const entry of structure.variables ?? []) {
           if (entry.semantic?.role === "rubric") problemKeys.add(entry.name);
@@ -223,7 +232,8 @@ async function generateSingleCallWithQualityRetry({
         const improved =
           findRowDefects({ [key]: retried[key] }, loops).length <=
           findRowDefects({ [key]: result[key] }, loops).length;
-        if (improved && findRubricStructureErrors({ [key]: retried[key] }, structure).length === 0) result[key] = retried[key];
+        if (improved && findRubricStructureErrors({ [key]: retried[key] }, structure).length === 0 &&
+          sdgErrorsFor({ [key]: retried[key] }).length === 0) result[key] = retried[key];
       }
     } catch (retryErr) {
       console.warn("[ai.service] quality-retry failed; keeping first output:", retryErr?.message);
@@ -233,6 +243,8 @@ async function generateSingleCallWithQualityRetry({
   }
   const remainingRubricErrors = findRubricStructureErrors(result, structure);
   if (remainingRubricErrors.length) throw new AppError(remainingRubricErrors.join(" "), 422);
+  const remainingSdgErrors = sdgErrorsFor(result);
+  if (remainingSdgErrors.length) throw new AppError(remainingSdgErrors.join(" "), 422);
   return result;
 }
 
@@ -1322,6 +1334,7 @@ async function runSyllabusSuggestion(params) {
     tools,
     toolTexts,
     loops,
+    validateCandidate: documentContext.validate,
   });
   await postProcessSectionReferences({
     referenceEvidenceByKey,
