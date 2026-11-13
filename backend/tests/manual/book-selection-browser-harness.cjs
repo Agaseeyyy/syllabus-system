@@ -8,8 +8,8 @@
 //  3. Record DB truth (proposal rows, draft contents), not the ephemeral job object.
 //  4. Every run writes its record incrementally, so a crash still leaves evidence.
 
-const { chromium } = require("/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/node_modules/playwright");
-const { prisma } = require("/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/shared/lib/db");
+const { chromium } = require("playwright");
+const { prisma } = require("../../src/shared/lib/db");
 const fs = require("fs");
 const path = require("path");
 
@@ -52,10 +52,9 @@ async function dbState(draftId) {
   const [s] = await prisma.$queryRawUnsafe(`SELECT * FROM syllabus WHERE id=$1`, draftId);
   const c = s?.contents || {};
   const lp = Array.isArray(c.learning_plan) ? c.learning_plan : [];
-  const refs = Array.isArray(c.suggested_additional_references) ? c.suggested_additional_references : [];
-  const props = await prisma.$queryRawUnsafe(
-    `SELECT id,status,"createdAt" FROM proposal WHERE "syllabusId"=$1 ORDER BY "createdAt" DESC LIMIT 3`, draftId
-  ).catch(() => []);
+  const refs = c.suggested_additional_references ?? null;
+  const props = await prisma.syllabusAiUpdate.findMany({ where: { syllabusId: draftId },
+    orderBy: { createdAt: "desc" }, take: 10, select: { id: true, requestId: true, status: true, createdAt: true, groups: true } });
   return {
     db: db.current_database,
     draftUpdatedAt: s ? new Date(s.updatedAt).toISOString() : null,
@@ -64,9 +63,8 @@ async function dbState(draftId) {
       week: r.time_frame ?? null,
       refs: r.references ?? null,
     })).filter((r) => r.refs && String(r.refs).trim()),
-    sectionVI: refs.map((r) => (typeof r === "string" ? r : JSON.stringify(r))).slice(0, 40),
-    sectionVICount: refs.length,
-    proposals: props.map((p) => ({ id: p.id, status: p.status, at: new Date(p.createdAt).toISOString() })),
+    sectionVI: refs,
+    proposals: props.map((p) => ({ id: p.id, requestId: p.requestId, status: p.status, at: new Date(p.createdAt).toISOString(), groups: p.groups })),
   };
 }
 
@@ -79,16 +77,19 @@ async function runCase(caseId) {
     prompt: spec.prompt, exclusive: spec.exclusive,
     books: spec.books.map((k) => BOOKS[k]), start: now(), events: [], errors: [],
   };
-  const save = () => fs.writeFileSync(path.join(OUT, `${caseId}.json`), JSON.stringify(rec, null, 2));
+  const runId = `${caseId}-${Date.now()}-${process.pid}`;
+  rec.runId = runId;
+  const save = () => fs.writeFileSync(path.join(OUT, `${runId}.json`), JSON.stringify(rec, null, 2));
 
   rec.before = await dbState(draftId);
   save();
 
   let browser;
+  let page;
   try {
     browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox"] });
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    const page = await ctx.newPage();
+    page = await ctx.newPage();
 
     // --- login
     log(caseId, "logging in");
@@ -132,10 +133,7 @@ async function runCase(caseId) {
       const row = panel.locator(`button[role="checkbox"][aria-label="Select ${b.title}"]`).first();
       if (await row.count()) {
         await row.click({ timeout: 8000 });
-      } else {
-        // Fallback: any checkbox in the panel whose label starts with "Select".
-        await panel.locator('button[role="checkbox"][aria-label^="Select "]').first().click({ timeout: 8000 });
-      }
+      } else throw new Error(`Exact catalog result not found for ${b.title}; refusing to select another book`);
       await page.waitForTimeout(600);
 
       // Add source (in the list header / sticky bar)
@@ -157,14 +155,15 @@ async function runCase(caseId) {
     } else {
       rec.exclusiveActuallySet = null;
     }
-    await page.screenshot({ path: path.join(OUT, `${caseId}-books.png`) });
+    await page.screenshot({ path: path.join(OUT, `${runId}-books.png`) });
 
     if (spec.selectOnly) {
       // Selection-mechanics case: verify "Add source" wrote nothing to the draft.
       rec.after = await dbState(draftId);
       rec.verdict = rec.sourcesCountShown === rec.books.length &&
         rec.after.planRows === rec.before.planRows &&
-        rec.after.sectionVICount === rec.before.sectionVICount
+        JSON.stringify(rec.after.sectionVI) === JSON.stringify(rec.before.sectionVI) &&
+        rec.after.draftUpdatedAt === rec.before.draftUpdatedAt
         ? "PASS: sources added, draft untouched"
         : "FAIL: see counts";
       log(caseId, rec.verdict);
@@ -196,7 +195,7 @@ async function runCase(caseId) {
     const promptBox = page.locator("textarea#sam-instruction").first();
     await promptBox.fill(spec.prompt || "");
     await page.waitForTimeout(400);
-    await page.screenshot({ path: path.join(OUT, `${caseId}-setup.png`) });
+    await page.screenshot({ path: path.join(OUT, `${runId}-setup.png`) });
 
     // --- submit
     const submit = page.locator('button[aria-label="Generate syllabus update"], button[aria-label="Generate selected sections"]').first();
@@ -245,15 +244,15 @@ async function runCase(caseId) {
     rec.terminalStatus = status;
 
     await page.waitForTimeout(3000);
-    await page.screenshot({ path: path.join(OUT, `${caseId}-result.png`) });
+    await page.screenshot({ path: path.join(OUT, `${runId}-result.png`) });
     rec.uiText = (await page.locator("body").innerText().catch(() => "")).slice(0, 4000);
   } catch (e) {
     rec.errors.push(String(e?.message || e));
     log(caseId, `ERROR ${e?.message || e}`);
-    try { await page?.screenshot({ path: path.join(OUT, `${caseId}-error.png`) }); } catch {}
+    try { await page?.screenshot({ path: path.join(OUT, `${runId}-error.png`) }); } catch {}
   } finally {
     rec.end = now();
-    rec.after = await dbState(draftId).catch(() => null);
+    try { rec.after = await dbState(draftId); } catch (error) { rec.errors.push(`Database inspection failed: ${error.message}`); }
     save();
     if (browser) await browser.close().catch(() => {});
   }
