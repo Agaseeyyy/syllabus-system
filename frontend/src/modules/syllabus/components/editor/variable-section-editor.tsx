@@ -68,6 +68,8 @@ export function VariableSectionEditor({
                 reviewedFields={sectionAi.reviewedFields}
                 authorizedNodeIds={sectionAi.authorizedNodeIds}
                 operations={sectionAi.operations}
+                referenceReview={sectionAi.referenceReview}
+                selectionSummary={sectionAi.selectionSummary}
               /></div>
             </FieldCard>
           );

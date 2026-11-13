@@ -177,6 +177,18 @@ function SectionContentDiff({
 
   const rowCount = Math.max(pendingRows.length, existingRows.length);
   const safeIndex = rowCount > 0 ? Math.min(rowIndex, rowCount - 1) : 0;
+  const selectionSummaryPanel = selectionSummary?.books?.length ? <details className="text-sm">
+    <summary className="cursor-pointer font-medium">Selected source assessment</summary>
+    <p className="mt-1 text-muted-foreground">These are proposed results, not applied changes. A support decision does not guarantee a citation.</p>
+    <ul className="mt-2 space-y-2">{selectionSummary.books.map(book => <li key={book.id}>
+      <span className="font-medium">{book.title ?? book.id}</span>: {book.eligibility === "not_found" ? "Not found in the catalog" : book.eligibility === "limit_exceeded" ? "Not considered: selection limit reached" : book.eligibility === "policy_excluded" ? "Excluded by the request's catalog or year policy" : book.eligibility === "out_of_scope" ? "Not used: no citation section in this edit" : book.decisions.length ? `${book.decisions.length} assessment(s)` : "No weekly assessment recorded"}
+      {book.finalStatus && <span className="ml-1 text-muted-foreground">Outcome: {selectionOutcomeLabel(book.finalStatus)}.</span>}
+      {book.uses && book.uses.length > 0 && <ul className="ml-4 list-disc">{book.uses.map((use, index) => <li key={index}>
+        {use.kind === "weekly" ? `Cited in week row ${Number.isInteger(use.rowIndex) ? (use.rowIndex ?? 0) + 1 : "?"}${use.inBibliography ? ", also listed in references" : ""}` : use.kind === "reference_list" ? "Listed in the reference section" : "Suggested as background reading"}
+      </li>)}</ul>}
+      {book.decisions.length > 0 && <ul className="ml-4 list-disc">{book.decisions.map((decision, index) => <li key={`${decision.rowId}-${index}`}>{decision.topic}: {decision.verdict}{decision.reason ? ` (${decision.reason.replaceAll("_", " ")})` : ""}</li>)}</ul>}
+    </li>)}</ul>
+  </details> : null;
   const reviewFieldHint = fieldReviewDisabledHint;
   const reviewField = onReviewField;
   const reviewCell = (index: number, field: string, includeRow = false) => {
@@ -189,23 +201,29 @@ function SectionContentDiff({
   // 1. Generic variable richText diff: wrapped inside FieldCard by parent
   if (typeof pending === "string") {
     const hasExistingString = typeof existing === "string" && existing.trim().length > 0;
-    if (reviewWholeField && !richTextReviewUnits(pending).length) return <AiFieldDiff
-      current={hasExistingString ? existing as string : ""} suggested={pending} reviewFormatting
-      disabled={disabled} disabledHint={fieldReviewDisabledHint}
-      reviewed={reviewedFields?.[JSON.stringify([0, section.id])]}
-      onAccept={onReviewField ? () => onReviewField(0, section.id, "accept") : undefined}
-      onReject={onReviewField ? () => onReviewField(0, section.id, "reject") : undefined} />;
+    if (reviewWholeField && !richTextReviewUnits(pending).length) return <>
+      <AiFieldDiff
+        current={hasExistingString ? existing as string : ""} suggested={pending} reviewFormatting
+        disabled={disabled} disabledHint={fieldReviewDisabledHint}
+        reviewed={reviewedFields?.[JSON.stringify([0, section.id])]}
+        onAccept={onReviewField ? () => onReviewField(0, section.id, "accept") : undefined}
+        onReject={onReviewField ? () => onReviewField(0, section.id, "reject") : undefined} />
+      {selectionSummaryPanel}
+    </>;
     return (
-      <div className="flex flex-col gap-2 pt-0.5">
-        <RichTextAiDiff current={hasExistingString ? existing as string : ""} suggested={pending}
-          reviewGenerated={reviewWholeField}
-          wholeFieldKey={section.id}
-          reviewFormatting={reviewFormatting}
-          disabled={disabled} disabledHint={fieldReviewDisabledHint} reviewedFields={reviewedFields}
-          renderReview={renderOperationReview ? (before, after) => renderOperationReview(before ? { rowId: null, field: null, path: before } : null, after ? { rowId: null, field: null, path: after } : null) : undefined}
-          authorizedNodeIds={authorizedNodeIds}
-          onReview={onReviewField ? (key, nodeIds, decision) => onReviewField(0, key, decision, nodeIds) : undefined} />
-      </div>
+      <>
+        <div className="flex flex-col gap-2 pt-0.5">
+          <RichTextAiDiff current={hasExistingString ? existing as string : ""} suggested={pending}
+            reviewGenerated={reviewWholeField}
+            wholeFieldKey={section.id}
+            reviewFormatting={reviewFormatting}
+            disabled={disabled} disabledHint={fieldReviewDisabledHint} reviewedFields={reviewedFields}
+            renderReview={renderOperationReview ? (before, after) => renderOperationReview(before ? { rowId: null, field: null, path: before } : null, after ? { rowId: null, field: null, path: after } : null) : undefined}
+            authorizedNodeIds={authorizedNodeIds}
+            onReview={onReviewField ? (key, nodeIds, decision) => onReviewField(0, key, decision, nodeIds) : undefined} />
+        </div>
+        {selectionSummaryPanel}
+      </>
     );
   }
 
@@ -355,18 +373,7 @@ function SectionContentDiff({
         <AlertDescription>Accepting deletes this row from the section. Rejecting keeps it unchanged.</AlertDescription>
       </Alert> : null}
 
-      {selectionSummary?.books?.length ? <details className="text-sm">
-        <summary className="cursor-pointer font-medium">Selected source assessment</summary>
-        <p className="mt-1 text-muted-foreground">These are proposed results, not applied changes. A support decision does not guarantee a citation.</p>
-        <ul className="mt-2 space-y-2">{selectionSummary.books.map(book => <li key={book.id}>
-          <span className="font-medium">{book.title ?? book.id}</span>: {book.eligibility === "not_found" ? "Not found in the catalog" : book.eligibility === "limit_exceeded" ? "Not considered: selection limit reached" : book.eligibility === "policy_excluded" ? "Excluded by the request's catalog or year policy" : book.eligibility === "out_of_scope" ? "Not used: no citation section in this edit" : book.decisions.length ? `${book.decisions.length} assessment(s)` : "No weekly assessment recorded"}
-          {book.finalStatus && <span className="ml-1 text-muted-foreground">Outcome: {selectionOutcomeLabel(book.finalStatus)}.</span>}
-          {book.uses && book.uses.length > 0 && <ul className="ml-4 list-disc">{book.uses.map((use, index) => <li key={index}>
-            {use.kind === "weekly" ? `Cited in week row ${Number.isInteger(use.rowIndex) ? (use.rowIndex ?? 0) + 1 : "?"}${use.inBibliography ? ", also listed in references" : ""}` : use.kind === "reference_list" ? "Listed in the reference section" : "Suggested as background reading"}
-          </li>)}</ul>}
-          {book.decisions.length > 0 && <ul className="ml-4 list-disc">{book.decisions.map((decision, index) => <li key={`${decision.rowId}-${index}`}>{decision.topic}: {decision.verdict}{decision.reason ? ` (${decision.reason.replaceAll("_", " ")})` : ""}</li>)}</ul>}
-        </li>)}</ul>
-      </details> : null}
+      {selectionSummaryPanel}
       {referenceReview?.length ? <details className="text-sm" open={activeViewMode === "stepper"}>
         <summary className="cursor-pointer font-medium">Reference evidence: needs review</summary>
         <p className="mt-1 text-muted-foreground">Review each source and its evidence basis in the topic coverage matrix. A title or catalog description does not verify book text.</p>
