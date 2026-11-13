@@ -99,6 +99,8 @@ export function AICopilotPanel({
   targetBooks = [],
   onRemoveTargetBook,
   onClearTargetBooks,
+  exclusiveBooks,
+  onExclusiveBooksChange,
   isBookChecked,
 }: AICopilotPanelProps) {
   const [tab, setTab] = useState<"assist" | "books">("assist");
@@ -462,6 +464,8 @@ export function AICopilotPanel({
                     targetBooks={targetBooks}
                     onRemoveTarget={onRemoveTargetBook}
                     onClearTargets={onClearTargetBooks}
+                    exclusiveBooks={exclusiveBooks}
+                    onExclusiveBooksChange={onExclusiveBooksChange}
                     onReviewGeneration={() => setTab("assist")}
                     isChecked={isBookChecked}
                   />

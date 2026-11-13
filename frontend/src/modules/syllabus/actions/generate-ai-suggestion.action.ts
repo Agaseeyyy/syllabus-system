@@ -32,6 +32,8 @@ export type StartSyllabusGenerationParams = {
    * citations; the strict evidence check still decides every citation.
    */
   selectedBookIds?: string[];
+  /** When true, cite only the selected books and no other catalog records. */
+  exclusiveBooks?: boolean;
   // Revision grounding: switches the AI to the revise system prompt and lets
   // it load the approved source contents for diffing (backend fetches the
   // source by id when oldSyllabusContents is omitted).
@@ -53,6 +55,7 @@ export async function startSyllabusGeneration({
   structuredRequest,
   withBookLookup,
   selectedBookIds,
+  exclusiveBooks,
   isRevision,
   revisionSourceId,
   standardsRevision,
@@ -75,6 +78,7 @@ export async function startSyllabusGeneration({
         structuredRequest,
         withBookLookup,
         selectedBookIds,
+        exclusiveBooks,
         isRevision,
         revisionSourceId,
         standardsRevision,

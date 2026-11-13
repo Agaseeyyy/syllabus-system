@@ -35,6 +35,7 @@ function finalSuggestionKey({
   oldSyllabusContents,
   withBookLookup = false,
   selectedBookIds = [],
+  exclusiveBooks = false,
   templateId,
   curriculumId,
   standardsRevision,
@@ -69,6 +70,9 @@ function finalSuggestionKey({
     selectedBookIds: Array.isArray(selectedBookIds)
       ? [...new Set(selectedBookIds.map((id) => String(id).trim()).filter(Boolean))].sort()
       : [],
+    // Exclusive mode restricts the candidate pool, so a run with the same
+    // targets but a different flag must not serve the other's output.
+    exclusiveBooks: Boolean(exclusiveBooks),
     // Template and curriculum identity.
     // A revised template or different curriculum changes structure and content.
     // Outputs created for one must not serve another (QA finding).

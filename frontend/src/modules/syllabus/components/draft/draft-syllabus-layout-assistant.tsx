@@ -97,6 +97,8 @@ export function buildDraftCopilotProps({
     targetBooks: ai.targetBooks,
     onRemoveTargetBook: ai.removeTargetBook,
     onClearTargetBooks: ai.clearTargetBooks,
+    exclusiveBooks: ai.exclusiveBooks,
+    onExclusiveBooksChange: ai.setExclusiveBooks,
     isBookChecked: ai.isChecked,
   };
 }

@@ -174,7 +174,7 @@ function citationCourseSubjectFrom(entries, working = {}, currentContents = {}, 
  * text and registry membership consistent. Shared by the chunked finalizer
  * caller and the single-call path.
  */
-async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], yearFloor: explicitYearFloor } = {}) {
+async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], exclusiveBooks = false, yearFloor: explicitYearFloor } = {}) {
   signal?.throwIfAborted();
   const { learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
   const { planWeeklyCitations } = require("../references/topic-citation-planner");
@@ -324,6 +324,7 @@ async function planSectionReferenceCitations(result, structure, { course = null,
         catalogEvidence,
         ...(catalogAssisted ? { catalogAssisted: true, proposedBindings: proposedBindingsByPlan.get(loop.name) ?? new Map(), declaredBindings: declaredBindingsByPlan.get(loop.name) ?? new Set(), annotationTransport } : {}),
         ...(priorityBookIds.length ? { priorityBookIds } : {}),
+        ...(exclusiveBooks ? { exclusiveBooks: true } : {}),
         protectedCitationIds: planLoops.flatMap(entry => working[entry.name].flatMap(row => row.referenceMapping?.sources.map(source => source.citationId) ?? [])),
         courseSubject,
         callModel,

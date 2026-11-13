@@ -180,6 +180,8 @@ export type AICopilotPanelProps = {
   targetBooks?: BookSearchResult[];
   onRemoveTargetBook?: (book: BookSearchResult) => void;
   onClearTargetBooks?: () => void;
+  exclusiveBooks?: boolean;
+  onExclusiveBooksChange?: (value: boolean) => void;
   isBookChecked?: (book: BookSearchResult) => boolean;
 };
 

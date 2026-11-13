@@ -174,6 +174,9 @@ export type SuggestedBooksPanelProps = {
   onToggleCheckAll?: () => void;
   /** Books already added to this draft. */
   targetBooks?: BookSearchResult[];
+  /** When true, SAM cites only the selected books. */
+  exclusiveBooks?: boolean;
+  onExclusiveBooksChange?: (value: boolean) => void;
   onRemoveTarget?: (book: BookSearchResult) => void;
   onClearTargets?: () => void;
   onReviewGeneration?: () => void;
@@ -194,6 +197,8 @@ export function SuggestedBooksPanel({
   onToggleChecked,
   onToggleCheckAll,
   targetBooks = [],
+  exclusiveBooks = false,
+  onExclusiveBooksChange,
   onRemoveTarget,
   onClearTargets,
   onReviewGeneration,
@@ -244,6 +249,20 @@ export function SuggestedBooksPanel({
             book supports the week. Nothing is added to the syllabus until you generate; to place a
             book in the references yourself, ask for it in the instruction.
           </p>
+          <label className="mt-2 flex cursor-pointer items-start gap-2 rounded-md border border-border/70 bg-background/60 p-2">
+            <Checkbox
+              checked={exclusiveBooks}
+              onCheckedChange={(checked) => onExclusiveBooksChange?.(checked === true)}
+              aria-label="Cite only my selected sources"
+              className="mt-0.5"
+            />
+            <span className="min-w-0 text-xs leading-snug">
+              <span className="font-medium text-foreground">Cite only my selected sources</span>
+              <span className="mt-0.5 block text-muted-foreground">
+                SAM will not cite other catalog books. A week with no supporting source stays uncited.
+              </span>
+            </span>
+          </label>
           <ul className="mt-1.5 space-y-1">
             {targetBooks.map((book) => (
               <li key={book.id ?? book.title} className="flex items-start justify-between gap-2">

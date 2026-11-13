@@ -90,7 +90,7 @@ function chunkUsesThinking(chunk, thinkingChunks) {
  * @param {Function} [options.onPartial] - final-on-delivery sections callback (merged so far) for early user review
  * @returns {Promise<object>} merged suggestion object
  */
-async function generateFullChunked({ llmModel, basePromptArgs, structure, schemaOptions, tools, lookupBudget, citationLedger = null, lookupSubject = null, priorityBooks = [], contextSections, lockedFields, includeKeys = null, coordinateSchedule = !includeKeys, onProgress, onEvent = null, onPartial = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, signal, assessmentRun, catalogEvidence, citationPlans = new Map() }) {
+async function generateFullChunked({ llmModel, basePromptArgs, structure, schemaOptions, tools, lookupBudget, citationLedger = null, lookupSubject = null, priorityBooks = [], exclusiveBooks = false, contextSections, lockedFields, includeKeys = null, coordinateSchedule = !includeKeys, onProgress, onEvent = null, onPartial = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, signal, assessmentRun, catalogEvidence, citationPlans = new Map() }) {
   signal?.throwIfAborted();
   catalogEvidence ??= createCatalogEvidenceStore();
   assessmentRun ??= require("../references/citation-assessment-run").createCitationAssessmentRun({ signal });
@@ -929,7 +929,7 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
   await planSectionReferenceCitations(mergedResult, structure, {
     signal, assessmentRun, catalogEvidence, scheduledBlocks, citationPlans,
     catalogAssisted: blocksMayLookup, proposedBindingsByPlan, declaredBindingsByPlan, annotationTransport: scheduledAnnotationTransport,
-    priorityBookIds: [...priorityBookIds], yearFloor: referenceYearFloor,
+    priorityBookIds: [...priorityBookIds], exclusiveBooks, yearFloor: referenceYearFloor,
     course: { title: courseSubject.title, courseCode: courseSubject.code, description: courseSubject.description },
     currentContents: basePromptArgs.currentContents, instruction: basePromptArgs.instruction,
     citationRequest: basePromptArgs.citationRequest, referenceEvidenceByKey,

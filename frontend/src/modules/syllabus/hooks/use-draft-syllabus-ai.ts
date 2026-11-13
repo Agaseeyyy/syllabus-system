@@ -162,6 +162,8 @@ export function useDraftSyllabusAi({
     toggleCheckAll,
     isChecked,
     targetBooks,
+    exclusiveBooks,
+    setExclusiveBooks,
     removeTargetBook,
     clearTargetBooks,
     isTargeted,
@@ -313,6 +315,9 @@ export function useDraftSyllabusAi({
         selectedBookIds: (targetBooks ?? []).length > 0
           ? (targetBooks ?? []).map((book: BookSearchResult) => book.id).filter((id: string | undefined): id is string => Boolean(id))
           : undefined,
+        // When the instructor ticks "only these sources", the planner must not
+        // consider catalog books they did not select.
+        exclusiveBooks: Boolean(exclusiveBooks && (targetBooks ?? []).length > 0),
         isRevision: runOptions?.isRevision,
         revisionSourceId: runOptions?.revisionSourceId,
         standardsRevision: syllabi.standardsRevision ?? undefined,
@@ -522,6 +527,7 @@ export function useDraftSyllabusAi({
       syllabi.selectedProgramOutcomes.length,
       syllabi.standardsRevision,
       targetBooks,
+      exclusiveBooks,
     ],
   );
 
@@ -950,6 +956,8 @@ export function useDraftSyllabusAi({
     toggleCheckAll,
     isChecked,
     targetBooks,
+    exclusiveBooks,
+    setExclusiveBooks,
     removeTargetBook,
     clearTargetBooks,
     isTargeted,

@@ -155,4 +155,16 @@ describe("useSuggestedBooks", () => {
       expect(result.current.checkedBooks).toHaveLength(0);
     });
   });
+
+  describe("exclusive mode", () => {
+    it("is off by default and persists when toggled", () => {
+      const { result } = setup();
+      expect(result.current.exclusiveBooks).toBe(false);
+      act(() => result.current.setExclusiveBooks(true));
+      expect(result.current.exclusiveBooks).toBe(true);
+      expect(window.sessionStorage.getItem("sam-exclusive-books:draft-1")).toBe("true");
+      act(() => result.current.setExclusiveBooks(false));
+      expect(window.sessionStorage.getItem("sam-exclusive-books:draft-1")).toBe("false");
+    });
+  });
 });

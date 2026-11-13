@@ -8,9 +8,14 @@ import { bookIdentity } from "@/modules/syllabus/utils/book-references";
 import type { BookSearchResult, BookSourceTag } from "@/modules/syllabus/data/search-books";
 
 const TARGET_STORAGE_PREFIX = "sam-target-books:";
+const EXCLUSIVE_STORAGE_PREFIX = "sam-exclusive-books:";
 
 function targetStorageKey(syllabusId?: string): string {
   return `${TARGET_STORAGE_PREFIX}${syllabusId ?? "draft"}`;
+}
+
+function exclusiveStorageKey(syllabusId?: string): string {
+  return `${EXCLUSIVE_STORAGE_PREFIX}${syllabusId ?? "draft"}`;
 }
 
 /** Read the persisted sources for this syllabus, tolerating bad JSON. */
@@ -46,12 +51,30 @@ export function useSuggestedBooks(syllabusId?: string) {
   const [checkedBookIds, setCheckedBookIds] = useState<string[]>([]);
   const [targetBooks, setTargetBooks] = useState<BookSearchResult[]>([]);
   const [sourceFilter, setSourceFilter] = useState<BookSourceTag[]>([]);
+  const [exclusiveBooks, setExclusiveBooksState] = useState(false);
 
   // Sources survive a refresh within this browser session. They are a
   // generation input, not draft content, so they are not saved to the server:
   // a stale source list silently shaping the next run is worse than losing it.
   useEffect(() => {
     setTargetBooks(readStoredTargets(syllabusId));
+  }, [syllabusId]);
+
+  useEffect(() => {
+    try {
+      setExclusiveBooksState(window.sessionStorage.getItem(exclusiveStorageKey(syllabusId)) === "true");
+    } catch {
+      // Storage can be unavailable; the default (off) still applies.
+    }
+  }, [syllabusId]);
+
+  const setExclusiveBooks = useCallback((value: boolean) => {
+    setExclusiveBooksState(value);
+    try {
+      window.sessionStorage.setItem(exclusiveStorageKey(syllabusId), String(value));
+    } catch {
+      // Storage can be unavailable; the in-memory flag still drives this run.
+    }
   }, [syllabusId]);
 
   const persistTargets = useCallback(
@@ -169,6 +192,8 @@ export function useSuggestedBooks(syllabusId?: string) {
     toggleCheckAll,
     isChecked,
     targetBooks,
+    exclusiveBooks,
+    setExclusiveBooks,
     removeTargetBook,
     clearTargetBooks,
     isTargeted,

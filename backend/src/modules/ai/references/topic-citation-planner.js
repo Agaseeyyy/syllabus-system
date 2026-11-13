@@ -241,6 +241,11 @@ function annotationTopicKeys(topic) {
 async function planWeeklyCitations(planRows, columns, options = {}) {
   const { topicField, referencesField } = columns ?? {};
   if (!topicField || !referencesField || !Array.isArray(planRows) || planRows.length === 0) return null;
+  // Exclusive mode: the instructor asked SAM to cite only the books they
+  // selected. Every candidate pool in every round is narrowed to those ids;
+  // the strict assessor still decides which of them actually supports a week.
+  const priorityBookIds = new Set(Array.isArray(options.priorityBookIds) ? options.priorityBookIds.filter(Boolean) : []);
+  const exclusiveBooks = options.exclusiveBooks === true && priorityBookIds.size > 0;
   const { referenceText = "", courseSubject = null, callModel = null, sourceTags = options.citationPolicy?.allowedSourceTags ?? CATALOG_SOURCE_TAGS, onEvent = null, allowBibliographyAdditions = true, yearFloor = options.citationPolicy?.yearFloor ?? null, referenceLimit = options.citationPolicy?.countMode === "replace" ? options.citationPolicy.requestedCount ?? REFERENCE_TOTAL_ENTRIES : REFERENCE_TOTAL_ENTRIES } = options;
   const { signal } = options;
   const weekScope = options.citationScope === "week";
@@ -292,7 +297,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       : { OR: [{ rawData: { path: ["doi"], equals: id.slice(2) } }, { sourceUrls: { array_contains: [`https://doi.org/${id.slice(2)}`] } }] }) }, include: { authors: true } });
     bibliographyBooks = bibliographyBooks.filter(book => book.title && sourceTags.some(tag => book.sourceTags?.includes(tag)));
   }
-  bibliographyBooks = bibliographyBooks.filter(book => bookMeetsCitationPolicy(book, options.citationPolicy));
+  bibliographyBooks = bibliographyBooks.filter(book => bookMeetsCitationPolicy(book, options.citationPolicy) && (!exclusiveBooks || priorityBookIds.has(book.id)));
 
   const componentResults = new Map(active.flatMap(requirement => requirement.topics.flatMap(topic => topic.components
     .filter(() => !topic.decompositionPending).map(component => [component, { component, topic, requirement,
@@ -420,7 +425,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     const stageKey = stageTags.join(",");
     if (stageContexts.has(stageKey)) return stageContexts.get(stageKey);
     const retained = options.catalogEvidence?.read({ courseSubject, citationPolicy: options.citationPolicy, sourceTags: stageTags, yearFloor });
-    const pool = retained?.candidates ?? [];
+    const pool = (retained?.candidates ?? []).filter(book => !exclusiveBooks || priorityBookIds.has(book.id));
     if (!pool.length) emptyPoolStages.add(stageKey);
     const chunksByBookId = retained?.chunksByBookId ?? new Map();
     // Identity must be the same record the rest of the request fingerprints, so
@@ -605,11 +610,9 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // sweep is replaced outright: proposals first, then the one fixed replacement
   // record per short content item.
   const catalogAssisted = Boolean(options.catalogAssisted) && !options.selectedBooks;
-  // Instructor-selected books. They enter the retained pool before this pass
-  // and are ranked ahead of everything else so a week is judged against them
-  // first. This is a priority, not an approval: the existing assessment still
-  // decides whether any of them actually supports the week.
-  const priorityBookIds = new Set(Array.isArray(options.priorityBookIds) ? options.priorityBookIds.filter(Boolean) : []);
+  // Instructor-selected books are ranked ahead of everything else so a week is
+  // judged against them first. This is a priority, not an approval: the
+  // existing assessment still decides whether any of them supports the week.
   const isPriorityBook = book => Boolean(book?.id) && priorityBookIds.has(book.id);
   // Targets make a silent "no search" draft safe to sweep. When the instructor
   // supplies books, the model may reasonably skip its own searches and return
@@ -854,7 +857,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             const contextQuery = phase === "block" ? [courseSubject?.title, item.requirement.headingContext, query].filter(Boolean).join(". ") : item.contextQuery;
             options.catalogEvidence?.retain({ query, contextQuery, courseSubject, citationPolicy: options.citationPolicy, sourceTags: stageTags, yearFloor, result });
           }
-          if (!options.selectedBooks && !result.discoveryFailed) result.candidates = [...result.candidates, ...bibliographyBooks.filter(book => !result.candidates.some(candidate => candidate.id === book.id))];
+          if (exclusiveBooks && !result.discoveryFailed) result.candidates = result.candidates.filter(book => priorityBookIds.has(book.id));
+          if (!options.selectedBooks && !result.discoveryFailed) result.candidates = [...result.candidates, ...bibliographyBooks.filter(book => !result.candidates.some(candidate => candidate.id === book.id) && (!exclusiveBooks || priorityBookIds.has(book.id)))];
         }
         const cohortKeys = new Set(cohort.map(searchKey));
         const stageAuthors = await loadAuthors([...new Set(cohort.flatMap(item => discoveries.get(searchKey(item)).candidates.map(book => book.id)))], options.client);

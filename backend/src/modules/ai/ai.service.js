@@ -479,6 +479,9 @@ async function runSyllabusSuggestion(params) {
     // to full book rows and then handed to the chunked pipeline, which seeds
     // them into the retained pool and prioritizes them for weekly citations.
     selectedBookIds = null,
+    // When true, the citation planner must consider ONLY those books and ignore
+    // every other catalog record. The strict assessor still applies.
+    exclusiveBooks = false,
     onProgress = null,
     onEvent = null,
     onPartial = null,
@@ -1226,6 +1229,7 @@ async function runSyllabusSuggestion(params) {
       lookupBudget,
       lookupSubject: lookupSubjectForChunked,
       priorityBooks,
+      exclusiveBooks: Boolean(exclusiveBooks && requestedBookIds.length),
       contextSections: generationContextSections,
       lockedFields: resolvedLockedFields,
       onProgress,
@@ -1411,6 +1415,7 @@ async function runSyllabusSuggestion(params) {
     course: { ...course, description: effectiveCourseDescription }, currentContents: generationContents,
     instruction, citationRequest, referenceEvidenceByKey, allowedFields: requestStrategy?.fillFieldKeys, callModel: generateOnce, onEvent,
     ...(singleCallPriorityIds.length ? { priorityBookIds: singleCallPriorityIds } : {}),
+    exclusiveBooks: Boolean(exclusiveBooks && singleCallPriorityIds.length),
   });
   documentContext.validate(result);
   for (const key of Object.keys(result)) contextReadKeysByKey[key] = [...documentContext.readKeys];
