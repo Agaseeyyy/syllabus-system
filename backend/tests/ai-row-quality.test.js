@@ -168,7 +168,7 @@ test("the chunked generator retries an N/A shell row and names the week rule", a
     delete require.cache[generationPath];
     ({ generateFullChunked } = require(generationPath));
     result = await generateFullChunked({
-      structure: { variables: [], loops: [planLoop] },
+      structure: { variables: [], loops: [planLoop] }, coordinateSchedule: false,
       basePromptArgs: {}, schemaOptions: {}, contextSections: {}, lockedFields: {}, tools: {}, lookupBudget: { count: 0 },
     });
   } finally {
