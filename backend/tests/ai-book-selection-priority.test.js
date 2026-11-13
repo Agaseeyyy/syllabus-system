@@ -71,7 +71,7 @@ function storeOf(pool) {
  *   ("target" prefix) are judged by this verdict instead of the shared one, so
  *   a fixture can accept a target and refuse the draft's proposals.
  */
-async function runAssisted({ rows, annotations, pool, verdict = "refuse", priorityBookIds = [], maxCalls, transport = "ok" }) {
+async function runAssisted({ rows, annotations, pool, verdict = "refuse", priorityBookIds = [], exclusiveBooks = false, maxCalls, transport = "ok" }) {
   const originalLoad = Module._load;
   const judged = [];
   Module._load = function (request, parent, ...args) {
@@ -118,6 +118,7 @@ async function runAssisted({ rows, annotations, pool, verdict = "refuse", priori
       callModel, catalogAssisted: true, proposedBindings: resolved.bindings.plan ?? new Map(),
       declaredBindings: resolved.declared.plan ?? new Set(), annotationTransport: transport,
       ...(priorityBookIds.length ? { priorityBookIds } : {}),
+      ...(exclusiveBooks ? { exclusiveBooks: true } : {}),
     });
     return { outcome, judged, assessmentRun, resolved };
   } finally {
@@ -316,4 +317,38 @@ test("a source that earns coverage is never also listed as merely suitable", asy
   const validated = validateRowMapping(collision);
   assert.equal(validated.ok, false, "the validator rejects a credited source that is also merely suitable");
   assert.match(validated.error, /cannot be both credited and merely suitable/);
+});
+
+test("exclusive mode cites only the instructor-selected books", async () => {
+  // The selected book does NOT match the week (its evidence is unrelated), but
+  // a non-selected book does. Without the pool filter the fallback sweep would
+  // cite the non-selected book; exclusive mode must leave the week uncited and
+  // never assess that book at all.
+  const weakTarget = record("target-weak", "Control systems engineering",
+    "Covers instruction scheduling and register allocation.", ["CSPC_LIBRARY"]);
+  const strongOther = record("other-campus", "Spreadsheets for beginners",
+    "Covers word processing and spreadsheet operations for beginners.", ["CSPC_LIBRARY"]);
+  const { outcome, judged } = await runAssisted({
+    rows: ROWS, annotations: NO_PROPOSAL,
+    pool: [weakTarget, strongOther], verdict: "byEvidence",
+    priorityBookIds: [weakTarget.id], exclusiveBooks: true,
+  });
+  const cited = new Set(outcome.mappings.flatMap(m => (m.sources ?? []).map(s => s.bookId)));
+  assert.equal(cited.has(strongOther.id), false, "a non-selected book is never cited in exclusive mode");
+  assert.ok(judged.every(entry => !entry.source.includes("Spreadsheets for beginners")),
+    "a non-selected book is never even assessed");
+  assert.equal(cited.size, 0, "the week stays uncited when no selected book supports it");
+});
+
+test("without exclusive mode other catalog books remain eligible", async () => {
+  const other = record("other-campus", "Spreadsheets for beginners",
+    "Covers word processing and spreadsheet operations for beginners.", ["CSPC_LIBRARY"]);
+  const { outcome } = await runAssisted({
+    rows: ROWS, annotations: NO_PROPOSAL,
+    pool: [TARGET, UNRELATED, other], verdict: "byEvidence",
+    priorityBookIds: [TARGET.id], exclusiveBooks: false,
+  });
+  assert.ok(outcome.mappings.length > 0, "the normal path still produces a mapping");
+  // No assertion that `other` is cited - the assessor may refuse it. The point
+  // is that exclusive mode is opt-in and the default behaviour is unchanged.
 });
