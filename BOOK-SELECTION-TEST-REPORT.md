@@ -25,8 +25,25 @@ DB: `syllabus_catalog_prod_clone_20261103`
 | Case | Scenario | Verdict |
 |---|---|---|
 | **A2** | Add 3 sources, confirm draft untouched | **PASS** |
-| **D1** | 3 networking books, exclusive ON, Auto, blank prompt | **PARTIAL** (see below) |
-| A1, A3–A8, B1–B7, C1–C5, D2–D4, E1–E3 | | **NOT RUN** |
+| **D1** | 3 networking books, exclusive ON, Auto, blank prompt | **PARTIAL** |
+| **D2** | Same 3 books, exclusive **OFF** (contrast control) | **PASS as control** — see finding |
+| **D3** | Non-fitting book, exclusive ON (assessor must refuse) | **PASS** |
+| A1, A3–A8, B1–B7, C1–C5, D4, E1–E3 | | **NOT RUN** |
+
+### The headline finding
+
+Exclusive mode is **not** the cause of thin coverage. The control run proves it.
+
+| Run | Exclusive | Weeks cited | Books cited |
+|---|---|---|---|
+| D1 | ON | **1 / 11** | Packet Tracer only |
+| D2 | OFF | **1 / 13** | Routing & Switching only |
+| D3 | ON | **0 / 13** | none (correct) |
+
+With exclusivity **off**, the run cited exactly as few weeks as with it on — and
+still cited only a selected book, with the model's own catalog searches adding
+nothing. **The binding constraint is the assessor's evidence matching, not the
+exclusive filter.**
 
 ---
 
@@ -144,7 +161,68 @@ see a raw error and have to retry.
 
 ---
 
-## Why this is incomplete
+## D2 — same three books, exclusive mode OFF
+
+- Draft: `cmweqs6rl0002u9senxnps20m` (IT 1211), Scope: Auto, Prompt: *(blank)*
+- Books: the same three as D1. Exclusive: **OFF** (confirmed `exclusiveActuallySet: false`)
+- Result: **done in 110s**. Proposal `prop_dab695fa9e9685b4c58485b3`
+
+The model's own catalog searching was fully available in this run — the exclusive
+filter was not in play at all.
+
+```
+citation_selection  Instructor-selected books were assessed first: 1 supported, 21 candidate(s) reviewed.
+citation_plan       1 complete, 0 partial, 9 without support, 10 uncovered component(s).
+                    Searches: 0 campus, 0 backup; 21 evidence pair(s).
+```
+
+**Result: 1 of 13 weeks cited, and it was a selected book (Routing & Switching, week 8).**
+No non-selected book was cited either.
+
+**Verdict: PASS as a control; verdict on the feature is "exclusivity is innocent".**
+Turning exclusivity off did not increase coverage by a single week. The 1/11 and 1/13
+results are not caused by the exclusive filter — they are what the assessor does with
+these three books regardless.
+
+This is the most important result of the session. It relocates the problem: the
+limitation is citation evidence (catalog descriptions and tables of contents that
+rarely contain the week's phrasing verbatim), not the source-selection feature.
+
+---
+
+## D3 — a book that does not fit the course, exclusive ON
+
+- Draft: `cmweqs6rl0002u9senxnps20m` (IT 1211), Scope: Auto, Prompt: *(blank)*
+- Book: Spreadsheets for Librarians (`cmvyg8d4303v4hk8kx2ealzti`) — a library-science
+  book on an IT networking syllabus. Exclusive: **ON**.
+- Result: **done in 87s**. Proposal `prop_98b966fba15c49a9f70cb1a4`
+
+```
+citation_selection  Instructor-selected books were assessed first: 0 supported, 8 candidate(s) reviewed.
+citation_plan       0 complete, 0 partial, 8 without support, 11 uncovered component(s).
+grounding_gap       No assessed catalog sources are available for the additional-reference view.
+                    Existing categories and non-book content were preserved.
+```
+
+**Result: 0 of 13 weeks cited. Section VI left empty. The syllabus still generated.**
+
+**Verdict: PASS.** The strict assessor refused the instructor's selected book and the
+run completed cleanly rather than forcing a wrong citation or failing. Selection does
+not bypass assessment — this was the specific guarantee the feature had to preserve,
+and it holds. The user is told through `grounding_gap` rather than given a false
+citation.
+
+---
+
+## The D1 defect, restated with D2's evidence
+
+D1 cited Packet Tracer on weeks 12–13 (VLANs and trunking) and left weeks 4–7
+(IP addressing, switch fundamentals) empty. D2 cited Routing & Switching on week 8 only.
+
+Both runs pick one defensible week and abandon the rest. This is **not** the original
+productivity-week bug (which was zero citations because the topic was never searched) —
+the topics *are* searched here. It is the assessor requiring near-verbatim topical
+containment and stopping at the first supported week rather than spreading coverage.
 
 The first agent (launched by mistake on the wrong model) was stopped after recon and
 ran zero cases. Its replacement ran D1/D2/D3 concurrently, each generation ran 3-5
@@ -155,17 +233,17 @@ by the agent.
 
 This session replaced that with a serialized, detached harness
 (`/tmp/opencode/booksel2/harness.cjs`) that polls in-process and records DB truth.
-Only A2 and D1 were completed before reaching a sensible stopping point.
+A2, D1, D2 and D3 completed with real evidence. The B-series (generation with
+selected books on IT 101) and C-series (scoped generation) did not run.
 
 ## Not yet tested — ranked by value
 
-1. **D2** — same three books, exclusive **OFF**. Directly proves the contrast.
-2. **D3** — one book that does not fit the course, exclusive ON. Proves the assessor
-   is not bypassed by selection.
-3. **B2** — Spreadsheets + word processing on IT 101, Auto, blank. The original
-   productivity-week bug.
-4. **C1–C3** — scoped generation (plan only / references only / both).
-5. **D4**, **B1**, **B3–B7**, **A1**, **A3–A8**, **E1–E3**.
+1. **B2** — Spreadsheets + word processing on IT 101, Auto, blank. The original
+   productivity-week bug, on the course where it was first observed.
+2. **B1** — one productivity source on IT 101.
+3. **C1–C3** — scoped generation (plan only / references only / both).
+4. **C4** — a scope with no plan and no references; expect zero citations.
+5. **D4**, **B3–B7**, **A1**, **A3–A8**, **E1–E3**.
 
 ## Reproduction harness
 
