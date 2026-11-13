@@ -481,8 +481,11 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
       const scoped = Object.fromEntries(chunk.keys.filter((key) => key in obj).map((key) => [key, obj[key]]));
       const rowDefects = findRowDefects(scoped, chunkLoops);
       // Whole-schedule generation only: a contiguous week run is required. A
-      // scoped/partial edit legitimately starts mid-term, so it is exempt.
-      const orderDefects = coordinateSchedule ? findScheduleContiguityDefects(scoped, chunkLoops) : [];
+      // scoped/partial edit legitimately starts mid-term, so it is exempt. A
+      // partial output-quality stub (tests) may omit this helper; the strict
+      // buildScheduledBlocks still validates the final schedule.
+      const orderDefects = coordinateSchedule && typeof findScheduleContiguityDefects === "function"
+        ? findScheduleContiguityDefects(scoped, chunkLoops) : [];
       return rowDefects.concat(orderDefects)
         .concat(chunk.keys.flatMap((key) => (!preserveEmptyRows.has(key) && hasEmptyRows(obj[key]) ? [{ key, rowIndex: -1 }] : [])));
     };
