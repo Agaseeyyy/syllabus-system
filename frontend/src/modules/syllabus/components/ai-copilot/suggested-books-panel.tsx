@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BookMarked, ChevronDown, ChevronRight, ExternalLink, ListFilter, Search } from "lucide-react";
+import { BookMarked, ChevronDown, ChevronRight, ExternalLink, Info, ListFilter, Search, X } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
@@ -214,16 +214,16 @@ export function SuggestedBooksPanel({
     <div className="flex flex-col gap-3">
       {targetBooks.length > 0 ? (
         <div className="rounded-lg border border-primary/30 bg-primary/5 p-2.5">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 text-xs font-medium text-foreground">
               <BookMarked className="size-3.5 text-primary" aria-hidden />
               Sources for this draft ({targetBooks.length})
             </p>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               {onReviewGeneration ? (
                 <Button
                   type="button"
-                  variant="quiet"
+                  variant="outline"
                   size="xs"
                   className="cursor-pointer"
                   onClick={onReviewGeneration}
@@ -234,7 +234,7 @@ export function SuggestedBooksPanel({
               {onClearTargets ? (
                 <Button
                   type="button"
-                  variant="quiet-destructive"
+                  variant="outline"
                   size="xs"
                   className="cursor-pointer"
                   onClick={onClearTargets}
@@ -244,25 +244,31 @@ export function SuggestedBooksPanel({
               ) : null}
             </div>
           </div>
-          <p className="mt-1 text-xs leading-snug text-muted-foreground">
-            Used by SAM when it builds the learning plan and references, and cited only where the
-            book supports the week. Nothing is added to the syllabus until you generate; to place a
-            book in the references yourself, ask for it in the instruction.
-          </p>
-          <label className="mt-2 flex cursor-pointer items-start gap-2 rounded-md border border-border/70 bg-background/60 p-2">
+          <div className="mt-1.5 flex items-center gap-1.5">
             <Checkbox
+              id="sam-exclusive-sources"
               checked={exclusiveBooks}
               onCheckedChange={(checked) => onExclusiveBooksChange?.(checked === true)}
-              aria-label="Cite only my selected sources"
-              className="mt-0.5"
+              className="mt-0"
             />
-            <span className="min-w-0 text-xs leading-snug">
-              <span className="font-medium text-foreground">Cite only my selected sources</span>
-              <span className="mt-0.5 block text-muted-foreground">
+            <label htmlFor="sam-exclusive-sources" className="cursor-pointer text-xs text-muted-foreground">
+              Cite only my selected sources
+            </label>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="What citing only selected sources means"
+                  className="inline-flex cursor-help items-center text-muted-foreground/70 transition-colors hover:text-foreground"
+                >
+                  <Info className="size-3.5" aria-hidden />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="max-w-64">
                 SAM will not cite other catalog books. A week with no supporting source stays uncited.
-              </span>
-            </span>
-          </label>
+              </TooltipContent>
+            </Tooltip>
+          </div>
           <ul className="mt-1.5 space-y-1">
             {targetBooks.map((book) => (
               <li key={book.id ?? book.title} className="flex items-start justify-between gap-2">
@@ -273,12 +279,14 @@ export function SuggestedBooksPanel({
                 {onRemoveTarget ? (
                   <Button
                     type="button"
-                    variant="quiet-destructive"
-                    size="xs"
+                    variant="outline"
+                    size="icon-xs"
+                    aria-label={`Remove ${book.title}`}
+                    title={`Remove ${book.title}`}
                     className="shrink-0 cursor-pointer"
                     onClick={() => onRemoveTarget(book)}
                   >
-                    Remove
+                    <X />
                   </Button>
                 ) : null}
               </li>
