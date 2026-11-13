@@ -10,6 +10,7 @@ const { createDocumentContext } = require("./document-context");
 const proposalService = require("./proposal-service");
 const { createLookupBookTool, parseCatalogEntries, findOutOfWindowCitations } = require("../references");
 const { referenceYearWindow } = require("./request-interpretation");
+const { reconcileCitationRequest } = require("../references/citation-policy");
 const { matchesFormattedCitation, normalizeTitle } = require("../references/citation-matching");
 const { createWebReferenceTools, webReferenceCapability, resolveWebCitation } = require("../references/web-reference-tools");
 
@@ -17,10 +18,11 @@ const NO_ONLINE_PATTERN = /\b(?:no|not|don't|do not|without|avoid|exclude|exclud
 
 async function runOperationUpdate({ instruction, keys, currentContents, structure, locked, course, curriculumContext, callModel, contextCallModel = callModel, llmModel, onEvent, signal, citationLedger = null, catalogEvidence }) {
   const planningContext = createDocumentContext({ contents: currentContents, structure, course, curriculumContext, callModel: contextCallModel, llmModel, signal });
-  const { document, scopes, citationRequest, webReferencesRequested: requestedWebReferences } = await resolveOperationScopes({ instruction, keys, currentContents, structure, locked, course, callModel, llmModel, signal, documentContext: planningContext, webReferencesAvailable: webReferenceCapability() });
+  const { document, scopes, citationRequest: extractedCitationRequest, webReferencesRequested: requestedWebReferences } = await resolveOperationScopes({ instruction, keys, currentContents, structure, locked, course, callModel, llmModel, signal, documentContext: planningContext, webReferencesAvailable: webReferenceCapability() });
+  const citationRequest = reconcileCitationRequest(extractedCitationRequest, instruction);
   const webReferencesRequested = requestedWebReferences && !NO_ONLINE_PATTERN.test(instruction);
   // A window the instructor named literally is a floor the additions must obey.
-  const referenceYearFloor = referenceYearWindow(instruction);
+  const referenceYearFloor = citationRequest.yearFloor ?? referenceYearWindow(instruction);
   const web = webReferencesRequested ? createWebReferenceTools({ signal, onEvent }) : null;
   const webAdditionCount = scopes.flatMap(scope => scope.operations.map(operation => ({ scope, operation })))
     .filter(({ scope, operation }) => {

@@ -16,7 +16,14 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const { referenceYearWindow } = require("../src/modules/ai/generation/request-interpretation");
-const { resolveCitationRequest, citationPolicy, bookMeetsCitationPolicy, defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
+const { resolveCitationRequest, reconcileCitationRequest, citationPolicy, bookMeetsCitationPolicy, defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
+
+test("an already-extracted operation policy keeps model-only years and reconciles literal years", () => {
+  const policy = { ...defaultCitationRequest(), yearFloor: 2021 };
+  assert.equal(reconcileCitationRequest(policy, "Use books published after 2020").yearFloor, 2021);
+  assert.throws(() => reconcileCitationRequest(policy, "Use books since 2022"), /could not be resolved consistently/);
+  assert.equal(reconcileCitationRequest({ ...policy, yearFloor: null }, "Use books since 2022").yearFloor, 2022);
+});
 
 const YEAR = new Date().getFullYear();
 

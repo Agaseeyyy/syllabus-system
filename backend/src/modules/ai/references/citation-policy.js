@@ -17,6 +17,13 @@ async function resolveCitationRequest(instruction, callModel) {
     zodSchema: CitationRequestSchema, tools: {}, temperature: 0, useThinking: false, maxTokens: 1000,
     schemaOptions: { noCoercion: true },
   }));
+  return reconcileCitationRequest(request, instruction);
+}
+
+// Operations already extract a request while freezing their edit scope. Reuse
+// the same year reconciliation without making a second model call.
+function reconcileCitationRequest(rawRequest, instruction) {
+  const request = CitationRequestSchema.parse(rawRequest);
   const literalFloor = referenceYearWindow(instruction);
   const currentYear = new Date().getFullYear();
   // The model reads phrasing the patterns miss, but it is not exempt from
@@ -84,4 +91,4 @@ async function validateBibliographyPolicy(contents, groups, structure, baseline,
   }
 }
 
-module.exports = { defaultCitationRequest, resolveCitationRequest, citationPolicy, bookMeetsCitationPolicy, validateBibliographyPolicy };
+module.exports = { defaultCitationRequest, resolveCitationRequest, reconcileCitationRequest, citationPolicy, bookMeetsCitationPolicy, validateBibliographyPolicy };
