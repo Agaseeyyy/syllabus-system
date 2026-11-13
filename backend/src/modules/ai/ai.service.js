@@ -187,6 +187,7 @@ async function generateSingleCallWithQualityRetry({
         schemaOptions,
         tools,
         toolCollector: toolTexts,
+        generateAttempt: generateOnce,
       }),
   });
 
@@ -208,6 +209,7 @@ async function generateSingleCallWithQualityRetry({
             schemaOptions,
             tools,
             toolCollector: toolTexts,
+            generateAttempt: generateOnce,
           }),
       });
       const problemKeys = new Set(partialDefects.map((d) => d.key));

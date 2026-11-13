@@ -216,7 +216,7 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
  */
 async function generateChunkWithRetry(options) {
   const toolContextCollector = [];
-  const { parallelStrike = null, temperature = 0.2 } = options;
+  const { parallelStrike = null, temperature = 0.2, generateAttempt = generateOnce } = options;
   const MAX_RETRIES = 2; // non-busy errors keep the original short retry budget
   const BUSY_MAX_RETRIES = 4;
   const TTFB_TIMEOUT_ERR = /LLM TTFB timeout/i;
@@ -228,7 +228,7 @@ async function generateChunkWithRetry(options) {
     options.signal?.throwIfAborted();
     const attemptStartedAt = Date.now();
     try {
-      const output = await generateOnce({
+      const output = await generateAttempt({
         ...options,
         toolContextCollector,
         syllabusPrompt: options.syllabusPrompt + validationFeedback,
