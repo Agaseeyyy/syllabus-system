@@ -736,7 +736,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     signal?.throwIfAborted();
     await reviewPriorityRound();
     try {
-      onEvent?.("citation_selection", `Instructor-selected books were assessed first for every open week: ${searchStats.priorityComponents ?? 0} supported, ${searchStats.priorityCandidates ?? 0} candidate(s) reviewed. Refused targets stay refused; the remaining weeks continue with the draft's own proposals.`);
+      onEvent?.("citation_selection", `Instructor-selected books were prioritized: ${searchStats.priorityComponents ?? 0} supported candidate(s), ${searchStats.priorityCandidates ?? 0} candidate(s) considered. Some candidates may not have been assessed because evidence, capacity, or the assessment allowance was limited.`);
     } catch (_) {}
   }
   if (catalogAssisted && !annotationTransportMissing) {
