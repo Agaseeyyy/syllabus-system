@@ -170,6 +170,7 @@ export function LoopSectionEditor({
           reviewedFields={sectionAi.reviewedFields}
           referenceReview={sectionAi.referenceReview}
           referenceMapping={sectionAi.referenceMapping}
+          selectionSummary={sectionAi.selectionSummary}
           operations={sectionAi.operations}
         />
       ) : isSingleFieldLoop ? (

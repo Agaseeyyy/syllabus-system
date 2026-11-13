@@ -28,7 +28,7 @@ import {
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type { AiOperationReview, AiReviewAddress } from "@/modules/syllabus/types/ai";
-import type { ReferenceMapping, ReferenceReview } from "@/modules/syllabus/types/syllabus-section";
+import type { ReferenceMapping, ReferenceReview, SelectionSummary } from "@/modules/syllabus/types/syllabus-section";
 import { hasAiContentChanges } from "@/modules/syllabus/utils/ai-field-content";
 
 export type { LoopPreviewColumn };
@@ -54,6 +54,7 @@ export type SectionAiDiffProps = {
   reviewedFields?: Record<string, "accept" | "reject">;
   referenceReview?: ReferenceReview[];
   referenceMapping?: ReferenceMapping[];
+  selectionSummary?: SelectionSummary;
   authorizedNodeIds?: string[];
   viewMode?: "stepper" | "grid";
   onViewModeChange?: (mode: "stepper" | "grid") => void;
@@ -142,6 +143,7 @@ function SectionContentDiff({
   reviewedFields,
   referenceReview,
   referenceMapping,
+  selectionSummary,
   authorizedNodeIds,
   viewMode,
   onViewModeChange,
@@ -335,6 +337,14 @@ function SectionContentDiff({
         <AlertDescription>Accepting deletes this row from the section. Rejecting keeps it unchanged.</AlertDescription>
       </Alert> : null}
 
+      {selectionSummary?.books?.length ? <details className="text-sm">
+        <summary className="cursor-pointer font-medium">Selected source assessment</summary>
+        <p className="mt-1 text-muted-foreground">These are proposed results, not applied changes. A support decision does not guarantee a citation.</p>
+        <ul className="mt-2 space-y-2">{selectionSummary.books.map(book => <li key={book.id}>
+          <span className="font-medium">{book.title ?? book.id}</span>: {book.eligibility === "not_found" ? "Not found in the catalog" : book.eligibility === "limit_exceeded" ? "Not considered: selection limit reached" : book.decisions.length ? `${book.decisions.length} assessment(s)` : "No weekly assessment recorded"}
+          {book.decisions.length > 0 && <ul className="ml-4 list-disc">{book.decisions.map((decision, index) => <li key={`${decision.rowId}-${index}`}>{decision.topic}: {decision.verdict}{decision.reason ? ` (${decision.reason.replaceAll("_", " ")})` : ""}</li>)}</ul>}
+        </li>)}</ul>
+      </details> : null}
       {referenceReview?.length ? <details className="text-sm" open={activeViewMode === "stepper"}>
         <summary className="cursor-pointer font-medium">Reference evidence: needs review</summary>
         <p className="mt-1 text-muted-foreground">Review each source and its evidence basis in the topic coverage matrix. A title or catalog description does not verify book text.</p>

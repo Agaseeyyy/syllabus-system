@@ -9,6 +9,17 @@ import type { AiUpdateProposal } from "@/modules/syllabus/types/ai";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 
 afterEach(cleanup);
+
+it("renders durable selected-source decisions without claiming they were applied", () => {
+  const section = { id: "schedule", kind: "loop", label: "Learning Plan", fields: [{ name: "topic" }] } as EditableSyllabusSection;
+  render(<SectionAiDiff section={section} existing={[{ topic: "Old" }]} pending={[{ topic: "New" }]}
+    selectionSummary={{ exclusive: true, books: [{ id: "book", title: "Selected book", eligibility: "resolved",
+      decisions: [{ rowId: "row", topic: "Network configuration", verdict: "unsupported", reason: null }] }] }}
+    onAccept={() => {}} onReject={() => {}} />);
+  expect(screen.getByText("Selected source assessment")).toBeTruthy();
+  expect(screen.getByText(/Network configuration: unsupported/)).toBeTruthy();
+  expect(screen.getByText(/proposed results, not applied/)).toBeTruthy();
+});
 const bundle = [{ sectionKey: "schedule" }, { sectionKey: "requirements" }];
 const proposal: AiUpdateProposal = { proposalId: "p", syllabusId: "s", actorId: "u", baseUpdatedAt: "v", contractVersion: 2,
   requiresClarification: false, groups: ["schedule", "requirements", "notes"].map(targetSection => ({

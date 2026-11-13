@@ -27,6 +27,10 @@ export type ReferenceReview = {
 // coverage.
 export type ReferenceMappingTopic = RowCitationMapping["topics"][number];
 export type ReferenceMapping = RowCitationMapping;
+export type SelectionSummary = {
+  exclusive: boolean;
+  books: { id: string; title: string | null; eligibility: string; decisions: { rowId: string; topic: string; verdict: string; reason: string | null }[] }[];
+};
 import type {
   SyllabusContents,
   SyllabusChoiceCatalog,
@@ -52,6 +56,7 @@ export type SectionAiBindings = {
   reviewedFields?: Record<string, "accept" | "reject">;
   referenceReview?: ReferenceReview[];
   referenceMapping?: ReferenceMapping[];
+  selectionSummary?: SelectionSummary;
 };
 
 export type SectionControl = Control<SyllabusDraftFormValues>;
