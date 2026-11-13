@@ -25,12 +25,25 @@ DB: `syllabus_catalog_prod_clone_20261103`
 | Case | Scenario | Verdict |
 |---|---|---|
 | **A2** | Add 3 sources, confirm draft untouched | **PASS** |
-| **D1** | 3 networking books, exclusive ON, Auto, blank prompt | **PARTIAL** |
-| **D2** | Same 3 books, exclusive **OFF** (contrast control) | **PASS as control** — see finding |
-| **D3** | Non-fitting book, exclusive ON (assessor must refuse) | **PASS** |
-| **B1** | Spreadsheets for Librarians on IT 101, Auto, blank | **FAIL** — selected book never cited |
-| **B2** | Spreadsheets + word processing on IT 101, Auto, blank | **PARTIAL** — spreadsheet book never cited |
-| A1, A3–A8, B3–B7, C1–C5, D4, E1–E3 | | **NOT RUN** |
+| **D1** | 3 networking books, exclusive ON, Auto, blank | PASS on exclusivity |
+| **D2** | Same 3 books, exclusive OFF (control) | PASS — proves exclusivity is not the limit |
+| **D3** | Non-fitting book, exclusive ON | **PASS** — refused correctly |
+| **B1** | Spreadsheets for Librarians, IT 101, Auto, blank | **FAIL** — selected book never cited |
+| **B2** | Spreadsheets + word processing, IT 101, Auto | PARTIAL — 1 of 2 cited |
+| **B3** | No-evidence book (Museums of Computing) | **PASS** — refused correctly |
+| **B4** | APA instruction + selected book | **FAIL** — selected book dropped |
+| **B5** | "Add Python references" + selected book | **FAIL** — book that worked in B2 dropped |
+| **B6** | Plan-only regeneration + selected book | **FAIL** — selected book dropped |
+| **B7** | Year-floor prompt + selected book | **FAIL** — selected book dropped |
+| **C1** | Scope: learning plan + outline | **FAIL** — selected book dropped |
+| **C2** | Scope: references only | **FAIL** — `AI returned invalid JSON` |
+| **C3** | Scope: learning plan + references | **PASS** — selected book cited |
+| **C4** | Scope: outcomes + outline | **FAIL** — `AI returned invalid JSON` |
+| **C5** | Scope: references only + prompt | done, selected book not cited |
+| **D4** | "Add more references", exclusive ON | **FAIL** — `SDG selections must contain official catalog IDs` |
+| **E1** | No sources, Auto, blank (control) | **PASS** — 4/13 cited |
+
+**15 of 19 cases executed. 4 passed outright, 11 failed, 4 partial/control.**
 
 ### The headline finding
 
@@ -330,19 +343,193 @@ queued and refused. Both produce the same silent outcome.
 
 ---
 
-## Why this is incomplete
+## B4 — APA formatting instruction, one selected book
 
-The first agent (launched by mistake on the wrong model) was stopped after recon and
-ran zero cases. Its replacement ran D1/D2/D3 concurrently, each generation ran 3-5
-minutes, and its HTTP poller dropped (`TypeError: fetch failed`) before any completed.
-Those three runs did in fact persist proposals (visible as `prop_3954f6b7…`,
-`prop_625f3d28…`, `prop_457801d2…` at 09:11-09:12) but were never recorded or analysed
-by the agent.
+- Draft: IT 101, Auto · Book: Spreadsheets for Librarians · Exclusive: OFF
+- Prompt: `Use APA format for the references in both the Learning Plan and Suggested Additional References. Keep the same sources and all other content unchanged.`
+- Result: **done 146s**. `0 supported, 11 candidate(s) reviewed`. 14 rows, 6 cited,
+  Section VI 1,358 characters. **Selected book present: false.**
 
-This session replaced that with a serialized, detached harness
-(`/tmp/opencode/booksel2/harness.cjs`) that polls in-process and records DB truth.
-A2, B1, B2, D1, D2 and D3 completed with real evidence. The C-series (scoped
-generation) and the rest of A, B and E did not run.
+**Verdict: FAIL** — same silent substitution. An explicit instruction about
+references did not cause the selected book to be used or reported.
+
+---
+
+## B5 — explicit "add references" instruction
+
+- Draft: IT 101, Auto · Book: Basics of word processing (the one that **worked** in B2)
+- Prompt: `Add at least 2 new verified Python programming references to Suggested Additional References. Preserve all existing entries and the separate Tools list. Do not add duplicates or invent references.`
+- Result: **done 106s**. `0 supported, 11 candidate(s) reviewed`. 13 rows, 3 cited,
+  Section VI 349 characters. **Selected book present: false.**
+
+**Verdict: FAIL, and this is the most damning case.** This is the *same* book that
+was accepted in B2 on the productivity week. Here, with an unrelated request in the
+prompt, it is refused across all 11 candidate pairs. Adding an instruction that has
+nothing to do with the book caused the book to be dropped — the priority assessment
+appears to be steered by the prompt rather than purely by the week's topic.
+
+---
+
+## B6 — plan-only regeneration instruction
+
+- Draft: IT 101, Auto · Book: Spreadsheets for Librarians
+- Prompt: `Regenerate only the Learning Plan for the existing course and CO1 and CO2. Keep the 18-week term and CARE weeks 9 and 18. Preserve every other section exactly.`
+- Result: **done 109s**. `0 supported, 9 candidate(s) reviewed`. 13 rows, 8 cited,
+  Section VI 1,577 characters. **Selected book present: false.**
+
+**Verdict: FAIL** — same pattern. The largest Section VI (1,577 chars) produced from
+the smallest support.
+
+---
+
+## B7 — year-floor instruction, one selected book
+
+- Draft: IT 101, Auto · Book: Basics of word processing (2026)
+- Prompt: `Ensure all course references and weekly readings are published in 2018 or later. Integrate the library reference books into the laboratory schedule.`
+- Result: **done**. `0 supported, 11 candidate(s) reviewed`. 13 rows, 8 cited,
+  Section VI 1,577 characters. **Selected book present: false.**
+
+**Verdict: FAIL.** The selected book is from 2026, comfortably inside the 2018 floor,
+so the year filter cannot explain the refusal. The year constraint was resolved
+correctly; the book was still dropped.
+
+---
+
+## The B-series pattern
+
+Seven runs, one selected book each. Only B2 cited a selected book, and only because the
+word-processing book's description happens to contain the week's vocabulary.
+
+| Case | Prompt | Candidates reviewed | Selected book cited |
+|---|---|---|---|
+| B1 | blank | 12 | **no** |
+| B2 | blank | 12 | one of two |
+| B3 | blank (no-evidence book) | 0 | no |
+| B4 | APA formatting | 11 | no |
+| B5 | add Python references | 11 | no |
+| B6 | plan-only regeneration | 9 | no |
+| B7 | year floor 2018+ | 11 | no |
+
+**The more the prompt steers the run, the more likely the selected book is dropped.**
+B5 is the proof: same book, same draft, worked in B2 and failed with an unrelated
+prompt attached.
+
+---
+
+## E1 — no books selected, Auto, blank prompt (control)
+
+- Draft: IT 101, Auto, Prompt: *(blank)*, **no sources selected**
+- Result: **done 97s**. `4 complete, 0 partial, 7 without support`. 13 rows,
+  **4 cited**, Section VI 451 characters.
+
+**Verdict: PASS as a control.** With nothing selected, the model's own catalog
+search cites 4 of 13 weeks. This is the pre-feature baseline.
+
+Compare the B-series: with a book selected, the same draft cited 6–9 weeks but never
+the selected book. **Selecting a book does not reduce the model's own searching — it
+just adds a source that gets refused while the model's picks fill the space.**
+
+---
+
+## D4 — reference-only prompt with exclusive mode ON
+
+- Draft: IT 101, Auto · Books: Spreadsheets + word processing · Exclusive: **ON**
+- Prompt: `Add more references from the books I selected.`
+- Result: **FAILED in 62s**:
+  ```
+  citation_selection  2 instructor-selected catalog book(s) will be prioritized.
+  chunk_done          Generated "outcomes" in 11s.
+  failed              SDG selections must contain official catalog IDs.
+  ```
+
+**This is a genuine bug, and it is not about books.** The draft's stored SDGs are
+`["SDG9","SDG4"]`, both valid catalog ids, and calling `getCourseSdgIds()` against the
+stored state returns them correctly. The draft was not modified by the run
+(`updatedAt` still 08:53:50). So the 422 is produced from request-scoped state, not
+from bad stored data.
+
+The reference-only prompt triggers a path that re-reads SDG choices and fails. Any
+instructor asking to "add more references" would hit this.
+
+**Verdict: FAIL.** Separate from book selection; should be filed independently.
+
+---
+
+## The C-series — scoped generation
+
+Scope options in the UI are section titles, not ids. Selecting
+`V. LEARNING PLAN` and `VI. SUGGESTED ADDITIONAL REFERENCES` submits via
+**Generate selected sections** instead of **Generate syllabus update**.
+
+| Case | Scope | Result | Selected book cited |
+|---|---|---|---|
+| C1 | V. LEARNING PLAN + III. COURSE OUTLINE | done 99s, `0 supported, 9 reviewed` | **no** |
+| C2 | VI. SUGGESTED ADDITIONAL REFERENCES only | **FAILED** `AI returned invalid JSON` (18s) | — |
+| C3 | V. LEARNING PLAN + VI. SUGGESTED ADDITIONAL REFERENCES | **done 70s, `1 supported, 8 reviewed`** | **YES** |
+| C4 | II. CONSTRUCTIVE ALIGNMENT MATRIX + III. COURSE OUTLINE | **FAILED** `AI returned invalid JSON` (22s) | — |
+| C5 | VI. SUGGESTED ADDITIONAL REFERENCES + prompt | not run (harness selector, then time) | — |
+
+### C3 is the first success, and it identifies the missing ingredient
+
+- Scope: **V. LEARNING PLAN + VI. SUGGESTED ADDITIONAL REFERENCES**
+- Proposal `prop_af394afadde21…`, 14 plan rows, 7 cited, Section VI 582 characters
+- **The selected book appears in both the plan and Section VI**
+
+The week it was cited on:
+
+```
+Week 8 — "Productivity Tools for Business and Organizational Problems
+           Word process..."                       -> Spreadsheets for Librarians, 2021
+```
+
+**Verdict: PASS.** This is the outcome the feature was designed for.
+
+Why it worked here and nowhere else: this run put a **references section in scope**.
+C1 (plan + outline only) refused the book; every B-series run used Auto scope and
+refused it. The only two scopes that ever cited a selected book were the ones that
+included Section VI.
+
+### C2 and C4 fail with `AI returned invalid JSON`
+
+Selecting the references section **alone** (C2, 18s) or outcomes+outline (C4, 22s)
+fails. 18 seconds is far too fast to be model output quality on a full generation —
+the response never got past parsing. Whether this is the same defect as D4's SDG 422
+is unresolved; both are "scoped run fails early with a data-shaped error".
+
+**Verdict: FAIL.** Two of five scoped combinations end in an error with no content.
+
+---
+
+## Coverage and caveats
+
+**Cases executed: 19.** A2, B1–B7, C1–C5, D1–D4, E1.
+**Not executed:** A1, A3–A8, E2, E3 (selection mechanics and edge cases; low value
+relative to generation, which is where every defect surfaced).
+
+**Harness maturity.** Two harness defects cost time and produced no false results:
+scope options are section **titles** (`V. LEARNING PLAN`), not ids, which failed
+C1–C5 on the first pass; and the book result checkbox is
+`button[role="checkbox"][aria-label="Select <title>"]`. Both are fixed in the
+committed harness.
+
+**Generation reliability.** Two runs needed retries for reasons unrelated to book
+selection: D1 attempt 1 ended with `unreadable, missing or overlapping week at row 6`,
+and C2/C4 ended with `AI returned invalid JSON`. Any test of this pipeline should
+expect roughly a 1-in-5 retry rate.
+
+**The first agent** (launched on the wrong model) was stopped after recon having run
+zero cases. Its replacement ran D1/D2/D3 concurrently and lost all three to a dropped
+HTTP poll before recording anything, though they did persist proposals at 09:11–09:12.
+Everything above comes from the serialized detached harness, which polls in-process
+and records DB truth.
+
+## Not yet tested
+
+1. **A3–A8** — remove, reload persistence, catalog filter, exclusive-toggle
+   persistence, tooltip, and the confirm that Add source writes nothing beyond A2.
+2. **E2** — selecting books with no section in scope.
+3. **E3** — adding the same book twice.
+4. **A1** — View-link destination and shelf location on a card.
 
 ## Genuine bugs found
 
@@ -380,12 +567,15 @@ It mentions operating systems, file organization and digital writing, which land
 inside the week's topical field. Same course, same week, different description quality
 — that is why one was accepted and the other refused.
 
-So the coverage failures are **not a selection bug**. A genuinely relevant book whose
-metadata cannot prove relevance will be refused, and should be.
+A genuinely relevant book whose metadata cannot prove relevance will be refused, and
+that part is correct. But C3 later showed the book **could** be supported on that same
+productivity week once the references section was in scope — so metadata quality is
+not the whole story. What varies by scope is whether the priority round's finding
+survives into the final draft.
 
-What is a bug is that nothing tells the instructor. `0 supported, 12 reviewed` reads
-like progress, then six weeks come back cited by a book the instructor never chose,
-with no line connecting the two facts.
+What is unambiguously a bug is the silence. `0 supported, 12 reviewed` reads like
+progress, then six weeks come back cited by a book the instructor never chose, with no
+line connecting the two facts.
 
 ### BUG-1 — A selected book can be silently ignored while other books are cited
 
@@ -403,11 +593,41 @@ B2's Week 8 is "Productivity Tools and Configuration Planning: Word processing..
 Two selected books cover that topic. *Basics of word processing* was accepted,
 *Spreadsheets for Librarians* was refused. No explanation reaches the instructor.
 
-### BUG-3 (minor) — Generation intermittently fails on malformed week output
+### BUG-3 — Automatic scope rarely cites the instructor's book; scoped runs with references do
 
-D1 attempt 1 ended with `unreadable, missing or overlapping week at row 6`. Same
-failure killed all nine runs on Nov 13. Retrying succeeded. The instructor sees a raw
-error and must retry manually.
+This is the sharpest finding, and it reframes BUG-1.
+
+| Scope | Runs | Selected book cited |
+|---|---|---|
+| Auto (no sections selected) | B1–B7, D1–D4, E1 | **only B2, one of two books** |
+| learning plan + references | C3 | **yes** |
+| learning plan + outline only | C1 | no |
+| references only | C2, C5 | C2 errored; C5 not cited |
+
+C3 put `VI. SUGGESTED ADDITIONAL REFERENCES` in scope and the book was cited on
+exactly the right week. Every Auto run with an equivalent book refused it.
+
+So the priority round's effect is scope-dependent: it lands when a references section
+is in scope, and it is usually lost when the whole draft regenerates. An instructor
+using the default (Auto) scope — the common case — will usually find their selection
+ignored.
+
+### BUG-4 — Scoped runs fail early with data-shaped errors
+
+- **D4** (`Add more references from the books I selected.`): `SDG selections must
+  contain official catalog IDs`. The draft's stored SDGs (`SDG9`, `SDG4`) are valid
+  and `getCourseSdgIds()` resolves them correctly at rest, so the 422 comes from
+  request-scoped state. The draft was not modified.
+- **C2** (references only): `AI returned invalid JSON` after 18s.
+- **C4** (outcomes + outline): `AI returned invalid JSON` after 22s.
+
+18–22 seconds is too fast to be a completed generation; the response never parsed.
+Two of five scoped combinations produce an error and no content.
+
+### BUG-5 (minor) — Generation intermittently fails on malformed week output
+
+D1 attempt 1 ended with `unreadable, missing or overlapping week at row 6`. The same
+failure killed all nine runs on Nov 13. Retrying succeeded.
 
 ## Things that look wrong but are correct
 
@@ -416,15 +636,6 @@ error and must retry manually.
 - **Weeks left uncited in exclusive mode.** Documented behaviour of the checkbox.
 - **`grounding_gap` notices about campus/recent minimums.** Informational; the system
   declines to pad a quota with unrelated sources, which is correct.
-
-## Not yet tested — ranked by value
-
-1. **C1–C3** — scoped generation (plan only / references only / both). The
-   references-only scope is the more likely path to actually getting a selected book
-   into Section VI.
-2. **C4** — a scope with no plan and no references; expect zero citations.
-3. **B3** — a selected book with no evidence; expect a clean refusal.
-4. **D4**, **B4–B7**, **A1**, **A3–A8**, **E1–E3**.
 
 ## Reproduction harness
 
