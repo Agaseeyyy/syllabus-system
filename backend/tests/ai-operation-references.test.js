@@ -109,6 +109,26 @@ test("exclusive reference insertion rejects an unselected lookup result", async 
     } }), /No verified catalog references|verified catalog titles/);
 });
 
+test("an authorized insertion can use an eligible selected record without a lookup", async () => {
+  const { runOperationUpdate } = require("../src/modules/ai/generation/operation-run");
+  const { composeCatalogCitation } = require("../src/modules/ai/references/catalog-format");
+  const book = { id: "selected-graph", title: "Graph algorithms", publishYear: 2024,
+    publisher: "Publisher", authors: [{ name: "A. Author" }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
+  const structure = { variables: [{ name: "references", semantic: { id: "ref", role: "references", confirmed: true } }], loops: [] };
+  const result = await runOperationUpdate({ instruction: "Add one graph reference.", keys: ["references"],
+    currentContents: { references: "<p>Existing source.</p>" }, structure, course: { title: "Computing" }, curriculumContext: {},
+    priorityBooks: [book], exclusiveBooks: true, callModel: async args => {
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const block = JSON.parse(args.syllabusPrompt).catalogue[0].targets.find(target => target.kind === "block");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [{ kind: "insert_text", targetId: block.id, selectionIds: [], anchorId: null, position: "after", findText: null, mark: null, listType: null, count: 1, instruction: "Add one graph reference." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      return { values: [{ operationId: input.tasks[0].operation.id, value: composeCatalogCitation(book) }] };
+    } });
+  assert.equal(result.groups[0].metadata.referenceEvidence[0].bookId, book.id);
+});
+
 test("reference matching permits citation presentation changes but rejects invented facts", () => {
   const { matchesFormattedCitation } = require("../src/modules/ai/references/citation-matching");
   const entry = { title: "Researching information systems and computing", year: 2022,
