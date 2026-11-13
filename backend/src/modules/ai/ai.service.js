@@ -937,9 +937,13 @@ async function runSyllabusSuggestion(params) {
   // from the request: the client sends ids, and the records the pipeline will
   // cite must be the server's own rows. Policy filtering happens where the
   // citation policy is known, so this only bounds and dedupes the request.
-  const requestedBookIds = Array.isArray(selectedBookIds)
-    ? [...new Set(selectedBookIds.filter((id) => typeof id === "string" && id.trim()).map((id) => id.trim()))].slice(0, MAX_SELECTED_BOOKS)
+  const normalizedBookIds = Array.isArray(selectedBookIds)
+    ? [...new Set(selectedBookIds.filter((id) => typeof id === "string" && id.trim()).map((id) => id.trim()))]
     : [];
+  const requestedBookIds = normalizedBookIds.slice(0, MAX_SELECTED_BOOKS);
+  if (normalizedBookIds.length > MAX_SELECTED_BOOKS) {
+    onEvent?.("citation_selection", `${normalizedBookIds.length - MAX_SELECTED_BOOKS} selected book(s) exceed the ${MAX_SELECTED_BOOKS}-book request limit and were not considered.`);
+  }
 
   const plan = await buildGenerationPlan({
     context,
@@ -965,6 +969,11 @@ async function runSyllabusSuggestion(params) {
     curriculumContext,
     includesReferences,
   } = plan;
+  if (exclusiveBooks && !requestedBookIds.length && includesReferences) {
+    const error = new AppError("Select at least one book or turn off the selected-books-only restriction.", 422);
+    error.requiresClarification = true;
+    throw error;
+  }
 
   // A literal week the instructor named is bounded by the course term before
   // any generation starts: the model cannot honour an impossible week, and
@@ -1008,6 +1017,11 @@ async function runSyllabusSuggestion(params) {
   const priorityBooks = requestedBookIds.length && includesReferences
     ? await prisma.book.findMany({ where: { id: { in: requestedBookIds } }, include: { authors: true } })
     : [];
+  if (includesReferences) {
+    const foundIds = new Set(priorityBooks.map(book => book.id));
+    const missing = requestedBookIds.filter(id => !foundIds.has(id));
+    if (missing.length) onEvent?.("citation_selection", `${missing.length} selected book(s) could not be found in the catalog and were not considered.`);
+  }
 
   // A populated target with a frozen authorization is an UPDATE, in every mode:
   // it must produce a durable proposal for review, and must never fall through
