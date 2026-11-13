@@ -1756,4 +1756,8 @@ async function generateSyllabusSuggestion(params) {
 
 module.exports = {
   generateSyllabusSuggestion,
+  // Exposed as a test seam: single-call output recovery shares the strict SDG
+  // and structural validators with the chunked path and must be regression-
+  // testable without driving a whole generation.
+  generateSingleCallWithQualityRetry,
 };
