@@ -1383,6 +1383,26 @@ test("real scoped finalizer preserves authorized text, binds its sources and nev
   } finally { require.cache[plannerPath] = cached; }
 });
 
+test("exclusive mode rejects an unselected book added by a whole-bibliography replacement", async () => {
+  const { finalizeScopedCitationGroups } = require("../src/modules/ai/generation/reference-postprocess");
+  const selected = { id: "sel", title: "Selected Networking", publisher: "Campus Press", publishYear: 2025,
+    sourceTags: ["CSPC_LIBRARY"], authors: [{ name: "A. Author" }], sourceUrls: ["https://lib/?biblionumber=1"] };
+  const other = { id: "other", title: "Unselected Database Book", publisher: "Other Press", publishYear: 2024,
+    sourceTags: ["CSPC_LIBRARY"], authors: [{ name: "B. Author" }], sourceUrls: ["https://lib/?biblionumber=2"] };
+  const { composeCatalogCitation } = require("../src/modules/ai/references/catalog-format");
+  const { defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
+  const structure = { variables: [{ name: "references", semantic: { role: "references", confirmed: true } }], loops: [] };
+  const baseline = { references: "<p>Existing source.</p>" };
+  const replaceWith = book => [{ operation: "REGENERATE", targetSection: "references",
+    authorization: { mode: "section_text" }, changes: `<p>${composeCatalogCitation(book)}</p>` }];
+  await assert.rejects(finalizeScopedCitationGroups(replaceWith(other), baseline, structure,
+    { course: { title: "Networking" }, exclusiveBooks: true, priorityBooks: [selected], citationRequest: defaultCitationRequest() }),
+    /outside the instructor-selected books/);
+  // A selected book, or retaining the existing authored source, is allowed.
+  await finalizeScopedCitationGroups(replaceWith(selected), baseline, structure,
+    { course: { title: "Networking" }, exclusiveBooks: true, priorityBooks: [selected], citationRequest: defaultCitationRequest() });
+});
+
 test("explicit general readings survive scoped finalization without becoming week coverage", async () => {
   const { finalizeScopedCitationGroups } = require("../src/modules/ai/generation/reference-postprocess");
   const { canonicalCitation } = require("../src/modules/ai/references/citation-registry");

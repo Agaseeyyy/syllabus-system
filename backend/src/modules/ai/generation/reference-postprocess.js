@@ -431,6 +431,29 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
   const referenceText = entries.filter(entry => entry.resourceContent !== "tools" &&
     (entry.semantic?.role === "references" || ["references", "mixed"].includes(entry.resourceContent)))
     .flatMap(entry => typeof candidate[entry.name] === "string" ? citationLinesFromReferenceText(candidate[entry.name]) : []).join("\n");
+  // Exclusive mode also governs free-text reference sections (bibliographies and
+  // resources), not only weekly citation cells. An authorized operation's
+  // replace_text can introduce a whole list, so the final boundary checks every
+  // NEW line in a reference section against the selected records. Lines already
+  // present before the edit are retained regardless (exclusivity never deletes
+  // authored content), matching the reference-only postprocessor guard.
+  if (options.exclusiveBooks) {
+    const { bookMeetsCitationPolicy } = require("../references/citation-policy");
+    const { matchesFormattedCitation, parseCatalogEntries } = require("../references/citation-matching");
+    const { formatCatalogBooks } = require("../references/catalog-format");
+    const permitted = (options.priorityBooks ?? []).filter(book => book?.id && bookMeetsCitationPolicy(book, options.citationRequest ?? null));
+    const selectedEntries = permitted.length ? parseCatalogEntries([formatCatalogBooks(permitted)]) : [];
+    for (const entry of entries) {
+      const isReferenceSection = entry.resourceContent !== "tools" &&
+        (entry.semantic?.role === "references" || ["references", "mixed"].includes(entry.resourceContent));
+      if (!isReferenceSection || typeof candidate[entry.name] !== "string") continue;
+      const previousLines = new Set(citationLinesFromReferenceText(currentContents?.[entry.name]));
+      const additions = citationLinesFromReferenceText(candidate[entry.name]).filter(line => !previousLines.has(line));
+      if (additions.some(line => !selectedEntries.some(record => matchesFormattedCitation(line, record)))) {
+        throw new AppError("A newly added reference is outside the instructor-selected books. No content was changed.", 422);
+      }
+    }
+  }
   const courseSubject = options.course ? { title: options.course.title, code: options.course.courseCode, description: options.course.description } : null;
   const descriptionEntry = entries.find(entry => entry.binding === "course_description" || entry.semantic?.role === "course_description");
   if (courseSubject && descriptionEntry) courseSubject.description = candidate[descriptionEntry.name] ?? courseSubject.description;
