@@ -43,6 +43,17 @@ function collectBookUses(groups, { referenceEvidenceByKey = {} } = {}) {
 
   for (const group of groups ?? []) {
     const metadata = group?.metadata ?? {};
+    // Authorized operations ground a reference list directly into group
+    // metadata.referenceEvidence (bookId/renderedCitation), not into a separate
+    // by-key map. Treat those installed records as reference-list appearances.
+    const operationEvidence = Array.isArray(metadata.referenceEvidence) ? metadata.referenceEvidence : [];
+    for (const record of operationEvidence) {
+      if (!record || record.kind === "web" || !record.bookId) continue;
+      add(record.bookId, {
+        kind: "reference_list", rowIndex: null, topic: "", role: "listed",
+        inBibliography: true, section: group.targetSection, renderedCitation: boundedText(record.renderedCitation),
+      });
+    }
     const mappings = Array.isArray(metadata.referenceMapping) ? metadata.referenceMapping : [];
     for (const mapping of mappings) {
       const rowIndex = Number.isInteger(mapping.rowIndex) ? mapping.rowIndex : null;
@@ -124,4 +135,30 @@ function enrichSelectionSummary(summary, groups, options = {}) {
   return { ...summary, books };
 }
 
-module.exports = { collectBookUses, enrichSelectionSummary, MAX_USES_PER_BOOK };
+/**
+ * Build the requested-selection snapshot shared by every citation-producing
+ * route. `requestedIds` is the bounded, deduped list the server will actually
+ * consider; `normalizedIds` may be longer (over-limit IDs retained) so they can
+ * be reported rather than silently dropped. `policy` is optional: when an
+ * authorized operation has not resolved a citation policy yet, eligibility
+ * stays resolved/not_found/limit_exceeded rather than guessing an exclusion.
+ *
+ * @param {object} args
+ * @returns {object|null} null when no selection was made.
+ */
+function buildSelectionSnapshot({ normalizedIds = [], requestedIds = [], records = [], exclusiveBooks = false, policy = null, assessmentRun = null, bookMeetsCitationPolicy = null }) {
+  if (!normalizedIds.length) return null;
+  const decisions = assessmentRun?.selectionDecisions ?? [];
+  const books = normalizedIds.map(id => {
+    const book = records.find(record => record.id === id);
+    let eligibility = "resolved";
+    if (!requestedIds.includes(id)) eligibility = "limit_exceeded";
+    else if (!book) eligibility = "not_found";
+    else if (policy && bookMeetsCitationPolicy && !bookMeetsCitationPolicy(book, policy)) eligibility = "policy_excluded";
+    return { id, title: book?.title ?? null, eligibility,
+      decisions: decisions.filter(decision => decision.bookId === id) };
+  });
+  return { exclusive: Boolean(exclusiveBooks), books };
+}
+
+module.exports = { collectBookUses, enrichSelectionSummary, buildSelectionSnapshot, MAX_USES_PER_BOOK };

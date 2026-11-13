@@ -259,6 +259,7 @@ async function runAuthorizedUpdatePath({
   catalogEvidence,
   priorityBooks = [],
   exclusiveBooks = false,
+  selectionContext = null,
   // Handed back for a merged proposal instead of persisted on its own, so one
   // request yields exactly one review even when both engines contribute.
   groupsOnly = false,
@@ -341,6 +342,20 @@ async function runAuthorizedUpdatePath({
   }
 
   await finalizeScopedCitationGroups(groups, currentContents, structure, { course, instruction, callModel: deps?.callModel ?? generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks });
+  // Authorized edits get the same bounded, book-specific outcome accounting as
+  // fresh generation. Uses are derived from this path's finalized groups; the
+  // weekly planner's priority decisions may be empty here, which is reported
+  // honestly rather than as a refusal.
+  let authorizedSummary = null;
+  if (selectionContext?.normalizedIds?.length) {
+    const { buildSelectionSnapshot, enrichSelectionSummary } = require("./references/selection-outcomes");
+    const { bookMeetsCitationPolicy } = require("./references/citation-policy");
+    const raw = buildSelectionSnapshot({ ...selectionContext, bookMeetsCitationPolicy });
+    authorizedSummary = enrichSelectionSummary(raw, groups, {});
+  }
+  const proposedGroups = authorizedSummary
+    ? groups.map(group => ({ ...group, metadata: { ...group.metadata, selectionSummary: authorizedSummary } }))
+    : groups;
   const proposal = proposalService.createProposal({
     syllabusId,
     actorId,
@@ -352,7 +367,7 @@ async function runAuthorizedUpdatePath({
     course,
     baselineContents: currentContents,
     intent,
-    groups: groups.map(group => ({ ...group, metadata: { ...group.metadata, inputHash } })),
+    groups: proposedGroups.map(group => ({ ...group, metadata: { ...group.metadata, inputHash } })),
     changes: groups[0]?.changes ?? null,
   });
 
@@ -1036,13 +1051,11 @@ async function runSyllabusSuggestion(params) {
     const missing = requestedBookIds.filter(id => !foundIds.has(id));
     if (missing.length) onEvent?.("citation_selection", `${missing.length} selected book(s) could not be found in the catalog and were not considered.`);
   }
-  const selectionSummary = policy => ({ exclusive: Boolean(exclusiveBooks), books: normalizedBookIds.map(id => {
-    const book = priorityBooks.find(record => record.id === id);
-    return { id, title: book?.title ?? null,
-      eligibility: !requestedBookIds.includes(id) ? "limit_exceeded" : !book ? "not_found" :
-        policy && !require("./references/citation-policy").bookMeetsCitationPolicy(book, policy) ? "policy_excluded" : "resolved",
-      decisions: (assessmentRun?.selectionDecisions ?? []).filter(decision => decision.bookId === id) };
-  }) });
+  const { buildSelectionSnapshot } = require("./references/selection-outcomes");
+  const { bookMeetsCitationPolicy } = require("./references/citation-policy");
+  const selectionContext = { normalizedIds: normalizedBookIds, requestedIds: requestedBookIds,
+    records: priorityBooks, exclusiveBooks, policy: null, assessmentRun };
+  const selectionSummary = policy => buildSelectionSnapshot({ ...selectionContext, policy, bookMeetsCitationPolicy });
 
   // A populated target with a frozen authorization is an UPDATE, in every mode:
   // it must produce a durable proposal for review, and must never fall through
@@ -1065,6 +1078,7 @@ async function runSyllabusSuggestion(params) {
       catalogEvidence,
       priorityBooks,
       exclusiveBooks,
+      selectionContext,
       signal,
       intent: {
         ...intent,
@@ -1104,6 +1118,7 @@ async function runSyllabusSuggestion(params) {
       catalogEvidence,
       priorityBooks,
       exclusiveBooks,
+      selectionContext,
       signal,
       intent,
       instruction,

@@ -436,6 +436,40 @@ function assertOriginalsIntact(rows, originals) {
 
 // ---------------------------------------------------------------------------
 
+test("an authorized edit carries a bounded selection summary even with an inert selection", async () => {
+  // A non-citation append must not run weekly assessment or mint uses, but the
+  // instructor's selection still appears as a durable, honest diagnostic:
+  // unresolved IDs are reported as not_found, not silently dropped or applied.
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const newRows = [
+    { week: "Week 10", topic: "Graph traversal", row_type: "normal", _sdgIds: "[]" },
+    { week: "Week 11", topic: "Shortest paths", row_type: "normal", _sdgIds: "[]" },
+    { week: "Week 12", topic: "Dynamic programming", row_type: "normal", _sdgIds: "[]" },
+  ];
+  scriptOutputs([JSON.stringify({ newRows })]);
+  try {
+    const result = await ai.generateSyllabusSuggestion(
+      generationParams(draft, {
+        targetSection: "table_instruction",
+        instruction: appendInstruction(3, ["graph traversal", "shortest paths", "dynamic programming"]),
+        selectedBookIds: ["missing-book-a", "missing-book-b"],
+        exclusiveBooks: false,
+      }),
+    );
+    const group = result.proposal.groups[0];
+    const summary = group.metadata?.selectionSummary;
+    assert.ok(summary, "the durable proposal carries the requested-selection snapshot");
+    assert.equal(summary.exclusive, false);
+    assert.deepEqual(summary.books.map(book => book.id), ["missing-book-a", "missing-book-b"]);
+    assert.ok(summary.books.every(book => book.eligibility === "not_found"));
+    assert.ok(summary.books.every(book => book.finalStatus === "not_found"));
+    assert.ok(summary.books.every(book => Array.isArray(book.uses) && book.uses.length === 0),
+      "a non-citation edit mints no weekly or reference-list uses");
+  } finally { db.restore(); }
+});
+
 test("PIPE01: an APPEND instruction generates a delta-only proposal and applies three rows with originals intact", async () => {
   const draft = createDraft();
   useDraft(draft);

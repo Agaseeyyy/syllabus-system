@@ -43,6 +43,17 @@ test("suitable readings and reference-list evidence are distinct from credited w
   assert.equal(uses.get("book-a")[0].kind, "weekly");
 });
 
+test("authorized-operation reference evidence is a reference-list appearance", () => {
+  const uses = collectBookUses([group({ referenceEvidence: [
+    { bookId: "op-book", renderedCitation: "Author. 2024. Op Book. Publisher." },
+    // A web addition must never be mistaken for a catalog book.
+    { kind: "web", bookId: "fake", renderedCitation: "https://example.test" },
+  ] })]);
+  assert.equal(uses.get("op-book")[0].kind, "reference_list");
+  assert.equal(uses.get("op-book")[0].inBibliography, true);
+  assert.equal(uses.has("fake"), false);
+});
+
 test("web sources never produce a catalog book use", () => {
   const uses = collectBookUses([group({ referenceMapping: [mapping({
     sources: [{ kind: "web", sourceId: "w", citationId: "c", title: "SDG", identityFingerprint: "fp",
