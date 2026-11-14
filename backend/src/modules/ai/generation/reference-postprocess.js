@@ -529,13 +529,13 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         if (mapping) mappings.push(mapping);
         continue;
       }
-      const citations = citationLinesFromReferenceText(cell);
+      let citations = citationLinesFromReferenceText(cell);
       const previousBinding = validateRowMapping(previous?._referenceMapping);
       const previousSources = previousBinding.ok && previousBinding.mapping.rowId === (previous._rowId ?? `legacy-row:${rowIndex}`) &&
         previousBinding.mapping.topicField === columns.topicField && citationCellHash(previous[columns.referencesField]) === previousBinding.mapping.citationCellHash
         ? previousBinding.mapping.sources.flatMap((source, index) => source.kind === "web"
           ? [{ ...source.record, renderedCitation: previousBinding.mapping.renderedCitations[index] }] : []) : [];
-      const selectedWebSources = citations.flatMap(citation => {
+      let selectedWebSources = citations.flatMap(citation => {
         // Retained evidence is reusable, not its old support judgment. Do not
         // borrow another row's web authorization or silently refresh a snapshot.
         const record = [...(group.metadata?.referenceEvidence ?? []), ...previousSources].find(item => item.kind === "web" && item.renderedCitation === citation);
@@ -546,7 +546,7 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         .filter(citation => ![...referenceEvidence, ...previousSources].some(record => record.kind === "web" &&
           record.renderedCitation === citation && isVerifiedWebRecord(record) && matchesWebCitation(citation, record))).join("\n");
       registry ??= await resolveCitationRegistry(catalogReferenceText, [], undefined, referenceEvidence);
-      const catalogCitations = citations.filter(citation => !selectedWebSources.some(source => source.renderedCitation === citation));
+      let catalogCitations = citations.filter(citation => !selectedWebSources.some(source => source.renderedCitation === citation));
       const selectedRegistry = await resolveCitationRegistry(catalogCitations.join("\n"), registry.books, undefined, referenceEvidence);
       let selectedBooks = catalogCitations.map(citation => selectedRegistry.byLine.get(citation));
       // The pre-edit cell's lines, resolved once and lazily: the exclusivity
@@ -576,6 +576,40 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
             title: book.title, year: book.publishYear,
             citation: [composeCatalogCitation(book), ...(Array.isArray(book.sourceUrls) ? book.sourceUrls : [])].join(" "),
           })) ?? null);
+      }
+      // A weekly cell can carry the same record twice: the model re-emits a
+      // kept line (verbatim or restyled) alongside its new citation and the
+      // merge keeps both (live P1r: Tomsho x2 + Jena). Bind each source once —
+      // drop the later repeats — so the mapping renders the cell normalized.
+      // Bibliography lists keep strict whole-list uniqueness.
+      if (independentWeeklySources && catalogCitations.length > 1) {
+        const seenIds = new Set();
+        const keepCatalogIndex = [];
+        catalogCitations.forEach((citation, index) => {
+          const book = selectedBooks[index];
+          if (book && seenIds.has(book.id)) return;
+          if (book) seenIds.add(book.id);
+          keepCatalogIndex.push(index);
+        });
+        if (keepCatalogIndex.length !== catalogCitations.length) {
+          const keptCatalogSet = new Set(keepCatalogIndex);
+          const rebuiltCitations = [];
+          const rebuiltWeb = [];
+          let catalogCursor = 0;
+          for (const citation of citations) {
+            const webRecord = selectedWebSources.find(source => source.renderedCitation === citation);
+            if (webRecord) { rebuiltWeb.push(webRecord); rebuiltCitations.push(citation); continue; }
+            if (keptCatalogSet.has(catalogCursor)) rebuiltCitations.push(citation);
+            catalogCursor += 1;
+          }
+          citations = rebuiltCitations;
+          selectedWebSources = rebuiltWeb;
+          catalogCitations = keepCatalogIndex.map(index => catalogCitations[index]);
+          selectedBooks = keepCatalogIndex.map(index => selectedBooks[index]);
+          if (typeof plan.rows[rowIndex]?.[columns.referencesField] === "string") {
+            plan.rows[rowIndex][columns.referencesField] = catalogCitations.join("\n");
+          }
+        }
       }
       if (options.exclusiveBooks) {
         const { bookMeetsCitationPolicy } = require("../references/citation-policy");
