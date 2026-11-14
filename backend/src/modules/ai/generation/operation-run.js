@@ -175,9 +175,12 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
         if (!web) {
           const { resolveCatalogCandidates } = require("../../book-lookup");
           const { composeCatalogCitation } = require("../references/catalog-format");
+          // replace_text rewrites a references cell too: its value text needs
+          // the same kept-line/split repair before the finalizer sees it
+          // (live P1r: two citations concatenated through this very path).
           const refPayloads = output.values
             .map(payload => ({ payload, task: generated.find(generated => generated.operation.id === payload.operationId) }))
-            .filter(({ task }) => task && referenceTasks.has(task.operation.id) && task.operation.kind === "insert_text");
+            .filter(({ task }) => task && referenceTasks.has(task.operation.id) && ["insert_text", "replace_text"].includes(task.operation.kind));
           const entryFor = async line => {
             const known = verifiedEntries.find(entry => entry.citation === line || matchesFormattedCitation(line, entry));
             if (known) return known;
@@ -227,8 +230,10 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
             return null;
           };
           for (const { payload } of refPayloads) {
-            if (typeof payload.value === "object" && payload.value !== null) continue; // marked text is split-safe by construction
-            const lines = String(payload.value ?? "").split("\n").map(line => line.trim()).filter(Boolean);
+            const marked = typeof payload.value === "object" && payload.value !== null;
+            // Marked values are NOT split-safe by construction (live P4r): the
+            // kept lines inside {text, marks} need catalog resolution too.
+            const lines = String((marked ? payload.value.text : payload.value) ?? "").split("\n").map(line => line.trim()).filter(Boolean);
             const resolved = [];
             let changed = false;
             for (const line of lines) {
@@ -240,7 +245,10 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
               } else resolved.push(line);
             }
             if (changed) {
-              payload.value = resolved.join("\n");
+              // Splitting happens BETWEEN citations: every marks findText
+              // phrase still exists in the joined text.
+              const joined = resolved.join("\n");
+              if (marked) payload.value.text = joined; else payload.value = joined;
               onEvent?.("repaired", `Separated ${resolved.length - lines.length} concatenated citation line(s) so each could be verified against the catalog.`);
             }
           }
@@ -328,6 +336,8 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
         if (["CONSTRAINT_VIOLATION", "UNSUPPORTED_OPERATION"].includes(error.reasonCode)) throw failure(error.message, error.reasonCode);
         errors = [error.message];
         if (!attempt && generated.length) onEvent?.("repair", `Repairing values for the same authorized operations: ${error.message}`);
+        // The value-gate messages are server-authored rejections that name the
+        // offending entries — instructor-meaningful, unlike reviewer prose.
         else throw failure(`The authorized edits could not be validated. No content changed. ${error.message}`, "INVALID_GENERATION");
       }
     }
