@@ -25,6 +25,7 @@ const NO_ONLINE_PATTERN = /\b(?:no|not|don't|do not|without|avoid|exclude|exclud
 // "Add the selected book to Weeks 2-3" never says the word "reference" — the
 // selection payload is what makes it a reference request, so the feature's own
 // phrasing counts as a mention and an add (live P4r classified it as none).
+const SELECTED_SOURCE_PATTERN = /\bselected\s+(?:books?|sources?|references?)\b/i;
 const REFERENCE_MENTION_PATTERN = /\b(?:references?|bibliography|citations?)\b|\bselected\s+(?:books?|sources?|references?)\b/i;
 const REFERENCE_REFRESH_PATTERN = /\b(?:references?|bibliography|citations?)\b[^.]{0,60}\b(?:up[- ]to[- ]date|latest|current|recent|refresh|updated?)\b|\b(?:update|refresh|modernize|replace)\b[^.]{0,40}\b(?:references?|bibliography|citations?)\b/i;
 const REFERENCE_ADD_PATTERN = /\b(?:add|insert|append|include|suggest)\b[^.]{0,40}\b(?:references?|bibliography|citations?|sources?)\b|\b(?:add|insert|append|include|suggest|place|cite|put)\b[^.]{0,60}\bselected\s+(?:books?|sources?|references?)\b/i;
@@ -188,8 +189,17 @@ function resolveInterpretation({ raw, instruction, interpretationMode }) {
   const modelActions = Array.isArray(raw?.referenceActions) ? raw.referenceActions : [];
   // Scope can only narrow: with a model present (even an unsure one) the rules
   // never add a verb it did not return. They act alone only when there is no
-  // classification at all.
-  const referenceActions = mode === "regex" ? semantics.referenceActions : modelActions;
+  // classification at all. One exception, anchored in the payload rather than
+  // prose: "add the selected book(s) …" is this feature's own phrasing, and
+  // the live P4r run classified it as no reference action at all. When the
+  // classifier returns no reference verb but names the selection, the add
+  // intent is real; with nothing selected the run degrades to an ordinary
+  // catalog add, reported honestly by the selection diagnostics.
+  const referenceActions = mode === "regex"
+    ? semantics.referenceActions
+    : modelActions.length
+      ? modelActions
+      : SELECTED_SOURCE_PATTERN.test(instruction) ? ["add"] : [];
   const referenceAction = REFERENCE_ACTION_PRIORITY.find(action => referenceActions.includes(action)) ?? "none";
   const fillMissingRequested = facet(raw?.fillMissingRequested, semantics.fillMissing, false);
   const preserveExplicit = facet(raw?.preserveExplicit, semantics.preserveExplicit, false);

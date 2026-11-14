@@ -29,6 +29,32 @@ test("rules never add a reference action beside a model answer", () => {
   assert.deepEqual(noModel.referenceActions, ["add"]);
 });
 
+test("selected-book phrasing anchors the add intent when the classifier returns none", () => {
+  // Live P4r: "Add the selected book ... to Weeks 2-3 of the Learning Plan"
+  // classified as no reference action, so the placement request never reached
+  // the reference pipeline. The feature's own phrasing anchors the add.
+  const classified = resolveInterpretation({
+    raw: { referenceActions: [], confidence: 0.5 },
+    instruction: "Add the selected book Automation Network Selection to Weeks 2-3 of the Learning Plan.",
+  });
+  assert.equal(classified.mode, "supplement");
+  assert.deepEqual(classified.referenceActions, ["add"]);
+
+  // Without the feature's phrasing the classifier's empty answer stands.
+  const unanchored = resolveInterpretation({
+    raw: { referenceActions: [], confidence: 0.5 },
+    instruction: "Add three recent references about sampling.",
+  });
+  assert.deepEqual(unanchored.referenceActions, []);
+
+  // And a model that DID return verbs is never overridden.
+  const confident = resolveInterpretation({
+    raw: { referenceActions: ["refresh"], confidence: 0.9 },
+    instruction: "Add the selected books and refresh the bibliography.",
+  });
+  assert.deepEqual(confident.referenceActions, ["refresh"]);
+});
+
 test("a count must modify the reference noun", () => {
   assert.deepEqual(parseRequestedReferenceCount("Add three recent references about sampling."), { count: 3, verb: "add" });
   assert.deepEqual(parseRequestedReferenceCount("Replace the list with ten recent sources."), { count: 10, verb: "replace" });
