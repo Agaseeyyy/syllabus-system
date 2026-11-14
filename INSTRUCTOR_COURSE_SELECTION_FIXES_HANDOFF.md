@@ -136,6 +136,21 @@ Environment lesson: the round-1 backend had been serving **stale pre-remediation
 
 Remaining after these fixes: defect 5 (stuck composer after a transient poll 500) is unfixed; the C2r missing-year wording probe and the P4 weak-book honesty refusal were never exercised live (blocked pre-fix by defects 1/2's predecessors); the round-1 C2 PARTIAL (references-only scope leaves the selected book unexplained in the summary) is open. A retest of the placement scenarios (P1, P4, P3, C1r, C2r) on a fresh populated baseline is the natural next verification.
 
+### Session 6: round-3 live retest (2026-11-14, user-approved acceptance)
+
+Evidence: `/tmp/opencode/retest-r3/`. Fresh baseline accepted cleanly (`prop_acd7e2a67db5cebcdf30c9ec`, 5 groups, no validation errors; all newly rendered lines free of ",." — the sole survivor is the pre-existing Byrne line carried forward verbatim in Section VI, legacy text not re-rendered).
+
+| Fix under test | Live verdict |
+| --- | --- |
+| `8a187660` exclusivity at every boundary | **CLOSED** — C1r fail-closed 422 with the exact guard wording instead of silent wholesale replacement; prior lines resolved via record resolution |
+| `de0bf5d` pending-proposal recovery | **CLOSED** — review banner + accept path returned after reload via the pending endpoint; limitation: the UI hydrates only `proposals[0]`, older pending proposals are API-reachable but banner-invisible |
+| `4e499b7d` planning sees selected identities | **CLOSED** — "Add the selected books to Weeks 4-5" produced `operation_ready 2 operation(s) validated`, no clarification; honest fail-closed under exclusivity (0/5 supported) |
+| `e8ad3921` kept-line verification | **ONE CHECK SHORT** — kept lines now verify, but the duplicates guard then flagged them ("These sources are already present"), so P1/P4 still failed → fixed in `9186e6b2` |
+
+**`9186e6b2`** (post-round-3): a rewrite that keeps a line the draft already cites is exempt from the already-present duplicate signals (in-batch duplicates still rejected). Regression extends the kept-line test to the live P1 shape (kept line already in the section) plus the in-batch counter-case; op-refs 10/10, adjacent suites 93/93, scoped ESLint.
+
+Unchanged after round 3: C2r wording probe still unobservable (the compound prompt triggers an honest rebuild-vs-add clarification before any year filter runs — needs a differently phrased request); defect 5 (stuck composer) recurred once, recovered by reload; minor: composer retains the previous prompt after a failed run, Books-tab search clears card check-state. Next verification: P1/P4 rerun on the existing populated baseline (no new acceptance needed — but the backend must be restarted onto ≥ `9186e6b2` first).
+
 ## 5. Existing implementation: verify before extending
 
 ### Weekly planner
