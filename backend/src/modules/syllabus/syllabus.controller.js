@@ -552,6 +552,25 @@ async function applyAiUpdate(req, res, next) {
   }
 }
 
+// Review recovery: a finished generation's PROPOSED proposal must stay
+// reviewable after a reload. The job that created it is gone, so review state
+// is rehydrated from the durable proposals instead of in-flight session state.
+async function listPendingAiUpdates(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { prisma } = require("../../shared/lib/db");
+    const { fromRecord } = require("../ai/generation/proposal-service");
+    const records = await prisma.syllabusAiUpdate.findMany({
+      where: { syllabusId: id, status: "PROPOSED" },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+    });
+    return res.status(200).json({ proposals: records.map(fromRecord) });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   listSyllabus,
   getReviewQueue,
@@ -559,6 +578,7 @@ module.exports = {
   createRevisionDraft,
   updateDraft,
   applyAiUpdate,
+  listPendingAiUpdates,
   findSyllabusById,
   previewPdf,
   deleteSyllabus,

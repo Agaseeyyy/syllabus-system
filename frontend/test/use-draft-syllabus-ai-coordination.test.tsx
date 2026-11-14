@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => {
     order,
     start: vi.fn(),
     poll: vi.fn(),
+    fetchPending: vi.fn(),
     apply: vi.fn(),
     update: vi.fn(),
     flush: vi.fn(),
@@ -31,6 +32,9 @@ vi.mock("@/modules/syllabus/actions/generate-ai-suggestion.action", () => ({
     mocks.order.push("poll");
     return mocks.poll(...a);
   },
+}));
+vi.mock("@/modules/syllabus/data/fetch-pending-proposals", () => ({
+  fetchPendingProposals: (...a: unknown[]) => mocks.fetchPending(...a),
 }));
 vi.mock("@/modules/syllabus/actions/apply-ai-update.action", () => ({
   applyAiUpdateProposal: (...a: unknown[]) => {
@@ -158,9 +162,13 @@ function dirtyForm(ctx: ReturnType<typeof setup>, value: string) {
 beforeEach(() => {
   mocks.order.length = 0;
   vi.clearAllMocks();
+  // Each test starts with no in-flight generation recorded for the draft.
+  window.sessionStorage.clear();
   mocks.drain.mockResolvedValue(undefined);
   // Default: nothing to flush (clean form) unless a test overrides.
   mocks.flush.mockResolvedValue(null);
+  // Default: no pending proposal on the server unless a test overrides.
+  mocks.fetchPending.mockResolvedValue({ ok: true, proposals: [] });
 });
 
 describe("useDraftSyllabusAi — save/apply coordination", () => {
@@ -215,6 +223,18 @@ describe("useDraftSyllabusAi — save/apply coordination", () => {
     expect(mocks.start).toHaveBeenCalledTimes(1);
     expect(mocks.poll.mock.calls.map(call => call[0])).toEqual(["existing-job", "existing-job"]);
     expect(ctx.result.current.pendingAiByKey.learning_plan).toEqual([{ topic: "Resumed result" }]);
+  });
+
+  it("recovers a pending proposal from the server when no in-flight job exists", async () => {
+    mocks.fetchPending.mockResolvedValue({ ok: true, proposals: [PROPOSAL] });
+    const ctx = setup();
+    await act(async () => {});
+    expect(mocks.fetchPending).toHaveBeenCalledWith("syl-1");
+    expect(ctx.result.current.currentProposal?.proposalId).toBe(PROPOSAL.proposalId);
+    expect(ctx.result.current.pendingSectionCount).toBe(1);
+    expect(ctx.result.current.pendingAiByKey.learning_plan).toBeTruthy();
+    expect(mocks.start).not.toHaveBeenCalled();
+    expect(mocks.apply).not.toHaveBeenCalled();
   });
 
   it("flushes a clean repository revision before generation and uses its saved version", async () => {

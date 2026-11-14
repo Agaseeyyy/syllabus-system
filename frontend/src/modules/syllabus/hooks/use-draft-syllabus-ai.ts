@@ -12,6 +12,7 @@ import {
 } from "@/modules/syllabus/actions/generate-ai-suggestion.action";
 import { applyAiUpdateProposal } from "../actions/apply-ai-update.action";
 import { updateSyllabus } from "../actions/update-syllabus.action";
+import { fetchPendingProposals } from "@/modules/syllabus/data/fetch-pending-proposals";
 import type { AutoSaveFlushResult } from "@/modules/syllabus/hooks/use-auto-save";
 import type {
   AiUpdateProposal,
@@ -536,10 +537,30 @@ export function useDraftSyllabusAi({
     if (resumeChecked.current) return;
     resumeChecked.current = true;
     try {
-      const saved = JSON.parse(sessionStorage.getItem(`sam-generation:${syllabi.id}`) ?? "null") as { jobId?: string; instruction?: string } | null;
-      if (saved?.jobId) void runGenerate(saved.instruction, { resumeJobId: saved.jobId });
+      const saved = JSON.parse(window.sessionStorage.getItem(`sam-generation:${syllabi.id}`) ?? "null") as { jobId?: string; instruction?: string } | null;
+      if (saved?.jobId) {
+        void runGenerate(saved.instruction, { resumeJobId: saved.jobId });
+        return;
+      }
+      // No in-flight job: a finished run's PROPOSED proposal must stay
+      // reviewable after a reload. Review state used to live only in memory,
+      // which left a pending proposal unreachable (the live C1r case). The
+      // hydration replays the same review state the poll success path builds.
+      void (async () => {
+        try {
+          const pending = await fetchPendingProposals(syllabi.id);
+          const proposal = pending.ok ? pending.proposals[0] : undefined;
+          if (!proposal || !Array.isArray(proposal.groups) || proposal.groups.length === 0) return;
+          if (proposalRef.current) return; // a resumed run owns the review
+          setCurrentProposal(proposal);
+          proposalRef.current = proposal;
+          const preview = pickEditableSuggestionKeys(deriveSuggestionPreviewFromProposal(proposal), editableSectionIds);
+          const aiScoped = filterSuggestionToAiCopilotEligibleSections(preview, sections, form.getValues("contents"));
+          if (Object.keys(aiScoped).length > 0) setPendingByKey((prev) => ({ ...prev, ...aiScoped }));
+        } catch { /* Recovery is best-effort; a failed fetch must not block editing. */ }
+      })();
     } catch { /* Ignore unavailable or invalid recovery storage. */ }
-  }, [runGenerate, syllabi.id]);
+  }, [runGenerate, syllabi.id, sections, form, editableSectionIds]);
 
   const acceptPendingKey = useCallback(
     async (sectionId: string, fieldDecision?: { rowIndex: number; field: string; nodeIds?: string[]; operationIds?: string[]; decision: "accept" | "reject" }) => {

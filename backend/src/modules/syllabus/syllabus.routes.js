@@ -132,6 +132,11 @@ router
   .route("/:id/ai-updates/:proposalId/apply")
   .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.applyAiUpdate);
 
+// Review recovery: list this draft's PROPOSED proposals (latest first)
+router
+  .route("/:id/ai-updates/pending")
+  .get(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.listPendingAiUpdates);
+
 router
   .route("/:id")
   .patch(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.updateDraft)
