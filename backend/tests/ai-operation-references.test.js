@@ -312,3 +312,32 @@ test("a kept catalog line absent from the lookup pool resolves through the catal
   const bookIds = result.groups[0].metadata.referenceEvidence.map(record => record.bookId);
   assert.deepEqual(bookIds, ["kept-book", "graph-book"], "the kept line resolves to its catalog record, the new line to its lookup record");
 });
+
+test("operation planning sees the instructor-selected records so 'the selected books' resolves", async context => {
+  const references = require("../src/modules/ai/references");
+  context.mock.method(references, "createLookupBookTool", () => ({ description: "Fixture lookup", execute: async () => "verified evidence" }));
+  context.mock.method(references, "parseCatalogEntries", () => [{ bookId: "graph-book", citation: "Author. 2024. Graph algorithms. Publisher.", title: "Graph algorithms", year: 2024 }]);
+  const modulePath = require.resolve("../src/modules/ai/generation/operation-run");
+  const savedModule = require.cache[modulePath];
+  delete require.cache[modulePath];
+  context.after(() => { if (savedModule) require.cache[modulePath] = savedModule; else delete require.cache[modulePath]; });
+  const { runOperationUpdate } = require(modulePath);
+  const definition = { name: "unusual_key", semantic: { id: "reference-id", role: "references", confirmed: true } };
+  const structure = { variables: [definition], loops: [] };
+  let planningPrompt = "";
+  let resolveCalls = 0;
+  await runOperationUpdate({ instruction: "Add the selected books to the references.", keys: [definition.name],
+    currentContents: { [definition.name]: "<p>Original source.</p>" }, structure, course: { title: "Any computing course" }, curriculumContext: {},
+    priorityBooks: [{ id: "kept-book", title: "Old book", publishYear: 2019, publisher: "Press", authors: [{ name: "Kept, Author" }], sourceUrls: [] }],
+    callModel: async args => {
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        resolveCalls += 1;
+        planningPrompt = String(args.syllabusPrompt);
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [{ kind: "insert_text", targetId: "missing-target", selectionIds: [], anchorId: null, position: "after", findText: null, mark: null, listType: null, count: 1, instruction: "Add the selected books." }] };
+      }
+      throw new Error("planning-only fixture must not generate values");
+    } }).catch(() => {});
+  assert.ok(resolveCalls >= 1, "the planning call ran");
+  assert.ok(planningPrompt.includes("INSTRUCTOR-SELECTED CATALOG RECORDS"), "the planner sees the selected records block");
+  assert.ok(planningPrompt.includes("Old book"), "the planner sees the record identity");
+});
