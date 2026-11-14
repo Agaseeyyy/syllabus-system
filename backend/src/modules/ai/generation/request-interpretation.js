@@ -140,6 +140,10 @@ function interpretRequestSemantics(instruction) {
         ...(refreshesReferences ? ["refresh"] : []),
         ...(addsReferences ? ["add"] : []),
       ])],
+    // Read by resolveInterpretation's selected-book anchor: an affirmative
+    // add-verb must stand next to the selection phrase, or the mention is not
+    // an addition (removals, negations and questions carry the same nouns).
+    addVerbAffirmative: REFERENCE_ADD_PATTERN.test(text) && !verbNegated("add|insert|append|include|suggest|place|cite|put"),
     fillMissing: FILL_MISSING_PATTERN.test(text),
     fillAll: FILL_ALL_PATTERN.test(text),
     preserveExplicit: PRESERVE_PATTERN.test(text),
@@ -199,7 +203,7 @@ function resolveInterpretation({ raw, instruction, interpretationMode }) {
     ? semantics.referenceActions
     : modelActions.length
       ? modelActions
-      : SELECTED_SOURCE_PATTERN.test(instruction) ? ["add"] : [];
+      : SELECTED_SOURCE_PATTERN.test(instruction) && semantics.addVerbAffirmative ? ["add"] : [];
   const referenceAction = REFERENCE_ACTION_PRIORITY.find(action => referenceActions.includes(action)) ?? "none";
   const fillMissingRequested = facet(raw?.fillMissingRequested, semantics.fillMissing, false);
   const preserveExplicit = facet(raw?.preserveExplicit, semantics.preserveExplicit, false);

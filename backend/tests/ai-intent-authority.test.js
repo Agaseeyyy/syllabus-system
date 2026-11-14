@@ -47,6 +47,26 @@ test("selected-book phrasing anchors the add intent when the classifier returns 
   });
   assert.deepEqual(unanchored.referenceActions, []);
 
+  // Same nouns, different intent: removals, negations and questions carry
+  // "selected book(s)" without an affirmative add-verb — never an add. And a
+  // plain add-references request without the selection phrase is likewise
+  // never overridden: the anchor needs the noun AND the verb together.
+  const removal = resolveInterpretation({
+    raw: { referenceActions: [], confidence: 0.5 },
+    instruction: "Remove the selected books from the Learning Plan.",
+  });
+  assert.deepEqual(removal.referenceActions, []);
+  const negated = resolveInterpretation({
+    raw: { referenceActions: [], confidence: 0.5 },
+    instruction: "Do not add the selected books this time.",
+  });
+  assert.deepEqual(negated.referenceActions, []);
+  const question = resolveInterpretation({
+    raw: { referenceActions: [], confidence: 0.5 },
+    instruction: "Why were the selected books not used in Weeks 2-3?",
+  });
+  assert.deepEqual(question.referenceActions, []);
+
   // And a model that DID return verbs is never overridden.
   const confident = resolveInterpretation({
     raw: { referenceActions: ["refresh"], confidence: 0.9 },
