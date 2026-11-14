@@ -22,6 +22,7 @@ const assert = require("node:assert/strict");
 const {
   resolveRequestStrategy,
   strategyOutsideSelection,
+  mergeMissingGeneratedContent,
 } = require("../src/modules/ai/generation/request-strategy");
 const { extractRequestFacts, resolveWeekRowIndices } = require("../src/modules/ai/generation/request-facts");
 const { resolveInterpretation } = require("../src/modules/ai/generation/request-interpretation");
@@ -66,11 +67,9 @@ const currentContents = {
 const course = { title: "Data Communications", courseCode: "IT 1211" };
 
 const B1 = "Add the selected books to Weeks 4-5 of the Learning Plan.";
-const B3 = "Add the selected book to Suggested Additional References.";
 const B4 = "Replace the citation in Weeks 2-3 of the Learning Plan. Only use references published in 2019 or later.";
 
 const B1_BOOKS = ["cmua6pvec021hfu8kj5qnmfaw", "cmu7buefd025n7q8k2gc8hutj", "cmu1j0cma018b9g8k0cl0vf4b"];
-const B3_BOOK = ["cmu1j0cma018b9g8k0cl0vf4b"];
 const B4_BOOK = ["cmu1mlzzt06aif18kn07og7m2"];
 
 function classification(overrides = {}) {
@@ -173,6 +172,53 @@ test("B1: an unqualified add still targets the dedicated bibliography", async ()
   const scoped = new Set([...(result.sectionKeys ?? []), ...(result.scopeKeys ?? [])]);
   assert.ok(scoped.has("suggested_additional_references"), "with no named section the bibliography is the target");
   assert.equal(scoped.has("learning_plan"), false, "a citation-column table is not pulled in");
+});
+
+// ---------------------------------------------------------------------------
+// B4 — named weeks bound the replace to those rows' cells, not Section VI
+// ---------------------------------------------------------------------------
+
+test("B4: the exact replace prompt scopes to Weeks 2-3 rows and not Section VI", async () => {
+  const result = await resolve({
+    instruction: B4, mode: "full", selectedBookIds: B4_BOOK,
+    strategyResponse: classification({
+      targets: [{ phrase: "Learning Plan", keys: ["learning_plan"], fieldKeys: ["references"] }],
+      referenceActions: ["replace"], action: "rewrite_sections",
+    }),
+  });
+
+  const scoped = new Set([...(result.sectionKeys ?? []), ...(result.scopeKeys ?? [])]);
+  assert.deepEqual([...scoped], ["learning_plan"], "only the named section is in scope — Section VI is untouched");
+  assert.equal(scoped.has("suggested_additional_references"), false,
+    "Section VI is NOT rebuilt alongside the named-week cell edit");
+  assert.deepEqual(result.scopedRowIndices, { learning_plan: [1] },
+    "the write is pinned to the Weeks 2-3 row, not the whole references column");
+  assert.equal(result.strategy, "operations",
+    "a named-week replace is a bounded cell edit, not a whole-column regeneration");
+  assert.equal(result.strategyOutsideSelection, undefined);
+  assert.equal(strategyOutsideSelection({ strategy: result, requestedKeys: ["learning_plan"] }).length, 0);
+});
+
+test("B4: the merge consumer writes only the named-week row's column", () => {
+  const generated = {
+    learning_plan: currentContents.learning_plan.map((row, index) => ({
+      ...row,
+      // Model tried to rewrite every references cell; only row 1 may take it.
+      references: index === 1 ? "Jena (2023)" : `Rewrite ${index}`,
+    })),
+    suggested_additional_references: [{ citation: "Wholesale replacement (2026)" }],
+  };
+  const merged = mergeMissingGeneratedContent({
+    generated, currentContents, structure,
+    strategy: { fillMissingKeys: ["learning_plan"], fillFieldKeys: { learning_plan: ["references"] },
+      scopedRowIndices: { learning_plan: [1] }, preserveExplicit: false, fillMissingRequested: false, sectionKeys: [], scopeKeys: [] },
+  });
+  assert.equal(merged.learning_plan[1].references, "Jena (2023)", "the named week's cell receives the edit");
+  assert.equal(merged.learning_plan[0].references, "", "an unnamed row is unchanged");
+  assert.equal(merged.learning_plan[2].references, "Jena (2023)", "an unnamed row keeps its authored citation");
+  assert.equal(merged.learning_plan[3].references, "", "an unnamed row is unchanged");
+  assert.deepEqual(merged.suggested_additional_references, generated.suggested_additional_references,
+    "Section VI is outside the protected/authorized keys and is not merged back");
 });
 
 // ---------------------------------------------------------------------------

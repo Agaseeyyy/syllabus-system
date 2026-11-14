@@ -448,6 +448,9 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   // fill off, and a section whose named columns all miss stays whole.
   const columnSlug = value => normalizeText(value).replace(/[^a-z0-9]+/g, " ");
   const fillFieldKeys = {};
+  // Row indices a named week resolves to, keyed by section. Empty means the
+  // request did not name weeks, so the column fill addresses every row.
+  const scopedRowIndices = {};
   for (const target of raw?.targets ?? []) {
     const wanted = unique((target.fieldKeys ?? []).map(columnSlug));
     if (wanted.length === 0) continue;
@@ -470,6 +473,15 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     targetKeys, selectedBookIds, exclusiveBooks,
     explicitSections: explicitSections.filter(key => available.has(key)),
   });
+
+  // Named weeks resolve to row indices through the mapped week field. A
+  // fill/replace that names weeks writes ONLY those rows' cells: the instructor
+  // said "Weeks 2-3", not "the whole references column" (live B4). The row
+  // indices travel with the column name so the merge consumer can pin them.
+  for (const target of facts.targetWeeks) {
+    if (!fillFieldKeys[target.key]) continue;
+    scopedRowIndices[target.key] = unique([...(scopedRowIndices[target.key] ?? []), ...target.rowIndices]);
+  }
 
   if (selectionBound) {
     const outside = targetKeys.filter(key => !selected.has(key));
@@ -592,7 +604,12 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
 
   const scopedSections = [...effectiveKeys].map(key => sectionByKey.get(key)).filter(Boolean);
   const anyPopulated = scopedSections.some(section => section.populated);
-  const collectionRebuild = ["refresh", "replace"].includes(referenceAction);
+  // Facts win: a replace/refresh that names weeks is a bounded cell edit on
+  // those rows, not a whole-collection rebuild. Without this, "Replace the
+  // citation in Weeks 2-3 of the Learning Plan" routed to regenerate_sections
+  // and rebuilt the whole references column plus the bibliography (live B4).
+  const namedWeekRows = facts.targetWeeks.length > 0 && Object.keys(scopedRowIndices).length > 0;
+  const collectionRebuild = ["refresh", "replace"].includes(referenceAction) && !namedWeekRows;
   const termRebuild = Number.isInteger(requestedTermWeeks);
   const structural = raw?.action === "structural" || termRebuild || collectionRebuild;
   // A table/list shape change is expressible as bounded operations on a
@@ -603,9 +620,14 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   const operationalStructural = raw?.action === "structural" &&
     ["rows", "columns"].includes(raw?.structuralScope) && !termRebuild && !collectionRebuild;
 
+  // A named-week fill/replace is a bounded cell edit on those rows. A whole-
+  // section regenerate cannot honor it (live B4 rebuilt the whole column +
+  // Section VI), so facts outrank even a classifier "rewrite_sections".
   let strategy;
   if (coverage === "whole") {
     strategy = "regenerate_full";
+  } else if (namedWeekRows) {
+    strategy = "operations";
   } else if (fillMissingRequested && existingContentPolicy === "preserve_existing") {
     strategy = "regenerate_sections";
   } else if (raw?.action === "rewrite_sections" || raw?.action === "regenerate_full" || (structural && !operationalStructural)) {
@@ -686,6 +708,9 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     existingContentPolicy,
     fillMissingRequested,
     fillFieldKeys,
+    // Named weeks resolve to these rows; the merge/plan consumers pin the
+    // write to them instead of the whole column (live B4).
+    scopedRowIndices,
     preserveExplicit,
     regenerateKeys,
     fillMissingKeys,
@@ -979,12 +1004,22 @@ function mergeMissingGeneratedContent({ generated, currentContents, structure, s
       const next = { ...row };
       const generatedRow = candidate[index] ?? {};
       // A request that named columns inside this section is answered only in
-      // those columns; the rest of the section stays as authored.
+      // those columns; the rest of the section stays as authored. Named weeks
+      // are a second, row-level bound: only those rows may receive generated
+      // content (live B4 — a whole-column replacement must not touch Section VI
+      // or the other weeks).
       const namedColumns = strategy?.fillFieldKeys?.[key];
+      const namedRows = strategy?.scopedRowIndices?.[key];
+      const rowIsNamed = Array.isArray(namedRows) && namedRows.length > 0 && namedRows.includes(index);
+      if (Array.isArray(namedRows) && namedRows.length > 0 && !rowIsNamed) return next;
       for (const field of entry.fields) {
         if (!isAiEditableTemplateField(field, entry)) continue;
         if (Array.isArray(namedColumns) && namedColumns.length > 0 && !namedColumns.includes(field.name)) continue;
-        if (!hasContent(row?.[field.name]) && hasContent(generatedRow?.[field.name])) {
+        // A named-week request is a REPLACE of that row's cell, not a blank
+        // fill: it may overwrite an authored citation (live B4's Tomsho cell),
+        // but only with content the generator actually produced — a blank is
+        // never a silent deletion. Everything else stays fill-only.
+        if (hasContent(generatedRow?.[field.name]) && (rowIsNamed || !hasContent(row?.[field.name]))) {
           next[field.name] = generatedRow[field.name];
         }
       }
