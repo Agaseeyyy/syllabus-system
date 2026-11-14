@@ -151,6 +151,17 @@ Evidence: `/tmp/opencode/retest-r3/`. Fresh baseline accepted cleanly (`prop_acd
 
 Unchanged after round 3: C2r wording probe still unobservable (the compound prompt triggers an honest rebuild-vs-add clarification before any year filter runs — needs a differently phrased request); defect 5 (stuck composer) recurred once, recovered by reload; minor: composer retains the previous prompt after a failed run, Books-tab search clears card check-state. Next verification: P1/P4 rerun on the existing populated baseline (no new acceptance needed — but the backend must be restarted onto ≥ `9186e6b2` first).
 
+### Session 7: round-3b confirmation (2026-11-14)
+
+Evidence: `/tmp/opencode/retest-r3b/`. Draft byte-identical all round; nothing accepted.
+
+- **`9186e6b2` duplicate symptom CLOSED live** — the round-3 "already present" rejection did not recur in either P1r or P4r; both runs passed the fixed guard (`operation_ready` emits after it).
+- **Wording defect CONFIRMED and fixed** — C2rb (rephrased prompt) captured verbatim: `1 instructor-selected book(s) were not used: 1 published before 2019` for a `publishYear = NULL` book. `fc4a02ce` reports missing-year books as "without a publication year in the catalog" at both seed sites; structured `selectionSummary` was already accurate (`policy_excluded`).
+- **New downstream blocker found and fixed** — P1r/P4r died one gate later at the weekly source-exactness check (`reference-postprocess.js` "Select distinct, exactly identified catalog or verified non-book sources…"): emitted lines resolved only against the candidate registry, so a kept line restyled beyond the registry's matcher failed exactness. `fc4a02ce` lets an unresolved emitted line inherit the identity of a prior cell record it still canonical-matches (lazy prior-line resolution shared with the exclusivity branch — the exclusivity path no longer resolves twice), and the exactness failure now LOGS the emitted + prior cell lines so any further occurrence is diagnosable offline. For P4r the gate also documented a real rule (the model proposed a weekly citation without listing it in Section VI).
+- Focused suites 133/133 + 84/84 after the fix; scoped ESLint clean (7 pre-existing `generate-chunked.js` lint errors at :899/:923 predate this work — not touched).
+
+**Next verification:** restart the backend onto ≥ `fc4a02ce` and rerun P1r/P4r (no acceptance needed). If exactness still fires, the new log line names the failing emitted line verbatim.
+
 ## 5. Existing implementation: verify before extending
 
 ### Weekly planner
