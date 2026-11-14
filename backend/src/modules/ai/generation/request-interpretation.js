@@ -22,9 +22,12 @@ const WHOLE_DOCUMENT_PATTERN = /\b(?:the\s+)?(?:complete|entire|whole|all)\s+(?:
 const NEGATED_WHOLE_PATTERN = /\b(?:not|don't|do not|never|without|except|excluding|exclude)\b[^.]{0,60}\b(?:complete|entire|whole|all)\b[^.]{0,30}\b(?:syllabus|sections?|document|course|curriculum)\b/i;
 const EXPLICIT_EXCLUSION_PATTERN = /\b(?:except|excluding|exclude)\b/i;
 const NO_ONLINE_PATTERN = /\b(?:no|not|don't|do not|without|avoid|exclude|excluding|disable)\b[^.]{0,50}\b(?:online|web|internet|urls?|websites?|external sources?)\b/i;
-const REFERENCE_MENTION_PATTERN = /\b(?:references?|bibliography|citations?)\b/i;
+// "Add the selected book to Weeks 2-3" never says the word "reference" — the
+// selection payload is what makes it a reference request, so the feature's own
+// phrasing counts as a mention and an add (live P4r classified it as none).
+const REFERENCE_MENTION_PATTERN = /\b(?:references?|bibliography|citations?)\b|\bselected\s+(?:books?|sources?|references?)\b/i;
 const REFERENCE_REFRESH_PATTERN = /\b(?:references?|bibliography|citations?)\b[^.]{0,60}\b(?:up[- ]to[- ]date|latest|current|recent|refresh|updated?)\b|\b(?:update|refresh|modernize|replace)\b[^.]{0,40}\b(?:references?|bibliography|citations?)\b/i;
-const REFERENCE_ADD_PATTERN = /\b(?:add|insert|append|include|suggest)\b[^.]{0,40}\b(?:references?|bibliography|citations?|sources?)\b/i;
+const REFERENCE_ADD_PATTERN = /\b(?:add|insert|append|include|suggest)\b[^.]{0,40}\b(?:references?|bibliography|citations?|sources?)\b|\b(?:add|insert|append|include|suggest|place|cite|put)\b[^.]{0,60}\bselected\s+(?:books?|sources?|references?)\b/i;
 const FILL_MISSING_PATTERN = /\b(?:fill|complete|generate)\b[^.]{0,40}\b(?:empty|missing|blank|unfilled)\b|\b(?:empty|missing|blank)\b[^.]{0,20}\b(?:fields?|cells?|content)\b/i;
 const FILL_ALL_PATTERN = /\b(?:other|remaining|rest|elsewhere|all|across|throughout)\b[^.]{0,30}\b(?:empty|missing|blank|fields?|sections?)\b|\b(?:empty|missing|blank)\b[^.]{0,30}\b(?:other|remaining|rest|elsewhere)\b/i;
 // Which verb decides the engine when a request carries several: a rewrite of the
