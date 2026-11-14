@@ -596,12 +596,13 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         new Set(selectedBooks.map(book => book.id)).size !== catalogCitations.length ||
         new Set(selectedWebSources.map(source => source.record.refId)).size !== selectedWebSources.length ||
         !independentWeeklySources && selectedWebSources.some(source => !citationLinesFromReferenceText(referenceText).includes(source.renderedCitation))) {
-        // The instructor only sees "not exactly identified"; this log is what
-        // makes the failing input diagnosable (which line, against which prior
-        // cell content) without re-running a live generation. Full lines: the
-        // identity difference can live in the URL tail, past any truncation.
+        // The instructor only sees "not exactly identified"; this log makes
+        // every failure mode of this combined check diagnosable offline —
+        // unresolved lines, duplicate identities, and membership misses —
+        // with the full emitted line and the resolved record per line.
         const unresolved = catalogCitations.filter((citation, index) => !selectedBooks[index]);
-        if (unresolved.length) console.warn(`[ai/references] weekly source exactness: ${unresolved.length} unresolved emitted line(s): ${JSON.stringify(unresolved)}; prior cell lines: ${JSON.stringify(priorLines)}`);
+        const distinctIds = new Set(selectedBooks.map(book => book?.id).filter(Boolean)).size;
+        console.warn(`[ai/references] weekly source exactness: ${catalogCitations.length} emitted line(s), ${unresolved.length} unresolved, ${distinctIds} distinct identities; per-line: ${catalogCitations.map((citation, index) => `${selectedBooks[index]?.id ?? "UNRESOLVED"} ← ${JSON.stringify(String(citation).slice(0, 200))}`).join(" | ")}; prior cell lines: ${JSON.stringify(priorLines)}`);
         throw new AppError("Select distinct, exactly identified catalog or verified non-book sources. Complete bibliographies must also contain each weekly source.", 422);
       }
       const trial = [structuredClone(plan.rows[rowIndex])];

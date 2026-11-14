@@ -208,7 +208,6 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
           // (live P1r: "...26252.Jena, S. R. 2023. ..."). A split is accepted
           // only when EVERY fragment resolves to exactly one verified record —
           // the concatenated text itself never gains an identity.
-          const splitByLine = new Map();
           const resolveOrSplit = async (line, depth = 0) => {
             if (await entryFor(line)) return [line];
             if (depth >= 3 || line.length <= 60) return null;
@@ -229,27 +228,41 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
             }
             return null;
           };
-          for (const { payload } of refPayloads) {
+          for (const { payload, task } of refPayloads) {
             const marked = typeof payload.value === "object" && payload.value !== null;
             // Marked values are NOT split-safe by construction (live P4r): the
             // kept lines inside {text, marks} need catalog resolution too.
-            const lines = String((marked ? payload.value.text : payload.value) ?? "").split("\n").map(line => line.trim()).filter(Boolean);
-            const resolved = [];
+            const originalLines = String((marked ? payload.value.text : payload.value) ?? "").split("\n").map(line => line.trim()).filter(Boolean);
+            // A repeated record in one weekly cell is redundant, not a
+            // conflict (the model re-emits kept lines in restyled form); the
+            // model may also concatenate two citations into one string. Both
+            // normalize here: split-resolve first, then drop repeat identities
+            // so each verified source appears exactly once per weekly cell.
+            const owner = task.target.owner ?? task.target;
+            const ownerField = scope.definition.fields?.find(candidate => candidate.name === owner?.field);
+            const weeklyCellSources = scope.definition.semantic?.role === "learning_plan" &&
+              (ownerField?.semantic?.role === "references" || ["references", "mixed"].includes(ownerField?.resourceContent));
+            const finalLines = [];
+            const seenIdentities = new Set();
             let changed = false;
-            for (const line of lines) {
-              const fragments = await resolveOrSplit(line);
-              if (fragments) {
-                splitByLine.set(line, fragments);
-                resolved.push(...fragments);
-                if (fragments.length !== 1 || fragments[0] !== line) changed = true;
-              } else resolved.push(line);
+            for (const line of originalLines) {
+              const fragments = (await resolveOrSplit(line)) ?? [line];
+              let dropped = false;
+              for (const fragment of fragments) {
+                const entry = weeklyCellSources ? await entryFor(fragment) : null;
+                const identity = entry ? (entry.refId || entry.citation) : fragment;
+                if (entry && seenIdentities.has(identity)) { dropped = true; continue; }
+                seenIdentities.add(identity);
+                finalLines.push(fragment);
+              }
+              if (dropped) changed = true;
             }
             if (changed) {
               // Splitting happens BETWEEN citations: every marks findText
               // phrase still exists in the joined text.
-              const joined = resolved.join("\n");
+              const joined = finalLines.join("\n");
               if (marked) payload.value.text = joined; else payload.value = joined;
-              onEvent?.("repaired", `Separated ${resolved.length - lines.length} concatenated citation line(s) so each could be verified against the catalog.`);
+              onEvent?.("repaired", "Normalized the citation lines so each verified source appears exactly once in the cell.");
             }
           }
         }
