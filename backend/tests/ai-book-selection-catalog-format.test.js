@@ -36,6 +36,17 @@ test("citation rendering tolerates string authors and DOI-only records", () => {
   );
 });
 
+test("citation rendering strips catalog-field trailing separators", () => {
+  // Live defect: the catalog stores publisher "Willford Press," and the
+  // rendered line read "... Willford Press,. https://..." — a malformed
+  // mid-line that re-verification could not trust.
+  const book = { id: "b5", title: "Computer networking", publishYear: 2020, authors: [{ name: "Byrne, Paxton" }],
+    publisher: "Willford Press,", sourceUrls: ["https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=13230"] };
+  const expected = "Byrne, Paxton. 2020. Computer networking. Willford Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=13230.";
+  assert.equal(lookupCitation(book), expected);
+  assert.equal(lookupCitation(book), aiCitation(book));
+});
+
 test("catalog preview helpers degrade safely on missing or malformed columns", () => {
   assert.deepEqual(tableOfContentsPreview({ rawData: null }), []);
   assert.deepEqual(tableOfContentsPreview({ rawData: { tableOfContents: "not-an-array" } }), []);

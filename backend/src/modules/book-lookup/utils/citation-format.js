@@ -52,6 +52,10 @@ function composeCatalogCitation(book) {
     book?.publisher || "",
     link || "",
   ]
+    // Catalog fields can carry their own trailing separator ("Willford Press,"):
+    // stripping it here keeps the canonical line free of ",." mid-line, which
+    // otherwise reads as an unverifiable malformed citation on re-edit.
+    .map((part) => String(part).replace(/[.,;:]+\s*$/u, ""))
     .filter((part) => part !== "")
     .join(". ")
     .replace(/\.\./g, ".")

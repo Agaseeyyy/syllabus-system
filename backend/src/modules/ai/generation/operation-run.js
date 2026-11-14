@@ -156,6 +156,45 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
               ] : []),
             ] }) + context.prompt,
         })) : { values: [] };
+        // A kept or restyled line the draft already cites may be absent from
+        // this run's lookup pool (nothing re-searched its topic), which made
+        // any later edit of an app-generated cell fail its own verification.
+        // Resolve those lines through the catalog before verification: a server
+        // record is a verified source, while a memory-invented citation
+        // resolves to nothing, so the anti-fabrication guard keeps its teeth.
+        const catalogByLine = new Map();
+        if (!web) {
+          const pending = [...new Set(output.values.flatMap(payload => {
+            const task = generated.find(generated => generated.operation.id === payload.operationId);
+            if (!task || !referenceTasks.has(task.operation.id) || task.operation.kind !== "insert_text") return [];
+            const value = typeof payload.value === "object" && payload.value !== null ? payload.value.text : payload.value;
+            return String(value ?? "").split("\n").map(line => line.trim()).filter(Boolean);
+          }).filter(line => !verifiedEntries.some(entry => entry.citation === line || matchesFormattedCitation(line, entry))))];
+          if (pending.length) {
+            const { resolveCatalogCandidates } = require("../../book-lookup");
+            const { composeCatalogCitation } = require("../references/catalog-format");
+            // A resolver outage leaves the lines unresolved: the model must
+            // fall back to the supplied verifiedCitations, exactly as before.
+            let candidates = [];
+            try {
+              candidates = await resolveCatalogCandidates({ citationTexts: pending });
+            } catch (error) {
+              console.warn("[ai/generation] catalog identity resolution unavailable for kept citations:", error?.message);
+            }
+            for (const line of pending) {
+              const matches = candidates.filter(candidate => composeCatalogCitation(candidate) === line ||
+                matchesFormattedCitation(line, { title: candidate.title, year: candidate.publishYear, citation: composeCatalogCitation(candidate) }));
+              // Ambiguity stays unresolved: the model must cite a returned
+              // verified record rather than the server picking an edition.
+              if (matches.length === 1) {
+                const book = matches[0];
+                catalogByLine.set(line, { citation: composeCatalogCitation(book), title: book.title,
+                  refId: book.id, bookId: book.id,
+                  url: (Array.isArray(book.sourceUrls) ? book.sourceUrls.find(Boolean) : null) ?? null });
+              }
+            }
+          }
+        }
         const relatedPairs = Array.isArray(output.relatedPairs) ? output.relatedPairs : [];
         const selectedCitations = new Map();
         const referenceEvidence = [];
@@ -184,7 +223,8 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
                 lines[index] = citation;
                 return page;
               }
-              return verifiedEntries.find(entry => (!web || entry.refId === sourceId) && (entry.citation === line || matchesFormattedCitation(line, entry)));
+              return verifiedEntries.find(entry => (!web || entry.refId === sourceId) && (entry.citation === line || matchesFormattedCitation(line, entry)))
+                ?? (web ? undefined : catalogByLine.get(line));
             });
             if (web && entries.some(entry => !entry)) throw new Error(`Use a verified source ID and a display name supported by that page's title or retrieved text. The server supplies its verified URL. Remove invented names, dates and commentary. Repair these entries: ${lines.flatMap((line, index) => entries[index] ? [] : [{ text: line, sourceId: formatted.sourceIds[index], verifiedCitation: web.records.get(formatted.sourceIds[index])?.citation ?? "Unknown ID: choose a returned verified source" }]).map(entry => JSON.stringify(entry)).join("\n")}`);
             if (!lines.length || entries.some(entry => !entry)) throw new Error(`Reference additions must preserve verified catalog titles, years and bibliographic facts. Citation formatting and author initials may change; do not invent publication details. Replace these unverified entries using only the supplied verifiedCitations, omitting unsupported editions and coauthors: ${lines.filter((line, index) => !entries[index]).join("\n")}`);

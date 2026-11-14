@@ -276,3 +276,39 @@ test("authorized online weekly insertion retains page evidence through the exist
   assert.equal(candidate.plan[0].topic, baseline.plan[0].topic);
   assert.equal(candidate.additional, baseline.additional);
 });
+
+test("a kept catalog line absent from the lookup pool resolves through the catalog", async context => {
+  const references = require("../src/modules/ai/references");
+  const bookLookup = require("../src/modules/book-lookup");
+  const verifiedCitation = "Author. 2024. Graph algorithms. Publisher.";
+  // Live defect: re-editing an app-generated cell re-verified the KEPT lines
+  // against only this run's lookup pool, so the run failed its own output.
+  const keptLine = "Kept, Author. 2019. Old book. Press.";
+  const keptBook = { id: "kept-book", title: "Old book", publishYear: 2019, publisher: "Press",
+    authors: [{ name: "Kept, Author" }], sourceUrls: [] };
+  context.mock.method(references, "createLookupBookTool", () => ({ description: "Fixture lookup", execute: async () => "verified evidence" }));
+  context.mock.method(references, "parseCatalogEntries", () => [{ bookId: "graph-book", citation: verifiedCitation, title: "Graph algorithms", year: 2024 }]);
+  context.mock.method(bookLookup, "resolveCatalogCandidates", () => [keptBook]);
+  const modulePath = require.resolve("../src/modules/ai/generation/operation-run");
+  const savedModule = require.cache[modulePath];
+  delete require.cache[modulePath];
+  context.after(() => { if (savedModule) require.cache[modulePath] = savedModule; else delete require.cache[modulePath]; });
+  const { runOperationUpdate } = require(modulePath);
+  const definition = { name: "unusual_key", semantic: { id: "reference-id", role: "references", confirmed: true } };
+  const structure = { variables: [definition], loops: [] };
+  const original = "<p>Original source.</p><h4>Tools</h4><ul><li>Keep this tool.</li></ul>";
+  const result = await runOperationUpdate({ instruction: "Add a verified graph algorithms reference. Preserve existing sources and Tools.",
+    keys: [definition.name], currentContents: { [definition.name]: original }, structure, course: { title: "Any computing course" }, curriculumContext: {},
+    callModel: async args => {
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const block = JSON.parse(args.syllabusPrompt).catalogue[0].targets.find(target => target.kind === "block");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [{ kind: "insert_text", targetId: block.id, selectionIds: [], anchorId: null, position: "after", findText: null, mark: null, listType: null, count: 1, instruction: "Add the requested citation." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      await args.tools.lookupBook.execute({ query: "graph algorithms" });
+      const operationId = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]).tasks[0].operation.id;
+      return { values: [{ operationId, value: `${keptLine}\n${verifiedCitation}` }] };
+    } });
+  const bookIds = result.groups[0].metadata.referenceEvidence.map(record => record.bookId);
+  assert.deepEqual(bookIds, ["kept-book", "graph-book"], "the kept line resolves to its catalog record, the new line to its lookup record");
+});
