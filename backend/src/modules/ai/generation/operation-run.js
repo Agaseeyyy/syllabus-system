@@ -291,12 +291,23 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
             const normalizedExisting = ` ${normalizeTitle(existingReferenceText)} `;
             const selected = selectedCitations.get(owner.id) ?? new Set();
             const identities = entries.map(entry => entry.refId || entry.citation);
+            const ownerField = scope.definition.fields?.find(candidate => candidate.name === owner?.field);
+            // Weekly citation cells may repeat a source across weeks and may
+            // also be listed in the bibliography (the round-3 baseline cites
+            // Packet Tracer in four weeks): the whole-section already-present
+            // signals only apply to bibliography lists. Within a weekly cell
+            // the remaining duplicates are in-batch repeats and this run's own
+            // double-adds; a genuine in-cell duplication still fails the
+            // finalizer's distinctness check.
+            const weeklyCellSources = scope.definition.semantic?.role === "learning_plan" &&
+              (ownerField?.semantic?.role === "references" || ["references", "mixed"].includes(ownerField?.resourceContent));
             const duplicates = entries.filter((entry, index) => {
               // A rewrite that keeps a line the draft already cites is
               // preserving content, not duplicating an addition: the
               // already-present signals below are only meaningful for lines
               // this edit introduces. In-batch duplicates stay rejected.
               if (existingReferenceText.includes(lines[index])) return identities.indexOf(identities[index]) !== index;
+              if (weeklyCellSources) return identities.indexOf(identities[index]) !== index || selected.has(identities[index]);
               return identities.indexOf(identities[index]) !== index || entry.url && existingReferenceText.includes(entry.url) || normalizedExisting.includes(` ${normalizeTitle(entry.title)} `) || selected.has(identities[index]) || citationLedger?.claimed([lines[index]]).length > 0;
             });
             if (duplicates.length) throw new Error(`Reference additions must not duplicate existing or newly selected citations. These sources are already present: ${duplicates.map(entry => entry.title || entry.citation).join("; ")}. Select different verified sources; existingReferenceContent contains the complete current list.`);
