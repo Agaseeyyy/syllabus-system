@@ -296,8 +296,10 @@ test("a kept catalog line absent from the lookup pool resolves through the catal
   const { runOperationUpdate } = require(modulePath);
   const definition = { name: "unusual_key", semantic: { id: "reference-id", role: "references", confirmed: true } };
   const structure = { variables: [definition], loops: [] };
-  const original = "<p>Original source.</p><h4>Tools</h4><ul><li>Keep this tool.</li></ul>";
-  const result = await runOperationUpdate({ instruction: "Add a verified graph algorithms reference. Preserve existing sources and Tools.",
+  // The kept line is ALREADY in the section (the live P1 shape: a rewrite of
+  // an app-generated cell preserves its prior lines).
+  const original = `<p>${keptLine}</p><h4>Tools</h4><ul><li>Keep this tool.</li></ul>`;
+  const run = valueText => runOperationUpdate({ instruction: "Add a verified graph algorithms reference. Preserve existing sources and Tools.",
     keys: [definition.name], currentContents: { [definition.name]: original }, structure, course: { title: "Any computing course" }, curriculumContext: {},
     callModel: async args => {
       if (args.systemPrompt.startsWith("Resolve an instructor")) {
@@ -307,10 +309,14 @@ test("a kept catalog line absent from the lookup pool resolves through the catal
       if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
       await args.tools.lookupBook.execute({ query: "graph algorithms" });
       const operationId = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]).tasks[0].operation.id;
-      return { values: [{ operationId, value: `${keptLine}\n${verifiedCitation}` }] };
+      return { values: [{ operationId, value: valueText }] };
     } });
+  const result = await run(`${keptLine}\n${verifiedCitation}`);
   const bookIds = result.groups[0].metadata.referenceEvidence.map(record => record.bookId);
   assert.deepEqual(bookIds, ["kept-book", "graph-book"], "the kept line resolves to its catalog record, the new line to its lookup record");
+  // A kept line repeated within one edit is still an in-batch duplicate.
+  await assert.rejects(run(`${keptLine}\n${verifiedCitation}\n${keptLine}`),
+    /must not duplicate existing or newly selected citations/);
 });
 
 test("operation planning sees the instructor-selected records so 'the selected books' resolves", async context => {

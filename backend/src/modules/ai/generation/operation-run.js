@@ -242,7 +242,14 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
             const normalizedExisting = ` ${normalizeTitle(existingReferenceText)} `;
             const selected = selectedCitations.get(owner.id) ?? new Set();
             const identities = entries.map(entry => entry.refId || entry.citation);
-            const duplicates = entries.filter((entry, index) => identities.indexOf(identities[index]) !== index || existingReferenceText.includes(lines[index]) || entry.url && existingReferenceText.includes(entry.url) || normalizedExisting.includes(` ${normalizeTitle(entry.title)} `) || selected.has(identities[index]) || citationLedger?.claimed([lines[index]]).length > 0);
+            const duplicates = entries.filter((entry, index) => {
+              // A rewrite that keeps a line the draft already cites is
+              // preserving content, not duplicating an addition: the
+              // already-present signals below are only meaningful for lines
+              // this edit introduces. In-batch duplicates stay rejected.
+              if (existingReferenceText.includes(lines[index])) return identities.indexOf(identities[index]) !== index;
+              return identities.indexOf(identities[index]) !== index || entry.url && existingReferenceText.includes(entry.url) || normalizedExisting.includes(` ${normalizeTitle(entry.title)} `) || selected.has(identities[index]) || citationLedger?.claimed([lines[index]]).length > 0;
+            });
             if (duplicates.length) throw new Error(`Reference additions must not duplicate existing or newly selected citations. These sources are already present: ${duplicates.map(entry => entry.title || entry.citation).join("; ")}. Select different verified sources; existingReferenceContent contains the complete current list.`);
             const stale = findOutOfWindowCitations(lines, referenceYearFloor);
             if (stale.length) throw new Error(`Reference additions must stay inside the window this request named (from ${referenceYearFloor} onward). Replace these out-of-window entries with verified catalog records published in or after that year, keeping every other entry: ${stale.map(line => line.slice(0, 70)).join(" | ")}.`);
