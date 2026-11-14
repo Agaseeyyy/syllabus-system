@@ -7,7 +7,7 @@ const { reviewFromMapping } = require("../references/topic-citation-bindings");
 const { enrichSelectionSummary } = require("../references/selection-outcomes");
 
 // Full-generation review uses the same durable baseline and apply path as edits.
-async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, selectionSummary = null, priorGroups = [], excludeSections = [], unfulfilledFacets = [], signal, ...context }) {
+async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, selectionSummary = null, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, signal, ...context }) {
   signal?.throwIfAborted();
   // Sections another engine owns for this request. Generation scope is derived
   // from the template (a reference-like entry registers everywhere), so the
@@ -106,7 +106,14 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
     const echoReason = echoed.length
       ? `SAM returned ${echoed.join(", ")} unchanged — it made no edits. Try again, or name the cells to complete.`
       : null;
-    throw new AppError(echoReason ?? unfulfilledFacets?.[0]?.reason ?? "The request produced no reviewable changes. Nothing was saved.", 422);
+    // An instructor-selected-book add that produced no group is not a generic
+    // no-op: the requested append did not land. Name the book and the section,
+    // and say plainly that nothing was added (live B3's silent drop). The run
+    // stays a refusal — no draft edit, no fabricated citation.
+    const selectedAddReason = selectionIntent?.referenceAction === "add" && selectionIntent.selectedBookIds?.length
+      ? `The selected book was not added to ${selectionIntent.targetSections.join(", ")}: the request produced no new reference entry, so nothing was saved. The book is not already listed, and no unverified citation was inserted. Name the section's cells to complete, or rephrase the add.`
+      : null;
+    throw new AppError(selectedAddReason ?? echoReason ?? unfulfilledFacets?.[0]?.reason ?? "The request produced no reviewable changes. Nothing was saved.", 422);
   }
   const ownedSections = merged.map(group => group.targetSection);
   if (new Set(ownedSections).size !== ownedSections.length) {

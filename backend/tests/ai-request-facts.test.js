@@ -67,9 +67,11 @@ const currentContents = {
 const course = { title: "Data Communications", courseCode: "IT 1211" };
 
 const B1 = "Add the selected books to Weeks 4-5 of the Learning Plan.";
+const B3 = "Add the selected book to Suggested Additional References.";
 const B4 = "Replace the citation in Weeks 2-3 of the Learning Plan. Only use references published in 2019 or later.";
 
 const B1_BOOKS = ["cmua6pvec021hfu8kj5qnmfaw", "cmu7buefd025n7q8k2gc8hutj", "cmu1j0cma018b9g8k0cl0vf4b"];
+const B3_BOOK = ["cmu1j0cma018b9g8k0cl0vf4b"];
 const B4_BOOK = ["cmu1mlzzt06aif18kn07og7m2"];
 
 function classification(overrides = {}) {
@@ -219,6 +221,49 @@ test("B4: the merge consumer writes only the named-week row's column", () => {
   assert.equal(merged.learning_plan[3].references, "", "an unnamed row is unchanged");
   assert.deepEqual(merged.suggested_additional_references, generated.suggested_additional_references,
     "Section VI is outside the protected/authorized keys and is not merged back");
+});
+
+// ---------------------------------------------------------------------------
+// B3 — an add to a named bibliography must not degrade to a whole-list rebuild
+// ---------------------------------------------------------------------------
+
+test("B3: the exact add prompt routes to the append-capable bounded engine regardless of the classifier action", async () => {
+  for (const actionShape of [
+    { action: "edit" },
+    { action: "rewrite_sections" },
+    { action: "structural", structuralScope: "references" },
+    { action: "edit", existingContentPolicy: "rewrite_existing" },
+  ]) {
+    const result = await resolve({
+      instruction: B3, mode: "segment", includeKeys: ["suggested_additional_references"],
+      selectedBookIds: B3_BOOK,
+      strategyResponse: classification({ coverage: "selection", referenceActions: ["add"], ...actionShape }),
+    });
+    assert.equal(result.strategy, "operations",
+      `action=${actionShape.action}: an append cannot be expressed by regenerate_sections`);
+    const scoped = new Set([...(result.sectionKeys ?? []), ...(result.scopeKeys ?? [])]);
+    assert.deepEqual([...scoped], ["suggested_additional_references"]);
+    assert.equal(result.sectionOwnership.suggested_additional_references.owner, "bounded_ops");
+  }
+});
+
+test("B3: a selected-book add that ends in no reviewable change gets an honest named refusal", async () => {
+  const { persistFreshGenerationProposal } = require("../src/modules/ai/generation/fresh-generation-proposal");
+  // An echo of the saved draft: no group survives. Without the fix this throws
+  // the generic "no reviewable changes" with no book or section named.
+  await assert.rejects(
+    persistFreshGenerationProposal({
+      suggestion: { ...currentContents }, structure, currentContents,
+      selectionIntent: { referenceAction: "add", selectedBookIds: B3_BOOK,
+        targetSections: ["suggested_additional_references"] },
+    }),
+    error => {
+      assert.match(error.message, /selected book was not added/);
+      assert.match(error.message, /suggested_additional_references/);
+      assert.doesNotMatch(error.message, /^The request produced no reviewable changes/);
+      return true;
+    },
+  );
 });
 
 // ---------------------------------------------------------------------------

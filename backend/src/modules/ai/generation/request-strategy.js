@@ -620,13 +620,26 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   const operationalStructural = raw?.action === "structural" &&
     ["rows", "columns"].includes(raw?.structuralScope) && !termRebuild && !collectionRebuild;
 
-  // A named-week fill/replace is a bounded cell edit on those rows. A whole-
-  // section regenerate cannot honor it (live B4 rebuilt the whole column +
-  // Section VI), so facts outrank even a classifier "rewrite_sections".
+  // Facts win over the classifier's action: an APPEND to a named, dedicated
+  // bibliography collection is a bounded insert, never a whole-list
+  // regeneration. A regenerate can only re-derive the existing list, so the
+  // "add the selected book to Suggested Additional References" request silently
+  // echoed the 8 pre-existing entries and produced "no reviewable changes"
+  // with no reason (live B3). Route it to the engine that can actually append.
+  const declaredCollections = sections.filter(isDedicatedReferenceCollection).map(section => section.key);
+  const appendToNamedCollection = referenceAction === "add" &&
+    facts.targetSections.length > 0 && facts.targetSections.every(key => declaredCollections.includes(key));
+
+  // Facts win over the classifier's action in two bounded cases:
+  //  - named weeks: a fill/replace is a cell edit on those rows, not a whole-
+  //    section regenerate (live B4 rebuilt the whole column + Section VI);
+  //  - an append to a named bibliography: handled above.
+  const boundedByFacts = appendToNamedCollection || namedWeekRows;
+
   let strategy;
   if (coverage === "whole") {
     strategy = "regenerate_full";
-  } else if (namedWeekRows) {
+  } else if (boundedByFacts) {
     strategy = "operations";
   } else if (fillMissingRequested && existingContentPolicy === "preserve_existing") {
     strategy = "regenerate_sections";

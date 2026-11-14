@@ -1086,6 +1086,14 @@ async function runSyllabusSuggestion(params) {
     records: priorityBooks, exclusiveBooks, policy: null, assessmentRun,
     applies: selectionApplies, scopeReason: selectionScope.reason };
   const selectionSummary = policy => buildSelectionSnapshot({ ...selectionContext, policy, bookMeetsCitationPolicy });
+  // Deterministic request facts (extracted once by the strategy). A selected-
+  // book add that ends in no reviewable change must name the book and section
+  // instead of the generic no-op (live B3). Only the add + named-section case.
+  const requestFacts = requestStrategy?.facts ?? null;
+  const selectionIntent = requestFacts?.action?.referenceAction === "add" &&
+    requestFacts.selectedBooks.length > 0 && requestFacts.targetSections.length > 0
+    ? { referenceAction: "add", selectedBookIds: requestFacts.selectedBooks, targetSections: requestFacts.targetSections }
+    : null;
 
   // A populated target with a frozen authorization is an UPDATE, in every mode:
   // it must produce a durable proposal for review, and must never fall through
@@ -1513,7 +1521,7 @@ async function runSyllabusSuggestion(params) {
   if (intent?.operation === "REGENERATE" && !intent.authorization && (intent.isEmptySection || intent.regeneratePopulated || !instruction?.trim())) {
     signal?.throwIfAborted();
     proposal = await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsOwned, suggestion: result, structure, currentContents,
-      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionSummary: normalizedBookIds.length ? selectionSummary(citationRequest) : null, signal });
+      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionSummary: normalizedBookIds.length ? selectionSummary(citationRequest) : null, selectionIntent, signal });
   } else if (intent) {
     const effectiveTarget = intent.targetSection || targetSection || (includeKeys && includeKeys[0]);
 
@@ -1594,7 +1602,9 @@ async function runSyllabusSuggestion(params) {
       })
       : groups;
     if (semanticPlan && reviewable.length === 0 && priorGroups.length === 0) {
-      throw new AppError(unfulfilledFacets[0]?.reason ?? "The request produced no reviewable changes. Nothing was saved.", 422);
+      throw new AppError(selectionIntent
+      ? `The selected book was not added to ${selectionIntent.targetSections.join(", ")}: no new reference entry could be verified, so nothing was saved. The book is not already listed; no unverified citation was inserted. Name the section's cells to complete, or rephrase the add.`
+      : unfulfilledFacets[0]?.reason ?? "The request produced no reviewable changes. Nothing was saved.", 422);
     }
     const proposalGroups = semanticPlan
       ? [...priorGroups, ...reviewable].map((group, index) => ({ ...group, id: `group_${index + 1}` }))
@@ -1660,7 +1670,7 @@ async function runSyllabusSuggestion(params) {
   if (!proposal && syllabusId && !intent) {
     signal?.throwIfAborted();
     proposal = await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsOwned, suggestion: result, structure, currentContents,
-      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionSummary: normalizedBookIds.length ? selectionSummary(citationRequest) : null, signal });
+      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionSummary: normalizedBookIds.length ? selectionSummary(citationRequest) : null, selectionIntent, signal });
     for (const group of proposal.groups) result[group.targetSection] = group.changes;
   }
 
