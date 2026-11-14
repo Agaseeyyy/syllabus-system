@@ -173,34 +173,75 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
         // resolves to nothing, so the anti-fabrication guard keeps its teeth.
         const catalogByLine = new Map();
         if (!web) {
-          const pending = [...new Set(output.values.flatMap(payload => {
-            const task = generated.find(generated => generated.operation.id === payload.operationId);
-            if (!task || !referenceTasks.has(task.operation.id) || task.operation.kind !== "insert_text") return [];
-            const value = typeof payload.value === "object" && payload.value !== null ? payload.value.text : payload.value;
-            return String(value ?? "").split("\n").map(line => line.trim()).filter(Boolean);
-          }).filter(line => !verifiedEntries.some(entry => entry.citation === line || matchesFormattedCitation(line, entry))))];
-          if (pending.length) {
-            const { resolveCatalogCandidates } = require("../../book-lookup");
-            const { composeCatalogCitation } = require("../references/catalog-format");
-            // A resolver outage leaves the lines unresolved: the model must
-            // fall back to the supplied verifiedCitations, exactly as before.
+          const { resolveCatalogCandidates } = require("../../book-lookup");
+          const { composeCatalogCitation } = require("../references/catalog-format");
+          const refPayloads = output.values
+            .map(payload => ({ payload, task: generated.find(generated => generated.operation.id === payload.operationId) }))
+            .filter(({ task }) => task && referenceTasks.has(task.operation.id) && task.operation.kind === "insert_text");
+          const entryFor = async line => {
+            const known = verifiedEntries.find(entry => entry.citation === line || matchesFormattedCitation(line, entry));
+            if (known) return known;
+            const cached = catalogByLine.get(line);
+            if (cached) return cached;
             let candidates = [];
             try {
-              candidates = await resolveCatalogCandidates({ citationTexts: pending });
+              candidates = await resolveCatalogCandidates({ citationTexts: [line] });
             } catch (error) {
               console.warn("[ai/generation] catalog identity resolution unavailable for kept citations:", error?.message);
             }
-            for (const line of pending) {
-              const matches = candidates.filter(candidate => composeCatalogCitation(candidate) === line ||
-                matchesFormattedCitation(line, { title: candidate.title, year: candidate.publishYear, citation: composeCatalogCitation(candidate) }));
-              // Ambiguity stays unresolved: the model must cite a returned
-              // verified record rather than the server picking an edition.
-              if (matches.length === 1) {
-                const book = matches[0];
-                catalogByLine.set(line, { citation: composeCatalogCitation(book), title: book.title,
-                  refId: book.id, bookId: book.id,
-                  url: (Array.isArray(book.sourceUrls) ? book.sourceUrls.find(Boolean) : null) ?? null });
-              }
+            const matches = candidates.filter(candidate => composeCatalogCitation(candidate) === line ||
+              matchesFormattedCitation(line, { title: candidate.title, year: candidate.publishYear, citation: composeCatalogCitation(candidate) }));
+            // Ambiguity stays unresolved: the model must cite a returned
+            // verified record rather than the server picking an edition.
+            if (matches.length !== 1) return null;
+            const book = matches[0];
+            const entry = { citation: composeCatalogCitation(book), title: book.title,
+              refId: book.id, bookId: book.id,
+              url: (Array.isArray(book.sourceUrls) ? book.sourceUrls.find(Boolean) : null) ?? null };
+            catalogByLine.set(line, entry);
+            return entry;
+          };
+          // The model can emit two citations as one string with no separator
+          // (live P1r: "...26252.Jena, S. R. 2023. ..."). A split is accepted
+          // only when EVERY fragment resolves to exactly one verified record —
+          // the concatenated text itself never gains an identity.
+          const splitByLine = new Map();
+          const resolveOrSplit = async (line, depth = 0) => {
+            if (await entryFor(line)) return [line];
+            if (depth >= 3 || line.length <= 60) return null;
+            const boundaries = [];
+            for (let index = 1; index < line.length - 1; index++) {
+              if (line[index] === "." && (line[index + 1] === " " || /[A-Z]/.test(line[index + 1] ?? ""))) boundaries.push(index + 1);
+            }
+            if (boundaries.length > 40) boundaries.length = 40;
+            for (const boundary of boundaries) {
+              const left = line.slice(0, boundary).trim();
+              const right = line.slice(boundary).trim();
+              if (left.length < 25 || right.length < 25) continue;
+              const leftFragments = await resolveOrSplit(left, depth + 1);
+              if (!leftFragments) continue;
+              const rightFragments = await resolveOrSplit(right, depth + 1);
+              if (!rightFragments) continue;
+              return [...leftFragments, ...rightFragments];
+            }
+            return null;
+          };
+          for (const { payload } of refPayloads) {
+            if (typeof payload.value === "object" && payload.value !== null) continue; // marked text is split-safe by construction
+            const lines = String(payload.value ?? "").split("\n").map(line => line.trim()).filter(Boolean);
+            const resolved = [];
+            let changed = false;
+            for (const line of lines) {
+              const fragments = await resolveOrSplit(line);
+              if (fragments) {
+                splitByLine.set(line, fragments);
+                resolved.push(...fragments);
+                if (fragments.length !== 1 || fragments[0] !== line) changed = true;
+              } else resolved.push(line);
+            }
+            if (changed) {
+              payload.value = resolved.join("\n");
+              onEvent?.("repaired", `Separated ${resolved.length - lines.length} concatenated citation line(s) so each could be verified against the catalog.`);
             }
           }
         }

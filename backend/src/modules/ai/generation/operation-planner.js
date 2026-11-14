@@ -186,7 +186,13 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
     } catch (error) {
       if (["AMBIGUOUS_TARGET", "CONSTRAINT_VIOLATION", "UNSUPPORTED_OPERATION"].includes(error.reasonCode)) throw error;
       if (signal?.aborted) throw signal.reason;
-      if (attempt) throw failure(`The edit plan could not be validated. No content changed. ${error.message}`, "INVALID_PLAN");
+      if (attempt) {
+        // The reviewer's free-form message is internal diagnostics — the live
+        // P4r rejection described the plan as correct while approved=false.
+        // Never interpolate it into the instructor-facing error.
+        if (error.message) console.warn("[ai/planner] plan rejected:", String(error.message).slice(0, 400));
+        throw failure("The edit plan could not be validated. No content changed.", "INVALID_PLAN");
+      }
       feedback = { error: error.message, details: error.planFeedback,
         requirement: "Repair the targets or actions against the same catalogue without widening authorization. Use the exact stored text and a matching target ID; do not keep an invalid target or findText." };
     }
