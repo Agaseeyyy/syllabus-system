@@ -1345,3 +1345,41 @@ test("one section may not be claimed by both engines in a merged proposal", asyn
   }), /Two engines claimed the same section/);
   assert.equal(db.aiUpdates.size, 0, "a colliding merge stores nothing");
 });
+
+test("B1: a learning_plan-only selected-book add does not widen to Section VI and reaches a durable proposal", async () => {
+  const draft = createDraft();
+  draft.template = structuredClone(draft.template);
+  // A dedicated bibliography exists in the template: the reference-action
+  // widen used to pull it into scope, then the selection guard 422'd.
+  draft.template.structure.variables.push({
+    name: "suggested_additional_references", resourceContent: "references",
+    semantic: { role: "references", confirmed: true }, type: "richtext", binding: "references",
+  });
+  draft.contents.suggested_additional_references = "<p>Kurose, J. (2021). Computer Networking.</p>";
+  useDraft(draft);
+  const db = withDb(draft);
+  const newRows = [
+    { week: "Weeks 4-5", topic: "Routing and switching with the selected books", row_type: "normal", _sdgIds: "[]" },
+  ];
+  // Exact live classifier shape for B1: targets the Learning Plan, add action.
+  scriptOutputs([JSON.stringify({ newRows })], {
+    scope: { clarification: null, plans: [{ sectionId: "table_instruction", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1 }] },
+    strategy: { coverage: "selection", targets: [{ phrase: "Learning Plan", keys: ["table_instruction"] }], action: "edit",
+      referenceActions: ["add"], confidence: 0.95 },
+  });
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "segment", targetSection: undefined, includeKeys: ["table_instruction"],
+      instruction: "Add the selected books to Weeks 4-5 of the Learning Plan.",
+      selectedBookIds: ["cmua6pvec021hfu8kj5qnmfaw", "cmu1j0cma018b9g8k0cl0vf4b"], exclusiveBooks: true,
+      onEvent: (type, message) => {
+        // The old defect fired a clarification/422 before any plan scope log.
+        assert.notEqual(type, "clarification", `no scope-guard 422: ${message}`);
+      },
+    }));
+    assert.ok(result.proposal, "the run reaches a durable proposal instead of a 422");
+    assert.deepEqual(result.proposal.groups.map(group => group.targetSection), ["table_instruction"],
+      "only the named Learning Plan is proposed; Section VI is untouched");
+    assert.deepEqual(db.state.contents, draft.contents, "generation never applies its proposal");
+  } finally { db.restore(); }
+});

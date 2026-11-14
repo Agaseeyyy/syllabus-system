@@ -850,6 +850,8 @@ async function runSyllabusSuggestion(params) {
         callModel: generateOnce,
         llmModel,
         signal,
+        selectedBookIds,
+        exclusiveBooks,
       });
     } catch (error) {
       if (signal?.aborted) throw signal.reason;

@@ -13,6 +13,7 @@ const {
   interpretRequestSemantics,
   resolveInterpretation,
 } = require("./request-interpretation");
+const { extractRequestFacts } = require("./request-facts");
 
 const TARGET_SCHEMA = z.object({
   phrase: z.string().min(1),
@@ -413,7 +414,7 @@ function buildFillPlan({ effectiveKeys, sections, requestedTermWeeks, referenceA
   return { regenerateKeys: unique(regenerateKeys), fillMissingKeys: unique(fillMissingKeys) };
 }
 
-function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, instruction, structure, interpretationMode }) {
+function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, instruction, structure, currentContents, interpretationMode, selectedBookIds = null, exclusiveBooks = false, explicitSections = [] }) {
   // The model owns the semantics. The regex interpretation only decides them
   // when the classification is missing (mode "regex") or unconfident
   // (mode "supplement"); see request-interpretation.js.
@@ -460,6 +461,15 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   const excludedKeys = new Set((raw?.excludedKeys ?? [])
     .map(key => normalizeRequestedKey(key, structure, sections))
     .filter(key => available.has(key)));
+
+  // One deterministic fact-extraction pass. The widen / fill / scope rules
+  // below read `facts`; they must never re-match the prose. A named section or
+  // named week is a hard bound the classifier cannot override.
+  const facts = extractRequestFacts({
+    instruction, interpretation, structure, currentContents, sections,
+    targetKeys, selectedBookIds, exclusiveBooks,
+    explicitSections: explicitSections.filter(key => available.has(key)),
+  });
 
   if (selectionBound) {
     const outside = targetKeys.filter(key => !selected.has(key));
@@ -520,22 +530,35 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   }
 
   if (["refresh", "replace", "add", "reformat"].includes(referenceAction)) {
-    // A reference action addresses the bibliography. A section that merely
-    // carries a citation column is not one, and pulling it into scope lets a
-    // references-only request regenerate a whole schedule — so dedicated
-    // collections win when the template declares any, and the broader match is
-    // the fallback for templates that declare none.
+    // A reference action addresses the bibliography ONLY when the request
+    // names no section at all. Facts win over the model: "Add the selected
+    // books to Weeks 4-5 of the Learning Plan" names learning_plan, so widening
+    // to suggested_additional_references is scope overreach — the selection
+    // guard then hard-fails 422 (live B1), and "Replace the citation in Weeks
+    // 2-3 of the Learning Plan" must not rebuild the whole bibliography (B4).
+    // A section that merely carries a citation column is not a bibliography, so
+    // dedicated collections win when the template declares any, and the broader
+    // match is the fallback for templates that declare none.
     const declaredCollections = sections.filter(isDedicatedReferenceCollection);
     const referenceKeys = (declaredCollections.length > 0 ? declaredCollections : sections.filter(isReferenceSection))
       .map(section => section.key);
-    if (referenceKeys.length === 0) {
+    const namedSections = new Set(facts.targetSections);
+    const namesOnlyBibliography = namedSections.size > 0 && [...namedSections].every(key => referenceKeys.includes(key));
+    if (referenceKeys.length === 0 && namedSections.size === 0) {
       return clarification("I can update references, but this template has no section identified as references. Map or select the reference section first.");
     }
-    if (targetKeys.length === 0 && coverage !== "whole") {
+    if (namedSections.size === 0 && coverage !== "whole") {
+      // Unqualified reference work: the dedicated collection is the target.
       effectiveKeys = new Set(referenceKeys);
-    } else {
-      for (const key of referenceKeys) effectiveKeys.add(key);
+    } else if (namesOnlyBibliography && targetKeys.length === 0 && coverage !== "whole") {
+      // "Add the selected book to Suggested Additional References" names the
+      // bibliography itself: scope to it, without widening to anything else.
+      effectiveKeys = new Set([...namedSections]);
     }
+    // A named non-bibliography section (learning_plan, course_outline, ...) is
+    // never widened: the reference action addresses the cells OF that section.
+    // The named bibliography key is already in effectiveKeys via targetKeys or
+    // the selection, so no add is needed.
   }
 
   if (fillMissingRequested && (coverage === "whole" || fillAll)) {
@@ -668,6 +691,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     fillMissingKeys,
     coverage,
     confidence,
+    facts,
     interpretationMode: interpretation.mode,
     unresolvedTargets: raw?.unresolvedTargets ?? [],
     verified: null,
@@ -676,7 +700,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
 
 // The regex interpreter as a usable policy: it never asks the instructor to
 // clarify, because it is what runs when there is no model to confirm a guess.
-function regexFallbackPolicy({ selectedKeys = [], selectionBound = false, sections, instruction, structure }) {
+function regexFallbackPolicy({ selectedKeys = [], selectionBound = false, sections, instruction, structure, currentContents, selectedBookIds = null, exclusiveBooks = false, explicitSections = [] }) {
   const policy = applyStrategyPolicy({
     raw: null,
     selectedKeys,
@@ -684,7 +708,11 @@ function regexFallbackPolicy({ selectedKeys = [], selectionBound = false, sectio
     sections,
     instruction,
     structure,
+    currentContents,
     interpretationMode: "regex",
+    selectedBookIds,
+    exclusiveBooks,
+    explicitSections,
   });
   return policy?.requiresClarification ? null : { ...policy, fallback: true };
 }
@@ -726,6 +754,8 @@ async function resolveRequestStrategy({
   callModel,
   llmModel,
   signal,
+  selectedBookIds = null,
+  exclusiveBooks = false,
 }) {
   const sections = sectionCatalog(structure, currentContents);
   if (!instruction?.trim() || sections.length === 0) return null;
@@ -736,6 +766,9 @@ async function resolveRequestStrategy({
     : includeKeys?.length
       ? includeKeys.map(key => normalizeSectionTarget(key, structure))
       : mode === "full" ? sections.map(section => section.key) : [];
+  // The instructor's OWN explicit selection — not the full-mode default that
+  // seeds every key. A named section here is a hard scope bound.
+  const explicitSections = hasExplicitSelection ? [...selectedKeys] : [];
 
   const selectionBound = hasExplicitSelection || mode !== "full";
 
@@ -789,10 +822,10 @@ async function resolveRequestStrategy({
 
   // No usable classification: the semantic regexes carry the request alone.
   if (raw === null) {
-    return regexFallbackPolicy({ selectedKeys, selectionBound, sections, instruction, structure });
+    return regexFallbackPolicy({ selectedKeys, selectionBound, sections, instruction, structure, currentContents, selectedBookIds, exclusiveBooks, explicitSections });
   }
 
-  let policy = applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, instruction, structure });
+  let policy = applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, instruction, structure, currentContents, selectedBookIds, exclusiveBooks, explicitSections });
 
   if (needsVerification(raw, policy)) {
     try {
@@ -848,6 +881,10 @@ async function resolveRequestStrategy({
             sections,
             instruction,
             structure,
+            currentContents,
+            selectedBookIds,
+            exclusiveBooks,
+            explicitSections,
             // The verifier re-read the instruction, so its answer replaces the
             // regexes rather than being re-overridden by them.
             interpretationMode: "model",

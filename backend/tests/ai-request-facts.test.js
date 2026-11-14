@@ -1,0 +1,193 @@
+"use strict";
+
+// Deterministic request facts and the three live defects they close (retest-r4b).
+//
+//  B1 — "Add the selected books to Weeks 4-5 of the Learning Plan." with a
+//       learning_plan-only selection hard-failed 422 because the reference-
+//       action branch widened scope to suggested_additional_references.
+//  B3 — "Add the selected book to Suggested Additional References." silently
+//       produced "no reviewable changes" with no reason (a whole-list
+//       REGENERATE cannot express an append).
+//  B4 — "Replace the citation in Weeks 2-3 of the Learning Plan. Only use
+//       references published in 2019 or later." rebuilt the whole references
+//       column plus Section VI and left the named cell unchanged.
+//
+// One fact-extraction pass is consumed by the strategy / fill / scope rules:
+// facts (named sections, named weeks resolved to rows, selected book ids, the
+// resolved action) win over the model interpretation.
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const {
+  resolveRequestStrategy,
+  strategyOutsideSelection,
+} = require("../src/modules/ai/generation/request-strategy");
+const { extractRequestFacts, resolveWeekRowIndices } = require("../src/modules/ai/generation/request-facts");
+const { resolveInterpretation } = require("../src/modules/ai/generation/request-interpretation");
+
+// Real-shaped catalogue: the weekly learning plan carries its own references
+// column, and the template declares a dedicated bibliography (Section VI).
+const structure = {
+  loops: [
+    {
+      name: "learning_plan", label: "V. LEARNING PLAN", aiConfig: { enabled: true },
+      semantic: { confirmed: true, role: "learning_plan" },
+      fields: [
+        { name: "week", binding: "week_range", semantic: { confirmed: true, role: "week_range" } },
+        { name: "topic", binding: "learning_content", semantic: { confirmed: true, role: "learning_content" } },
+        { name: "references", binding: "references", semantic: { confirmed: true, role: "references" } },
+      ],
+    },
+    {
+      name: "suggested_additional_references", label: "VI. SUGGESTED ADDITIONAL REFERENCES",
+      aiConfig: { enabled: true }, semantic: { confirmed: true, role: "references" },
+      resourceContent: "references",
+      fields: [{ name: "citation", binding: "references", semantic: { confirmed: true, role: "references" } }],
+    },
+  ],
+  variables: [],
+};
+
+const currentContents = {
+  learning_plan: [
+    { week: "Week 1", topic: "Orientation", references: "" },
+    { week: "Weeks 2-3", topic: "OSI/TCP-IP models", references: "Tomsho (2020)" },
+    { week: "Weeks 4-5", topic: "IPv4 and subnetting", references: "Jena (2023)" },
+    { week: "Week 6", topic: "Routing", references: "" },
+  ],
+  suggested_additional_references: [
+    { citation: "Byrne (2019)" }, { citation: "Jena (2023)" }, { citation: "Huawei (2023)" },
+    { citation: "Almaweri (2022)" }, { citation: "Shin (2021)" }, { citation: "Minella (2020)" },
+    { citation: "Tomsho (2020)" }, { citation: "Forouzan (2022)" },
+  ],
+};
+
+const course = { title: "Data Communications", courseCode: "IT 1211" };
+
+const B1 = "Add the selected books to Weeks 4-5 of the Learning Plan.";
+const B3 = "Add the selected book to Suggested Additional References.";
+const B4 = "Replace the citation in Weeks 2-3 of the Learning Plan. Only use references published in 2019 or later.";
+
+const B1_BOOKS = ["cmua6pvec021hfu8kj5qnmfaw", "cmu7buefd025n7q8k2gc8hutj", "cmu1j0cma018b9g8k0cl0vf4b"];
+const B3_BOOK = ["cmu1j0cma018b9g8k0cl0vf4b"];
+const B4_BOOK = ["cmu1mlzzt06aif18kn07og7m2"];
+
+function classification(overrides = {}) {
+  return {
+    coverage: "targets", wholeDocumentEvidence: null, targets: [], excludedKeys: [],
+    unresolvedTargets: [], action: "edit", structuralScope: "other", requestedTermWeeks: null,
+    referenceActions: [], referenceSourcePolicy: "catalog_verified", existingContentPolicy: "preserve_existing",
+    fillMissingRequested: false, fillMissingScope: "targets", preserveExplicit: false, confidence: 0.9,
+    ...overrides,
+  };
+}
+
+function verification() {
+  return {
+    approved: true, coverage: "targets", wholeDocumentEvidence: null, targetKeys: [],
+    excludedKeys: [], action: "edit", confidence: 0.9, reason: "",
+  };
+}
+
+async function resolve({ instruction, mode = "full", includeKeys, strategyResponse, selectedBookIds = null, exclusiveBooks = false }) {
+  return resolveRequestStrategy({
+    instruction, mode, includeKeys, currentContents, structure, course,
+    selectedBookIds, exclusiveBooks, llmModel: {},
+    callModel: async args => String(args.systemPrompt).includes("Independently verify")
+      ? verification() : strategyResponse,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// The one fact-extraction pass
+// ---------------------------------------------------------------------------
+
+test("facts: named weeks resolve to real rows through the mapped week column", () => {
+  const indices = resolveWeekRowIndices({
+    weekRefs: [{ start: 2, end: 3 }],
+    rows: currentContents.learning_plan,
+    weekField: "week",
+  });
+  assert.deepEqual(indices, [1], "Weeks 2-3 is row index 1 (the Tomsho row)");
+  assert.deepEqual(resolveWeekRowIndices({ weekRefs: [{ start: 4, end: 5 }], rows: currentContents.learning_plan, weekField: "week" }), [2]);
+  // A week the plan never names resolves to no row; a missing week field is safe.
+  assert.deepEqual(resolveWeekRowIndices({ weekRefs: [{ start: 99, end: 99 }], rows: currentContents.learning_plan, weekField: "week" }), []);
+  assert.deepEqual(resolveWeekRowIndices({ weekRefs: [{ start: 2, end: 3 }], rows: currentContents.learning_plan, weekField: null }), []);
+});
+
+test("facts: action comes from the resolved interpretation, not re-matched prose", () => {
+  const interpretation = resolveInterpretation({ raw: { referenceActions: ["add"], confidence: 0.9 }, instruction: B1 });
+  const facts = extractRequestFacts({ instruction: B1, interpretation, raw: null, structure, currentContents,
+    selectedBookIds: B1_BOOKS, sections: [], targetKeys: ["learning_plan"], explicitSections: ["learning_plan"] });
+  assert.equal(facts.action.referenceAction, "add");
+  assert.deepEqual(facts.action.referenceActions, ["add"]);
+  assert.equal(facts.action.addAffirmative, true);
+  assert.deepEqual(facts.selectedBooks, B1_BOOKS);
+  assert.deepEqual(facts.targetSections, ["learning_plan"]);
+  assert.equal(facts.targetWeeks[0].rowIndices.length > 0, true);
+});
+
+// ---------------------------------------------------------------------------
+// B1 — learning_plan-only selection must not be widened to Section VI
+// ---------------------------------------------------------------------------
+
+test("B1: the exact prompt with a learning_plan-only selection never widens to Section VI", async () => {
+  const result = await resolve({
+    instruction: B1, mode: "segment", includeKeys: ["learning_plan"],
+    selectedBookIds: B1_BOOKS, exclusiveBooks: true,
+    strategyResponse: classification({
+      targets: [{ phrase: "Learning Plan", keys: ["learning_plan"], fieldKeys: [] }],
+      referenceActions: ["add"],
+    }),
+  });
+
+  const scoped = new Set([...(result.sectionKeys ?? []), ...(result.scopeKeys ?? [])]);
+  assert.ok(scoped.has("learning_plan"), "the named section stays in scope");
+  assert.equal(scoped.has("suggested_additional_references"), false,
+    "the dedicated bibliography is NOT added when the request names the Learning Plan");
+  assert.equal(strategyOutsideSelection({ strategy: result, requestedKeys: ["learning_plan"] }).length, 0,
+    "the ai.service scope guard finds nothing outside the selection — no 422");
+  assert.equal(result.facts.targetSections.includes("learning_plan"), true);
+  // Named weeks resolve to their rows rather than the whole column.
+  assert.deepEqual(result.facts.targetWeeks[0].rowIndices, [2], "Weeks 4-5 is row index 2");
+});
+
+test("B1: a failed classification (regex fallback) also keeps the selection narrow", async () => {
+  const result = await resolveRequestStrategy({
+    instruction: B1, mode: "segment", includeKeys: ["learning_plan"], currentContents, structure, course,
+    selectedBookIds: B1_BOOKS, exclusiveBooks: true, llmModel: {},
+    callModel: async () => { throw new Error("model unavailable"); },
+  });
+  const scoped = new Set([...(result.sectionKeys ?? []), ...(result.scopeKeys ?? [])]);
+  assert.equal(scoped.has("suggested_additional_references"), false);
+  assert.equal(strategyOutsideSelection({ strategy: result, requestedKeys: ["learning_plan"] }).length, 0);
+});
+
+test("B1: an unqualified add still targets the dedicated bibliography", async () => {
+  // The widen is correct only when NO section is named. This is the control.
+  const result = await resolve({
+    instruction: "Add three recent references about sampling.", mode: "full",
+    strategyResponse: classification({ coverage: "targets", referenceActions: ["add"] }),
+  });
+  const scoped = new Set([...(result.sectionKeys ?? []), ...(result.scopeKeys ?? [])]);
+  assert.ok(scoped.has("suggested_additional_references"), "with no named section the bibliography is the target");
+  assert.equal(scoped.has("learning_plan"), false, "a citation-column table is not pulled in");
+});
+
+// ---------------------------------------------------------------------------
+// Shipped selected-book anchor must not regress (commits 7fa92190 / 2bf2de74)
+// ---------------------------------------------------------------------------
+
+test("anchor counter-cases: removal, negation and questions never anchor the add intent", () => {
+  const anchor = instruction => resolveInterpretation({
+    raw: { referenceActions: [], confidence: 0.5 }, instruction,
+  }).referenceActions;
+  assert.deepEqual(anchor("Remove the selected books from the Learning Plan."), []);
+  assert.deepEqual(anchor("Do not add the selected books this time."), []);
+  assert.deepEqual(anchor("Why were the selected books not used in Weeks 2-3?"), []);
+  assert.deepEqual(anchor("Add the selected book to Weeks 2-3 of the Learning Plan."), ["add"]);
+  // A plain add-references request without the selection phrase stays with the
+  // classifier's answer.
+  assert.deepEqual(anchor("Add three recent references about sampling."), []);
+});
