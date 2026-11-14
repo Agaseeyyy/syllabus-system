@@ -611,6 +611,82 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
           }
         }
       }
+      // The model can also fuse two citations into ONE paragraph with no
+      // separator (live P4r: "...26252.Dick Caro. 2026. ..."): the cell
+      // extractor yields a single line matching no record. An unresolved
+      // emitted line is accepted as split only when EVERY fragment resolves
+      // to exactly one verified record — fused text never gains an identity.
+      if (selectedBooks.some(book => !book) && catalogCitations.length) {
+        const { matchesFormattedCitation: matchesCitation } = require("../references/citation-matching");
+        const { composeCatalogCitation: composeCitation } = require("../references/catalog-format");
+        const resolveRecord = async line => {
+          const { resolveCatalogCandidates } = require("../../book-lookup");
+          let candidates;
+          try { candidates = await resolveCatalogCandidates({ citationTexts: [line] }); } catch (_) { candidates = []; }
+          const matches = candidates.filter(candidate => composeCitation(candidate) === line ||
+            matchesCitation(line, { title: candidate.title, year: candidate.publishYear, citation: [composeCitation(candidate), ...(Array.isArray(candidate.sourceUrls) ? candidate.sourceUrls : [])].join(" ") }));
+          return matches.length === 1 ? matches[0] : null;
+        };
+        const splitResolve = async (line, depth) => {
+          if (await resolveRecord(line)) return [line];
+          if (depth >= 3 || line.length <= 60) return null;
+          const boundaries = [];
+          for (let index = 1; index < line.length - 1; index++) {
+            if (line[index] === "." && (line[index + 1] === " " || /[A-Z]/.test(line[index + 1] ?? ""))) boundaries.push(index + 1);
+          }
+          if (boundaries.length > 40) boundaries.length = 40;
+          for (const boundary of boundaries) {
+            const left = line.slice(0, boundary).trim();
+            const right = line.slice(boundary).trim();
+            if (left.length < 25 || right.length < 25) continue;
+            const leftFragments = await splitResolve(left, depth + 1);
+            if (!leftFragments) continue;
+            const rightFragments = await splitResolve(right, depth + 1);
+            if (!rightFragments) continue;
+            return [...leftFragments, ...rightFragments];
+          }
+          return null;
+        };
+        const splitByLine = new Map();
+        for (const [index, citation] of catalogCitations.entries()) {
+          if (selectedBooks[index]) continue;
+          const fragments = await splitResolve(String(citation), 0);
+          if (fragments) splitByLine.set(index, fragments);
+        }
+        if (splitByLine.size) {
+          const splitCatalogSet = new Set(splitByLine.keys());
+          const rebuiltCitations = [];
+          const rebuiltWeb = [];
+          const rebuiltIsWeb = [];
+          const rebuiltBooks = [];
+          let catalogCursor = 0;
+          for (const citation of citations) {
+            const webRecord = selectedWebSources.find(source => source.renderedCitation === citation);
+            if (webRecord) {
+              rebuiltWeb.push(webRecord); rebuiltCitations.push(citation); rebuiltIsWeb.push(true); rebuiltBooks.push(null);
+              continue;
+            }
+            const fragments = splitCatalogSet.has(catalogCursor) ? splitByLine.get(catalogCursor) : null;
+            catalogCursor += 1;
+            if (!fragments) {
+              rebuiltCitations.push(citation); rebuiltIsWeb.push(false);
+              rebuiltBooks.push(selectedBooks[catalogCursor - 1] ?? null);
+              continue;
+            }
+            for (const book of fragments) {
+              rebuiltCitations.push(citation); rebuiltIsWeb.push(false); rebuiltBooks.push(book);
+            }
+          }
+          citations = rebuiltCitations;
+          selectedWebSources = rebuiltWeb;
+          catalogCitations = rebuiltCitations.filter((_, index) => !rebuiltIsWeb[index]);
+          selectedBooks = rebuiltBooks.filter((_, index) => !rebuiltIsWeb[index]);
+          if (typeof plan.rows[rowIndex]?.[columns.referencesField] === "string") {
+            plan.rows[rowIndex][columns.referencesField] = catalogCitations.join("\n");
+          }
+          options.onEvent?.("repaired", `Separated a fused citation line into ${catalogCitations.length} verified catalog records.`);
+        }
+      }
       if (options.exclusiveBooks) {
         const { bookMeetsCitationPolicy } = require("../references/citation-policy");
         const permitted = new Set((options.priorityBooks ?? []).filter(book => bookMeetsCitationPolicy(book, request)).map(book => book.id));
