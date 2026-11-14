@@ -109,6 +109,22 @@ A separate review re-verified the remediation against the plan and the pinned ba
 
 Known gaps that remain open after the review (do not rediscover them as new): the legacy `operationVersion !== 3` path still lacks a reconciled `citationRequest` at finalize (the two pre-existing pipeline failures); both seed sites report missing-`publishYear` books as "published before the floor"; `findScheduleContiguityDefects` over-reports rows after the first defect (`previousEnd = null` cascade — noisy feedback, not unsafe); the exclusive reference-section guard string-diffs additions, so an identity-preserving restyle of an existing unselected citation raises a 422 on populated baselines (the weekly-cell guard resolves prior identities; the reference-section guard does not).
 
+### Session 4: live retest rounds 1–2 (2026-11-14)
+
+Two Playwright rounds against the live UI (app model `deepseek wb/deepseek-v4.1-flash-sg` via localhost:20128; DB `syllabus_catalog_prod_clone_20261103`; nothing accepted except one user-authorized baseline acceptance in round 2). Raw evidence: `/tmp/opencode/retest-s3/` (round 1) and `/tmp/opencode/retest-r2/` (round 2).
+
+**Round 1 — empty-draft matrix (A2, B1–B7, C1–C5, D1–D4, E1): 17 PASS / C2 PARTIAL.** The remediation's target claims are all fixed and live-verified: selected-book drops are recorded honestly (suitable readings + durable `selectionSummary`); C2/C4 invalid-JSON and the D4 SDG failure no longer reproduce; exclusivity holds end-to-end (D1 fail-closed scan clean, D2 control cites unselected books when OFF); the 2026 book is cited under the year floor with the floor honored (B7).
+
+**Round 2 — accepted populated baseline (IT 1211, `prop_7adb2eadaf2ba318e0948bbc` accepted cleanly — first citation-bearing apply, zero validation errors) plus explicit placement operations.** P2/P5/P6 PASS (named-book placement is precise; exclusivity/subject invariants held). Five defects, in fix-priority order:
+
+1. **CRITICAL — formatting request + exclusive selection silently regenerates with unselected sources (C1r, `prop_5b3d9970…`).** "Use APA format… keep the same sources" was classified formatting/out-of-scope, so `selectionScopeApplicable` disarmed every exclusive guard, while the engine still executed a citation-bearing REGENERATE: 4 new unselected weekly citations, the selected Almaweri dropped, Section VI wholesale-replaced by 6 unselected books. The applicability gate must key on what the engine actually does, and requested exclusivity must survive as an output constraint whenever citation planning runs.
+2. **HIGH — app-generated citation fails the app's own verifier on re-edit.** Catalog record `cmw8g5k4k00ldjmsei635i83u` stores publisher `"Willford Press,"` (trailing comma); the accepted baseline cites "Byrne… Willford Press,."; any later edit to that Weeks 2–3 cell re-validates the line as unverified and the repair loop exhausts (fail-closed 422). P1/P4 were blocked by this. Render/verify must agree on trailing punctuation.
+3. **HIGH — pending-proposal review is not durable across reload.** `pendingByKey` is memory-only and the sessionStorage job key is removed when polling exits; a PROPOSED proposal (C1r) has no review banner or accept/reject path in the UI after reload. Round 1's "recovery confirmed" was the stuck-composer in-flight-key path, not durable recovery.
+4. **MEDIUM — operations engine does not resolve "the selected books" from the `selectedBookIds` payload** (P3 clarified with "which books?"); naming titles in the prompt works (P2/P3b).
+5. **MEDIUM — stuck composer after a transient job-poll 500** (recurs; reload recovers; jobs/proposals unaffected).
+
+Environment lesson: the round-1 backend had been serving **stale pre-remediation code from Node's module cache** while presenting as the worktree server; verify freshness (HEAD-only event wording, process start time) before any live run, and prefer a restart convention or `--watch`.
+
 ## 5. Existing implementation: verify before extending
 
 ### Weekly planner
