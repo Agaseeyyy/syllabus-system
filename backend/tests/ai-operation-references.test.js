@@ -347,3 +347,129 @@ test("operation planning sees the instructor-selected records so 'the selected b
   assert.ok(planningPrompt.includes("INSTRUCTOR-SELECTED CATALOG RECORDS"), "the planner sees the selected records block");
   assert.ok(planningPrompt.includes("Old book"), "the planner sees the record identity");
 });
+
+// live B1 (retest-r5): "Add the selected books to Weeks 4-5 of the Learning Plan."
+// died twice at operation-text.js's anchor-uniqueness error. The model returned
+// the SAME broken anchor on its one repair call, so the run never produced a
+// durable proposal. A non-unique mark phrase is enough to reproduce it locally:
+// the cell already cites the title, so the marked phrase repeats at apply.
+test("a non-unique weekly-cell anchor falls back to whole-cell replacement without a model re-call", async () => {
+  const { runOperationUpdate } = require("../src/modules/ai/generation/operation-run");
+  const { composeCatalogCitation } = require("../src/modules/ai/references/catalog-format");
+  const { applyOperationGroup } = require("../src/modules/ai/generation/operation-executor");
+  const book = { id: "selected-net", title: "Guide to networking essentials", publishYear: 2020,
+    publisher: "Cengage", authors: [{ name: "Tomsho, Greg" }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
+  const citation = composeCatalogCitation(book);
+  const structure = { variables: [], loops: [{ name: "learning_plan", semantic: { id: "plan-id", role: "learning_plan", confirmed: true }, fields: [
+    { name: "week", binding: "week_range", semantic: { confirmed: true, role: "week_range" } },
+    { name: "references", binding: "references", semantic: { confirmed: true, role: "references" } },
+  ] }] };
+  // The draft already cites this title, so the marked phrase is repeated once
+  // the value is inserted — exactly the apply-time uniqueness failure.
+  const original = [{ _rowId: "r1", week: "Weeks 4-5", references: "Tomsho. 2020. Guide to networking essentials. Cengage.", _sdgIds: "[]" }];
+  let valueCalls = 0;
+  const events = [];
+  const result = await runOperationUpdate({
+    instruction: "Add the selected books to Weeks 4-5 of the Learning Plan.",
+    keys: ["learning_plan"], currentContents: { learning_plan: original }, structure,
+    course: { title: "Data Communications" }, curriculumContext: {},
+    priorityBooks: [book], exclusiveBooks: true,
+    onEvent: (type, message) => events.push({ type, message }),
+    callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        // The references column is the second cell of the weekly row.
+        const cell = input.catalogue[0].rows[0].cells[1];
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [
+          { kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Add the selected citation." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      valueCalls += 1;
+      // The model insists on the broken marked value on EVERY call.
+      return { values: [{ operationId: input.tasks[0].operation.id,
+        value: { text: citation, marks: [{ findText: "Guide to networking essentials", mark: "italic" }] } }] };
+    },
+  });
+  assert.equal(result.groups.length, 1, "the named-week add reaches a durable proposal");
+  assert.equal(valueCalls, 1, "the fallback is deterministic: the model is NOT re-called with the same broken anchor");
+  assert.ok(events.some(event => event.type === "operation_ready"), "the operation validated");
+  assert.ok(!events.some(event => event.type === "failed"), "no INVALID_GENERATION failure");
+  const group = result.groups[0];
+  assert.equal(typeof group.changes.values[0].value, "string", "the marked value is normalized to a plain string");
+  const candidate = applyOperationGroup(original, group.authorization, group.changes, structure);
+  assert.match(candidate[0].references, /Guide to networking essentials/, "the selected book is present in the weekly cell");
+  assert.equal(candidate[0].week, original[0].week, "the week label is unchanged");
+});
+
+// The deterministic fallback is narrowly bounded: a non-unique anchor on a
+// bibliography list (not a learning-plan references cell) still fails closed,
+// and so does any other validation error. Only THIS error on THIS target kind
+// earns the whole-cell retry.
+test("the whole-cell fallback is bounded to the anchor error on weekly reference cells", async () => {
+  const { runOperationUpdate } = require("../src/modules/ai/generation/operation-run");
+  const { composeCatalogCitation } = require("../src/modules/ai/references/catalog-format");
+  const book = { id: "kept-book", title: "Graph algorithms", publishYear: 2024,
+    publisher: "Publisher", authors: [{ name: "A. Author" }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
+  const citation = composeCatalogCitation(book);
+  const structure = { variables: [{ name: "references", semantic: { id: "ref", role: "references", confirmed: true } }], loops: [] };
+  const original = "<p>Graph algorithms. Graph algorithms.</p>";
+  await assert.rejects(runOperationUpdate({
+    instruction: "Add the selected book to the references.", keys: ["references"],
+    currentContents: { references: original }, structure, course: { title: "Computing" }, curriculumContext: {},
+    priorityBooks: [book], exclusiveBooks: true,
+    callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const block = input.catalogue[0].targets.find(target => target.kind === "block");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [
+          { kind: "insert_text", targetId: block.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Add the selected citation." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      return { values: [{ operationId: input.tasks[0].operation.id,
+        value: { text: citation, marks: [{ findText: "Graph algorithms", mark: "italic" }] } }] };
+    },
+  }), /could not be validated|missing or repeated|exactly once/);
+});
+
+// The model-path feedback must converge too: when a repair IS needed for the
+// anchor error, the repair prompt tells the model to use findText null.
+test("the repair feedback names the whole-cell replacement for an anchor error", async () => {
+  const { runOperationUpdate } = require("../src/modules/ai/generation/operation-run");
+  const { composeCatalogCitation } = require("../src/modules/ai/references/catalog-format");
+  const book = { id: "kept-book", title: "Graph algorithms", publishYear: 2024,
+    publisher: "Publisher", authors: [{ name: "A. Author" }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
+  const citation = composeCatalogCitation(book);
+  const structure = { variables: [{ name: "references", semantic: { id: "ref", role: "references", confirmed: true } }], loops: [] };
+  // A repeated NEUTRAL phrase in the bibliography cell makes the marked value's
+  // findText non-unique at apply — a genuine anchor-uniqueness error. A neutral
+  // phrase avoids the duplicate-source guard, which is a different gate.
+  const original = "<p>Publisher. Publisher.</p>";
+  let attempts = 0;
+  let repairFeedback = "";
+  const result = await runOperationUpdate({
+    instruction: "Add the selected book to the references.", keys: ["references"],
+    currentContents: { references: original }, structure, course: { title: "Computing" }, curriculumContext: {},
+    priorityBooks: [book], exclusiveBooks: true,
+    callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const block = input.catalogue[0].targets.find(target => target.kind === "block");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [
+          { kind: "insert_text", targetId: block.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Add the selected citation." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      attempts += 1;
+      if (Array.isArray(input.feedback) && input.feedback.length) repairFeedback = input.feedback.join(" ");
+      // The bibliography is NOT a learning-plan references cell, so no
+      // deterministic fallback: the anchor error goes to the model repair.
+      return { values: [{ operationId: input.tasks[0].operation.id, value: attempts === 1
+        ? { text: citation, marks: [{ findText: "Publisher", mark: "italic" }] } : citation }] };
+    },
+  });
+  assert.equal(result.groups.length, 1);
+  assert.equal(attempts, 2, "the model was asked to repair once");
+  assert.match(repairFeedback, /Use findText null \(whole-cell replacement\)/, "the model repair feedback names the fix");
+});
