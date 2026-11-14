@@ -598,9 +598,10 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         !independentWeeklySources && selectedWebSources.some(source => !citationLinesFromReferenceText(referenceText).includes(source.renderedCitation))) {
         // The instructor only sees "not exactly identified"; this log is what
         // makes the failing input diagnosable (which line, against which prior
-        // cell content) without re-running a live generation.
-        const unresolvedLines = catalogCitations.filter((citation, index) => !selectedBooks[index]);
-        if (unresolvedLines.length) console.warn(`[ai/references] weekly source exactness: ${unresolvedLines.length} unresolved emitted line(s): ${unresolvedLines.map(line => line.slice(0, 120)).join(" | ")}; prior cell lines: ${priorLines.map(line => line.slice(0, 120)).join(" | ") || "(none)"}`);
+        // cell content) without re-running a live generation. Full lines: the
+        // identity difference can live in the URL tail, past any truncation.
+        const unresolved = catalogCitations.filter((citation, index) => !selectedBooks[index]);
+        if (unresolved.length) console.warn(`[ai/references] weekly source exactness: ${unresolved.length} unresolved emitted line(s): ${JSON.stringify(unresolved)}; prior cell lines: ${JSON.stringify(priorLines)}`);
         throw new AppError("Select distinct, exactly identified catalog or verified non-book sources. Complete bibliographies must also contain each weekly source.", 422);
       }
       const trial = [structuredClone(plan.rows[rowIndex])];
