@@ -129,17 +129,25 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
         groups.get(target.key).operations.push(operation);
       }
       const reviewSchema = z.object({ approved: z.boolean(), reason: z.enum(["valid", "incorrect_plan", "ambiguous_target", "conflicting_request"]), message: z.string().nullable() }).strict();
-      const review = reviewSchema.parse(await callModel({
+      // The reviewer must answer in the strict shape; a prose response is a
+      // formatting lapse, not a rejection. Retry the SAME review once with
+      // explicit JSON feedback, and never surface the raw prose as the
+      // instructor-facing error (the live P1r CoT leak, self-contradictory
+      // "Approved." ending included).
+      const reviewFeedback = "\n\nYour previous response was not the required JSON object. Respond with ONLY this shape and nothing else: {\"approved\": boolean, \"reason\": \"valid\" | \"incorrect_plan\" | \"ambiguous_target\" | \"conflicting_request\", \"message\": string | null}.";
+      let reviewCall = "";
+      const reviewParse = async () => reviewSchema.parse(await callModel({
         llmModel, signal, maxTokens: 1500, temperature: 0, useThinking: false, tools: {}, structure,
         schemaOptions: { mode: "delta", noCoercion: true }, zodSchema: reviewSchema,
         systemPrompt: "Independently verify that the planned targets and actions exactly implement the instructor's request. Do not generate prose or expand scope. Return only JSON.",
-        syllabusPrompt: JSON.stringify({ instruction, webReferencesAvailable, webReferencesRequested: result.webReferencesRequested, readOnlyContext: documentContext?.prompt, selectedSections: document.sections.map(({ key, label }) => ({ key, label })), catalogue: document.catalogue, operations, rules: [
+        syllabusPrompt: JSON.stringify({ instruction, webReferencesAvailable, webReferencesRequested: result.webReferencesRequested, readOnlyContext: documentContext?.prompt, selectedSections: document.sections.map(({ key, label }) => ({ key, label })), catalogue: document.catalogue, operations, reviewFeedback: reviewCall ? reviewFeedback : undefined, rules: [
           "Use the shared read-only facts for protected PO/PI content and counts. Empty editable-cell arrays in the target catalogue do not mean that a protected table has no content.",
           "A general syllabus revision with alignment delegates a coherent improvement of existing editable academic content and synchronization of its outcome, topic and assessment references within the selected scope. Do not reject it solely because the instructor did not enumerate sections or individual wording changes. Require preservation of outcome codes, counts, course coverage, schedules and unrelated content unless explicitly authorized otherwise. Empty academic fields may be completed only when needed to support those revisions; reject blanket blank-field completion unless the instructor explicitly asked to fill empty fields, which authorizes completing every empty editable cell in the selected scope while leaving populated content unchanged. Reject invented personal details or unauthorized external sources. Clarify only a concrete missing fact or actual conflicting requirement.",
           "A request to match both PO and associated PI counts means their shared count when those counts are equal, not their sum. Explicit consolidation with synchronized alignment/topic references delegates selection and merging of authored outcomes based on existing coverage; it does not require an instructor-provided keep/drop list unless preservation requirements actually conflict.",
           "Unqualified paragraph or field requests refer to the selected editable sections in the catalogue. Course metadata is read-only context, not the target. format_text only ADDS a mark; removing or toggling an existing mark is unsupported and must not be approximated by adding marks. Use a unique exact findText for word-only formatting; null formats the entire target. Preserve punctuation in explicitly supplied exact replacement text, including its final period.",
           "Reject omitted requested actions, wrong tables/rows/cells, or incorrect structural operations as incorrect_plan. The resolver can repair them; do not ask the user to clarify a clear instruction.",
           "The catalogue describes document targets, not book inventory. Reference additions can use lookupBook during value generation to retrieve stored Koha/CSPC_LIBRARY, OpenAlex and OAPEN books. Absence of bibliographic metadata from the document catalogue is not a conflict or ambiguity. A recency requirement such as sources from the last five years is a catalog filter checked in the same value stage, so it never requires web discovery and never makes webReferencesRequested true. Preserve the requested sources, title/topic, count and exclusions in the planned instructions and defer availability checks to the catalog tool.",
+          "Adding a selected catalog book to a week or section means citing it in that week's references/resources cell (and listing it in the bibliography when the template requires membership): a plan that inserts the selected book's citation into the requested week's references cell exactly implements 'add the selected book to week N'. The citation strings in operation instructions are rendered from verified server catalog records; do not reject them as unsupported metadata, and do not demand the book appear in content cells instead.",
           "Verify webReferencesRequested matches the instructor's explicit request for adding online sources, documentation, tutorials or scholarly database services. When available, online discovery is supported in value generation. Adding a scholarly database means linking its service/operator page, not inventing an article. Preserve the requested subgroup and quantity: web insert_text counts sum to the requested source total, or one when unspecified. Reject whole-field rewrites or invented bibliographic facts for additions. For ordinary book edits or formatting alone, webReferencesRequested must be false.",
           "Several operations in one section are supported. Cell text insertion, row insertion/deletion/movement, formatting, lists, and permitted embedded-table structure changes are supported.",
           "Approve only the narrowest scope actually requested. Use ambiguous_target only when equally plausible targets remain. Use conflicting_request only when the user's requirements contradict each other.",
@@ -151,6 +159,20 @@ async function resolveOperationScopes({ instruction, keys, currentContents, stru
           "For converting an existing list between bullets and numbers, set_list on its list block is correct. Do not demand separate operations or targets for its items.",
         ] }),
       }));
+      let review;
+      try {
+        review = await reviewParse();
+      } catch (parseError) {
+        reviewCall = String(parseError?.message ?? "invalid response").slice(0, 400);
+        try {
+          review = await reviewParse();
+        } catch (retryError) {
+          // The raw reviewer prose is internal diagnostics, never the
+          // instructor-facing error (live P1r CoT leak).
+          console.warn("[ai/planner] plan review did not return the required JSON after one retry:", String(retryError?.message).slice(0, 400));
+          throw failure("The edit plan could not be validated. No content changed.", "INVALID_PLAN");
+        }
+      }
       if (!review.approved) {
         if (review.reason === "ambiguous_target") throw failure(review.message, "AMBIGUOUS_TARGET");
         if (review.reason === "conflicting_request") {
