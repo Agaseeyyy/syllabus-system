@@ -464,10 +464,10 @@ async function runAuthorizedUpdatePath({
  * reads back with, filtered by the citation policy and any recency window.
  * The store partitions by that identity, so a mismatch would make the books
  * invisible — which is why the subject is built the way the planner builds it.
- * @returns {{ids: string[], droppedByPolicy: number, droppedByYear: number, yearFloor: number|null}}
+ * @returns {{ids: string[], droppedByPolicy: number, droppedByYear: number, droppedByMissingYear: number, yearFloor: number|null}}
  */
 function seedPriorityBooksIntoEvidence({ priorityBooks, catalogEvidence, structure, currentContents, result, course, citationRequest, instruction }) {
-  const empty = { ids: [], droppedByPolicy: 0, droppedByYear: 0, yearFloor: null };
+  const empty = { ids: [], droppedByPolicy: 0, droppedByYear: 0, droppedByMissingYear: 0, yearFloor: null };
   if (!Array.isArray(priorityBooks) || priorityBooks.length === 0 || !catalogEvidence) return empty;
   const { citationCourseSubjectFrom } = require("./generation/reference-postprocess");
   const { bookMeetsCitationPolicy } = require("./references/citation-policy");
@@ -482,16 +482,20 @@ function seedPriorityBooksIntoEvidence({ priorityBooks, catalogEvidence, structu
   // source restriction.
   const withinWindow = book => !yearFloor || (Boolean(book.publishYear) && book.publishYear >= yearFloor);
   const books = requested.filter(book => bookMeetsCitationPolicy(book, citationRequest));
-  const droppedByYear = requested.filter(book => withinWindow(book) === false).length;
-  const droppedByPolicy = requested.filter(book => withinWindow(book) && !bookMeetsCitationPolicy(book, citationRequest)).length;
-  if (!books.length) return { ...empty, droppedByPolicy, droppedByYear, yearFloor };
+  // A book with no publication year cannot clear the floor, but "published
+  // before X" would be a false attribution — the live C2rb run confirmed the
+  // instructor reads that wording. The three drops are disjoint.
+  const droppedByMissingYear = requested.filter(book => !book.publishYear).length;
+  const droppedByYear = requested.filter(book => book.publishYear && withinWindow(book) === false).length;
+  const droppedByPolicy = requested.filter(book => book.publishYear && withinWindow(book) && !bookMeetsCitationPolicy(book, citationRequest)).length;
+  if (!books.length) return { ...empty, droppedByPolicy, droppedByYear, droppedByMissingYear, yearFloor };
   const sources = [...new Set(books.flatMap(book => (Array.isArray(book.sourceTags) ? book.sourceTags : []))
     .filter(tag => CATALOG_SOURCE_TAGS.includes(tag)))];
   const query = `Instructor-selected reference books for ${subject?.title ?? course?.title ?? "this course"}`;
   catalogEvidence.retain({ query, contextQuery: query, courseSubject: subject, citationPolicy: citationRequest,
     sourceTags: sources.length ? sources : CATALOG_SOURCE_TAGS, yearFloor,
     result: { candidates: books, chunksByBookId: new Map(books.map(book => [book.id, []])), status: { selected: "completed" } } });
-  return { ids: books.map(book => book.id), droppedByPolicy, droppedByYear, yearFloor };
+  return { ids: books.map(book => book.id), droppedByPolicy, droppedByYear, droppedByMissingYear, yearFloor };
 }
 
 async function runSyllabusSuggestion(params) {
@@ -1465,17 +1469,18 @@ async function runSyllabusSuggestion(params) {
       priorityBooks, catalogEvidence, structure, currentContents: generationContents, result,
       course: { ...course, description: effectiveCourseDescription }, citationRequest, instruction,
     })
-    : { ids: [], droppedByPolicy: 0, droppedByYear: 0, yearFloor: null };
+    : { ids: [], droppedByPolicy: 0, droppedByYear: 0, droppedByMissingYear: 0, yearFloor: null };
   const singleCallPriorityIds = singleCallSeed.ids;
   if (typeof onEvent === "function") {
-    const dropped = singleCallSeed.droppedByPolicy + singleCallSeed.droppedByYear;
+    const dropped = singleCallSeed.droppedByPolicy + singleCallSeed.droppedByYear + singleCallSeed.droppedByMissingYear;
     if (dropped) {
       // A chosen book the request excludes is filtered out, but never silently,
       // whatever the scope: the instructor needs to know their selection did
-      // not apply and why.
+      // not apply and why. A missing year is not "published before" anything.
       const reasons = [
         singleCallSeed.droppedByPolicy ? `${singleCallSeed.droppedByPolicy} outside the requested source catalogs` : null,
         singleCallSeed.droppedByYear ? `${singleCallSeed.droppedByYear} published before ${singleCallSeed.yearFloor}` : null,
+        singleCallSeed.droppedByMissingYear ? `${singleCallSeed.droppedByMissingYear} without a publication year in the catalog` : null,
       ].filter(Boolean).join(" and ");
       onEvent("citation_selection",
         `${dropped} instructor-selected book(s) were not used: ${reasons}.${singleCallPriorityIds.length

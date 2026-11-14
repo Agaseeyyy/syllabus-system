@@ -548,18 +548,37 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       registry ??= await resolveCitationRegistry(catalogReferenceText, [], undefined, referenceEvidence);
       const catalogCitations = citations.filter(citation => !selectedWebSources.some(source => source.renderedCitation === citation));
       const selectedRegistry = await resolveCitationRegistry(catalogCitations.join("\n"), registry.books, undefined, referenceEvidence);
-      const selectedBooks = catalogCitations.map(citation => selectedRegistry.byLine.get(citation));
+      let selectedBooks = catalogCitations.map(citation => selectedRegistry.byLine.get(citation));
+      // The pre-edit cell's lines, resolved once and lazily: the exclusivity
+      // check reads their identities, and a rewrite that restyles a kept line
+      // can emit it in a form the candidate registry misses.
+      const priorLines = citationLinesFromReferenceText(previous?.[columns.referencesField] ?? "");
+      let priorRegistryPromise = null;
+      const resolvePriorRecords = async () => {
+        priorRegistryPromise ??= priorLines.length
+          ? resolveCitationRegistry(priorLines.join("\n"), registry.books, undefined, referenceEvidence)
+          : Promise.resolve({ lines: [], byLine: new Map(), books: [] });
+        return (await priorRegistryPromise).books;
+      };
+      if (selectedBooks.some(book => !book) && priorLines.length) {
+        const { matchesFormattedCitation } = require("../references/citation-matching");
+        const { canonicalCitation } = require("../references/citation-registry");
+        const priorRecords = await resolvePriorRecords();
+        // A kept line restyled beyond the registry's matcher still belongs to
+        // the record the cell already cited — inherit that identity instead of
+        // failing exactness on the presentation.
+        selectedBooks = catalogCitations.map(citation => selectedRegistry.byLine.get(citation) ??
+          priorRecords.find(book => matchesFormattedCitation(citation, { title: book.title, year: book.publishYear, citation: canonicalCitation(book) })) ?? null);
+      }
       if (options.exclusiveBooks) {
         const { bookMeetsCitationPolicy } = require("../references/citation-policy");
         const permitted = new Set((options.priorityBooks ?? []).filter(book => bookMeetsCitationPolicy(book, request)).map(book => book.id));
-        const priorLines = citationLinesFromReferenceText(previous?.[columns.referencesField]);
         const priorCitations = new Set(priorLines);
         // Identity-preserving restyles rewrite an existing source's presentation,
         // so the new line differs by string but is not a new catalog identity.
-        // Resolve the prior lines to their records before deciding "new".
-        const priorBooks = new Set(priorLines.length
-          ? (await resolveCitationRegistry(priorLines.join("\n"), registry.books, undefined, referenceEvidence)).books.map(book => book.id)
-          : []);
+        // Resolve the prior lines to their records before deciding "new"
+        // (shared lazy resolution with the exactness check above).
+        const priorBooks = new Set((await resolvePriorRecords()).map(book => book.id));
         if (selectedBooks.some((book, index) => !priorCitations.has(catalogCitations[index]) &&
           (!book || (!permitted.has(book.id) && !priorBooks.has(book.id))))) {
           throw new AppError("A newly added weekly citation is outside the instructor-selected books. No content was changed.", 422);
@@ -570,6 +589,11 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         new Set(selectedBooks.map(book => book.id)).size !== catalogCitations.length ||
         new Set(selectedWebSources.map(source => source.record.refId)).size !== selectedWebSources.length ||
         !independentWeeklySources && selectedWebSources.some(source => !citationLinesFromReferenceText(referenceText).includes(source.renderedCitation))) {
+        // The instructor only sees "not exactly identified"; this log is what
+        // makes the failing input diagnosable (which line, against which prior
+        // cell content) without re-running a live generation.
+        const unresolvedLines = catalogCitations.filter((citation, index) => !selectedBooks[index]);
+        if (unresolvedLines.length) console.warn(`[ai/references] weekly source exactness: ${unresolvedLines.length} unresolved emitted line(s): ${unresolvedLines.map(line => line.slice(0, 120)).join(" | ")}; prior cell lines: ${priorLines.map(line => line.slice(0, 120)).join(" | ") || "(none)"}`);
         throw new AppError("Select distinct, exactly identified catalog or verified non-book sources. Complete bibliographies must also contain each weekly source.", 422);
       }
       const trial = [structuredClone(plan.rows[rowIndex])];

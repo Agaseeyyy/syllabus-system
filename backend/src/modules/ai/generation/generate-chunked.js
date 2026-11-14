@@ -259,14 +259,18 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     const policyFloor = policy?.yearFloor ?? referenceYearFloor ?? null;
     const withinWindow = book => !policyFloor || (Boolean(book.publishYear) && book.publishYear >= policyFloor);
     const books = requested.filter(book => bookMeetsCitationPolicy(book, policy));
-    const droppedByYear = requested.filter(book => withinWindow(book) === false).length;
-    const droppedByPolicy = requested.filter(book => withinWindow(book) && !bookMeetsCitationPolicy(book, policy)).length;
-    if (droppedByPolicy || droppedByYear) {
+    // A book with no publication year cannot clear the floor, but "published
+    // before X" would be a false attribution (live C2rb run). Disjoint drops.
+    const droppedByMissingYear = requested.filter(book => !book.publishYear).length;
+    const droppedByYear = requested.filter(book => book.publishYear && withinWindow(book) === false).length;
+    const droppedByPolicy = requested.filter(book => book.publishYear && withinWindow(book) && !bookMeetsCitationPolicy(book, policy)).length;
+    if (droppedByPolicy || droppedByYear || droppedByMissingYear) {
       const reasons = [
         droppedByPolicy ? `${droppedByPolicy} outside the requested source catalogs` : null,
         droppedByYear ? `${droppedByYear} published before ${policyFloor}` : null,
+        droppedByMissingYear ? `${droppedByMissingYear} without a publication year in the catalog` : null,
       ].filter(Boolean).join(" and ");
-      emitEvent("citation_selection", `${droppedByPolicy + droppedByYear} of ${requested.length} instructor-selected book(s) were not used: ${reasons}.${books.length
+      emitEvent("citation_selection", `${droppedByPolicy + droppedByYear + droppedByMissingYear} of ${requested.length} instructor-selected book(s) were not used: ${reasons}.${books.length
         ? ` The remaining ${books.length} will be prioritized when matching weekly sources.`
         : " No selected book could be used under this request."}`);
     }
