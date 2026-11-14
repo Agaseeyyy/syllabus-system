@@ -448,8 +448,24 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         (entry.semantic?.role === "references" || ["references", "mixed"].includes(entry.resourceContent));
       if (!isReferenceSection || typeof candidate[entry.name] !== "string") continue;
       const previousLines = new Set(citationLinesFromReferenceText(currentContents?.[entry.name]));
-      const additions = citationLinesFromReferenceText(candidate[entry.name]).filter(line => !previousLines.has(line));
-      if (additions.some(line => !selectedEntries.some(record => matchesFormattedCitation(line, record)))) {
+      const candidateLines = citationLinesFromReferenceText(candidate[entry.name]);
+      const additions = candidateLines.filter(line => !previousLines.has(line));
+      if (!additions.length) continue;
+      // An identity-preserving restyle rewrites a prior source's presentation, so
+      // the restyled line differs by string without being a new catalog identity.
+      // Resolve both sides once through the canonical registry and keep every
+      // line the section already cited, mirroring the weekly-cell guard.
+      let isPriorLine = () => false;
+      if (previousLines.size) {
+        const { resolveCitationRegistry } = require("../references/citation-registry");
+        const resolution = await resolveCitationRegistry([...new Set([...candidateLines, ...previousLines])].join("\n"), [], undefined, []);
+        const priorIds = new Set([...previousLines].map(line => resolution.byLine.get(line)?.id).filter(Boolean));
+        isPriorLine = line => {
+          const book = resolution.byLine.get(line);
+          return Boolean(book && priorIds.has(book.id));
+        };
+      }
+      if (additions.some(line => !selectedEntries.some(record => matchesFormattedCitation(line, record)) && !isPriorLine(line))) {
         throw new AppError("A newly added reference is outside the instructor-selected books. No content was changed.", 422);
       }
     }

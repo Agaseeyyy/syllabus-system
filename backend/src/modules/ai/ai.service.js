@@ -318,7 +318,9 @@ async function runAuthorizedUpdatePath({
       operationVersion: deps?.operationVersion ?? 3,
       citationLedger,
       catalogEvidence,
-      priorityBooks,
+      // Injection stays inert when the classified scope cannot cite books; the
+      // finalize guard below still receives the full requested set.
+      priorityBooks: selectionContext?.applies === false ? [] : priorityBooks,
       exclusiveBooks,
       signal,
       instruction,
@@ -341,10 +343,14 @@ async function runAuthorizedUpdatePath({
     return { mode, targetSection: intent.targetSection, suggestion: {}, noChanges: true, message: NO_CHANGE_MESSAGE };
   }
 
-  // Exclusivity constrains NEW catalog identities only for a citation-applicable
-  // scope; a formatting-only or out-of-scope edit keeps selection inert so an
-  // identity-preserving restyle of existing (unselected) sources is not refused.
-  const effectiveExclusiveBooks = Boolean(exclusiveBooks && selectionContext?.applies !== false);
+  // Requested exclusivity is an output constraint, not an injection: it must
+  // survive even when the request was classified formatting-only or
+  // out-of-scope, because the engines may still run citation planning (the live
+  // C1r defect regenerated citations with these guards disarmed and swapped in
+  // unselected sources). True identity-preserving restyles pass through the
+  // prior-identity resolution in the guards; injection inertness is handled by
+  // the gated priorityBooks handed to the engine above.
+  const effectiveExclusiveBooks = Boolean(exclusiveBooks);
   await finalizeScopedCitationGroups(groups, currentContents, structure, { course, instruction, callModel: deps?.callModel ?? generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: effectiveExclusiveBooks });
   // Authorized edits get the same bounded, book-specific outcome accounting as
   // fresh generation. Uses are derived from this path's finalized groups; the
@@ -1055,7 +1061,12 @@ async function runSyllabusSuggestion(params) {
   // One record of every source this request has been given, shared by both
   // engines so the same book cannot be offered twice in one proposal.
   const citationLedger = createCitationLedger();
-  const priorityBooks = requestedBookIds.length && selectionApplies
+  // Resolved whenever the request names books — even when the classified scope
+  // is not citation-bearing — so the final exclusive boundary can enforce the
+  // requested restriction on whatever the engines actually produce. Injection
+  // (seeding, prompt blocks, operation reference tasks) stays gated by
+  // selectionApplies at each consumer.
+  const priorityBooks = requestedBookIds.length
     ? await prisma.book.findMany({ where: { id: { in: requestedBookIds } }, include: { authors: true } })
     : [];
   if (selectionApplies) {
@@ -1584,6 +1595,20 @@ async function runSyllabusSuggestion(params) {
 
     const constraints = constraintsFor(effectiveTarget);
 
+    // Requested exclusivity is an output constraint at every final group
+    // boundary, whatever the request was classified as: the live C1r defect had
+    // a formatting-classified request regenerate citations on this very path
+    // with no exclusive validation at all. Injection stays gated above; this
+    // only validates what the engines actually produced, and reports the
+    // requested-selection outcome the way the authorized-update path does.
+    if (requestedBookIds.length && reviewable.length) {
+      await finalizeScopedCitationGroups(reviewable, currentContents, structure, { course, instruction, callModel: generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: Boolean(exclusiveBooks) });
+      const { buildSelectionSnapshot, enrichSelectionSummary } = require("./references/selection-outcomes");
+      const { bookMeetsCitationPolicy } = require("./references/citation-policy");
+      const selectionOutcome = enrichSelectionSummary(buildSelectionSnapshot({ ...selectionContext, bookMeetsCitationPolicy }), reviewable, { referenceEvidenceByKey });
+      if (selectionOutcome) for (const group of reviewable) group.metadata = { ...group.metadata, selectionSummary: selectionOutcome };
+    }
+
     proposal = proposalService.createProposal({
       syllabusId,
       actorId,
@@ -1628,7 +1653,7 @@ async function runSyllabusSuggestion(params) {
   if (!proposal && syllabusId && !intent) {
     signal?.throwIfAborted();
     proposal = await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsOwned, suggestion: result, structure, currentContents,
-      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, signal });
+      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionSummary: normalizedBookIds.length ? selectionSummary(citationRequest) : null, signal });
     for (const group of proposal.groups) result[group.targetSection] = group.changes;
   }
 

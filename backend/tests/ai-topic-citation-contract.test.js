@@ -1425,6 +1425,32 @@ test("exclusive mode rejects an unselected book added by a whole-bibliography re
     { course: { title: "Networking" }, exclusiveBooks: true, priorityBooks: [selected], citationRequest: defaultCitationRequest() });
 });
 
+test("exclusive reference-section guard keeps a restyled prior citation and rejects only new unselected identities", async () => {
+  const { finalizeScopedCitationGroups } = require("../src/modules/ai/generation/reference-postprocess");
+  const { composeCatalogCitation } = require("../src/modules/ai/references/catalog-format");
+  const { defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
+  const selected = { id: "sel", title: "Selected Networking", publisher: "Campus Press", publishYear: 2025,
+    sourceTags: ["CSPC_LIBRARY"], authors: [{ name: "A. Author" }], sourceUrls: ["https://lib/?biblionumber=1"] };
+  const prior = { id: "prior", title: "Prior Networking", publisher: "Old Press", publishYear: 2019,
+    sourceTags: ["CSPC_LIBRARY"], authors: [{ name: "P. Author" }], sourceUrls: ["https://lib/?biblionumber=3"] };
+  const fresh = { id: "fresh", title: "Fresh Unselected", publisher: "New Press", publishYear: 2024,
+    sourceTags: ["CSPC_LIBRARY"], authors: [{ name: "N. Author" }], sourceUrls: ["https://lib/?biblionumber=4"] };
+  const structure = { variables: [{ name: "references", semantic: { role: "references", confirmed: true } }], loops: [] };
+  const baseline = { references: composeCatalogCitation(prior) };
+  const withSection = text => [{ operation: "REGENERATE", targetSection: "references",
+    authorization: { mode: "section_text" }, changes: `<p>${text}</p>` }];
+  const options = { course: { title: "Networking" }, exclusiveBooks: true, priorityBooks: [selected], citationRequest: defaultCitationRequest() };
+  await withPlannerStubs({ Networking: [selected, prior, fresh] }, null, async () => {
+    // An APA-style restyle reorders the same record's elements (authors kept);
+    // it resolves back to the record the section already cited and must not
+    // read as a new identity.
+    await finalizeScopedCitationGroups(withSection("P. Author. Prior Networking. Old Press, 2019."), baseline, structure, options);
+    // A genuinely new unselected record is still rejected.
+    await assert.rejects(finalizeScopedCitationGroups(withSection(composeCatalogCitation(fresh)), baseline, structure, options),
+      /outside the instructor-selected books/);
+  });
+});
+
 test("explicit general readings survive scoped finalization without becoming week coverage", async () => {
   const { finalizeScopedCitationGroups } = require("../src/modules/ai/generation/reference-postprocess");
   const { canonicalCitation } = require("../src/modules/ai/references/citation-registry");
