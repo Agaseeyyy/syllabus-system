@@ -554,21 +554,28 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       // can emit it in a form the candidate registry misses.
       const priorLines = citationLinesFromReferenceText(previous?.[columns.referencesField] ?? "");
       let priorRegistryPromise = null;
-      const resolvePriorRecords = async () => {
+      const resolvePriorRegistry = async () => {
         priorRegistryPromise ??= priorLines.length
           ? resolveCitationRegistry(priorLines.join("\n"), registry.books, undefined, referenceEvidence)
           : Promise.resolve({ lines: [], byLine: new Map(), books: [] });
-        return (await priorRegistryPromise).books;
+        return priorRegistryPromise;
       };
       if (selectedBooks.some(book => !book) && priorLines.length) {
         const { matchesFormattedCitation } = require("../references/citation-matching");
-        const { canonicalCitation } = require("../references/citation-registry");
-        const priorRecords = await resolvePriorRecords();
-        // A kept line restyled beyond the registry's matcher still belongs to
-        // the record the cell already cited — inherit that identity instead of
-        // failing exactness on the presentation.
+        const { composeCatalogCitation } = require("../references/catalog-format");
+        const priorRegistry = await resolvePriorRegistry();
+        const priorRecords = priorRegistry.books;
+        // A kept line inherits the record the cell already cited: verbatim
+        // lines resolve directly from the prior registry; a restyled line
+        // matches its prior record with the same composition the registry's
+        // own matcher uses — URLs included, or the link check rejects every
+        // URL-bearing citation (the live P4r verbatim failure).
         selectedBooks = catalogCitations.map(citation => selectedRegistry.byLine.get(citation) ??
-          priorRecords.find(book => matchesFormattedCitation(citation, { title: book.title, year: book.publishYear, citation: canonicalCitation(book) })) ?? null);
+          priorRegistry.byLine.get(citation) ??
+          priorRecords.find(book => matchesFormattedCitation(citation, {
+            title: book.title, year: book.publishYear,
+            citation: [composeCatalogCitation(book), ...(Array.isArray(book.sourceUrls) ? book.sourceUrls : [])].join(" "),
+          })) ?? null);
       }
       if (options.exclusiveBooks) {
         const { bookMeetsCitationPolicy } = require("../references/citation-policy");
@@ -578,7 +585,7 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         // so the new line differs by string but is not a new catalog identity.
         // Resolve the prior lines to their records before deciding "new"
         // (shared lazy resolution with the exactness check above).
-        const priorBooks = new Set((await resolvePriorRecords()).map(book => book.id));
+        const priorBooks = new Set((await resolvePriorRegistry()).books.map(book => book.id));
         if (selectedBooks.some((book, index) => !priorCitations.has(catalogCitations[index]) &&
           (!book || (!permitted.has(book.id) && !priorBooks.has(book.id))))) {
           throw new AppError("A newly added weekly citation is outside the instructor-selected books. No content was changed.", 422);

@@ -188,7 +188,9 @@ function parseCatalogEntries(toolTexts) {
 // Restrict vocabulary to the verified record so a matching title cannot hide
 // invented coauthors, editions or publishers. Author initials are presentation.
 function matchesFormattedCitation(text, entry) {
-  const normalize = value => String(value).normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  // Inline markup (<em>title</em>) is presentation, not identity: strip tags
+  // before tokenizing or the tag names themselves become unmatched tokens.
+  const normalize = value => String(value).replace(/<[^>]*>/gu, " ").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   const citation = normalize(text);
   const title = normalize(entry.title);
   const canonical = normalize(entry.citation);
