@@ -125,6 +125,17 @@ Two Playwright rounds against the live UI (app model `deepseek wb/deepseek-v4.1-
 
 Environment lesson: the round-1 backend had been serving **stale pre-remediation code from Node's module cache** while presenting as the worktree server; verify freshness (HEAD-only event wording, process start time) before any live run, and prefer a restart convention or `--watch`.
 
+### Session 5: defect fixes from the live rounds (2026-11-14, user-approved)
+
+| Commit | Fix | Tested with |
+| --- | --- | --- |
+| `8a187660` | **Defect 2 (critical):** requested exclusivity is now an output constraint at every final boundary regardless of scope classification — requested books resolve even when the scope is not citation-bearing; the single-call intent boundary runs `finalizeScopedCitationGroups` + attaches the selection summary (the route C1r fell through had neither); the authorized-update guard stays armed. The reference-section guard resolves restyled lines back to prior records, which also closes the known populated-baseline restyle-422 gap. Injection stays gated by `selectionScopeApplicable`. | new contract regression (restyle passes, new unselected rejected), contract 78/78, pipeline 23/25 (2 known pre-existing), section-scope/op-refs/ref-count 23/23. |
+| `e8ad3921` | **Defect 1 (high):** kept pre-existing citations no longer fail their own verification — unresolved operation lines resolve through the catalog's canonical identity resolver (server record = verified; invented citation still resolves to nothing; resolver outage fails closed). Both canonical renderers strip catalog-field trailing separators, ending the `"Willford Press,."` malformed line. | new operation-references regression (kept line resolves), new composer regression, op-refs + catalog-format 15/15, citation suites 123/123. |
+| `de0bf5d` | **Defect 4 (high):** pending-proposal review survives a reload — new `GET /syllabus/:id/ai-updates/pending` (latest five, role-guarded, `fromRecord` shape) + server action; the editor hook replays the poll-success hydration when no in-flight job exists; resume read uses `window.sessionStorage`. | new coordination regression (hydration from server proposal), coordination 16/16, tsc, eslint. |
+| `4e499b7d` | **Defect 3 (medium):** operation planning now receives the selected-book identities, so "add the selected books to Weeks 4-5" resolves from the request payload instead of clarifying for titles; policy eligibility still applies after the request resolves. | new operation-references regression (planning prompt carries the records), op-refs 10/10. |
+
+Remaining after these fixes: defect 5 (stuck composer after a transient poll 500) is unfixed; the C2r missing-year wording probe and the P4 weak-book honesty refusal were never exercised live (blocked pre-fix by defects 1/2's predecessors); the round-1 C2 PARTIAL (references-only scope leaves the selected book unexplained in the summary) is open. A retest of the placement scenarios (P1, P4, P3, C1r, C2r) on a fresh populated baseline is the natural next verification.
+
 ## 5. Existing implementation: verify before extending
 
 ### Weekly planner
