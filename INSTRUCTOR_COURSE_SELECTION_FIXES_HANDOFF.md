@@ -218,6 +218,18 @@ Suites at HEAD: `ai-request-facts` 18/18, `request-strategy` 46/46, `ai-intent-a
 
 **Honest limitation:** because both runs refused on evidence, neither fix's POSITIVE proposal path was exercised live (no durable proposal to inspect for D1; no completed scoped proposal for W4). The regressions and the plan-scope evidence cover the mechanical behavior; a positive live run would need evidence the assessor accepts for those weeks. Also verified: my earlier premise that all content cells were empty was wrong — 30 content cells are populated (only `references` and `resources_materials` are 8/8 empty), which makes the no-out-of-scope-writes result stronger, not weaker.
 
+### Session 12: A-list closed (2026-11-16)
+
+| Commit | Fix |
+| --- | --- |
+| `1fe7404b` | **A#1 apply refusals surfaced**: 410 gains `isExpired`; `acceptPendingKey`/`acceptAllPending` route every refusal through `showApplyRefusal` (type-specific sonner toast: conflict/expired/locked/generic, server `error` as description) and `dropRefusedProposal` (clears `pendingByKey`/`pendingRevisions`/`currentProposal`, so the dead review surface disappears — unrecoverable-by-click). Regressions: 409 + 410 produce a visible error and clear the pending state; a fresh generate→accept cycle works afterwards. |
+| `abe8a2b9` | **A#2 import message fidelity**: premise corrected — the frontend already propagated `json.message`; the 5xx mask at `backend/src/shared/middlewares/error.js:16` (`err.expose !== true → "Internal Server Error"`) was the real gate. The two deterministic mapper 502s now set `error.expose = true` (the pattern used by `semantic-mapping.js` / `repository-standards.js`); the catch-all wrap stays masked. Duplicated inline JSON parsers in the import actions replaced with `readApiError`. Backend 9/9, frontend 22/22. |
+| `3d4e65fd` | **Poll resilience** (from the user-reported stack trace): the unguarded `getSession()` pre-check in `getSyllabusGenerationJob` threw out of the server action on a transient auth-fetch failure, 500ing the poll and locking the composer while the backend job completed. The pre-check is now non-fatal for polls (the job fetch's 401 remains authoritative), transient auth retries widened, and clean-null sessions still short-circuit. |
+
+**A#3 positive-path attempt: refused again, and the reason is POLICY, not a defect.** The IT 1211 baseline's Section VI holds 8 entries with too few campus (Koha) citations; `KOHA_MIN_CITES = 10` plus `total_limit_exceeded` make a new Weeks 2-3 citation impossible for a Zenodo-sourced book (`grounding_gap: campus_minimum_unmet_or_unresolved, total_limit_exceeded`; throw site `reference-postprocess.js:743` — `mapping.sources.length !== citations.length`). The scope line was correct (`coverage:"selection"`, `includeKeys:["learning_plan"]`), so this is a citation-grounding outcome, not a scope defect. The positive path for D1/W4 therefore **remains unconfirmed live** and needs a draft whose bibliography can absorb a campus-cited addition (or a week whose topics already have an accepted mapping and room under the reference limit).
+
+Archive note from A#3: the UI has no unarchive control and the backend has no unarchive endpoint; the case used a guarded transaction (archive the sibling IT-316 draft, unarchive IT 1211, then reverse). Net state restored; both drafts verified.
+
 ## 5. Existing implementation: verify before extending
 
 ## 5. Existing implementation: verify before extending
