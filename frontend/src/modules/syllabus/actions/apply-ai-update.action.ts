@@ -37,6 +37,7 @@ export type ApplyAiUpdateProposalResult =
       ok: false;
       error: string;
       isConflict?: boolean;
+      isExpired?: boolean;
       isLocked?: boolean;
     };
 
@@ -61,9 +62,10 @@ export async function applyAiUpdateProposal({
 
     if (!res.ok) {
       const isConflict = res.status === 409;
+      const isExpired = res.status === 410;
       const isLocked = res.status === 423;
       const error = await readApiError(res);
-      return { ok: false, error, isConflict, isLocked };
+      return { ok: false, error, isConflict, isExpired, isLocked };
     }
 
     const data = await res.json().catch(() => ({}));

@@ -467,7 +467,7 @@ describe("useDraftSyllabusAi — save/apply coordination", () => {
     expect(ctx.formRef().getValues("contents")).toEqual(contents);
   });
 
-  it("retains the pending suggestion and leaves the editor untouched when apply conflicts", async () => {
+  it("retains the draft, reports the refusal, and retires the dead review surface when apply conflicts", async () => {
     const ctx = setup();
     mocks.start.mockResolvedValue({ ok: true, jobId: "job-1" });
     mocks.poll.mockResolvedValue({
@@ -484,17 +484,143 @@ describe("useDraftSyllabusAi — save/apply coordination", () => {
     vi.clearAllMocks();
 
     const before = ctx.formRef().getValues("contents");
-    mocks.apply.mockResolvedValue({ ok: false, isConflict: true, error: "target changed" });
+    mocks.apply.mockResolvedValue({ ok: false, isConflict: true, error: "Target section or dependent content (learning_plan) was modified after this suggestion was generated." });
 
     await act(async () => {
       await ctx.result.current.acceptPendingKey("learning_plan");
     });
 
-    expect(ctx.result.current.pendingAiByKey).toHaveProperty("learning_plan");
+    // The refusal is user-visible with the server detail, and the stale review
+    // surface cannot be clicked again against the dead proposal.
+    expect(mocks.toast.error).toHaveBeenCalledExactlyOnceWith(
+      "The draft moved under this suggestion. Generate a new suggestion to review.",
+      { description: "Target section or dependent content (learning_plan) was modified after this suggestion was generated." },
+    );
+    expect(ctx.result.current.pendingAiByKey).toEqual({});
+    expect(ctx.result.current.pendingSectionCount).toBe(0);
+    expect(ctx.result.current.currentProposal).toBeNull();
     expect(ctx.formRef().getValues("contents")).toEqual(before);
     expect(ctx.onUpdatedAtChange).not.toHaveBeenCalled();
     // pause always released, even on conflict
     expect(ctx.pauseSaveRef.current).toBe(false);
+
+    // Retiring the surface is recoverable: a fresh run works normally.
+    mocks.apply.mockResolvedValue({ ok: true, contents: before, updatedAt: "2026-10-11T09:00:00.000Z" });
+    mocks.start.mockResolvedValue({ ok: true, jobId: "job-2" });
+    mocks.poll.mockResolvedValue({
+      ok: true,
+      status: "done",
+      events: [],
+      partialSuggestion: null,
+      proposal: PROPOSAL,
+      result: { mode: "full", suggestion: { learning_plan: [{ topic: "Fresh" }] }, proposal: PROPOSAL },
+    });
+    await act(async () => {
+      await ctx.result.current.runGenerate("try again");
+    });
+    expect(ctx.result.current.pendingSectionCount).toBe(1);
+    await act(async () => {
+      await ctx.result.current.acceptPendingKey("learning_plan");
+    });
+    expect(mocks.toast.success).toHaveBeenCalledWith("Applied and saved suggestion.");
+  });
+
+  it("reports an expired proposal (410) and retires its review surface", async () => {
+    const ctx = setup();
+    mocks.start.mockResolvedValue({ ok: true, jobId: "job-1" });
+    mocks.poll.mockResolvedValue({
+      ok: true,
+      status: "done",
+      events: [],
+      partialSuggestion: null,
+      proposal: PROPOSAL,
+      result: { mode: "full", suggestion: { learning_plan: [{ topic: "Recursion" }] }, proposal: PROPOSAL },
+    });
+    await act(async () => {
+      await ctx.result.current.runGenerate("add rows");
+    });
+    vi.clearAllMocks();
+
+    mocks.apply.mockResolvedValue({ ok: false, isExpired: true, error: "Proposal has expired. Please generate a new suggestion." });
+
+    await act(async () => {
+      await ctx.result.current.acceptPendingKey("learning_plan");
+    });
+    expect(mocks.apply).toHaveBeenCalledTimes(1);
+    expect(mocks.toast.error).toHaveBeenCalledExactlyOnceWith(
+      "This suggestion expired before it was reviewed. Generate a new suggestion.",
+      { description: "Proposal has expired. Please generate a new suggestion." },
+    );
+    expect(ctx.result.current.pendingAiByKey).toEqual({});
+    expect(ctx.result.current.pendingSectionCount).toBe(0);
+    expect(ctx.result.current.currentProposal).toBeNull();
+
+    // The dead proposal cannot be applied again from any remaining surface.
+    await act(async () => {
+      await ctx.result.current.acceptAllPending();
+    });
+    expect(mocks.apply).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports an expired proposal on accept all and clears the stale banner", async () => {
+    const ctx = setup();
+    mocks.start.mockResolvedValue({ ok: true, jobId: "job-1" });
+    mocks.poll.mockResolvedValue({
+      ok: true,
+      status: "done",
+      events: [],
+      partialSuggestion: null,
+      proposal: PROPOSAL,
+      result: { mode: "full", suggestion: { learning_plan: [{ topic: "Recursion" }] }, proposal: PROPOSAL },
+    });
+    await act(async () => {
+      await ctx.result.current.runGenerate("add rows");
+    });
+    vi.clearAllMocks();
+
+    mocks.apply.mockResolvedValue({ ok: false, isExpired: true, error: "Proposal has expired. Please generate a new suggestion." });
+
+    await act(async () => {
+      await ctx.result.current.acceptAllPending();
+    });
+
+    expect(mocks.toast.error).toHaveBeenCalledExactlyOnceWith(
+      "This suggestion expired before it was reviewed. Generate a new suggestion.",
+      { description: "Proposal has expired. Please generate a new suggestion." },
+    );
+    expect(ctx.result.current.pendingSectionCount).toBe(0);
+    expect(ctx.result.current.currentProposal).toBeNull();
+    expect(ctx.formRef().getValues("contents")).toEqual({ learning_plan: [{ topic: "Algorithms" }] });
+  });
+
+  it("reports a 409 conflict on accept all with the server detail", async () => {
+    const ctx = setup();
+    mocks.start.mockResolvedValue({ ok: true, jobId: "job-1" });
+    mocks.poll.mockResolvedValue({
+      ok: true,
+      status: "done",
+      events: [],
+      partialSuggestion: null,
+      proposal: PROPOSAL,
+      result: { mode: "full", suggestion: { learning_plan: [{ topic: "Recursion" }] }, proposal: PROPOSAL },
+    });
+    await act(async () => {
+      await ctx.result.current.runGenerate("add rows");
+    });
+    vi.clearAllMocks();
+
+    mocks.apply.mockResolvedValue({ ok: false, isConflict: true, error: "API Error: reused request id" });
+
+    await act(async () => {
+      await ctx.result.current.acceptAllPending();
+    });
+
+    expect(mocks.toast.error).toHaveBeenCalledExactlyOnceWith(
+      "The draft moved under this suggestion. Generate a new suggestion to review.",
+      { description: "API Error: reused request id" },
+    );
+    expect(ctx.result.current.pendingSectionCount).toBe(0);
+    expect(ctx.result.current.currentProposal).toBeNull();
   });
 
   it("refuses a destructive fallback when a populated target has no server proposal", async () => {

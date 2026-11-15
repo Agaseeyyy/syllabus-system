@@ -562,6 +562,48 @@ export function useDraftSyllabusAi({
     } catch { /* Ignore unavailable or invalid recovery storage. */ }
   }, [runGenerate, syllabi.id, sections, form, editableSectionIds]);
 
+  // A 409/410 refusal means this exact proposal can never apply again: the
+  // draft moved under it or its TTL elapsed. Drop the review surface the same
+  // way a new run does, so Accept cannot keep clicking against a dead
+  // proposal; conflict/lock refusals keep the suggestions unapplied in the
+  // draft either way (the apply is all-or-nothing server-side).
+  const dropRefusedProposal = useCallback(() => {
+    setPendingByKey({});
+    setPendingRevisions({});
+    setCurrentProposal(null);
+    proposalRef.current = null;
+  }, []);
+
+  const showApplyRefusal = useCallback((result: {
+    error: string;
+    isConflict?: boolean;
+    isExpired?: boolean;
+    isLocked?: boolean;
+  }) => {
+    if (result.isConflict) {
+      // The apply has several distinct 409 reasons — a dependency section a
+      // later run rewrote, a template or standards change, a reused request
+      // id. Naming one "you modified the draft" sends the instructor to look
+      // for an edit they never made.
+      toast.error(
+        "The draft moved under this suggestion. Generate a new suggestion to review.",
+        { description: result.error },
+      );
+    } else if (result.isExpired) {
+      toast.error(
+        "This suggestion expired before it was reviewed. Generate a new suggestion.",
+        { description: result.error },
+      );
+    } else if (result.isLocked) {
+      toast.error(
+        "Section is locked by another user. Generate a new suggestion once the lock clears.",
+        { description: result.error },
+      );
+    } else {
+      toast.error(result.error || "Failed to apply AI proposal.");
+    }
+  }, []);
+
   const acceptPendingKey = useCallback(
     async (sectionId: string, fieldDecision?: { rowIndex: number; field: string; nodeIds?: string[]; operationIds?: string[]; decision: "accept" | "reject" }) => {
       const slice = pendingByKey[sectionId];
@@ -633,16 +675,10 @@ export function useDraftSyllabusAi({
           });
 
           if (!result.ok) {
-            // "Recoverable conflict keeps pending"
-            if (result.isConflict) {
-              toast.error(
-                "Conflict: The target section or dependencies were modified. Suggestion kept pending.",
-              );
-            } else if (result.isLocked) {
-              toast.error("Section is locked by another user. Suggestion kept pending.");
-            } else {
-              toast.error(result.error ?? "Failed to apply AI proposal.");
-            }
+            // The proposal cannot ever apply again after these refusals: stop
+            // offering its Accept controls.
+            showApplyRefusal(result);
+            dropRefusedProposal();
             return;
           }
 
@@ -757,11 +793,13 @@ export function useDraftSyllabusAi({
     },
     [
       drainInflightSaves,
+      dropRefusedProposal,
       flushSave,
       form,
       onUpdatedAtChange,
       pauseSaveRef,
       pendingByKey,
+      showApplyRefusal,
       pendingRevisions,
       protectedKeys,
       syllabi.id,
@@ -832,21 +870,8 @@ export function useDraftSyllabusAi({
         });
 
         if (!result.ok) {
-          if (result.isConflict) {
-            // The apply has several distinct 409 reasons — a dependency section
-            // a later run rewrote, a template or standards change, a reused
-            // request id. Naming one "you modified the draft" sends the
-            // instructor to look for an edit they never made.
-            toast.error(result.error && !result.error.startsWith("API Error:")
-              ? `${result.error} Suggestions kept pending.`
-              : "Conflict: One or more target sections were modified. Suggestions kept pending.");
-          } else if (result.isLocked) {
-            toast.error(
-              "One or more sections are locked by another user. Suggestions kept pending.",
-            );
-          } else {
-            toast.error(result.error ?? "Failed to apply AI proposal.");
-          }
+          showApplyRefusal(result);
+          dropRefusedProposal();
           return;
         }
 
@@ -922,6 +947,7 @@ export function useDraftSyllabusAi({
     }
   }, [
     drainInflightSaves,
+    dropRefusedProposal,
     flushSave,
     form,
     onUpdatedAtChange,
@@ -929,6 +955,7 @@ export function useDraftSyllabusAi({
     pendingAiByKey,
     pendingRevisions,
     protectedKeys,
+    showApplyRefusal,
     syllabi.id,
     syllabi.standardsRevision,
     syllabi.template.structure,
