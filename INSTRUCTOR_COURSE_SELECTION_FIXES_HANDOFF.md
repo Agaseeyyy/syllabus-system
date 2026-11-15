@@ -200,10 +200,25 @@ Evidence: `/tmp/opencode/retest-r7/`, `retest-r7b/`, `retest-r7c/`, `retest-r8/`
 - **Final cross-case on the imported structure (W4):** exclusive + named weeks + imported draft. No proposal, draft byte-identical, no D1 reproduction — **but the clarification text misreports the target**: "The request targets suggested_additional_references…" for a prompt that says "Weeks 4-5 of the Learning Plan". Root cause: `request-strategy.js:486-493` runs the `selectionBound` guard against the full `targetKeys` (which still carries the widened bibliography key) even though the named-week facts have already scoped the rows; the guard fires before planning.
 
 **Defects open after Session 10 (in priority order):**
-1. **D1 (imported drafts, empty references cells):** a reference-add prompt on the imported IT-316 draft produced a durable proposal that filled `resources_materials` on all 8 rows plus two extra content cells (11 out-of-scope writes). Root: `strategy=regenerate_sections` + `fillMissingKeys=["learning_plan"]` treats every empty cell as fillable. The proposal was REJECTED; draft untouched. Evidence: `/tmp/opencode/retest-r7c/results.jsonl`.
-2. **W4 clarification misclassification:** the selection-bound guard reports the widened bibliography target instead of the named section/week scope.
-3. **Apply refusals silent in the UI** (round-7 DEFECT-1): 410/409 responses never rendered; Accept stays clickable.
-4. **Mapper message fidelity:** the IT-316 502 surfaced as a generic "Internal Server Error" in the UI (backend message was precise).
+1. **D1 (imported drafts, empty references cells):** a reference-add prompt on the imported IT-316 draft produced a durable proposal that filled `resources_materials` on all 8 rows plus two extra content cells (11 out-of-scope writes). Root: `strategy=regenerate_sections` + `fillMissingKeys=["learning_plan"]` treats every empty cell as fillable. The proposal was REJECTED; draft untouched. Evidence: `/tmp/opencode/retest-r7c/results.jsonl`. **FIXED in `4b09358d`** — see Session 11.
+2. **W4 clarification misclassification:** the selection-bound guard reports the widened bibliography target instead of the named section/week scope. **FIXED in `3699b164`** — see Session 11.
+3. **Apply refusals silent in the UI** (round-7 DEFECT-1): 410/409 responses never rendered; Accept stays clickable. **Still open.**
+4. **Mapper message fidelity:** the IT-316 502 surfaced as a generic "Internal Server Error" in the UI (backend message was precise). **Still open.**
+
+### Session 11: D1 + W4 fixed and live-confirmed (2026-11-15)
+
+| Commit | Fix | Regressions |
+| --- | --- | --- |
+| `4b09358d` | **D1**: new `writableFields` fact (a pure add/replace request maps each targeted section to its citation column); `buildFillPlan` filters `fillMissingKeys` through it; `preservedContentKeys` protects a `writableFields` section so the merge's column filter applies instead of the whole-section array replacing unrelated empty cells. Root was `buildFillPlan` (~L411) emitting `fillMissingKeys=["learning_plan"]` with no column facet plus `mergeMissingGeneratedContent` (~L1033) only filtering when `fillFieldKeys` was non-empty. | `ai-request-facts` +3 (live D1 merge assertion: only `.references` cells change; explicit content-fill control) |
+| `3699b164` | **W4**: `namedSections` fact exposed; the `selectionBound` guard (was L486–493) compares the request's EFFECTIVE targets — prose-named sections/weeks — instead of `targetKeys` still carrying the widened bibliography key. A classifier-only target the prose never names still stands. | `ai-request-facts` +3 (exact W4 prompt shape: no clarification, Weeks 4-5 rows pinned; control: a genuine bibliography request with a learning_plan selection still clarifies) |
+
+Suites at HEAD: `ai-request-facts` 18/18, `request-strategy` 46/46, `ai-intent-authority` 6/6, `ai-operation-references` 13/13, `ai-topic-citation-contract` 78/78, `ai-book-selection-section-scope` 6/6, `ai-update-generation-pipeline` 24/26 (the 2 documented pre-existing failures). Each new regression verified failing against the un-fixed source.
+
+**Round-9b live confirmation: both PASS on the refusal clauses.** D1-live and W4-live each ended in an honest assessor evidence refusal with the draft byte-identical (48 learning-plan cells compared field-by-field). Neither failure signature reproduced: no out-of-scope content-cell writes (D1), and no "targets suggested_additional_references" clarification (W4 — the run reached `operation_ready: 2 operation(s) validated in Learning Plan.`). The D1-live plan-scope line also shows the fix in effect: `fillFieldKeys:{"learning_plan":["references","time_frame"]}` (previously `{}`).
+
+**Honest limitation:** because both runs refused on evidence, neither fix's POSITIVE proposal path was exercised live (no durable proposal to inspect for D1; no completed scoped proposal for W4). The regressions and the plan-scope evidence cover the mechanical behavior; a positive live run would need evidence the assessor accepts for those weeks. Also verified: my earlier premise that all content cells were empty was wrong — 30 content cells are populated (only `references` and `resources_materials` are 8/8 empty), which makes the no-out-of-scope-writes result stronger, not weaker.
+
+## 5. Existing implementation: verify before extending
 
 ## 5. Existing implementation: verify before extending
 
