@@ -32,8 +32,14 @@ export const getSession = cache(async (): Promise<AuthSession | null> => {
     }
   }
 
-  // A watcher restart briefly stops the development backend. A refused
-  // connection is temporary service unavailability, not an expired session.
+  // Transient network failures (watcher restart, reset, timeout) are service
+  // unavailability, not an expired session. Retry those; a clean null or an
+  // auth rejection still surfaces unchanged.
+  const transientCodes = new Set([
+    "ECONNREFUSED",
+    "ECONNRESET",
+    "ETIMEDOUT",
+  ]);
   for (let attempt = 0; ; attempt++) {
     try {
       const { data } = await authClient.getSession({
@@ -44,9 +50,15 @@ export const getSession = cache(async (): Promise<AuthSession | null> => {
       return data;
     } catch (error) {
       const cause = error instanceof Error ? error.cause : undefined;
-      const isConnectionRefused = cause instanceof Error &&
-        "code" in cause && cause.code === "ECONNREFUSED";
-      if (!isConnectionRefused || attempt >= 2) throw error;
+      const code = cause instanceof Error && "code" in cause ? cause.code : undefined;
+      const isGenericFetchFailure =
+        error instanceof Error &&
+        error.message === "fetch failed" &&
+        (cause === undefined || cause instanceof Error);
+      const isTransient =
+        (typeof code === "string" && transientCodes.has(code)) ||
+        (code === undefined && isGenericFetchFailure);
+      if (!isTransient || attempt >= 2) throw error;
       await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
     }
   }

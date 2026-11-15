@@ -143,7 +143,16 @@ export type GetSyllabusGenerationJobResult =
 export async function getSyllabusGenerationJob(
   jobId: string,
 ): Promise<GetSyllabusGenerationJobResult> {
-  if (!await getSession()) return { ok: false, unauthenticated: true, error: "Sign in again to resume this generation request.", events: [], partialSuggestion: null };
+  // Only a clean null proves the user is signed out. A transient auth-service
+  // fetch failure is not evidence of that: the job GET is authoritative and
+  // returns 401 for an unauthenticated request, so let it decide.
+  let session: Awaited<ReturnType<typeof getSession>> | undefined;
+  try {
+    session = await getSession();
+  } catch {
+    // Fall through to the job GET instead of aborting the generation poll.
+  }
+  if (session === null) return { ok: false, unauthenticated: true, error: "Sign in again to resume this generation request.", events: [], partialSuggestion: null };
   const headers = await authHeaders();
   const url = `${API_BASE_URL}/v1/ai/generate-syllabus/${encodeURIComponent(jobId)}`;
 
