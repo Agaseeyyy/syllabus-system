@@ -8,6 +8,7 @@ const { countReferenceEntries, trimReferenceEntries } = require("../src/modules/
 const { postProcessSectionReferences } = require("../src/modules/ai/generation/section-reference-postprocess");
 const { composeCatalogCitation, formatCatalogBooks } = require("../src/modules/ai/references/catalog-format");
 const { defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
+const { KOHA_MIN_CITES } = require("../src/modules/ai/references/constants");
 
 test("reference counts are parsed from add and replace instructions", () => {
   assert.deepEqual(parseRequestedReferenceCount("Add three recent, catalog-verified references about web development."), { count: 3, verb: "add" });
@@ -19,12 +20,12 @@ test("reference counts are parsed from add and replace instructions", () => {
 
 test("a replacement below the campus minimum is refused instead of silently normalized", () => {
   const policy = referenceCountPolicy({
-    instruction: "Replace the suggested additional references with three recent, catalog-verified references about web development.",
+    instruction: "Replace the suggested additional references with five recent, catalog-verified references about web development.",
     referenceActions: ["replace"],
   });
-  assert.equal(policy.count, 3);
-  assert.match(policy.conflict, /at least 10 verified CSPC references/);
-  assert.match(policy.conflict, /Add 3 references to the existing list/);
+  assert.equal(policy.count, 5);
+  assert.match(policy.conflict, /at least 6 verified CSPC references/);
+  assert.match(policy.conflict, /Add 5 references to the existing list/);
 });
 
 test("policy-compatible counts are accepted", () => {
@@ -33,9 +34,13 @@ test("policy-compatible counts are accepted", () => {
     referenceActions: ["add"],
   }), { action: "add", count: 3 });
   assert.deepEqual(referenceCountPolicy({
-    instruction: "Replace the references with ten recent sources.",
+    instruction: "Replace the references with six recent sources.",
     referenceActions: ["replace"],
-  }), { action: "replace", count: 10 });
+  }), { action: "replace", count: KOHA_MIN_CITES });
+  assert.equal(referenceCountPolicy({
+    instruction: "Replace the references with five recent sources.",
+    referenceActions: ["replace"],
+  }).conflict.includes("at least 6"), true, "five remains below the campus minimum");
 });
 
 test("reference trimming keeps tools and removes only excess reference entries", () => {

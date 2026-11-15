@@ -2,11 +2,13 @@
 
 // CSPC KOHA catalog policy: cited references must be majority campus-library
 // holdings, with a small supplementary allowance for topics KOHA lacks.
-// Shared policy — the same thresholds drive the AI prompt, output
-// verification, and deterministic repair, so they must never diverge.
+// The campus minimum is 6; supplementary citations stay capped at 5, and the
+// full list stays capped at 15. Shared policy — the same thresholds drive the
+// AI prompt, output verification, and deterministic repair, so they must
+// never diverge.
 const KOHA_TAG = "CSPC_LIBRARY";
 const CATALOG_SOURCE_TAGS = [KOHA_TAG, "OPEN_ALEX", "OAPEN"];
-const KOHA_MIN_CITES = 10;
+const KOHA_MIN_CITES = 6;
 const SUPP_MAX_CITES = 5;
 const REFERENCE_TOTAL_ENTRIES = 15;
 

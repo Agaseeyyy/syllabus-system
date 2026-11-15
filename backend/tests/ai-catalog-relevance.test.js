@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const llm = require("../src/modules/ai/llm/llm-call");
 const { selectRelevantCatalogBooks } = require("../src/modules/ai/references/catalog-relevance");
 const { formatCatalogBooks } = require("../src/modules/ai/references/catalog-format");
+const { KOHA_MIN_CITES } = require("../src/modules/ai/references/constants");
 test.beforeEach(context => {
   const lookup = require("../src/modules/book-lookup");
   const db = require("../src/shared/lib/db");
@@ -182,7 +183,7 @@ test("relevance failure logs a sanitized category and remains fail-closed", asyn
   assert.doesNotMatch(warnings[0], /private provider payload/);
 });
 
-test("repair fills ten distinct eligible Koha books and keeps other catalogs supplementary", async context => {
+test("repair fills distinct eligible Koha books and keeps other catalogs supplementary", async context => {
   const lookup = require("../src/modules/book-lookup");
   const db = require("../src/shared/lib/db");
   const books = Array.from({ length: 10 }, (_, i) => ({ id: `koha-${i}`, title: `Computing research methods volume ${i}`, publishYear: 2024, authors: [{ name: "Author" }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [`https://library.cspc.edu.ph/?biblionumber=${i + 1}`] }));
@@ -204,9 +205,10 @@ test("repair fills ten distinct eligible Koha books and keeps other catalogs sup
   const result = { references: books[0].title };
   await require(path).repairReferencesFromCatalog({ keys: ["references"] }, result,
     [formatCatalogBooks([wrong, books[0], supplement])], [], [], { title: "Methods of Research in Computing" });
-  assert.equal((result.references.match(/biblionumber=/g) ?? []).length, 10);
+  assert.equal((result.references.match(/biblionumber=/g) ?? []).length, KOHA_MIN_CITES);
   assert.ok(!result.references.includes(wrong.title));
-  assert.ok(result.references.indexOf(books[9].title) < result.references.indexOf(supplement.title));
+  assert.ok(result.references.includes(books[KOHA_MIN_CITES - 1].title), "the repaired list reaches the campus minimum");
+  assert.ok(result.references.indexOf(books[KOHA_MIN_CITES - 1].title) < result.references.indexOf(supplement.title));
 });
 
 test("repair cannot restore rejected books through the thin-pool fallback", async context => {
@@ -224,7 +226,7 @@ test("repair cannot restore rejected books through the thin-pool fallback", asyn
   error => error.reasonCode === "REFERENCE_MINIMUM_NOT_MET");
 });
 
-test("supplementary books are capped at five and cannot replace the ten-campus minimum", () => {
+test("supplementary books are capped at five and cannot replace the campus minimum", () => {
   const { limitCatalogCitations } = require("../src/modules/ai/references/reference-repair");
   const books = [
     ...Array.from({ length: 10 }, (_, i) => ({ id: `k-${i}`, title: `Campus volume ${i}`, sourceTags: ["CSPC_LIBRARY"], sourceUrls: [`https://library.example/?biblionumber=${i + 1}`] })),
@@ -233,7 +235,8 @@ test("supplementary books are capped at five and cannot replace the ten-campus m
   const { parseCatalogEntries } = require("../src/modules/ai/references/citation-matching");
   const entries = parseCatalogEntries([formatCatalogBooks(books)]);
   const lines = entries.map(entry => entry.citation);
-  assert.equal(limitCatalogCitations(lines, entries, 15, 10).length, 15);
-  assert.equal(limitCatalogCitations(lines.slice(10), entries, 15).length, 5);
-  assert.throws(() => limitCatalogCitations(lines.slice(1), entries, 15, 10), error => error.reasonCode === "REFERENCE_MINIMUM_NOT_MET");
+  assert.equal(limitCatalogCitations(lines, entries, 15, KOHA_MIN_CITES).length, 15);
+  assert.equal(limitCatalogCitations(lines.slice(KOHA_MIN_CITES), entries, 15).length, 9,
+    "without a campus floor, five supplementary books join the four remaining campus books");
+  assert.throws(() => limitCatalogCitations(lines.slice(KOHA_MIN_CITES), entries, 15, KOHA_MIN_CITES), error => error.reasonCode === "REFERENCE_MINIMUM_NOT_MET");
 });

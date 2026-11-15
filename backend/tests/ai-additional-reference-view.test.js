@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const { renderAdditionalReferenceViews } = require("../src/modules/ai/generation/additional-reference-view");
 const { canonicalCitation } = require("../src/modules/ai/references/citation-registry");
 const { citationLinesFromReferenceText } = require("../src/modules/ai/references/citation-matching");
+const { KOHA_MIN_CITES } = require("../src/modules/ai/references/constants");
 
 test("additional views select an assessed subset and preserve mixed categories without a weekly-source union", async () => {
   const books = ["CPU", "RAM"].map((title, index) => ({ id: `book-${index}`, title, publisher: "Campus Press", publishYear: 2026,
@@ -31,7 +32,7 @@ test("additional views select an assessed subset and preserve mixed categories w
   assert.deepEqual(citationLinesFromReferenceText(result.additional), [canonicalCitation(books[1])]);
   assert.deepEqual(evidence.additional, [{ bookId: books[1].id, renderedCitation: canonicalCitation(books[1]) }]);
   assert.deepEqual(result.plan, planBefore);
-  assert.ok(events.some(([, message]) => message.includes("1/10 identified campus books")));
+  assert.ok(events.some(([, message]) => message.includes(`1/${KOHA_MIN_CITES} identified campus books`)));
 });
 
 test("additional view rejects invented or duplicate IDs and extra renderer output before mutation", async () => {

@@ -7,6 +7,7 @@ const db = require("../src/shared/lib/db");
 const { formatCatalogBooks } = require("../src/modules/ai/references/catalog-format");
 const { parseCatalogEntries } = require("../src/modules/ai/references/citation-matching");
 const { resolveRefIdSelection, limitCatalogCitations } = require("../src/modules/ai/references/reference-repair");
+const { KOHA_MIN_CITES } = require("../src/modules/ai/references/constants");
 
 let createLookupBookTool;
 let booksRepository;
@@ -120,8 +121,9 @@ test("coverage backfill respects a selected 13-book list without losing the Koha
   const citations = [...entries.slice(0, 9), ...entries.slice(10), entries[9]].map(entry => entry.citation);
   const limited = limitCatalogCitations(citations, entries, 13);
   assert.equal(limited.length, 13);
-  assert.equal(limited.filter(line => line.includes("biblionumber=")).length, 10);
-  assert.equal(limited.filter(line => line.includes("doi.org/")).length, 3);
+  assert.equal(limited.filter(line => line.includes("biblionumber=")).length, 9);
+  assert.equal(limited.filter(line => line.includes("doi.org/")).length, 4,
+    "the lower campus minimum frees one of the 13 slots for supplementary books");
 });
 
 test("search results report cumulative distinct coverage and reset with the chunk budget", async context => {
@@ -141,20 +143,20 @@ test("search results report cumulative distinct coverage and reset with the chun
   const tool = require("../src/modules/ai/references/catalog-search-tool").createLookupBookTool(budget);
 
   const first = await tool.execute({ query: "networks" });
-  assert.match(first, /COVERAGE SO FAR \(records returned, not yet citations\): 2 distinct CSPC_LIBRARY, 8 short of 10/);
+  assert.match(first, new RegExp(`2 distinct CSPC_LIBRARY, ${KOHA_MIN_CITES - 2} short of ${KOHA_MIN_CITES}`));
   assert.match(first, /1 published within 5 years, 4 short of 5/);
 
   // Overlapping titles must not be counted twice when a later query re-returns
   // them alongside one new book.
   pool = catalog;
   const second = await tool.execute({ query: "databases" });
-  assert.match(second, /3 distinct CSPC_LIBRARY, 7 short of 10/);
+  assert.match(second, new RegExp(`3 distinct CSPC_LIBRARY, ${KOHA_MIN_CITES - 3} short of ${KOHA_MIN_CITES}`));
   assert.match(second, /2 published within 5 years, 3 short of 5/);
 
   budget.count = 0;
   pool = catalog.slice(0, 1);
   const third = await tool.execute({ query: "networks again" });
-  assert.match(third, /^CATALOG SEARCH[\s\S]*1 distinct CSPC_LIBRARY, 9 short of 10/);
+  assert.match(third, new RegExp(`^CATALOG SEARCH[\\s\\S]*1 distinct CSPC_LIBRARY, ${KOHA_MIN_CITES - 1} short of ${KOHA_MIN_CITES}`));
 });
 
 test("coverage line precedes the search-limit stop signal", async context => {

@@ -683,11 +683,11 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     // 0.73-similarity book sat unused in the pool).
     const guaranteedTopicEntries = pickGuaranteedTopicEntries(topicEntries.filter(entry => isRelevant(entry) && !isTitleUsed(entry.title)));
     // Fill: guaranteed topic books first, then remaining KOHA entries until
-    // the >=10 campus rule is met, supplementary toward ~15 total.
+    // the campus minimum is met, supplementary toward ~15 total.
     const kohaNeeded = Math.max(0, KOHA_MIN_CITES - kohaKept);
-    // KOHA floor visibility: when the pool cannot reach the school's >= 10
-    // campus rule, say so — the instructor must see a catalog limitation,
-    // not a short list with no explanation (QA finding: 7 shipped silently).
+    // KOHA floor visibility: when the pool cannot reach the campus minimum,
+    // say so — the instructor must see a catalog limitation, not a short list
+    // with no explanation (QA finding: 7 shipped silently).
     const kohaPool = [];
     const poolTitles = new Set(usedTitles);
     // Count the same distinct books that takeFrom can actually restore.
@@ -706,11 +706,11 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
     ]);
 
     // Database backfill: when tool calls did not gather enough unique campus books,
-    // query the catalog directly using the course subject embedding to satisfy the >=10 floor.
+    // query the catalog directly using the course subject embedding to satisfy the campus floor.
     if (!options.deferDiscovery && courseSubject && (!policy || policy.allowedSourceTags.includes(KOHA_TAG)) && (kohaKept + kohaPool.length) < KOHA_MIN_CITES) {
       try {
         // Title and description retrieve different holdings. A single mixed
-        // embedding missed eligible campus books and left the ten-book floor short.
+        // embedding missed eligible campus books and left the campus floor short.
         const searches = await Promise.all(buildSubjectAuthorityLines(courseSubject).map(async text =>
           findBooksByVectorSimilarity(await embedOne(text), {
             limit: 100,
@@ -760,7 +760,7 @@ async function repairReferencesFromCatalog(chunk, result, toolTexts, uncoveredTo
         throw error;
       }
     }
-    // Total fill target: 15-entry list — but the KOHA >= 10 floor is the
+    // Total fill target: 15-entry list — but the campus floor is the
     // school requirement and wins over the cap when they collide (QA finding:
     // with many kept lines, totalNeeded shrank BELOW kohaNeeded and the
     // campus books lost slots to the cap).

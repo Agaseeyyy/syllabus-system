@@ -8,7 +8,10 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const { parseCatalogEntries } = require("../src/modules/ai/references/index.js");
+const { formatCatalogBooks } = require("../src/modules/ai/references/catalog-format");
 const { resolveRefIdSelection } = require("../src/modules/ai/references/reference-repair.js");
+const { verifyReferencesCoverage } = require("../src/modules/ai/references/reference-verification");
+const { KOHA_MIN_CITES, SUPP_MAX_CITES } = require("../src/modules/ai/references/constants");
 const Module = require("node:module");
 const repairPath = require.resolve("../src/modules/ai/references/reference-repair.js");
 const originalLoad = Module._load;
@@ -32,12 +35,12 @@ test("preferred grounded citation gets a remaining slot without exceeding campus
   const { limitCatalogCitations } = require(repairPath);
   const entries = Array.from({ length: 12 }, (_, i) => ({ title: `Book ${i}`, link: `https://lib.local/?biblionumber=${100 + i}`, isKoha: true }));
   const lines = entries.map(entry => `Author. 2024. ${entry.title}. ${entry.link}`);
-  const result = limitCatalogCitations(lines, entries, 11, 10, new Set(["b:111"]));
+  const result = limitCatalogCitations(lines, entries, 11, KOHA_MIN_CITES, new Set(["b:111"]));
   assert.equal(result.length, 11);
   assert.ok(result.includes(lines[11]));
   assert.ok(!result.includes(lines[10]));
-  assert.deepEqual(limitCatalogCitations(lines.slice(0, 10), entries, 10, 10, new Set(["b:111"])), lines.slice(0, 10));
-  const full = limitCatalogCitations(lines, entries, 10, 10, new Set(["b:111"]));
+  assert.deepEqual(limitCatalogCitations(lines.slice(0, 10), entries, 10, KOHA_MIN_CITES, new Set(["b:111"])), lines.slice(0, 10));
+  const full = limitCatalogCitations(lines, entries, 10, KOHA_MIN_CITES, new Set(["b:111"]));
   assert.equal(full.length, 10);
   assert.ok(full.includes(lines[11]));
   assert.ok(!full.includes(lines[9]));
@@ -45,12 +48,12 @@ test("preferred grounded citation gets a remaining slot without exceeding campus
   const duplicateLine = `Author. 2024. ${duplicate.title}. ${duplicate.link}`;
   const withDuplicate = [lines[0], duplicateLine, ...lines.slice(1, 10)];
   const preferredDuplicate = new Set(["b:100", "b:999"]);
-  const preserved = limitCatalogCitations(withDuplicate, [...entries, duplicate], 11, 10, preferredDuplicate);
+  const preserved = limitCatalogCitations(withDuplicate, [...entries, duplicate], 11, KOHA_MIN_CITES, preferredDuplicate);
   assert.equal(preserved.length, 11);
   assert.ok(preserved.includes(lines[0]) && preserved.includes(duplicateLine));
-  const capped = limitCatalogCitations(withDuplicate, [...entries, duplicate], 10, 10, preferredDuplicate);
-  assert.equal(capped.length, 10);
-  assert.ok(capped.includes(lines[0]) && !capped.includes(duplicateLine));
+  const capped = limitCatalogCitations(withDuplicate, [...entries, duplicate], KOHA_MIN_CITES, KOHA_MIN_CITES, preferredDuplicate);
+  assert.equal(capped.length, KOHA_MIN_CITES);
+  assert.ok(capped.includes(lines[0]) && !capped.includes(duplicateLine), "the cap preserves one identifier for the preferred book");
 });
 const chunk = { keys: ["suggested_references"], name: "references" };
 const subject = { title: "Information Technology", code: "IT301", description: "database design and systems" };
@@ -350,6 +353,43 @@ test("grounded lines kept, fabrications dropped, metadata normalized to catalog 
 test("repair fails closed when available catalog entries cannot meet the campus minimum", async () => {
   const result = { suggested_references: "Totally Fabricated Book. Ghost Author. 2030. Fake Press." };
   await assert.rejects(repairReferencesFromCatalog(chunk, result, [KOHA_TOOL_LINE], [], [], subject, new Map(entryByName)), { reasonCode: "REFERENCE_MINIMUM_NOT_MET" });
+});
+
+test("six campus citations plus supplementary entries pass repair and verification; five campus citations still fail", async () => {
+  const makeBook = (index, sourceTags) => ({
+    id: `book-${index}`,
+    title: `Computing Systems Volume ${index}`,
+    publisher: "Campus Press",
+    publishYear: 2025,
+    authors: [{ name: `Author ${index}` }],
+    sourceTags,
+    sourceUrls: sourceTags[0] === "CSPC_LIBRARY"
+      ? [`https://library.example/?biblionumber=${100 + index}`]
+      : [],
+    rawData: sourceTags[0] === "CSPC_LIBRARY" ? {} : { doi: `10.1234/computing-${index}` },
+  });
+  const bibliography = campusCount => {
+    const books = [
+      ...Array.from({ length: campusCount }, (_, index) => makeBook(index, ["CSPC_LIBRARY"])),
+      ...Array.from({ length: SUPP_MAX_CITES }, (_, index) => makeBook(campusCount + index, ["OPEN_ALEX"])),
+    ];
+    const tools = formatCatalogBooks(books);
+    return { tools, text: parseCatalogEntries([tools]).map(entry => entry.citation).join("\n") };
+  };
+
+  const accepted = bibliography(KOHA_MIN_CITES);
+  const acceptedResult = { suggested_references: accepted.text };
+  await repairReferencesFromCatalog(chunk, acceptedResult, [accepted.tools], [], null, subject, new Map(entryByName));
+  assert.equal((acceptedResult.suggested_references.match(/biblionumber=/g) ?? []).length, KOHA_MIN_CITES);
+  assert.equal(await verifyReferencesCoverage(chunk, acceptedResult, { seedTopics: null, toolTexts: [accepted.tools] }), "");
+
+  const rejected = bibliography(KOHA_MIN_CITES - 1);
+  const rejectedResult = { suggested_references: rejected.text };
+  await assert.rejects(repairReferencesFromCatalog(chunk, rejectedResult, [rejected.tools], [], null, subject, new Map(entryByName)),
+    error => error.reasonCode === "REFERENCE_MINIMUM_NOT_MET" && /at least 6 are required/.test(error.message));
+  assert.equal(rejectedResult.suggested_references, rejected.text, "a refused repair leaves the saved bibliography unchanged");
+  assert.match(await verifyReferencesCoverage(chunk, rejectedResult, { seedTopics: null, toolTexts: [rejected.tools] }),
+    /at least 6 from CSPC_LIBRARY/);
 });
 
 test("explicit conflicting identifiers cannot ground a same-title citation", () => {
