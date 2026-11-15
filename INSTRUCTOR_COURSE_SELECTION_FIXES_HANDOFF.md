@@ -170,6 +170,19 @@ Six live iterations (3c→3n, all fail-closed, drafts byte-identical throughout,
 
 Residuals after Session 8: (a) the finalizer split-resolve is offline-proven (round-3m fused line) but was not exercised live in 3n because the model emitted clean lines that round — it is diagnostic-instrumented if it ever fires; (b) defect 5 (stuck composer after a transient poll 500) remains open; (c) references-only runs still under-explain an unused selected book in the durable summary (round-1 C2 PARTIAL); (d) the UI hydrates only the latest pending proposal; (e) the missing-year wording fix (`fc4a02ce`) is unverified live post-fix. The deterministic fast-path / exit-gate consolidation remains the recommended structural follow-up for the planner/reviewer model-behavior layer (rounds 3e–3h showed reviewer misjudgments are the long tail), but the placement scenarios now fail safe with honest, per-book, user-visible reasons.
 
+### Session 9: round-4b/6/6b — the extended matrix, green (2026-11-15)
+
+Rounds 4b/6/6b (worktree `40440c12`→`a2351532`) extended the matrix to the untested scenarios and closed the strategy-layer defects they exposed:
+
+- **Anchor stress: all PASS live** (S1 negation, S2 removal phrasing, S3 question — `referenceAction` stayed "none", no forced adds; the tightened 2bf2de74 anchor held). S4 no-selection control degraded gracefully to an ordinary catalog add.
+- **B2 (multi + AUTO + populated + exclusive): PASS** — every new citation came from the 3 selected books; no quota-filling.
+- **B3 fix confirmed live**: SAR append of the selected strong book, 8 existing entries preserved (round-4b's silent no-op is fixed by 3bab042e).
+- **Missing-year wording: fix confirmed live** — "1 without a publication year in the catalog", never "published before 2019".
+- **Three new strategy-layer defects found and fixed**: B1 (request-strategy force-widened targets to the bibliography section on any add → deterministic 422 loop on learning_plan-only scope; fixed by `d7ef357d` facts + no-widen, confirmed live round-6b), B4-half-1 (named-weeks replace leaked past the merge into bulk regeneration — the facts now bind the planner: `a2351532` makes named-weeks override the preserve heuristic, confirmed live round-6b), B4-half-2 (NULL-year selection silently dropped on the operations path — `e2e9cff5` shared drop accounting + operations-boundary emission, wording confirmed live).
+- **One live residual moved, not closed**: round-6b B1 refusal is honest but means the strict assessor judged all 3 strong books unsupported for the requested weeks under deepseek-flash — the assessor-judgment quality is the remaining model-layer variable. Also still open: defect 5 (stuck composer), the round-1 C2 PARTIAL references-only summary, UI single-proposal hydration, and the plan-reviewer CoT-leak clean-error path is live-verified only via its absence.
+
+Round-6b evidence: `/tmp/opencode/retest-r6b/`; round-4b: `/tmp/opencode/retest-r4b/`. The wb/hy4free worker-agent path is available for future fix-building (user-scope `~/.zcode/agents/worker-hy4free.md`, model `…/wb/hy4free$enabled`) but OOM-crashed the 7.6GiB box twice before completing — use only with dev servers stopped and memory headroom confirmed.
+
 ## 5. Existing implementation: verify before extending
 
 ### Weekly planner
