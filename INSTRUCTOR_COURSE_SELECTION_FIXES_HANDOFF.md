@@ -181,7 +181,29 @@ Rounds 4b/6/6b (worktree `40440c12`→`a2351532`) extended the matrix to the unt
 - **Three new strategy-layer defects found and fixed**: B1 (request-strategy force-widened targets to the bibliography section on any add → deterministic 422 loop on learning_plan-only scope; fixed by `d7ef357d` facts + no-widen, confirmed live round-6b), B4-half-1 (named-weeks replace leaked past the merge into bulk regeneration — the facts now bind the planner: `a2351532` makes named-weeks override the preserve heuristic, confirmed live round-6b), B4-half-2 (NULL-year selection silently dropped on the operations path — `e2e9cff5` shared drop accounting + operations-boundary emission, wording confirmed live).
 - **One live residual moved, not closed**: round-6b B1 refusal is honest but means the strict assessor judged all 3 strong books unsupported for the requested weeks under deepseek-flash — the assessor-judgment quality is the remaining model-layer variable. Also still open: defect 5 (stuck composer), the round-1 C2 PARTIAL references-only summary, UI single-proposal hydration, and the plan-reviewer CoT-leak clean-error path is live-verified only via its absence.
 
-Round-6b evidence: `/tmp/opencode/retest-r6b/`; round-4b: `/tmp/opencode/retest-r4b/`. The wb/hy4free worker-agent path is available for future fix-building (user-scope `~/.zcode/agents/worker-hy4free.md`, model `…/wb/hy4free$enabled`) but OOM-crashed the 7.6GiB box twice before completing — use only with dev servers stopped and memory headroom confirmed.
+Round-6b evidence: `/tmp/opencode/retest-r6b/`; round-4b: `/tmp/opencode/retest-r4b/`. The wb/hy4free worker-agent path is available for future fix-building (user-scope `~/.zcode/agents/worker-hy4free.md`, model `…/wb/hy4free$enabled`) but OOM-crashed the 7.6GiB box twice before completing — use only with dev servers fully stopped and memory headroom confirmed. `worker-booktest.md` (alternate model) exists for browser testing when the primary agent hits quota.
+
+### Session 10: rounds 7–8d — import + apply-time + workflow coverage (2026-11-15)
+
+Evidence: `/tmp/opencode/retest-r7/`, `retest-r7b/`, `retest-r7c/`, `retest-r8/`, `retest-r8c/`. All drafts byte-identical throughout; every live proposal left unapplied (and the risky ones explicitly set REJECTED); `ai_config` verified back on `wb/deepseek-v4.1-flash-sg`.
+
+**Imports (4 DOCX):** ITA-315 and IT-4113 imported cleanly (3 and 7 unmapped sections); Web-System-3-old was correctly refused by the instructor-assignment gate (403 — not a defect); IT-316 failed first at the mapper output cap (20000-token truncation, `finishReason=length`), fixed in `a649a0a8` (cap → 50000), after which it imported successfully (30 rows / 10 unmapped / 0 warnings) once the occupied placement was freed. **Fix shipped: `a649a0a8`.**
+
+**Apply-time (round-7 Phase C, user-approved):** expiry gate refuses stale proposals cleanly (410, no partial apply); field-level decisions merge correctly with receipts; drift conflict is section-fingerprint-scoped (unrelated-section edits allowed and preserved, target/dependency edits 409); provenance re-check passes. **Defect found (open): apply refusals are silent in the UI** — 410 expiry and 409 conflict responses never render; the Accept control stays clickable. Reproduced 3×.
+
+**Workflow coverage (rounds 8a–8d):**
+- **Revisions (R1) and repo-revision (R2): BLOCKED by data/process, not by code** — no "New Revision" UI path; Submit-for-Review needs PC/Dean review; the clone has **0 approved syllabi** to revise from. These surfaces remain unverified live.
+- **Linked update (L1) and count+books (C1): completed, no code defect** — count arithmetic exact (3 added, no duplicates), but quality observations on proposed-only output (topic landed on Week 8 not Week 3; the three added refs were not about the requested topic; the selected books were not cited). Model-quality, not gate failure.
+- **Web + books (W1):** mixed intent not classified as web because **web discovery is disabled in this environment** (`webReferenceCapability()` false: non-DeepSeek baseUrl + no search key). Honest shortfall, no invented URL. Untestable here.
+- **View quotas (W2):** PASS — selected books cited into the additional-reference view, existing entries preserved, imported raw bibliography not double-counted, no quota-filling.
+- **wb/hy4free as generation model (W3):** **incompatible** — gateway accepts the model but returns empty content (`Provider returned busy/non-JSON payload (len=0)`), so the deterministic fail-fast fires; draft untouched. `ai_config` restored and verified.
+- **Final cross-case on the imported structure (W4):** exclusive + named weeks + imported draft. No proposal, draft byte-identical, no D1 reproduction — **but the clarification text misreports the target**: "The request targets suggested_additional_references…" for a prompt that says "Weeks 4-5 of the Learning Plan". Root cause: `request-strategy.js:486-493` runs the `selectionBound` guard against the full `targetKeys` (which still carries the widened bibliography key) even though the named-week facts have already scoped the rows; the guard fires before planning.
+
+**Defects open after Session 10 (in priority order):**
+1. **D1 (imported drafts, empty references cells):** a reference-add prompt on the imported IT-316 draft produced a durable proposal that filled `resources_materials` on all 8 rows plus two extra content cells (11 out-of-scope writes). Root: `strategy=regenerate_sections` + `fillMissingKeys=["learning_plan"]` treats every empty cell as fillable. The proposal was REJECTED; draft untouched. Evidence: `/tmp/opencode/retest-r7c/results.jsonl`.
+2. **W4 clarification misclassification:** the selection-bound guard reports the widened bibliography target instead of the named section/week scope.
+3. **Apply refusals silent in the UI** (round-7 DEFECT-1): 410/409 responses never rendered; Accept stays clickable.
+4. **Mapper message fidelity:** the IT-316 502 surfaced as a generic "Internal Server Error" in the UI (backend message was precise).
 
 ## 5. Existing implementation: verify before extending
 
