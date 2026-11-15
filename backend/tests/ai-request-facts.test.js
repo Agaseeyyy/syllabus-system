@@ -355,3 +355,131 @@ test("B4: a named-week replace with a working generated cell writes only that ce
       `row ${index} outside the named weeks is byte-identical`);
   }
 });
+
+// ---------------------------------------------------------------------------
+// D1 (retest-r7c round 7e): a reference add on an imported draft whose
+// references AND content cells are all empty must never fill the empty content
+// cells. The live plan was fillMissingKeys=["learning_plan"] with no column
+// facet, so every empty cell in the section was treated as fillable and the
+// durable proposal wrote resources_materials on all 8 rows plus two extra
+// content cells — 11 writes outside the requested reference scope.
+// ---------------------------------------------------------------------------
+
+// The imported IT-316 shape: a weekly plan with empty reference and content
+// cells, plus the dedicated bibliography.
+const importedStructure = {
+  variables: [],
+  loops: [
+    {
+      name: "learning_plan", label: "V. LEARNING PLAN", aiConfig: { enabled: true },
+      semantic: { confirmed: true, role: "learning_plan" },
+      fields: [
+        { name: "time_frame", binding: "week_range", semantic: { confirmed: true, role: "week_range" } },
+        { name: "content_area", binding: "learning_content", semantic: { confirmed: true, role: "learning_content" } },
+        { name: "resources_materials", binding: "resources" },
+        { name: "teaching_learning_activities", binding: "activities" },
+        { name: "assessment_tasks", binding: "assessment" },
+        { name: "references", binding: "references", semantic: { confirmed: true, role: "references" } },
+      ],
+    },
+    {
+      name: "suggested_additional_references", label: "VI. SUGGESTED ADDITIONAL REFERENCES",
+      aiConfig: { enabled: true }, semantic: { confirmed: true, role: "references" },
+      resourceContent: "references",
+      fields: [{ name: "citation", binding: "references", semantic: { confirmed: true, role: "references" } }],
+    },
+  ],
+};
+
+const importedContents = {
+  learning_plan: Array.from({ length: 8 }, (_, index) => ({
+    time_frame: `Week ${index + 1}`, content_area: `Topic ${index + 1}`,
+    resources_materials: "", teaching_learning_activities: "", assessment_tasks: "", references: "",
+  })),
+  suggested_additional_references: [{ citation: "Existing (2020)" }],
+};
+
+const D1 = "Add the selected books to the weeks they support. Keep everything else unchanged.";
+const D1_BOOKS = ["cmua6pvec021hfu8kj5qnmfaw", "cmu7buefd025n7q8k2gc8hutj"];
+
+function changedCells(merged, baseline) {
+  const changed = [];
+  for (const [key, rows] of Object.entries(merged)) {
+    rows.forEach((row, index) => {
+      for (const [field, value] of Object.entries(row)) {
+        if (value !== baseline[key]?.[index]?.[field]) changed.push(`${key}[${index}].${field}`);
+      }
+    });
+  }
+  return changed;
+}
+
+test("D1: the facts record the writable reference column for a reference add", () => {
+  const interpretation = resolveInterpretation({
+    raw: { referenceActions: ["add"], confidence: 0.9 }, instruction: D1,
+  });
+  const facts = extractRequestFacts({
+    instruction: D1, interpretation, structure: importedStructure, currentContents: importedContents,
+    selectedBookIds: D1_BOOKS, targetKeys: ["learning_plan"], explicitSections: ["learning_plan"],
+  });
+  assert.deepEqual(facts.writableFields, { learning_plan: ["references"] },
+    "a reference add may write only the citation column of the targeted section");
+});
+
+test("D1: a reference add on an all-empty imported plan writes ONLY references cells", async () => {
+  const result = await resolve({
+    instruction: D1, mode: "segment", includeKeys: ["learning_plan"],
+    selectedBookIds: D1_BOOKS, exclusiveBooks: false,
+    strategyResponse: classification({
+      targets: [{ phrase: "weeks they support", keys: ["learning_plan"], fieldKeys: [] }],
+      referenceActions: ["add"], action: "rewrite_sections", preserveExplicit: true,
+    }),
+  });
+  // The bulk engine returns the whole-section shape seen in the live proposal:
+  // every content cell filled from the unmapped DOCX section, references filled.
+  const generated = {
+    learning_plan: importedContents.learning_plan.map((row, index) => ({
+      ...row,
+      resources_materials: "PowerPoint / CISCO Packet Tracer / GNS3 / SIAS-LMS",
+      teaching_learning_activities: `Activity ${index}`,
+      assessment_tasks: `Quiz ${index}`,
+      references: `Jena (2023) row ${index}`,
+    })),
+  };
+  const merged = mergeMissingGeneratedContent({ generated, currentContents: importedContents, structure: importedStructure, strategy: result });
+  const changed = changedCells(merged, importedContents);
+  assert.ok(changed.length > 0, "the requested reference cells are written");
+  assert.ok(changed.every(cell => cell.endsWith(".references")),
+    `a reference-only request never writes content cells (got: ${changed.filter(cell => !cell.endsWith(".references")).join(", ")})`);
+  for (const index of [0, 3]) {
+    assert.equal(merged.learning_plan[index].resources_materials, "",
+      `row ${index} keeps its empty resources cell — content is out of scope`);
+    assert.equal(merged.learning_plan[index].assessment_tasks, "",
+      `row ${index} keeps its empty assessment cell — content is out of scope`);
+  }
+  assert.equal(merged.learning_plan[0].references, "Jena (2023) row 0",
+    "the requested references cell receives the generated citation");
+});
+
+test("D1 control: an explicit content-fill request still fills the content cells", async () => {
+  const result = await resolve({
+    instruction: "Fill the empty teaching-learning activities in the learning plan.",
+    mode: "segment", includeKeys: ["learning_plan"],
+    strategyResponse: classification({
+      targets: [{ phrase: "teaching-learning activities", keys: ["learning_plan"],
+        fieldKeys: ["teaching_learning_activities"] }],
+      fillMissingRequested: true,
+    }),
+  });
+  assert.equal(result.writableFields ?? null, null,
+    "no reference action: the writable-columns fact stays off");
+  const generated = {
+    learning_plan: importedContents.learning_plan.map((row, index) => ({
+      ...row, teaching_learning_activities: `Generated activity ${index}`,
+    })),
+  };
+  const merged = mergeMissingGeneratedContent({ generated, currentContents: importedContents, structure: importedStructure, strategy: result });
+  const changed = changedCells(merged, importedContents);
+  assert.deepEqual(changed, importedContents.learning_plan.map((_, index) => `learning_plan[${index}].teaching_learning_activities`),
+    "a genuinely requested content fill writes exactly the requested column");
+});

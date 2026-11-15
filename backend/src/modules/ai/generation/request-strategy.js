@@ -389,7 +389,7 @@ function resolveSectionOwnership({ sections, plan }) {
   return ownership;
 }
 
-function buildFillPlan({ effectiveKeys, sections, requestedTermWeeks, referenceActions, referenceAction, preserveExplicit }) {
+function buildFillPlan({ effectiveKeys, sections, requestedTermWeeks, referenceActions, referenceAction, preserveExplicit, writableFields }) {
   // An explicit instructor "do not change existing content" directive is a hard
   // limit on what may round-trip: a populated section is completed cell by cell
   // by the fill-merge consumer instead, so authored wording stays verbatim. What
@@ -410,6 +410,7 @@ function buildFillPlan({ effectiveKeys, sections, requestedTermWeeks, referenceA
     .map(([key]) => key);
   const fillMissingKeys = [...facetsByKey]
     .filter(([key, facets]) => facets.includes("fill") && !regenerateKeys.includes(key))
+    .filter(([key]) => !writableFields || Object.hasOwn(writableFields, key))
     .map(([key]) => key);
   return { regenerateKeys: unique(regenerateKeys), fillMissingKeys: unique(fillMissingKeys) };
 }
@@ -472,6 +473,8 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     instruction, interpretation, structure, currentContents, sections,
     targetKeys, selectedBookIds, exclusiveBooks,
     explicitSections: explicitSections.filter(key => available.has(key)),
+    requestedFields: fillFieldKeys,
+    availableKeys: available,
   });
 
   // Named weeks resolve to row indices through the mapped week field. A
@@ -671,6 +674,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
       referenceAction,
       referenceActions,
       preserveExplicit,
+      writableFields: facts.writableFields,
     }));
     sectionKeys = unique([...regenerateKeys, ...fillMissingKeys]);
     if (sectionKeys.length === 0) {
@@ -721,6 +725,7 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     existingContentPolicy,
     fillMissingRequested,
     fillFieldKeys,
+    writableFields: facts.writableFields,
     // Named weeks resolve to these rows; the merge/plan consumers pin the
     // write to them instead of the whole column (live B4).
     scopedRowIndices,
@@ -981,6 +986,14 @@ function fallbackRequestStrategy({ instruction, mode, structure, currentContents
 function preservedContentKeys(strategy) {
   const regenerated = new Set(strategy?.regenerateKeys ?? []);
   const keys = [...(strategy?.fillMissingKeys ?? [])];
+  // A reference-only add/replace has a writable-column fact but no fill facet.
+  // Protect its section so the generated row values pass through the column
+  // filter below instead of replacing unrelated empty content cells (live D1).
+  if (strategy?.writableFields) {
+    for (const key of Object.keys(strategy.writableFields)) {
+      if (!regenerated.has(key) && !keys.includes(key)) keys.push(key);
+    }
+  }
   if (strategy?.preserveExplicit && strategy?.fillMissingRequested) {
     for (const key of [...(strategy.sectionKeys ?? []), ...(strategy.scopeKeys ?? [])]) {
       if (!regenerated.has(key) && !keys.includes(key)) keys.push(key);
@@ -1030,8 +1043,9 @@ function mergeMissingGeneratedContent({ generated, currentContents, structure, s
       // are a second, row-level bound: only those rows may receive generated
       // content (live B4 — a whole-column replacement must not touch Section VI
       // or the other weeks).
-      const namedColumns = strategy?.fillFieldKeys?.[key];
+      const namedColumns = strategy?.writableFields?.[key] ?? strategy?.fillFieldKeys?.[key];
       const namedRows = strategy?.scopedRowIndices?.[key];
+      const writableColumns = strategy?.writableFields?.[key];
       const rowIsNamed = Array.isArray(namedRows) && namedRows.length > 0 && namedRows.includes(index);
       if (Array.isArray(namedRows) && namedRows.length > 0 && !rowIsNamed) return next;
       for (const field of entry.fields) {
@@ -1041,7 +1055,9 @@ function mergeMissingGeneratedContent({ generated, currentContents, structure, s
         // fill: it may overwrite an authored citation (live B4's Tomsho cell),
         // but only with content the generator actually produced — a blank is
         // never a silent deletion. Everything else stays fill-only.
-        if (hasContent(generatedRow?.[field.name]) && (rowIsNamed || !hasContent(row?.[field.name]))) {
+        const writableColumn = Array.isArray(writableColumns) && writableColumns.includes(field.name);
+        if (hasContent(generatedRow?.[field.name]) &&
+          (rowIsNamed || !hasContent(row?.[field.name]) || writableColumn)) {
           next[field.name] = generatedRow[field.name];
         }
       }

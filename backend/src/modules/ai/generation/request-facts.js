@@ -13,6 +13,7 @@
 const { weekSpanFrom } = require("./delta-validator");
 const { interpretRequestSemantics, extractWeekReferences, referenceYearWindow } = require("./request-interpretation");
 const { parseRequestedReferenceCount } = require("../references/reference-count");
+const { learningPlanColumnRoles } = require("../../templates");
 
 // Section identities named in prose, independent of the classifier. These are
 // the two roles whose wording the feature's own prompts use. A request that
@@ -43,6 +44,42 @@ function mappedWeekField(entry) {
     (field.semantic?.confirmed && field.semantic.role === "week_range") || field.binding === "week_range")?.name ?? null;
 }
 
+// A reference add/replace writes the citation column of a weekly table and the
+// citation column of a bibliography collection. It must not turn every other
+// empty content cell in those sections into a fill target (live D1).
+function referenceFields(entry) {
+  const fields = (entry?.fields ?? []).filter(field => field?.name &&
+    ((field.semantic?.confirmed && field.semantic.role === "references") || field.binding === "references"));
+  if (fields.length > 0) return unique(fields.map(field => field.name));
+  const referencesField = learningPlanColumnRoles(entry).referencesField;
+  return referencesField ? [referencesField] : [];
+}
+
+function writableFieldsFor({ interpretation, structure, requestedFields, explicitSections, targetKeys, proseSections }) {
+  const referenceActions = interpretation.referenceActions ?? (interpretation.referenceAction
+    ? [interpretation.referenceAction] : []);
+  // "Refresh" and "reformat" already rewrite the reference collection itself,
+  // so do not turn their independent blank-fill facet into a citation-only plan.
+  if (!referenceActions.length || !referenceActions.every(action => ["add", "replace"].includes(action))) return null;
+  const writableFields = {};
+  // Only the sections this request actually targets are writable. An explicit
+  // payload selection is a hard bound; otherwise follow the classifier, and let
+  // a prose-named section narrow an unqualified reference add to its own cells.
+  const targetedKeys = explicitSections.length > 0 ? explicitSections
+    : targetKeys.length > 0 ? targetKeys : proseSections;
+  for (const key of targetedKeys) {
+    const entry = [...(structure?.loops ?? []), ...(structure?.variables ?? [])].find(candidate => candidate.name === key);
+    const fields = referenceFields(entry);
+    if (fields.length > 0) writableFields[key] = fields;
+  }
+  // A content column explicitly named by the request is still writable: the
+  // instructor asked for it, even when the same request also adds references.
+  for (const [key, fields] of Object.entries(requestedFields ?? {})) {
+    writableFields[key] = unique([...(writableFields[key] ?? []), ...fields]);
+  }
+  return writableFields;
+}
+
 /**
  * Extract the deterministic facts of one request. `resolveInterpretation` has
  * already applied verbNegated / the selected-book add anchor, so the action
@@ -58,8 +95,10 @@ function mappedWeekField(entry) {
  * @param {string[]} p.targetKeys normalized classifier targets
  * @param {string[]} p.explicitSections the payload's explicitly selected keys
  * @param {boolean} p.exclusiveBooks payload exclusivity flag
+ * @param {object} p.requestedFields classifier-resolved columns, keyed by section
+ * @param {string[]|null} p.availableKeys catalogue keys available to the strategy
  */
-function extractRequestFacts({ instruction, interpretation, structure, currentContents, selectedBookIds = null, sections = [], targetKeys = [], explicitSections = [], exclusiveBooks = false }) {
+function extractRequestFacts({ instruction, interpretation, structure, currentContents, selectedBookIds = null, sections = [], targetKeys = [], explicitSections = [], exclusiveBooks = false, requestedFields = {}, availableKeys = null }) {
   const text = String(instruction ?? "");
   const semantics = interpretRequestSemantics(text);
 
@@ -97,6 +136,9 @@ function extractRequestFacts({ instruction, interpretation, structure, currentCo
     },
     targetSections,
     targetWeeks,
+    writableFields: writableFieldsFor({ interpretation, structure, requestedFields,
+      explicitSections: explicitSections.filter(key => !availableKeys || availableKeys.has(key)),
+      targetKeys, proseSections }),
     selectedBooks: Array.isArray(selectedBookIds)
       ? [...new Set(selectedBookIds.filter(id => typeof id === "string" && id.trim()).map(id => id.trim()))]
       : [],
