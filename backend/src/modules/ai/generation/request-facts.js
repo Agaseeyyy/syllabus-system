@@ -135,6 +135,10 @@ function extractRequestFacts({ instruction, interpretation, structure, currentCo
       addAffirmative: semantics.addVerbAffirmative,
     },
     targetSections,
+    // Sections the request's own words name (prose) — the hard bound the
+    // classifier cannot override. A classifier target outside this set is its
+    // guess, not the instructor's.
+    namedSections: proseSections,
     targetWeeks,
     writableFields: writableFieldsFor({ interpretation, structure, requestedFields,
       explicitSections: explicitSections.filter(key => !availableKeys || availableKeys.has(key)),

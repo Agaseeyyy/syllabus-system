@@ -487,7 +487,20 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
   }
 
   if (selectionBound) {
-    const outside = targetKeys.filter(key => !selected.has(key));
+    // The guard must compare the request's EFFECTIVE targets, not the raw
+    // classifier list. When the prose names a section ("Weeks 4-5 of the
+    // Learning Plan"), that named section is the hard bound: the reference-
+    // action branch will never widen past it, and a bibliography key the
+    // classifier attached to the request is its misread, not the instructor's
+    // target (live W4: "The request targets suggested_additional_references"
+    // for a Learning Plan prompt). A classifier-only target that the prose
+    // never names still stands, so a genuinely out-of-selection request
+    // clarifies exactly as before.
+    const namedSections = new Set([...facts.namedSections, ...facts.targetWeeks.map(target => target.key)]);
+    const effectiveTargetKeys = namedSections.size > 0
+      ? [...namedSections].filter(key => targetKeys.includes(key) || explicitSections.includes(key))
+      : targetKeys;
+    const outside = effectiveTargetKeys.filter(key => !selected.has(key));
     if (outside.length > 0) {
       return clarification(
         `The request targets ${outside.join(", ")}, but the current selection is ${[...selected].join(", ")}. Select the requested section or widen the selection.`,

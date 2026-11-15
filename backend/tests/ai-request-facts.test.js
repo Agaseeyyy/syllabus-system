@@ -483,3 +483,67 @@ test("D1 control: an explicit content-fill request still fills the content cells
   assert.deepEqual(changed, importedContents.learning_plan.map((_, index) => `learning_plan[${index}].teaching_learning_activities`),
     "a genuinely requested content fill writes exactly the requested column");
 });
+
+// ---------------------------------------------------------------------------
+// W4 (retest-r8c round 8d): the selection-bound guard ran against the raw
+// classifier target list. For "Add the selected books to Weeks 4-5 of the
+// Learning Plan." with a learning_plan-only selection, the classifier attached
+// the widened bibliography key and the run died with a clarification claiming
+// the request targeted suggested_additional_references — before planning.
+// The guard must compare the request's EFFECTIVE targets (the named
+// section/weeks), not the pre-narrowing widen list.
+// ---------------------------------------------------------------------------
+
+test("facts: prose-named sections are recorded separately from classifier targets", () => {
+  const interpretation = resolveInterpretation({
+    raw: { referenceActions: ["add"], confidence: 0.9 }, instruction: B1,
+  });
+  const sections = [
+    { key: "learning_plan", semanticRole: "learning_plan", resourceContent: null },
+    { key: "suggested_additional_references", semanticRole: "references", resourceContent: "references" },
+  ];
+  const facts = extractRequestFacts({
+    instruction: B1, interpretation, structure, currentContents,
+    selectedBookIds: B1_BOOKS, sections, targetKeys: ["suggested_additional_references"],
+    explicitSections: ["learning_plan"], availableKeys: new Set(["learning_plan", "suggested_additional_references"]),
+  });
+  assert.deepEqual(facts.namedSections, ["learning_plan"],
+    "the prose names the Learning Plan, whatever the classifier guessed");
+  assert.deepEqual(facts.targetWeeks.map(target => target.key), ["learning_plan"]);
+});
+
+test("W4: the exact prompt with a learning_plan selection never clarifies on the widened bibliography key", async () => {
+  // The live classifier shape for W4: it labeled the selected-books add with
+  // the widened suggested_additional_references target.
+  const result = await resolve({
+    instruction: B1, mode: "segment", includeKeys: ["learning_plan"],
+    selectedBookIds: B1_BOOKS, exclusiveBooks: true,
+    strategyResponse: classification({
+      targets: [{ phrase: "Learning Plan", keys: ["suggested_additional_references"], fieldKeys: [] }],
+      referenceActions: ["add"],
+    }),
+  });
+  assert.equal(result.requiresClarification ?? false, false,
+    `a Learning Plan request must not be reported as targeting the bibliography (got: ${result.clarificationPrompt ?? "none"})`);
+  const scoped = new Set([...(result.sectionKeys ?? []), ...(result.scopeKeys ?? [])]);
+  assert.ok(scoped.has("learning_plan"), "the named section carries the work");
+  assert.equal(scoped.has("suggested_additional_references"), false);
+  assert.equal(strategyOutsideSelection({ strategy: result, requestedKeys: ["learning_plan"] }).length, 0);
+  assert.deepEqual(result.facts.targetWeeks[0].rowIndices, [2], "Weeks 4-5 stays pinned to its rows");
+});
+
+test("W4 control: a genuine out-of-selection request still clarifies", async () => {
+  const result = await resolve({
+    instruction: "Add the selected books to Suggested Additional References.",
+    mode: "segment", includeKeys: ["learning_plan"], selectedBookIds: B3_BOOK, exclusiveBooks: true,
+    strategyResponse: classification({
+      coverage: "selection",
+      targets: [{ phrase: "Suggested Additional References", keys: ["suggested_additional_references"], fieldKeys: [] }],
+      referenceActions: ["add"],
+    }),
+  });
+  assert.equal(result.requiresClarification, true,
+    "a request that really targets the bibliography with a learning_plan selection asks, never guesses");
+  assert.match(result.clarificationPrompt, /suggested_additional_references/);
+  assert.match(result.clarificationPrompt, /learning_plan/);
+});
