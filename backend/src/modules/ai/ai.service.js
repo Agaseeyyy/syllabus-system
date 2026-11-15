@@ -1553,6 +1553,7 @@ async function runSyllabusSuggestion(params) {
     instruction, citationRequest, referenceEvidenceByKey, allowedFields: requestStrategy?.fillFieldKeys, callModel: generateOnce, onEvent,
     ...(singleCallPriorityIds.length ? { priorityBookIds: singleCallPriorityIds } : {}),
     exclusiveBooks: Boolean(selectionApplies && exclusiveBooks),
+    scopedRowIndices: requestStrategy?.scopedRowIndices ?? null,
   });
   documentContext.validate(result);
   for (const key of Object.keys(result)) contextReadKeysByKey[key] = [...documentContext.readKeys];

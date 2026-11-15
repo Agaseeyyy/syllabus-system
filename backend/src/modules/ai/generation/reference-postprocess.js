@@ -174,7 +174,7 @@ function citationCourseSubjectFrom(entries, working = {}, currentContents = {}, 
  * text and registry membership consistent. Shared by the chunked finalizer
  * caller and the single-call path.
  */
-async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], exclusiveBooks = false, yearFloor: explicitYearFloor } = {}) {
+async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], exclusiveBooks = false, yearFloor: explicitYearFloor, scopedRowIndices = null } = {}) {
   signal?.throwIfAborted();
   const { learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
   const { planWeeklyCitations } = require("../references/topic-citation-planner");
@@ -298,7 +298,11 @@ async function planSectionReferenceCitations(result, structure, { course = null,
       {
         requirements,
         citationScope: "week",
-        ...(preserveExistingCitations.includes(loop.name) ? { writableRowIndices: new Set(working[loop.name].flatMap((row, index) => {
+        ...(scopedRowIndices?.[loop.name]
+          // Named weeks bind the planner to those rows only (live B4: unscoped
+          // planning swapped citations in weeks outside the request).
+          ? { writableRowIndices: new Set(scopedRowIndices[loop.name]) }
+          : preserveExistingCitations.includes(loop.name) ? { writableRowIndices: new Set(working[loop.name].flatMap((row, index) => {
           const previous = row._rowId ? currentContents?.[loop.name]?.find(previous => previous._rowId === row._rowId) ?? currentContents?.[loop.name]?.[index] : currentContents?.[loop.name]?.[index];
           return String(previous?.[columns.referencesField] ?? "").replace(/<[^>]*>/g, "").trim() ? [] : [index];
         })) } : {}),
