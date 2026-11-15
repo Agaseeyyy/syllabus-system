@@ -282,3 +282,76 @@ test("anchor counter-cases: removal, negation and questions never anchor the add
   // classifier's answer.
   assert.deepEqual(anchor("Add three recent references about sampling."), []);
 });
+
+// ---------------------------------------------------------------------------
+// B4 (retest-r5): facts must BIND the engine, not just describe the request.
+// The live run logged `[ai.service] ownership drift
+// [learning_plan:bulk_regenerate->routed_ops]` and then regenerated the whole
+// 15-row values array: 8 rows outside Weeks 2-3 changed, the named cell kept
+// Tomsho. The scopedRowIndices fact existed but the merge consumer only honored
+// it when another protection reason (fill/preserve) happened to be present.
+// ---------------------------------------------------------------------------
+
+test("B4: the real strategy's named-week replace pins ALL generated writes to the named rows", async () => {
+  const result = await resolve({
+    instruction: B4, mode: "full", selectedBookIds: B4_BOOK,
+    strategyResponse: classification({
+      targets: [{ phrase: "Learning Plan", keys: ["learning_plan"], fieldKeys: ["references"] }],
+      referenceActions: ["replace"], action: "rewrite_sections",
+    }),
+  });
+  // The strategy resolves the facts but the ownership map still drifts to bulk:
+  // reproduce the exact live drift shape rather than assuming the map agrees.
+  assert.equal(result.strategy, "operations");
+  assert.deepEqual(result.scopedRowIndices, { learning_plan: [1] });
+  assert.equal(result.sectionOwnership.learning_plan.owner, "bulk_regenerate",
+    "the ownership map drifts from the facts-based strategy (live B4)");
+
+  // The engine emitted a WHOLE-SECTION values array (the bulk regenerate shape
+  // seen in prop_d85e6bf...): every week's references rewritten, the named cell
+  // unchanged. The single-call path filtered the result to `learning_plan`
+  // only (includeKeys=[learning_plan]), so Section VI is not in `generated` —
+  // the merge must not introduce it either.
+  const generated = {
+    learning_plan: currentContents.learning_plan.map((row, index) => ({
+      ...row,
+      topic: `Regenerated topic ${index}`,
+      references: index === 1 ? "Tomsho (2020)" : `Huawei (2023) row ${index}`,
+    })),
+  };
+  const merged = mergeMissingGeneratedContent({ generated, currentContents, structure, strategy: result });
+
+  // Cells OUTSIDE the named weeks are byte-identical to the saved draft.
+  for (const index of [0, 2, 3]) {
+    assert.deepEqual(merged.learning_plan[index], currentContents.learning_plan[index],
+      `row ${index} (outside Weeks 2-3) must be byte-identical`);
+  }
+  // The named week keeps its authored topic and receives only the requested
+  // column's generated content (here the model left Tomsho in place).
+  assert.equal(merged.learning_plan[1].topic, currentContents.learning_plan[1].topic,
+    "the named week's non-column content is preserved");
+  assert.equal(merged.suggested_additional_references, undefined,
+    "Section VI is never introduced: no force-widen");
+});
+
+test("B4: a named-week replace with a working generated cell writes only that cell", async () => {
+  const result = await resolve({
+    instruction: B4, mode: "full", selectedBookIds: B4_BOOK,
+    strategyResponse: classification({
+      targets: [{ phrase: "Learning Plan", keys: ["learning_plan"], fieldKeys: ["references"] }],
+      referenceActions: ["replace"], action: "rewrite_sections",
+    }),
+  });
+  const generated = {
+    learning_plan: currentContents.learning_plan.map((row, index) => ({
+      ...row, references: index === 1 ? "Jena (2023)" : `Rewrite ${index}`,
+    })),
+  };
+  const merged = mergeMissingGeneratedContent({ generated, currentContents, structure, strategy: result });
+  assert.equal(merged.learning_plan[1].references, "Jena (2023)",
+    "the named Weeks 2-3 cell receives the requested replace");
+  for (const index of [0, 2, 3]) {
+    assert.deepEqual(merged.learning_plan[index], currentContents.learning_plan[index],
+      `row ${index} outside the named weeks is byte-identical`);
+  }
+});

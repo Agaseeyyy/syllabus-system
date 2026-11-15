@@ -477,17 +477,11 @@ function seedPriorityBooksIntoEvidence({ priorityBooks, catalogEvidence, structu
   const subject = citationCourseSubjectFrom(entries, result ?? {}, currentContents ?? {}, course);
   const yearFloor = citationRequest?.yearFloor ?? referenceYearWindow(instruction);
   const requested = priorityBooks.filter(book => book?.id);
-  // bookMeetsCitationPolicy already folds the floor in, so the two must be
-  // compared against the same value or a year exclusion is reported as a
-  // source restriction.
-  const withinWindow = book => !yearFloor || (Boolean(book.publishYear) && book.publishYear >= yearFloor);
   const books = requested.filter(book => bookMeetsCitationPolicy(book, citationRequest));
-  // A book with no publication year cannot clear the floor, but "published
-  // before X" would be a false attribution — the live C2rb run confirmed the
-  // instructor reads that wording. The three drops are disjoint.
-  const droppedByMissingYear = requested.filter(book => !book.publishYear).length;
-  const droppedByYear = requested.filter(book => book.publishYear && withinWindow(book) === false).length;
-  const droppedByPolicy = requested.filter(book => book.publishYear && withinWindow(book) && !bookMeetsCitationPolicy(book, citationRequest)).length;
+  // Shared disjoint three-way accounting: the boundary event (emitted once per
+  // run) and this seed's return value must never disagree about why a book was
+  // dropped (live C2rb / B4).
+  const { droppedByPolicy, droppedByYear, droppedByMissingYear } = classifySelectedBookDrops(requested, citationRequest, instruction).counts;
   if (!books.length) return { ...empty, droppedByPolicy, droppedByYear, droppedByMissingYear, yearFloor };
   const sources = [...new Set(books.flatMap(book => (Array.isArray(book.sourceTags) ? book.sourceTags : []))
     .filter(tag => CATALOG_SOURCE_TAGS.includes(tag)))];
@@ -496,6 +490,47 @@ function seedPriorityBooksIntoEvidence({ priorityBooks, catalogEvidence, structu
     sourceTags: sources.length ? sources : CATALOG_SOURCE_TAGS, yearFloor,
     result: { candidates: books, chunksByBookId: new Map(books.map(book => [book.id, []])), status: { selected: "completed" } } });
   return { ids: books.map(book => book.id), droppedByPolicy, droppedByYear, droppedByMissingYear, yearFloor };
+}
+
+// Classify selected books the request's citation policy excludes, with the SAME
+// disjoint three-way accounting the chunked/single-call seed paths use. A book
+// with no publication year cannot clear a recency floor, but "published before
+// X" would be a false attribution (live C2rb / B4).
+function classifySelectedBookDrops(priorityBooks, citationRequest, instruction) {
+  const { bookMeetsCitationPolicy } = require("./references/citation-policy");
+  const { referenceYearWindow } = require("./generation/request-interpretation");
+  const yearFloor = citationRequest?.yearFloor ?? referenceYearWindow(instruction);
+  const requested = (Array.isArray(priorityBooks) ? priorityBooks : []).filter(book => book?.id);
+  const withinWindow = book => !yearFloor || (Boolean(book.publishYear) && book.publishYear >= yearFloor);
+  const counts = {
+    droppedByMissingYear: requested.filter(book => !book.publishYear).length,
+    droppedByYear: requested.filter(book => book.publishYear && withinWindow(book) === false).length,
+    droppedByPolicy: requested.filter(book => book.publishYear && withinWindow(book) && !bookMeetsCitationPolicy(book, citationRequest)).length,
+  };
+  const dropped = counts.droppedByPolicy + counts.droppedByYear + counts.droppedByMissingYear;
+  const reasons = [
+    counts.droppedByPolicy ? `${counts.droppedByPolicy} outside the requested source catalogs` : null,
+    counts.droppedByYear ? `${counts.droppedByYear} published before ${yearFloor}` : null,
+    counts.droppedByMissingYear ? `${counts.droppedByMissingYear} without a publication year in the catalog` : null,
+  ].filter(Boolean).join(" and ");
+  const message = dropped
+    ? `${dropped} instructor-selected book(s) were not used: ${reasons}.${requested.length - dropped
+      ? " The remaining book(s) will be used for this draft."
+      : " No selected book could be used under this request."}`
+    : null;
+  return { counts, yearFloor, message };
+}
+
+// The operations/replace path seeds the selected book without the policy-drop
+// reporting the chunked/single-call seed paths carry, so a NULL-year selection
+// was silently absent from the proposal (live B4). Emit the honest drop event at
+// the boundary where the records are resolved, for every path. The single-call
+// seed then reuses the same message instead of emitting a second one.
+function reportSelectedBookDrops({ priorityBooks, citationRequest, instruction, onEvent }) {
+  if (typeof onEvent !== "function" || !Array.isArray(priorityBooks) || priorityBooks.length === 0) return null;
+  const { message } = classifySelectedBookDrops(priorityBooks, citationRequest, instruction);
+  if (message) onEvent("citation_selection", message);
+  return message;
 }
 
 async function runSyllabusSuggestion(params) {
@@ -1101,6 +1136,14 @@ async function runSyllabusSuggestion(params) {
   // about). Fresh or empty targets keep the existing generation paths.
   let priorGroups = [];
   let unfulfilledFacets = [];
+  // The bounded operations engine returns before the single-call/chunked seed
+  // paths run, so it needs its own honest drop event (live B4). The missing-year
+  // classification does not depend on the resolved floor, so a literal-only
+  // policy is enough here and costs no extra model call. Paths that DO reach a
+  // seed report their own drop at that boundary instead.
+  const operationsEngineRun = multiEngine ||
+    (!opsRouteBlocked && instruction?.trim() && intent && !intent.isEmptySection && intent.authorization && !intent.regeneratePopulated);
+  if (operationsEngineRun) reportSelectedBookDrops({ priorityBooks, citationRequest: null, instruction, onEvent });
   if (multiEngine) {
     // The operations phase must know its catalogue is partial. Handed the raw
     // request, it correctly refuses: the instruction names content that belongs
@@ -1485,17 +1528,12 @@ async function runSyllabusSuggestion(params) {
     const dropped = singleCallSeed.droppedByPolicy + singleCallSeed.droppedByYear + singleCallSeed.droppedByMissingYear;
     if (dropped) {
       // A chosen book the request excludes is filtered out, but never silently,
-      // whatever the scope: the instructor needs to know their selection did
-      // not apply and why. A missing year is not "published before" anything.
-      const reasons = [
-        singleCallSeed.droppedByPolicy ? `${singleCallSeed.droppedByPolicy} outside the requested source catalogs` : null,
-        singleCallSeed.droppedByYear ? `${singleCallSeed.droppedByYear} published before ${singleCallSeed.yearFloor}` : null,
-        singleCallSeed.droppedByMissingYear ? `${singleCallSeed.droppedByMissingYear} without a publication year in the catalog` : null,
-      ].filter(Boolean).join(" and ");
-      onEvent("citation_selection",
-        `${dropped} instructor-selected book(s) were not used: ${reasons}.${singleCallPriorityIds.length
-          ? " The remaining book(s) will be used for this draft."
-          : " No selected book could be used under this request."}`);
+      // whatever the scope. The operations/replace path (live B4) reached here
+      // via the ownership drift to bulk regenerate and seeded the book without
+      // the chunked path's policy-drop reporting, so the NULL-year selection
+      // was absent with NO event. Emit the honest reason with the shared
+      // wording (a missing year is not "published before" anything).
+      onEvent("citation_selection", classifySelectedBookDrops(priorityBooks, citationRequest, instruction).message);
     } else if (singleCallHasPlan && singleCallPriorityIds.length) {
       // Per-week prioritization is only true when a learning plan is in scope;
       // a references-only run uses the books for the bibliography instead.
@@ -1819,4 +1857,8 @@ module.exports = {
   // and structural validators with the chunked path and must be regression-
   // testable without driving a whole generation.
   generateSingleCallWithQualityRetry,
+  // Exposed as a test seam: the selected-book policy-drop wording (including
+  // the missing-year case) must be regression-testable at the boundary where
+  // the records are resolved, for every generation path.
+  reportSelectedBookDrops,
 };

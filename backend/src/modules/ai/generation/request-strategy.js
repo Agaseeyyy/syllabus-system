@@ -991,6 +991,15 @@ function preservedContentKeys(strategy) {
 
 function mergeMissingGeneratedContent({ generated, currentContents, structure, strategy }) {
   const protectedKeys = preservedContentKeys(strategy);
+  // A named-week replace is a bounded cell edit on those rows (live B4). The
+  // facts layer resolves the named weeks to `scopedRowIndices`; they must bind
+  // the engine even when the ownership map drifts and the single-call engine
+  // returns a whole-section values array. Without this, every row outside the
+  // named weeks was overwritten by the bulk regeneration (live B4: 8 rows
+  // changed, the named cell left untouched).
+  for (const [key, rows] of Object.entries(strategy?.scopedRowIndices ?? {})) {
+    if (Array.isArray(rows) && rows.length > 0 && !protectedKeys.includes(key)) protectedKeys.push(key);
+  }
   // The instructor's own "do not change existing content" directive is
   // document-wide, not limited to the sections the request named: everything
   // the run did not deliberately rebuild keeps its stored wording, and model
