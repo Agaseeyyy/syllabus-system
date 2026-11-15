@@ -510,10 +510,10 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
     let request = group.metadata?.citationRequest ?? options.citationRequest;
     for (const [rowIndex, row] of candidate[entry.name].entries()) {
       options.signal?.throwIfAborted();
+      let cell = String(row[columns.referencesField] ?? "");
       const previousRows = currentContents?.[entry.name] ?? [];
       const previous = row._rowId ? previousRows.find(previous => previous._rowId === row._rowId) ?? (!previousRows[rowIndex]?._rowId ? previousRows[rowIndex] : undefined) : previousRows[rowIndex];
-      const cell = String(row[columns.referencesField] ?? "");
-      if (cell === String(previous?.[columns.referencesField] ?? "") && row[columns.topicField] !== previous?.[columns.topicField]) {
+      if (String(row[columns.referencesField] ?? "") === String(previous?.[columns.referencesField] ?? "") && row[columns.topicField] !== previous?.[columns.topicField]) {
         const message = "The topic changed. Existing citations were preserved without a coverage claim. Request a linked citation update to reassess this row.";
         group.metadata = { ...group.metadata, linkedCitationUpdates: [...(group.metadata?.linkedCitationUpdates ?? []),
           { rowIndex, field: columns.referencesField, reason: "topic_changed", message }],
@@ -559,6 +559,7 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       // check reads their identities, and a rewrite that restyles a kept line
       // can emit it in a form the candidate registry misses.
       const priorLines = citationLinesFromReferenceText(previous?.[columns.referencesField] ?? "");
+      let splitPriorFragments = [];
       let priorRegistryPromise = null;
       const resolvePriorRegistry = async () => {
         priorRegistryPromise ??= priorLines.length
@@ -634,7 +635,8 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
           return matches.length === 1 ? matches[0] : null;
         };
         const splitResolve = async (line, depth) => {
-          if (await resolveRecord(line)) return [line];
+          const record = await resolveRecord(line);
+          if (record) return [record];
           if (depth >= 3 || line.length <= 60) return null;
           const boundaries = [];
           for (let index = 1; index < line.length - 1; index++) {
@@ -665,30 +667,36 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
           const rebuiltWeb = [];
           const rebuiltIsWeb = [];
           const rebuiltBooks = [];
+          const rebuiltIsPrior = [];
           let catalogCursor = 0;
           for (const citation of citations) {
             const webRecord = selectedWebSources.find(source => source.renderedCitation === citation);
             if (webRecord) {
-              rebuiltWeb.push(webRecord); rebuiltCitations.push(citation); rebuiltIsWeb.push(true); rebuiltBooks.push(null);
+              rebuiltWeb.push(webRecord); rebuiltCitations.push(citation); rebuiltIsWeb.push(true); rebuiltBooks.push(null); rebuiltIsPrior.push(true);
               continue;
             }
             const fragments = splitCatalogSet.has(catalogCursor) ? splitByLine.get(catalogCursor) : null;
             catalogCursor += 1;
             if (!fragments) {
               rebuiltCitations.push(citation); rebuiltIsWeb.push(false);
-              rebuiltBooks.push(selectedBooks[catalogCursor - 1] ?? null);
+              rebuiltBooks.push(selectedBooks[catalogCursor - 1] ?? null); rebuiltIsPrior.push(false);
               continue;
             }
             for (const book of fragments) {
-              rebuiltCitations.push(citation); rebuiltIsWeb.push(false); rebuiltBooks.push(book);
+              rebuiltCitations.push(composeCitation(book)); rebuiltIsWeb.push(false); rebuiltBooks.push(book); rebuiltIsPrior.push(priorLines.includes(composeCitation(book)));
             }
           }
           citations = rebuiltCitations;
           selectedWebSources = rebuiltWeb;
           catalogCitations = rebuiltCitations.filter((_, index) => !rebuiltIsWeb[index]);
           selectedBooks = rebuiltBooks.filter((_, index) => !rebuiltIsWeb[index]);
-          if (typeof plan.rows[rowIndex]?.[columns.referencesField] === "string") {
-            plan.rows[rowIndex][columns.referencesField] = catalogCitations.join("\n");
+          // A split turns a prior line into verified fragments; only a fragment
+          // that was literally present before the edit counts as prior content.
+          splitPriorFragments = rebuiltIsPrior.filter((_, index) => !rebuiltIsWeb[index]);
+          cell = catalogCitations.join("\n");
+          plan.rows[rowIndex][columns.referencesField] = cell;
+          if (group.authorization?.mode === "cells" && Object.hasOwn(group.changes ?? {}, rowIndex)) {
+            group.changes[rowIndex][columns.referencesField] = cell;
           }
           options.onEvent?.("repaired", `Separated a fused citation line into ${catalogCitations.length} verified catalog records.`);
         }
@@ -703,7 +711,7 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         // (shared lazy resolution with the exactness check above).
         const priorBooks = new Set((await resolvePriorRegistry()).books.map(book => book.id));
         if (selectedBooks.some((book, index) => !priorCitations.has(catalogCitations[index]) &&
-          (!book || (!permitted.has(book.id) && !priorBooks.has(book.id))))) {
+          !splitPriorFragments[index] && (!book || (!permitted.has(book.id) && !priorBooks.has(book.id))))) {
           throw new AppError("A newly added weekly citation is outside the instructor-selected books. No content was changed.", 422);
         }
       }

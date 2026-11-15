@@ -1451,6 +1451,70 @@ test("exclusive reference-section guard keeps a restyled prior citation and reje
   });
 });
 
+test("exclusive weekly guard treats split fragments of a kept line as prior but still rejects a new unselected identity", async () => {
+  const { finalizeScopedCitationGroups } = require("../src/modules/ai/generation/reference-postprocess");
+  const { composeCatalogCitation } = require("../src/modules/ai/references/catalog-format");
+  const { catalogCitationId } = require("../src/modules/ai/references/citation-registry");
+  const { catalogSourceFingerprint } = require("../src/modules/ai/references/topic-citation-bindings");
+  const { defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
+  const { CITATION_MAPPING_VERSION, CITATION_POLICY_VERSION } = require("@syllabus-system/shared");
+  const kept = { id: "tomsho", title: "Guide to networking essentials", publishYear: 2020, publisher: "Cengage Learning",
+    authors: [{ name: "Tomsho, Greg" }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: ["https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26252"], rawData: {} };
+  const selected = { id: "packet-tracer", title: "Cisco Packet Tracer Implementation: Building and Configuring Networks",
+    publishYear: 2023, publisher: "Zenodo (CERN European Organization for Nuclear Research)", authors: [{ name: "Jena, S. R." }],
+    sourceTags: ["OPEN_ALEX"], sourceUrls: ["https://doi.org/10.5281/zenodo.8041398."], rawData: {} };
+  const fresh = { id: "unselected", title: "Data Communications and Networking Handbook", publishYear: 2022,
+    publisher: "Other Press", authors: [{ name: "Caro, Dick" }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [], rawData: {} };
+  const catalog = [kept, selected, fresh];
+  const keptCitation = composeCatalogCitation(kept);
+  const emitted = book => keptCitation + composeCatalogCitation(book);
+  const structure = { variables: [{ name: "references", semantic: { role: "references", confirmed: true }, referencePurpose: "additional" }], loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
+    { name: "week", semantic: { role: "week_range", confirmed: true } }, { name: "topic", semantic: { role: "learning_content", confirmed: true } },
+    { name: "refs", semantic: { role: "references", confirmed: true } },
+  ] }] };
+  const baseline = { references: "", learning_plan: [{ _rowId: "row_001", week: "Weeks 2-3",
+    topic: "Network Models, Addressing, and Subnetting", refs: keptCitation }] };
+  const groupFor = cell => [{ operation: "REFINE", targetSection: "learning_plan", authorization: { mode: "cells", cells: ["0:refs"] },
+    changes: { 0: { refs: cell } } }];
+  const options = { course: { title: "IT 1211" }, instruction: "Add the selected books to Weeks 2-3 of the Learning Plan.",
+    citationRequest: defaultCitationRequest(), exclusiveBooks: true, priorityBooks: [selected] };
+  const originalResolver = bookLookup.resolveCatalogCandidates;
+  bookLookup.resolveCatalogCandidates = async ({ citationTexts = [] } = {}) =>
+    catalog.filter(book => citationTexts.some(line => composeCatalogCitation(book) === line));
+  const cached = require.cache[plannerPath];
+  try {
+    const run = books => {
+      const renderedCitations = books.map(composeCatalogCitation);
+      require.cache[plannerPath] = { id: plannerPath, filename: plannerPath, loaded: true, exports: { planWeeklyCitations: async rows => ({
+        mappings: [{ contractVersion: CITATION_MAPPING_VERSION, sourceMembership: "weekly", rowId: "row_001", rowIndex: 0,
+          topicField: "topic", topicHash: "a".repeat(24), topicText: rows[0].topic, classification: "instructional",
+          topics: [{ id: "t1", text: rows[0].topic, hash: "b".repeat(24), components: [{ id: "t1:c1", phrase: rows[0].topic }] }],
+          sources: books.map(book => ({ kind: "catalog", sourceId: book.id, bookId: book.id, citationId: catalogCitationId(book),
+            title: book.title, identityFingerprint: catalogSourceFingerprint(book), role: "credited",
+            campus: book.sourceTags.includes("CSPC_LIBRARY"), inBibliography: false })),
+          evidence: books.map(book => ({ evidenceId: `e:${book.id}`, sourceId: book.id, basis: "catalog_title",
+            contentHash: "c".repeat(64), text: book.title, locator: null })),
+          assignments: books.map(book => ({ componentId: "t1:c1", sourceId: book.id, evidenceId: `e:${book.id}`,
+            basis: "catalog_title", method: "direct_phrase", quote: book.title })),
+          gaps: [], status: "complete", citationCellHash: citationCellHash(renderedCitations.join("\n")), renderedCitations,
+          policyVersion: CITATION_POLICY_VERSION, courseContextHash: null,
+          retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false },
+        }], summary: {},
+      }) } };
+      const groups = groupFor(emitted(books[1]));
+      return finalizeScopedCitationGroups(groups, structuredClone(baseline), structure, options).then(() => groups);
+    };
+    const accepted = await run([kept, selected]);
+    assert.equal(accepted[0].changes[0].refs, [composeCatalogCitation(kept), composeCatalogCitation(selected)].join("\n"),
+      "the fused kept+selected cell is repaired into two normalized citations");
+    await assert.rejects(run([kept, fresh]), error => error.message ===
+      "A newly added weekly citation is outside the instructor-selected books. No content was changed.");
+  } finally {
+    require.cache[plannerPath] = cached;
+    bookLookup.resolveCatalogCandidates = originalResolver;
+  }
+});
+
 test("explicit general readings survive scoped finalization without becoming week coverage", async () => {
   const { finalizeScopedCitationGroups } = require("../src/modules/ai/generation/reference-postprocess");
   const { canonicalCitation } = require("../src/modules/ai/references/citation-registry");
