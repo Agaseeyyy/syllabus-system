@@ -10,6 +10,7 @@
 const { repairReferencesFromCatalog, parseCatalogEntries } = require("../references");
 const { resolveRefIdSelection } = require("../references/reference-repair");
 const { humanizeReferenceEntries } = require("../references/reference-humanizer");
+const { KOHA_MIN_CITES, REFERENCE_TOTAL_ENTRIES } = require("../references/constants");
 
 // Template-example variables carry institutional content (websites, tools)
 // copied verbatim; grounding passes must not treat them as catalog citations.
@@ -91,9 +92,11 @@ async function rebuildCategorizedReferenceGroups(referenceKeys, entryByName, res
     const entry = entryByName.get(key);
     if (!hasTemplateExampleContent(entry)) continue;
     if (typeof result[key] !== "string") continue;
+    // A section already carrying at least the campus-minimum number of
+    // campus-linked books is grouped well enough to skip the rebuild repair.
     const bookCount = (result[key].match(/biblionumber=\d+/g) ?? []).length;
     const hasGroups = /<h[1-6]/i.test(result[key]);
-    if (bookCount >= 10 && hasGroups) continue;
+    if (bookCount >= KOHA_MIN_CITES && hasGroups) continue;
     await repairReferencesFromCatalog(
       { keys: [key], name: "references" },
       result,
@@ -214,7 +217,6 @@ async function planSectionReferenceCitations(result, structure, { course = null,
     }) : [])].filter(Boolean))].join("\n");
   const decisionCache = assessmentRun.decisionCache;
   const { citationPolicy, resolveCitationRequest } = require("../references/citation-policy");
-  const { REFERENCE_TOTAL_ENTRIES } = require("../references/constants");
   const request = citationRequest ?? citationPlans.get(planLoops[0].name)?.request ?? await resolveCitationRequest(instruction, callModel);
   const writableKeys = writableReferenceEntries.map(entry => entry.name);
   const policy = citationPolicy(request, writableKeys);

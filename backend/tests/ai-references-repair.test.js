@@ -725,3 +725,39 @@ test("outage backstop: institutional-entry exemption lives at the caller (genera
   assert.equal(filtered.other_refs, "");
   assert.ok(result.suggested_references.includes("institutional portal"), "exempt key keeps institutional entries");
 });
+
+test("categorized reference rebuild shortcuts at six campus books and repairs at five", async () => {
+  assert.equal(KOHA_MIN_CITES, 6);
+  const postprocessPath = require.resolve("../src/modules/ai/generation/reference-postprocess");
+  const repairCalls = [];
+  Module._load = function(request, parent, ...args) {
+    if (parent?.filename === postprocessPath && request === "../references") return {
+      repairReferencesFromCatalog: async (...call) => { repairCalls.push(call); },
+      parseCatalogEntries: () => [],
+    };
+    if (parent?.filename === postprocessPath && request === "../references/reference-repair") return { resolveRefIdSelection: () => null };
+    if (parent?.filename === postprocessPath && request === "../references/reference-humanizer") return { humanizeReferenceEntries: value => value };
+    return originalLoad.call(this, request, parent, ...args);
+  };
+  let rebuildCategorizedReferenceGroups;
+  try { delete require.cache[postprocessPath]; ({ rebuildCategorizedReferenceGroups } = require(postprocessPath)); }
+  finally { Module._load = originalLoad; delete require.cache[postprocessPath]; }
+
+  const entries = new Map([["suggested_references", { resourceContent: "mixed" }]]);
+  const categorizedSection = bookCount => [
+    "<h4>Tools</h4><ul><li>Node.js</li></ul>",
+    "<h4>References</h4><ul>",
+    ...Array.from({ length: bookCount }, (_, index) => `<li>Author ${index}. 2025. Book ${index}. https://library.cspc.edu.ph/?biblionumber=${100 + index}</li>`),
+    "</ul>",
+  ].join("");
+  const satisfied = { suggested_references: categorizedSection(6) };
+  await rebuildCategorizedReferenceGroups(["suggested_references"], entries, satisfied, [], [], subject, {});
+  assert.equal(repairCalls.length, 0, "six grouped campus-linked books skip categorized repair");
+
+  const short = { suggested_references: categorizedSection(5) };
+  assert.equal((short.suggested_references.match(/biblionumber=\d+/g) ?? []).length, 5);
+  await rebuildCategorizedReferenceGroups(["suggested_references"], entries, short, [], [], subject, {});
+  assert.equal(repairCalls.length, 1, "five grouped campus-linked books enter categorized repair");
+  assert.deepEqual(repairCalls[0][0], { keys: ["suggested_references"], name: "references" });
+  assert.equal(repairCalls[0][1], short);
+});
