@@ -4,6 +4,7 @@ import { updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { requireUser } from "@/shared/lib/auth/require-user";
+import { readApiError } from "@/modules/syllabus/utils/api-error";
 
 export async function importSyllabusAction(formData: FormData) {
   await requireUser();
@@ -34,15 +35,9 @@ export async function importSyllabusAction(formData: FormData) {
     });
 
     if (!response.ok) {
-      const txt = await response.text().catch(() => response.statusText);
-      let msg = txt;
-      try {
-        const json = JSON.parse(txt);
-        msg = json.error || json.message || txt;
-      } catch {}
       return {
         success: false,
-        error: msg || "Could not import syllabus. Try again.",
+        error: (await readApiError(response)) || "Could not import syllabus. Try again.",
       };
     }
 

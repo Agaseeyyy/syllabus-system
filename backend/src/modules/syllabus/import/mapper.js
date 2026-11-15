@@ -523,17 +523,24 @@ async function mapImportedTextToContents({ rawText, structure, sourceBlocks = []
     const result = await (stream ? streamText(options) : generateText(options));
     const text = await result.text;
     if (await result.finishReason === "length") {
-      throw new AppError(
+      // Deterministic, user-actionable 502s: expose so the error middleware
+      // sends the real message instead of masking it as "Internal Server
+      // Error" (the import dialog shows this text verbatim).
+      const tooLarge = new AppError(
         "This template is too large to map in one pass. Trim its fields or split the import.",
         502,
       );
+      tooLarge.expose = true;
+      throw tooLarge;
     }
     const parsed = parseJsonRobust(text || "{}");
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      throw new AppError(
+      const unreadable = new AppError(
         "AI mapping returned an unreadable response. Please retry the import.",
         502,
       );
+      unreadable.expose = true;
+      throw unreadable;
     }
     const unmapped = normalizeUnmapped(parsed._unmapped);
     const sourceReferences = normalizeSourceBlockReferences(parsed._sourceBlocks, structure.variables, sourceBlockMap);

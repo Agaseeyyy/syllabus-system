@@ -6,6 +6,7 @@ import { ROLES } from "@/shared/constants/roles";
 import { API_BASE_URL } from "@/shared/lib/api";
 import { authHeaders } from "@/shared/lib/auth-headers";
 import { requireUser } from "@/shared/lib/auth/require-user";
+import { readApiError } from "@/modules/syllabus/utils/api-error";
 
 // Commit the staged import against an existing course and curriculum placement.
 export async function commitImportCourseSelectionAction(input: {
@@ -42,15 +43,9 @@ export async function commitImportCourseSelectionAction(input: {
     });
 
     if (!response.ok) {
-      const txt = await response.text().catch(() => response.statusText);
-      let msg = txt;
-      try {
-        const json = JSON.parse(txt);
-        msg = json.error || json.message || txt;
-      } catch {}
       return {
         success: false,
-        error: msg || "Could not import the syllabus. Try again.",
+        error: (await readApiError(response)) || "Could not import the syllabus. Try again.",
       };
     }
 

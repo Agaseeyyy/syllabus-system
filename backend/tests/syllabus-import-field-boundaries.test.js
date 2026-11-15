@@ -141,3 +141,43 @@ test("section headings are removed from generated HTML fallbacks without removin
   assert.match(result.contents.cqi, /1\. Students shall revise their work/);
   assert.match(result.contents.cqi, /2\. Review assessment outcomes/);
 });
+
+test("deterministic mapper 502s expose their actionable message to the API response", async () => {
+  const aiPath = require.resolve("ai");
+  const originalAi = require(aiPath);
+  require.cache[aiPath].exports = {
+    ...originalAi,
+    streamText: async () => ({ text: "", finishReason: "length" }),
+  };
+  try {
+    // The live IT-316 shape: the mapping JSON outgrew the output cap, and the
+    // refusal must reach the import dialog, not be masked as "Internal Server
+    // Error" by the error middleware.
+    await assert.rejects(mapImportedTextToContents({
+      rawText: serializeSectionsForLlm(signatureSections, { includeBlockIds: true }),
+      structure: { variables: [signatureVariable], loops: [] },
+      sourceBlocks: buildImportSourceBlocks(signatureSections),
+      stream: true,
+    }), error => {
+      assert.equal(error.status, 502);
+      assert.equal(error.expose, true);
+      assert.equal(error.message, "This template is too large to map in one pass. Trim its fields or split the import.");
+      return true;
+    });
+
+    require.cache[aiPath].exports.streamText = async () => ({ text: "not json at all", finishReason: "stop" });
+    await assert.rejects(mapImportedTextToContents({
+      rawText: serializeSectionsForLlm(signatureSections, { includeBlockIds: true }),
+      structure: { variables: [signatureVariable], loops: [] },
+      sourceBlocks: buildImportSourceBlocks(signatureSections),
+      stream: true,
+    }), error => {
+      assert.equal(error.status, 502);
+      assert.equal(error.expose, true);
+      assert.equal(error.message, "AI mapping returned an unreadable response. Please retry the import.");
+      return true;
+    });
+  } finally {
+    require.cache[aiPath].exports = originalAi;
+  }
+});
