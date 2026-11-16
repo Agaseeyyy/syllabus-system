@@ -708,3 +708,24 @@ case wrote the draft, then restored the exact pre-test contents and `updatedAt`
 - Do not claim true bibliography mode (`sourceMembership !== "weekly"`) was
   tested; the clone has one template with `referencePurpose: "additional"`.
 - Do not merge or push without an explicit instruction.
+
+## 25. Final full-suite gate for session 7
+
+Two full `npm test` runs were made after the session-7 commits:
+
+| Run | Tests | Pass | Fail | Skip | Note |
+|---|---|---|---|---|---|
+| `full-final.log` | 1566 | 1520 | 39 | 7 | one new failure: `ai-reasoning-effort` still expected the old `thinking` field |
+| `full-final2.log` | 1566 | 1521 | 38 | 7 | after `4559036c` aligned the test; **matches the known 38-failure baseline** |
+
+The only delta between the two runs is the reasoning-effort test, now aligned
+with the portable `reasoning_effort: "none"` signal. All known baseline failure
+names are present (academic-term, syllabus-policies, program-standards-migration,
+syllabus-deadline, fail-loud-contract, ai-update-generation-pipeline,
+ai-coordinated-generation, ai-catalog-assisted-integration-replay,
+ai-full-generation-performance, etc.). **No new failure remains from this
+session's five code/test commits.**
+
+`4559036c` is a test-only follow-up to `00e92828`; it is listed separately
+because the provider-compatibility commit was already made when the full suite
+exposed the stale expectation.
