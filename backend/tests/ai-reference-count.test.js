@@ -16,6 +16,14 @@ test("reference counts are parsed from add and replace instructions", () => {
   assert.deepEqual(parseRequestedReferenceCount("Add one verified reference about deployment."), { count: 1, verb: "add" });
   assert.equal(parseRequestedReferenceCount("Update the references to recent sources."), null);
   assert.equal(parseRequestedReferenceCount("Do not change the existing references."), null);
+  // A week label is not a reference count: a cell-scoped replace must not be
+  // read as "replace the bibliography with 5 entries".
+  assert.equal(parseRequestedReferenceCount("In the Learning Plan, replace only the Week 5 references cell with the selected book."), null);
+  assert.equal(parseRequestedReferenceCount("Replace the Weeks 5-6 references cell with the selected book."), null);
+  assert.equal(referenceCountPolicy({
+    instruction: "In the Learning Plan, replace only the Week 5 references cell with the selected book.",
+    referenceActions: ["replace"],
+  }), null);
 });
 
 test("a replacement below the campus minimum is refused instead of silently normalized", () => {

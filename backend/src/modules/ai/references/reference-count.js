@@ -13,7 +13,10 @@ const WORD_NUMBERS = {
 // unit ("a 3-week module about references") counts something else.
 function parseRequestedReferenceCount(instruction) {
   const text = String(instruction ?? "");
-  const match = text.match(/\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)(?![\s,]*weeks?\b)[\s,]+(?:[a-z][a-z-]*,?\s+){0,2}(?:references?|sources?|citations?|books?)\b/i);
+  // The number must not be a week label: "Week 5 references cell" names the
+  // week, not a bibliography size. The lookbehind rejects "Week 5 references"
+  // and "Weeks 5-6 references"; the lookahead already rejects "5 weeks".
+  const match = text.match(/\b(?<!weeks?\s)(?<![\d]-)(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)(?![\s,]*weeks?\b)[\s,]+(?:[a-z][a-z-]*,?\s+){0,2}(?:references?|sources?|citations?|books?)\b/i);
   if (!match) return null;
   const raw = match[1].toLowerCase();
   const count = WORD_NUMBERS[raw] ?? Number(raw);
