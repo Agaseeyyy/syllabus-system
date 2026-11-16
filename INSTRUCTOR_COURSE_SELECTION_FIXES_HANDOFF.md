@@ -755,6 +755,97 @@ Focused suites: 180 tests / 173 pass / 5 known-baseline failures. Full suite:
 1566 tests / 1521 pass / 38 fail / 7 skip — identical to the known baseline
 (zero new, zero baseline-only).
 
+## 28. Refusal-message specificity — implemented (`a2a1a5b2`, `5e3e601c`)
+
+Session 8 (2026-11-16, subagent-driven, model `mistral/deepseek-v4-1-flash-1017`).
+The output-reliability plan's lever R1/R3 — refusal actionability — is now
+implemented for the two refusal sites that the live matrix actually fires.
+
+**`a2a1a5b2`** — the exclusive-books guard and the weekly-source exactness
+check in `reference-postprocess.js` (and the section-level equivalents in
+`section-reference-postprocess.js`) now name, in the 422 message: the
+week/row (`describeRefusalRow`), the offending citation line (truncated),
+the reason (unresolved identity / resolved but not in the instructor-selected
+set), and up to three permitted selected titles. Guard predicates are
+unchanged — same inputs still refuse with 422.
+
+**`5e3e601c`** — the count-mismatch throw after `planWeeklyCitations` (the
+path every live add-case run was hitting) now states the requested count, the
+matched count, and the matched `renderedCitations`.
+
+Live verification (clone DB, HTTP API only, nothing applied, no DB writes):
+
+| Job | Backend | Terminal | Result |
+|---|---|---|---|
+| `0562b85f79043c100ba14258` | pre-fix | failed / GENERATION_FAILED | generic message, names nothing |
+| `7c298926b52bba1e220c67eb` | pre-fix | failed / GENERATION_FAILED | generic message, names nothing |
+| `e480ac821df94898eac49a64` | first fix only | failed / GENERATION_FAILED | still generic — fired the count-mismatch path, not yet covered |
+| `d7bff543987ad291e0941899` | both fixes | failed / GENERATION_FAILED | "Weeks 5-6 (10 hrs: 4 Lec, 6 Lab) (row 4): 3 citations were requested but only 2 could be matched… The matched sources are …" |
+
+Tests: new regression "a weekly count-mismatch refusal names the row, the
+requested-versus-matched counts and the matched line" in
+`ai-citation-selection-refusals.test.js`; two stale wording assertions in
+`ai-topic-citation-contract.test.js` updated. Focused suites 117/117; full
+suite 38 failures — identical to the known baseline.
+
+## 29. Partial fulfillment with structured follow-up question (spec — proposal only, nothing implemented)
+
+Problem: the pipeline is all-or-nothing. When an instructor requests N books
+and the assessor supports only M < N, the whole edit is refused even though M
+verified citations exist. The refusal is now specific (section 28) but the
+instructor still gets nothing applied and must manually rephrase.
+
+Design (user-directed, 2026-11-16): apply what is supported, then attach a
+structured question about the remainder. Safe because proposals are never
+auto-applied — the instructor reviews and applies explicitly.
+
+Flow:
+
+1. Assessment supports M of N requested books. Build the proposal with the M
+   supported citations as today.
+2. Attach to the proposal (not the job error) a structured follow-up:
+   `{ question: "unsupported_selection", bookIds: [unsupported ids], reason: requested_addition_count_unmet }`.
+3. The frontend renders the proposal with the question and fixed options:
+   `exclude` (drop the unsupported book, keep the M), `move_to_additional`
+   (cite it in suggested_additional_references instead — its policies
+   re-checked at execution), and (Phase 2 only) `include_anyway`.
+4. The instructor's answer enters as a NEW authorized request — it re-enters
+   the full pipeline with all guards re-armed, including staleness checks
+   against fresh `currentContents` (`baseUpdatedAt`).
+
+Structured-question schema (fixed enum, never free text — prevents
+frontend/backend drift):
+
+```
+ClarificationSchema = {
+  kind: "unsupported_selection",
+  bookIds: string[],            // requested but unsupported
+  supportedBookIds: string[],   // already in the proposal
+  options: ["exclude", "move_to_additional" /* , Phase 2: "include_anyway" */],
+}
+```
+
+Risks and mitigations (why phased):
+
+1. **Override loophole (Phase 2 risk).** `include_anyway` must trace to an
+   explicit instructor answer recorded on the proposal
+   (`instructorForced: true` metadata). The model can never set it; the guard
+   rejects a forced citation whose proposal lacks the recorded answer.
+2. **Destination-policy loop.** `move_to_additional` re-runs the destination
+   cell's limits (15-book / 5-supplementary, campus minimum). If the move also
+   fails policy, the question re-renders with the destination refusal —
+   bounded to one re-ask, never a loop.
+3. **Stale base.** The answer flow re-checks `baseUpdatedAt` before acting; a
+   draft edited between question and answer fails the same staleness gate as
+   any other proposal.
+4. **Count-policy interaction.** A follow-up that adds the supported M must
+   not trip campus-minimum or replacement policies on the remaining rows —
+   the same week-label/exactness guards apply to the follow-up request.
+
+Deferred by decision: whether `include_anyway` ships in Phase 2 at all — it
+weakens the evidence-first principle and is only worth revisiting if
+instructors actually ask for it.
+
 ## 27. Output-reliability plan (proposal only — nothing implemented)
 
 Scope decision (user, 2026-11-16): "reliable" means the generation pipeline
