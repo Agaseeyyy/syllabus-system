@@ -1257,3 +1257,111 @@ the helper test.
 No transport retries were needed. No proposal was applied or dismissed; the
 PROPOSED artifact count after the three runs is **57** (6 APPLIED, 25 REJECTED),
 DB SELECT-only. No merge/push and no config changes.
+
+## 32. Directional intent validation (M1) — implemented (`f79438cb`)
+
+Session 9 (2026-11-17). The output-reliability plan's last code lever
+(§27 lever 2) is now implemented in
+`backend/src/modules/ai/generation/operation-planner.js`
+(`resolveOperationScopes`), closing the cross-model drift recorded in §21/23:
+the same "Add the selected books to Weeks 5-6" instruction parsed as
+`countMode: null` on one model and `countMode: "add"` on another — stable
+within a model, not across models. M1 catches a DIRECTIONAL misinterpretation
+before it routes the request into the wrong citation-policy path.
+
+### Schema value set and directional mapping
+
+`shared/schemas/topic-citation.schema.ts` declares (verbatim):
+
+```
+countMode: z.enum(["add", "replace"]).nullable(),
+```
+
+So the exact countMode values are `"add"`, `"replace"`, and `null`. The
+mapping implemented:
+
+- Instruction add-direction verbs: add, insert, include, dagdag, idagdag,
+  isama, magdagdag.
+- Instruction remove-direction verbs: remove, delete, drop, tanggalin,
+  alisin, tanggal, burahin. (Filipino verbs are included because the app's
+  users are Filipino instructors.)
+- CountMode add-direction set: `"add"`. CountMode remove-direction set:
+  `"remove"`, `"delete"`, `"drop"`, `tanggalin`, `alisin`, `tanggal`,
+  `burahin` (defensive — a value the model may emit before the enum rejects
+  it). `"replace"`, `null`, and absent are deliberately NEUTRAL.
+- FLAG only an OPPOSITE-direction disagreement: add verb + remove-direction
+  countMode, or remove verb + add-direction countMode.
+- Do NOT flag: add + `replace`/`null`, or remove + `replace`/`null`, or a
+  countMode matching the instruction's direction, or an instruction with no
+  verb or with both directions.
+
+**Why directional, not equality.** An equality check ("countMode must equal
+the instruction verb's direction") would flag the legitimate C1 shape: adding
+missing books to a cell is a valid replace-shaped plan (`countMode:
+"replace"` or `null`), and rewriting a cell without a removed book is equally
+legitimate for a remove instruction. Both are NOT flags here. An equality
+check would therefore create NEW false refusals on the known-good path — the
+exact failure mode this design avoids. The check is deterministic string/enum
+comparison on data already in scope; no new model calls.
+
+### Integration and the attempt-1 rule
+
+The check runs on the raw planner result inside the EXISTING feedback loop
+(attempt 0 → feedback → attempt 1, used for ambiguous/unsupported outcomes).
+On attempt 0 with a flag, the `feedback` object is set with a requirement that
+names the instruction's direction verb against the parsed `countMode` and
+asks the model to recheck its interpretation; the loop `continue`s (one
+re-ask). On attempt 1 with a flag still present, the model's interpretation
+is ACCEPTED — a non-schema remove-direction value is neutralized to `null`
+solely so schema parsing succeeds — and a `console.warn` records the
+persistent disagreement for offline diagnosis. M1 NEVER refuses on its own:
+downstream guards still apply, and there is no infinite loop.
+
+### Tests and gates
+
+New file `backend/tests/ai-intent-validation.test.js`:
+
+1. "an English add instruction against a remove-direction countMode re-asks
+   once, names the disagreement, then accepts"
+2. "a Filipino add instruction against a remove-direction countMode re-asks
+   once" (`Idagdag ang mga napiling libro sa Weeks 5-6`)
+3. "a persistent direction disagreement on attempt 1 is accepted with a
+   warning and no throw"
+4. "an add instruction with a replace-shaped countMode is accepted with no
+   re-ask (C1 false-positive guard)"
+5. "an add instruction with a null/absent countMode is accepted with no
+   re-ask"
+6. "a remove instruction against an add-direction countMode re-asks once"
+7. "a no-verb instruction skips the check entirely"
+8. "an instruction naming both directions is ambiguous and skips the check"
+
+Focused gate (new file + `ai-citation-selection-refusals.test.js` +
+`ai-operation-references.test.js` + `ai-topic-citation-contract.test.js`):
+**125/125, zero failures**. Full suite: **38 failures — byte-identical to
+`final2-failures.txt`, zero new**. `npx eslint` clean on both touched files.
+
+### Live verification (no false positives on the known-good path)
+
+Backend restarted with the fix (`/tmp/opencode/retest-r12/backend-m1.log`,
+:5000 healthz 200); auth refreshed before each run (script copied to repo
+root as `.refresh-login.mjs`, run, deleted; curl used `-H "Cookie: …"`).
+Three segment / `learning_plan` generations, books
+`cmua6pvec021hfu8kj5qnmfaw,cmu1j0cma018b9g8k0cl0vf4b,cmu7buefd025n7q8k2gc8hutj`,
+exclusive true, polled to `done`:
+
+| # | instruction | jobId | status | unsupported / supported tuple | clarification SHA | intent warnings |
+|---|-------------|-------|--------|-------------------------------|-------------------|-----------------|
+| 1 | English | aaf467bc7727b6f35a29adc3 | done | `[cmu1j0cma018b9g8k0cl0vf4b]` / `[cmu7buefd025n7q8k2gc8hutj, cmua6pvec021hfu8kj5qnmfaw]` | f423d4d4… | 0 |
+| 2 | English | 5672afd4166efaed3e647674 | done | identical | f423d4d4… | 0 |
+| 3 | Filipino (`Idagdag ang mga napiling libro sa Weeks 5-6 ng Learning Plan.`) | 6bde0da8db982cdae5acc196 | done | identical | f423d4d4… | 0 |
+
+Saved as `/tmp/opencode/retest-r12/m1-<n>-<jobId>.json`. **PASS 3/3:**
+status done; the supported/unsupported tuple is byte-identical to the §31
+gates; clarification SHA
+`f423d4d416076ce48be85819781741625a4907090e3c2c03a55b4c5be9371afb`; ZERO
+`[ai/planner]` direction-disagreement warnings in the backend log. The
+Filipino run proves the Filipino verb lexicon does not false-positive on the
+known-good instruction. No transport retries. No proposal was applied or
+dismissed; the PROPOSED artifact count remains **57**, DB SELECT-only, no
+merge/push, no config/model changes. M1 is implemented and gated; it does not
+by itself make the feature or the output-reliability plan "complete".
