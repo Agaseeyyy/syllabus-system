@@ -193,7 +193,13 @@ const weeklyOptions = () => ({ course: { title: "IT 1211" }, instruction: "Add t
 // `changes.values[].value.text` and the model wrote each operation's review
 // `instruction` before any citation was planned. `instruction` is what the
 // planner said; the finalizer must replace it with server-verified text.
-async function runWeeklyOperations({ books, catalog, plannerBooks = books, instruction, priorRefs = "" }) {
+// `reviewMetadata` reproduces the LIVE shape `operation-run.js` builds before
+// finalization: `metadata.operations` is a snapshot of the authorization taken
+// at planning time, carrying the model's `instruction` and a `location`. The
+// finalizer mutates the authorization (removing an emptied op, rewriting the
+// instruction); the persisted snapshot must follow. Without this the test only
+// ever exercised a shape the live path does not produce.
+async function runWeeklyOperations({ books, catalog, plannerBooks = books, instruction, priorRefs = "", reviewMetadata = false }) {
   const { buildOperationDocument } = require("../src/modules/ai/generation/operation-document");
   const structure = { variables: [{ name: "references", semantic: { role: "references", confirmed: true }, referencePurpose: "additional" }],
     loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
@@ -207,11 +213,15 @@ async function runWeeklyOperations({ books, catalog, plannerBooks = books, instr
   // authorized it; the finalizer applies the group before planning.
   const document = buildOperationDocument({ contents: baseline, structure, keys: ["learning_plan"] });
   const target = [...document.targets.values()].find(entry => entry.kind === "cell" && entry.field === "refs");
+  const location = { id: "op1", before: { rowId: "row_001", field: "refs", path: [] },
+    after: { rowId: "row_001", field: "refs", path: [] } };
   const groups = [{ operation: "REFINE", targetSection: "learning_plan",
     authorization: { mode: "document_operations", targetSection: "learning_plan", definition: structure.loops[0],
       operations: [{ id: "op1", kind: "insert_text", targetId: target.id, selectionIds: [], anchorId: null, position: "end",
         findText: null, mark: null, listType: null, count: 1, instruction, dependsOn: [] }] },
-    changes: { values: [{ operationId: "op1", value: { text: rendered.join("\n"), marks: [] } }] } }];
+    changes: { values: [{ operationId: "op1", value: { text: rendered.join("\n"), marks: [] } }] },
+    ...(reviewMetadata ? { metadata: { operations: [{ id: "op1", kind: "insert_text", targetId: target.id,
+      instruction, dependsOn: [], location }] } } : {}) }];
   const originalResolver = bookLookup.resolveCatalogCandidates;
   const cached = require.cache[plannerPath];
   bookLookup.resolveCatalogCandidates = async ({ citationTexts = [], bookIds = [], citationIds = [] } = {}) =>
@@ -331,14 +341,27 @@ test("a partial operation payload appends to exactly the supported cell the mapp
   assert.equal(restyled.values.length, 0);
 });
 
-// Gate finding (handoff §32): the model wrote the operation instruction from
-// the instructor's request before any citation was planned, so a partial match
-// left it naming the refused book. The instruction is review metadata — the
-// engine executes `changes.values` — but the reviewed proposal must not
-// advertise a citation it does not deliver, so the finalizer rebuilds it from
-// the supported lines only.
+// Gate finding (handoff §31.7, re-gated §31.8): the model wrote the operation
+// instruction from the instructor's request before any citation was planned, so
+// a partial match left it naming the refused book. The instruction is review
+// metadata — the engine executes `changes.values` — but the reviewed proposal
+// must not advertise a citation it does not deliver, so the finalizer rebuilds
+// it from the supported lines only.
+//
+// The first version of this test drove a group with a POPULATED
+// `authorization.operations`, a shape the live partial path never produces: by
+// the time the rewrite ran, the emptied operation had already been filtered out
+// of the authorization, so the rewrite returned early and the persisted
+// `metadata.operations` kept the model prose (live re-gate: 3/3 runs). These
+// tests drive the LIVE shape — `metadata.operations` is the planning-time
+// snapshot, the authorization is mutated by the finalizer — and assert on the
+// PERSISTED copy, which is what the instructor sees.
+const SUPPORTED_INSTRUCTION = line =>
+  `Append exactly these citations to the references cell, one per line, preserving existing lines:\n${line}`;
+const NO_CITATION_INSTRUCTION =
+  "No citation is added: the references cell already cites every supported source. Only the unsupported selection is carried as a question.";
+
 test("a partial operation instruction is rebuilt from the supported citations only", async () => {
-  const { rewritePartialOperationInstructions } = require("../src/modules/ai/generation/reference-postprocess");
   const supported = catalogBook("instr-supported", 26300, { title: "Routing and Switching" });
   const unsupported = catalogBook("instr-unsupported", 26301, { title: "Cisco data center fundamentals" });
   const supportedLine = composeCatalogCitation(supported);
@@ -346,40 +369,85 @@ test("a partial operation instruction is rebuilt from the supported citations on
   // named the unsupported record and its book id.
   const driftedInstruction = `Append the selected catalog book '${unsupported.title}' (BookId ${unsupported.id}, CSPC_LIBRARY) as a new line in the References cell, rendered as a canonical citation. Retain the two existing citations (Routing & Switching; Cisco Packet Tracer Implementation) unchanged and in their current order. Do not add styling or marks.`;
   const { options, groups } = await runWeeklyOperations({ books: [supported, unsupported], catalog: [supported, unsupported],
-    plannerBooks: [supported], instruction: driftedInstruction });
-  // The finalizer attaches the review metadata `jobStore.publicView` persists.
-  const group = { ...groups[0], metadata: { operations: [{ id: "op1", kind: "insert_text", instruction: driftedInstruction }] } };
-  rewritePartialOperationInstructions(group, [supportedLine], []);
-  const operation = groups[0].authorization.operations[0];
-  assert.equal(operation.instruction, `Append exactly these citations to the references cell, one per line, preserving existing lines:\n${supportedLine}`,
-    "the instruction is the deterministic supported-citation template");
-  assert.ok(!operation.instruction.includes(unsupported.title), "the unsupported title is not named");
-  assert.ok(!operation.instruction.includes(unsupported.id), "the unsupported book id is not named");
-  assert.ok(operation.instruction.includes(supportedLine), "the supported citation line is named verbatim");
-  assert.equal(group.metadata.operations[0].instruction, operation.instruction,
-    "the review metadata the job/proposal persists carries the same instruction");
+    plannerBooks: [supported], instruction: driftedInstruction, reviewMetadata: true });
+  const group = groups[0];
+  // Populated-authorization shape: the op still inserts the supported line, so
+  // it survives the emptied-operation filter.
+  assert.equal(group.authorization.operations.length, 1, "the surviving operation is still authorized");
+  assert.equal(group.authorization.operations[0].instruction, SUPPORTED_INSTRUCTION(supportedLine),
+    "the authorized instruction is the deterministic supported-citation template");
+  assert.equal(group.metadata.operations.length, 1, "the persisted review copy still lists the operation");
+  assert.equal(group.metadata.operations[0].instruction, SUPPORTED_INSTRUCTION(supportedLine),
+    "the PERSISTED instruction is the deterministic template, not the model prose");
+  for (const operation of [...group.authorization.operations, ...group.metadata.operations]) {
+    assert.ok(!operation.instruction.includes(unsupported.title), "the unsupported title is not named");
+    assert.ok(!operation.instruction.includes(unsupported.id), "the unsupported book id is not named");
+    assert.ok(!/data center/i.test(operation.instruction), "no unsupported title fragment survives");
+  }
+  assert.ok(group.metadata.operations[0].instruction.includes(supportedLine), "the supported citation line is named verbatim");
+  assert.equal(group.metadata.operations[0].location?.id, "op1", "the persisted review location is preserved");
   assert.ok(options.partialFulfillment?.question, "the clarification question is still attached unchanged");
   assert.deepEqual(options.partialFulfillment.question.bookIds, [unsupported.id]);
-  assert.equal(groups[0].changes.values[0].value.text, supportedLine, "the payload still inserts only the supported line");
+  assert.equal(group.changes.values[0].value.text, supportedLine, "the payload still inserts only the supported line");
+});
+
+test("a partial operation whose only line was refused is removed from both persisted lists", async () => {
+  // The id must be the biblionumber: the citation line carries `b:91203`, and
+  // the registry mock resolves by that id (as the real catalog does).
+  const supported = catalogBook("91203", 91203, { title: "Already Cited Routing Book" });
+  const unsupported = catalogBook("91204", 91204, { title: "Cisco data center fundamentals" });
+  const supportedLine = composeCatalogCitation(supported);
+  // The draft already cites the supported book, so after the refused line is
+  // dropped there is nothing left to insert: the LIVE shape of the re-gate
+  // (authorization.operations: [], changes.values: [], metadata.operations:
+  // one stale op).
+  const driftedInstruction = `Append the instructor-selected catalog record '${unsupported.title}' (BookId ${unsupported.id}, CSPC_LIBRARY) as a new line in the References cell, rendered as a canonical citation. Retain the existing citation for '${supported.title}' unchanged and do not duplicate it. Do not add styling or marks.`;
+  // The proposal re-emits the cell it will produce: the kept prior line plus
+  // the refused one (the live run's payload), against a draft that already
+  // holds the supported line.
+  const { options, groups } = await runWeeklyOperations({ books: [supported, unsupported], catalog: [supported, unsupported],
+    plannerBooks: [supported], instruction: driftedInstruction, priorRefs: supportedLine, reviewMetadata: true });
+  const group = groups[0];
+  assert.deepEqual(group.authorization.operations, [], "the emptied operation is not authorized");
+  assert.deepEqual(group.changes.values, [], "no payload is left to append");
+  assert.deepEqual(group.metadata.operations, [],
+    "the persisted review copy drops the emptied operation instead of keeping its stale model prose");
+  const persisted = JSON.stringify(group.metadata.operations);
+  assert.ok(!persisted.includes(unsupported.title), "no persisted instruction names the unsupported title");
+  assert.ok(!persisted.includes(unsupported.id), "no persisted instruction names the unsupported book id");
+  assert.ok(!/data center/i.test(persisted), "no persisted instruction carries the unsupported title fragment");
+  assert.ok(options.partialFulfillment?.question, "the clarification question still carries the unsupported selection");
+  assert.deepEqual(options.partialFulfillment.question.bookIds, [unsupported.id]);
 });
 
 test("a partial operation that inserts nothing gets an instruction naming no citation", () => {
-  const { rewritePartialOperationInstructions } = require("../src/modules/ai/generation/reference-postprocess");
+  const { rewritePartialOperationInstructions, syncOperationReviewMetadata } = require("../src/modules/ai/generation/reference-postprocess");
   const supported = catalogBook("instr-prior", 26302, { title: "Already Cited Book" });
   const supportedLine = composeCatalogCitation(supported);
-  const group = { authorization: { mode: "document_operations", operations: [{ id: "op1", kind: "insert_text",
-    instruction: "Append the selected catalog book 'Unsupported Book' as a new line." }] },
-  metadata: { operations: [{ id: "op1", kind: "insert_text", instruction: "Append the selected catalog book 'Unsupported Book' as a new line." }] } };
+  const drifted = "Append the selected catalog book 'Unsupported Book' as a new line.";
+  const group = { authorization: { mode: "document_operations", operations: [{ id: "op1", kind: "insert_text", instruction: drifted }] },
+    metadata: { operations: [{ id: "op1", kind: "insert_text", instruction: drifted, location: { id: "op1" } }] } };
   rewritePartialOperationInstructions(group, [supportedLine], [supportedLine]);
-  assert.equal(group.authorization.operations[0].instruction,
-    "No citation is added: the references cell already cites every supported source. Only the unsupported selection is carried as a question.");
+  assert.equal(group.authorization.operations[0].instruction, NO_CITATION_INSTRUCTION);
   assert.ok(!group.authorization.operations[0].instruction.includes("Unsupported Book"));
   assert.equal(group.metadata.operations[0].instruction, group.authorization.operations[0].instruction);
-  // A group with no operations is left untouched.
+  // A group with no operations is left untouched: the helper invents nothing.
   const empty = { authorization: { mode: "document_operations", operations: [] } };
   rewritePartialOperationInstructions(empty, [supportedLine], []);
   assert.deepEqual(empty.authorization.operations, []);
   assert.equal(empty.metadata, undefined, "no review metadata is invented");
+  // Re-sync is a no-op when the group carries no persisted copy.
+  syncOperationReviewMetadata(empty);
+  assert.equal(empty.metadata, undefined);
+  // The re-sync mirrors the live authorization exactly: an operation the
+  // authorization no longer lists is dropped from the persisted copy, and a
+  // rewritten instruction replaces the planning-time prose.
+  const synced = { authorization: { mode: "document_operations", operations: [{ id: "op1", kind: "insert_text", instruction: NO_CITATION_INSTRUCTION }] },
+    metadata: { operations: [{ id: "op1", kind: "insert_text", instruction: drifted, location: { id: "op1" } },
+      { id: "op2", kind: "insert_text", instruction: drifted }] } };
+  syncOperationReviewMetadata(synced);
+  assert.deepEqual(synced.metadata.operations, [{ id: "op1", kind: "insert_text", instruction: NO_CITATION_INSTRUCTION, dependsOn: [], location: { id: "op1" } }],
+    "the persisted copy keeps the authorized op with its rewritten instruction and location; the dropped op is gone");
 });
 
 test("a partial proposal's mapping passes apply-path validation and a mismatched cell still conflicts", () => {
@@ -430,6 +498,49 @@ test("a partial proposal's mapping passes apply-path validation and a mismatched
   assert.throws(() => materializeCitationState(drifted, groups, structure, baseline),
     error => error.status === 409 && /selected citation cell differs from its binding/.test(error.message),
     "a duplicated cell still conflicts with its binding");
+});
+
+// The second persisted copy: `jobStore.publicView` REBUILDS `metadata.operations`
+// from `authorization.operations` for any document-operation group whose review
+// locations are missing. That rebuild reads the live authorization, so once the
+// finalizer has rewritten it the job view carries the deterministic template
+// too — and an emptied group (empty authorization) yields an empty list, never
+// the planning-time snapshot.
+test("the job view rebuilds the persisted operations from the rewritten authorization", () => {
+  const jobStore = require("../src/modules/ai/jobStore");
+  const drifted = "Append the selected catalog book 'Cisco data center fundamentals' (BookId cmu1j0cma018b9g8k0cl0vf4b) as a new line.";
+  const rewritten = SUPPORTED_INSTRUCTION("Maloo, Somit. 2023. Supported Book. Cisco Press.");
+  const structure = { variables: [], loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
+    { name: "week", semantic: { role: "week_range", confirmed: true } },
+    { name: "topic", semantic: { role: "learning_content", confirmed: true } },
+    { name: "refs", semantic: { role: "references", confirmed: true } },
+  ] }] };
+  const { buildOperationDocument } = require("../src/modules/ai/generation/operation-document");
+  const currentContents = { learning_plan: [{ _rowId: "row_001", week: "Weeks 5-6", topic: "Network security", refs: "" }] };
+  const document = buildOperationDocument({ contents: currentContents, structure, keys: ["learning_plan"] });
+  const target = [...document.targets.values()].find(entry => entry.kind === "cell" && entry.field === "refs");
+  const operation = id => ({ id, kind: "insert_text", targetId: target.id, selectionIds: [], anchorId: null, position: "end",
+    findText: null, mark: null, listType: null, count: 1, instruction: rewritten, dependsOn: [] });
+  const job = jobStore.createJob({ mode: "segment", currentContents, structure });
+  jobStore.updateJob(job.id, { status: "done", result: { proposal: { groups: [
+    { id: "group_1", operation: "REFINE", targetSection: "learning_plan",
+      authorization: { mode: "document_operations", targetSection: "learning_plan", definition: structure.loops[0], operations: [operation("op1")] },
+      // The job view re-applies the group, so the value must be present.
+      changes: { values: [{ operationId: "op1", value: "Maloo, Somit. 2023. Supported Book. Cisco Press." }] },
+      metadata: { operations: [{ id: "op1", kind: "insert_text", instruction: drifted }] } },
+    { id: "group_2", operation: "REFINE", targetSection: "learning_plan",
+      authorization: { mode: "document_operations", targetSection: "learning_plan", definition: structure.loops[0], operations: [] },
+      changes: { values: [] },
+      metadata: { operations: [{ id: "op2", kind: "insert_text", instruction: drifted }] } },
+  ] } } });
+  const view = jobStore.publicView(jobStore.getJob(job.id));
+  assert.equal(view.result.proposal.groups[0].metadata.operations.length, 1);
+  assert.equal(view.result.proposal.groups[0].metadata.operations[0].instruction, rewritten,
+    "the job view carries the rewritten instruction, not the planning-time prose");
+  assert.deepEqual(view.result.proposal.groups[1].metadata.operations, [],
+    "an emptied group exposes no operation in the job view");
+  assert.ok(!JSON.stringify(view.result.proposal.groups.map(group => group.metadata.operations)).includes("data center"),
+    "no persisted job-view instruction names the unsupported book");
 });
 
 test("a hydrated proposal exposes the persisted clarification without a new column", () => {

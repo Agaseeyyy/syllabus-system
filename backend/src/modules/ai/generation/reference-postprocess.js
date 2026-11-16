@@ -267,6 +267,19 @@ function stripUnsupportedOperationLines(changes, supportedCitations, requestedCi
  * from the server-verified supported lines so the reviewed proposal never
  * advertises a citation it does not deliver. No model call is made.
  *
+ * The rewrite must run while the operation is still authorized: the partial
+ * path removes an operation whose payload was emptied, and the caller then
+ * filters it out of `authorization.operations`. Rewriting afterwards found an
+ * empty list and returned, leaving the stale model prose in the copy the job
+ * persists (live re-gate 2026-11-17: 3/3 runs).
+ *
+ * `metadata.operations` is the persisted review copy, built in `operation-run`
+ * from the authorization BEFORE finalization. It is rebuilt here from the live
+ * authorization so the two structures cannot disagree: same ids, same order,
+ * same instruction. An operation the caller removed from the authorization is
+ * therefore removed from the metadata too — the instructor never sees an
+ * operation the proposal does not carry.
+ *
  * @param {object} group  the group whose operations are being reviewed
  * @param {string[]} supportedCitations  the supported cell's lines, in order
  * @param {string[]} [priorCitations]  lines the pre-edit cell already contains
@@ -286,6 +299,33 @@ function rewritePartialOperationInstructions(group, supportedCitations, priorCit
       .filter(operation => byId.has(operation.id))
       .map(operation => ({ ...operation, instruction: byId.get(operation.id).instruction }));
   }
+}
+
+/**
+ * Rebuild the persisted `metadata.operations` review copy from the group's
+ * live authorization. `operation-run` snapshots the authorization into
+ * `metadata.operations` before the finalizer runs, so any later change to the
+ * authorization (a partial match removing an emptied operation, a rewritten
+ * instruction) leaves the snapshot stale — and the snapshot is what the job
+ * and the proposal persist. `location` is carried over by id; an operation the
+ * authorization no longer lists is dropped, so the two lists always agree.
+ *
+ * @param {object} group  the group whose persisted review copy is re-synced
+ */
+function syncOperationReviewMetadata(group) {
+  const operations = group?.authorization?.operations;
+  if (!Array.isArray(operations) || !Array.isArray(group?.metadata?.operations)) return;
+  const byId = new Map(group.metadata.operations.map(operation => [operation.id, operation]));
+  group.metadata.operations = operations.map(operation => {
+    const persisted = byId.get(operation.id);
+    // Same field set `operation-run` persists; absent fields stay absent.
+    const entry = { id: operation.id, kind: operation.kind };
+    if (operation.targetId !== undefined) entry.targetId = operation.targetId;
+    entry.instruction = operation.instruction;
+    entry.dependsOn = operation.dependsOn ?? [];
+    if (persisted && Object.hasOwn(persisted, "location")) entry.location = persisted.location;
+    return entry;
+  });
 }
 
 /**
@@ -705,7 +745,13 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
     if (entry?.semantic?.role !== "learning_plan") continue;
     const columns = learningPlanColumnRoles(entry);
     if (!columns.referencesField || !columns.topicField || !Array.isArray(candidate[entry.name])) continue;
-    if (group.authorization?.mode === "document_operations" && group.authorization.operations.every(operation => ["format_text", "set_list"].includes(operation.kind))) continue;
+    // Formatting-only groups never cite, so there is nothing to plan. An EMPTY
+    // operation list is not formatting-only: `every` on [] is vacuously true,
+    // and a group whose operations were already removed would skip the partial
+    // path (and its instruction rewrite) entirely. An empty list is a normal
+    // live shape after a prior finalization, so it must reach the planner.
+    if (group.authorization?.mode === "document_operations" && group.authorization.operations.length > 0 &&
+      group.authorization.operations.every(operation => ["format_text", "set_list"].includes(operation.kind))) continue;
     const mappings = [];
     let request = group.metadata?.citationRequest ?? options.citationRequest;
     for (const [rowIndex, row] of candidate[entry.name].entries()) {
@@ -806,6 +852,9 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
           for (const citation of citations) {
             const webRecord = selectedWebSources.find(source => source.renderedCitation === citation);
             if (webRecord) { rebuiltWeb.push(webRecord); rebuiltCitations.push(citation); continue; }
+            // Consume one catalog position per occurrence: matching by the
+            // citation string alone would remove every copy of a repeated line,
+            // including the first one the cell already held.
             if (keptCatalogSet.has(catalogCursor)) rebuiltCitations.push(citation);
             catalogCursor += 1;
           }
@@ -1016,6 +1065,15 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         // cell duplicates citations and no longer hashes to the mapping, and
         // the apply path rejects it as stale.
         if (group.authorization?.mode === "document_operations") {
+          // The planner's instruction is model prose written before any source
+          // was verified, so it can still name the refused book. Rebuild it from
+          // the supported lines only; it is review metadata, never an apply
+          // input (the engine executes `changes.values`). This must happen
+          // BEFORE the emptied-operation filter below: an operation whose only
+          // line was refused leaves `authorization.operations` empty, and a
+          // rewrite that ran afterwards would return early and leave the stale
+          // prose in the copy the job persists (live re-gate 2026-11-17, 3/3).
+          rewritePartialOperationInstructions(group, mapping.renderedCitations ?? [], priorLines);
           const emptied = stripUnsupportedOperationLines(group.changes, mapping.renderedCitations ?? [], citations, priorLines);
           // An operation with nothing left to insert is not part of the edit:
           // drop it from the authorization so the group's operation list and
@@ -1026,11 +1084,11 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
             group.authorization = { ...group.authorization,
               operations: group.authorization.operations.filter(operation => !removed.has(operation.id)) };
           }
-          // The planner's instruction is model prose written before any source
-          // was verified, so it can still name the refused book. Rebuild it from
-          // the supported lines only; it is review metadata, never an apply
-          // input (the engine executes `changes.values`).
-          rewritePartialOperationInstructions(group, mapping.renderedCitations ?? [], priorLines);
+          // `metadata.operations` is the copy the job/proposal persists, and it
+          // was snapshotted from the authorization before this finalizer ran.
+          // Re-sync it so the persisted review list is exactly the authorized
+          // one — same ids, same rewritten instruction, removed ops dropped.
+          syncOperationReviewMetadata(group);
         }
         cell = supportedCell;
         // The planner's component matrix covers the supported lines only, so a
@@ -1130,4 +1188,5 @@ module.exports = {
   mergeUnsupportedSelectionQuestions,
   stripUnsupportedOperationLines,
   rewritePartialOperationInstructions,
+  syncOperationReviewMetadata,
 };
