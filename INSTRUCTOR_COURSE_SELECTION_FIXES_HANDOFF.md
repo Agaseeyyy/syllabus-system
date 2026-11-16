@@ -1023,3 +1023,58 @@ Restore verified after the apply: `updatedAt` back to
   dedupe-to-nothing branch.
 - One accepted proposal is one data point. This does not make the apply path
   reliable; it removes a measured defect from the observed path.
+
+### 31.6 Bibliography mode (`sourceMembership !== "weekly"`) — still untested, and unreachable on this clone
+
+Attempted 2026-11-17 (session 9, subagent-driven). One live generation was run;
+no proposal was applied and no DB write was made.
+
+**What drives the mode.** In `reference-postprocess.js` the mode is not read
+from the draft, the instruction or the proposal — it is derived from the
+template: `sourceMembership = allowsIndependentWeeklySources(structure) ?
+"weekly" : "bibliography"`. `allowsIndependentWeeklySources`
+(`backend/src/modules/templates/structure/semantic-mappings.js:188`) is true
+only when **every** reference entry in the template is
+`semantic.confirmed === true` **and** `referencePurpose === "additional"`.
+`topic-citation-planner.js` receives the same value as
+`planWeeklyCitations(..., { sourceMembership })`. So bibliography membership
+requires a template whose references section is a plain bibliography — confirmed
+role but *not* `referencePurpose: "additional"` — and the unit test
+`template-reference-purpose.test.js` asserts exactly that for the legacy case.
+
+**What the clone contains (SELECT-only).** One template,
+`cmw3bfkv70003d7seat5iemp1` "CCS official test mappings" (active, v2). Its only
+reference entry is `suggested_additional_references`, `role: references`,
+`resourceContent: references`, `confirmed: true`,
+`referencePurpose: "additional"`. Evaluated through the app's own module,
+`allowsIndependentWeeklySources` returns **true**, i.e. this clone can only ever
+produce `"weekly"`. Four syllabus drafts exist on the template
+(`cmweqs6rl0002u9senxnps20m` active, `cmwhd5bsz0000nysekudhr3ec` archived,
+`cmwh96yj60001emsefioq8yya`, `cmwh9364l0000emsevbuas6vs`), so the blocker is
+**not** a missing draft — it is the template shape. Reaching true bibliography
+mode would require a template/config write (drop or change the confirmed
+`referencePurpose: "additional"` mapping and re-confirm), which this task
+forbids.
+
+**The one run that was made** (to record what the closest available subject
+does):
+
+| Field | Value |
+|---|---|
+| draft | `cmweqs6rl0002u9senxnps20m` (15 learning-plan rows, `updatedAt` 2026-11-15T04:52:23.033Z) |
+| mode / keys | `segment`, `["suggested_additional_references"]`, exclusive, one selected book (`cmu1j0cma018b9g8k0cl0vf4b`, "Cisco data center fundamentals") |
+| instruction | "Add the selected book to the Suggested Additional References." |
+| job | `dd5da50cf49201aa109eba89` — terminal `done`, no `reasonCode`, ~20 s |
+| proposal | `prop_ce59e48a9789359f61cb2f74`, status `PROPOSED`, contract 3, `requiresClarification: false`, 1 group, 0 validation errors |
+| group shape | `targetSection: suggested_additional_references`, `operation: REFINE`, `authorization.mode: document_operations`, 1 `op_5397bb61-…` `insert_text` (canonical line for the data-center book, appended to the existing list) |
+| events | `authorized` (scope fixed to `suggested_additional_references`) → `operation_ready` (1 operation validated) → `done` |
+| bibliography membership exercised? | **No.** `metadata.referenceMapping` is empty — this path never called `planWeeklyCitations`, so no `sourceMembership` was recorded at all. The prior artifacts that do carry mappings (`polljob-phase1*`, `polljob-fresh-*`, `polljob-6f8579ae…`, `polljob-fc4c22f7…`) all record `"weekly"`; no artifact from any session records `"bibliography"`. |
+| after the run | draft unchanged (`updatedAt` still 2026-11-15T04:52:23.033Z, 15 rows, additional-references cell still 1340 chars) |
+
+**Conclusion.** True bibliography mode remains **not observed**, now with a
+measured reason rather than an assumption: the single clone template is
+structurally fixed to weekly membership, and a bibliography-targeted
+instruction on that template is handled as a plain document operation on the
+references cell instead of a citation-planned edit. A live test needs a second
+template (plain confirmed references section, no `referencePurpose:
+"additional"`) plus a draft on it; both are writes and out of scope here.
