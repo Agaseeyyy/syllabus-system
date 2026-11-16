@@ -567,3 +567,144 @@ Conclusion: the branch does not regress the suite, but the repository baseline i
 - Do not claim the suite is green.
 - Do not claim `total_limit_exceeded` is fixed.
 - Do not merge or push without an explicit instruction.
+
+# Session 7 — 2026-11-16 (Flaw A/B/C investigation)
+
+This section is newer than sections 10–18. It records the live investigation of
+Flaw A (`total_limit_exceeded`), Flaw B (instruction extraction), and the Flaw C
+matrix. The provider was changed mid-session by the user: early runs used
+`wb/deepseek-v4.1-flash-sg` (relay), later runs used
+`mistral/deepseek-v4-1-flash-1017` (direct `api.mistral.ai`). Results are not
+directly comparable across models.
+
+## 19. Commits added (newest first)
+
+| Commit | Subject | Scope |
+|---|---|---|
+| `7a50f9ed` | fix(ai): do not read a week label as a reference count | `reference-count.js` + regression |
+| `00e92828` | fix(ai): use reasoning_effort instead of the DeepSeek-only thinking field | `llm-call.js` provider compatibility |
+| `d8ca9f19` | fix(ai): resolve HTML-escaped citations in the exclusive weekly guard | `citation-matching.js` + two regressions |
+| `882521c7` | fix(ai): compare total_limit_exceeded against the effective registry allowance | `citation-selection.js`, `topic-citation-planner.js` + two regressions |
+
+## 20. Flaw A — reproduced deterministically, fixed
+
+The code-level mismatch is confirmed and reproduced with the real planner:
+- 8 bibliography lines + 8 weekly citation lines = 16-line combined registry.
+- `requestedCount=1`, `countMode=add` -> `referenceLimit = min(15, 8+1) = 9`.
+- `bibliographyLines=16`, `additions=0`, `removals=0`, `finalLines=16`.
+- Before `882521c7`: `16 > 9` -> `total_limit_exceeded` (false positive; the
+  rendered bibliography is 8 lines, within the 15-entry cap).
+- After: effective week-scope limit `max(9, 30) = 30`; `16 > 30` false.
+
+The fix adds `effectiveCitationLimit({ referenceLimit, weekScope })`
+(week: `max(referenceLimit, 30)`; bibliography: `min(referenceLimit, 15)`) and
+uses it in both `citation-selection.js` and the planner's gap check. Regressions:
+`ai-citation-selection-refusals.test.js` (week-scope addition into a 16-line
+registry accepted; bibliography scope still refuses above 15) and
+`ai-topic-citation-contract.test.js` (real `planSectionReferenceCitations` with
+`requestedCount=1`; verified to fail before and pass after).
+
+**Live end-to-end:** not reproduced on these fixtures. The saved weekly citations
+are a subset of the bibliography (main: bib 8, union 8; sibling: bib 14, weekly
+0), so the combined registry never exceeds the derived limit in the saved draft.
+A `regenerate_full` + add request hit an honest clarification ("This request both
+rebuilds and adds to suggested_additional_references, which cannot both hold");
+a bibliography-only add completed `done` via the operations path (planner not
+reached).
+
+## 21. Flaw B — measured variance
+
+Five extraction calls per instruction on the old model, 15 calls total:
+- "Add the selected books to Weeks 5-6..." -> `countMode=null,
+  requestedCount=null`, tags all three.
+- "Add the selected book and one additional reference to Week 4..." ->
+  `countMode=add, requestedCount=1`, tags all three.
+- "Add the selected books to Week 4..." -> `countMode=add,
+  requestedCount=null`, tags all three.
+Zero variance within the model. The routing classifier (`resolveRequestStrategy`)
+also showed zero variance across two calls per instruction (12 calls).
+
+**Model dependence:** the same positive-path instruction parsed as
+`countMode=null` on `wb/deepseek-v4.1-flash-sg` and as `countMode=add,
+requestedCount=null` on `mistral/deepseek-v4-1-flash-1017`. The extraction is
+stable within a model but not portable across models.
+
+## 22. New live findings
+
+### 22.1 HTML-entity variant bypassed the exclusive weekly guard (fixed, `d8ca9f19`)
+
+The model emitted `Routing &amp; Switching` where the prior cell used
+`Routing & Switching`. `matchesFormattedCitation` normalized punctuation but not
+entities, so the extra `amp` token broke identity resolution; the guard saw
+`bookId: null` and rejected the selected, already-cited book as a new unselected
+source. The fix decodes `&amp;`/`&lt;`/`&gt;`/`&quot;`/`&#39;`/`&nbsp;` before
+tag stripping and tokenization. Regressions cover the matcher and the guard;
+the guard test fails with the live message before the fix.
+
+### 22.2 Week label misread as a reference count (fixed, `7a50f9ed`)
+
+`parseRequestedReferenceCount` matched "Week 5 references" as "5 references"
+and applied the campus-minimum replacement policy to a cell-scoped replace:
+"Library policy requires at least 6 verified CSPC references. A reference
+replacement with 5 would not satisfy it..." The fix adds a `(?<!weeks?\s)`
+lookbehind and a `(?<![\d]-)` range guard. Regressions cover "Week 5 references"
+and "Weeks 5-6 references"; a real "Add 5 references" still parses.
+
+### 22.3 Provider compatibility (fixed, `00e92828`)
+
+The direct Mistral provider rejects `thinking: { type: "disabled" }` with HTTP
+422 `extra_forbidden`; `reasoning_effort: "none"` is accepted. The app sent
+`thinking` whenever thinking was off, so structured calls failed with `[422]:
+Upstream error: 422` and surfaced as `INVALID_PLAN`. The fix sends
+`reasoning_effort: "none"` instead. This is a provider-compatibility change, not
+a book-selection change.
+
+### 22.4 Transport cooldowns are not generation failures
+
+The relay returned HTTP 429 with `retry-after: 39`, `credentials_cooling: 5`,
+`model_cooldown`; the app retried immediately and gave up, producing
+`INVALID_PLAN` / "No output generated". Those runs are transport failures. The
+app does not honor `Retry-After` for model cooldowns (not fixed; outside this
+feature).
+
+### 22.5 The positive path is not reliable
+
+The same single-book Weeks 5-6 instruction produced an exclusive-guard false
+positive, an exactness refusal, and a `CONSTRAINT_VIOLATION` no-op ("The selected
+book ... is already present in the Weeks 5-6 references cell") across runs and
+models. The earlier proven path succeeded when the cell state/model output
+differed.
+
+## 23. Flaw C matrix (details in `/tmp/opencode/retest-r12/MATRIX-RESULTS.md`)
+
+| Case | Result |
+|---|---|
+| C1 multiple books, exclusive ON | honest refusal (third book unsupported); entity false positive fixed |
+| C2 exclusive OFF, auto/full | honest capacity refusal (additional-reference view over limits) |
+| C3 replace | false refusal fixed; remaining refusal honest (book unsupported for Week 5) |
+| C4 remove | PASS — `prop_fd5b0a681db80cb5619cd8d1`, one `replace_text` on Weeks 5-6 |
+| C5 multi-week | PASS via C9 (Weeks 5-9) |
+| C6 bibliography mode | bibliography-only scope PASS (`prop_13df08f3eca5294090e58d16`); true `sourceMembership !== "weekly"` untested (single template) |
+| C7 apply | PASS — applied C4 proposal, one modified cell, draft restored |
+| C8 web + book | honest refusal; no unverified web citation inserted |
+| C9 campus minimum, sibling | PASS for the weekly add (`prop_1faa6fc1dca86eeb896fc64f`); campus/recent gaps reported honestly |
+
+The sibling-draft case required the guarded two-row archive toggle (main
+archived, sibling active) and was reversed and verified afterwards. The apply
+case wrote the draft, then restored the exact pre-test contents and `updatedAt`
+(`2026-11-15T04:52:23.033Z`); contents match the baseline byte-for-byte.
+
+## 24. What must not be claimed (updated)
+
+- Do not claim the feature is complete, fully tested, or ready to merge.
+- Do not claim the positive path is reliable. There are now two positive
+  proposals (C4 remove, C6 bibliography-only, C9 sibling add) but they are
+  single-book, single-row demonstrations; the same instructions also produced
+  honest refusals and one no-op on other runs/models.
+- Do not claim the suite is green.
+- `total_limit_exceeded` is fixed at the code level with a deterministic
+  regression, but it was **not** reproduced live on these fixtures. Do not claim
+  it was observed end-to-end.
+- Do not claim true bibliography mode (`sourceMembership !== "weekly"`) was
+  tested; the clone has one template with `referencePurpose: "additional"`.
+- Do not merge or push without an explicit instruction.
