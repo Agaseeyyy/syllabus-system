@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const Module = require("node:module");
 
-test("reasoning effort is sent only for enabled reasoning and leaves provider defaults intact", async () => {
+test("reasoning effort is sent for enabled reasoning and an explicit no-reasoning signal when disabled", async () => {
   const modulePath = require.resolve("../src/modules/ai/llm/llm-call");
   const originalLoad = Module._load;
   const originalModule = require.cache[modulePath];
@@ -37,7 +37,10 @@ test("reasoning effort is sent only for enabled reasoning and leaves provider de
     assert.deepEqual(models[0], { extraBody: { reasoning_effort: "low" } });
     assert.equal(calls[0].maxOutputTokens, 40000);
     await generateOnce({ ...options, useThinking: false });
-    assert.deepEqual(models[1], { extraBody: { thinking: { type: "disabled" } } });
+    // The DeepSeek-only `thinking` body field is rejected by strict
+    // OpenAI-compatible upstreams; `reasoning_effort: "none"` is the portable
+    // no-reasoning signal.
+    assert.deepEqual(models[1], { extraBody: { reasoning_effort: "none" } });
     assert.equal(calls[1].maxOutputTokens, 10000);
     delete process.env.AI_REASONING_EFFORT;
     await generateOnce({ ...options, useThinking: true });
