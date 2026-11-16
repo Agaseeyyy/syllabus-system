@@ -846,6 +846,34 @@ Deferred by decision: whether `include_anyway` ships in Phase 2 at all — it
 weakens the evidence-first principle and is only worth revisiting if
 instructors actually ask for it.
 
+## 30. N-run convergence gate — first measurement (5/5 identical)
+
+Lever ME1 executed (session 8, subagent-driven). Five sequential runs of the
+identical request — "Add the selected books to Weeks 5-6 of the Learning
+Plan.", the same three selected books, exclusive, segment mode, same draft —
+on the post-`5e3e601c` backend:
+
+Verdict tuple per run: (status, reasonCode, grounding_gap reason, matched-book
+set). **Result: 5/5 identical** — 5× failed / GENERATION_FAILED /
+`requested_addition_count_unmet`, with the same two books supported every run
+(Routing & Switching; Cisco Packet Tracer Implementation) and **byte-identical
+662-char refusal messages**. Terminal JSONs:
+`/tmp/opencode/retest-r12/gate-run-{1..5}-<jobId>.json`. Job IDs:
+`5206f413d46e1db9856dcf0d`, `26e12370161325ba4d1e538e`,
+`74474183db43c9e5a4303821`, `bd25432b626237c689500df5`,
+`bcdb33ed10c6a57f71132607`. No proposal produced, nothing applied, no DB
+writes, zero transport retries.
+
+Non-verdict variance (noted, does not affect convergence): the `citation_plan`
+event's counters moved slightly — evidence pairs 5/4/5/5/5, assessment calls
+5/5/6/6/6. Retrieval volume is not literally deterministic; the verdict is.
+
+Scope of the claim: exactly "5/5 identical terminal verdicts on this one
+request, on this draft, on the refusal path." It does not cover other
+instructions, other book sets, drafts, a request that succeeds, or the
+bibliography mode. A stronger claim needs several distinct requests —
+including at least one success-path case — and larger N.
+
 ## 27. Output-reliability plan (proposal only — nothing implemented)
 
 Scope decision (user, 2026-11-16): "reliable" means the generation pipeline
