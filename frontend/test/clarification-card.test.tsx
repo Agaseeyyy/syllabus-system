@@ -20,19 +20,19 @@ const question: AiClarification = {
 it("renders the unsupported book and both fixed options", () => {
   render(<ClarificationCard question={question} onAnswer={vi.fn()} />);
   expect(screen.getByText("Unsupported Networking Book")).toBeTruthy();
-  expect(screen.getByRole("button", { name: /Huwaag isama/i })).toBeTruthy();
-  expect(screen.getByRole("button", { name: /Ilipat sa Suggested Additional References/i })).toBeTruthy();
-  expect(screen.getByText(/i-apply lang/i)).toBeTruthy();
+  expect(screen.getByRole("button", { name: /Don't include/i })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /Move to Suggested Additional References/i })).toBeTruthy();
+  expect(screen.getByText(/you can apply it directly/i)).toBeTruthy();
 });
 
 it("sends the unsupported book id with the move-to-additional answer", async () => {
   const onAnswer = vi.fn();
   render(<ClarificationCard question={question} onAnswer={onAnswer} />);
-  fireEvent.click(screen.getByRole("button", { name: /Ilipat sa Suggested Additional References/i }));
+  fireEvent.click(screen.getByRole("button", { name: /Move to Suggested Additional References/i }));
   expect(onAnswer).toHaveBeenCalledWith("move_to_additional", ["unsupported"]);
 });
 
 it("hides a question already answered locally", () => {
   render(<ClarificationCard question={question} resolvedKeys={["unsupported"]} onAnswer={vi.fn()} />);
-  expect(screen.queryByRole("button", { name: /Huwaag isama/i })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Don't include/i })).toBeNull();
 });

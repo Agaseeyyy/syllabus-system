@@ -554,7 +554,7 @@ export function useDraftSyllabusAi({
     if (option === "exclude") {
       // The proposal already leaves this book out; there is nothing to send.
       setResolvedClarificationKeys(prev => prev.includes(key) ? prev : [...prev, key]);
-      toast.message("Ang proposal ay hindi kasama na ang librong ito. I-apply lang.");
+      toast.message("The proposal already excludes this book. You can apply it directly.");
       return;
     }
     const titles = bookIds.map(id => question.titles?.[id] ?? id);

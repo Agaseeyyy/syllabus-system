@@ -36,13 +36,13 @@ export function ClarificationCard({ question, resolvedKeys = [], onAnswer }: Cla
       <div className="flex items-start gap-2">
         <CircleHelp className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-foreground">Hindi lahat ng napiling libro ay naisama</p>
+          <p className="text-sm font-medium text-foreground">Not all selected books could be included</p>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Ang proposal ay may {question.supportedBookIds.length} na napatunayang sanggunian. Ang {" "}
+            The proposal contains {question.supportedBookIds.length} verified citations. {" "}
             <span className="font-medium text-foreground">{bookLabel}</span> {" "}
-            ay hindi nasuportahan ng ebidensya para sa hiniling na linggo, kaya hindi ito isinama.
+            was not supported by evidence for the requested week, so it was left out.
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">Piliin ang gusting gawin:</p>
+          <p className="mt-1 text-xs text-muted-foreground">Choose what to do:</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Button
               type="button"
@@ -51,18 +51,18 @@ export function ClarificationCard({ question, resolvedKeys = [], onAnswer }: Cla
               onClick={() => onAnswer("exclude", question.bookIds)}
             >
               <X className="size-3.5" aria-hidden />
-              Huwaag isama
+              Don&apos;t include
             </Button>
             <Button
               type="button"
               size="sm"
               onClick={() => onAnswer("move_to_additional", question.bookIds)}
             >
-              Ilipat sa Suggested Additional References
+              Move to Suggested Additional References
             </Button>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            Kung &quot;Huwaag isama&quot;: ang proposal ay hindi kasama na ang librong ito, i-apply lang.
+            With &quot;Don&apos;t include&quot;, the proposal already excludes this book, so you can apply it directly.
           </p>
         </div>
       </div>
