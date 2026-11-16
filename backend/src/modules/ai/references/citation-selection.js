@@ -5,6 +5,16 @@ const { catalogCitationId, catalogCitationIds, canonicalCitation } = require("./
 const { extractCatalogLinkId, matchesFormattedCitation } = require("./citation-matching");
 const { composeCatalogCitation } = require("./catalog-format");
 
+// The effective total allowance for the registry being counted. Week scope
+// combines the bibliography with every weekly citation, so its floor is 30 (the
+// real BSCS syllabi cite 2-4 books per week); bibliography scope keeps the
+// 15-entry cap. The planner's total_limit_exceeded check MUST use this same
+// value, otherwise a combined registry is compared against a bibliography-only
+// base and a false positive is reported.
+function effectiveCitationLimit({ referenceLimit = REFERENCE_TOTAL_ENTRIES, weekScope = false } = {}) {
+  return weekScope ? Math.max(referenceLimit, 30) : Math.min(referenceLimit, REFERENCE_TOTAL_ENTRIES);
+}
+
 // A bounded set-cover heuristic over assessed edges, never a second semantic
 // judge. Each exchange protects all selected/cited identities and policy floors.
 function selectCitationSources(candidates, { bibliographyLines, bibliographyBooks, writableLines = bibliographyLines,
@@ -42,8 +52,7 @@ function selectCitationSources(candidates, { bibliographyLines, bibliographyBook
       removals.push(line);
     }
   }
-  const totalLimit = weekScope ? Math.max(referenceLimit, 30) : REFERENCE_TOTAL_ENTRIES;
-  const limit = Math.min(referenceLimit, totalLimit);
+  const limit = effectiveCitationLimit({ referenceLimit, weekScope });
   const maxSupplementary = weekScope ? 10 : SUPP_MAX_CITES;
   const key = edge => `${edge.rowIndex}:${edge.componentId}`;
   const aliases = book => [...catalogCitationIds(book), ...[book.isbn10, book.isbn13].filter(Boolean).map(isbn => `isbn:${isbn.replace(/[\s-]/g, "")}`), `book:${book.id}`];
@@ -109,4 +118,4 @@ function selectCitationSources(candidates, { bibliographyLines, bibliographyBook
   return { selected, additions, removals, refusals };
 }
 
-module.exports = { selectCitationSources };
+module.exports = { selectCitationSources, effectiveCitationLimit };

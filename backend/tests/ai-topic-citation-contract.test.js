@@ -2099,3 +2099,42 @@ test("explicitly selected readable web evidence is non-book support without cata
     });
   } finally { require.cache[plannerPath] = cached; }
 });
+
+test("week scope checks total_limit_exceeded against the combined-registry allowance, not a bibliography-only base", async () => {
+  const { planSectionReferenceCitations } = require("../src/modules/ai/generation/reference-postprocess");
+  const { defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
+  const { canonicalCitation } = require("../src/modules/ai/references/citation-registry");
+  const books = Array.from({ length: 16 }, (_, i) => ({ id: `limit-book-${i}`, title: `Limit Book ${i}`,
+    publisher: "Campus Press", publishYear: 2020, authors: [], sourceTags: ["CSPC_LIBRARY"],
+    sourceUrls: [`https://lib/biblionumber=${200 + i}`] }));
+  const lines = books.map(canonicalCitation);
+  const bibliography = lines.slice(0, 8);
+  const weekly = lines.slice(8);
+  const structure = { variables: [{ name: "additional", resourceContent: "references", referencePurpose: "additional",
+      semantic: { role: "references", confirmed: true } }],
+    loops: [{ name: "plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
+      { name: "topic", semantic: { role: "learning_content", confirmed: true } },
+      { name: "refs", semantic: { role: "references", confirmed: true } },
+    ] }] };
+  const result = { additional: bibliography.join("\n"),
+    plan: [{ _rowId: "row-limit", topic: "A topic with no catalog support", refs: weekly.join("\n") }] };
+  const citationRequest = { ...defaultCitationRequest(), countMode: "add", requestedCount: 1 };
+  const model = fixedModel({});
+  const cached = require.cache[plannerPath];
+  try {
+    await withPlannerStubs({ _registry: books }, model, async planner => {
+      require.cache[plannerPath].exports.planWeeklyCitations = planner;
+      // The bibliography has 8 lines, so the add-mode limit is min(15, 8 + 1) = 9.
+      // The combined registry has 16 lines (8 bibliography + 8 weekly citations).
+      // 16 is below the week-scope allowance of 30, so no total-limit gap.
+      const outcome = await planSectionReferenceCitations(structuredClone(result), structure,
+        { citationRequest, callModel: model, scheduledBlocks: [], currentContents: structuredClone(result),
+          // Resolve every line so the combined registry is counted, as the
+          // retained catalog evidence does in the live pipeline.
+          referenceEvidenceByKey: { additional: books.map(book => ({ bookId: book.id, renderedCitation: canonicalCitation(book) })) } });
+      assert.ok(Array.isArray(outcome) && outcome.length, "planner ran");
+      assert.ok(!outcome[0].summary.policyGaps.includes("total_limit_exceeded"),
+        "a 16-line combined registry is below the 30-entry week allowance");
+    });
+  } finally { require.cache[plannerPath] = cached; }
+});

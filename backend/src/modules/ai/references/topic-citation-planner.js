@@ -31,7 +31,7 @@ const { extractCatalogLinkId, citationLinesFromReferenceText, updateBibliography
 const { prisma } = require("../../../shared/lib/db");
 const { AppError } = require("../../../shared/utils/AppError");
 const { bookMeetsCitationPolicy } = require("./citation-policy");
-const { selectCitationSources } = require("./citation-selection");
+const { selectCitationSources, effectiveCitationLimit } = require("./citation-selection");
 const { catalogCitationId, catalogCitationIds } = require("./citation-registry");
 const { assessGeneralReadings } = require("./general-reading-assessment");
 const { TOPIC_EVIDENCE_BATCH_SIZE } = require("./evaluate-topic-evidence");
@@ -1156,8 +1156,13 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const campusCount = finalLines.filter(line => extractCatalogLinkId(line)?.startsWith("b:")).length;
   const recentFloor = new Date().getFullYear() - REF_RECENCY_WINDOW_YEARS;
   const recentCount = finalLines.filter(line => Number(line.match(/\b(?:19|20)\d{2}\b/)?.[0]) >= recentFloor).length;
+  // Count and limit must share a base: finalLines is the combined source
+  // registry in week scope, so the limit is the same effective allowance the
+  // selector used. Comparing it with a bibliography-only base is the false
+  // positive this guard used to report.
+  const totalLimit = effectiveCitationLimit({ referenceLimit, weekScope });
   summary.policyGaps = [
-    ...(finalLines.length > referenceLimit ? ["total_limit_exceeded"] : []),
+    ...(finalLines.length > totalLimit ? ["total_limit_exceeded"] : []),
     ...(campusCount < KOHA_MIN_CITES ? ["campus_minimum_unmet_or_unresolved"] : []),
     ...(recentCount < REF_MIN_RECENT_ENTRIES ? ["recent_minimum_unmet_or_unresolved"] : []),
     ...(options.citationPolicy?.requestedCount && options.citationPolicy.countMode === "replace" && finalLines.length !== options.citationPolicy.requestedCount ? ["requested_count_unmet"] : []),

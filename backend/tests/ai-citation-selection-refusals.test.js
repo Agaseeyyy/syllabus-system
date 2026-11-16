@@ -99,3 +99,27 @@ test("gain-zero candidates are skipped without refusal entries", () => {
   assert.deepEqual([...result.selected.keys()], [cover.id]);
   assert.deepEqual(result.refusals, []);
 });
+
+test("week scope accepts an addition into a combined registry below the 30-entry allowance", () => {
+  // 16 combined registry lines: a bibliography-derived limit of 9 must not
+  // refuse a supported addition that the week-scope allowance (30) admits.
+  const anchor = catalogBook("anchor", 80);
+  const others = Array.from({ length: 15 }, (_, i) => catalogBook(`other${i}`, 100 + i));
+  const lines = [anchor, ...others].map(canonicalCitation);
+  const newcomer = catalogBook("newcomer", 90);
+  const result = selectCitationSources([{ book: newcomer, edges: [{ rowIndex: 0, componentId: "cpu" }] }],
+    { bibliographyLines: lines, bibliographyBooks: [anchor, ...others], referenceLimit: 9, weekScope: true });
+  assert.deepEqual([...result.selected.keys()], [newcomer.id]);
+  assert.deepEqual(result.additions, [canonicalCitation(newcomer)]);
+  assert.deepEqual(result.refusals, []);
+});
+
+test("bibliography scope still refuses an addition above the 15-entry cap", () => {
+  const books = Array.from({ length: 16 }, (_, i) => catalogBook(`full${i}`, 120 + i));
+  const lines = books.map(canonicalCitation);
+  const newcomer = catalogBook("newcomer2", 140);
+  const result = selectCitationSources([{ book: newcomer, edges: [{ rowIndex: 0, componentId: "cpu" }] }],
+    { bibliographyLines: lines, bibliographyBooks: books, referenceLimit: 15 });
+  assert.deepEqual([...result.selected.keys()], []);
+  assert.deepEqual(result.refusals.map(refusal => refusal.reason), ["additions_disallowed"]);
+});
