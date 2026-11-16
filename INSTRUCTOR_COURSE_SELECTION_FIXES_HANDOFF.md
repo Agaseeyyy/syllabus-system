@@ -729,3 +729,28 @@ session's five code/test commits.**
 `4559036c` is a test-only follow-up to `00e92828`; it is listed separately
 because the provider-compatibility commit was already made when the full suite
 exposed the stale expectation.
+
+## 26. Follow-up — unified no-reasoning field (`41f1067e`)
+
+The provider-compatibility fix in `00e92828` only covered `llm-call.js`. Eight
+other structured call sites still sent the DeepSeek-only
+`thinking: { type: "disabled" }` (most paired with `reasoning_effort: "low"`),
+so they would hit the same Mistral 422 `extra_forbidden`:
+
+- `templates/analysis/spot-classify.js`
+- `templates/analysis/structure-classifier.js`
+- `ai/guard/prompt-relevance.js`
+- `syllabus/import/selections.js`
+- `syllabus/import/mapper.js`
+- `syllabus/services/course-outcome-suggestions.service.js`
+- `sdg/semantic-mapping.js`
+- `sdg/recommendations.js`
+
+DeepSeek's Chat Completions API reference documents `reasoning_effort: "none"`
+as disabling thinking mode, and Mistral accepts it. `41f1067e` replaces each
+pair with `{ reasoning_effort: "none" }`. Removing only `thinking` would have
+left `reasoning_effort: "low"`, which enables thinking.
+
+Focused suites: 180 tests / 173 pass / 5 known-baseline failures. Full suite:
+1566 tests / 1521 pass / 38 fail / 7 skip — identical to the known baseline
+(zero new, zero baseline-only).
