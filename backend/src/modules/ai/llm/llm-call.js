@@ -91,10 +91,10 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
     ? Math.max(maxTokens, THINKING_BUDGET_MULTIPLIER * maxTokens)
     : maxTokens;
   const reasoningEffort = process.env.AI_REASONING_EFFORT?.trim();
-  // `thinking: { type: "disabled" }` is a DeepSeek-specific body field. Strict
-  // OpenAI-compatible upstreams (Mistral) reject it with 422 extra_forbidden.
-  // `reasoning_effort: "none"` expresses the same "do not reason" intent and is
-  // accepted by both the relay and the direct provider.
+  // DeepSeek documents `reasoning_effort: "none"` as disabling thinking mode,
+  // and Mistral accepts it. The DeepSeek-specific `thinking` body field is
+  // rejected by strict OpenAI-compatible upstreams with 422 extra_forbidden,
+  // so `reasoning_effort` is the portable no-reasoning signal.
   const model = getVercelModel(
     isThinkingEnabled
       ? reasoningEffort ? { extraBody: { reasoning_effort: reasoningEffort } } : {}

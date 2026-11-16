@@ -60,7 +60,7 @@ async function analyzeTemplateStructure(semanticStructure, deps = {}) {
   );
 
   const modelOptions = {
-    model: getVercelModel({ extraBody: { thinking: { type: "disabled" }, reasoning_effort: "low" } }),
+    model: getVercelModel({ extraBody: { reasoning_effort: "none" } }),
     temperature: 0.0,
     topP: 0.9,
     maxTokens: 8000,

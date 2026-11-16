@@ -86,7 +86,7 @@ async function resolveImportedSelections({ evidence, context }) {
   const { generateText } = require("ai");
   try {
     const result = await generateText({
-      model: await getDatabaseConfiguredModel({ extraBody: { thinking: { type: "disabled" }, reasoning_effort: "low" } }),
+      model: await getDatabaseConfiguredModel({ extraBody: { reasoning_effort: "none" } }),
       temperature: 0,
       maxOutputTokens: 4000,
       abortSignal: AbortSignal.timeout(180000),

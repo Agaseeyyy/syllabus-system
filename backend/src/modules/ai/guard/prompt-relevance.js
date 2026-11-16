@@ -98,7 +98,7 @@ async function classifyPromptRelevance({ instruction, course, selectedContent = 
     try {
       const result = await generateText({
         model: getVercelModel({
-          extraBody: { thinking: { type: "disabled" }, reasoning_effort: "low" },
+          extraBody: { reasoning_effort: "none" },
         }),
         system: RELEVANCE_SYSTEM_PROMPT,
         prompt,

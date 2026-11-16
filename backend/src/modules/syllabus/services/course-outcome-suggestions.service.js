@@ -57,7 +57,7 @@ async function suggestSyllabusCourseOutcomes(id, user, suppliedContents) {
 
   const response = await generateText({
     model: await getDatabaseConfiguredModel({
-      extraBody: { thinking: { type: "disabled" }, reasoning_effort: "low" },
+      extraBody: { reasoning_effort: "none" },
     }),
     temperature: 0,
     maxOutputTokens: 2000,

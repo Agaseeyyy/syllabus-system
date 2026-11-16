@@ -500,10 +500,7 @@ async function mapImportedTextToContents({ rawText, structure, sourceBlocks = []
   try {
     const { generateText, streamText } = require("ai");
     const model = await getDatabaseConfiguredModel({
-      extraBody: {
-        thinking: { type: "disabled" },
-        reasoning_effort: "low",
-      },
+      extraBody: { reasoning_effort: "none" },
     });
     const options = {
       model,

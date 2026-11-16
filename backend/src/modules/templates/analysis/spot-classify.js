@@ -88,7 +88,7 @@ async function spotClassifyBlock({ blockId, tableData, semanticStructure }) {
   try {
     const result = await generateText({
       model: getVercelModel({
-        extraBody: { thinking: { type: "disabled" }, reasoning_effort: "low" },
+        extraBody: { reasoning_effort: "none" },
       }),
       system: SPOT_SYSTEM_PROMPT,
       prompt,
