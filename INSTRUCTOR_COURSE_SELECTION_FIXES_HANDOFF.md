@@ -885,12 +885,17 @@ instructions, other book sets, drafts, a request that succeeds, or the
 bibliography mode. A stronger claim needs several distinct requests —
 including at least one success-path case — and larger N.
 
-## 27. Output-reliability plan (proposal only — nothing implemented)
+## 27. Output-reliability plan (status: levers implemented; see §32/§33)
 
 Scope decision (user, 2026-11-16): "reliable" means the generation pipeline
 produces the same verdict for the same input. Transport/rate-limit resilience
-is explicitly out of scope. This section records the remaining levers as a
-proposal; no code was changed for it.
+is explicitly out of scope. This section records the levers; the code levers
+are now implemented — ME1 measured (§30), R1/R3 implemented (§28/§29), M1
+implemented (`f79438cb`, §32), and M2 implemented (`ee3b8cf6`, §33). **All
+levers are now implemented EXCEPT true bibliography mode** (lever 5), which is
+blocked on template configuration (only one template on this clone, with
+`referencePurpose: "additional"`) and is a user decision. This does not mean
+the feature or the plan is "complete" — see §24.
 
 ### What the evidence already establishes
 
@@ -1365,3 +1370,130 @@ known-good instruction. No transport retries. No proposal was applied or
 dismissed; the PROPOSED artifact count remains **57**, DB SELECT-only, no
 merge/push, no config/model changes. M1 is implemented and gated; it does not
 by itself make the feature or the output-reliability plan "complete".
+
+## 33. Model-change canary (M2) — implemented (`ee3b8cf6`)
+
+Session 9 (2026-11-17). The last code lever of the output-reliability plan
+(§27 lever 3) is implemented. Model changes are frequent (this session alone:
+wb/deepseek relay → mistral/deepseek direct; interpretation drift was measured
+across models in §21/§23/§32). M2 (a) makes every generation job self-describe
+the model that served it, and (b) provides a scripted canary to run after any
+`ai_config` change so drift is caught before instructors hit it.
+
+### The model job event (where it lands, what it records, the no-key rule)
+
+- `backend/src/shared/lib/llm-client.js` gains `describeModel(model)`. It
+  derives `modelId`, `baseUrl` and `provider` from the resolved ai-sdk model
+  object itself (`model.modelId`, `model.provider`, `model.config.url()`), so
+  the description cannot drift from the endpoint/model the run actually uses.
+  It returns ONLY those three fields — the API key is never read into the
+  event, and no log or doc quotes it. (The same edit also fixed a pre-existing
+  `preserve-caught-error` eslint finding in `getDatabaseConfiguredModel` by
+  attaching the caught error as `cause`.)
+- `backend/src/modules/ai/ai.service.js` emits exactly one
+  `onEvent("model", ...)` at the very top of `runSyllabusSuggestion` — the
+  single per-job choke point. Full mode, segment mode, the citation edit path,
+  and every early-return path (schedule fit, linked update, no-change) pass
+  through here before any model call, so the event lands on EVERY generation
+  job. Recursive linked-update calls carry `followUp` and reuse the parent
+  job's event stream, so they skip emission to avoid duplicates.
+- Message format: `Model: <model id> via <baseUrl> (provider <provider>)`.
+  Event type: `"model"` (the events array already carries free-form types:
+  authorized, repaired, citation_plan, clarification, etc.). `provider` is the
+  ai-sdk provider factory id (`openai.chat` for the compatible host), not the
+  admin dropdown label. The event is truncated to 300 chars by `jobStore`,
+  which is ample for the format. Read from the same effective config the run
+  uses: `admin/ai-config.service.syncEnvFromDb()` seeds `process.env` from the
+  DB `ai_config` row at server load, and `getVercelModel()` (called both here
+  and inside `generateOnce`) reads those same values.
+- Unit test `backend/tests/ai-model-event.test.js` (2 tests): verifies the
+  `describeModel` output and that a generation job emits exactly one `model`
+  event with the expected message and no API key.
+
+### The canary script — exact usage
+
+`backend/scripts/ai-model-canary.js` (repo-local fixture
+`backend/scripts/ai-canary-fixtures/citation-canary-base.json`). It only
+submits `POST /api/v1/ai/generate-syllabus` and polls
+`GET /api/v1/ai/generate-syllabus/:jobId`. It NEVER applies or dismisses a
+proposal and NEVER writes to the database. Transport errors (network throw,
+429, 5xx) get exactly ONE retry, counted and printed separately.
+
+Exact command used for the live verification (cookie refreshed per run — copy
+`/tmp/opencode/retest-r12/refresh-login.mjs` to repo root as
+`.refresh-login.mjs`, run `node .refresh-login.mjs`, delete the copy, wait 3s;
+NEVER curl `-b`, always `-H "Cookie: $(cat /tmp/opencode/retest-r12/cookies.txt)"`):
+
+```
+cd backend && node scripts/ai-model-canary.js \
+  --cookie "$(cat /tmp/opencode/retest-r12/cookies.txt)" \
+  --case add-3-en --output-dir /tmp/opencode/retest-r12
+```
+
+Other forms: `CANARY_COOKIE="<cookie string>" node backend/scripts/ai-model-canary.js`
+(default: both non-optional cases), `--cookie-file <path>`, `--include-remove`
+(adds the remove case), `--case <id>` (repeatable), `--api <url>`, `--help`.
+The script does not depend on any `/tmp` artifact for repo use: the cookie is
+an argument/env, and the baseline fixture is checked into the repo. It prints
+per case: jobId, status, reasonCode, supported set, clarification SHA-256, the
+model event, transport retries, and whether the SHA matches the known-good
+value. It never prints an API key.
+
+### Canary PROCEDURE after any `ai_config` change
+
+1. Refresh the session cookie (copy `refresh-login.mjs` to repo root as
+   `.refresh-login.mjs`, run it, delete the copy, wait 3s). Read the live config
+   first with a DB SELECT (`provider, model, baseUrl` — NEVER select/log the key).
+2. Restart the backend so `syncEnvFromDb()` picks up the new config, confirm
+   `:5000/api/v1/book-lookup/healthz` = 200.
+3. Run the canary script (command above). It submits the 3-book English add and
+   the Filipino add by default (optional remove with `--include-remove`).
+4. Compare each case's printed clarification SHA-256 and supported/unsupported
+   tuple against the recorded known-good values: SHA
+   `f423d4d416076ce48be85819781741625a4907090e3c2c03a55b4c5be9371afb`, and
+   the §30-§32 tuple — supported
+   `[cmu7buefd025n7q8k2gc8hutj, cmua6pvec021hfu8kj5qnmfaw]`, unsupported
+   `[cmu1j0cma018b9g8k0cl0vf4b]`, reason `requested_addition_count_unmet`.
+   Also confirm the model event names the NEW config's model/baseUrl.
+5. **Drift = investigate before instructors hit it.** A different SHA or tuple
+   means interpretation changed under the new model — run §27 lever ME1
+   repeat-run convergence and the §32 intent checks before accepting the
+   config change. The canary is a detector, not a fix.
+
+### Live verification (2026-11-17, post-`ee3b8cf6` backend)
+
+Backend restarted with the event code (`/tmp/opencode/retest-r12/backend-m2.log`,
+:5000 healthz 200). `ai_config` at run time (SELECT, no key):
+`provider=deepseek`, `model=deepseek-v4-1-flash-1017`,
+`baseUrl=https://api.mistral.ai/v1`. One canonical live case via the canary
+script: instruction "Add the selected books to Weeks 5-6 of the Learning Plan.",
+books `cmua6pvec021hfu8kj5qnmfaw,cmu1j0cma018b9g8k0cl0vf4b,cmu7buefd025n7q8k2gc8hutj`,
+exclusive true, segment mode, key `learning_plan`, draft
+`cmweqs6rl0002u9senxnps20m`.
+
+| case | jobId | status | model event present | supported set / SHA unchanged | transport retries |
+|---|---|---|---|---|---|
+| add-3-en | `59817b982c706a62d012df2c` | done | yes (1 event) | yes / yes (`f423d4d4…`) | 0 |
+
+Verbatim model event from the live run:
+
+```
+Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)
+```
+
+PASS: status done; the `model` event names the current config; the
+supported/unsupported tuple is byte-identical to §30-§32; clarification SHA
+`f423d4d416076ce48be85819781741625a4907090e3c2c03a55b4c5be9371afb`; zero new
+warnings in the backend log (excluding TTFB lines). Terminal JSON saved as
+`/tmp/opencode/retest-r12/m2-59817b982c706a62d012df2c.json`. Focused gate:
+**49/49, zero failures** (new file + `ai-operation-references` +
+`ai-job-deadline` + `ai-citation-selection-refusals` + `ai-intent-validation`).
+Full suite: **1592 tests, 38 failures — byte-identical failure set to the M1
+baseline, zero new** (`npx eslint` clean on all touched files). Generation
+itself persists a proposal, so the canary submission created one PROPOSED
+artifact; no proposal was explicitly applied or dismissed, and the measured
+PROPOSED total after this run is **61** (57 at M1 + subsequent session runs +
+1 from this canary). DB interaction was SELECT-only apart from the normal
+generation pipeline's own proposal persistence; no merge/push, no config/model
+changes. M2 is implemented and gated; it does not by itself make the feature or
+the output-reliability plan "complete".
