@@ -340,3 +340,230 @@ Use **only** database `syllabus_catalog_prod_clone_20261103`; every direct DB sc
 - The application working tree was clean before writing this handoff. This handoff is new user-requested work; inspect its Git status and commit it if following the user's instruction to commit completed units.
 - Fallow walkthrough of the earlier feature validated four graph anchors without stale/rejected anchors; it did **not** prove semantic correctness. No additional review is implied by the commits above.
 - A meaningful completion report must say which tests were run, the exact remaining failures and whether they reproduce on the pinned baseline, whether browser scenarios actually ran, and any remaining scope or evidence gaps. Do not claim completion based only on narrow tests or commits.
+
+---
+
+# Session 6 continuation — 2026-11-13 → 2026-11-16
+
+Everything below is **newer** than sections 1–9 above. Sections 1–9 describe the branch state at `1e00aa49`; the branch has since moved to `a5eb0a25`. Read this section first; treat the earlier sections as history.
+
+## 10. Where the branch is now
+
+- Branch `feature/user-book-selection`, worktree `/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection`.
+- Application HEAD: **`a5eb0a25`** — `fix(ai): split-aware exclusive guard keeps prior fused fragments`.
+- `git rev-list --count main..HEAD` = **116 commits**.
+- `git status` is **not** clean: `frontend/next.config.ts` is modified (adds `proxyTimeout: 120_000` under `experimental` — an uncommitted local dev tweak), plus a large pile of untracked scratch files (`.probe-*.mjs`, `backend/scripts/tmp-*`, `backend/scripts/routing-eval/`, plan/report markdown, `skills/`). None of these are application logic. Decide deliberately whether to keep or delete them; do not blindly commit them.
+
+## 11. Commits added in this session (newest first)
+
+Policy + guards (the session's actual code changes):
+
+| Commit | Subject |
+|---|---|
+| `a5eb0a25` | fix(ai): split-aware exclusive guard keeps prior fused fragments |
+| `e1995dd5` | Use campus citation minimum for reference rebuild shortcut |
+| `1b7c695e` | Lower campus citation minimum to six |
+| `abe8a2b9` | fix(syllabus-import): surface the backend's precise import failure message in the dialog |
+| `1fe7404b` | fix(ai): surface apply refusals in the UI and retire the dead review surface |
+| `3d4e65fd` | fix(ai): keep generation polling after transient auth fetch failures |
+| `3699b164` | fix(ai): the selection-bound guard compares the request's effective targets |
+| `4b09358d` | fix(ai): a reference add may only write the reference cells it requested |
+| `a649a0a8` | fix(syllabus-import): raise the mapper output cap — 20000 tokens truncated again on the largest import |
+| `a2351532` | fix(ai): named weeks bind the weekly citation planner to those rows |
+| `e2e9cff5` | fix(ai): honor scoped rows on ownership drift, and report selected-book drops on the operations path |
+| `dc8e8ab1` | fix(ai): deterministically fall back to whole-cell replacement on a weekly reference anchor failure |
+| `3bab042e` | fix(ai): an add to a named bibliography routes to the append-capable engine and refuses honestly |
+| `b4c5a056` | fix(ai): scope a named-week replace to those rows' cells, not the whole column and Section VI |
+| `d7ef357d` | fix(ai): extract request facts once and stop widening a named-section add to the bibliography |
+| `2bf2de74` | fix(ai): the selected-book add anchor needs the noun AND an affirmative add-verb |
+| `6fa44b91` | fix(ai): split fused citation lines at the weekly exactness boundary |
+| `92b8d19e` | fix(ai): bind each weekly source once when the merge duplicates kept lines |
+| `33955268` | fix(ai): dedupe repeated records in weekly citation cells, and log every exactness failure mode |
+| `5e897c78` | fix(ai): a weekly source may repeat across weeks — scope the duplicates guard |
+| `7fa92190` | fix(ai): anchor the selected-book add intent when the classifier returns no verb |
+| `02c5a0e7` | fix(ai): recognize selected-book phrasing as a reference add, and align planner/reviewer on the references cell |
+| `40440c12` | fix(ai): extend the citation split-repair to replace_text and marked values |
+| `09349e88` | fix(ai): split concatenated citation emissions, and stop interpolating reviewer prose on rejection |
+| `85af082e` | fix(ai): retry the plan review on a prose response and stop leaking it to instructors |
+| `66c613e6` | fix(ai): log full lines at the weekly exactness boundary |
+| `d2679083` | fix(ai): citation matching tolerates inline markup, and kept-line inheritance uses full link composition |
+| `fc4a02ce` | fix(ai): restyled kept lines keep their identity at the weekly boundary, and missing-year drops say so |
+| `9186e6b2` | fix(ai): a rewrite that keeps a cited line is not a duplicate addition |
+| `4e499b7d` | fix(ai): give operation planning the selected-book identities |
+| `dede0bf5` | fix(ui): recover a pending proposal's review after reload |
+| `e8ad3921` | fix(ai): verify kept citations against the catalog, and render clean canonical lines |
+| `8a187660` | fix(ai): enforce requested exclusivity at every final citation boundary |
+| `1e00aa49` | fix(ai): persist the selection summary for citation sections that end empty |
+| `4ab0175b` | fix(ai): derive suitable-reading outcomes from the planner's sourceId records |
+| `27bf2db9` | fix(ai): gate exclusive reference postprocessing on the authorized citation scope |
+
+There are also ~20 `docs:` commits recording live rounds (1db71bda, 14791438, 805d308f, d442a266, 23ccc229, b8b8d8f3, 30603650, a3229543, 7cbb53b3, 7959c40c, …). Read them for the round-by-round narrative; this section only summarises outcomes.
+
+## 12. The policy change that unblocked the campus gate
+
+`1b7c695e` changed `backend/src/modules/ai/references/constants.js`:
+
+```
+KOHA_MIN_CITES  10 -> 6      // campus-library minimum
+SUPP_MAX_CITES   5 -> 5      // unchanged
+REFERENCE_TOTAL_ENTRIES 15   // unchanged
+```
+
+Why: with a 10-cite campus floor, almost no scoped weekly edit could ever satisfy the gate, so every selected-book add died with `campus_minimum_unmet_or_unresolved` before the planner could even consider the request. Six matches what the real BSCS syllabi actually cite.
+
+`e1995dd5` followed up so the reference-rebuild shortcut computes its target from the same campus minimum rather than the old constant.
+
+**Verified live:** after this change the `campus_minimum_unmet_or_unresolved` event disappeared from the Weeks 2-3 and Week 4 runs. It can still appear when the planner genuinely cannot assemble six campus citations — that is the honest path, not a regression.
+
+## 13. The split-guard defect and its fix (`a5eb0a25`)
+
+Live round A#3b surfaced an interaction bug that only appears once the campus gate stops short-circuiting the run:
+
+1. The model emits a fused citation line (two records concatenated).
+2. The exactness boundary splits it into two lines (`6fa44b91`).
+3. The exclusive guard then compares the **split fragments** against `priorCitations`, which still holds the **original fused string** — so the kept fragment looked like a newly-added, non-selected citation and the run 422'd.
+
+`a5eb0a25` makes the guard split-aware: prior fused fragments are recognised as prior. Regression coverage is three cases — kept fragment passes, selected new passes, unselected new still 422s.
+
+While fixing that, two **latent bugs** were found in the older split-repair path:
+
+- `selectedBooks` was being populated with **strings** (the fragment lines) instead of **catalog records**, which would have failed the exactness/dedupe check even after passing the guard.
+- The repaired cell text was written to `plan.rows` but **not** to `group.changes`, so a durable proposal would still have carried the fused text.
+
+Both are fixed in the same commit. Validation: 3-case regression + 79/79 topic-citation contract tests.
+
+## 14. Live evidence — what actually passed
+
+The single most important result of this session: **the positive path works.**
+
+**Green run** (job `316f69f4a39fb1ada1eb281b`, later superseded by `71d407c2…`):
+
+- Prompt: `Add the selected books to Weeks 5-6 of the Learning Plan.`
+- Selected source: Cisco Packet Tracer (`cmua6pvec021hfu8kj5qnmfaw`), exclusive ON, scope `learning_plan` only.
+- Terminal state: **`done`**; citation plan `1 complete, 0 partial, 0 without support, 0 uncovered`.
+- Durable proposal `prop_4ba3d69931bf8cf3b50a7ce6`, status `PROPOSED`.
+- Plan scope line: `{"strategy":"operations","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{},"scopeKeys":["learning_plan"]}`
+
+All five checks passed:
+
+| Check | Result |
+|---|---|
+| (a) durable proposal with ≥1 changed `references` cell | PASS — one `insert_text` op |
+| (b) every changed cell is `references` (D1) | PASS — `fields = {references}` |
+| (c) cells outside the target row byte-identical (W4) | PASS — one `rowId` only, row index 3 |
+| (d) exclusive: new citations are the selected book only | PASS — Jena 2023 Packet Tracer |
+| (e) no campus-minimum / total-limit blocker | PASS for campus-minimum |
+
+**Honest refusals are the correct behaviour, not defects.** Three documented refusals:
+
+- **Weeks 2-3** (`Add the selected books to Weeks 2-3…`): `1 without support`, `1 uncovered`. Topic is "Network Models, Addressing, and Subnetting"; Packet Tracer does not cover it. Correct refusal.
+- **Week 4** (`…to Week 4…`): `1 without support`, `1 uncovered`, `total_limit_exceeded`, `requested_addition_count_unmet`. Topic is "Basic Device Operations and Cisco Configuration" — superficially a good match, but the assessor found no supporting evidence edge. Correct refusal.
+- **Weeks 5-6 reruns** (`71d407c2…`, and the determinism pair): `5 complete, 0 partial, 0 without support, 8 uncovered`, gap `campus_minimum_unmet_or_unresolved`, failure text *"The selected book was not added to learning_plan, suggested_additional_references: the request produced no new reference entry, so nothing was saved."*
+
+**The lesson worth carrying forward:** topic similarity is not enough. A book is only installed when the assessor produces a supporting evidence edge for that specific component. Weeks 5-6 worked because Packet Tracer was **already cited there** — proven evidence, not a topic guess.
+
+## 15. Open defects and open questions
+
+### 15.1 `total_limit_exceeded` reports against the wrong base — NOT fixed
+
+- **Origin:** `6505c7ab` (`feat(ai): coordinate syllabus generation with evidence-backed citations`, 2026-11-06) — present on `main`, predates the whole remediation. Not introduced by any commit in this session.
+- **Only emitter:** `backend/src/modules/ai/references/topic-citation-planner.js:1161` — `finalLines.length > referenceLimit`.
+- **The mismatch:**
+
+  | Site | Base counted |
+  |---|---|
+  | `reference-postprocess.js:233` (`initialBibliographyCount`) | `bibliographyText()` — bibliography only |
+  | `reference-postprocess.js:324` (`referenceLimit`) | `min(15, initialBibliographyCount + requestedCount)` — derived from the small base |
+  | `topic-citation-planner.js:1160` (`finalLines`) | `sourceRegistryText` — bibliography **plus every weekly citation** |
+
+  In weekly mode `referenceText` is `sourceRegistryText`, so `finalLines` counts strictly more lines than the limit was derived from. When `countMode === "add"` and `requestedCount` is set, the limit is small while the count is large — so the event can fire even with room to spare.
+
+- **Measured reality:** an instrumented live run printed `{"referenceLimit":15,"weekScope":true,"sourceMembership":"weekly","bibliographyLines":7,"additions":0,"finalLines":7,"requestedCount":null,"countMode":"add"}` — `7 > 15` is false, so it did **not** fire there. The diagnostic patch was reverted; the working tree is clean of it. The bug is real but conditional on the parsed `requestedCount`; it has not been reproduced end-to-end.
+- **Status:** **unfixed.** Suggested fix is to derive the limit and the count from the same text base (or use `totalLimit` — which `citation-selection.js:45` already computes as `max(referenceLimit, 30)` in week scope — in the planner's check too).
+
+### 15.2 Instruction parsing is a model call and decides the whole path
+
+`backend/src/modules/ai/references/citation-policy.js:12-21` (`resolveCitationRequest`) calls the model with `temperature: 0` to extract `countMode`, `requestedCount`, and `allowedSourceTags`. Those fields select the entire downstream path:
+
+- `requestedCount` set → `referenceLimit = min(15, initial + N)` → arms defect 15.1.
+- `allowedSourceTags` → determines campus vs backup search stages.
+- Empty `instruction` → `defaultCitationRequest()`, a completely different route.
+
+`temperature: 0` is **not** a determinism guarantee on a hosted API. This is the most likely explanation for the Weeks 5-6 variance (`0 campus/0 backup searches` → `done`, versus `8 campus/8 backup searches` → `failed`). Note the two runs were not byte-identical (`requestId` differs), so this is a strong hypothesis, **not** a proven cause. A deterministic fast path for plain instructions ("Add the selected books to Weeks N-M") would remove the variance for the common case.
+
+### 15.3 Determinism measured, not assumed
+
+Two consecutive submissions with identical content (only `requestId` differed) produced **identical** outcomes:
+
+| Run | Status | Gap | Plan counters |
+|---|---|---|---|
+| `6d541f3f9be617bcb2a209d8` | `failed` | `campus_minimum_unmet_or_unresolved` | 5 complete / 8 uncovered |
+| `7562d2687465cdb435b4cc20` | `failed` | `campus_minimum_unmet_or_unresolved` | 5 complete / 8 uncovered |
+
+So short-horizon behaviour is stable. The earlier "same input, different outcome" claim was **wrong** — it compared a Week 4 request against a Weeks 5-6 request. Corrected here.
+
+### 15.4 Untested matrix
+
+Nothing below has been exercised live. Do not claim feature completeness without it:
+
+- Multiple selected books (only one book ever exercised).
+- `exclusiveBooks: false` with catalog discovery enabled.
+- Replace and remove operations (only `add` was tested).
+- A single request spanning multiple rows / multiple weeks.
+- Bibliography mode (`sourceMembership !== "weekly"`).
+- **Apply/accept** of a proposal — every run in this session was inspect-only. `1fe7404b` and `abe8a2b9` added the UI surfacing for apply refusals, but the apply path itself was never driven end-to-end with a selected book.
+- Web-source selection alongside a catalog book.
+- The `campus_minimum` honest-refusal path after 10→6 (seen, but not characterised across many drafts).
+
+### 15.5 Full-suite baseline is red — and red on `main` too
+
+`node --test "tests/*.test.js"` in the worktree: **1562 tests, 1517 pass, 38 fail, 7 skipped**.
+
+Failure distribution by file:
+
+```
+9 academic-term.test.js            5 syllabus-policies.test.js
+5 program-standards-migration      3 syllabus-deadline.test.js
+2 fail-loud-contract.test.js       2 ai-update-generation-pipeline.test.js
+1 each: template-section-regression, template-bindings, table-list-indents,
+        syllabus-import-semantic-fields, run-format-inheritance,
+        resource-content-scope, imported-lists, imported-formatting,
+        ai-full-generation-performance, ai-coordinated-generation,
+        ai-catalog-evidence-visible-drafting, ai-catalog-assisted-integration-replay
+```
+
+**Confirmed pre-existing on `main`:**
+
+- `academic-term.test.js` on `main`: **9 fail / 10 pass** — identical count to the branch.
+- The 7 AI-pipeline failures (`ai-update-generation-pipeline`, `ai-coordinated-generation`, `ai-catalog-assisted-integration-replay`, `ai-catalog-evidence-visible-drafting`, `ai-full-generation-performance`, `resource-content-scope`, `fail-loud-contract`) reproduce on `main`: **7 fail / 48 pass**.
+- `syllabus.service.js` is **zero-diff** between `main` and this branch, so the `createDraft` failures cannot come from this work.
+
+**Scoped suite is green:** `ai-book-selection-*.test.js`, `ai-selection-outcomes`, `ai-selected-book-drop`, `ai-citation-selection-refusals`, `ai-topic-citation-contract` → **145/145 pass**.
+
+Conclusion: the branch does not regress the suite, but the repository baseline is not green and must not be reported as such.
+
+## 16. Environment notes for the next agent (these cost hours)
+
+- **Backend:** `cd backend && node server.js` (port 5000, log to a file). **Frontend:** `cd frontend && npx next dev` (port 3000, Turbopack).
+- **The host reboots and wipes `/tmp`.** When that happened, `/tmp/opencode/retest-*` disappeared and both servers were down; two worker agents correctly aborted with `blocked-wrong-host` rather than improvising. Always re-verify `ss -tln | grep -E ':5000|:3000'` before blaming an agent.
+- **Worker agents may be routed to a different machine** (`/home/ubuntu/projects/opencode-adapter`, DB `cspc_sam_migrated`). Every worker prompt must open with a host-verification block and abort on mismatch. This saved us twice.
+- **Playwright MCP can vanish mid-session.** The HTTP API path is more reliable and needs no browser: authenticate via `POST /api/auth/sign-in/email` (`qa-instructor@cspc.edu.ph`), then `POST /api/v1/ai/generate-syllabus` and poll `GET /api/v1/ai/generate-syllabus/<jobId>`.
+- **DB:** `syllabus_catalog_prod_clone_20261103`. Guard every connection with `SELECT current_database()`. Helper scripts live at `/tmp/opencode/retest-r12/db.js` (modes `status|in|out|baseline`) and `submit.js` — **both are in `/tmp`, so they are gone after a reboot.** Rebuild them.
+- **Archive workaround:** the UI has no unarchive and the backend has no endpoint, so drafts are toggled with a guarded two-row transaction (target `archived=false`, sibling `archived=true`). **Always reverse it afterwards** and verify both rows.
+- **Generation model:** `wb/deepseek-v4.1-flash-sg` in `ai_config`. Never change it for a test.
+
+## 17. Suggested next steps, in priority order
+
+1. **Fix defect 15.1** (limit base mismatch). Small, contained, and it removes a misleading instructor-facing message. Derive limit and count from the same base, or honour `totalLimit` in the planner.
+2. **Add a deterministic fast path for plain add instructions** (defect 15.2) so `countMode`/`requestedCount` are not decided by a model call when the sentence is unambiguous.
+3. **Walk the untested matrix in 15.4**, one case at a time, recording durable proposals and per-cell diffs as in section 14. Start with multiple books and `exclusiveBooks: false`, because those exercise the guard combinations most likely to be wrong.
+4. **Drive one real apply/accept** end-to-end with a selected book — the only path never exercised.
+5. **Do not chase the 38 baseline failures** unless the user asks; they are pre-existing and out of this feature's scope.
+
+## 18. What must not be claimed
+
+- Do not claim the feature is complete, fully tested, or ready to merge.
+- Do not claim the positive path is reliable — it has been demonstrated once, on one draft, with one book, on one row pair that already cited that book.
+- Do not claim the suite is green.
+- Do not claim `total_limit_exceeded` is fixed.
+- Do not merge or push without an explicit instruction.
