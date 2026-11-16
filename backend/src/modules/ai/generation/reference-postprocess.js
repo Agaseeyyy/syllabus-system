@@ -204,27 +204,54 @@ function buildUnsupportedSelectionQuestion({ requestedBooks = [], sources = [], 
 }
 
 /**
- * Remove refused citation lines from document-operation payloads. Operation
- * groups keep proposed cell text in `changes.values[].value.text` rather than
- * in row-keyed changes, so a partial match must rewrite those payloads too or
- * the review would insert a citation the planner did not support.
+ * Rewrite document-operation payloads so the applied cell equals the supported
+ * citation cell the mapping records. Operation groups keep proposed cell text
+ * in `changes.values[].value.text` rather than in row-keyed changes, so a
+ * partial match must rewrite those payloads too or the review would insert a
+ * citation the planner did not support.
+ *
+ * Two things must leave the payload: the refused lines, and any supported line
+ * the cell ALREADY holds. The operations engine appends (`old + separator +
+ * added`), so re-sending a line that is already present duplicates it and the
+ * post-apply cell no longer hashes to `citationCellHash` — the apply path then
+ * reports the selection as stale.
+ *
+ * When nothing is left to insert the operation itself is removed: an empty
+ * `insert_text` payload is rejected ("Inserted text must not be empty"), while
+ * an empty operation list leaves the cell untouched — which is exactly the
+ * supported cell when the draft already cites every supported source.
+ *
+ * @param {object} changes  the group's `changes` (values[] payloads)
+ * @param {string[]} supportedCitations  the supported cell's lines, in order
+ * @param {string[]} requestedCitations  every requested line, supported or not
+ * @param {string[]} [priorCitations]  lines the pre-edit cell already contains
+ * @returns {string[]} ids of operations that no longer insert anything
  */
-function stripUnsupportedOperationLines(changes, supportedCitations, requestedCitations) {
+function stripUnsupportedOperationLines(changes, supportedCitations, requestedCitations, priorCitations = []) {
   const { citationLinesFromReferenceText } = require("../references/citation-matching");
-  if (!Array.isArray(changes?.values)) return;
+  if (!Array.isArray(changes?.values)) return [];
+  // Allow-list, not deny-list: the payload may carry a line in any rendering
+  // (the model's requested text, a restyled line, a resolved citation), so the
+  // only safe rule is "keep what the planner supported". `requestedCitations`
+  // is accepted for call-site clarity but the supported set decides.
   const supported = new Set(supportedCitations);
-  const dropped = new Set(requestedCitations.filter(line => !supported.has(line)));
-  if (!dropped.size) return;
-  for (const payload of changes.values) {
+  const prior = new Set(priorCitations);
+  const emptied = [];
+  changes.values = changes.values.filter(payload => {
     // The operations engine emits either a plain replacement string or a
     // { text, marks } rich-text value, depending on how the cell was authored.
     const isRich = Boolean(payload?.value && typeof payload.value === "object" && typeof payload.value.text === "string");
     const text = isRich ? payload.value.text : typeof payload?.value === "string" ? payload.value : null;
-    if (typeof text !== "string") continue;
-    const kept = citationLinesFromReferenceText(text).filter(line => !dropped.has(line));
-    if (kept.length !== supportedCitations.length) continue;
+    if (typeof text !== "string") return true;
+    const kept = citationLinesFromReferenceText(text).filter(line => supported.has(line) && !prior.has(line));
+    if (!kept.length) {
+      if (payload.operationId) emptied.push(payload.operationId);
+      return false;
+    }
     payload.value = isRich ? { ...payload.value, text: kept.join("\n") } : kept.join("\n");
-  }
+    return true;
+  });
+  return emptied;
 }
 
 /**
@@ -948,11 +975,23 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
           group.changes[rowIndex][columns.referencesField] = supportedCell;
         }
         // Document-operation groups carry the proposed cell text inside
-        // `changes.values[].value.text`, not in a row-keyed change. Rewrite any
-        // operation payload whose text contains the dropped line so the
-        // reviewed proposal never inserts a citation the planner refused.
+        // `changes.values[].value.text`, not in a row-keyed change. The engine
+        // APPENDS that text to the cell, so the payload must contain only what
+        // the cell does not already hold: drop the refused lines and any
+        // supported line the prior cell already cites. Otherwise the applied
+        // cell duplicates citations and no longer hashes to the mapping, and
+        // the apply path rejects it as stale.
         if (group.authorization?.mode === "document_operations") {
-          stripUnsupportedOperationLines(group.changes, mapping.renderedCitations ?? [], citations);
+          const emptied = stripUnsupportedOperationLines(group.changes, mapping.renderedCitations ?? [], citations, priorLines);
+          // An operation with nothing left to insert is not part of the edit:
+          // drop it from the authorization so the group's operation list and
+          // payload list stay the same length and the apply path never runs an
+          // empty insert.
+          if (emptied.length && Array.isArray(group.authorization.operations)) {
+            const removed = new Set(emptied);
+            group.authorization = { ...group.authorization,
+              operations: group.authorization.operations.filter(operation => !removed.has(operation.id)) };
+          }
         }
         cell = supportedCell;
         // The planner's component matrix covers the supported lines only, so a

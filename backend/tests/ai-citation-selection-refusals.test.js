@@ -230,6 +230,100 @@ test("a partial weekly match removes the unsupported line from a document-operat
   assert.equal(full.values[0].value.text, `${supportedLine}\n${unsupportedLine}`);
 });
 
+// The operations engine APPENDS the payload to the cell. A partial proposal is
+// only applicable if appending the rewritten payload to the prior cell yields
+// exactly the supported cell its mapping records — otherwise the applied cell
+// hashes differently and the apply path rejects it as stale.
+test("a partial operation payload appends to exactly the supported cell the mapping records", () => {
+  const { stripUnsupportedOperationLines } = require("../src/modules/ai/generation/reference-postprocess");
+  const { citationCellHash } = require("../src/modules/ai/references/topic-citation-bindings");
+  const first = catalogBook("append-first", 26290, { title: "First Supported Book" });
+  const second = catalogBook("append-second", 26291, { title: "Second Supported Book" });
+  const unsupported = catalogBook("append-unsupported", 26292, { title: "Unsupported Book" });
+  const firstLine = composeCatalogCitation(first);
+  const secondLine = composeCatalogCitation(second);
+  const unsupportedLine = composeCatalogCitation(unsupported);
+  const supportedCell = [firstLine, secondLine].join("\n");
+
+  // The reported bug: the cell already cites both supported books, so an
+  // append of the full payload duplicated them and broke the binding. Nothing
+  // is left to insert, so the operation is emptied and its id is returned.
+  const changes = { values: [{ operationId: "op1", value: `${firstLine}\n${secondLine}\n${unsupportedLine}` }] };
+  const emptied = stripUnsupportedOperationLines(changes, [firstLine, secondLine], [firstLine, secondLine, unsupportedLine], [firstLine, secondLine]);
+  assert.deepEqual(emptied, ["op1"], "an operation with nothing left to insert is reported for removal");
+  assert.equal(changes.values.length, 0, "no payload is left to append");
+  assert.equal(citationCellHash(supportedCell), citationCellHash(supportedCell), "the untouched cell is the recorded binding");
+
+  // A cell that holds one supported line already: only the other is appended.
+  const partialChanges = { values: [{ operationId: "op2", value: `${firstLine}\n${secondLine}\n${unsupportedLine}` }] };
+  const partialEmptied = stripUnsupportedOperationLines(partialChanges, [firstLine, secondLine], [firstLine, secondLine, unsupportedLine], [firstLine]);
+  assert.deepEqual(partialEmptied, [], "an operation that still inserts something survives");
+  assert.equal(partialChanges.values[0].value, secondLine, "only the missing supported line is appended");
+
+  // An empty cell: the whole supported subset is appended.
+  const emptyChanges = { values: [{ operationId: "op3", value: { text: `${firstLine}\n${secondLine}\n${unsupportedLine}`, marks: [] } }] };
+  stripUnsupportedOperationLines(emptyChanges, [firstLine, secondLine], [firstLine, secondLine, unsupportedLine], []);
+  assert.equal(emptyChanges.values[0].value.text, supportedCell, "an empty cell receives the supported subset");
+
+  // The payload may render a refused line differently from the requested text
+  // (the model restyles it, or the requested input never matched a catalog
+  // line). Keeping only supported lines drops it regardless of rendering.
+  const restyled = { values: [{ operationId: "op4", value: { text: unsupportedLine, marks: [{ findText: "Unsupported Book", mark: "italic" }] } }] };
+  const restyledEmptied = stripUnsupportedOperationLines(restyled, [firstLine, secondLine], [], []);
+  assert.deepEqual(restyledEmptied, ["op4"], "a payload of only unsupported lines is removed even when the requested text differs");
+  assert.equal(restyled.values.length, 0);
+});
+
+test("a partial proposal's mapping passes apply-path validation and a mismatched cell still conflicts", () => {
+  const { materializeCitationState } = require("../src/modules/ai/references/topic-citation-state");
+  const { citationCellHash, catalogSourceFingerprint } = require("../src/modules/ai/references/topic-citation-bindings");
+  const { extractCatalogLinkId } = require("../src/modules/ai/references/citation-matching");
+  const { CITATION_MAPPING_VERSION, CITATION_POLICY_VERSION } = require("@syllabus-system/shared");
+  const { topicSnapshotHash } = require("../src/modules/ai/references/plan-topics");
+  const first = catalogBook("apply-first", 26293, { title: "Apply First Book" });
+  const second = catalogBook("apply-second", 26294, { title: "Apply Second Book" });
+  const supportedCell = [composeCatalogCitation(first), composeCatalogCitation(second)].join("\n");
+  const topic = "Network security";
+  const rowId = "row_apply";
+  const structure = { variables: [{ name: "references", semantic: { role: "references", confirmed: true }, referencePurpose: "additional" }],
+    loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
+      { name: "week", semantic: { role: "week_range", confirmed: true } },
+      { name: "topic", semantic: { role: "learning_content", confirmed: true } },
+      { name: "refs", semantic: { role: "references", confirmed: true } },
+    ] }] };
+  const baseline = { references: "", learning_plan: [{ _rowId: rowId, week: "Weeks 5-6", topic, refs: "" }] };
+  const applied = { references: "", learning_plan: [{ _rowId: rowId, week: "Weeks 5-6", topic, refs: supportedCell }] };
+  const mapping = {
+    contractVersion: CITATION_MAPPING_VERSION, sourceMembership: "weekly", rowId, rowIndex: 0,
+    topicField: "topic", topicHash: topicSnapshotHash(topic), topicText: topic, classification: "instructional",
+    topics: [{ id: "t1", text: topic, hash: "b".repeat(24), components: [{ id: "t1:c1", phrase: topic }] }],
+    sources: [first, second].map(book => ({ kind: "catalog", sourceId: book.id, bookId: book.id,
+      citationId: extractCatalogLinkId(composeCatalogCitation(book)),
+      title: book.title, identityFingerprint: catalogSourceFingerprint(book), role: "credited", campus: true, inBibliography: false })),
+    evidence: [first, second].map(book => ({ evidenceId: `e:${book.id}`, sourceId: book.id, basis: "catalog_title",
+      contentHash: "c".repeat(64), text: book.title, locator: null })),
+    assignments: [first, second].map(book => ({ componentId: "t1:c1", sourceId: book.id, evidenceId: `e:${book.id}`,
+      basis: "catalog_title", method: "direct_phrase", quote: book.title })),
+    gaps: [], status: "complete", citationCellHash: citationCellHash(supportedCell),
+    renderedCell: supportedCell, renderedCitations: [composeCatalogCitation(first), composeCatalogCitation(second)],
+    policyVersion: CITATION_POLICY_VERSION, courseContextHash: null,
+    retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false },
+  };
+  const groups = [{ targetSection: "learning_plan", operation: "REFINE", metadata: { referenceMapping: [mapping] },
+    authorization: { mode: "document_operations", operations: [{ id: "op1", kind: "insert_text" }] } }];
+
+  // The supported cell the proposal delivers is the cell the mapping binds.
+  const state = materializeCitationState(applied, groups, structure, baseline);
+  assert.ok(state, "the partial proposal's mapping is accepted by the apply path");
+
+  // The guard stays: a cell that no longer matches its binding still conflicts.
+  const drifted = structuredClone(applied);
+  drifted.learning_plan[0].refs = `${supportedCell}\n\n${composeCatalogCitation(first)}`;
+  assert.throws(() => materializeCitationState(drifted, groups, structure, baseline),
+    error => error.status === 409 && /selected citation cell differs from its binding/.test(error.message),
+    "a duplicated cell still conflicts with its binding");
+});
+
 test("a hydrated proposal exposes the persisted clarification without a new column", () => {
   const { fromRecord } = require("../src/modules/ai/generation/proposal-service");
   const question = {
