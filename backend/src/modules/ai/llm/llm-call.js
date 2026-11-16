@@ -91,10 +91,14 @@ async function generateOnce({ llmModel: _llmModel, systemPrompt, syllabusPrompt,
     ? Math.max(maxTokens, THINKING_BUDGET_MULTIPLIER * maxTokens)
     : maxTokens;
   const reasoningEffort = process.env.AI_REASONING_EFFORT?.trim();
+  // `thinking: { type: "disabled" }` is a DeepSeek-specific body field. Strict
+  // OpenAI-compatible upstreams (Mistral) reject it with 422 extra_forbidden.
+  // `reasoning_effort: "none"` expresses the same "do not reason" intent and is
+  // accepted by both the relay and the direct provider.
   const model = getVercelModel(
     isThinkingEnabled
       ? reasoningEffort ? { extraBody: { reasoning_effort: reasoningEffort } } : {}
-      : { extraBody: { thinking: { type: "disabled" } } },
+      : { extraBody: { reasoning_effort: "none" } },
   );
   // A stream failure is reported twice: as an error part on the stream, and as
   // the generic "No output generated" rejection of the aggregated promises.
