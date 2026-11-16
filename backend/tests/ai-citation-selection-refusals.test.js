@@ -137,7 +137,7 @@ const plannerPath = require.resolve("../src/modules/ai/references/topic-citation
 
 // One weekly row whose cell cites `books`; the planner binding is fixed so the
 // only gate under test is the refusal message.
-async function refuseWeeklyCell({ row, books, options, catalog }) {
+async function refuseWeeklyCell({ row, books, options, catalog, plannerBooks = books }) {
   const structure = { variables: [{ name: "references", semantic: { role: "references", confirmed: true }, referencePurpose: "additional" }],
     loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
       { name: "week", semantic: { role: "week_range", confirmed: true } },
@@ -152,18 +152,21 @@ async function refuseWeeklyCell({ row, books, options, catalog }) {
   const cached = require.cache[plannerPath];
   bookLookup.resolveCatalogCandidates = async ({ citationTexts = [] } = {}) =>
     catalog.filter(book => citationTexts.some(line => composeCatalogCitation(book) === line));
+  const plannedRendered = plannerBooks.map(composeCatalogCitation);
   require.cache[plannerPath] = { id: plannerPath, filename: plannerPath, loaded: true, exports: { planWeeklyCitations: async rows => ({
     mappings: [{ contractVersion: CITATION_MAPPING_VERSION, sourceMembership: "weekly", rowId: "row_001", rowIndex: 0,
       topicField: "topic", topicHash: "a".repeat(24), topicText: rows[0].topic, classification: "instructional",
       topics: [{ id: "t1", text: rows[0].topic, hash: "b".repeat(24), components: [{ id: "t1:c1", phrase: rows[0].topic }] }],
-      sources: books.map(book => ({ kind: "catalog", sourceId: book.id, bookId: book.id, citationId: `b:${book.id}`,
+      sources: plannerBooks.map(book => ({ kind: "catalog", sourceId: book.id, bookId: book.id, citationId: `b:${book.id}`,
         title: book.title, identityFingerprint: catalogSourceFingerprint(book), role: "credited",
         campus: book.sourceTags.includes("CSPC_LIBRARY"), inBibliography: false })),
-      evidence: books.map(book => ({ evidenceId: `e:${book.id}`, sourceId: book.id, basis: "catalog_title",
+      evidence: plannerBooks.map(book => ({ evidenceId: `e:${book.id}`, sourceId: book.id, basis: "catalog_title",
         contentHash: "c".repeat(64), text: book.title, locator: null })),
-      assignments: books.map(book => ({ componentId: "t1:c1", sourceId: book.id, evidenceId: `e:${book.id}`,
+      assignments: plannerBooks.map(book => ({ componentId: "t1:c1", sourceId: book.id, evidenceId: `e:${book.id}`,
         basis: "catalog_title", method: "direct_phrase", quote: book.title })),
-      gaps: [], status: "complete", citationCellHash: citationCellHash(rendered.join("\n")), renderedCitations: rendered,
+      gaps: plannerBooks.length < books.length
+        ? [{ componentId: "t1:c1", phrase: rows[0].topic, status: "unsupported", reason: "no_supported_evidence" }] : [],
+      status: "complete", citationCellHash: citationCellHash(plannedRendered.join("\n")), renderedCitations: plannedRendered,
       policyVersion: CITATION_POLICY_VERSION, courseContextHash: null,
       retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false },
     }], summary: {},
@@ -175,6 +178,28 @@ async function refuseWeeklyCell({ row, books, options, catalog }) {
     bookLookup.resolveCatalogCandidates = originalResolver;
   }
 }
+
+test("a weekly count-mismatch refusal names the row, the requested-versus-matched counts and the matched line", async () => {
+  const matched = catalogBook("matched", 26270, { title: "Supported Networking Book" });
+  const unsupported = catalogBook("unsupported", 26271, { title: "Unsupported Networking Book" });
+  const matchedLine = composeCatalogCitation(matched);
+  const unsupportedLine = composeCatalogCitation(unsupported);
+  await refuseWeeklyCell({ row: error => {
+    assert.equal(error.status, 422);
+    assert.match(error.message, /^Weeks 5-6 \(row 1\): 2 citations were requested but only 1 could be matched/);
+    assert.ok(error.message.includes(matchedLine), "the matched line is quoted verbatim");
+    assert.match(error.message, /The matched source is "/);
+    assert.ok(!error.message.includes(unsupportedLine), "an unmatched line is not presented as matched");
+    assert.match(error.message, /The evidence review recorded: no supported evidence\./);
+    assert.match(error.message, /Regenerate the citation edit or update the bibliography together\. Your saved content has not changed\.$/);
+    return true;
+  }, books: [matched, unsupported], catalog: [matched, unsupported],
+  // The planner is told only the supported record; the reviewer refuses the
+  // other, so the finalizer sees 2 requested lines against 1 matched source.
+  plannerBooks: [matched],
+  options: { course: { title: "IT 1211" }, instruction: "Add the selected books to Weeks 5-6 of the Learning Plan.",
+    citationRequest: defaultCitationRequest() } });
+});
 
 test("an exclusive weekly refusal names the week, the rejected line, the reason and the permitted title", async () => {
   const selected = catalogBook("packet-tracer", 26252, { title: "Cisco Packet Tracer Implementation",

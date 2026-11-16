@@ -835,7 +835,17 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       }
       const mapping = planned.mappings[0];
       if (!citations.length || mapping.sources.length !== citations.length) {
-        throw new AppError("The requested weekly citations could not all be matched to supported catalog or verified non-book evidence, or explicitly designated course-suitable general readings. Regenerate the citation edit or update the bibliography together. Your saved content has not changed.", 422);
+        // The planner dropped at least one requested line: it found no
+        // supported evidence for the component(s) the line was meant to cover.
+        // Name the row, the requested-versus-matched counts, the matched lines
+        // and the component reasons the planner itself recorded.
+        const matched = mapping.renderedCitations ?? [];
+        const matchedText = matched.length
+          ? `The matched source${matched.length === 1 ? " is" : "s are"} ${matched.map(quoteRefusalLine).join("; ")}.`
+          : "No requested citation could be matched to supported evidence.";
+        const gapReasons = [...new Set((mapping.gaps ?? []).map(gap => String(gap.reason ?? "").replace(/_/g, " ")).filter(Boolean))];
+        const reasonText = gapReasons.length ? ` The evidence review recorded: ${gapReasons.join("; ")}.` : "";
+        throw new AppError(`${describeRefusalRow(columns.weekField, rowIndex, row)}: ${citations.length} citation${citations.length === 1 ? " was" : "s were"} requested but only ${mapping.sources.length} could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. ${matchedText}${reasonText} Regenerate the citation edit or update the bibliography together. Your saved content has not changed.`, 422);
       }
       // Row IDs already exist in operation documents. For legacy delta rows,
       // bind by the planned index without writing outside the authorized cell.

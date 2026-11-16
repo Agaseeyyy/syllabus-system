@@ -2018,7 +2018,7 @@ test("subsequent scoped mixed-source edits reuse only the same row's validated w
           changes: { [rowIndex]: { refs: `${bookCitation}\n${citation}` } } };
         await assert.rejects(finalizeScopedCitationGroups([edit], before, structure, {
           callModel: fixedModel(scenario === "unsupported-now" ? {} : { "Research ethics": "supported" }),
-        }), /exactly identified|could not all be matched/, scenario);
+        }), /exactly identified|citations? (?:was|were) requested but only/, scenario);
       }
     });
   } finally { require.cache[plannerPath] = cached; }
@@ -2100,7 +2100,8 @@ test("explicitly selected readable web evidence is non-book support without cata
       assert.equal(validateRowMapping(bookImpersonation).ok, false);
       const unsupported = structuredClone(group);
       delete unsupported.metadata.referenceMapping;
-      await assert.rejects(finalizeScopedCitationGroups([unsupported], baseline, structure, { callModel: fixedModel({}) }), /could not all be matched/);
+      await assert.rejects(finalizeScopedCitationGroups([unsupported], baseline, structure, { callModel: fixedModel({}) }),
+        /Row 1: 1 citation was requested but only 0 could be matched/);
       const noPage = structuredClone(group);
       delete noPage.metadata.referenceMapping;
       delete noPage.metadata.referenceEvidence[0].content;
