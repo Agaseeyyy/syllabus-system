@@ -13,7 +13,7 @@ const {
 } = require("./llm/retry");
 const { prisma } = require("../../shared/lib/db");
 const { AppError } = require("../../shared/utils/AppError");
-const { getVercelModel } = require("../../shared/lib/llm-client");
+const { getVercelModel, describeModel } = require("../../shared/lib/llm-client");
 const aiQueue = require("./queue");
 const { generateOnce, generateChunkWithRetry } = require("./llm/llm-call");
 const { generateFullChunked } = require("./generation/generate-chunked");
@@ -574,6 +574,21 @@ async function runSyllabusSuggestion(params) {
     followUp = null,
   } = params;
   let { mode = "full", targetSection, includeKeys, instruction, currentContents } = params;
+
+  // M2 model-change canary: record which model actually served this job in the
+  // persistent event history, so every terminal JSON self-describes its model.
+  // This is the single per-job choke point: full mode, segment mode, the
+  // citation edit path and every early-return path (schedule fit, linked
+  // update, no-change) enter through runSyllabusSuggestion before any model
+  // call. Describe the resolved SDK model directly (never the API key) so the
+  // event cannot drift from the endpoint/model that generateOnce() also uses.
+  // Recursive linked-update calls carry followUp and reuse the parent job's
+  // event stream, so the model is recorded once for the top-level job only.
+  if (typeof onEvent === "function" && !followUp) {
+    const serving = describeModel(getVercelModel());
+    onEvent("model", `Model: ${serving.modelId} via ${serving.baseUrl} (provider ${serving.provider})`);
+  }
+
   const currentYear = new Date().getFullYear();
   const gate = await loadGenerationContext({
     syllabusId,

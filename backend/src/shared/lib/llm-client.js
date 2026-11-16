@@ -164,6 +164,29 @@ function createConfiguredModel({ apiKey, baseURL, model }, modelOptions) {
   return client.chat(model);
 }
 
+/**
+ * Describe a resolved ai-sdk chat model for the job-event panel without ever
+ * exposing credentials. Derives the base URL from the model's own `config.url`
+ * (the same object the SDK uses to make requests), so the description cannot
+ * drift from the endpoint that actually served a run. The provider is the SDK
+ * provider factory id (e.g. "openai.chat" for the compatible host), not the
+ * admin dropdown label.
+ * @param {object} model - model returned by getVercelModel / getDatabaseConfiguredModel
+ * @returns {{modelId: string, baseUrl: string, provider: string}}
+ */
+function describeModel(model) {
+  let baseUrl = "";
+  try {
+    const url = model?.config?.url;
+    if (typeof url === "function") baseUrl = String(url({ path: "/chat/completions" }) ?? "").replace(/\/chat\/completions\/?$/, "");
+  } catch (_) {}
+  return {
+    modelId: String(model?.modelId ?? process.env.LLM_MODEL ?? "unknown"),
+    baseUrl,
+    provider: String(model?.provider ?? "unknown"),
+  };
+}
+
 function getVercelModel(modelOptions) {
   return createConfiguredModel({
     apiKey: process.env.LLM_API_KEY || "",
@@ -180,8 +203,8 @@ async function getDatabaseConfiguredModel(modelOptions) {
       where: { id: "default" },
       select: { model: true, baseUrl: true, apiKey: true },
     });
-  } catch (_) {
-    throw new Error("Could not read the AI model configuration from the database.");
+  } catch (error) {
+    throw new Error("Could not read the AI model configuration from the database.", { cause: error });
   }
   if (!config?.model?.trim()) {
     throw new Error("No AI model is configured in the database.");
@@ -193,4 +216,4 @@ async function getDatabaseConfiguredModel(modelOptions) {
   }, modelOptions);
 }
 
-module.exports = { getVercelModel, getDatabaseConfiguredModel, setTtfbTimeoutOverride };
+module.exports = { getVercelModel, getDatabaseConfiguredModel, describeModel, setTtfbTimeoutOverride };
