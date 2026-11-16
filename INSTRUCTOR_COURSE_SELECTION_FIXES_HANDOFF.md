@@ -846,6 +846,17 @@ Deferred by decision: whether `include_anyway` ships in Phase 2 at all — it
 weakens the evidence-first principle and is only worth revisiting if
 instructors actually ask for it.
 
+**Phase 1 implemented** (2026-11-17, subagent-driven). Commits, oldest first:
+
+| Commit | Unit |
+|---|---|
+| `a3d8ab26` | partial fulfillment: supported citations go into the proposal, remainder becomes a structured question |
+| `d89850c3` | payload hygiene: unsupported lines are kept out of operation payloads |
+| `cbe8dad2` | frontend: clarification card with the fixed `exclude` / `move_to_additional` actions |
+| `292c8d11` | hydrate the question after a proposal reload (`GET` proposal path) |
+| `f1288690` | English copy in the clarification card |
+| `ce4c7155` | apply-path binding fix — the applied cell now equals the citation binding (section 31) |
+
 ## 30. N-run convergence gate — first measurement (5/5 identical)
 
 Lever ME1 executed (session 8, subagent-driven). Five sequential runs of the
@@ -936,3 +947,79 @@ chain. It is a real error-handling defect but a rate-limit concern, not output
 reliability; deferred by decision, not forgotten. Likewise deferred: treating
 "already satisfied" requests as zero-change successes (R2) and job-level
 auto-retry after cooldown (T4) — both change API semantics.
+
+## 31. Phase 1 apply-path bug — measured, fixed (`ce4c7155`)
+
+### 31.1 What the instructor saw
+
+Accepting the partial proposal from the real UI raised a 409 modal, verbatim:
+
+> Citation selection is stale or incomplete (selected citation cell differs
+> from its binding). Accept the matching topics, citations and bibliography
+> together, or regenerate the suggestion. Your saved content has not changed.
+
+The proposal was internally consistent — mapping and operation payload both
+recorded the 2-citation cell (hash `a3f0700d…`) — so this was not a malformed
+proposal. It was an apply-time divergence between what the payload does and
+what the binding describes.
+
+### 31.2 Diagnosis (measured, not assumed)
+
+The document operation that carries a weekly citation edit is `insert_text`,
+and `insert_text` **appends**. Applied to a cell that already held the same
+lines, the result was `old + "\n\n" + payload` — 4 lines where the mapping
+recorded 2, hash `5379a2fd…` — so the post-apply staleness/hash re-check
+correctly refused with the 409 above. The draft already held the two supported
+citations; the partial path never reconciled the payload against the prior cell
+content.
+
+Second defect found during live verification, not by reading the code: the
+first fix attempt used a deny-list (`requested` minus `supported`). It missed
+the unsupported line whenever the model rendered that line differently from the
+text the instructor asked for — the deny-list never matched it, so the line
+survived into the payload. Corrected to an **allow-list**: keep only lines the
+planner actually supported.
+
+### 31.3 The fix (`ce4c7155`)
+
+`stripUnsupportedOperationLines` in
+`backend/src/modules/ai/generation/reference-postprocess.js`:
+
+- keeps only citation lines that are in the **supported** set **and** not
+  already present in the prior cell;
+- when nothing remains, **removes the operation** from both `changes.values`
+  and `authorization.operations` rather than blanking its payload. An empty
+  `insert_text` is rejected; an empty operation list simply leaves the cell
+  untouched and keeps the two lists the same length.
+
+Guard arithmetic is unchanged: M=0 still refuses, M=N behaves exactly as
+before, and every other guard (exclusivity, count exactness, campus minimum,
+capacity) is untouched.
+
+### 31.4 Verification (real browser, Playwright)
+
+| Step | Observation |
+|---|---|
+| job | `10b08e9f28e43004148a9644` — terminal `done` |
+| proposal | `prop_b564c420d8ea399e6d53657d` accepted, **HTTP 200** (pre-fix the same path returned 409) |
+| UI | no 409 modal during a 20 s post-apply DOM watch |
+| cell | confirmed 2 citations, no duplicated lines, no data-center book |
+
+Artifacts in `/tmp/opencode/retest-r12/`: `bug-apply-modal.png` (pre-fix),
+`bug-apply-fixed.png` (post-fix apply), `bug-apply-cell.png` (resulting cell).
+
+Tests: 19/19 focused (partial-fulfillment + citation suites), 131/131 citation
+suites, full suite **38 failures — identical to the pinned baseline**
+(`final2-failures.txt`).
+
+Restore verified after the apply: `updatedAt` back to
+`2026-11-15T04:52:23.033Z`, cell = 2 lines, no duplicates, no data-center book.
+
+### 31.5 What remains untested
+
+- The "append a genuinely **new** line" path (M supported lines that are *not*
+  already in the cell) is unit-tested only. It was not exercised in a real
+  browser during this verification; the live case only covered the
+  dedupe-to-nothing branch.
+- One accepted proposal is one data point. This does not make the apply path
+  reliable; it removes a measured defect from the observed path.
