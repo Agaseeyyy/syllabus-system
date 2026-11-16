@@ -47,6 +47,20 @@ export type CopilotStructuredRequest = ScheduleFitRequest | LinkedUpdateRequest;
 export type CopilotGenerateOptions = {
   structuredRequest?: CopilotStructuredRequest;
   ignoreSelection?: boolean;
+  /** Override the catalog selection for one follow-up request (handoff §29). */
+  selectedBookIds?: string[];
+};
+
+// Structured follow-up carried on a proposal whose weekly citation request was
+// only partly fulfilled. Fixed enum from the server, never free text.
+export type AiClarification = {
+  kind: "unsupported_selection";
+  bookIds: string[];
+  supportedBookIds: string[];
+  reason: "requested_addition_count_unmet";
+  options: ("exclude" | "move_to_additional")[];
+  titles?: Record<string, string>;
+  lines?: string[];
 };
 
 export type CopilotWarning = {
@@ -115,6 +129,8 @@ export type AiUpdateProposal = {
   // Parts of the instructor's request the server could not deliver. The review
   // is complete for what it covers and incomplete for these, and says so.
   unfulfilledFacets?: AiUnfulfilledFacet[];
+  // Structured question for a partially fulfilled request (handoff §29).
+  clarification?: AiClarification;
   groups: AiUpdateGroup[];
   expiresAt?: string;
   createdAt?: string;
@@ -154,6 +170,10 @@ export type AICopilotPanelProps = {
   onAcceptAllPending: () => void;
   clarificationPrompt?: string | null;
   unfulfilledFacets?: AiUnfulfilledFacet[];
+  clarification?: AiClarification;
+  resolvedClarificationKeys?: string[];
+  /** Resolve the question locally (exclude) or send a new targeted request. */
+  onAnswerClarification?: (option: "exclude" | "move_to_additional", bookIds: string[]) => void;
   failureMessage?: string | null;
   onDismissClarification?: () => void;
   draftWarnings?: CopilotWarning[];

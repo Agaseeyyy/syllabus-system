@@ -73,6 +73,12 @@ export function buildDraftCopilotProps({
     onAcceptAllPending: ai.acceptAllPending,
     clarificationPrompt: ai.clarificationPrompt,
     unfulfilledFacets: ai.currentProposal?.unfulfilledFacets,
+    clarification: ai.currentProposal?.clarification,
+    resolvedClarificationKeys: ai.resolvedClarificationKeys,
+    onAnswerClarification: (option: "exclude" | "move_to_additional", bookIds: string[]) => {
+      const question = ai.currentProposal?.clarification;
+      if (question) ai.answerClarification(option, bookIds, question);
+    },
     failureMessage: ai.failureMessage,
     latestRequest: ai.latestRequest,
     onDismissClarification: () => ai.setClarificationPrompt(null),

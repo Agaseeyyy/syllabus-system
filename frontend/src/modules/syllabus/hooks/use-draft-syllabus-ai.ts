@@ -15,6 +15,7 @@ import { updateSyllabus } from "../actions/update-syllabus.action";
 import { fetchPendingProposals } from "@/modules/syllabus/data/fetch-pending-proposals";
 import type { AutoSaveFlushResult } from "@/modules/syllabus/hooks/use-auto-save";
 import type {
+  AiClarification,
   AiUpdateProposal,
   CopilotStructuredRequest,
   GenerationEvent,
@@ -113,6 +114,10 @@ export function useDraftSyllabusAi({
   // A finished edit can leave a related section describing the same weeks
   // differently. Surfaced as its own offer: the user asks for that write.
   const [linkedUpdates, setLinkedUpdates] = useState<LinkedUpdateFinding[]>([]);
+  // Questions answered locally ("exclude") do not need another request; the
+  // proposal already excludes that book. Tracked per question id so a new run
+  // starts with a clean question surface.
+  const [resolvedClarificationKeys, setResolvedClarificationKeys] = useState<string[]>([]);
   // The job error in full: event messages are summarised for the progress log,
   // and a failure reason cut at a fixed width reads as a broken sentence.
   const [failureMessage, setFailureMessage] = useState<string | null>(null);
@@ -222,6 +227,8 @@ export function useDraftSyllabusAi({
         resumeJobId?: string;
         structuredRequest?: CopilotStructuredRequest;
         ignoreSelection?: boolean;
+        /** Follow-up requests may target exactly the books a question names. */
+        selectedBookIds?: string[];
       },
     ): Promise<boolean> => {
       if (syllabi.selectedProgramOutcomes.length === 0) {
@@ -245,6 +252,7 @@ export function useDraftSyllabusAi({
       setCurrentProposal(null);
       proposalRef.current = null;
       setLinkedUpdates([]);
+      setResolvedClarificationKeys([]);
 
       // 1. DRAIN & FLUSH SAVE COORDINATION BEFORE GENERATION
       // Route through the shared autosave flush (single-flight) so background
@@ -313,9 +321,11 @@ export function useDraftSyllabusAi({
         // Books the instructor targeted in the catalog panel: the pipeline
         // seeds them into the retained pool and prioritizes them for weekly
         // citations instead of relying on the model to discover their topic.
-        selectedBookIds: (targetBooks ?? []).length > 0
-          ? (targetBooks ?? []).map((book: BookSearchResult) => book.id).filter((id: string | undefined): id is string => Boolean(id))
-          : undefined,
+        selectedBookIds: runOptions?.selectedBookIds ?? (
+          (targetBooks ?? []).length > 0
+            ? (targetBooks ?? []).map((book: BookSearchResult) => book.id).filter((id: string | undefined): id is string => Boolean(id))
+            : undefined
+        ),
         // When the instructor ticks "only these sources", the planner must not
         // consider catalog books they did not select.
         exclusiveBooks: Boolean(exclusiveBooks && (targetBooks ?? []).length > 0),
@@ -531,6 +541,28 @@ export function useDraftSyllabusAi({
       exclusiveBooks,
     ],
   );
+
+  // A structured partial-fulfillment answer is a NEW authorized request: the
+  // instruction is explicit, the selected books are exactly the asked-for
+  // remainder, and every server guard re-arms against the current draft.
+  const answerClarification = useCallback((
+    option: "exclude" | "move_to_additional",
+    bookIds: string[],
+    question: AiClarification,
+  ) => {
+    const key = [...question.bookIds].sort().join("|");
+    if (option === "exclude") {
+      // The proposal already leaves this book out; there is nothing to send.
+      setResolvedClarificationKeys(prev => prev.includes(key) ? prev : [...prev, key]);
+      toast.message("Ang proposal ay hindi kasama na ang librong ito. I-apply lang.");
+      return;
+    }
+    const titles = bookIds.map(id => question.titles?.[id] ?? id);
+    const instruction = `Add ${titles.join(", ")} to the Suggested Additional References section.`;
+    setFullDraftInstruction(instruction);
+    setResolvedClarificationKeys(prev => prev.includes(key) ? prev : [...prev, key]);
+    void runGenerate(instruction, { selectedBookIds: bookIds });
+  }, [runGenerate]);
 
   const resumeChecked = useRef(false);
   useEffect(() => {
@@ -983,6 +1015,8 @@ export function useDraftSyllabusAi({
     currentProposal,
     linkedUpdates,
     dismissLinkedUpdate: (finding: LinkedUpdateFinding) => setLinkedUpdates(list => list.filter(entry => entry !== finding)),
+    resolvedClarificationKeys,
+    answerClarification,
     clarificationPrompt,
     failureMessage,
     latestRequest,
