@@ -754,3 +754,66 @@ left `reasoning_effort: "low"`, which enables thinking.
 Focused suites: 180 tests / 173 pass / 5 known-baseline failures. Full suite:
 1566 tests / 1521 pass / 38 fail / 7 skip — identical to the known baseline
 (zero new, zero baseline-only).
+
+## 27. Output-reliability plan (proposal only — nothing implemented)
+
+Scope decision (user, 2026-11-16): "reliable" means the generation pipeline
+produces the same verdict for the same input. Transport/rate-limit resilience
+is explicitly out of scope. This section records the remaining levers as a
+proposal; no code was changed for it.
+
+### What the evidence already establishes
+
+- Within-model generation is deterministic: Flaw B measured 15 extraction and
+  12 routing calls with zero variance on one model.
+- The C1 add-case "variance" decomposes chronologically: runs 1 and 3 were the
+  pre-fix entity false positive (`d8ca9f19`); post-fix runs 4-5 converge on the
+  same honest refusal (Cisco data center unsupported for Weeks 5-6,
+  `requested_addition_count_unmet`). No residual within-model verdict variance
+  was observed after the two fixes.
+- The two proven output defects (entity variant, week-label count) are fixed
+  with deterministic regressions.
+
+### In-scope levers (ranked)
+
+1. **Refusal actionability (R1/R3).** The refusal is the output, and after the
+   fixes it is stable — but generic. The exactness guard already computes the
+   per-line resolution and logs it (`reference-postprocess.js:729`) while the
+   instructor-facing message names neither the week, the dropped book, nor the
+   reason. Promote a bounded version of that detail (week, offending line,
+   reason, selected titles) into the refusal message, and populate the
+   existing `requiresClarification`/`clarificationPrompt` job fields for
+   refusal guards so the frontend can render the next step.
+2. **Cross-model intent drift (M1).** The same add instruction parsed as
+   `countMode: null` on one model and `countMode: add` on another (within-model
+   stable, across-model not). Deterministic post-parse check: when the
+   instruction's verb is unambiguous but `citationRequest` disagrees, feed it
+   back once through the planner's existing repair loop instead of proceeding
+   to a downstream refusal.
+3. **Model-change canary (M2).** Record the serving model in job events and
+   run the citation contract fixtures as a live canary after any `ai_config`
+   change, so interpretation drift is caught before an instructor hits it.
+4. **N-run convergence gate (ME1).** Formalize the repeat-run harness: the
+   same request × N runs on the same model must produce the identical
+   terminal verdict (same verdict class and refusal reason, or the same
+   proposal). This is what converts "not demonstrated reliable" into a
+   measured first-attempt rate. Post-fix C1 runs 4-5 are two data points of
+   that convergence; N ≥ 5 would demonstrate it.
+5. **Untested mode.** True bibliography mode (`sourceMembership !== "weekly"`)
+   remains untested on the clone (one template, `referencePurpose:
+   "additional"`); a reliability claim for the feature needs it exercised.
+
+### Recorded but out of scope (transport error handling)
+
+For the record, because the evidence is otherwise lost: the relay's model
+cooldown (HTTP 429, `retry-after: 39`) surfaces through the SDK as a generic
+"No output generated" error whose message suffix ("cooling down") matches
+neither transient pattern in `ai/llm/retry.js`, so it takes the non-busy
+ladder (2 retries, 0.5s/1s — all inside the 39s window) and the planner's
+catch-all then relabels it `INVALID_PLAN` ("The edit plan could not be
+validated"), while `jobStore.js`'s `retryable`/`resetAt` fields are never
+populated by anything. Three of the four C4 remove failures were exactly this
+chain. It is a real error-handling defect but a rate-limit concern, not output
+reliability; deferred by decision, not forgotten. Likewise deferred: treating
+"already satisfied" requests as zero-change successes (R2) and job-level
+auto-retry after cooldown (T4) — both change API semantics.
