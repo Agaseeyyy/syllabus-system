@@ -1370,7 +1370,7 @@ test("real scoped finalizer preserves authorized text, binds its sources and nev
     await withPlannerStubs({ CPU: [book] }, model, async planner => {
       require.cache[plannerPath].exports.planWeeklyCitations = planner;
       await assert.rejects(finalizeScopedCitationGroups(structuredClone(groups), baseline, structure,
-        { course: { title: "Computing" }, callModel: model, exclusiveBooks: true, priorityBooks: [] }), /outside the instructor-selected books/);
+        { course: { title: "Computing" }, callModel: model, exclusiveBooks: true, priorityBooks: [] }), /which is not in the instructor-selected books|identity could not be resolved/);
       await finalizeScopedCitationGroups(groups, baseline, structure, { course: { title: "Computing" }, callModel: model });
     });
     assert.equal(groups[0].changes[0].refs, cell);
@@ -1419,7 +1419,7 @@ test("exclusive mode rejects an unselected book added by a whole-bibliography re
     authorization: { mode: "section_text" }, changes: `<p>${composeCatalogCitation(book)}</p>` }];
   await assert.rejects(finalizeScopedCitationGroups(replaceWith(other), baseline, structure,
     { course: { title: "Networking" }, exclusiveBooks: true, priorityBooks: [selected], citationRequest: defaultCitationRequest() }),
-    /outside the instructor-selected books/);
+    /which is not in the instructor-selected books|identity could not be resolved/);
   // A selected book, or retaining the existing authored source, is allowed.
   await finalizeScopedCitationGroups(replaceWith(selected), baseline, structure,
     { course: { title: "Networking" }, exclusiveBooks: true, priorityBooks: [selected], citationRequest: defaultCitationRequest() });
@@ -1447,7 +1447,7 @@ test("exclusive reference-section guard keeps a restyled prior citation and reje
     await finalizeScopedCitationGroups(withSection("P. Author. Prior Networking. Old Press, 2019."), baseline, structure, options);
     // A genuinely new unselected record is still rejected.
     await assert.rejects(finalizeScopedCitationGroups(withSection(composeCatalogCitation(fresh)), baseline, structure, options),
-      /outside the instructor-selected books/);
+      /which is not in the instructor-selected books/);
   });
 });
 
@@ -1507,8 +1507,17 @@ test("exclusive weekly guard treats split fragments of a kept line as prior but 
     const accepted = await run([kept, selected]);
     assert.equal(accepted[0].changes[0].refs, [composeCatalogCitation(kept), composeCatalogCitation(selected)].join("\n"),
       "the fused kept+selected cell is repaired into two normalized citations");
-    await assert.rejects(run([kept, fresh]), error => error.message ===
-      "A newly added weekly citation is outside the instructor-selected books. No content was changed.");
+    // The refusal names the rejected line and the permitted selection instead
+    // of a generic sentence; the guard itself still refuses the same input.
+    await assert.rejects(run([kept, fresh]), error => {
+      assert.equal(error.status, 422);
+      assert.match(error.message, /Weeks 2-3 \(row 1\): the newly added citation/);
+      assert.ok(error.message.includes(composeCatalogCitation(fresh)), "the refused line is quoted");
+      assert.ok(error.message.includes(`it resolves to "${fresh.title}", which is not in the instructor-selected books`));
+      assert.ok(error.message.includes(`The instructor-selected books are "${selected.title}".`));
+      assert.ok(error.message.endsWith("No content was changed."));
+      return true;
+    });
   } finally {
     require.cache[plannerPath] = cached;
     bookLookup.resolveCatalogCandidates = originalResolver;

@@ -125,6 +125,42 @@ function humanizeReferenceKeys(keys, result) {
   }
 }
 
+// Refusal messages name the rejected line and the permitted set so the
+// instructor can act on the refusal. Only server-computed facts are used: the
+// emitted citation text, the guard's own resolution result, and the permitted
+// record titles. Model prose never enters these messages.
+const REFUSAL_LINE_LIMIT = 160;
+const REFUSAL_TITLE_LIMIT = 3;
+
+function quoteRefusalLine(line) {
+  const text = String(line ?? "").replace(/\s+/g, " ").trim();
+  const shown = text.length > REFUSAL_LINE_LIMIT ? `${text.slice(0, REFUSAL_LINE_LIMIT - 1)}…` : text;
+  return `"${shown}"`;
+}
+
+// Bounded, de-duplicated title list: "A", "A" and "B", or "A", "B" and 2 more.
+function formatPermittedTitles(titles) {
+  const unique = [...new Set((titles ?? []).map(title => String(title ?? "").trim()).filter(Boolean))];
+  if (!unique.length) return "";
+  const shown = unique.slice(0, REFUSAL_TITLE_LIMIT).map(title => `"${title}"`);
+  const rest = unique.length - shown.length;
+  if (rest <= 0) return shown.join(", ").replace(/, ([^,]*)$/u, " and $1");
+  return `${shown.join(", ")} and ${rest} more`;
+}
+
+// "Week 5", "Week 5 (row 5)" (1-based row, matching the existing row events),
+// or "Row 5" when the plan has no week column.
+function describeRefusalRow(weekField, rowIndex, row) {
+  const week = weekField ? String(row?.[weekField] ?? "").replace(/\s+/g, " ").trim() : "";
+  const rowLabel = `row ${rowIndex + 1}`;
+  if (!week) return `Row ${rowIndex + 1}`;
+  return /^weeks?\b/i.test(week) ? `${week.charAt(0).toUpperCase()}${week.slice(1)} (${rowLabel})` : `Week ${week} (${rowLabel})`;
+}
+
+function selectedTitleFor(book) {
+  return book?.title ? `"${String(book.title).trim()}"` : "a catalog record without a title";
+}
+
 /**
  * Catalog honesty backstop: zero parseable catalog entries across every
  * lookupBook result (absent tool, outage, empty results) means reference
@@ -462,9 +498,10 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       // Resolve both sides once through the canonical registry and keep every
       // line the section already cited, mirroring the weekly-cell guard.
       let isPriorLine = () => false;
+      let resolution = null;
       if (previousLines.size) {
         const { resolveCitationRegistry } = require("../references/citation-registry");
-        const resolution = await resolveCitationRegistry([...new Set([...candidateLines, ...previousLines])].join("\n"), [], undefined, []);
+        resolution = await resolveCitationRegistry([...new Set([...candidateLines, ...previousLines])].join("\n"), [], undefined, []);
         const priorIds = new Set([...previousLines].map(line => resolution.byLine.get(line)?.id).filter(Boolean));
         isPriorLine = line => {
           const book = resolution.byLine.get(line);
@@ -472,7 +509,20 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         };
       }
       if (additions.some(line => !selectedEntries.some(record => matchesFormattedCitation(line, record)) && !isPriorLine(line))) {
-        throw new AppError("A newly added reference is outside the instructor-selected books. No content was changed.", 422);
+        // Name the refused line and, when the server can resolve it, the
+        // catalog record it belongs to; the permitted set is the selected
+        // records that passed the citation policy.
+        const refusedLine = additions.find(line => !selectedEntries.some(record => matchesFormattedCitation(line, record)) && !isPriorLine(line));
+        const resolved = resolution?.byLine?.get(refusedLine);
+        const reason = resolved
+          ? `it resolves to ${selectedTitleFor(resolved)}, which is not in the instructor-selected books`
+          : "its identity could not be resolved to an instructor-selected catalog record";
+        const permittedTitles = formatPermittedTitles(permitted.map(book => book.title));
+        const permittedText = permittedTitles
+          ? `The instructor-selected books are ${permittedTitles}. `
+          : "No instructor-selected books are eligible for the requested source types. ";
+        throw new AppError(`The new reference ${quoteRefusalLine(refusedLine)} in "${entry.name}" was refused because ${reason}. ` +
+          `${permittedText}No content was changed.`, 422);
       }
     }
   }
@@ -710,9 +760,22 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         // Resolve the prior lines to their records before deciding "new"
         // (shared lazy resolution with the exactness check above).
         const priorBooks = new Set((await resolvePriorRegistry()).books.map(book => book.id));
-        if (selectedBooks.some((book, index) => !priorCitations.has(catalogCitations[index]) &&
-          !splitPriorFragments[index] && (!book || (!permitted.has(book.id) && !priorBooks.has(book.id))))) {
-          throw new AppError("A newly added weekly citation is outside the instructor-selected books. No content was changed.", 422);
+        // Name the first refused line: the guard already resolved it, so the
+        // message can say whether its identity is unresolved or known but
+        // outside the instructor's selection.
+        const refusedIndex = catalogCitations.findIndex((citation, index) => !priorCitations.has(citation) &&
+          !splitPriorFragments[index] && (!selectedBooks[index] || (!permitted.has(selectedBooks[index].id) && !priorBooks.has(selectedBooks[index].id))));
+        if (refusedIndex >= 0) {
+          const refused = selectedBooks[refusedIndex];
+          const reason = !refused
+            ? "its identity could not be resolved to a catalog record"
+            : `it resolves to ${selectedTitleFor(refused)}, which is not in the instructor-selected books`;
+          const permittedTitles = formatPermittedTitles((options.priorityBooks ?? []).filter(book => permitted.has(book?.id)).map(book => book.title));
+          const permittedText = permittedTitles
+            ? `The instructor-selected books are ${permittedTitles}. `
+            : "No instructor-selected books are eligible for the requested source types. ";
+          throw new AppError(`${describeRefusalRow(columns.weekField, rowIndex, row)}: the newly added citation ${quoteRefusalLine(catalogCitations[refusedIndex])} was refused because ${reason}. ` +
+            `${permittedText}No content was changed.`, 422);
         }
       }
       const bibliographyIds = new Set(registry.books.map(book => book.id));
@@ -727,7 +790,29 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         const unresolved = catalogCitations.filter((citation, index) => !selectedBooks[index]);
         const distinctIds = new Set(selectedBooks.map(book => book?.id).filter(Boolean)).size;
         console.warn(`[ai/references] weekly source exactness: ${catalogCitations.length} emitted line(s), ${unresolved.length} unresolved, ${distinctIds} distinct identities; per-line: ${catalogCitations.map((citation, index) => `${selectedBooks[index]?.id ?? "UNRESOLVED"} ← ${JSON.stringify(String(citation).slice(0, 200))}`).join(" | ")}; prior cell lines: ${JSON.stringify(priorLines)}`);
-        throw new AppError("Select distinct, exactly identified catalog or verified non-book sources. Complete bibliographies must also contain each weekly source.", 422);
+        // The combined check fails on four server-verifiable facts; name the
+        // first one that applies and the line that produced it.
+        const perLine = catalogCitations.map((citation, index) => {
+          const book = selectedBooks[index];
+          if (!book) return { citation, reason: "its identity could not be resolved to a catalog record" };
+          if (!independentWeeklySources && !bibliographyIds.has(book.id)) return { citation, reason: `it resolves to ${selectedTitleFor(book)}, which is not in the course bibliography` };
+          return null;
+        }).find(Boolean);
+        const duplicate = catalogCitations.length > 1
+          ? catalogCitations.map((citation, index) => ({ citation, book: selectedBooks[index] }))
+            .find((entry, index, all) => entry.book && all.findIndex(other => other.book?.id === entry.book.id) !== index)
+          : null;
+        const repeatedWeb = selectedWebSources.map((source, index) => ({ source, index }))
+          .find(({ source }, index, all) => all.findIndex(other => other.source.record.refId === source.record.refId) !== index)?.source;
+        const unlistedWeb = independentWeeklySources ? null : selectedWebSources
+          .find(source => !citationLinesFromReferenceText(referenceText).includes(source.renderedCitation));
+        let detail;
+        if (perLine) detail = `${describeRefusalRow(columns.weekField, rowIndex, row)}: the citation ${quoteRefusalLine(perLine.citation)} was refused because ${perLine.reason}.`;
+        else if (duplicate) detail = `${describeRefusalRow(columns.weekField, rowIndex, row)}: the citation ${quoteRefusalLine(duplicate.citation)} repeats ${selectedTitleFor(duplicate.book)}, which the same weekly cell already cites; each source may appear only once.`;
+        else if (repeatedWeb) detail = `${describeRefusalRow(columns.weekField, rowIndex, row)}: the non-book source ${quoteRefusalLine(repeatedWeb.renderedCitation)} appears more than once in the weekly cell; each source may appear only once.`;
+        else if (unlistedWeb) detail = `${describeRefusalRow(columns.weekField, rowIndex, row)}: the non-book source ${quoteRefusalLine(unlistedWeb.renderedCitation)} is not listed in the course bibliography.`;
+        else detail = `${describeRefusalRow(columns.weekField, rowIndex, row)}: the weekly citations could not be matched to distinct, exactly identified sources.`;
+        throw new AppError(`${detail} Select distinct, exactly identified catalog or verified non-book sources. Complete bibliographies must also contain each weekly source.`, 422);
       }
       const trial = [structuredClone(plan.rows[rowIndex])];
       const requirement = plan.requirements.find(requirement => requirement.rowIndex === rowIndex);
@@ -780,4 +865,8 @@ module.exports = {
   planSectionReferenceCitations,
   liftReferenceMetadata,
   finalizeScopedCitationGroups,
+  quoteRefusalLine,
+  formatPermittedTitles,
+  describeRefusalRow,
+  selectedTitleFor,
 };

@@ -22,6 +22,9 @@ const {
   clearUnverifiableReferencesOnOutage,
   countReferenceEntries,
   trimReferenceEntries,
+  quoteRefusalLine,
+  formatPermittedTitles,
+  selectedTitleFor,
 } = require("./reference-postprocess");
 const { stripAllEmptyRows } = require("./output-quality");
 const { referenceYearWindow } = require("./request-interpretation");
@@ -146,7 +149,18 @@ async function postProcessSectionReferences(p) {
   const referenceKeys = [...(structure.variables ?? []), ...(structure.loops ?? [])]
     .filter((entry) => isReferenceLikeEntry(entry) && result[entry?.name] !== undefined)
     .map((entry) => entry.name);
-  const assertExclusiveReferences = () => {
+  // Resolve a refused line through the canonical registry so the refusal can
+  // name the record it belongs to. Best effort: an outage leaves it unresolved.
+  const resolvedLine = async line => {
+    try {
+      const { resolveCitationRegistry } = require("../references/citation-registry");
+      const registry = await resolveCitationRegistry(String(line), [], undefined, []);
+      return registry.byLine.get(line) ?? null;
+    } catch (_) {
+      return null;
+    }
+  };
+  const assertExclusiveReferences = async () => {
     if (!p.exclusiveBooks) return;
     const { citationLinesFromReferenceText, matchesFormattedCitation } = require("../references/citation-matching");
     const selectedEntries = parseCatalogEntries(selectedCatalogText ? [selectedCatalogText] : []);
@@ -154,11 +168,24 @@ async function postProcessSectionReferences(p) {
       const previous = new Set(citationLinesFromReferenceText(currentContents?.[key]));
       const additions = citationLinesFromReferenceText(result[key]).filter(line => !previous.has(line));
       if (additions.some(line => !selectedEntries.some(entry => matchesFormattedCitation(line, entry)))) {
-        throw new AppError("A newly generated reference is outside the instructor-selected books or cannot be verified. No content was changed.", 422);
+        // Name the refused line and, when the server can resolve it, the catalog
+        // record it belongs to; the permitted set is the selected records that
+        // passed the citation policy.
+        const refusedLine = additions.find(line => !selectedEntries.some(entry => matchesFormattedCitation(line, entry)));
+        const resolved = await resolvedLine(refusedLine);
+        const reason = resolved
+          ? `it resolves to ${selectedTitleFor(resolved)}, which is not in the instructor-selected books`
+          : "its identity could not be resolved to an instructor-selected catalog record";
+        const permittedTitles = formatPermittedTitles(selectedBooks.map(book => book.title));
+        const permittedText = permittedTitles
+          ? `The instructor-selected books are ${permittedTitles}. `
+          : "No instructor-selected books are eligible for the requested source types. ";
+        throw new AppError(`The new reference ${quoteRefusalLine(refusedLine)} in "${key}" was refused because ${reason}. ` +
+          `${permittedText}No content was changed.`, 422);
       }
     }
   };
-  assertExclusiveReferences();
+  await assertExclusiveReferences();
   const entryByName = new Map(
     [...(structure.variables ?? []), ...(structure.loops ?? [])].map((entry) => [entry?.name, entry]),
   );
@@ -206,7 +233,7 @@ async function postProcessSectionReferences(p) {
   }));
   clearUnverifiableReferencesOnOutage(referenceEntries, result, { toolTexts, logLabel: "ai.service" });
   stripAllEmptyRows(result, loops);
-  assertExclusiveReferences();
+  await assertExclusiveReferences();
   // A requested count is honored or refused, and the refusal cannot depend on
   // the catalog having answered. An outage empties the section above, which is
   // honest for an unqualified rewrite but not for "replace with N references":

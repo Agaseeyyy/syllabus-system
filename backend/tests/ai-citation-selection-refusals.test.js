@@ -123,3 +123,121 @@ test("bibliography scope still refuses an addition above the 15-entry cap", () =
   assert.deepEqual([...result.selected.keys()], []);
   assert.deepEqual(result.refusals.map(refusal => refusal.reason), ["additions_disallowed"]);
 });
+
+// Refusal messages name the rejected line, the guard's own resolution result
+// and the permitted selection. These drive the real scoped finalizer with a
+// stubbed planner so the refusal is deterministic (no model, no network).
+const { finalizeScopedCitationGroups } = require("../src/modules/ai/generation/reference-postprocess");
+const { composeCatalogCitation } = require("../src/modules/ai/references/catalog-format");
+const { citationCellHash, catalogSourceFingerprint } = require("../src/modules/ai/references/topic-citation-bindings");
+const { defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
+const { CITATION_MAPPING_VERSION, CITATION_POLICY_VERSION } = require("@syllabus-system/shared");
+const bookLookup = require("../src/modules/book-lookup");
+const plannerPath = require.resolve("../src/modules/ai/references/topic-citation-planner");
+
+// One weekly row whose cell cites `books`; the planner binding is fixed so the
+// only gate under test is the refusal message.
+async function refuseWeeklyCell({ row, books, options, catalog }) {
+  const structure = { variables: [{ name: "references", semantic: { role: "references", confirmed: true }, referencePurpose: "additional" }],
+    loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
+      { name: "week", semantic: { role: "week_range", confirmed: true } },
+      { name: "topic", semantic: { role: "learning_content", confirmed: true } },
+      { name: "refs", semantic: { role: "references", confirmed: true } },
+    ] }] };
+  const baseline = { references: "", learning_plan: [{ _rowId: "row_001", week: "Weeks 5-6", topic: "Network security", refs: "" }] };
+  const rendered = books.map(composeCatalogCitation);
+  const groups = [{ operation: "REFINE", targetSection: "learning_plan", authorization: { mode: "cells", cells: ["0:refs"] },
+    changes: { 0: { refs: rendered.join("\n") } } }];
+  const originalResolver = bookLookup.resolveCatalogCandidates;
+  const cached = require.cache[plannerPath];
+  bookLookup.resolveCatalogCandidates = async ({ citationTexts = [] } = {}) =>
+    catalog.filter(book => citationTexts.some(line => composeCatalogCitation(book) === line));
+  require.cache[plannerPath] = { id: plannerPath, filename: plannerPath, loaded: true, exports: { planWeeklyCitations: async rows => ({
+    mappings: [{ contractVersion: CITATION_MAPPING_VERSION, sourceMembership: "weekly", rowId: "row_001", rowIndex: 0,
+      topicField: "topic", topicHash: "a".repeat(24), topicText: rows[0].topic, classification: "instructional",
+      topics: [{ id: "t1", text: rows[0].topic, hash: "b".repeat(24), components: [{ id: "t1:c1", phrase: rows[0].topic }] }],
+      sources: books.map(book => ({ kind: "catalog", sourceId: book.id, bookId: book.id, citationId: `b:${book.id}`,
+        title: book.title, identityFingerprint: catalogSourceFingerprint(book), role: "credited",
+        campus: book.sourceTags.includes("CSPC_LIBRARY"), inBibliography: false })),
+      evidence: books.map(book => ({ evidenceId: `e:${book.id}`, sourceId: book.id, basis: "catalog_title",
+        contentHash: "c".repeat(64), text: book.title, locator: null })),
+      assignments: books.map(book => ({ componentId: "t1:c1", sourceId: book.id, evidenceId: `e:${book.id}`,
+        basis: "catalog_title", method: "direct_phrase", quote: book.title })),
+      gaps: [], status: "complete", citationCellHash: citationCellHash(rendered.join("\n")), renderedCitations: rendered,
+      policyVersion: CITATION_POLICY_VERSION, courseContextHash: null,
+      retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false },
+    }], summary: {},
+  }) } };
+  try {
+    await assert.rejects(finalizeScopedCitationGroups(groups, structuredClone(baseline), structure, options), row);
+  } finally {
+    require.cache[plannerPath] = cached;
+    bookLookup.resolveCatalogCandidates = originalResolver;
+  }
+}
+
+test("an exclusive weekly refusal names the week, the rejected line, the reason and the permitted title", async () => {
+  const selected = catalogBook("packet-tracer", 26252, { title: "Cisco Packet Tracer Implementation",
+    authors: [{ name: "Jena, S. R." }], sourceTags: ["OPEN_ALEX"], sourceUrls: ["https://doi.org/10.5281/zenodo.8041398"] });
+  const fresh = catalogBook("unselected", 26253, { title: "Data Communications and Networking Handbook",
+    authors: [{ name: "Caro, Dick" }] });
+  const line = composeCatalogCitation(fresh);
+  await refuseWeeklyCell({ row: error => {
+    assert.equal(error.status, 422);
+    assert.match(error.message, /^Weeks 5-6 \(row 1\): the newly added citation /);
+    assert.ok(error.message.includes(line), "the rejected line is quoted verbatim");
+    assert.ok(error.message.includes(`it resolves to "${fresh.title}", which is not in the instructor-selected books`));
+    assert.ok(error.message.includes(`The instructor-selected books are "${selected.title}".`));
+    assert.ok(error.message.endsWith("No content was changed."));
+    return true;
+  }, books: [fresh], catalog: [selected, fresh],
+  options: { course: { title: "IT 1211" }, instruction: "Add the selected books to Weeks 5-6 of the Learning Plan.",
+    citationRequest: defaultCitationRequest(), exclusiveBooks: true, priorityBooks: [selected] } });
+});
+
+test("an exclusive weekly refusal says when the rejected line's identity could not be resolved", async () => {
+  const selected = catalogBook("packet-tracer", 26252, { title: "Cisco Packet Tracer Implementation",
+    authors: [{ name: "Jena, S. R." }], sourceTags: ["OPEN_ALEX"], sourceUrls: ["https://doi.org/10.5281/zenodo.8041398"] });
+  const invented = "Invented, A. 2021. A book nobody verified. Nowhere Press.";
+  await refuseWeeklyCell({ row: error => {
+    assert.equal(error.status, 422);
+    assert.ok(error.message.includes(invented), "the unresolved line is quoted verbatim");
+    assert.match(error.message, /was refused because its identity could not be resolved to a catalog record/);
+    assert.ok(error.message.includes(`The instructor-selected books are "${selected.title}".`));
+    return true;
+  }, books: [{ ...selected, id: "invented", title: "A book nobody verified", publishYear: 2021,
+    authors: [{ name: "Invented, A." }], publisher: "Nowhere Press", sourceUrls: [] }], catalog: [selected],
+  options: { course: { title: "IT 1211" }, instruction: "Add the selected books to Weeks 5-6 of the Learning Plan.",
+    citationRequest: defaultCitationRequest(), exclusiveBooks: true, priorityBooks: [selected] } });
+});
+
+test("a weekly exactness refusal names the unresolved line and the row", async () => {
+  const invented = "Invented, A. 2021. A book nobody verified. Nowhere Press.";
+  await refuseWeeklyCell({ row: error => {
+    assert.equal(error.status, 422);
+    assert.match(error.message, /^Weeks 5-6 \(row 1\): the citation "/);
+    assert.ok(error.message.includes(invented), "the unresolved line is quoted verbatim");
+    assert.match(error.message, /was refused because its identity could not be resolved to a catalog record\./);
+    assert.match(error.message, /Select distinct, exactly identified catalog or verified non-book sources\./);
+    return true;
+  }, books: [{ id: "invented", title: "A book nobody verified", publishYear: 2021, publisher: "Nowhere Press",
+    authors: [{ name: "Invented, A." }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] }], catalog: [],
+  options: { course: { title: "IT 1211" }, instruction: "Add the selected books to Weeks 5-6 of the Learning Plan.",
+    citationRequest: defaultCitationRequest() } });
+});
+
+test("a weekly exactness refusal names a duplicated identity", async () => {
+  const book = catalogBook("dup", 26260, { title: "Duplicate Identity Book" });
+  // The planner is told the cell cites the record twice; the finalizer's
+  // exactness check refuses the repeated identity.
+  const line = composeCatalogCitation(book);
+  await refuseWeeklyCell({ row: error => {
+    assert.equal(error.status, 422);
+    assert.ok(error.message.includes(line), "the repeated line is quoted verbatim");
+    assert.ok(error.message.includes(`repeats "${book.title}", which the same weekly cell already cites`));
+    assert.match(error.message, /each source may appear only once/);
+    return true;
+  }, books: [book, book], catalog: [book],
+  options: { course: { title: "IT 1211" }, instruction: "Add the selected books to Weeks 5-6 of the Learning Plan.",
+    citationRequest: defaultCitationRequest() } });
+});

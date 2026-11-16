@@ -131,6 +131,29 @@ test("an excluded selected record cannot ground a reference", async () => {
   assert.equal(result.references, "");
 });
 
+test("an exclusive refusal names the rejected reference line and the permitted selected book", async () => {
+  const selected = { id: "selected-office", title: "Office Productivity", publishYear: 2023,
+    publisher: "Press", authors: [{ name: "A. Author" }], sourceTags: ["CSPC_LIBRARY"],
+    sourceUrls: ["https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=123"] };
+  const other = { id: "other", title: "Unselected Office Book", publishYear: 2023,
+    publisher: "Press", authors: [{ name: "B. Author" }], sourceTags: ["CSPC_LIBRARY"],
+    sourceUrls: ["https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=456"] };
+  const line = composeCatalogCitation(other);
+  const result = { references: `<p>${line}</p>` };
+  await assert.rejects(postProcessSectionReferences({ result, selectedBooks: [selected], exclusiveBooks: true,
+    toolTexts: [formatCatalogBooks([selected, other])], citationRequest: defaultCitationRequest(), instruction: "", loops: [],
+    structure: { variables: [{ name: "references", semantic: { confirmed: true, role: "references" } }], loops: [] },
+    collectAnchoredOutlineTopicTexts: async () => [] }), error => {
+    assert.equal(error.status, 422);
+    assert.ok(error.message.includes(line), "the refused line is quoted");
+    assert.match(error.message, /in "references" was refused because/);
+    assert.match(error.message, /identity could not be resolved to an instructor-selected catalog record/);
+    assert.match(error.message, /The instructor-selected books are "Office Productivity"\./);
+    assert.ok(error.message.endsWith("No content was changed."));
+    return true;
+  });
+});
+
 test("exclusive reference-only grounding cannot introduce an unselected lookup record", async () => {
   const other = { id: "other", title: "Unselected Office Book", publishYear: 2023,
     publisher: "Press", authors: [{ name: "A. Author" }], sourceTags: ["CSPC_LIBRARY"],
@@ -139,5 +162,5 @@ test("exclusive reference-only grounding cannot introduce an unselected lookup r
   await assert.rejects(postProcessSectionReferences({ result, selectedBooks: [], exclusiveBooks: true, toolTexts: [formatCatalogBooks([other])],
     citationRequest: defaultCitationRequest(), instruction: "", loops: [],
     structure: { variables: [{ name: "references", semantic: { confirmed: true, role: "references" } }], loops: [] },
-    collectAnchoredOutlineTopicTexts: async () => [] }), /outside the instructor-selected books/);
+    collectAnchoredOutlineTopicTexts: async () => [] }), /which is not in the instructor-selected books|identity could not be resolved/);
 });
