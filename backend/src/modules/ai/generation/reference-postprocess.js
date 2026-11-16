@@ -255,6 +255,40 @@ function stripUnsupportedOperationLines(changes, supportedCitations, requestedCi
 }
 
 /**
+ * Rewrite the review instruction of every surviving document operation so it
+ * names only the citations the planner supported.
+ *
+ * The model writes each operation's `instruction` from the instructor's request
+ * before any citation is planned, so on a partial match it still names the
+ * refused book (live gate run 2: 345 bytes naming the unsupported record). The
+ * instruction is not an apply input — the operations engine executes
+ * `changes.values`, and value generation already ran — but it is what the
+ * proposal review shows and what the job/proposal metadata persists. Rebuild it
+ * from the server-verified supported lines so the reviewed proposal never
+ * advertises a citation it does not deliver. No model call is made.
+ *
+ * @param {object} group  the group whose operations are being reviewed
+ * @param {string[]} supportedCitations  the supported cell's lines, in order
+ * @param {string[]} [priorCitations]  lines the pre-edit cell already contains
+ */
+function rewritePartialOperationInstructions(group, supportedCitations, priorCitations = []) {
+  const operations = group?.authorization?.operations;
+  if (!Array.isArray(operations) || !operations.length) return;
+  const prior = new Set(priorCitations);
+  const appended = (supportedCitations ?? []).filter(line => typeof line === "string" && line.trim() && !prior.has(line));
+  const instruction = appended.length
+    ? `Append exactly these citations to the references cell, one per line, preserving existing lines:\n${appended.join("\n")}`
+    : "No citation is added: the references cell already cites every supported source. Only the unsupported selection is carried as a question.";
+  for (const operation of operations) operation.instruction = instruction;
+  if (Array.isArray(group.metadata?.operations)) {
+    const byId = new Map(operations.map(operation => [operation.id, operation]));
+    group.metadata.operations = group.metadata.operations
+      .filter(operation => byId.has(operation.id))
+      .map(operation => ({ ...operation, instruction: byId.get(operation.id).instruction }));
+  }
+}
+
+/**
  * Merge questions produced by several rows into one proposal-level question.
  * Ids are deduped and the option list is the server's fixed set.
  */
@@ -992,6 +1026,11 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
             group.authorization = { ...group.authorization,
               operations: group.authorization.operations.filter(operation => !removed.has(operation.id)) };
           }
+          // The planner's instruction is model prose written before any source
+          // was verified, so it can still name the refused book. Rebuild it from
+          // the supported lines only; it is review metadata, never an apply
+          // input (the engine executes `changes.values`).
+          rewritePartialOperationInstructions(group, mapping.renderedCitations ?? [], priorLines);
         }
         cell = supportedCell;
         // The planner's component matrix covers the supported lines only, so a
@@ -1090,4 +1129,5 @@ module.exports = {
   buildUnsupportedSelectionQuestion,
   mergeUnsupportedSelectionQuestions,
   stripUnsupportedOperationLines,
+  rewritePartialOperationInstructions,
 };

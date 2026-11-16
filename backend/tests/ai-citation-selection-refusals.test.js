@@ -189,6 +189,63 @@ async function runWeeklyCell({ row, books, options, catalog, plannerBooks = book
 const weeklyOptions = () => ({ course: { title: "IT 1211" }, instruction: "Add the selected books to Weeks 5-6 of the Learning Plan.",
   citationRequest: defaultCitationRequest() });
 
+// Document-operation variant of `runWeeklyCell`: the proposed cell text lives in
+// `changes.values[].value.text` and the model wrote each operation's review
+// `instruction` before any citation was planned. `instruction` is what the
+// planner said; the finalizer must replace it with server-verified text.
+async function runWeeklyOperations({ books, catalog, plannerBooks = books, instruction, priorRefs = "" }) {
+  const { buildOperationDocument } = require("../src/modules/ai/generation/operation-document");
+  const structure = { variables: [{ name: "references", semantic: { role: "references", confirmed: true }, referencePurpose: "additional" }],
+    loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
+      { name: "week", semantic: { role: "week_range", confirmed: true } },
+      { name: "topic", semantic: { role: "learning_content", confirmed: true } },
+      { name: "refs", semantic: { role: "references", confirmed: true } },
+    ] }] };
+  const baseline = { references: "", learning_plan: [{ _rowId: "row_001", week: "Weeks 5-6", topic: "Network security", refs: priorRefs }] };
+  const rendered = books.map(composeCatalogCitation);
+  // The operation addresses the real document target, exactly as the planner
+  // authorized it; the finalizer applies the group before planning.
+  const document = buildOperationDocument({ contents: baseline, structure, keys: ["learning_plan"] });
+  const target = [...document.targets.values()].find(entry => entry.kind === "cell" && entry.field === "refs");
+  const groups = [{ operation: "REFINE", targetSection: "learning_plan",
+    authorization: { mode: "document_operations", targetSection: "learning_plan", definition: structure.loops[0],
+      operations: [{ id: "op1", kind: "insert_text", targetId: target.id, selectionIds: [], anchorId: null, position: "end",
+        findText: null, mark: null, listType: null, count: 1, instruction, dependsOn: [] }] },
+    changes: { values: [{ operationId: "op1", value: { text: rendered.join("\n"), marks: [] } }] } }];
+  const originalResolver = bookLookup.resolveCatalogCandidates;
+  const cached = require.cache[plannerPath];
+  bookLookup.resolveCatalogCandidates = async ({ citationTexts = [], bookIds = [], citationIds = [] } = {}) =>
+    catalog.filter(book => citationTexts.some(line => composeCatalogCitation(book) === line) ||
+      bookIds.includes(book.id) || citationIds.some(id => id === `b:${book.id}`));
+  const plannedRendered = plannerBooks.map(composeCatalogCitation);
+  require.cache[plannerPath] = { id: plannerPath, filename: plannerPath, loaded: true, exports: { planWeeklyCitations: async rows => ({
+    mappings: [{ contractVersion: CITATION_MAPPING_VERSION, sourceMembership: "weekly", rowId: "row_001", rowIndex: 0,
+      topicField: "topic", topicHash: "a".repeat(24), topicText: rows[0].topic, classification: "instructional",
+      topics: [{ id: "t1", text: rows[0].topic, hash: "b".repeat(24), components: [{ id: "t1:c1", phrase: rows[0].topic }] }],
+      sources: plannerBooks.map(book => ({ kind: "catalog", sourceId: book.id, bookId: book.id, citationId: `b:${book.id}`,
+        title: book.title, identityFingerprint: catalogSourceFingerprint(book), role: "credited",
+        campus: book.sourceTags.includes("CSPC_LIBRARY"), inBibliography: false })),
+      evidence: plannerBooks.map(book => ({ evidenceId: `e:${book.id}`, sourceId: book.id, basis: "catalog_title",
+        contentHash: "c".repeat(64), text: book.title, locator: null })),
+      assignments: plannerBooks.map(book => ({ componentId: "t1:c1", sourceId: book.id, evidenceId: `e:${book.id}`,
+        basis: "catalog_title", method: "direct_phrase", quote: book.title })),
+      gaps: plannerBooks.length < books.length
+        ? [{ componentId: "t1:c1", phrase: rows[0].topic, status: "unsupported", reason: "no_supported_evidence" }] : [],
+      status: "complete", citationCellHash: citationCellHash(plannedRendered.join("\n")), renderedCitations: plannedRendered,
+      policyVersion: CITATION_POLICY_VERSION, courseContextHash: null,
+      retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false },
+    }], summary: {},
+  }) } };
+  const options = weeklyOptions();
+  try {
+    await finalizeScopedCitationGroups(groups, structuredClone(baseline), structure, options);
+    return { options, groups };
+  } finally {
+    require.cache[plannerPath] = cached;
+    bookLookup.resolveCatalogCandidates = originalResolver;
+  }
+}
+
 test("a partial weekly match succeeds with the supported citations and a structured unsupported-selection question", async () => {
   const matched = catalogBook("matched", 26270, { title: "Supported Networking Book" });
   const unsupported = catalogBook("unsupported", 26271, { title: "Unsupported Networking Book" });
@@ -272,6 +329,57 @@ test("a partial operation payload appends to exactly the supported cell the mapp
   const restyledEmptied = stripUnsupportedOperationLines(restyled, [firstLine, secondLine], [], []);
   assert.deepEqual(restyledEmptied, ["op4"], "a payload of only unsupported lines is removed even when the requested text differs");
   assert.equal(restyled.values.length, 0);
+});
+
+// Gate finding (handoff §32): the model wrote the operation instruction from
+// the instructor's request before any citation was planned, so a partial match
+// left it naming the refused book. The instruction is review metadata — the
+// engine executes `changes.values` — but the reviewed proposal must not
+// advertise a citation it does not deliver, so the finalizer rebuilds it from
+// the supported lines only.
+test("a partial operation instruction is rebuilt from the supported citations only", async () => {
+  const { rewritePartialOperationInstructions } = require("../src/modules/ai/generation/reference-postprocess");
+  const supported = catalogBook("instr-supported", 26300, { title: "Routing and Switching" });
+  const unsupported = catalogBook("instr-unsupported", 26301, { title: "Cisco data center fundamentals" });
+  const supportedLine = composeCatalogCitation(supported);
+  // Verbatim shape of the live gate's run-2 instruction (345 bytes), which
+  // named the unsupported record and its book id.
+  const driftedInstruction = `Append the selected catalog book '${unsupported.title}' (BookId ${unsupported.id}, CSPC_LIBRARY) as a new line in the References cell, rendered as a canonical citation. Retain the two existing citations (Routing & Switching; Cisco Packet Tracer Implementation) unchanged and in their current order. Do not add styling or marks.`;
+  const { options, groups } = await runWeeklyOperations({ books: [supported, unsupported], catalog: [supported, unsupported],
+    plannerBooks: [supported], instruction: driftedInstruction });
+  // The finalizer attaches the review metadata `jobStore.publicView` persists.
+  const group = { ...groups[0], metadata: { operations: [{ id: "op1", kind: "insert_text", instruction: driftedInstruction }] } };
+  rewritePartialOperationInstructions(group, [supportedLine], []);
+  const operation = groups[0].authorization.operations[0];
+  assert.equal(operation.instruction, `Append exactly these citations to the references cell, one per line, preserving existing lines:\n${supportedLine}`,
+    "the instruction is the deterministic supported-citation template");
+  assert.ok(!operation.instruction.includes(unsupported.title), "the unsupported title is not named");
+  assert.ok(!operation.instruction.includes(unsupported.id), "the unsupported book id is not named");
+  assert.ok(operation.instruction.includes(supportedLine), "the supported citation line is named verbatim");
+  assert.equal(group.metadata.operations[0].instruction, operation.instruction,
+    "the review metadata the job/proposal persists carries the same instruction");
+  assert.ok(options.partialFulfillment?.question, "the clarification question is still attached unchanged");
+  assert.deepEqual(options.partialFulfillment.question.bookIds, [unsupported.id]);
+  assert.equal(groups[0].changes.values[0].value.text, supportedLine, "the payload still inserts only the supported line");
+});
+
+test("a partial operation that inserts nothing gets an instruction naming no citation", () => {
+  const { rewritePartialOperationInstructions } = require("../src/modules/ai/generation/reference-postprocess");
+  const supported = catalogBook("instr-prior", 26302, { title: "Already Cited Book" });
+  const supportedLine = composeCatalogCitation(supported);
+  const group = { authorization: { mode: "document_operations", operations: [{ id: "op1", kind: "insert_text",
+    instruction: "Append the selected catalog book 'Unsupported Book' as a new line." }] },
+  metadata: { operations: [{ id: "op1", kind: "insert_text", instruction: "Append the selected catalog book 'Unsupported Book' as a new line." }] } };
+  rewritePartialOperationInstructions(group, [supportedLine], [supportedLine]);
+  assert.equal(group.authorization.operations[0].instruction,
+    "No citation is added: the references cell already cites every supported source. Only the unsupported selection is carried as a question.");
+  assert.ok(!group.authorization.operations[0].instruction.includes("Unsupported Book"));
+  assert.equal(group.metadata.operations[0].instruction, group.authorization.operations[0].instruction);
+  // A group with no operations is left untouched.
+  const empty = { authorization: { mode: "document_operations", operations: [] } };
+  rewritePartialOperationInstructions(empty, [supportedLine], []);
+  assert.deepEqual(empty.authorization.operations, []);
+  assert.equal(empty.metadata, undefined, "no review metadata is invented");
 });
 
 test("a partial proposal's mapping passes apply-path validation and a mismatched cell still conflicts", () => {
