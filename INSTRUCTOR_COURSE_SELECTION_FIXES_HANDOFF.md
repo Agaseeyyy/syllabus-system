@@ -1078,3 +1078,84 @@ instruction on that template is handled as a plain document operation on the
 references cell instead of a citation-planned edit. A live test needs a second
 template (plain confirmed references section, no `referencePurpose:
 "additional"`) plus a draft on it; both are writes and out of scope here.
+
+### 31.7 Success-path gate + instruction drift (`1a17cb7f`)
+
+Measured 2026-11-17 (session 9). Five identical live generations against the
+same draft, same instruction, same selected books; no proposal was applied and
+no DB write was made.
+
+**Result: 5/5 succeeded with the same structured clarification.** Every run
+produced a proposal carrying the partial-fulfillment question, and the question
+object was byte-identical across all five (compact-JSON SHA-256
+`f423d4d416076ce48be85819781741625a4907090e3c2c03a55b4c5be9371afb`):
+
+- `bookIds: ["cmu1j0cma018b9g8k0cl0vf4b"]` (the unsupported book),
+- `supportedBookIds: ["cmu7buefd025n7q8k2gc8hutj", "cmua6pvec021hfu8kj5qnmfaw"]`,
+- `reason: "requested_addition_count_unmet"`, `options: ["exclude", "move_to_additional"]`,
+- `titles: {"cmu1j0cma018b9g8k0cl0vf4b": "Cisco data center fundamentals"}`, `lines: []`.
+
+**Drift found (run 2 only): the operation instruction named the unsupported
+book.** Metadata operation instruction byte lengths were 814, **345**, 814, 818,
+814. Run 2's instruction, verbatim (345 bytes):
+
+> Append the selected catalog book 'Cisco data center fundamentals' (BookId
+> cmu1j0cma018b9g8k0cl0vf4b, CSPC_LIBRARY) as a new line in the References
+> cell, rendered as a canonical citation. Retain the two existing citations
+> (Routing & Switching; Cisco Packet Tracer Implementation) unchanged and in
+> their current order. Do not add styling or marks.
+
+Runs 1/3/5 (814 bytes) and run 4 (818 bytes, "catalog records") instead begin
+"Append the three instructor-selected catalog books as new reference entries
+after the existing two citations…" and list all three books — including the
+unsupported one. So the drift is not unique to run 2; run 2 is only the run
+where the instruction names *solely* the unsupported book.
+
+Why it happened: the model writes each operation's `instruction` from the
+instructor's request during planning, before any citation is verified. The
+partial path rewrites the payload, the applied cell and the clarification, but
+left the instruction as model prose.
+
+Why it is a review defect, not an apply defect: the instruction is **not** an
+apply input. `operation-run.js` sends the plan-time instruction to value
+generation (which has already run by finalization), and apply executes
+`changes.values`; the instruction is only review/persistence metadata
+(`operation-executor.js:operationReviewMetadata`, `jobStore.js:publicView`).
+The payload, the applied cell and the clarification were all correct in every
+run, including run 2.
+
+**Fix (`1a17cb7f`).** `rewritePartialOperationInstructions` in
+`backend/src/modules/ai/generation/reference-postprocess.js` runs inside the
+partial path after the unsupported lines are stripped and emptied operations
+removed. It replaces every surviving operation's `instruction` (and the matching
+`metadata.operations` entry the job/proposal persists) with a deterministic
+template built only from `mapping.renderedCitations` minus lines the prior cell
+already holds:
+
+> Append exactly these citations to the references cell, one per line,
+> preserving existing lines:
+> \<supported citation line(s), one per line\>
+
+When nothing is left to insert the instruction says so and names no citation.
+No model call is added; the clarification question, the payload rewrite, the
+guards (M=0 refusal, exactness, exclusivity, staleness/mapping hash) and the
+full-match path are unchanged.
+
+**Event drift (noted, not counted as failure).** Runs 1/3/4 emitted `repaired` +
+`grounding_gap`; run 2 emitted `catalog_search` and no `repaired`/`grounding_gap`;
+run 5 emitted two `catalog_search` + `repaired`. The terminal outcomes and the
+clarification were identical, so this is recorded as observed variance in the
+tool path, not a gate failure.
+
+**Verification.** Focused suites 21/21 (`ai-citation-selection-refusals`),
+94/94 (`ai-operation-references`, `ai-topic-citation-contract`); full suite
+**38 failures — identical to the pinned baseline** (`final2-failures.txt`, zero
+new). `npx eslint` clean on both touched files.
+
+**What remains untested.** No live generation was run for this fix (by
+instruction), so the rewritten instruction has not been observed in a real
+proposal; the evidence is the unit test that drives `finalizeScopedCitationGroups`
+with a document-operation group whose instruction names the unsupported book,
+plus the helper-level empty-insert case. The 814/818-byte instruction shape
+(naming all three books) is covered by the same rewrite but was not separately
+captured from a live run.
