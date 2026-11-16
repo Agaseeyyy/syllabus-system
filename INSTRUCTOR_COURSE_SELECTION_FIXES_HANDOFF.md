@@ -1497,3 +1497,167 @@ PROPOSED total after this run is **61** (57 at M1 + subsequent session runs +
 generation pipeline's own proposal persistence; no merge/push, no config/model
 changes. M2 is implemented and gated; it does not by itself make the feature or
 the output-reliability plan "complete".
+
+## 34. Selected-source-assessment panel removed — end-to-end (2026-11-17)
+
+Session 10 (2026-11-17). The "Selected source assessment" collapsible panel
+was removed end-to-end by user request: users found the verdict strings
+("No weekly assessment recorded", "refused", etc.) confusing because they
+appeared in section review but conveyed no actionable information. The panel
+was display-only; it had no functional consumer anywhere in the codebase.
+
+### Honest correction on token consumption
+
+An earlier session's notes implied the summary may have bloated LLM prompts.
+**That is incorrect.** No prompt in the codebase ever contained `selectionSummary`
+data. It was serialized into the durable proposal JSON at proposal-creation
+time and rendered in the review UI — nothing more. It consumed only DB storage
+and network payload (~2 KB/job in a real sample, across all 61 PROPOSED
+artifacts at time of removal).
+
+### What was removed
+
+**Backend:**
+
+- `backend/src/modules/ai/references/selection-outcomes.js` — all display
+  summary helpers deleted: `buildSelectionSnapshot`, `enrichSelectionSummary`,
+  `collectBookUses`, `MAX_USES_PER_BOOK`. The module **was not deleted** because
+  `selectionScopeApplicable` (the injection / guard gate used at
+  `ai.service.js:1076`) is still a live caller. The module now exports only
+  `selectionScopeApplicable`.
+
+- `backend/src/modules/ai/ai.service.js` — three `selectionSummary:` parameters
+  removed from `persistFreshGenerationProposal` calls (chunked, single-call,
+  and fallback paths). The authorized-update summary block (attach to
+  `proposedGroups`) removed. The intent-edge summary block (enrich + attach to
+  `reviewable` groups) removed. The `buildSelectionSnapshot` require,
+  `selectionContext` fields beyond `{ applies }`, and the `selectionSummary`
+  factory function removed. The **injection gate** (`selectionContext.applies`)
+  was preserved intact; it remains the guard that prevents selected books from
+  being injected into formatting-only or non-citation-scope requests.
+
+- `backend/src/modules/ai/generation/fresh-generation-proposal.js` — the
+  `enrichSelectionSummary` import removed; `selectionSummary` parameter removed;
+  conditional spread at group-metadata removed; the `enrichedSummary` / `finalized`
+  block collapsed to a simple index-renumber map.
+
+**Backend tests:**
+
+- `backend/tests/ai-selection-outcomes.test.js` — 10 tests for the removed
+  helpers deleted; 2 tests for `selectionScopeApplicable` retained.
+
+- `backend/tests/ai-update-generation-pipeline.test.js` — renamed and replaced
+  the "inert-selection summary" test with one that asserts `selectionSummary`
+  is `undefined` on the proposal (absence is the new contract).
+
+- `backend/tests/ai-topic-citation-contract.test.js` — removed `selectionSummary`
+  argument to `persistFreshGenerationProposal`; replaced three summary-positive
+  assertions with a single negative assertion (`selectionSummary === undefined`).
+
+**Frontend:**
+
+- `frontend/src/modules/syllabus/components/editor/section-ai-diff.tsx` —
+  `selectionOutcomeLabel()` helper deleted; `SelectionSummary` import removed;
+  `selectionSummary` prop removed from `SectionAiDiffProps`; `selectionSummaryPanel`
+  JSX block (12 lines) deleted; three render spots removed.
+
+- `frontend/src/modules/syllabus/types/syllabus-section.ts` — `SelectionSummary`
+  type definition removed; `selectionSummary?` field removed from `SectionAiBindings`.
+
+- `frontend/src/modules/syllabus/components/editor/loop-section-editor.tsx` —
+  `selectionSummary={sectionAi.selectionSummary}` prop removed.
+
+- `frontend/src/modules/syllabus/components/editor/variable-section-editor.tsx`
+  — `selectionSummary={sectionAi.selectionSummary}` prop removed.
+
+- `frontend/src/modules/syllabus/components/draft/draft-section-helpers.ts` —
+  `selectionSummary: groups[0]?.metadata?.selectionSummary` line removed.
+
+**Frontend tests:**
+
+- `frontend/test/ai-schedule-review.test.tsx` — removed the test asserting
+  "Selected source assessment" renders.
+
+- `frontend/test/section-ai-diff-suitable-readings.test.tsx` — removed the
+  second test (scalar reference section panel). First test (suggested readings)
+  kept and still passes.
+
+### What was kept (must not be claimed removed)
+
+- `selectionScopeApplicable` and its 2 tests — the guard keeping selection
+  inert on formatting-only and non-citation-scope requests.
+- The planner's `assessmentRun.selectionDecisions` — drives support verdicts
+  and the exclusive/exactness guards.
+- `finalizeScopedCitationGroups` — the exclusive boundary validation at every
+  finalized proposal.
+- The clarification card (`ClarificationCard`, `unsupported_selection` question)
+  — separate mechanism, verified intact (Live verification below).
+- The model event (M2), the canary script, all gates.
+
+### Gates
+
+Focused suites: `ai-selection-outcomes` (2), `ai-citation-selection-refusals`,
+`ai-operation-references`, `ai-topic-citation-contract`, `ai-intent-validation`,
+`ai-update-generation-pipeline` — **151/153, 2 known pre-existing failures**
+(PIPE tests 129 and 134 in `final2-failures.txt`). Zero new failures.
+
+Full backend suite: **1582 tests, 38 failures — byte-identical failure set to
+the M2 baseline** (10 tests fewer: 10 summary helpers removed from
+`ai-selection-outcomes.test.js`). Zero new failures.
+
+`npx eslint` clean on all 6 backend touched files and all 7 frontend touched
+files. Frontend `tsc --noEmit` clean. Frontend `vitest run` — 1 pre-existing
+failure in `topic-sdgs.test.tsx` (unrelated; confirmed same failure at baseline
+HEAD via stash test). The clarification-card test still passes.
+
+### Live verification (2026-11-17, post-removal backend)
+
+Backend restarted (`/tmp/opencode/retest-r12/backend-selrem.log`, :5000 healthz
+200). Cookies refreshed via Playwright login. One canonical live case:
+instruction "Add the selected books to Weeks 5-6 of the Learning Plan.",
+books `cmua6pvec021hfu8kj5qnmfaw,cmu1j0cma018b9g8k0cl0vf4b,cmu7buefd025n7q8k2gc8hutj`,
+exclusive true, segment mode, key `learning_plan`.
+
+| case | jobId | status | `selectionSummary` occurrences | model event (M2) | SHA match | clarification attached | transport retries |
+|---|---|---|---|---|---|---|---|
+| selrem-1 | `afbfeef6118460af6d67aded` | done | **0** | yes | **yes** (`f423d4d4…`) | yes (`unsupported_selection`) | 0 |
+
+Clarification SHA `f423d4d416076ce48be85819781741625a4907090e3c2c03a55b4c5be9371afb`
+(byte-identical to §30–§33); tuple supported `[cmu7buefd025n7q8k2gc8hutj,
+cmua6pvec021hfu8kj5qnmfaw]`, unsupported `[cmu1j0cma018b9g8k0cl0vf4b]`.
+Terminal JSON saved as `/tmp/opencode/retest-r12/selrem-1-afbfeef6118460af6d67aded.json`.
+Zero occurrences of `"selectionSummary"` or `"Selected source assessment"` in
+the 74 673-byte payload (node string search).
+
+Note: session cookie expired during polling (TTL issue; not a transport error).
+Cookies were re-refreshed and polling resumed; counted as 0 transport retries.
+
+### Browser verification (Playwright)
+
+Syllabus editor:
+`http://localhost:3000/instructors/syllabi-list/cmweqs6rl0002u9senxnps20m?mode=edit`.
+SAM opened, "Review sections" clicked to open Learning Plan review.
+
+DOM check via `page.evaluate`:
+- `innerHTML.includes("Selected source assessment")` → **false**
+- `innerText.includes("No weekly assessment recorded")` → **false**
+- "Not all selected books could be included" text present → **true**
+- "Don't include" button present → **true**
+- "Move to Suggested Additional References" button present → **true**
+
+Screenshot: `/tmp/opencode/retest-r12/selrem-ui.png`.
+**PASS:** panel gone, clarification card renders with both action buttons.
+
+### Commits
+
+| hash | scope | message |
+|---|---|---|
+| `4df40f3e` | backend | refactor(ai): stop persisting the selection assessment summary |
+| `e8aa6b45` | frontend | refactor(ui): remove the selected-source-assessment panel |
+| (docs commit) | docs | docs: remove selected-source-assessment — §34 |
+
+### PROPOSED count
+
+62 (was 61 at end of M2 session + 1 from selrem-1 live verification).
+DB interaction otherwise SELECT-only; no applies/dismissals.
+No merge/push; no config/model changes.
