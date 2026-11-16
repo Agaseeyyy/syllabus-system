@@ -137,3 +137,26 @@ export type CitationPolicy = z.infer<typeof CitationPolicySchema>;
 export type CitationSuitableReading = z.infer<typeof CitationSuitableReadingSchema>;
 export type CitationContentPurpose = z.infer<typeof CitationContentPurposeSchema>;
 export type RowCitationMapping = z.infer<typeof RowCitationMappingSchema>;
+
+// Structured follow-up attached to a proposal whose request was only partly
+// fulfilled (handoff §29). A fixed enum, never free text: the client renders
+// these exact options and sends the answer back as a new, fully re-guarded
+// request. `include_anyway` is deliberately absent (Phase 2, deferred).
+export const ClarificationOptionSchema = z.enum(["exclude", "move_to_additional"]);
+
+export const ClarificationSchema = z.object({
+  kind: z.literal("unsupported_selection"),
+  // Requested but not supported by the evidence review.
+  bookIds: z.array(z.string().min(1)).min(1),
+  // Already cited by the proposal.
+  supportedBookIds: z.array(z.string().min(1)),
+  reason: z.literal("requested_addition_count_unmet"),
+  options: z.array(ClarificationOptionSchema).min(1),
+  // Display-only: catalog titles for bookIds, and the requested lines that
+  // resolved to no catalog record. Neither is an identity.
+  titles: z.record(z.string(), z.string()).optional(),
+  lines: z.array(z.string().min(1)).optional(),
+}).strict();
+
+export type Clarification = z.infer<typeof ClarificationSchema>;
+export type ClarificationOption = z.infer<typeof ClarificationOptionSchema>;

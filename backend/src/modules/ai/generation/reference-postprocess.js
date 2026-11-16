@@ -161,6 +161,68 @@ function selectedTitleFor(book) {
   return book?.title ? `"${String(book.title).trim()}"` : "a catalog record without a title";
 }
 
+// The fixed option set of the partial-fulfillment question. A closed enum, so
+// the client can never drift from the server's own vocabulary.
+const UNSUPPORTED_SELECTION_OPTIONS = Object.freeze(["exclude", "move_to_additional"]);
+
+/**
+ * Build the structured follow-up for a partial weekly fulfillment: N citations
+ * were requested, M < N were matched to supported evidence. The unsupported
+ * remainder is derived from data already in scope — the requested citation
+ * lines resolved to catalog records, and the books the planner actually
+ * selected — never from a model call.
+ *
+ * A requested line is "unsupported" when the planner did not select the record
+ * it resolves to. An unresolvable line cannot be named as a book, so it is left
+ * out rather than invented; when no unsupported book can be named there is no
+ * question to ask and null is returned.
+ *
+ * @returns {{kind: "unsupported_selection", bookIds: string[], supportedBookIds: string[],
+ *   reason: "requested_addition_count_unmet", options: string[], titles: Record<string, string>} | null}
+ */
+function buildUnsupportedSelectionQuestion({ requestedBooks = [], sources = [], requestedLines = [] } = {}) {
+  const supportedBookIds = [...new Set(sources.map(source => source?.bookId).filter(Boolean))];
+  const supported = new Set(supportedBookIds);
+  const unsupported = new Map();
+  for (const book of requestedBooks) {
+    if (!book?.id || supported.has(book.id) || unsupported.has(book.id)) continue;
+    unsupported.set(book.id, book.title ? String(book.title).trim() : null);
+  }
+  if (!unsupported.size) return null;
+  return {
+    kind: "unsupported_selection",
+    bookIds: [...unsupported.keys()],
+    supportedBookIds,
+    reason: "requested_addition_count_unmet",
+    options: [...UNSUPPORTED_SELECTION_OPTIONS],
+    titles: Object.fromEntries([...unsupported].filter(([, title]) => title)),
+    // The requested lines with no supported match, already truncated to the
+    // refusal-message limit. Not a book identity: shown so the instructor can
+    // see what was asked for even when it resolved to no catalog record.
+    lines: requestedLines.filter(line => typeof line === "string" && line.trim()).map(line => String(line).trim().slice(0, 240)),
+  };
+}
+
+/**
+ * Merge questions produced by several rows into one proposal-level question.
+ * Ids are deduped and the option list is the server's fixed set.
+ */
+function mergeUnsupportedSelectionQuestions(questions) {
+  const present = (questions ?? []).filter(Boolean);
+  if (!present.length) return null;
+  const titles = {};
+  for (const question of present) Object.assign(titles, question.titles ?? {});
+  return {
+    kind: "unsupported_selection",
+    bookIds: [...new Set(present.flatMap(question => question.bookIds))],
+    supportedBookIds: [...new Set(present.flatMap(question => question.supportedBookIds))],
+    reason: "requested_addition_count_unmet",
+    options: [...UNSUPPORTED_SELECTION_OPTIONS],
+    titles,
+    lines: [...new Set(present.flatMap(question => question.lines ?? []))],
+  };
+}
+
 /**
  * Catalog honesty backstop: zero parseable catalog entries across every
  * lookupBook result (absent tool, outage, empty results) means reference
@@ -549,6 +611,9 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       return (candidate[entry.name] ?? []).flatMap(row => citationLinesFromReferenceText(row[referencesField]));
     }).join("\n") : "";
   const requirementsByPlan = new Map();
+  // Partial-fulfillment questions raised by any weekly row, merged into one
+  // proposal-level question below (handoff §29).
+  const partialQuestions = [];
   let registry;
   for (const group of groups) {
     const entry = entries.find(entry => entry.name === group.targetSection);
@@ -834,18 +899,74 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         continue; // Administrative rows retain local references.
       }
       const mapping = planned.mappings[0];
+      // Partial fulfillment (handoff §29): when at least one requested line was
+      // matched, the edit is not refused. The supported subset becomes the
+      // proposal exactly as a full match would, and the unsupported remainder
+      // travels as a structured question the instructor answers with a new,
+      // fully re-guarded request. A zero-match shortfall stays a refusal: a
+      // proposal that changes nothing is not a proposal. The question's
+      // `reason` is the planner's own deterministic shortfall code for an
+      // addition request (`requested_addition_count_unmet`, topic-citation-
+      // planner `policyGaps`), never a new model judgment.
+      const partialQuestion = citations.length && mapping.sources.length >= 1 && mapping.sources.length < citations.length
+        ? buildUnsupportedSelectionQuestion({ requestedBooks: selectedBooks, sources: mapping.sources,
+          requestedLines: catalogCitations.filter((_, index) => !selectedBooks[index]) })
+        : null;
+      if (partialQuestion) {
+        // The cell the planner rendered is the supported subset; the unsupported
+        // lines are absent from it by construction. Keep the plan, the working
+        // cell and (for an authorized cell edit) the proposed change in step
+        // with that subset so the reviewed proposal never shows a citation the
+        // planner did not select.
+        const supportedCell = (mapping.renderedCitations ?? []).join("\n");
+        if (plan.rows[rowIndex]) plan.rows[rowIndex][columns.referencesField] = supportedCell;
+        if (group.authorization?.mode === "cells" && Object.hasOwn(group.changes ?? {}, rowIndex)) {
+          group.changes[rowIndex][columns.referencesField] = supportedCell;
+        }
+        cell = supportedCell;
+        // The planner's component matrix covers the supported lines only, so a
+        // component the unsupported line was meant to cover is a gap. The
+        // validated mapping requires the gap list to name exactly the
+        // components no assignment covers: drop a stale gap for a component the
+        // supported sources do cover, and record any uncovered one by the
+        // planner's own gap reason when it recorded one, otherwise by the count
+        // shortfall.
+        const covered = new Set(mapping.assignments.map(assignment => assignment.componentId));
+        const gapReason = mapping.gaps?.find(gap => !covered.has(gap.componentId))?.reason ?? "requested_addition_count_unmet";
+        mapping.gaps = mapping.gaps.filter(gap => !covered.has(gap.componentId));
+        const recorded = new Set(mapping.gaps.map(gap => gap.componentId));
+        for (const topic of mapping.topics) {
+          for (const component of topic.components) {
+            if (covered.has(component.id) || recorded.has(component.id)) continue;
+            mapping.gaps.push({ componentId: component.id, phrase: component.phrase, status: "unsupported", reason: gapReason });
+          }
+        }
+        // A row the planner called complete is still complete for the evidence
+        // it selected; the shortfall is recorded as the question, not by
+        // re-labelling coverage the planner verified. Any other status is
+        // derived from the gap list as usual.
+        mapping.status = mapping.status === "complete" ? "complete"
+          : mapping.gaps.some(gap => gap.status === "unavailable") ? "unavailable"
+            : mapping.assignments.length ? "partial" : "unsupported";
+        partialQuestions.push({ rowIndex, question: partialQuestion });
+        try {
+          options.onEvent?.("partial_fulfillment", `${describeRefusalRow(columns.weekField, rowIndex, row)}: ${citations.length} citation${citations.length === 1 ? " was" : "s were"} requested and ${mapping.sources.length} ${mapping.sources.length === 1 ? "was" : "were"} matched to supported evidence. The supported ${mapping.sources.length === 1 ? "citation is" : "citations are"} proposed; the remaining ${partialQuestion.bookIds.length} selected book${partialQuestion.bookIds.length === 1 ? " is" : "s are"} carried as a question.`);
+        } catch (_) {}
+      }
       if (!citations.length || mapping.sources.length !== citations.length) {
-        // The planner dropped at least one requested line: it found no
-        // supported evidence for the component(s) the line was meant to cover.
-        // Name the row, the requested-versus-matched counts, the matched lines
-        // and the component reasons the planner itself recorded.
-        const matched = mapping.renderedCitations ?? [];
-        const matchedText = matched.length
-          ? `The matched source${matched.length === 1 ? " is" : "s are"} ${matched.map(quoteRefusalLine).join("; ")}.`
-          : "No requested citation could be matched to supported evidence.";
-        const gapReasons = [...new Set((mapping.gaps ?? []).map(gap => String(gap.reason ?? "").replace(/_/g, " ")).filter(Boolean))];
-        const reasonText = gapReasons.length ? ` The evidence review recorded: ${gapReasons.join("; ")}.` : "";
-        throw new AppError(`${describeRefusalRow(columns.weekField, rowIndex, row)}: ${citations.length} citation${citations.length === 1 ? " was" : "s were"} requested but only ${mapping.sources.length} could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. ${matchedText}${reasonText} Regenerate the citation edit or update the bibliography together. Your saved content has not changed.`, 422);
+        if (!partialQuestion) {
+          // The planner dropped every requested line: it found no supported
+          // evidence for the component(s) the lines were meant to cover. Name
+          // the row, the requested-versus-matched counts, the matched lines and
+          // the component reasons the planner itself recorded.
+          const matched = mapping.renderedCitations ?? [];
+          const matchedText = matched.length
+            ? `The matched source${matched.length === 1 ? " is" : "s are"} ${matched.map(quoteRefusalLine).join("; ")}.`
+            : "No requested citation could be matched to supported evidence.";
+          const gapReasons = [...new Set((mapping.gaps ?? []).map(gap => String(gap.reason ?? "").replace(/_/g, " ")).filter(Boolean))];
+          const reasonText = gapReasons.length ? ` The evidence review recorded: ${gapReasons.join("; ")}.` : "";
+          throw new AppError(`${describeRefusalRow(columns.weekField, rowIndex, row)}: ${citations.length} citation${citations.length === 1 ? " was" : "s were"} requested but only ${mapping.sources.length} could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. ${matchedText}${reasonText} Regenerate the citation edit or update the bibliography together. Your saved content has not changed.`, 422);
+        }
       }
       // Row IDs already exist in operation documents. For legacy delta rows,
       // bind by the planned index without writing outside the authorized cell.
@@ -859,6 +980,23 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       mappings.push(validated.mapping);
     }
     if (mappings.length) group.metadata = { ...group.metadata, referenceMapping: mappings, referenceReview: [...(group.metadata?.referenceReview ?? []), ...mappings.map(reviewFromMapping)] };
+  }
+  if (partialQuestions.length) {
+    const question = mergeUnsupportedSelectionQuestions(partialQuestions.map(entry => entry.question));
+    if (question) {
+      // The question rides on the proposal, not on a job error: this run
+      // succeeded for the supported subset. The first group carrying a
+      // mapping owns it; a proposal with no group has nothing to attach to.
+      const owner = groups.find(group => group.metadata?.referenceMapping?.length) ?? groups[0];
+      if (owner) owner.metadata = { ...owner.metadata, clarification: question };
+      // The caller builds the proposal from these groups, so the question is
+      // also returned: a proposal-level field must not depend on which group a
+      // renderer happens to read.
+      options.partialFulfillment = { question };
+      try {
+        options.onEvent?.("clarification", `${question.bookIds.length} selected book${question.bookIds.length === 1 ? " could" : "s could"} not be supported by the evidence review and ${question.bookIds.length === 1 ? "is" : "are"} carried as a question on the proposal. The supported citations are proposed as normal.`);
+      } catch (_) {}
+    }
   }
 }
 
@@ -879,4 +1017,6 @@ module.exports = {
   formatPermittedTitles,
   describeRefusalRow,
   selectedTitleFor,
+  buildUnsupportedSelectionQuestion,
+  mergeUnsupportedSelectionQuestions,
 };

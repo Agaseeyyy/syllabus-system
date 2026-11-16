@@ -420,6 +420,9 @@ function createProposal({
   promptVersion = "2.0",
   model = null,
   unfulfilledFacets = null,
+  // Structured follow-up for a partially fulfilled request (handoff §29). The
+  // server owns the shape; it is never free text and never a model decision.
+  clarification = null,
 }) {
   const proposalId = `prop_${crypto.randomBytes(12).toString("hex")}`;
   const now = new Date();
@@ -466,6 +469,7 @@ function createProposal({
       // Facets this request could not deliver, carried with the review so the
     // instructor sees an incomplete proposal as incomplete.
     unfulfilledFacets: unfulfilledFacets?.length ? unfulfilledFacets : undefined,
+    clarification: clarification ?? undefined,
 
   // Compatibility maximum: authoritative value is now per group. Kept as the
     // highest version present so a client that has not adopted per-group

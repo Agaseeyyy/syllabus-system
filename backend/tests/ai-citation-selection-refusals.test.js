@@ -136,8 +136,10 @@ const bookLookup = require("../src/modules/book-lookup");
 const plannerPath = require.resolve("../src/modules/ai/references/topic-citation-planner");
 
 // One weekly row whose cell cites `books`; the planner binding is fixed so the
-// only gate under test is the refusal message.
-async function refuseWeeklyCell({ row, books, options, catalog, plannerBooks = books }) {
+// only gate under test is the refusal message or the partial-fulfillment
+// question. Returns the finalize options and groups so a success test can
+// inspect the structured question the finalizer attached.
+async function runWeeklyCell({ row, books, options, catalog, plannerBooks = books }) {
   const structure = { variables: [{ name: "references", semantic: { role: "references", confirmed: true }, referencePurpose: "additional" }],
     loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
       { name: "week", semantic: { role: "week_range", confirmed: true } },
@@ -150,8 +152,9 @@ async function refuseWeeklyCell({ row, books, options, catalog, plannerBooks = b
     changes: { 0: { refs: rendered.join("\n") } } }];
   const originalResolver = bookLookup.resolveCatalogCandidates;
   const cached = require.cache[plannerPath];
-  bookLookup.resolveCatalogCandidates = async ({ citationTexts = [] } = {}) =>
-    catalog.filter(book => citationTexts.some(line => composeCatalogCitation(book) === line));
+  bookLookup.resolveCatalogCandidates = async ({ citationTexts = [], bookIds = [], citationIds = [] } = {}) =>
+    catalog.filter(book => citationTexts.some(line => composeCatalogCitation(book) === line) ||
+      bookIds.includes(book.id) || citationIds.some(id => id === `b:${book.id}`));
   const plannedRendered = plannerBooks.map(composeCatalogCitation);
   require.cache[plannerPath] = { id: plannerPath, filename: plannerPath, loaded: true, exports: { planWeeklyCitations: async rows => ({
     mappings: [{ contractVersion: CITATION_MAPPING_VERSION, sourceMembership: "weekly", rowId: "row_001", rowIndex: 0,
@@ -172,33 +175,61 @@ async function refuseWeeklyCell({ row, books, options, catalog, plannerBooks = b
     }], summary: {},
   }) } };
   try {
-    await assert.rejects(finalizeScopedCitationGroups(groups, structuredClone(baseline), structure, options), row);
+    if (row) await assert.rejects(finalizeScopedCitationGroups(groups, structuredClone(baseline), structure, options), row);
+    else await finalizeScopedCitationGroups(groups, structuredClone(baseline), structure, options);
+    return { options, groups };
   } finally {
     require.cache[plannerPath] = cached;
     bookLookup.resolveCatalogCandidates = originalResolver;
   }
 }
 
-test("a weekly count-mismatch refusal names the row, the requested-versus-matched counts and the matched line", async () => {
+// The finalizer annotates the options object with the question it produced;
+// give each test its own so one case cannot leak into the next.
+const weeklyOptions = () => ({ course: { title: "IT 1211" }, instruction: "Add the selected books to Weeks 5-6 of the Learning Plan.",
+  citationRequest: defaultCitationRequest() });
+
+test("a partial weekly match succeeds with the supported citations and a structured unsupported-selection question", async () => {
   const matched = catalogBook("matched", 26270, { title: "Supported Networking Book" });
   const unsupported = catalogBook("unsupported", 26271, { title: "Unsupported Networking Book" });
-  const matchedLine = composeCatalogCitation(matched);
-  const unsupportedLine = composeCatalogCitation(unsupported);
-  await refuseWeeklyCell({ row: error => {
+  const { options, groups } = await runWeeklyCell({ books: [matched, unsupported], catalog: [matched, unsupported],
+    // The planner is told only the supported record; the reviewer refuses the
+    // other, so the finalizer sees 2 requested lines against 1 matched source.
+    plannerBooks: [matched], options: weeklyOptions() });
+  const question = options.partialFulfillment?.question;
+  assert.ok(question, "a structured question is attached to the successful finalization");
+  assert.equal(question.kind, "unsupported_selection");
+  assert.deepEqual(question.bookIds, [unsupported.id], "only the unmatched book is named as unsupported");
+  assert.deepEqual(question.supportedBookIds, [matched.id], "the matched book is named as supported");
+  assert.equal(question.reason, "requested_addition_count_unmet");
+  assert.deepEqual(question.options, ["exclude", "move_to_additional"]);
+  assert.equal(question.titles[unsupported.id], unsupported.title);
+  assert.ok(Array.isArray(question.lines), "requested lines are carried as display-only data");
+  assert.deepEqual(groups[0].metadata.clarification, question, "the question is attached to the proposal group");
+  assert.equal(groups[0].metadata.referenceMapping[0].sources.length, 1, "the proposal contains only the supported citation");
+  assert.equal(groups[0].changes[0].refs, composeCatalogCitation(matched), "the proposed cell excludes the unsupported line");
+});
+
+test("a zero-match weekly count shortfall still refuses with the specific count message", async () => {
+  const unsupported = catalogBook("unsupported", 26271, { title: "Unsupported Networking Book" });
+  await runWeeklyCell({ row: error => {
     assert.equal(error.status, 422);
-    assert.match(error.message, /^Weeks 5-6 \(row 1\): 2 citations were requested but only 1 could be matched/);
-    assert.ok(error.message.includes(matchedLine), "the matched line is quoted verbatim");
-    assert.match(error.message, /The matched source is "/);
-    assert.ok(!error.message.includes(unsupportedLine), "an unmatched line is not presented as matched");
+    assert.match(error.message, /^Weeks 5-6 \(row 1\): 1 citation was requested but only 0 could be matched/);
+    assert.match(error.message, /No requested citation could be matched to supported evidence\./);
     assert.match(error.message, /The evidence review recorded: no supported evidence\./);
-    assert.match(error.message, /Regenerate the citation edit or update the bibliography together\. Your saved content has not changed\.$/);
+    assert.match(error.message, /Your saved content has not changed\.$/);
     return true;
-  }, books: [matched, unsupported], catalog: [matched, unsupported],
-  // The planner is told only the supported record; the reviewer refuses the
-  // other, so the finalizer sees 2 requested lines against 1 matched source.
-  plannerBooks: [matched],
-  options: { course: { title: "IT 1211" }, instruction: "Add the selected books to Weeks 5-6 of the Learning Plan.",
-    citationRequest: defaultCitationRequest() } });
+  }, books: [unsupported], catalog: [unsupported], plannerBooks: [], options: weeklyOptions() });
+});
+
+test("a full weekly match succeeds with no question attached", async () => {
+  const first = catalogBook("first", 26272, { title: "First Networking Book" });
+  const second = catalogBook("second", 26273, { title: "Second Networking Book" });
+  const { options, groups } = await runWeeklyCell({ books: [first, second], catalog: [first, second],
+    plannerBooks: [first, second], options: weeklyOptions() });
+  assert.equal(options.partialFulfillment, undefined, "no partial-fulfillment question on a full match");
+  assert.equal(groups[0].metadata.clarification, undefined);
+  assert.deepEqual(groups[0].metadata.referenceMapping[0].sources.map(source => source.bookId), [first.id, second.id]);
 });
 
 test("an exclusive weekly refusal names the week, the rejected line, the reason and the permitted title", async () => {
@@ -207,7 +238,7 @@ test("an exclusive weekly refusal names the week, the rejected line, the reason 
   const fresh = catalogBook("unselected", 26253, { title: "Data Communications and Networking Handbook",
     authors: [{ name: "Caro, Dick" }] });
   const line = composeCatalogCitation(fresh);
-  await refuseWeeklyCell({ row: error => {
+  await runWeeklyCell({ row: error => {
     assert.equal(error.status, 422);
     assert.match(error.message, /^Weeks 5-6 \(row 1\): the newly added citation /);
     assert.ok(error.message.includes(line), "the rejected line is quoted verbatim");
@@ -224,7 +255,7 @@ test("an exclusive weekly refusal says when the rejected line's identity could n
   const selected = catalogBook("packet-tracer", 26252, { title: "Cisco Packet Tracer Implementation",
     authors: [{ name: "Jena, S. R." }], sourceTags: ["OPEN_ALEX"], sourceUrls: ["https://doi.org/10.5281/zenodo.8041398"] });
   const invented = "Invented, A. 2021. A book nobody verified. Nowhere Press.";
-  await refuseWeeklyCell({ row: error => {
+  await runWeeklyCell({ row: error => {
     assert.equal(error.status, 422);
     assert.ok(error.message.includes(invented), "the unresolved line is quoted verbatim");
     assert.match(error.message, /was refused because its identity could not be resolved to a catalog record/);
@@ -238,7 +269,7 @@ test("an exclusive weekly refusal says when the rejected line's identity could n
 
 test("a weekly exactness refusal names the unresolved line and the row", async () => {
   const invented = "Invented, A. 2021. A book nobody verified. Nowhere Press.";
-  await refuseWeeklyCell({ row: error => {
+  await runWeeklyCell({ row: error => {
     assert.equal(error.status, 422);
     assert.match(error.message, /^Weeks 5-6 \(row 1\): the citation "/);
     assert.ok(error.message.includes(invented), "the unresolved line is quoted verbatim");
@@ -256,7 +287,7 @@ test("a weekly exactness refusal names a duplicated identity", async () => {
   // The planner is told the cell cites the record twice; the finalizer's
   // exactness check refuses the repeated identity.
   const line = composeCatalogCitation(book);
-  await refuseWeeklyCell({ row: error => {
+  await runWeeklyCell({ row: error => {
     assert.equal(error.status, 422);
     assert.ok(error.message.includes(line), "the repeated line is quoted verbatim");
     assert.ok(error.message.includes(`repeats "${book.title}", which the same weekly cell already cites`));

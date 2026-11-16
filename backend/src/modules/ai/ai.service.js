@@ -351,7 +351,11 @@ async function runAuthorizedUpdatePath({
   // prior-identity resolution in the guards; injection inertness is handled by
   // the gated priorityBooks handed to the engine above.
   const effectiveExclusiveBooks = Boolean(exclusiveBooks);
-  await finalizeScopedCitationGroups(groups, currentContents, structure, { course, instruction, callModel: deps?.callModel ?? generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: effectiveExclusiveBooks });
+  // Partial fulfillment (handoff §29): the finalizer reports the supported
+  // subset as a normal edit and any unsupported remainder as a structured
+  // question, which is carried on the proposal below.
+  const finalizeOptions = { course, instruction, callModel: deps?.callModel ?? generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: effectiveExclusiveBooks };
+  await finalizeScopedCitationGroups(groups, currentContents, structure, finalizeOptions);
   // Authorized edits get the same bounded, book-specific outcome accounting as
   // fresh generation. Uses are derived from this path's finalized groups; the
   // weekly planner's priority decisions may be empty here, which is reported
@@ -379,6 +383,7 @@ async function runAuthorizedUpdatePath({
     intent,
     groups: proposedGroups.map(group => ({ ...group, metadata: { ...group.metadata, inputHash } })),
     changes: groups[0]?.changes ?? null,
+    clarification: finalizeOptions.partialFulfillment?.question ?? null,
   });
 
   // Joint validation of the whole authorized set (per-group checks already ran
@@ -1657,8 +1662,9 @@ async function runSyllabusSuggestion(params) {
     // with no exclusive validation at all. Injection stays gated above; this
     // only validates what the engines actually produced, and reports the
     // requested-selection outcome the way the authorized-update path does.
+    const finalizeOptions = { course, instruction, callModel: generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: Boolean(exclusiveBooks) };
     if (requestedBookIds.length && reviewable.length) {
-      await finalizeScopedCitationGroups(reviewable, currentContents, structure, { course, instruction, callModel: generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: Boolean(exclusiveBooks) });
+      await finalizeScopedCitationGroups(reviewable, currentContents, structure, finalizeOptions);
       const { buildSelectionSnapshot, enrichSelectionSummary } = require("./references/selection-outcomes");
       const { bookMeetsCitationPolicy } = require("./references/citation-policy");
       const selectionOutcome = enrichSelectionSummary(buildSelectionSnapshot({ ...selectionContext, bookMeetsCitationPolicy }), reviewable, { referenceEvidenceByKey });
@@ -1680,6 +1686,7 @@ async function runSyllabusSuggestion(params) {
       groups: proposalGroups.length > 0 ? proposalGroups : null,
       changes: proposalGroups[0]?.changes ?? null,
       unfulfilledFacets,
+      clarification: finalizeOptions.partialFulfillment?.question ?? null,
     });
 
     if (Array.isArray(proposal.groups) && proposal.groups.length > 0) {
