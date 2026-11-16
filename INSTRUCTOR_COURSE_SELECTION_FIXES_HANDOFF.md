@@ -1159,3 +1159,101 @@ with a document-operation group whose instruction names the unsupported book,
 plus the helper-level empty-insert case. The 814/818-byte instruction shape
 (naming all three books) is covered by the same rewrite but was not separately
 captured from a live run.
+
+### 31.8 Re-gate: the §31.7 fix was INERT in the live path (`7f89d419`)
+
+Measured 2026-11-17 with a live re-gate of the exact §31.7 instruction. The
+three runs (`b370c0e12ee759833b7f392e`, `321042f8cfa7ca6b3501fc1d`,
+`cd00d3215e6bf4bff90abd3f`; JSON in `/tmp/opencode/retest-r12/regate-*.json`)
+all succeeded and carried the byte-identical clarification, but the proposal's
+persisted `metadata.operations[0].instruction` still held model prose naming
+"Cisco data center fundamentals" / `cmu1j0cma018b9g8k0cl0vf4b`. The
+deterministic template was never observed. **3/3 runs showed the fix had no
+effect.**
+
+**Root cause (confirmed).** `rewritePartialOperationInstructions` early-returns
+on an empty `authorization.operations`. In the live partial path the payload's
+only line is the refused book, so `stripUnsupportedOperationLines` empties
+`changes.values`, reports the op as emptied, and the caller removes it from
+`authorization.operations`. The rewrite at `reference-postprocess.js:1033` ran
+*after* that filter, saw an empty list, and returned. Meanwhile
+`metadata.operations`, snapshotted in `operation-run.js:405` from the
+authorization *before* finalization, still held the op with the stale prose —
+and that snapshot is what `jobStore.publicView` / the proposal persist. The
+§31.7 unit test passed because it drove a group with a **populated**
+`authorization.operations`, a shape the live path never produces; it asserted
+on the authorization's copy, not the persisted metadata. The test lied about
+coverage.
+
+Secondary finding: `jobStore.publicView:108` rebuilds `metadata.operations`
+from `authorization.operations` for document-operation groups when review
+locations are missing, so once the authorization is rewritten correctly the
+job view follows; a second test pins that path.
+
+**Fix (`7f89d419`).**
+1. Move `rewritePartialOperationInstructions` BEFORE the emptied-operation
+   filter, so it rewrites the real op while it is still authorized.
+2. Add `syncOperationReviewMetadata(group)` after the filter: rebuild
+   `metadata.operations` from the live authorization (same ids, instruction,
+   location, `dependsOn`), dropping any op the authorization no longer lists.
+   Both persisted structures are now consistent, and an emptied op disappears
+   from the review copy instead of leaving stale prose behind. The
+   "No citation is added…" form is produced by the rewrite when the op still
+   exists but has nothing to insert; when the op is emptied it is removed from
+   both lists instead, so the instructor never sees model prose naming an
+   unsupported book.
+3. Defensive guard: the formatting-only short-circuit `every(operation =>
+   ["format_text","set_list"].includes(...))` is vacuously true on an empty
+   list, which would skip the whole partial path. It now requires a non-empty
+   operation list. Other early returns in the block are documented: the
+   `!Array.isArray(operations) || !operations.length` guard in the rewrite is
+   retained for non-document groups (the rewrite is now called before removal,
+   so live groups always have the op present); `stripUnsupportedOperationLines`
+   only no-ops when `changes.values` is absent; the grouping/mapping `continue`
+   paths are unrelated to metadata rewriting.
+
+**Tests (LIVE shape).** `ai-citation-selection-refusals.test.js` now builds the
+planning-time `metadata.operations` snapshot (with `location`) in
+`runWeeklyOperations` and adds:
+- `a partial operation instruction is rebuilt from the supported citations only`
+  (populated authorization; asserts the **persisted** instruction equals the
+  deterministic template, names no unsupported title/id, and keeps the location),
+- `a partial operation whose only line was refused is removed from both
+  persisted lists` (LIVE shape: empty authorization + empty payload + stale
+  metadata snapshot; asserts both persisted lists are empty and no
+  instruction names the unsupported book),
+- `the job view rebuilds the persisted operations from the rewritten
+  authorization` (the `jobStore.publicView` copy),
+- helper-level coverage for the no-citation form and the re-sync.
+
+**Gates.** Focused 117/117 (three suites); full suite **38 failures — byte
+identical to `final2-failures.txt`, zero new**; `npx eslint` clean on both
+touched files.
+
+**LIVE re-verification (mandatory, 3/3).** Backend restarted with the fix
+(`/tmp/opencode/retest-r12/backend-regate2.log`, :5000 healthz 200); auth
+refreshed before each run; three identical generations (segment / learning_plan,
+books cmua6pvec021hfu8kj5qnmfaw, cmu1j0cma018b9g8k0cl0vf4b,
+cmu7buefd025n7q8k2gc8hutj, exclusive true) polled to `done`:
+
+| # | jobId | status | auth ops | persisted ops | instruction | "data center"/bad id in instruction | clarification SHA | tuple |
+|---|-------|--------|----------|---------------|-------------|-----------------------------------|-------------------|-------|
+| 1 | bfa297759a921a4faa7c8302 | done | 0 | 0 | none (emptied op removed) | none | f423d4d4… | unchanged |
+| 2 | 1ada43ecae37d71d0561586e | done | 0 | 0 | none (emptied op removed) | none | f423d4d4… | unchanged |
+| 3 | 7f13a95dd57c8897fb7004e9 | done | 0 | 0 | none (emptied op removed) | none | f423d4d4… | unchanged |
+
+Saved as `/tmp/opencode/retest-r12/regate2-<n>-<jobId>.json`. **PASS 3/3:**
+status done; both persistent lists agree (the single insert op was emptied, so
+it is removed from `authorization.operations` and `metadata.operations`
+together); zero instructions name the unsupported title/id; clarification hash
+`f423d4d416076ce48be85819781741625a4907090e3c2c03a55b4c5be9371afb` and the
+unsupported/supported tuple are byte-identical to §31.7. Because these runs
+always emptied the only operation, the deterministic template / no-citation
+form itself was **not observed live** in this gate; the live proof is that the
+stale prose is gone and the two persisted lists are consistent. The template
+form is covered by the populated-shape unit test and the no-citation form by
+the helper test.
+
+No transport retries were needed. No proposal was applied or dismissed; the
+PROPOSED artifact count after the three runs is **57** (6 APPLIED, 25 REJECTED),
+DB SELECT-only. No merge/push and no config changes.
