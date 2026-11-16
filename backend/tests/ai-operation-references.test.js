@@ -143,6 +143,14 @@ test("reference matching permits citation presentation changes but rejects inven
     title: "Experimentation in Software Engineering", year: 2024,
     citation: "Claes Wohlin, Per Runeson. 2024. Experimentation in Software Engineering. Springer.",
   }), true);
+  // An HTML-escaped ampersand is presentation, not a new token: the weekly
+  // exclusive guard must still resolve the line to the same catalog record.
+  const ampEntry = { title: "Routing & Switching", year: 2026,
+    citation: "Almaweri, A. 2026. Routing & Switching. Zenodo. https://doi.org/10.5281/zenodo.18320931." };
+  assert.equal(matchesFormattedCitation(
+    "Almaweri, A. 2026. Routing &amp; Switching. Zenodo. https://doi.org/10.5281/zenodo.18320931.", ampEntry), true);
+  assert.equal(matchesFormattedCitation(
+    "Almaweri, A. 2026. Routing &amp; Switching &amp; Invented. Zenodo. https://doi.org/10.5281/zenodo.18320931.", ampEntry), false);
 });
 
 test("mapped reference cells retrieve verified books without changing other rows", async context => {

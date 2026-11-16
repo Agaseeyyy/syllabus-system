@@ -188,14 +188,18 @@ function parseCatalogEntries(toolTexts) {
 // Restrict vocabulary to the verified record so a matching title cannot hide
 // invented coauthors, editions or publishers. Author initials are presentation.
 function matchesFormattedCitation(text, entry) {
-  // Inline markup (<em>title</em>) is presentation, not identity: strip tags
-  // before tokenizing or the tag names themselves become unmatched tokens.
-  const normalize = value => String(value).replace(/<[^>]*>/gu, " ").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  // Inline markup (<em>title</em>) and HTML entities (&amp;) are presentation,
+  // not identity. Decode entities before stripping tags so "Routing &amp;
+  // Switching" matches the catalog's "Routing & Switching" instead of leaving
+  // an extra "amp" token that breaks the title/author vocabulary check.
+  const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", "#39": "'", nbsp: " " };
+  const decodeEntities = value => String(value).replace(/&(#?\w+);/gu, (match, name) => ENTITIES[name.toLowerCase()] ?? match);
+  const normalize = value => decodeEntities(value).replace(/<[^>]*>/gu, " ").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   const citation = normalize(text);
   const title = normalize(entry.title);
   const canonical = normalize(entry.citation);
-  const links = String(text).match(/https?:\/\/[^\s]+/gu) ?? [];
-  if (links.some(link => !entry.citation.includes(link.replace(/[.,;)]*$/u, "")))) return false;
+  const links = decodeEntities(text).match(/https?:\/\/[^\s]+/gu) ?? [];
+  if (links.some(link => !decodeEntities(entry.citation).includes(link.replace(/[.,;)]*$/u, "")))) return false;
   if (!title || !canonical || !(` ${citation} `).includes(` ${title} `)) return false;
   if (entry.year && !citation.split(" ").includes(String(entry.year))) return false;
   const allowed = new Set(canonical.split(/\s+/u));

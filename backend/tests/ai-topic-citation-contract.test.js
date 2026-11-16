@@ -2138,3 +2138,32 @@ test("week scope checks total_limit_exceeded against the combined-registry allow
     });
   } finally { require.cache[plannerPath] = cached; }
 });
+
+test("exclusive mode accepts an HTML-escaped restyle of an existing selected weekly citation", async () => {
+  const { finalizeScopedCitationGroups } = require("../src/modules/ai/generation/reference-postprocess");
+  const { canonicalCitation } = require("../src/modules/ai/references/citation-registry");
+  const book = { id: "routing-switching", title: "Routing & Switching", publisher: "Zenodo", publishYear: 2026,
+    authors: [{ name: "Almaweri, A." }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: ["https://lib/biblionumber=9"] };
+  const canonical = canonicalCitation(book);
+  const escaped = canonical.replace(/&/g, "&amp;");
+  const structure = { variables: [{ name: "bibliography", resourceContent: "references", referencePurpose: "additional",
+      semantic: { role: "references", confirmed: true } }],
+    loops: [{ name: "plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
+      { name: "topic", semantic: { role: "learning_content", confirmed: true } },
+      { name: "refs", semantic: { role: "references", confirmed: true } },
+    ] }] };
+  const baseline = { bibliography: "", plan: [{ _rowId: "row_001", topic: "Routing", refs: canonical }] };
+  const groups = [{ operation: "REFINE", targetSection: "plan", authorization: { mode: "cells", cells: ["0:refs"] },
+    changes: { 0: { refs: escaped } } }];
+  const model = fixedModel({ Routing: "supported" });
+  const cached = require.cache[plannerPath];
+  try {
+    await withPlannerStubs({ Routing: [book] }, model, async planner => {
+      require.cache[plannerPath].exports.planWeeklyCitations = planner;
+      // The escaped line is the SAME selected book already cited in the row.
+      // The guard must not treat the entity variant as a new, unselected source.
+      await finalizeScopedCitationGroups(structuredClone(groups), baseline, structure,
+        { course: { title: "Networking" }, callModel: model, exclusiveBooks: true, priorityBooks: [book] });
+    });
+  } finally { require.cache[plannerPath] = cached; }
+});
