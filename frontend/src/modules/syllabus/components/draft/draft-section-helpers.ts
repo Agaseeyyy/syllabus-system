@@ -102,7 +102,6 @@ export function buildSectionAiBindings(
     reviewedFields: groups[0]?.metadata?.fieldReview as Record<string, "accept" | "reject"> | undefined,
     referenceReview: groups[0]?.metadata?.referenceReview as ReferenceReview[] | undefined,
     referenceMapping: groups[0]?.metadata?.referenceMapping as SectionAiBindings["referenceMapping"],
-    selectionSummary: groups[0]?.metadata?.selectionSummary as SectionAiBindings["selectionSummary"],
     isApplyingSuggestion: source.isApplyingSuggestion,
   } as SectionAiBindings;
 }

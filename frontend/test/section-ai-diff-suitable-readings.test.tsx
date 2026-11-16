@@ -28,16 +28,3 @@ it("renders suggested readings separately from credited coverage", () => {
   expect(screen.getByText("Algorithms in Depth")).toBeTruthy();
   expect(screen.getByText(/not credited with covering its topic/)).toBeTruthy();
 });
-
-it("a scalar reference section also shows the selected-source outcome", () => {
-  // Section VI is a variable (scalar) section. Its review surface must carry the
-  // same bounded selection outcome as a loop section.
-  const section = { id: "references", kind: "variable", label: "Suggested Additional References" } as EditableSyllabusSection;
-  render(<SectionAiDiff section={section} existing={"<p>Old</p>"} pending={"<p>New</p>"}
-    selectionSummary={{ exclusive: true, applies: true, books: [{ id: "b", title: "Selected Networking", eligibility: "resolved",
-      finalStatus: "in_reference_list", uses: [{ kind: "reference_list", rowIndex: null, topic: "", role: "listed", inBibliography: true }],
-      decisions: [] }] }}
-    onAccept={() => {}} onReject={() => {}} />);
-  expect(screen.getByText("Selected source assessment")).toBeTruthy();
-  expect(screen.getByText(/listed in the reference section/)).toBeTruthy();
-});
