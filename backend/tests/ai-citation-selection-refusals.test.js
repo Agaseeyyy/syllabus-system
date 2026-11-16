@@ -210,6 +210,26 @@ test("a partial weekly match succeeds with the supported citations and a structu
   assert.equal(groups[0].changes[0].refs, composeCatalogCitation(matched), "the proposed cell excludes the unsupported line");
 });
 
+test("a partial weekly match removes the unsupported line from a document-operation payload", () => {
+  const { stripUnsupportedOperationLines } = require("../src/modules/ai/generation/reference-postprocess");
+  const matched = catalogBook("matched-op", 26280, { title: "Supported OP Book" });
+  const unsupported = catalogBook("unsupported-op", 26281, { title: "Unsupported OP Book" });
+  const supportedLine = composeCatalogCitation(matched);
+  const unsupportedLine = composeCatalogCitation(unsupported);
+  const changes = { values: [{ operationId: "op1", value: { text: `${supportedLine}\n${unsupportedLine}`, marks: [] } }] };
+  stripUnsupportedOperationLines(changes, [supportedLine], [supportedLine, unsupportedLine]);
+  assert.equal(changes.values[0].value.text, supportedLine, "the operation payload contains only the supported citation");
+  assert.ok(!changes.values[0].value.text.includes(unsupportedLine), "the unsupported line is not inserted by the proposal");
+  // Plain-string values (non-rich cells) are rewritten too.
+  const plain = { values: [{ operationId: "op2", value: `${supportedLine}\n${unsupportedLine}` }] };
+  stripUnsupportedOperationLines(plain, [supportedLine], [supportedLine, unsupportedLine]);
+  assert.equal(plain.values[0].value, supportedLine);
+  // A full match leaves the payload untouched.
+  const full = { values: [{ operationId: "op3", value: { text: `${supportedLine}\n${unsupportedLine}`, marks: [] } }] };
+  stripUnsupportedOperationLines(full, [supportedLine, unsupportedLine], [supportedLine, unsupportedLine]);
+  assert.equal(full.values[0].value.text, `${supportedLine}\n${unsupportedLine}`);
+});
+
 test("a zero-match weekly count shortfall still refuses with the specific count message", async () => {
   const unsupported = catalogBook("unsupported", 26271, { title: "Unsupported Networking Book" });
   await runWeeklyCell({ row: error => {

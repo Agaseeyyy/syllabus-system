@@ -204,6 +204,30 @@ function buildUnsupportedSelectionQuestion({ requestedBooks = [], sources = [], 
 }
 
 /**
+ * Remove refused citation lines from document-operation payloads. Operation
+ * groups keep proposed cell text in `changes.values[].value.text` rather than
+ * in row-keyed changes, so a partial match must rewrite those payloads too or
+ * the review would insert a citation the planner did not support.
+ */
+function stripUnsupportedOperationLines(changes, supportedCitations, requestedCitations) {
+  const { citationLinesFromReferenceText } = require("../references/citation-matching");
+  if (!Array.isArray(changes?.values)) return;
+  const supported = new Set(supportedCitations);
+  const dropped = new Set(requestedCitations.filter(line => !supported.has(line)));
+  if (!dropped.size) return;
+  for (const payload of changes.values) {
+    // The operations engine emits either a plain replacement string or a
+    // { text, marks } rich-text value, depending on how the cell was authored.
+    const isRich = Boolean(payload?.value && typeof payload.value === "object" && typeof payload.value.text === "string");
+    const text = isRich ? payload.value.text : typeof payload?.value === "string" ? payload.value : null;
+    if (typeof text !== "string") continue;
+    const kept = citationLinesFromReferenceText(text).filter(line => !dropped.has(line));
+    if (kept.length !== supportedCitations.length) continue;
+    payload.value = isRich ? { ...payload.value, text: kept.join("\n") } : kept.join("\n");
+  }
+}
+
+/**
  * Merge questions produced by several rows into one proposal-level question.
  * Ids are deduped and the option list is the server's fixed set.
  */
@@ -923,6 +947,13 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         if (group.authorization?.mode === "cells" && Object.hasOwn(group.changes ?? {}, rowIndex)) {
           group.changes[rowIndex][columns.referencesField] = supportedCell;
         }
+        // Document-operation groups carry the proposed cell text inside
+        // `changes.values[].value.text`, not in a row-keyed change. Rewrite any
+        // operation payload whose text contains the dropped line so the
+        // reviewed proposal never inserts a citation the planner refused.
+        if (group.authorization?.mode === "document_operations") {
+          stripUnsupportedOperationLines(group.changes, mapping.renderedCitations ?? [], citations);
+        }
         cell = supportedCell;
         // The planner's component matrix covers the supported lines only, so a
         // component the unsupported line was meant to cover is a gap. The
@@ -1019,4 +1050,5 @@ module.exports = {
   selectedTitleFor,
   buildUnsupportedSelectionQuestion,
   mergeUnsupportedSelectionQuestions,
+  stripUnsupportedOperationLines,
 };
