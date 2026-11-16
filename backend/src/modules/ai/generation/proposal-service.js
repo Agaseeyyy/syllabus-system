@@ -704,6 +704,44 @@ function toRecord(proposal) {
   return record;
 }
 
+// A partially fulfilled request carries its follow-up question on the group
+// metadata that IS persisted inside the `groups` JSON. `createProposal` also
+// holds it in memory as `proposal.clarification`, but that field has no column
+// of its own. Deriving it here keeps the two surfaces identical after a reload
+// (fetchPendingProposals -> fromRecord) without a schema migration or a write.
+// The shape is a closed enum owned by the server, so validate before handing it
+// to a renderer rather than trusting arbitrary stored JSON.
+const CLARIFICATION_OPTIONS = Object.freeze(["exclude", "move_to_additional"]);
+
+function clarificationFromGroups(groups) {
+  if (!Array.isArray(groups)) return undefined;
+  for (const group of groups) {
+    const question = group?.metadata?.clarification;
+    if (!question || typeof question !== "object") continue;
+    if (question.kind !== "unsupported_selection") continue;
+    if (question.reason !== "requested_addition_count_unmet") continue;
+    if (!Array.isArray(question.bookIds) || !question.bookIds.length || !question.bookIds.every(id => typeof id === "string" && id)) continue;
+    if (!Array.isArray(question.supportedBookIds) || !question.supportedBookIds.every(id => typeof id === "string" && id)) continue;
+    if (!Array.isArray(question.options) || !question.options.length || !question.options.every(option => CLARIFICATION_OPTIONS.includes(option))) continue;
+    const titles = question.titles && typeof question.titles === "object" && !Array.isArray(question.titles)
+      ? Object.fromEntries(Object.entries(question.titles).filter(([id, title]) => typeof id === "string" && typeof title === "string"))
+      : undefined;
+    const lines = Array.isArray(question.lines) && question.lines.every(line => typeof line === "string")
+      ? question.lines
+      : undefined;
+    return {
+      kind: "unsupported_selection",
+      bookIds: [...question.bookIds],
+      supportedBookIds: [...question.supportedBookIds],
+      reason: "requested_addition_count_unmet",
+      options: [...question.options],
+      ...(titles ? { titles } : {}),
+      ...(lines ? { lines } : {}),
+    };
+  }
+  return undefined;
+}
+
 function fromRecord(record) {
   if (!record) return null;
   const groupsValue = typeof record.groups === "string" ? JSON.parse(record.groups) : record.groups;
@@ -728,6 +766,7 @@ function fromRecord(record) {
     courseHash: record.courseHash ?? undefined,
     contextHash: record.contextHash ?? undefined,
     groups: Array.isArray(groupsValue) ? groupsValue : [],
+    clarification: clarificationFromGroups(groupsValue),
     appliedGroupIds: appliedValue ?? undefined,
     receipt: receiptValue ?? undefined,
     expiresAt: record.expiresAt instanceof Date

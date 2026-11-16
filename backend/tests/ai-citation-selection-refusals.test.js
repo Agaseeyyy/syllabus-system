@@ -230,6 +230,33 @@ test("a partial weekly match removes the unsupported line from a document-operat
   assert.equal(full.values[0].value.text, `${supportedLine}\n${unsupportedLine}`);
 });
 
+test("a hydrated proposal exposes the persisted clarification without a new column", () => {
+  const { fromRecord } = require("../src/modules/ai/generation/proposal-service");
+  const question = {
+    kind: "unsupported_selection",
+    bookIds: ["unsupported"],
+    supportedBookIds: ["matched"],
+    reason: "requested_addition_count_unmet",
+    options: ["exclude", "move_to_additional"],
+    titles: { unsupported: "Unsupported Networking Book" },
+    lines: [],
+  };
+  const record = {
+    id: "prop_hydrated", syllabusId: "draft", actorId: "instructor", requestId: null,
+    contractVersion: 3, status: "PROPOSED", promptVersion: null, model: null,
+    baseUpdatedAt: new Date().toISOString(), standardsRevision: null, templateHash: null,
+    courseHash: null, contextHash: null,
+    groups: JSON.stringify([{ id: "g1", targetSection: "learning_plan", metadata: { clarification: question } }]),
+    appliedGroupIds: null, receipt: null, expiresAt: new Date().toISOString(), createdAt: new Date().toISOString(),
+  };
+  const proposal = fromRecord(record);
+  assert.deepEqual(proposal.clarification, question, "the question survives the DB round-trip on the proposal itself");
+  assert.deepEqual(proposal.groups[0].metadata.clarification, question);
+  // A malformed stored shape must never reach the renderer as a valid question.
+  record.groups = JSON.stringify([{ metadata: { clarification: { ...question, options: ["include_anyway"] } } }]);
+  assert.equal(fromRecord(record).clarification, undefined);
+});
+
 test("a zero-match weekly count shortfall still refuses with the specific count message", async () => {
   const unsupported = catalogBook("unsupported", 26271, { title: "Unsupported Networking Book" });
   await runWeeklyCell({ row: error => {
