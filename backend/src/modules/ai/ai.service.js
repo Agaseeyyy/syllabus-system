@@ -259,6 +259,9 @@ async function runAuthorizedUpdatePath({
   catalogEvidence,
   priorityBooks = [],
   exclusiveBooks = false,
+  // Governs whether selected books may be injected into the update engine.
+  // Inert selection stays out of the prompt while the finalize guard below
+  // still receives the full requested set.
   selectionContext = null,
   // Handed back for a merged proposal instead of persisted on its own, so one
   // request yields exactly one review even when both engines contribute.
@@ -356,20 +359,6 @@ async function runAuthorizedUpdatePath({
   // question, which is carried on the proposal below.
   const finalizeOptions = { course, instruction, callModel: deps?.callModel ?? generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: effectiveExclusiveBooks };
   await finalizeScopedCitationGroups(groups, currentContents, structure, finalizeOptions);
-  // Authorized edits get the same bounded, book-specific outcome accounting as
-  // fresh generation. Uses are derived from this path's finalized groups; the
-  // weekly planner's priority decisions may be empty here, which is reported
-  // honestly rather than as a refusal.
-  let authorizedSummary = null;
-  if (selectionContext?.normalizedIds?.length) {
-    const { buildSelectionSnapshot, enrichSelectionSummary } = require("./references/selection-outcomes");
-    const { bookMeetsCitationPolicy } = require("./references/citation-policy");
-    const raw = buildSelectionSnapshot({ ...selectionContext, bookMeetsCitationPolicy });
-    authorizedSummary = enrichSelectionSummary(raw, groups, {});
-  }
-  const proposedGroups = authorizedSummary
-    ? groups.map(group => ({ ...group, metadata: { ...group.metadata, selectionSummary: authorizedSummary } }))
-    : groups;
   const proposal = proposalService.createProposal({
     syllabusId,
     actorId,
@@ -381,7 +370,7 @@ async function runAuthorizedUpdatePath({
     course,
     baselineContents: currentContents,
     intent,
-    groups: proposedGroups.map(group => ({ ...group, metadata: { ...group.metadata, inputHash } })),
+    groups: groups.map(group => ({ ...group, metadata: { ...group.metadata, inputHash } })),
     changes: groups[0]?.changes ?? null,
     clarification: finalizeOptions.partialFulfillment?.question ?? null,
   });
@@ -1135,12 +1124,9 @@ async function runSyllabusSuggestion(params) {
     const missing = requestedBookIds.filter(id => !foundIds.has(id));
     if (missing.length) onEvent?.("citation_selection", `${missing.length} selected book(s) could not be found in the catalog and were not considered.`);
   }
-  const { buildSelectionSnapshot } = require("./references/selection-outcomes");
-  const { bookMeetsCitationPolicy } = require("./references/citation-policy");
-  const selectionContext = { normalizedIds: normalizedBookIds, requestedIds: requestedBookIds,
-    records: priorityBooks, exclusiveBooks, policy: null, assessmentRun,
-    applies: selectionApplies, scopeReason: selectionScope.reason };
-  const selectionSummary = policy => buildSelectionSnapshot({ ...selectionContext, policy, bookMeetsCitationPolicy });
+  // Governs injection of selected books into the engines. The exclusive guard
+  // below still receives the full requested set regardless of applicability.
+  const selectionContext = { applies: selectionApplies };
   // Deterministic request facts (extracted once by the strategy). A selected-
   // book add that ends in no reviewable change must name the book and section
   // instead of the generic no-op (live B3). Only the add + named-section case.
@@ -1406,7 +1392,7 @@ async function runSyllabusSuggestion(params) {
     signal?.throwIfAborted();
     const proposal = syllabusId ? await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsOwned,
       suggestion: chunkedResult, structure, currentContents, syllabusId, actorId,
-      baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionSummary: normalizedBookIds.length ? selectionSummary(citationRequest) : null, signal,
+      baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, signal,
     }) : null;
     const suggestion = proposal ? { ...chunkedResult,
       ...Object.fromEntries(proposal.groups.map(group => [group.targetSection, group.changes])) } : chunkedResult;
@@ -1580,7 +1566,7 @@ async function runSyllabusSuggestion(params) {
   if (intent?.operation === "REGENERATE" && !intent.authorization && (intent.isEmptySection || intent.regeneratePopulated || !instruction?.trim())) {
     signal?.throwIfAborted();
     proposal = await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsOwned, suggestion: result, structure, currentContents,
-      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionSummary: normalizedBookIds.length ? selectionSummary(citationRequest) : null, selectionIntent, signal });
+      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, signal });
   } else if (intent) {
     const effectiveTarget = intent.targetSection || targetSection || (includeKeys && includeKeys[0]);
 
@@ -1675,15 +1661,10 @@ async function runSyllabusSuggestion(params) {
     // boundary, whatever the request was classified as: the live C1r defect had
     // a formatting-classified request regenerate citations on this very path
     // with no exclusive validation at all. Injection stays gated above; this
-    // only validates what the engines actually produced, and reports the
-    // requested-selection outcome the way the authorized-update path does.
+    // only validates what the engines actually produced.
     const finalizeOptions = { course, instruction, callModel: generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: Boolean(exclusiveBooks) };
     if (requestedBookIds.length && reviewable.length) {
       await finalizeScopedCitationGroups(reviewable, currentContents, structure, finalizeOptions);
-      const { buildSelectionSnapshot, enrichSelectionSummary } = require("./references/selection-outcomes");
-      const { bookMeetsCitationPolicy } = require("./references/citation-policy");
-      const selectionOutcome = enrichSelectionSummary(buildSelectionSnapshot({ ...selectionContext, bookMeetsCitationPolicy }), reviewable, { referenceEvidenceByKey });
-      if (selectionOutcome) for (const group of reviewable) group.metadata = { ...group.metadata, selectionSummary: selectionOutcome };
     }
 
     proposal = proposalService.createProposal({
@@ -1731,7 +1712,7 @@ async function runSyllabusSuggestion(params) {
   if (!proposal && syllabusId && !intent) {
     signal?.throwIfAborted();
     proposal = await persistFreshGenerationProposal({ priorGroups, unfulfilledFacets, excludeSections: opsOwned, suggestion: result, structure, currentContents,
-      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionSummary: normalizedBookIds.length ? selectionSummary(citationRequest) : null, selectionIntent, signal });
+      syllabusId, actorId, baseUpdatedAt, standardsRevision, requestId, instruction, course, citationRequest, referenceEvidenceByKey, contextReadKeysByKey, selectionIntent, signal });
     for (const group of proposal.groups) result[group.targetSection] = group.changes;
   }
 

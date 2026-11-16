@@ -436,10 +436,10 @@ function assertOriginalsIntact(rows, originals) {
 
 // ---------------------------------------------------------------------------
 
-test("an authorized edit carries a bounded selection summary even with an inert selection", async () => {
-  // A non-citation append must not run weekly assessment or mint uses, but the
-  // instructor's selection still appears as a durable, honest diagnostic:
-  // unresolved IDs are reported as not_found, not silently dropped or applied.
+test("an authorized edit persists no selection summary even when books are selected", async () => {
+  // The derived display-only selection summary was removed end-to-end. The
+  // selection still reaches the guard/injection machinery, but no summary is
+  // attached to the durable proposal — inert or resolved alike.
   const draft = createDraft();
   useDraft(draft);
   const db = withDb(draft);
@@ -459,18 +459,8 @@ test("an authorized edit carries a bounded selection summary even with an inert 
       }),
     );
     const group = result.proposal.groups[0];
-    const summary = group.metadata?.selectionSummary;
-    assert.ok(summary, "the durable proposal carries the requested-selection snapshot");
-    assert.equal(summary.exclusive, false);
-    assert.deepEqual(summary.books.map(book => book.id), ["missing-book-a", "missing-book-b"]);
-    // The learning-plan append has no citation column in scope, so the selection
-    // is reported as out of scope rather than resolved/missing.
-    assert.equal(summary.applies, false);
-    assert.equal(summary.scopeReason, "no_citation_section_in_scope");
-    assert.ok(summary.books.every(book => book.eligibility === "out_of_scope"));
-    assert.ok(summary.books.every(book => book.finalStatus === "out_of_scope"));
-    assert.ok(summary.books.every(book => Array.isArray(book.uses) && book.uses.length === 0),
-      "a non-citation edit mints no weekly or reference-list uses");
+    assert.equal(group.metadata?.selectionSummary, undefined,
+      "the display-only selection summary is not persisted on the proposal");
   } finally { db.restore(); }
 });
 

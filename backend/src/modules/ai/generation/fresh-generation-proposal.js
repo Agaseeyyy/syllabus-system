@@ -4,10 +4,9 @@ const proposalService = require("./proposal-service");
 const { isAiEditableTemplateField, TOPIC_SDG_IDS, TOPIC_SDG_MAPPING } = require("@syllabus-system/shared");
 const { AppError } = require("../../../shared/utils/AppError");
 const { reviewFromMapping } = require("../references/topic-citation-bindings");
-const { enrichSelectionSummary } = require("../references/selection-outcomes");
 
 // Full-generation review uses the same durable baseline and apply path as edits.
-async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, selectionSummary = null, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, signal, ...context }) {
+async function persistFreshGenerationProposal({ suggestion, structure, currentContents, citationRequest = null, referenceEvidenceByKey = {}, contextReadKeysByKey = {}, priorGroups = [], excludeSections = [], unfulfilledFacets = [], selectionIntent = null, signal, ...context }) {
   signal?.throwIfAborted();
   // Sections another engine owns for this request. Generation scope is derived
   // from the template (a reference-like entry registers everywhere), so the
@@ -79,13 +78,6 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
         ...(referenceEvidenceByKey[entry.name]?.length ? { referenceEvidence: referenceEvidenceByKey[entry.name] } : {}),
         ...(referenceReview.length ? { referenceReview } : {}),
         ...(referenceMapping.length ? { referenceMapping } : {}),
-        // The snapshot also survives a run whose citation sections ended up
-        // empty (every selected book refused, or an exclusive set that cleared
-        // the list): that is exactly the outcome the instructor needs explained
-        // in review and recovery, not only in transient progress events.
-        ...(selectionSummary && (referenceMapping.length || referenceEvidenceByKey[entry.name]?.length ||
-          entry.semantic?.role === "references" || entry.semantic?.role === "learning_plan" ||
-          ["references", "mixed"].includes(entry.resourceContent)) ? { selectionSummary } : {}),
       },
       authorization: { mode: isLoop ? "section_rows" : "section_text", targetSection: entry.name,
         ...(isLoop ? { fields: fields.map(field => field.name) } : {}) },
@@ -119,17 +111,7 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
   if (new Set(ownedSections).size !== ownedSections.length) {
     throw new AppError("Two engines claimed the same section for one request. Nothing was saved.", 500);
   }
-  // Final book-specific outcomes are computed once over every finalized group,
-  // then copied onto each group that carries the requested-selection snapshot.
-  // Deriving them here (after referenceMapping exists) keeps "supported" distinct
-  // from "actually installed as a citation", and keeps the diagnostic bounded.
-  const enrichedSummary = enrichSelectionSummary(selectionSummary, merged, { referenceEvidenceByKey });
-  const finalized = merged.map((group, index) => ({
-    ...group,
-    id: `group_${index + 1}`,
-    ...(enrichedSummary && group.metadata?.selectionSummary
-      ? { metadata: { ...group.metadata, selectionSummary: enrichedSummary } } : {}),
-  }));
+  const finalized = merged.map((group, index) => ({ ...group, id: `group_${index + 1}` }));
   const proposal = proposalService.createProposal({ ...context, template: structure,
     baselineContents: currentContents,
     groups: finalized,
