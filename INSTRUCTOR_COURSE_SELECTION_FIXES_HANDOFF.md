@@ -1898,3 +1898,82 @@ persistence. PROPOSED count measured after both runs: **68** (baseline 62 at
 Draft unchanged: `updatedAt 2026-11-15T04:52:23.033Z`, 160 723-byte `contents`
 JSON. Terminal JSONs saved as `scen-fullmode-77ddfdfcc65b843bb388ecfe.json` and
 `scen-fil-a85b2d260293480dc6514a42.json` under `/tmp/opencode/retest-r12/`.
+
+---
+
+## 37. BUG-1 FIXED — restyle no longer drops a prior citation on assessment downgrade (2026-11-17)
+
+**BUG-1 (§36) is FIXED in commit `84f23abc`** (`fix(ai): retain prior citations when a restyle re-assessment downgrades them`).
+
+### Root cause (exact site)
+
+`backend/src/modules/ai/generation/reference-postprocess.js` →
+`planSectionReferenceCitations()`. On a restyle the model regenerates the cell
+from the sources it already cites, then `planWeeklyCitations()` re-assesses
+those sources as if they were new. The evidence reviewer (`evaluateTopicEvidence`)
+could not re-anchor one prior quote and downgraded that verdict to unsupported
+(the live log line "1 supported verdict(s) had a missing, trivial, or
+non-contained quote; downgraded to unsupported"). The planner only emits sources
+with a supported verdict, so the downgraded PRIOR source was omitted from the
+mapping and the composed cell — already-accepted content was treated like a
+failed NEW addition and silently deleted. The exclusivity/no-addition guard
+itself held (no 422, no unselected source), so this was a retention bug, not a
+guard bypass. Confirmed by the debug trace: the pre-edit cell held both sources,
+the model restyled both, but the mapping carried only Jena (`presentIds` = Jena).
+
+### Fix
+
+After planning, `retainDowngradedPriorSources()` restores any prior source the
+planner dropped. It reads the pre-edit cell's citation lines (always present in
+`currentContents` — the server-owned `_referenceMapping` is stripped from client
+contents), resolves them through the registry already built from that cell, and
+for a prior record missing from the mapping re-emits the model's restyled line
+that resolves to the same identity. The retained source gets a title-anchored
+`credited` edge (the planner's own `direct_phrase` basis), flows through the
+prior-identity resolution path, and the cell/hash/status are recomputed and
+re-validated. A downgraded NEW source is never restored (it is not among the
+pre-edit identities), so the new-addition rule is intact. `M=0`/`M=N` paths,
+exclusivity, exactness, staleness/mapping-hash guards and the clarification
+question are unchanged. The generated (restyle) cell lines are captured BEFORE
+the planner rewrites the working cell to its supported subset.
+
+### Regression tests (in `backend/tests/ai-citation-selection-refusals.test.js`)
+
+- **"BUG-1: a restyle whose re-assessment downgrades one prior verdict retains BOTH prior sources"** — the bug shape: planner drops one prior source; the composed cell and mapping still bind both prior identities, restyled, with no unselected addition and no throw. Verified to FAIL when the retention helper is disabled.
+- **"BUG-1 guard: a downgraded NEW (non-prior) source is still not added"** — a downgraded non-prior source is not retained; the new-addition rule holds.
+
+### Gates
+
+- Focused (`ai-citation-selection-refusals` + `ai-operation-references` +
+  `ai-topic-citation-contract` + `ai-intent-validation`): **127/127 pass, 0 failures**.
+- Full suite vs `/tmp/opencode/retest-r12/final2-failures.txt`: **38 known failures, ZERO new** (1539 pass; exact name-for-name match).
+- `npx eslint` clean on both touched files.
+
+### Live proof (clean code, exact C1r scenario)
+
+Instruction: "Rewrite the citations in the Weeks 5-6 references cell in APA
+format, keeping the same sources." (segment mode, key `learning_plan`,
+`exclusiveBooks: true`, no selected books — same payload shape as the original
+C1r). The backend still logged the downgrade
+("1 supported verdict(s) ... downgraded to unsupported" + "1 ... re-anchored
+after one bounded re-quote"), i.e. the fix worked under the exact bug condition.
+
+- **jobId `b733e6e6593ce6ba15804f90`** — status `done`, HTTP 200, no 422,
+  `validationErrors=[]`, no clarification; zero unselected additions; BOTH prior
+  sources retained and restyled in APA. Terminal JSON:
+  `/tmp/opencode/retest-r12/bug1-verify-b733e6e6593ce6ba15804f90.json`.
+- Verbatim Weeks 5-6 references cell:
+  `Almaweri, A. H. M. (2026). Routing & switching. Zenodo. https://doi.org/10.5281/zenodo.18320931`
+  `Jena, S. R. (2023). Cisco Packet Tracer implementation: Building and configuring networks. Zenodo. https://doi.org/10.5281/zenodo.8041398`
+
+Earlier verification run with the same final logic: jobId
+`2251a4c1269b4570de9e3e02` (status `done`, both sources retained, no additions).
+
+### Scope / rules
+
+DB interaction was SELECT-only (no applies or dismissals). Draft `updatedAt`
+unchanged (`2026-11-15T04:52:23.033Z`). PROPOSED count: **76** at end (baseline
+68 at §36 + 8 successful verification proposals; one debug run failed before
+persisting). Transport retries: **0** (all POSTs and polls returned on first
+attempt; cookies refreshed before each POST per protocol). No merge/push. This
+entry proves only the BUG-1 retention fix, not any broader change.
