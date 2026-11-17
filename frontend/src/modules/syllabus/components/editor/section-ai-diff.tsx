@@ -28,7 +28,6 @@ import {
 import type { SyllabusLoopRow } from "@/modules/syllabus/types/syllabus";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
 import type { AiOperationReview, AiReviewAddress } from "@/modules/syllabus/types/ai";
-import type { ReferenceMapping, ReferenceReview } from "@/modules/syllabus/types/syllabus-section";
 import { hasAiContentChanges } from "@/modules/syllabus/utils/ai-field-content";
 
 export type { LoopPreviewColumn };
@@ -52,8 +51,6 @@ export type SectionAiDiffProps = {
   linkedReview?: { acceptLabels: string[]; rejectLabels: string[] };
   reviewWholeField?: boolean;
   reviewedFields?: Record<string, "accept" | "reject">;
-  referenceReview?: ReferenceReview[];
-  referenceMapping?: ReferenceMapping[];
   authorizedNodeIds?: string[];
   viewMode?: "stepper" | "grid";
   onViewModeChange?: (mode: "stepper" | "grid") => void;
@@ -140,8 +137,6 @@ function SectionContentDiff({
   fieldReviewDisabledHint,
   reviewWholeField,
   reviewedFields,
-  referenceReview,
-  referenceMapping,
   authorizedNodeIds,
   viewMode,
   onViewModeChange,
@@ -338,84 +333,6 @@ function SectionContentDiff({
         <AlertTitle>Row removed</AlertTitle>
         <AlertDescription>Accepting deletes this row from the section. Rejecting keeps it unchanged.</AlertDescription>
       </Alert> : null}
-
-      {referenceReview?.length ? <details className="text-sm" open={activeViewMode === "stepper"}>
-        <summary className="cursor-pointer font-medium">Reference evidence: needs review</summary>
-        <p className="mt-1 text-muted-foreground">Review each source and its evidence basis in the topic coverage matrix. A title or catalog description does not verify book text.</p>
-        {referenceReview.filter(item => activeViewMode === "grid" || item.rowIndex === safeIndex).map(item => (
-          <div key={item.rowIndex} className="mt-2 border-l-2 border-warning pl-3">
-            <p className="font-medium">Row {item.rowIndex + 1}: {item.evidenceStatus === "candidate" ? item.bookTitle || "Evidence candidate" : "No evidence available"}</p>
-            {item.message && <p className="mt-1">{item.message}</p>}
-            {item.rowStatus && <p className="mt-1">Coverage: {item.rowStatus === "complete" ? "the week topic is covered" : item.rowStatus === "partial" ? "the week topic is still uncovered" : item.rowStatus === "unsupported" ? "no supported evidence was found" : "assessment could not complete"}.</p>}
-            {item.advisoryVerdict && <p className="mt-1">AI assessment (experimental): {item.advisoryVerdict}. Human review required.</p>}
-            {item.chunkExcerpt && <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{item.chunkExcerpt}</p>}
-            {item.sourceUrl && /^https?:\/\//i.test(item.sourceUrl) && <a className="text-primary underline" href={item.sourceUrl} target="_blank" rel="noreferrer">Open source</a>}
-          </div>
-        ))}
-      </details> : null}
-
-      {referenceMapping?.length ? <details className="text-sm">
-        <summary className="cursor-pointer font-medium">Topic coverage matrix</summary>
-        <p className="mt-1 text-muted-foreground">Which source supports the topic scope of each week, and what is still uncovered. Title/metadata support is not book-text evidence.</p>
-        {referenceMapping.filter(item => activeViewMode === "grid" || item.rowIndex === safeIndex).map(item => (
-          <div key={item.rowId} className="mt-2 border-l-2 border-muted-foreground/40 pl-3">
-            <p className="font-medium">Row {item.rowIndex + 1}: {item.status === "complete" ? "fully covered" : item.status === "partial" ? "partially covered" : item.status}</p>
-            {item.topics.map(topic => (
-              <div key={topic.id} className="mt-1">
-                <p className="font-medium">{topic.text}{topic.relationship ? " (relationship requirement)" : ""}</p>
-                <ul className="ml-4 list-disc">
-                  {topic.components.map(component => {
-                    const assignments = item.assignments.filter(edge => edge.componentId === component.id);
-                    const gap = item.gaps.find(entry => entry.componentId === component.id);
-                    return (
-                      <li key={component.id}>
-                        {assignments.length ? <>
-                          <span>{component.phrase}</span>
-                          {assignments.map(assignment => {
-                            const source = item.sources.find(entry => entry.sourceId === assignment.sourceId);
-                            const basisLabel = assignment.basis === "catalog_title" ? "title-based support"
-                              : assignment.basis === "identified_page" ? "identified page excerpt (content type unverified)"
-                              : assignment.basis === "catalog_contents" ? "catalog contents entry"
-                              : assignment.basis === "catalog_description" ? "catalog description" : assignment.basis;
-                            return <span key={`${assignment.sourceId}:${assignment.evidenceId}`} className="block pl-3">
-                              {source?.title ?? "Source unavailable"}
-                              {source?.campus ? <span className="text-muted-foreground"> (campus library)</span> : null}
-                              <span className="text-muted-foreground"> · {basisLabel}{assignment.method === "direct_phrase" ? "" : ", model-judged"}</span>
-                              {assignment.quote ? <span className="block whitespace-pre-wrap text-muted-foreground">&ldquo;{assignment.quote}&rdquo;</span> : null}
-                            </span>;
-                          })}
-                        </> : <>
-                          <span>{component.phrase}</span>: <span className="text-muted-foreground">uncovered{gap ? ` (${gap.reason.replaceAll("_", " ")})` : ""}</span>
-                        </>}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-            {item.sources.some(source => source.role === "general_reading") ? <div className="mt-3">
-              <p className="font-medium">General readings</p>
-              <p className="text-muted-foreground">Selected for course background. These sources do not count toward topic-component coverage.</p>
-              <ul className="ml-4 list-disc">
-                {item.sources.filter(source => source.role === "general_reading").map(source => <li key={source.sourceId}>
-                  <span>{source.title}{source.campus ? " (campus library)" : ""}</span>
-                  <span className="block text-muted-foreground">{source.kind !== "web" ? source.generalReadingAssessment?.reason : null}</span>
-                </li>)}
-              </ul>
-            </div> : null}
-            {item.suitableReadings?.length ? <div className="mt-3">
-              <p className="font-medium">Suggested readings</p>
-              <p className="text-muted-foreground">Reviewed as suitable background for this week but not credited with covering its topic.</p>
-              <ul className="ml-4 list-disc">
-                {item.suitableReadings.map(reading => <li key={`${reading.sourceId}:${reading.componentId}`}>
-                  <span>{reading.title}</span>
-                  <span className="block text-muted-foreground">{reading.reason}</span>
-                </li>)}
-              </ul>
-            </div> : null}
-          </div>
-        ))}
-      </details> : null}
 
       {rowAnchorText && activeViewMode === "stepper" ? (
         <AnchorContextBlock label="Current values" text={rowAnchorText} />

@@ -1,32 +1,8 @@
 import type { Control, Path, UseFormSetValue } from "react-hook-form";
-import type { RowCitationMapping } from "@syllabus-system/shared";
 
 import type { EditableLoopSection } from "./editor";
 import type { AiOperationReview } from "./ai";
 
-export type ReferenceReview = {
-  rowIndex: number;
-  status: "needs_review";
-  evidenceStatus: "candidate" | "unavailable";
-  advisoryVerdict?: "supported" | "partial" | "unsupported" | "unavailable";
-  message?: string;
-  bookTitle?: string;
-  chunkExcerpt?: string;
-  sourceUrl?: string | null;
-  // Derived from the citation binding contract (citationMappingVersion set).
-  // The mapping below is then the full topic/component matrix; this anchor
-  // never stands in for the whole row.
-  citationMappingVersion?: number;
-  rowStatus?: "complete" | "partial" | "unsupported" | "unavailable";
-  uncoveredSubtopics?: string[];
-};
-
-// One row of the server-owned topic-to-source assignment matrix: which
-// component of which topic is covered by which source, on which evidence
-// basis, and what is still missing. Rendered as-is; the frontend never infers
-// coverage.
-export type ReferenceMappingTopic = RowCitationMapping["topics"][number];
-export type ReferenceMapping = RowCitationMapping;
 import type {
   SyllabusContents,
   SyllabusChoiceCatalog,
@@ -50,8 +26,6 @@ export type SectionAiBindings = {
   linkedReview?: { acceptLabels: string[]; rejectLabels: string[] };
   reviewWholeField?: boolean;
   reviewedFields?: Record<string, "accept" | "reject">;
-  referenceReview?: ReferenceReview[];
-  referenceMapping?: ReferenceMapping[];
 };
 
 export type SectionControl = Control<SyllabusDraftFormValues>;
