@@ -212,6 +212,82 @@ function matchesFormattedCitation(text, entry) {
   return citation.split(/\s+/u).every(token => allowed.has(token));
 }
 
+/**
+ * Mechanism B — verified-citation passthrough for instructor-selected books.
+ *
+ * A model can emit a citation for a record the instructor actually selected
+ * but restyle it (dropped hyphen, extra edition/publisher tokens) so the exact
+ * identity matcher cannot resolve it. When exactly ONE policy-eligible
+ * selected record matches the emitted line on author surname + publication
+ * year + title evidence, bind that line to the record and substitute its
+ * canonical catalog citation. Unselected / invented lines are never
+ * candidates, and matchesFormattedCitation is left untouched — this binder is
+ * dedicated to the instructor-selected set only.
+ *
+ * Mutates `catalogCitations`, `selectedBooks` and `citations` IN PLACE so the
+ * surrounding finalizer sees the substituted lines; the caller re-syncs the
+ * rendered cell / plan / change payload (mirroring the split-repair path) and
+ * re-runs the exactness + evidence gates against the canonical text.
+ *
+ * @returns {Array<{index:number, emitted:string, canonical:string, book:object}>}
+ */
+function bindCitationToSelected({ catalogCitations, selectedBooks, citations, priorityBooks = [], request, onEvent, describeRow, onlyIndices, emitEvent = true }) {
+  const { bookMeetsCitationPolicy } = require("./citation-policy");
+  const { composeCatalogCitation } = require("./catalog-format");
+  const eligible = (priorityBooks ?? []).filter(book => bookMeetsCitationPolicy(book, request));
+  const tokenSet = value => new Set(normalizeTitle(value).split(" ").filter(Boolean));
+  const jaccard = (left, right) => {
+    const a = tokenSet(left);
+    const b = tokenSet(right);
+    if (!a.size || !b.size) return 0;
+    let shared = 0;
+    for (const token of a) if (b.has(token)) shared += 1;
+    return shared / (a.size + b.size - shared);
+  };
+
+  const bound = [];
+  catalogCitations.forEach((line, index) => {
+    if (selectedBooks[index]) return; // already resolved by the registry
+    if (onlyIndices && !onlyIndices.has(index)) return;
+    const emitted = String(line ?? "");
+    const normalizedLine = normalizeTitle(emitted);
+    const lineTokens = normalizedLine.split(" ").filter(Boolean);
+    const candidates = eligible.filter(book => {
+      const canonical = composeCatalogCitation(book);
+      const authorSpan = canonical.split(/\.\s+(?=\d{4}|\(unknown year\))/u)[0];
+      // normalizeTitle folds Campbell-Kelly -> "campbell kelly", so a dropped
+      // hyphen in the emitted line still carries the surname as a substring.
+      const surname = normalizeTitle(authorSpan.split(",")[0]);
+      if (!surname || !normalizedLine.includes(surname)) return false;
+      const year = String(book.publishYear ?? book.year ?? "");
+      if (!year || !lineTokens.includes(year)) return false;
+      return isCitationForTitle(emitted, book.title) || jaccard(emitted, book.title) >= 0.6;
+    });
+    // 0 candidates -> leave to the exactness gate; >=2 -> ambiguous, do not bind.
+    if (candidates.length !== 1) return;
+    const book = candidates[0];
+    const canonical = composeCatalogCitation(book);
+    selectedBooks[index] = book;
+    catalogCitations[index] = canonical;
+    bound.push({ index, emitted, canonical, book });
+  });
+  if (!bound.length) return bound;
+
+  const byEmitted = new Map(bound.map(entry => [entry.emitted, entry.canonical]));
+  for (let index = 0; index < citations.length; index += 1) {
+    const replacement = byEmitted.get(citations[index]);
+    if (replacement !== undefined) citations[index] = replacement;
+  }
+  if (emitEvent) {
+    for (const { book } of bound) {
+      try {
+        onEvent?.("citation_passthrough", `${describeRow?.() ?? "Row"}: bound a model-emitted citation to instructor-selected record "${book.title}" and substituted its catalog citation.`);
+      } catch (_) {}
+    }
+  }
+  return bound;
+}
+
 module.exports = {
   updateBibliographyText,
   normalizeTitle,
@@ -220,4 +296,5 @@ module.exports = {
   parseCatalogEntries,
   matchesFormattedCitation,
   citationLinesFromReferenceText,
+  bindCitationToSelected,
 };

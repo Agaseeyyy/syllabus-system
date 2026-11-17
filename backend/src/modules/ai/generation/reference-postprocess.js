@@ -1185,15 +1185,57 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
           options.onEvent?.("repaired", `Separated a fused citation line into ${catalogCitations.length} verified catalog records.`);
         }
       }
+      // Mechanism B (verified-citation passthrough) runs AFTER every kept-line /
+      // split repair and BEFORE both gates, so the exclusivity and exactness
+      // gates assess the substituted canonical text. The exclusivity gate
+      // reuses the same policy-eligible selected-book set. Mechanism A's
+      // prior-line identities are resolved once and shared by both gates.
+      const { bookMeetsCitationPolicy } = require("../references/citation-policy");
+      const { bindCitationToSelected } = require("../references/citation-matching");
+      const eligibleSelectedBooks = (options.priorityBooks ?? []).filter(book => bookMeetsCitationPolicy(book, request));
+      const boundCitations = bindCitationToSelected({ catalogCitations, selectedBooks, citations,
+        priorityBooks: eligibleSelectedBooks, request, onEvent: options.onEvent,
+        describeRow: () => describeRefusalRow(columns.weekField, rowIndex, row) });
+      const permitted = new Set(eligibleSelectedBooks.map(book => book.id));
+      const priorCitations = new Set(priorLines);
+      // Identity-preserving restyles rewrite an existing source's presentation,
+      // so the new line differs by string but is not a new catalog identity.
+      // Resolve the prior lines to their records before deciding "new"
+      // (shared lazy resolution with the exactness check below).
+      const priorRegistry = await resolvePriorRegistry();
+      const priorBooks = new Set(priorRegistry.books.map(book => book.id));
+      // Mechanism A: a catalog line already present in the pre-edit cell —
+      // verbatim, a verified split fragment of one, or resolving to a record a
+      // prior line resolved to — is RETAINED content, not a new addition.
+      const keptIndices = new Set(catalogCitations.flatMap((citation, index) =>
+        priorCitations.has(citation) || Boolean(splitPriorFragments[index]) || Boolean(selectedBooks[index] && priorBooks.has(selectedBooks[index].id)) ? [index] : []));
+      // A retained line can be restyled beyond what the exact matcher accepts
+      // (dropped hyphens, added edition/publisher tokens). Re-resolve any kept
+      // line still unresolved to the record a prior line resolved to, using the
+      // same confident author+year+title match as the selected-book passthrough.
+      // If no single prior record matches, the line stays unresolved and the
+      // exactness gate still refuses it — no new line bypasses verification.
+      const unresolvedKept = [...keptIndices].filter(index => !selectedBooks[index]);
+      // A retained catalog line can name a record from the course bibliography
+      // that the prior line's exact text no longer resolves to (edition tokens,
+      // dropped hyphens). Draw from both the prior registry and the bibliography
+      // so the kept source keeps its identity instead of arriving at the
+      // planner as an unresolved null.
+      const priorCandidateBooks = [...new Map([...priorRegistry.books, ...registry.books].map(book => [book.id, book])).values()];
+      const priorBound = unresolvedKept.length && priorCandidateBooks.length
+        ? bindCitationToSelected({ catalogCitations, selectedBooks, citations, priorityBooks: priorCandidateBooks,
+          request, onlyIndices: new Set(unresolvedKept), emitEvent: false })
+        : [];
+      if (boundCitations.length || priorBound.length) {
+        // Mirror the sync pattern at :1100-1102 / :1180-1184 so citationCellHash
+        // and mapping validation (:1375-1380) stay consistent.
+        cell = catalogCitations.join("\n");
+        plan.rows[rowIndex][columns.referencesField] = cell;
+        if (group.authorization?.mode === "cells" && Object.hasOwn(group.changes ?? {}, rowIndex)) {
+          group.changes[rowIndex][columns.referencesField] = cell;
+        }
+      }
       if (options.exclusiveBooks) {
-        const { bookMeetsCitationPolicy } = require("../references/citation-policy");
-        const permitted = new Set((options.priorityBooks ?? []).filter(book => bookMeetsCitationPolicy(book, request)).map(book => book.id));
-        const priorCitations = new Set(priorLines);
-        // Identity-preserving restyles rewrite an existing source's presentation,
-        // so the new line differs by string but is not a new catalog identity.
-        // Resolve the prior lines to their records before deciding "new"
-        // (shared lazy resolution with the exactness check above).
-        const priorBooks = new Set((await resolvePriorRegistry()).books.map(book => book.id));
         // Name the first refused line: the guard already resolved it, so the
         // message can say whether its identity is unresolved or known but
         // outside the instructor's selection.
@@ -1212,9 +1254,23 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
             `${permittedText}No content was changed.`, 422);
         }
       }
+      // Mechanism A: a catalog line already present in the pre-edit cell —
+      // verbatim, a verified split fragment of one, or resolving to a record a
+      // prior line resolved to — is RETAINED content, not a new addition. The
+      // exclusivity gate above already exempts these; apply the same rule here
+      // so a kept line with edition/publisher extras is not re-verified as a
+      // new line. New lines still face the full exactness + evidence gates.
+      // A kept line is exempt only when its identity is known: a retained line
+      // that cannot be resolved still fails the exactness gate (fail-closed).
+      const keptFlags = catalogCitations.map((_, index) => keptIndices.has(index) && Boolean(selectedBooks[index]));
+      if (keptFlags.some(Boolean)) {
+        try { options.onEvent?.("retained_citation_kept", `${describeRefusalRow(columns.weekField, rowIndex, row)}: ${keptFlags.filter(Boolean).length} retained citation line(s) exempted from the new-source exactness gate.`); } catch (_) {}
+      }
+      const activeIndices = catalogCitations.map((_, index) => index).filter(index => !keptFlags[index]);
+      const activeBooks = activeIndices.map(index => selectedBooks[index]);
       const bibliographyIds = new Set(registry.books.map(book => book.id));
-      if (selectedBooks.some(book => !book || !independentWeeklySources && !bibliographyIds.has(book.id)) ||
-        new Set(selectedBooks.map(book => book.id)).size !== catalogCitations.length ||
+      if (activeBooks.some(book => !book || !independentWeeklySources && !bibliographyIds.has(book.id)) ||
+        new Set(activeBooks.map(book => book.id)).size !== activeIndices.length ||
         new Set(selectedWebSources.map(source => source.record.refId)).size !== selectedWebSources.length ||
         !independentWeeklySources && selectedWebSources.some(source => !citationLinesFromReferenceText(referenceText).includes(source.renderedCitation))) {
         // The instructor only sees "not exactly identified"; this log makes
@@ -1227,13 +1283,15 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         // The combined check fails on four server-verifiable facts; name the
         // first one that applies and the line that produced it.
         const perLine = catalogCitations.map((citation, index) => {
+          if (keptFlags[index]) return null; // retained lines are exempt (Mechanism A)
           const book = selectedBooks[index];
           if (!book) return { citation, reason: "its identity could not be resolved to a catalog record" };
           if (!independentWeeklySources && !bibliographyIds.has(book.id)) return { citation, reason: `it resolves to ${selectedTitleFor(book)}, which is not in the course bibliography` };
           return null;
         }).find(Boolean);
         const duplicate = catalogCitations.length > 1
-          ? catalogCitations.map((citation, index) => ({ citation, book: selectedBooks[index] }))
+          ? catalogCitations.map((citation, index) => ({ citation, book: selectedBooks[index], kept: keptFlags[index] }))
+            .filter(entry => !entry.kept)
             .find((entry, index, all) => entry.book && all.findIndex(other => other.book?.id === entry.book.id) !== index)
           : null;
         const repeatedWeb = selectedWebSources.map((source, index) => ({ source, index }))

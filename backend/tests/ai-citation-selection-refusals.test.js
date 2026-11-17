@@ -139,14 +139,14 @@ const plannerPath = require.resolve("../src/modules/ai/references/topic-citation
 // only gate under test is the refusal message or the partial-fulfillment
 // question. Returns the finalize options and groups so a success test can
 // inspect the structured question the finalizer attached.
-async function runWeeklyCell({ row, books, options, catalog, plannerBooks = books }) {
+async function runWeeklyCell({ row, books, options, catalog, plannerBooks = books, priorRef = "" }) {
   const structure = { variables: [{ name: "references", semantic: { role: "references", confirmed: true }, referencePurpose: "additional" }],
     loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
       { name: "week", semantic: { role: "week_range", confirmed: true } },
       { name: "topic", semantic: { role: "learning_content", confirmed: true } },
       { name: "refs", semantic: { role: "references", confirmed: true } },
     ] }] };
-  const baseline = { references: "", learning_plan: [{ _rowId: "row_001", week: "Weeks 5-6", topic: "Network security", refs: "" }] };
+  const baseline = { references: "", learning_plan: [{ _rowId: "row_001", week: "Weeks 5-6", topic: "Network security", refs: priorRef }] };
   const rendered = books.map(composeCatalogCitation);
   const groups = [{ operation: "REFINE", targetSection: "learning_plan", authorization: { mode: "cells", cells: ["0:refs"] },
     changes: { 0: { refs: rendered.join("\n") } } }];
@@ -917,4 +917,86 @@ test("D1: a generated N/A references cell is never proposed — the saved cell i
   assert.equal(result.learning_plan[2].references, "", "an empty saved cell stays explicitly empty");
   assert.equal(result.learning_plan[3].references, "Smith, A. (2024). Real citation.", "real citations are untouched");
   assert.ok(!JSON.stringify(result).includes("N/A"), "no literal N/A remains in any references cell");
+});
+
+// --- Mechanism B: verified-citation passthrough for selected books ------------
+// A model can emit a citation for a book the instructor actually selected but
+// restyle it (dropped hyphen, added edition/publisher tokens). The binder must
+// substitute the canonical catalog line for that selected record only; it must
+// NOT weaken matchesFormattedCitation for unselected or invented lines.
+
+const passthroughSelected = catalogBook("campbell-selected", 26400, {
+  title: "Computer: A History of the Information Machine",
+  authors: [{ name: "Campbell-Kelly, Martin" }],
+  publishYear: 2023,
+  publisher: "Routledge",
+});
+const passthroughEmitted = { ...passthroughSelected, id: "emitted-imperfect", sourceUrls: [],
+  authors: [{ name: "Martin Campbell Kelly" }],
+  title: "Computer: A History of the Information Machine (4th ed.)" };
+
+test("a dropped-hyphen, edition-extra citation binds to a selected book and is replaced by its canonical line", async () => {
+  const events = [];
+  const { groups } = await runWeeklyCell({ books: [passthroughEmitted], catalog: [passthroughSelected],
+    plannerBooks: [passthroughSelected],
+    options: { ...weeklyOptions(), priorityBooks: [passthroughSelected], onEvent: (name, message) => events.push({ name, message }) } });
+  const canonical = composeCatalogCitation(passthroughSelected);
+  assert.notEqual(composeCatalogCitation(passthroughEmitted), canonical, "the emitted line really is imperfect");
+  assert.equal(groups[0].changes[0].refs, canonical, "the proposal renders the canonical catalog citation");
+  assert.deepEqual(groups[0].metadata.referenceMapping[0].sources.map(source => source.bookId), [passthroughSelected.id],
+    "the mapping binds the selected record");
+  const passthrough = events.filter(event => event.name === "citation_passthrough");
+  assert.equal(passthrough.length, 1, "exactly one passthrough event");
+  assert.ok(passthrough[0].message.includes(passthroughSelected.title), "the event names the bound record");
+  assert.ok(passthrough[0].message.includes("substituted its catalog citation"));
+});
+
+test("a genuinely different book with the same year is not bound and keeps the exactness refusal", async () => {
+  const other = catalogBook("other-selected", 26401, { title: "Database Systems Design",
+    authors: [{ name: "Elmasri, Ramez" }], publishYear: 2023 });
+  const emitted = { ...other, id: "emitted-other", sourceUrls: [], authors: [{ name: "Other, Author" }],
+    title: "A Completely Unrelated Subject" };
+  const events = [];
+  await runWeeklyCell({ row: error => {
+    assert.equal(error.status, 422);
+    assert.ok(error.message.includes(composeCatalogCitation(emitted)), "the emitted line is refused verbatim");
+    assert.match(error.message, /was refused because its identity could not be resolved to a catalog record/);
+    assert.equal(events.some(event => event.name === "citation_passthrough"), false, "no passthrough for an unmatched line");
+    return true;
+  }, books: [emitted], catalog: [other], plannerBooks: [other],
+  options: { ...weeklyOptions(), priorityBooks: [other], onEvent: (name, message) => events.push({ name, message }) } });
+});
+
+test("two selected books matching one emitted line leave it unbound and refused", async () => {
+  const left = catalogBook("ambig-left", 26402, { title: "Shared Title Prefix",
+    authors: [{ name: "Shared, Author" }], publishYear: 2020 });
+  const right = catalogBook("ambig-right", 26403, { title: "Shared Title Prefix",
+    authors: [{ name: "Shared, Author" }], publishYear: 2020 });
+  const emitted = { ...left, id: "emitted-ambig", sourceUrls: [] };
+  const events = [];
+  await runWeeklyCell({ row: error => {
+    assert.equal(error.status, 422);
+    assert.match(error.message, /was refused because its identity could not be resolved to a catalog record/);
+    assert.equal(events.some(event => event.name === "citation_passthrough"), false, "an ambiguous match is not bound");
+    return true;
+  }, books: [emitted], catalog: [left, right], plannerBooks: [left, right],
+  options: { ...weeklyOptions(), priorityBooks: [left, right], onEvent: (name, message) => events.push({ name, message }) } });
+});
+
+// --- Mechanism A: retained-line exactness exemption (F2-BSCS regression) -----
+test("an imperfect retained line stays exempt and preserved while a selected book is added", async () => {
+  const retained = catalogBook("retained-campbell", 26404, {
+    title: "Computer: A History of the Information Machine (4th ed.)",
+    authors: [{ name: "Martin Campbell Kelly" }], publishYear: 2023, publisher: "Routledge",
+  });
+  const selected = catalogBook("selected-patt", 26405, { title: "Introduction to computing systems",
+    authors: [{ name: "Patt, Yale N" }], publishYear: 2020, publisher: "McGraw Hill" });
+  const retainedLine = composeCatalogCitation(retained);
+  const events = [];
+  const { groups } = await runWeeklyCell({ books: [retained, selected], catalog: [retained, selected],
+    plannerBooks: [retained, selected], priorRef: retainedLine,
+    options: { ...weeklyOptions(), priorityBooks: [selected], onEvent: (name, message) => events.push({ name, message }) } });
+  assert.equal(groups[0].changes[0].refs.split("\n")[0], retainedLine, "the retained Campbell line is preserved verbatim");
+  assert.ok(groups[0].changes[0].refs.includes(composeCatalogCitation(selected)), "the new selected book is proposed canonically");
+  assert.ok(events.some(event => event.name === "retained_citation_kept"), "the retained-line exemption fired");
 });
