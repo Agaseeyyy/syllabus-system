@@ -59,3 +59,6 @@ proof/
 backend/tests/fixtures/
 # Raw API responses from live QA matrices contain institutional syllabus text.
 .ai-test-research/
+
+# Defensive: never commit session cookies in archived test artifacts
+test-records/**/cookies.txt

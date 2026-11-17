@@ -1,0 +1,59 @@
+{
+ "tag": "c3-replace-cell-b",
+ "jobId": "f7c5b3b2f918254f76cf6853",
+ "requestId": "case-c3-replace-cell-b-1794817794148",
+ "instruction": "In the Learning Plan, replace only the Week 5 references cell with the selected book. Keep every other reference unchanged.",
+ "mode": "segment",
+ "includeKeys": [
+  "learning_plan"
+ ],
+ "selectedBookIds": [
+  "cmu1j0cma018b9g8k0cl0vf4b"
+ ],
+ "exclusiveBooks": true,
+ "status": "failed",
+ "reasonCode": "GENERATION_FAILED",
+ "error": "The requested weekly citations could not all be matched to supported catalog or verified non-book evidence, or explicitly designated course-suitable general readings. Regenerate the citation edit or update the bibliography together. Your saved content has not changed.",
+ "events": [
+  {
+   "at": "2026-11-16T08:30:03.229Z",
+   "type": "authorized",
+   "message": "Authorized target fixed before generation: Apply only the changes this request asks for within learning_plan; the instructor forbade changing existing content, so keep every populated cell, row count and row order verbatim and only complete what is empty. Preserve unrelated content and managed value"
+  },
+  {
+   "at": "2026-11-16T08:30:09.614Z",
+   "type": "operation_ready",
+   "message": "1 operation(s) validated in Learning Plan."
+  },
+  {
+   "at": "2026-11-16T08:30:16.222Z",
+   "type": "grounding_gap",
+   "message": "Bibliography constraints need review: requested_count_unmet. No unrelated sources were added to fill a quota."
+  },
+  {
+   "at": "2026-11-16T08:30:16.222Z",
+   "type": "citation_reuse",
+   "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+  },
+  {
+   "at": "2026-11-16T08:30:16.222Z",
+   "type": "citation_timing",
+   "message": "Discovery batches: 0ms wall time; assessment model calls: 2580ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks on"
+  },
+  {
+   "at": "2026-11-16T08:30:16.222Z",
+   "type": "citation_plan",
+   "message": "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 2 evidence pair(s). Assessment calls: 2/32; elapsed 3s/240s."
+  },
+  {
+   "at": "2026-11-16T08:30:16.224Z",
+   "type": "failed",
+   "message": "The requested weekly citations could not all be matched to supported catalog or verified non-book evidence, or explicitly designated course-suitable general readings. Regenerate the citation edit or update the bibliography together. Your saved content has not changed."
+  }
+ ],
+ "proposal": null,
+ "groups": [],
+ "proposedDiff": [],
+ "draftDiff": [],
+ "draftUpdatedAt": "2026-11-15T04:52:23.033Z"
+}

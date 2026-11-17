@@ -1,0 +1,19 @@
+{
+ "file": "/tmp/opencode/retest-r12/case-payload-r1-after.json",
+ "tag": "r1-after",
+ "mode": "segment",
+ "keys": [
+  "learning_plan"
+ ],
+ "instruction": "Add the selected books to Weeks 5-6 of the Learning Plan.",
+ "books": [
+  "cmua6pvec021hfu8kj5qnmfaw",
+  "cmu1j0cma018b9g8k0cl0vf4b",
+  "cmu7buefd025n7q8k2gc8hutj"
+ ],
+ "exclusive": true,
+ "payloadBytes": 89196,
+ "lpRows": 15,
+ "contextKeys": 28,
+ "requestId": "case-r1-after-1794826957810"
+}

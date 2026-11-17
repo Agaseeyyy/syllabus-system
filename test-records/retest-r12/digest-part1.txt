@@ -1,0 +1,1358 @@
+=== TRIAGE === {
+  "files": 175,
+  "hunks": 531,
+  "net_lines": 27456,
+  "risk_class": "high",
+  "review_effort": "deep_dive"
+}
+=== PARTITION === {
+  "units": [
+    {
+      "module_dir": "",
+      "files": [
+        ".probe-create.mjs",
+        ".probe-login.mjs"
+      ]
+    },
+    {
+      "module_dir": "backend",
+      "files": [
+        "backend/tmp-probe-po-struct.js"
+      ]
+    },
+    {
+      "module_dir": "backend/scripts",
+      "files": [
+        "backend/scripts/ai-model-canary.js",
+        "backend/scripts/merge-live-scenarios-50.cjs",
+        "backend/scripts/test-ai-live-50.cjs",
+        "backend/scripts/test-ai-scope-prompts.cjs",
+        "backend/scripts/tmp-probe-reference-overwrite.js"
+      ]
+    },
+    {
+      "module_dir": "backend/scripts/routing-eval",
+      "files": [
+        "backend/scripts/routing-eval/run-reference-dependencies.cjs"
+      ]
+    },
+    {
+      "module_dir": "backend/src/modules/ai",
+      "files": [
+        "backend/src/modules/ai/ai.service.js"
+      ]
+    },
+    {
+      "module_dir": "backend/src/modules/ai/generation",
+      "files": [
+        "backend/src/modules/ai/generation/fresh-generation-proposal.js",
+        "backend/src/modules/ai/generation/generate-chunked.js",
+        "backend/src/modules/ai/generation/operation-planner.js",
+        "backend/src/modules/ai/generation/operation-run.js",
+        "backend/src/modules/ai/generation/output-quality.js",
+        "backend/src/modules/ai/generation/proposal-service.js",
+        "backend/src/modules/ai/generation/reference-postprocess.js",
+        "backend/src/modules/ai/generation/request-facts.js",
+        "backend/src/modules/ai/generation/request-interpretation.js",
+        "backend/src/modules/ai/generation/request-strategy.js",
+        "backend/src/modules/ai/generation/section-reference-postprocess.js",
+        "backend/src/modules/ai/generation/suggestion-cache.js",
+        "backend/src/modules/ai/generation/update-run.js"
+      ]
+    },
+    {
+      "module_dir": "backend/src/modules/ai/guard",
+      "files": [
+        "backend/src/modules/ai/guard/prompt-relevance.js"
+      ]
+    },
+    {
+      "module_dir": "backend/src/modules/ai/llm",
+      "files": [
+        "backend/src/modules/ai/llm/llm-call.js"
+      ]
+    },
+    {
+      "module_dir": "backend/src/modules/ai/references",
+      "files": [
+        "backend/src/modules/ai/references/catalog-format.js",
+        "backend/src/modules/ai/references/citation-assessment-run.js",
+        "backend/src/modules/ai/references/citation-matching.js",
+        "backend/src/modules/ai/references/citation-policy.js",
+        "backend/src/modules/ai/references/citation-selection.js",
+        "backend/src/modules/ai/references/constants.js",
+        "backend/src/modules/ai/references/reference-count.js",
+        "backend/src/modules/ai/references/reference-repair.js",
+        "backend/src/modules/ai/references/selection-outcomes.js",
+        "backend/src/modules/ai/references/topic-citation-planner.js"
+      ]
+    },
+    {
+      "module_dir": "backend/src/modules/book-lookup",
+      "files": [
+        "backend/src/modules/book-lookup/book-lookup.controller.js",
+        "backend/src/modules/book-lookup/book-lookup.service.js",
+        "backend/src/modules/book-lookup/index.js"
+      ]
+    },
+    {
+      "module_dir": "backend/src/modules/book-lookup/utils",
+      "files": [
+        "backend/src/modules/book-lookup/utils/citation-format.js"
+      ]
+    },
+    {
+      "module_dir": "backend/src/modules/sdg",
+      "files": [
+        "backend/src/modules/sdg/policy.js",
+        "backend/src/modules/sdg/recommendations.js",
+        "backend/src/modules/sdg/semantic-mapping.js"
+      ]
+    },
+    {
+      "module_dir": "backend/src/modules/syllabus",
+      "files": [
+        "backend/src/modules/syllabus/syllabus.controller.js",
+        "backend/src/modules/syllabus/syllabus.routes.js"
+      ]
+    },
+    {
+      "module_dir": "backend/src/modules/syllabus/import",
+      "files": [
+        "backend/src/modules/syllabus/import/mapper.js",
+        "backend/src/modules/syllabus/import/selections.js"
+      ]
+    },
+    {
+      "module_dir": "backend/src/modules/syllabus/services",
+      "files": [
+        "backend/src/modules/syllabus/services/course-outcome-suggestions.service.js"
+      ]
+    },
+    {
+      "module_dir": "backend/src/modules/templates/analysis",
+      "files": [
+        "backend/src/modules/templates/analysis/spot-classify.js",
+        "backend/src/modules/templates/analysis/structure-classifier.js"
+      ]
+    },
+    {
+      "module_dir": "backend/src/shared/lib",
+      "files": [
+        "backend/src/shared/lib/llm-client.js"
+      ]
+    },
+    {
+      "module_dir": "backend/tests",
+      "files": [
+        "backend/tests/ai-additional-reference-view.test.js",
+        "backend/tests/ai-book-selection-catalog-format.test.js",
+        "backend/tests/ai-book-selection-priority.test.js",
+        "backend/tests/ai-book-selection-section-scope.test.js",
+        "backend/tests/ai-book-selection-year-guards.test.js",
+        "backend/tests/ai-catalog-relevance.test.js",
+        "backend/tests/ai-catalog-search.test.js",
+        "backend/tests/ai-chunk-retry-seam.test.js",
+        "backend/tests/ai-citation-selection-refusals.test.js",
+        "backend/tests/ai-intent-authority.test.js",
+        "backend/tests/ai-intent-validation.test.js",
+        "backend/tests/ai-live-workflow-harness.test.js",
+        "backend/tests/ai-model-event.test.js",
+        "backend/tests/ai-operation-references.test.js",
+        "backend/tests/ai-reasoning-effort.test.js",
+        "backend/tests/ai-reference-count.test.js",
+        "backend/tests/ai-references-repair.test.js",
+        "backend/tests/ai-request-facts.test.js",
+        "backend/tests/ai-row-quality.test.js",
+        "backend/tests/ai-sdg-retry.test.js",
+        "backend/tests/ai-selected-book-drop.test.js",
+        "backend/tests/ai-selection-outcomes.test.js",
+        "backend/tests/ai-single-call-sdg-retry.test.js",
+        "backend/tests/ai-topic-citation-contract.test.js",
+        "backend/tests/ai-update-generation-pipeline.test.js",
+        "backend/tests/sdg-semantic-mapping.test.js",
+        "backend/tests/syllabus-import-field-boundaries.test.js"
+      ]
+    },
+    {
+      "module_dir": "backend/tests/manual",
+      "files": [
+        "backend/tests/manual/book-selection-browser-harness.cjs"
+      ]
+    },
+    {
+      "module_dir": "frontend",
+      "files": [
+        "frontend/next.config.ts"
+      ]
+    },
+    {
+      "module_dir": "frontend/src/modules/syllabus/actions",
+      "files": [
+        "frontend/src/modules/syllabus/actions/apply-ai-update.action.ts",
+        "frontend/src/modules/syllabus/actions/commit-import.action.ts",
+        "frontend/src/modules/syllabus/actions/generate-ai-suggestion.action.ts",
+        "frontend/src/modules/syllabus/actions/import-syllabus.action.ts"
+      ]
+    },
+    {
+      "module_dir": "frontend/src/modules/syllabus/components/ai-copilot",
+      "files": [
+        "frontend/src/modules/syllabus/components/ai-copilot/ai-copilot-panel.tsx",
+        "frontend/src/modules/syllabus/components/ai-copilot/clarification-card.tsx",
+        "frontend/src/modules/syllabus/components/ai-copilot/generation-status.tsx",
+        "frontend/src/modules/syllabus/components/ai-copilot/suggested-books-panel.tsx"
+      ]
+    },
+    {
+      "module_dir": "frontend/src/modules/syllabus/components/draft",
+      "files": [
+        "frontend/src/modules/syllabus/components/draft/draft-syllabus-layout-assistant.tsx"
+      ]
+    },
+    {
+      "module_dir": "frontend/src/modules/syllabus/components/editor",
+      "files": [
+        "frontend/src/modules/syllabus/components/editor/section-ai-diff.tsx",
+        "frontend/src/modules/syllabus/components/editor/variable-section-editor.tsx"
+      ]
+    },
+    {
+      "module_dir": "frontend/src/modules/syllabus/data",
+      "files": [
+        "frontend/src/modules/syllabus/data/fetch-pending-proposals.ts",
+        "frontend/src/modules/syllabus/data/search-books.ts"
+      ]
+    },
+    {
+      "module_dir": "frontend/src/modules/syllabus/hooks",
+      "files": [
+        "frontend/src/modules/syllabus/hooks/use-draft-syllabus-ai.ts",
+        "frontend/src/modules/syllabus/hooks/use-suggested-books.ts"
+      ]
+    },
+    {
+      "module_dir": "frontend/src/modules/syllabus/types",
+      "files": [
+        "frontend/src/modules/syllabus/types/ai.ts"
+      ]
+    },
+    {
+      "module_dir": "frontend/src/modules/syllabus/utils",
+      "files": [
+        "frontend/src/modules/syllabus/utils/book-references.ts"
+      ]
+    },
+    {
+      "module_dir": "frontend/src/shared/lib/auth",
+      "files": [
+        "frontend/src/shared/lib/auth/require-user.ts"
+      ]
+    },
+    {
+      "module_dir": "frontend/test",
+      "files": [
+        "frontend/test/ai-schedule-review.test.tsx",
+        "frontend/test/clarification-card.test.tsx",
+        "frontend/test/generation-job-clarification.test.ts",
+        "frontend/test/generation-status-selection.test.tsx",
+        "frontend/test/import-error-message.test.ts",
+        "frontend/test/require-user-session-retry.test.ts",
+        "frontend/test/section-ai-diff-suitable-readings.test.tsx",
+        "frontend/test/use-draft-syllabus-ai-coordination.test.tsx",
+        "frontend/test/use-suggested-books.test.tsx"
+      ]
+    },
+    {
+      "module_dir": "shared/schemas",
+      "files": [
+        "shared/schemas/topic-citation.schema.ts"
+      ]
+    }
+  ],
+  "order": [
+    "",
+    "backend",
+    "backend/scripts",
+    "backend/scripts/routing-eval",
+    "backend/src/modules/book-lookup/utils",
+    "backend/src/modules/book-lookup",
+    "backend/src/shared/lib",
+    "backend/src/modules/ai/guard",
+    "backend/src/modules/ai/llm",
+    "backend/src/modules/sdg",
+    "backend/src/modules/syllabus/import",
+    "backend/src/modules/syllabus/services",
+    "backend/src/modules/templates/analysis",
+    "backend/tests/manual",
+    "frontend",
+    "frontend/src/shared/lib/auth",
+    "shared/schemas",
+    "backend/src/modules/ai",
+    "backend/src/modules/ai/generation",
+    "backend/src/modules/ai/references",
+    "backend/src/modules/syllabus",
+    "backend/tests",
+    "frontend/src/modules/syllabus/actions",
+    "frontend/src/modules/syllabus/components/ai-copilot",
+    "frontend/src/modules/syllabus/components/draft",
+    "frontend/src/modules/syllabus/components/editor",
+    "frontend/src/modules/syllabus/data",
+    "frontend/src/modules/syllabus/hooks",
+    "frontend/src/modules/syllabus/types",
+    "frontend/src/modules/syllabus/utils",
+    "frontend/test"
+  ],
+  "independent_slices": [
+    [
+      ""
+    ],
+    [
+      "backend"
+    ],
+    [
+      "backend/scripts",
+      "backend/src/modules/ai",
+      "backend/src/modules/ai/generation",
+      "backend/src/modules/ai/guard",
+      "backend/src/modules/ai/llm",
+      "backend/src/modules/ai/references",
+      "backend/src/modules/book-lookup",
+      "backend/src/modules/book-lookup/utils",
+      "backend/src/modules/sdg",
+      "backend/src/modules/syllabus",
+      "backend/src/modules/syllabus/import",
+      "backend/src/modules/syllabus/services",
+      "backend/src/modules/templates/analysis",
+      "backend/src/shared/lib",
+      "backend/tests"
+    ],
+    [
+      "backend/scripts/routing-eval"
+    ],
+    [
+      "backend/tests/manual"
+    ],
+    [
+      "frontend"
+    ],
+    [
+      "frontend/src/modules/syllabus/actions",
+      "frontend/src/modules/syllabus/components/ai-copilot",
+      "frontend/src/modules/syllabus/components/draft",
+      "frontend/src/modules/syllabus/components/editor",
+      "frontend/src/modules/syllabus/data",
+      "frontend/src/modules/syllabus/hooks",
+      "frontend/src/modules/syllabus/types",
+      "frontend/src/modules/syllabus/utils",
+      "frontend/src/shared/lib/auth",
+      "frontend/test"
+    ],
+    [
+      "shared/schemas"
+    ]
+  ]
+}
+=== GRAPH_FACTS === {
+  "exports_added": 0,
+  "api_width_delta": 0,
+  "boundaries_touched": []
+}
+=== DECISIONS === {
+  "decisions": [
+    {
+      "signal_id": "sig:ac1cba9f42d4c298",
+      "category": "public-api-contract",
+      "question": "`frontend/src/shared/lib/auth/require-user.ts` changes exports (getSession, requireUser) imported by 88 files outside this PR. Does this change break or alter what those callers expect?",
+      "anchor_file": "frontend/src/shared/lib/auth/require-user.ts",
+      "anchor_line": 11,
+      "signal_key": "contract:frontend/src/shared/lib/auth/require-user.ts",
+      "blast": 88,
+      "consequence": 264,
+      "expert": [],
+      "internal_consumer_count": 88,
+      "tradeoff": "88 modules outside the diff consume this contract; changing its shape requires coordinating them."
+    },
+    {
+      "signal_id": "sig:30ad48cae2bbc868",
+      "category": "public-api-contract",
+      "question": "`backend/src/modules/book-lookup/index.js` changes exports (CHUNK_OVERLAP, CHUNK_SIZE, DEFAULT_EMBEDDING_MODEL, DEFAULT_MAX_RESULTS, DESCRIPTION_FIRST_MIN_CHARS, MAX_MAX_RESULTS, chunkText, classifyProvenance, discoverCandidates, embedOne, embedTexts, extractDescriptionFromHtml, extractTextFromHtml, fetchWithTimeout, findBooksByVectorSimilarity, findBooksMissingEmbeddings, formatBookForSearch, getBookById, getChunksByIds, ingestBookContent, ingestIdentifiedPage, isBotChallenge, isWalledHost, resolveCatalogCandidates, searchBooks, searchChunks, updateBookEmbedding) imported by 13 files outside this PR. Does this change break or alter what those callers expect?",
+      "anchor_file": "backend/src/modules/book-lookup/index.js",
+      "anchor_line": 37,
+      "signal_key": "contract:backend/src/modules/book-lookup/index.js",
+      "blast": 13,
+      "consequence": 39,
+      "expert": [],
+      "internal_consumer_count": 13,
+      "tradeoff": "13 modules outside the diff consume this contract; changing its shape requires coordinating them."
+    },
+    {
+      "signal_id": "sig:742025bce7e1b8f7",
+      "category": "public-api-contract",
+      "question": "`backend/src/modules/ai/references/citation-matching.js` changes exports (citationLinesFromReferenceText, extractCatalogLinkId, isCitationForTitle, matchesFormattedCitation, normalizeTitle, parseCatalogEntries, updateBibliographyText) imported by 12 files outside this PR. Does this change break or alter what those callers expect?",
+      "anchor_file": "backend/src/modules/ai/references/citation-matching.js",
+      "anchor_line": 216,
+      "signal_key": "contract:backend/src/modules/ai/references/citation-matching.js",
+      "blast": 12,
+      "consequence": 36,
+      "expert": [],
+      "internal_consumer_count": 12,
+      "tradeoff": "12 modules outside the diff consume this contract; changing its shape requires coordinating them."
+    },
+    {
+      "signal_id": "sig:46afa3038717cba7",
+      "category": "public-api-contract",
+      "question": "`backend/src/modules/ai/references/citation-policy.js` changes exports (bookMeetsCitationPolicy, citationPolicy, defaultCitationRequest, reconcileCitationRequest, resolveCitationRequest, validateBibliographyPolicy) imported by 7 files outside this PR. Does this change break or alter what those callers expect?",
+      "anchor_file": "backend/src/modules/ai/references/citation-policy.js",
+      "anchor_line": 94,
+      "signal_key": "contract:backend/src/modules/ai/references/citation-policy.js",
+      "blast": 7,
+      "consequence": 21,
+      "expert": [],
+      "internal_consumer_count": 7,
+      "tradeoff": "7 modules outside the diff consume this contract; changing its shape requires coordinating them."
+    }
+  ],
+  "truncated": {
+    "collapsed": 27,
+    "reason": "27 more structural decisions collapsed below the cap of 4"
+  },
+  "emitted_signal_ids": [
+    "sig:8ad76189bfc9b2c3",
+    "sig:67e7a9575eebcf61",
+    "sig:f6521fced694e2c0",
+    "sig:3d8fb762cec04315",
+    "sig:34f0f814e63b09d0",
+    "sig:b1aa86b7593b7b87",
+    "sig:742025bce7e1b8f7",
+    "sig:46afa3038717cba7",
+    "sig:8a71cf3c46dfec83",
+    "sig:920afd098a791bf9",
+    "sig:52f6f84acc037fc9",
+    "sig:64b466c893c15503",
+    "sig:4f0a93e96514129a",
+    "sig:30ad48cae2bbc868",
+    "sig:18b3e499d297984b",
+    "sig:6bbb2ee4558e59fe",
+    "sig:bea41f327e0ef64c",
+    "sig:b645eed8183247c5",
+    "sig:c68543f17fa16000",
+    "sig:fc7fe46967007ffd",
+    "sig:96b46ed2009b3d4d",
+    "sig:99878cea0a2dfbf2",
+    "sig:14e14d2161fb96c3",
+    "sig:90025f40f83ab065",
+    "sig:8b5dc645e2245890",
+    "sig:abff5667d64bcac6",
+    "sig:123ecde7f6f97061",
+    "sig:94fa6c533a012ad4",
+    "sig:09c91b9535f2db48",
+    "sig:ac1cba9f42d4c298",
+    "sig:b2cd9cf8e40dff31"
+  ]
+}
+=== FOCUS (review_here) === [
+  {
+    "file": "backend/src/modules/ai/ai.service.js",
+    "score": {
+      "fan_io": 15,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 17
+    },
+    "label": "review-here",
+    "reason": "high fan-in (5 importers), fan-out 46, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "backend/src/modules/ai/generation/proposal-service.js",
+    "score": {
+      "fan_io": 15,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 17
+    },
+    "label": "review-here",
+    "reason": "high fan-in (14 importers), fan-out 6, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "backend/src/modules/ai/llm/llm-call.js",
+    "score": {
+      "fan_io": 15,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 17
+    },
+    "label": "review-here",
+    "reason": "high fan-in (15 importers), fan-out 6, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "backend/src/modules/ai/references/citation-policy.js",
+    "score": {
+      "fan_io": 15,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 17
+    },
+    "label": "review-here",
+    "reason": "high fan-in (32 importers), fan-out 6, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "backend/src/modules/ai/references/reference-repair.js",
+    "score": {
+      "fan_io": 15,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 17
+    },
+    "label": "review-here",
+    "reason": "high fan-in (8 importers), fan-out 11, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "backend/src/modules/ai/references/topic-citation-planner.js",
+    "score": {
+      "fan_io": 15,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 17
+    },
+    "label": "review-here",
+    "reason": "high fan-in (8 importers), fan-out 16, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "backend/src/modules/book-lookup/index.js",
+    "score": {
+      "fan_io": 15,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 17
+    },
+    "label": "review-here",
+    "reason": "high fan-in (28 importers), fan-out 10, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "frontend/src/modules/syllabus/components/editor/section-ai-diff.tsx",
+    "score": {
+      "fan_io": 15,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 17
+    },
+    "label": "review-here",
+    "reason": "high fan-in (6 importers), fan-out 16, changes a contract consumed outside the diff",
+    "confidence": [
+      "re-export-indirection"
+    ]
+  },
+  {
+    "file": "backend/src/modules/syllabus/import/mapper.js",
+    "score": {
+      "fan_io": 14,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 16
+    },
+    "label": "review-here",
+    "reason": "high fan-in (10 importers), fan-out 4, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "backend/src/modules/ai/generation/reference-postprocess.js",
+    "score": {
+      "fan_io": 15,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 15
+    },
+    "label": "review-here",
+    "reason": "high fan-in (12 importers), fan-out 18"
+  },
+  {
+    "file": "backend/src/modules/templates/analysis/structure-classifier.js",
+    "score": {
+      "fan_io": 13,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 15
+    },
+    "label": "review-here",
+    "reason": "high fan-in (4 importers), fan-out 11, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "frontend/src/modules/syllabus/hooks/use-draft-syllabus-ai.ts",
+    "score": {
+      "fan_io": 13,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 15
+    },
+    "label": "review-here",
+    "reason": "high fan-in (4 importers), fan-out 14, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "frontend/src/shared/lib/auth/require-user.ts",
+    "score": {
+      "fan_io": 13,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 15
+    },
+    "label": "review-here",
+    "reason": "high fan-in (101 importers), fan-out 3, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "backend/src/modules/ai/references/citation-selection.js",
+    "score": {
+      "fan_io": 12,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 14
+    },
+    "label": "review-here",
+    "reason": "high fan-in (4 importers), fan-out 4, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "frontend/src/modules/syllabus/data/search-books.ts",
+    "score": {
+      "fan_io": 14,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 14
+    },
+    "label": "review-here",
+    "reason": "high fan-in (6 importers), fan-out 4"
+  },
+  {
+    "file": "frontend/src/modules/syllabus/types/ai.ts",
+    "score": {
+      "fan_io": 14,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 14
+    },
+    "label": "review-here",
+    "reason": "high fan-in (19 importers), fan-out 4",
+    "confidence": [
+      "re-export-indirection"
+    ]
+  },
+  {
+    "file": "backend/src/modules/ai/generation/fresh-generation-proposal.js",
+    "score": {
+      "fan_io": 13,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 13
+    },
+    "label": "review-here",
+    "reason": "high fan-in (5 importers), fan-out 3"
+  },
+  {
+    "file": "backend/src/modules/ai/generation/output-quality.js",
+    "score": {
+      "fan_io": 13,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 13
+    },
+    "label": "review-here",
+    "reason": "high fan-in (6 importers), fan-out 3"
+  },
+  {
+    "file": "backend/src/modules/ai/generation/request-strategy.js",
+    "score": {
+      "fan_io": 13,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 13
+    },
+    "label": "review-here",
+    "reason": "high fan-in (4 importers), fan-out 5"
+  },
+  {
+    "file": "backend/src/modules/ai/references/citation-matching.js",
+    "score": {
+      "fan_io": 11,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 13
+    },
+    "label": "review-here",
+    "reason": "high fan-in (28 importers), fan-out 1, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "backend/src/shared/lib/llm-client.js",
+    "score": {
+      "fan_io": 11,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 13
+    },
+    "label": "review-here",
+    "reason": "high fan-in (14 importers), fan-out 1, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "frontend/src/modules/syllabus/actions/apply-ai-update.action.ts",
+    "score": {
+      "fan_io": 13,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 13
+    },
+    "label": "review-here",
+    "reason": "high fan-in (4 importers), fan-out 6",
+    "confidence": [
+      "re-export-indirection"
+    ]
+  },
+  {
+    "file": "frontend/src/modules/syllabus/components/ai-copilot/ai-copilot-panel.tsx",
+    "score": {
+      "fan_io": 11,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 13
+    },
+    "label": "review-here",
+    "reason": "high fan-in (3 importers), fan-out 15, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "backend/src/modules/ai/references/catalog-format.js",
+    "score": {
+      "fan_io": 10,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 12
+    },
+    "label": "review-here",
+    "reason": "high fan-in (27 importers), changes a contract consumed outside the diff"
+  },
+  {
+    "file": "backend/src/modules/ai/references/constants.js",
+    "score": {
+      "fan_io": 10,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 12
+    },
+    "label": "review-here",
+    "reason": "high fan-in (23 importers), changes a contract consumed outside the diff"
+  },
+  {
+    "file": "backend/src/modules/ai/generation/operation-run.js",
+    "score": {
+      "fan_io": 11,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 11
+    },
+    "label": "review-here",
+    "reason": "high fan-in (3 importers), fan-out 12"
+  },
+  {
+    "file": "backend/src/modules/ai/generation/update-run.js",
+    "score": {
+      "fan_io": 11,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 11
+    },
+    "label": "review-here",
+    "reason": "high fan-in (3 importers), fan-out 18"
+  },
+  {
+    "file": "backend/src/modules/ai/references/citation-assessment-run.js",
+    "score": {
+      "fan_io": 11,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 11
+    },
+    "label": "review-here",
+    "reason": "high fan-in (11 importers), fan-out 1"
+  },
+  {
+    "file": "backend/src/modules/ai/references/reference-count.js",
+    "score": {
+      "fan_io": 11,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 11
+    },
+    "label": "review-here",
+    "reason": "high fan-in (5 importers), fan-out 1"
+  },
+  {
+    "file": "backend/src/modules/syllabus/import/selections.js",
+    "score": {
+      "fan_io": 9,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 11
+    },
+    "label": "review-here",
+    "reason": "high fan-in (3 importers), fan-out 3, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "frontend/src/modules/syllabus/actions/commit-import.action.ts",
+    "score": {
+      "fan_io": 9,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 11
+    },
+    "label": "review-here",
+    "reason": "high fan-in (2 importers), fan-out 5, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "frontend/src/modules/syllabus/actions/generate-ai-suggestion.action.ts",
+    "score": {
+      "fan_io": 11,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 11
+    },
+    "label": "review-here",
+    "reason": "high fan-in (3 importers), fan-out 6"
+  },
+  {
+    "file": "backend/src/modules/ai/generation/request-interpretation.js",
+    "score": {
+      "fan_io": 10,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 10
+    },
+    "label": "review-here",
+    "reason": "high fan-in (15 importers)"
+  },
+  {
+    "file": "backend/src/modules/ai/generation/suggestion-cache.js",
+    "score": {
+      "fan_io": 8,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 10
+    },
+    "label": "review-here",
+    "reason": "high fan-in (4 importers), changes a contract consumed outside the diff"
+  },
+  {
+    "file": "backend/src/modules/sdg/semantic-mapping.js",
+    "score": {
+      "fan_io": 8,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 10
+    },
+    "label": "review-here",
+    "reason": "high fan-in (2 importers), fan-out 4, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "backend/src/modules/ai/generation/generate-chunked.js",
+    "score": {
+      "fan_io": 9,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 9
+    },
+    "label": "review-here",
+    "reason": "high fan-in (2 importers), fan-out 23"
+  },
+  {
+    "file": "backend/src/modules/ai/generation/operation-planner.js",
+    "score": {
+      "fan_io": 9,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 9
+    },
+    "label": "review-here",
+    "reason": "high fan-in (3 importers), fan-out 3"
+  },
+  {
+    "file": "backend/src/modules/ai/generation/section-reference-postprocess.js",
+    "score": {
+      "fan_io": 9,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 9
+    },
+    "label": "review-here",
+    "reason": "high fan-in (2 importers), fan-out 13"
+  },
+  {
+    "file": "backend/src/modules/book-lookup/book-lookup.service.js",
+    "score": {
+      "fan_io": 9,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 9
+    },
+    "label": "review-here",
+    "reason": "high fan-in (2 importers), fan-out 6"
+  },
+  {
+    "file": "frontend/src/modules/syllabus/actions/import-syllabus.action.ts",
+    "score": {
+      "fan_io": 7,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 9
+    },
+    "label": "review-here",
+    "reason": "high fan-in (2 importers), fan-out 3, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "frontend/src/modules/syllabus/components/ai-copilot/generation-status.tsx",
+    "score": {
+      "fan_io": 9,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 9
+    },
+    "label": "review-here",
+    "reason": "high fan-in (3 importers), fan-out 3"
+  },
+  {
+    "file": "frontend/src/modules/syllabus/components/draft/draft-syllabus-layout-assistant.tsx",
+    "score": {
+      "fan_io": 7,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 9
+    },
+    "label": "review-here",
+    "reason": "high fan-in (1 importer), fan-out 8, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "frontend/src/modules/syllabus/components/editor/variable-section-editor.tsx",
+    "score": {
+      "fan_io": 7,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 9
+    },
+    "label": "review-here",
+    "reason": "high fan-in (1 importer), fan-out 6, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "frontend/src/modules/syllabus/data/fetch-pending-proposals.ts",
+    "score": {
+      "fan_io": 9,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 9
+    },
+    "label": "review-here",
+    "reason": "high fan-in (2 importers), fan-out 5"
+  },
+  {
+    "file": "backend/src/modules/ai/generation/request-facts.js",
+    "score": {
+      "fan_io": 8,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 8
+    },
+    "label": "review-here",
+    "reason": "high fan-in (2 importers), fan-out 4"
+  },
+  {
+    "file": "backend/src/modules/sdg/policy.js",
+    "score": {
+      "fan_io": 6,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 8
+    },
+    "label": "review-here",
+    "reason": "high fan-in (2 importers), fan-out 2, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "frontend/src/modules/syllabus/hooks/use-suggested-books.ts",
+    "score": {
+      "fan_io": 8,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 8
+    },
+    "label": "review-here",
+    "reason": "high fan-in (3 importers), fan-out 2"
+  },
+  {
+    "file": "backend/src/modules/book-lookup/book-lookup.controller.js",
+    "score": {
+      "fan_io": 5,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 7
+    },
+    "label": "review-here",
+    "reason": "high fan-in (1 importer), fan-out 3, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "backend/src/modules/sdg/recommendations.js",
+    "score": {
+      "fan_io": 5,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 7
+    },
+    "label": "review-here",
+    "reason": "high fan-in (1 importer), fan-out 3, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "backend/src/modules/syllabus/syllabus.controller.js",
+    "score": {
+      "fan_io": 7,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 7
+    },
+    "label": "review-here",
+    "reason": "high fan-in (1 importer), fan-out 12"
+  },
+  {
+    "file": "backend/src/modules/syllabus/syllabus.routes.js",
+    "score": {
+      "fan_io": 7,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 7
+    },
+    "label": "review-here",
+    "reason": "high fan-in (1 importer), fan-out 9"
+  },
+  {
+    "file": "frontend/src/modules/syllabus/components/ai-copilot/suggested-books-panel.tsx",
+    "score": {
+      "fan_io": 7,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 7
+    },
+    "label": "review-here",
+    "reason": "high fan-in (1 importer), fan-out 7"
+  },
+  {
+    "file": "backend/src/modules/ai/guard/prompt-relevance.js",
+    "score": {
+      "fan_io": 4,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 6
+    },
+    "label": "review-here",
+    "reason": "high fan-in (1 importer), fan-out 2, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "backend/src/modules/syllabus/services/course-outcome-suggestions.service.js",
+    "score": {
+      "fan_io": 6,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 6
+    },
+    "label": "review-here",
+    "reason": "high fan-in (1 importer), fan-out 4"
+  },
+  {
+    "file": "backend/src/modules/templates/analysis/spot-classify.js",
+    "score": {
+      "fan_io": 4,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 6
+    },
+    "label": "review-here",
+    "reason": "high fan-in (1 importer), fan-out 2, changes a contract consumed outside the diff"
+  },
+  {
+    "file": "frontend/src/modules/syllabus/components/ai-copilot/clarification-card.tsx",
+    "score": {
+      "fan_io": 6,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 6
+    },
+    "label": "review-here",
+    "reason": "high fan-in (2 importers), fan-out 2"
+  },
+  {
+    "file": "shared/schemas/topic-citation.schema.ts",
+    "score": {
+      "fan_io": 4,
+      "risk_zone": 0,
+      "change_shape": 2,
+      "total": 6
+    },
+    "label": "review-here",
+    "reason": "high fan-in (2 importers), changes a contract consumed outside the diff",
+    "confidence": [
+      "re-export-indirection"
+    ]
+  },
+  {
+    "file": "backend/tests/ai-book-selection-priority.test.js",
+    "score": {
+      "fan_io": 5,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 5
+    },
+    "label": "review-here",
+    "reason": "fan-out 9"
+  },
+  {
+    "file": "backend/tests/ai-catalog-relevance.test.js",
+    "score": {
+      "fan_io": 5,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 5
+    },
+    "label": "review-here",
+    "reason": "fan-out 8"
+  },
+  {
+    "file": "backend/tests/ai-catalog-search.test.js",
+    "score": {
+      "fan_io": 5,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 5
+    },
+    "label": "review-here",
+    "reason": "fan-out 10"
+  },
+  {
+    "file": "backend/tests/ai-citation-selection-refusals.test.js",
+    "score": {
+      "fan_io": 5,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 5
+    },
+    "label": "review-here",
+    "reason": "fan-out 13"
+  },
+  {
+    "file": "backend/tests/ai-operation-references.test.js",
+    "score": {
+      "fan_io": 5,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 5
+    },
+    "label": "review-here",
+    "reason": "fan-out 11"
+  },
+  {
+    "file": "backend/tests/ai-reference-count.test.js",
+    "score": {
+      "fan_io": 5,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 5
+    },
+    "label": "review-here",
+    "reason": "fan-out 6"
+  },
+  {
+    "file": "backend/tests/ai-references-repair.test.js",
+    "score": {
+      "fan_io": 5,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 5
+    },
+    "label": "review-here",
+    "reason": "fan-out 5"
+  },
+  {
+    "file": "backend/tests/ai-topic-citation-contract.test.js",
+    "score": {
+      "fan_io": 5,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 5
+    },
+    "label": "review-here",
+    "reason": "fan-out 25"
+  },
+  {
+    "file": "backend/tests/ai-update-generation-pipeline.test.js",
+    "score": {
+      "fan_io": 5,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 5
+    },
+    "label": "review-here",
+    "reason": "fan-out 21"
+  },
+  {
+    "file": "frontend/test/ai-schedule-review.test.tsx",
+    "score": {
+      "fan_io": 5,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 5
+    },
+    "label": "review-here",
+    "reason": "fan-out 6"
+  },
+  {
+    "file": "frontend/test/import-error-message.test.ts",
+    "score": {
+      "fan_io": 5,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 5
+    },
+    "label": "review-here",
+    "reason": "fan-out 5"
+  },
+  {
+    "file": "frontend/test/use-draft-syllabus-ai-coordination.test.tsx",
+    "score": {
+      "fan_io": 5,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 5
+    },
+    "label": "review-here",
+    "reason": "fan-out 11"
+  },
+  {
+    "file": "backend/scripts/test-ai-live-50.cjs",
+    "score": {
+      "fan_io": 4,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 4
+    },
+    "label": "review-here",
+    "reason": "high fan-in (1 importer), fan-out 2"
+  },
+  {
+    "file": "backend/src/modules/ai/references/selection-outcomes.js",
+    "score": {
+      "fan_io": 4,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 4
+    },
+    "label": "review-here",
+    "reason": "high fan-in (2 importers)"
+  },
+  {
+    "file": "backend/src/modules/book-lookup/utils/citation-format.js",
+    "score": {
+      "fan_io": 4,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 4
+    },
+    "label": "review-here",
+    "reason": "high fan-in (2 importers)"
+  },
+  {
+    "file": "backend/tests/ai-additional-reference-view.test.js",
+    "score": {
+      "fan_io": 4,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 4
+    },
+    "label": "review-here",
+    "reason": "fan-out 4"
+  },
+  {
+    "file": "backend/tests/ai-book-selection-catalog-format.test.js",
+    "score": {
+      "fan_io": 4,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 4
+    },
+    "label": "review-here",
+    "reason": "fan-out 4"
+  },
+  {
+    "file": "backend/tests/ai-request-facts.test.js",
+    "score": {
+      "fan_io": 4,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 4
+    },
+    "label": "review-here",
+    "reason": "fan-out 4"
+  },
+  {
+    "file": "frontend/test/section-ai-diff-suitable-readings.test.tsx",
+    "score": {
+      "fan_io": 4,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 4
+    },
+    "label": "review-here",
+    "reason": "fan-out 4"
+  },
+  {
+    "file": "backend/tests/ai-intent-validation.test.js",
+    "score": {
+      "fan_io": 3,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 3
+    },
+    "label": "review-here",
+    "reason": "fan-out 3"
+  },
+  {
+    "file": "backend/tests/sdg-semantic-mapping.test.js",
+    "score": {
+      "fan_io": 3,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 3
+    },
+    "label": "review-here",
+    "reason": "fan-out 3"
+  },
+  {
+    "file": "frontend/src/modules/syllabus/utils/book-references.ts",
+    "score": {
+      "fan_io": 3,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 3
+    },
+    "label": "review-here",
+    "reason": "high fan-in (1 importer), fan-out 1"
+  },
+  {
+    "file": "frontend/test/clarification-card.test.tsx",
+    "score": {
+      "fan_io": 3,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 3
+    },
+    "label": "review-here",
+    "reason": "fan-out 3"
+  },
+  {
+    "file": "frontend/test/generation-job-clarification.test.ts",
+    "score": {
+      "fan_io": 3,
+      "risk_zone": 0,
+      "change_shape": 0,
+      "total": 3
+    },
+    "label": "review-here",
+    "reason": "fan-out 3"
+  }
+]

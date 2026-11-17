@@ -1,0 +1,19 @@
+{
+ "file": "/tmp/opencode/retest-r12/case-payload-c23-new.json",
+ "tag": "c23-new",
+ "mode": "segment",
+ "keys": [
+  "learning_plan"
+ ],
+ "instruction": "Add the selected books to Weeks 5-6 of the Learning Plan.",
+ "books": [
+  "cmua6pvec021hfu8kj5qnmfaw",
+  "cmu1j0cma018b9g8k0cl0vf4b",
+  "cmu7buefd025n7q8k2gc8hutj"
+ ],
+ "exclusive": true,
+ "payloadBytes": 89195,
+ "lpRows": 15,
+ "contextKeys": 28,
+ "requestId": "case-c23-new-1794890391751"
+}

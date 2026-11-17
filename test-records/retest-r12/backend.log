@@ -1,0 +1,77 @@
+◇ injected env (19) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+Backend running on 0.0.0.0:5000
+[book-sync] schedule registered: "0 5 * * 0" (Asia/Manila) [db]
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m2959.317 ms - 142[0m
+[llm-client] ttfb=503ms
+[llm-client] ttfb=297ms
+[ai.service] plan scope {"strategy":"regenerate_sections","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{},"scopeKeys":[]}
+[ai.service] ownership drift ["learning_plan:bounded_ops->routed_bulk"]
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[llm-client] ttfb=166ms
+[llm-client] ttfb=138ms
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[llm-client] ttfb=1091ms
+[0mGET /api/v1/ai/generate-syllabus/6d541f3f9be617bcb2a209d8 [32m202 [0m64.587 ms - 244[0m
+[0mGET /api/v1/ai/generate-syllabus/6d541f3f9be617bcb2a209d8 [32m202 [0m64.180 ms - 244[0m
+[0mGET /api/v1/ai/generate-syllabus/6d541f3f9be617bcb2a209d8 [32m202 [0m1711.448 ms - 244[0m
+[llm-client] ttfb=1436ms
+[0mGET /api/v1/ai/generate-syllabus/6d541f3f9be617bcb2a209d8 [32m202 [0m57.639 ms - 244[0m
+[0mGET /api/v1/ai/generate-syllabus/6d541f3f9be617bcb2a209d8 [32m202 [0m45.192 ms - 244[0m
+[ai/references] course relevance excluded 26/38 catalog candidates
+[llm-client] ttfb=1039ms
+[0mGET /api/v1/ai/generate-syllabus/6d541f3f9be617bcb2a209d8 [32m202 [0m40.897 ms - 244[0m
+[ai/references] course relevance excluded 8/12 catalog candidates
+[llm-client] ttfb=1123ms
+[0mGET /api/v1/ai/generate-syllabus/6d541f3f9be617bcb2a209d8 [32m202 [0m34.328 ms - 244[0m
+[ai/references] course relevance excluded 27/38 catalog candidates
+[llm-client] ttfb=1041ms
+[0mGET /api/v1/ai/generate-syllabus/6d541f3f9be617bcb2a209d8 [32m202 [0m100.071 ms - 244[0m
+[0mGET /api/v1/ai/generate-syllabus/6d541f3f9be617bcb2a209d8 [32m202 [0m62.706 ms - 405[0m
+[llm-client] ttfb=166ms
+[llm-client] ttfb=314ms
+[ai/references] invalid_decision {"batchId":"1d8542ff-0de8-4106-9e40-3bf4720c8f52","decisionIndex":5,"caseId":5,"receivedType":"object","receivedKeys":["id","verdict","sameInstructionalMeaning","substanceCoverage","coverageRelation","reason"],"issues":[{"code":"invalid_type","path":["substantiveCoverage"],"expected":"boolean"},{"code":"unrecognized_keys","path":[],"unexpectedKeys":["substanceCoverage"]}],"issueCount":2,"received":{"id":{"type":"number","value":5},"verdict":{"type":"string","length":11,"preview":"unsupported"},"sameInstructionalMeaning":{"type":"boolean","value":false},"coverageRelation":{"type":"string","length":4,"preview":"none"},"reason":{"type":"string","length":174,"preview":"Catalog lists individual labs but does not teach integration build, team roles/task logs, config"}}}
+[llm-client] ttfb=102ms
+[ai/references] 3 supported verdict(s) re-anchored after one bounded re-quote; 0 stayed quote_unverified
+[ai/references] 1 malformed decision(s) left unavailable; other decisions were validated independently; batch=1d8542ff-0de8-4106-9e40-3bf4720c8f52; diagnostics=1
+[ai/references] 3 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[0mGET /api/v1/ai/generate-syllabus/6d541f3f9be617bcb2a209d8 [32m202 [0m1648.955 ms - 689[0m
+[0mGET /api/v1/ai/generate-syllabus/6d541f3f9be617bcb2a209d8 [32m200 [0m33.182 ms - 2560[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m291.521 ms - 142[0m
+[llm-client] ttfb=138ms
+[llm-client] ttfb=98ms
+[ai.service] plan scope {"strategy":"regenerate_sections","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{},"scopeKeys":[]}
+[ai.service] ownership drift ["learning_plan:bounded_ops->routed_bulk"]
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[llm-client] ttfb=95ms
+[llm-client] ttfb=77ms
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[llm-client] ttfb=1076ms
+[0mGET /api/v1/ai/generate-syllabus/7562d2687465cdb435b4cc20 [32m202 [0m30.545 ms - 244[0m
+[0mGET /api/v1/ai/generate-syllabus/7562d2687465cdb435b4cc20 [32m202 [0m47.525 ms - 244[0m
+[0mGET /api/v1/ai/generate-syllabus/7562d2687465cdb435b4cc20 [32m202 [0m185.864 ms - 244[0m
+[llm-client] ttfb=1130ms
+[ai/references] course relevance excluded 13/17 catalog candidates
+[llm-client] ttfb=1031ms
+[0mGET /api/v1/ai/generate-syllabus/7562d2687465cdb435b4cc20 [32m202 [0m45.989 ms - 244[0m
+[ai/references] course relevance excluded 25/34 catalog candidates
+[llm-client] ttfb=1075ms
+[ai/references] course relevance excluded 34/41 catalog candidates
+[llm-client] ttfb=1083ms
+[0mGET /api/v1/ai/generate-syllabus/7562d2687465cdb435b4cc20 [32m202 [0m184.243 ms - 244[0m
+[0mGET /api/v1/ai/generate-syllabus/7562d2687465cdb435b4cc20 [32m202 [0m62.510 ms - 244[0m
+[0mGET /api/v1/ai/generate-syllabus/7562d2687465cdb435b4cc20 [32m202 [0m139.715 ms - 244[0m
+[llm-client] ttfb=323ms
+[0mGET /api/v1/ai/generate-syllabus/7562d2687465cdb435b4cc20 [32m202 [0m79.978 ms - 405[0m
+[llm-client] ttfb=693ms
+[ai/references] invalid_decision {"batchId":"39e44682-69c2-420f-961a-6aa31831e6ce","decisionIndex":5,"caseId":5,"receivedType":"object","receivedKeys":["id","verdict","sameInstructionalMeaning","substanceCoverage","coverageRelation","reason"],"issues":[{"code":"invalid_type","path":["substantiveCoverage"],"expected":"boolean"},{"code":"unrecognized_keys","path":[],"unexpectedKeys":["substanceCoverage"]}],"issueCount":2,"received":{"id":{"type":"number","value":5},"verdict":{"type":"string","length":11,"preview":"unsupported"},"sameInstructionalMeaning":{"type":"boolean","value":false},"coverageRelation":{"type":"string","length":4,"preview":"none"},"reason":{"type":"string","length":174,"preview":"Catalog lists individual labs but does not teach integration build, team roles/task logs, config"}}}
+[llm-client] ttfb=251ms
+[ai/references] 3 supported verdict(s) re-anchored after one bounded re-quote; 0 stayed quote_unverified
+[ai/references] 1 malformed decision(s) left unavailable; other decisions were validated independently; batch=39e44682-69c2-420f-961a-6aa31831e6ce; diagnostics=1
+[ai/references] 3 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[0mGET /api/v1/ai/generate-syllabus/7562d2687465cdb435b4cc20 [32m202 [0m720.637 ms - 689[0m
+[0mGET /api/v1/ai/generate-syllabus/7562d2687465cdb435b4cc20 [32m200 [0m78.582 ms - 2560[0m
+[0mGET /api/health [33m401 [0m47.257 ms - 24[0m
+[0mGET /api/v1/ai/generate-syllabus/does-not-exist [33m401 [0m38.513 ms - 24[0m
+[0mGET /api/v1/ai/generate-syllabus/does-not-exist [33m404 [0m27.919 ms - 55[0m

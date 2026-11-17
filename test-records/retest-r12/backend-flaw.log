@@ -1,0 +1,50 @@
+◇ injected env (19) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+Backend running on 0.0.0.0:5000
+[book-sync] schedule registered: "0 5 * * 0" (Asia/Manila) [db]
+[0mGET /api/health [33m401 [0m724.905 ms - 24[0m
+[0mPOST /api/v1/ai/generate-syllabus [33m401 [0m6.067 ms - 24[0m
+[0mGET /api/v1/ai/generate-syllabus/does-not-exist [33m404 [0m42.535 ms - 55[0m
+[0mPOST /api/v1/ai/generate-syllabus [33m400 [0m16.847 ms - 65[0m
+[0mPOST /api/v1/ai/generate-syllabus [33m401 [0m10.980 ms - 24[0m
+[0mPOST /api/v1/ai/generate-syllabus [33m401 [0m8.410 ms - 24[0m
+[0mPOST /api/v1/ai/generate-syllabus [33m401 [0m7.616 ms - 24[0m
+[0mGET /api/v1/ai/generate-syllabus/x [33m404 [0m14.510 ms - 55[0m
+[0mPOST /api/v1/ai/generate-syllabus [33m400 [0m16.267 ms - 65[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m290.121 ms - 142[0m
+[0mPOST /api/v1/ai/generate-syllabus [33m401 [0m4.983 ms - 24[0m
+[llm-client] ttfb=1111ms
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{"learning_plan":["references"]},"scopeKeys":["learning_plan"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[0mGET /api/v1/ai/generate-syllabus/df3cbb3572f67d48f0c5f23f [32m202 [0m14.410 ms - 171[0m
+[0mGET /api/v1/ai/generate-syllabus/df3cbb3572f67d48f0c5f23f [32m202 [0m12.187 ms - 171[0m
+[llm-client] ttfb=16394ms
+[llm-client] ttfb=1039ms
+[0mGET /api/v1/ai/generate-syllabus/df3cbb3572f67d48f0c5f23f [32m202 [0m12.434 ms - 449[0m
+[0mGET /api/v1/ai/generate-syllabus/df3cbb3572f67d48f0c5f23f [32m202 [0m32.831 ms - 449[0m
+[llm-client] ttfb=1057ms
+[llm-client] ttfb=1022ms
+[0mGET /api/v1/ai/generate-syllabus/df3cbb3572f67d48f0c5f23f [32m202 [0m20.215 ms - 449[0m
+[0mGET /api/v1/ai/generate-syllabus/df3cbb3572f67d48f0c5f23f [32m200 [0m15.895 ms - 949[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m131.217 ms - 142[0m
+[llm-client] ttfb=1059ms
+[0mGET /api/v1/ai/generate-syllabus/98db9c451b06e57a4974751e [32m202 [0m23.625 ms - 171[0m
+[llm-client] ttfb=1064ms
+[0mGET /api/v1/ai/generate-syllabus/98db9c451b06e57a4974751e [32m202 [0m26.712 ms - 171[0m
+[ai.service] plan scope {"strategy":"operations","coverage":"targets","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["suggested_additional_references"],"fillFieldKeys":{},"scopeKeys":["suggested_additional_references"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[0mGET /api/v1/ai/generate-syllabus/98db9c451b06e57a4974751e [32m202 [0m15.165 ms - 171[0m
+[0mGET /api/v1/ai/generate-syllabus/98db9c451b06e57a4974751e [32m202 [0m32.459 ms - 171[0m
+[llm-client] ttfb=16210ms
+[llm-client] ttfb=1027ms
+[llm-client] ttfb=1045ms
+[0mGET /api/v1/ai/generate-syllabus/98db9c451b06e57a4974751e [32m202 [0m14.312 ms - 467[0m
+[llm-client] ttfb=1019ms
+[0mGET /api/v1/ai/generate-syllabus/98db9c451b06e57a4974751e [32m200 [0m17.408 ms - 18054[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m146.805 ms - 142[0m
+[llm-client] ttfb=120ms
+[llm-client] ttfb=87ms
+[ai.service] plan scope {"strategy":"regenerate_full","coverage":"whole","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"fillFieldKeys":{},"scopeKeys":[]}
+[ai.service] ownership drift ["suggested_additional_references:conflict(rebuild+append_or_restyle)"]
+[0mGET /api/v1/ai/generate-syllabus/f1cff657fe5848d4c004e003 [32m200 [0m15.928 ms - 1005[0m

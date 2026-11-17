@@ -1,0 +1,1243 @@
+TAP version 13
+# [ai/prompt-relevance] rejected (verdict off_subject) instruction: "Generic request" (judge reason: undefined)
+# [ai/prompt-relevance] rejected (verdict not_valid) instruction: "Generic request" (judge reason: undefined)
+# [ai/instruction-guard] rejected (tier 2) off-course instruction: "Generic request"
+# [ai/instruction-guard] rejected (tier 1) off-course instruction: "Generic request"
+# Subtest: semantic relevance resolves generic generation prompts without embedding false positives
+ok 1 - semantic relevance resolves generic generation prompts without embedding false positives
+  ---
+  duration_ms: 1904.302515
+  type: 'test'
+  ...
+# Subtest: editorial context cannot be rejected merely because its labels differ from the course
+ok 2 - editorial context cannot be rejected merely because its labels differ from the course
+  ---
+  duration_ms: 609.85194
+  type: 'test'
+  ...
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# Subtest: an invalid generated SDG value is corrected by the existing bounded retry
+ok 3 - an invalid generated SDG value is corrected by the existing bounded retry
+  ---
+  duration_ms: 2980.537731
+  type: 'test'
+  ...
+# Subtest: an unrecoverable SDG value fails closed after the bounded retry
+ok 4 - an unrecoverable SDG value fails closed after the bounded retry
+  ---
+  duration_ms: 5.999191
+  type: 'test'
+  ...
+# Subtest: a credited weekly catalog source is a final use, not merely a support decision
+ok 5 - a credited weekly catalog source is a final use, not merely a support decision
+  ---
+  duration_ms: 9.769406
+  type: 'test'
+  ...
+# Subtest: suitable readings and reference-list evidence are distinct from credited weekly citations
+ok 6 - suitable readings and reference-list evidence are distinct from credited weekly citations
+  ---
+  duration_ms: 0.81253
+  type: 'test'
+  ...
+# Subtest: planner suitability records key the book as sourceId and still derive suitable_reading
+ok 7 - planner suitability records key the book as sourceId and still derive suitable_reading
+  ---
+  duration_ms: 1.415565
+  type: 'test'
+  ...
+# Subtest: authorized-operation reference evidence is a reference-list appearance
+ok 8 - authorized-operation reference evidence is a reference-list appearance
+  ---
+  duration_ms: 0.923589
+  type: 'test'
+  ...
+# Subtest: web sources never produce a catalog book use
+ok 9 - web sources never produce a catalog book use
+  ---
+  duration_ms: 2.584007
+  type: 'test'
+  ...
+# Subtest: uses are bounded and topic text is truncated
+ok 10 - uses are bounded and topic text is truncated
+  ---
+  duration_ms: 2.486982
+  type: 'test'
+  ...
+# Subtest: supported-but-not-installed, cited, refused and missing records get distinct statuses
+ok 11 - supported-but-not-installed, cited, refused and missing records get distinct statuses
+  ---
+  duration_ms: 2.167018
+  type: 'test'
+  ...
+# Subtest: reference-list-only books report appearance without a weekly citation
+ok 12 - reference-list-only books report appearance without a weekly citation
+  ---
+  duration_ms: 1.437682
+  type: 'test'
+  ...
+# Subtest: a null or malformed summary stays null
+ok 13 - a null or malformed summary stays null
+  ---
+  duration_ms: 0.992299
+  type: 'test'
+  ...
+# Subtest: buildSelectionSnapshot reports over-limit and missing IDs distinctly
+ok 14 - buildSelectionSnapshot reports over-limit and missing IDs distinctly
+  ---
+  duration_ms: 601.733297
+  type: 'test'
+  ...
+# Subtest: selection applies only to authorized citation-bearing scopes
+ok 15 - selection applies only to authorized citation-bearing scopes
+  ---
+  duration_ms: 1.146238
+  type: 'test'
+  ...
+# Subtest: formatting-only edits keep selection inert even when a reference section is in scope
+ok 16 - formatting-only edits keep selection inert even when a reference section is in scope
+  ---
+  duration_ms: 1.160448
+  type: 'test'
+  ...
+# Subtest: an invalid generated SDG value is corrected by the single-call quality retry
+ok 17 - an invalid generated SDG value is corrected by the single-call quality retry
+  ---
+  duration_ms: 3007.176886
+  type: 'test'
+  ...
+# Subtest: a permanently invalid SDG value fails closed in the single-call path
+ok 18 - a permanently invalid SDG value fails closed in the single-call path
+  ---
+  duration_ms: 12.937857
+  type: 'test'
+  ...
+# Subtest: course outcome input rejects duplicate ids and codes
+ok 19 - course outcome input rejects duplicate ids and codes
+  ---
+  duration_ms: 15.022019
+  type: 'test'
+  ...
+# Subtest: creates a catalog for a course placed in the program
+ok 20 - creates a catalog for a course placed in the program
+  ---
+  duration_ms: 3.694836
+  type: 'test'
+  ...
+# Subtest: updates with an atomic revision guard and rejects stale revisions
+ok 21 - updates with an atomic revision guard and rejects stale revisions
+  ---
+  duration_ms: 2.290199
+  type: 'test'
+  ...
+# Subtest: rejects staff writes and courses outside the program
+ok 22 - rejects staff writes and courses outside the program
+  ---
+  duration_ms: 2.467018
+  type: 'test'
+  ...
+# Subtest: lists and deduplicates courses placed in multiple program curricula
+ok 23 - lists and deduplicates courses placed in multiple program curricula
+  ---
+  duration_ms: 3.303987
+  type: 'test'
+  ...
+# Subtest: replaceable regions derive their section from arbitrary template labels
+ok 24 - replaceable regions derive their section from arbitrary template labels
+  ---
+  duration_ms: 5.65346
+  type: 'test'
+  ...
+# Subtest: source list metadata becomes editable list nodes with no literal marker
+not ok 25 - source list metadata becomes editable list nodes with no literal marker
+  ---
+  duration_ms: 11.342078
+  type: 'test'
+  location: '/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/imported-formatting.test.js:17:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /<ol start="7" data-list-style="decimal"><li><p><strong>Original item<\/strong><\/p><\/li><\/ol>/. Input:
+    
+    '<ol start="7" data-list-style="decimal"><li><p style="margin-top:0pt;margin-bottom:0pt"><strong>Original item</strong></p></li></ol>'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '<ol start="7" data-list-style="decimal"><li><p style="margin-top:0pt;margin-bottom:0pt"><strong>Original item</strong></p></li></ol>'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/imported-formatting.test.js:19:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: consecutive source list items combine and explicit numbering restarts remain
+ok 26 - consecutive source list items combine and explicit numbering restarts remain
+  ---
+  duration_ms: 31.574669
+  type: 'test'
+  ...
+# Subtest: HTML separator whitespace does not become a blank document paragraph
+ok 27 - HTML separator whitespace does not become a blank document paragraph
+  ---
+  duration_ms: 14.957113
+  type: 'test'
+  ...
+# Subtest: paragraph formatting and inline typography survive HTML parsing
+ok 28 - paragraph formatting and inline typography survive HTML parsing
+  ---
+  duration_ms: 2.705645
+  type: 'test'
+  ...
+# Subtest: source cell paragraphs retain separate alignment and spacing
+ok 29 - source cell paragraphs retain separate alignment and spacing
+  ---
+  duration_ms: 8.612126
+  type: 'test'
+  ...
+# Subtest: imported typography inherits editor defaults while spacing and bullet glyphs survive
+ok 30 - imported typography inherits editor defaults while spacing and bullet glyphs survive
+  ---
+  duration_ms: 9.077184
+  type: 'test'
+  ...
+# Subtest: loop cell references retain original formatting instead of generated plain text
+ok 31 - loop cell references retain original formatting instead of generated plain text
+  ---
+  duration_ms: 5.372625
+  type: 'test'
+  ...
+# Subtest: numbering indentation is inherited and direct paragraph indentation takes precedence
+ok 32 - numbering indentation is inherited and direct paragraph indentation takes precedence
+  ---
+  duration_ms: 15.716615
+  type: 'test'
+  ...
+# Subtest: separate source lists retain positions, styles and restarts through sanitization and export
+ok 33 - separate source lists retain positions, styles and restarts through sanitization and export
+  ---
+  duration_ms: 46.696594
+  type: 'test'
+  ...
+# Subtest: nested source geometry uses relative HTML offsets and absolute export indentation
+ok 34 - nested source geometry uses relative HTML offsets and absolute export indentation
+  ---
+  duration_ms: 1.244842
+  type: 'test'
+  ...
+# Subtest: lists without source geometry retain existing defaults
+ok 35 - lists without source geometry retain existing defaults
+  ---
+  duration_ms: 1.090946
+  type: 'test'
+  ...
+# Subtest: invalid imported list spacing is discarded
+ok 36 - invalid imported list spacing is discarded
+  ---
+  duration_ms: 2.509062
+  type: 'test'
+  ...
+# Subtest: source outline punctuation survives import sanitization
+ok 37 - source outline punctuation survives import sanitization
+  ---
+  duration_ms: 3.44031
+  type: 'test'
+  ...
+# node:internal/modules/cjs/loader:1433
+#   throw err;
+#   ^
+# Error: Cannot find module '../src/modules/templates/docx/paragraph-lists'
+# Require stack:
+# - /home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/imported-lists.test.js
+#     at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+#     at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+#     at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+#     at Function._load (node:internal/modules/cjs/loader:1216:25)
+#     at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+#     at Module.require (node:internal/modules/cjs/loader:1527:12)
+#     at require (node:internal/modules/helpers:147:16)
+#     at Object.<anonymous> (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/imported-lists.test.js:8:34)
+#     at Module._compile (node:internal/modules/cjs/loader:1781:14)
+#     at Object..js (node:internal/modules/cjs/loader:1913:10) {
+#   code: 'MODULE_NOT_FOUND',
+#   requireStack: [
+#     '/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/imported-lists.test.js'
+#   ]
+# }
+# Node.js v22.23.1
+# Subtest: tests/imported-lists.test.js
+not ok 9 - tests/imported-lists.test.js
+  ---
+  duration_ms: 2357.56997
+  type: 'test'
+  location: '/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/imported-lists.test.js:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# [templates.analysis] 1 validation issue(s), re-asking model [{"slot":"variable:title_line","blockId":"p_2","kind":"missing_binding","detail":"non-locked variables must carry a canonical binding or user_input"}]
+# [templates.analysis] 1 validation issue(s), re-asking model [{"slot":"variable:ghost","blockId":"tbl_404","kind":"unresolved_block","detail":"source blockId not in document map"}]
+# [templates.analysis] re-ask did not resolve [{"slot":"variable:ghost","blockId":"tbl_404","kind":"unresolved_block","detail":"source blockId not in document map"}]
+# Subtest: repeated semantic values get unique slot IDs while retaining their document anchors
+ok 39 - repeated semantic values get unique slot IDs while retaining their document anchors
+  ---
+  duration_ms: 36.652725
+  type: 'test'
+  ...
+# Subtest: clean classification skips the re-ask round entirely
+ok 40 - clean classification skips the re-ask round entirely
+  ---
+  duration_ms: 3.744467
+  type: 'test'
+  ...
+# Subtest: issues trigger exactly one re-ask; a good fix passes
+ok 41 - issues trigger exactly one re-ask; a good fix passes
+  ---
+  duration_ms: 12.242126
+  type: 'test'
+  ...
+# Subtest: a still-invalid classification after the re-ask rejects loudly
+ok 42 - a still-invalid classification after the re-ask rejects loudly
+  ---
+  duration_ms: 6.48641
+  type: 'test'
+  ...
+# Subtest: applyReAskFixes renames, patches fields, and drops slots
+ok 43 - applyReAskFixes renames, patches fields, and drops slots
+  ---
+  duration_ms: 1.431973
+  type: 'test'
+  ...
+# Subtest: creation requires official course SDGs even when the template has no SDG field
+ok 44 - creation requires official course SDGs even when the template has no SDG field
+  ---
+  duration_ms: 11.679417
+  type: 'test'
+  ...
+# Subtest: evidence supports imported descriptions, confirmed topics, database fallback and legacy metadata
+ok 45 - evidence supports imported descriptions, confirmed topics, database fallback and legacy metadata
+  ---
+  duration_ms: 4.93119
+  type: 'test'
+  ...
+# Subtest: creation recommendations authorize the assignment and use database evidence without creating a draft
+ok 46 - creation recommendations authorize the assignment and use database evidence without creating a draft
+  ---
+  duration_ms: 24.69324
+  type: 'test'
+  ...
+# Subtest: confirmed topic SDGs remain restricted to course selections
+ok 47 - confirmed topic SDGs remain restricted to course selections
+  ---
+  duration_ms: 70.639945
+  type: 'test'
+  ...
+# Subtest: new drafts persist syllabus-only description overrides after managed defaults resolve
+ok 48 - new drafts persist syllabus-only description overrides after managed defaults resolve
+  ---
+  duration_ms: 348.122069
+  type: 'test'
+  ...
+# Subtest: submission blocks missing SDGs before status changes, including legacy templates
+ok 49 - submission blocks missing SDGs before status changes, including legacy templates
+  ---
+  duration_ms: 15.337604
+  type: 'test'
+  ...
+# Subtest: invalid generated SDG IDs identify the section and row without exposing content
+ok 50 - invalid generated SDG IDs identify the section and row without exposing content
+  ---
+  duration_ms: 163.788904
+  type: 'test'
+  ...
+# Subtest: semantic source ranges replace an unfamiliar annotation while preserving surrounding styled prose
+ok 51 - semantic source ranges replace an unfamiliar annotation while preserving surrounding styled prose
+  ---
+  duration_ms: 80.240095
+  type: 'test'
+  ...
+# Subtest: structured generation provides validated IDs and needs no semantic parser call
+ok 52 - structured generation provides validated IDs and needs no semantic parser call
+  ---
+  duration_ms: 18.517781
+  type: 'test'
+  ...
+# Subtest: ambiguous annotation boundaries leave original text and selections unchanged
+ok 53 - ambiguous annotation boundaries leave original text and selections unchanged
+  ---
+  duration_ms: 2.733413
+  type: 'test'
+  ...
+# Subtest: providers may omit empty ranges for fields with no explicit SDG annotation
+ok 54 - providers may omit empty ranges for fields with no explicit SDG annotation
+  ---
+  duration_ms: 2.364296
+  type: 'test'
+  ...
+# Subtest: providers may omit empty ranges when an annotation needs review
+ok 55 - providers may omit empty ranges when an annotation needs review
+  ---
+  duration_ms: 3.602855
+  type: 'test'
+  ...
+# Subtest: mapped goals without source ranges remain invalid and cannot change source content
+ok 56 - mapped goals without source ranges remain invalid and cannot change source content
+  ---
+  duration_ms: 6.569075
+  type: 'test'
+  ...
+# Subtest: empty IDs and ranges may be undefined for a negative mapping
+ok 57 - empty IDs and ranges may be undefined for a negative mapping
+  ---
+  duration_ms: 2.92608
+  type: 'test'
+  ...
+# Subtest: empty IDs and ranges may be null for a negative mapping
+ok 58 - empty IDs and ranges may be null for a negative mapping
+  ---
+  duration_ms: 5.960026
+  type: 'test'
+  ...
+# Subtest: incorrect ID types cannot silently become an empty selection
+ok 59 - incorrect ID types cannot silently become an empty selection
+  ---
+  duration_ms: 6.925406
+  type: 'test'
+  ...
+# Subtest: optional explanations cannot invalidate otherwise valid mapping evidence
+ok 60 - optional explanations cannot invalidate otherwise valid mapping evidence
+  ---
+  duration_ms: 37.495265
+  type: 'test'
+  ...
+# Subtest: the reported eight-field response with seven missing reasons is accepted
+ok 61 - the reported eight-field response with seven missing reasons is accepted
+  ---
+  duration_ms: 5.273876
+  type: 'test'
+  ...
+# Subtest: missing essential id still rejects the response
+ok 62 - missing essential id still rejects the response
+  ---
+  duration_ms: 2.998534
+  type: 'test'
+  ...
+# Subtest: missing essential status still rejects the response
+ok 63 - missing essential status still rejects the response
+  ---
+  duration_ms: 1.544261
+  type: 'test'
+  ...
+# Subtest: analysis mappings survive draft-creation sanitization without another model call
+ok 64 - analysis mappings survive draft-creation sanitization without another model call
+  ---
+  duration_ms: 19.528312
+  type: 'test'
+  ...
+# Subtest: sanitization invalidates stale mappings when the actual content has changed
+ok 65 - sanitization invalidates stale mappings when the actual content has changed
+  ---
+  duration_ms: 1.373707
+  type: 'test'
+  ...
+# Subtest: invalid mapping wrong node cannot rewrite the source
+ok 66 - invalid mapping wrong node cannot rewrite the source
+  ---
+  duration_ms: 2.545322
+  type: 'test'
+  ...
+# Subtest: invalid mapping wrong substring cannot rewrite the source
+ok 67 - invalid mapping wrong substring cannot rewrite the source
+  ---
+  duration_ms: 2.245637
+  type: 'test'
+  ...
+# Subtest: invalid mapping overlap cannot rewrite the source
+ok 68 - invalid mapping overlap cannot rewrite the source
+  ---
+  duration_ms: 3.197493
+  type: 'test'
+  ...
+# Subtest: invalid mapping unknown catalog ID cannot rewrite the source
+ok 69 - invalid mapping unknown catalog ID cannot rewrite the source
+  ---
+  duration_ms: 3.868851
+  type: 'test'
+  ...
+# Subtest: invalid mapping missing field cannot rewrite the source
+ok 70 - invalid mapping missing field cannot rewrite the source
+  ---
+  duration_ms: 0.693015
+  type: 'test'
+  ...
+# Subtest: negative mappings avoid repeated calls but a changed source needs new interpretation
+ok 71 - negative mappings avoid repeated calls but a changed source needs new interpretation
+  ---
+  duration_ms: 1.541612
+  type: 'test'
+  ...
+# Subtest: exact unique quotes locate spans without model-computed character offsets
+ok 72 - exact unique quotes locate spans without model-computed character offsets
+  ---
+  duration_ms: 2.715986
+  type: 'test'
+  ...
+# Subtest: fresh generated SDG metadata keeps JSON arrays through string coercion
+ok 73 - fresh generated SDG metadata keeps JSON arrays through string coercion
+  ---
+  duration_ms: 21.894417
+  type: 'test'
+  ...
+# Subtest: fills empty-string variable fields from lockedFields
+ok 74 - fills empty-string variable fields from lockedFields
+  ---
+  duration_ms: 4.935782
+  type: 'test'
+  ...
+# Subtest: ignores empty-string fields that are not template variables
+ok 75 - ignores empty-string fields that are not template variables
+  ---
+  duration_ms: 0.511278
+  type: 'test'
+  ...
+# Subtest: stored loop rows replace a locked loop and only fill an unlocked one
+ok 76 - stored loop rows replace a locked loop and only fill an unlocked one
+  ---
+  duration_ms: 2.876984
+  type: 'test'
+  ...
+# Subtest: ignores non-array values for loop fields
+ok 77 - ignores non-array values for loop fields
+  ---
+  duration_ms: 0.677959
+  type: 'test'
+  ...
+# Subtest: variable branch wins when a key is both variable and loop name
+ok 78 - variable branch wins when a key is both variable and loop name
+  ---
+  duration_ms: 0.569238
+  type: 'test'
+  ...
+# Subtest: null structure returns a shallow copy without throwing
+ok 79 - null structure returns a shallow copy without throwing
+  ---
+  duration_ms: 0.471726
+  type: 'test'
+  ...
+# Subtest: null lockedFields returns a shallow copy without throwing
+ok 80 - null lockedFields returns a shallow copy without throwing
+  ---
+  duration_ms: 0.758579
+  type: 'test'
+  ...
+# Subtest: does not mutate the input contents object
+ok 81 - does not mutate the input contents object
+  ---
+  duration_ms: 0.847935
+  type: 'test'
+  ...
+# Subtest: handles null entries inside structure variable and loop lists
+ok 82 - handles null entries inside structure variable and loop lists
+  ---
+  duration_ms: 1.978352
+  type: 'test'
+  ...
+# Subtest: individual source cells expose rich content without the enclosing table
+ok 83 - individual source cells expose rich content without the enclosing table
+  ---
+  duration_ms: 43.623377
+  type: 'test'
+  ...
+# Subtest: signature references preserve only the selected cell and its original formatting
+ok 84 - signature references preserve only the selected cell and its original formatting
+  ---
+  duration_ms: 42.833705
+  type: 'test'
+  ...
+# Subtest: prepared import references retain every signer across table and paragraph anchors
+ok 85 - prepared import references retain every signer across table and paragraph anchors
+  ---
+  duration_ms: 14.301508
+  type: 'test'
+  ...
+# Subtest: paragraph-only prepared import combines every exact signer block
+ok 86 - paragraph-only prepared import combines every exact signer block
+  ---
+  duration_ms: 12.07808
+  type: 'test'
+  ...
+# Subtest: an enclosing table reference cannot replace a cell variable's extracted fallback
+ok 87 - an enclosing table reference cannot replace a cell variable's extracted fallback
+  ---
+  duration_ms: 27.497916
+  type: 'test'
+  ...
+# Subtest: whole-table fallback values fail instead of corrupting an individual template field
+ok 88 - whole-table fallback values fail instead of corrupting an individual template field
+  ---
+  duration_ms: 7.063054
+  type: 'test'
+  ...
+# Subtest: rubric regions retain titles and merged tables but exclude outer section headings
+ok 89 - rubric regions retain titles and merged tables but exclude outer section headings
+  ---
+  duration_ms: 20.22651
+  type: 'test'
+  ...
+# Subtest: section headings are removed from generated HTML fallbacks without removing CQI items
+ok 90 - section headings are removed from generated HTML fallbacks without removing CQI items
+  ---
+  duration_ms: 9.152158
+  type: 'test'
+  ...
+# Subtest: deterministic mapper 502s expose their actionable message to the API response
+ok 91 - deterministic mapper 502s expose their actionable message to the API response
+  ---
+  duration_ms: 13.285561
+  type: 'test'
+  ...
+# [import] Catalog selection matching failed: Invalid imported outcome row association.
+# [import] Catalog selection matching failed: Invalid imported outcome row association.
+# [import] Catalog selection matching failed: Unknown or unsupported program outcome ID.
+# [import] Catalog selection matching failed: Unknown or invalid catalog selection.
+# [import] Catalog selection matching failed: Unknown or invalid catalog selection.
+# Subtest: imported PO row associations preserve authored cells when catalog selection order changes
+ok 92 - imported PO row associations preserve authored cells when catalog selection order changes
+  ---
+  duration_ms: 74.502636
+  type: 'test'
+  ...
+# Subtest: stacked PO evidence matches individual outcomes and preserves neighboring authored cells
+ok 93 - stacked PO evidence matches individual outcomes and preserves neighboring authored cells
+  ---
+  duration_ms: 77.230617
+  type: 'test'
+  ...
+# Subtest: outcome evidence preserves wrapped descriptions and separates unnumbered records
+ok 94 - outcome evidence preserves wrapped descriptions and separates unnumbered records
+  ---
+  duration_ms: 4.522424
+  type: 'test'
+  ...
+# Subtest: individual fields clean split-run delimiters and boundary padding but retain internal blank lines
+ok 95 - individual fields clean split-run delimiters and boundary padding but retain internal blank lines
+  ---
+  duration_ms: 31.928286
+  type: 'test'
+  ...
+# Subtest: one destination cell combines names and designations across source cells and paragraphs
+ok 96 - one destination cell combines names and designations across source cells and paragraphs
+  ---
+  duration_ms: 17.77601
+  type: 'test'
+  ...
+# Subtest: combined source-cell records can populate separate destination rows without losing marks
+ok 97 - combined source-cell records can populate separate destination rows without losing marks
+  ---
+  duration_ms: 25.354183
+  type: 'test'
+  ...
+# Subtest: locked course fields remain importable and semantic outcome rows survive without PO prefixes
+ok 98 - locked course fields remain importable and semantic outcome rows survive without PO prefixes
+  ---
+  duration_ms: 3.632225
+  type: 'test'
+  ...
+# Subtest: source cell references preserve formatting for course fields despite their UI lock
+ok 99 - source cell references preserve formatting for course fields despite their UI lock
+  ---
+  duration_ms: 6.133491
+  type: 'test'
+  ...
+# Subtest: section recovery cannot import over locked template regions
+ok 100 - section recovery cannot import over locked template regions
+  ---
+  duration_ms: 8.596898
+  type: 'test'
+  ...
+# Subtest: stored template locks override incoming values while editable and managed fields retain their values
+ok 101 - stored template locks override incoming values while editable and managed fields retain their values
+  ---
+  duration_ms: 1.56773
+  type: 'test'
+  ...
+# Subtest: locked template tables retain saved rows while partial locks preserve editable imported cells
+ok 102 - locked template tables retain saved rows while partial locks preserve editable imported cells
+  ---
+  duration_ms: 1.467082
+  type: 'test'
+  ...
+# Subtest: creation emphasizes only the cover title, independent of variable names
+not ok 103 - creation emphasizes only the cover title, independent of variable names
+  ---
+  duration_ms: 7.452228
+  type: 'test'
+  location: '/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/syllabus-import-semantic-fields.test.js:268:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '<p><strong>RESEARCH &amp; COMPUTING</strong></p>'
+    - '<p><strong>Research &amp; Computing</strong></p>'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '<p><strong>Research &amp; Computing</strong></p>'
+  actual: '<p><strong>RESEARCH &amp; COMPUTING</strong></p>'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/syllabus-import-semantic-fields.test.js:270:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: standards restore catalog metadata and preserve only authored course descriptions across refreshes
+ok 104 - standards restore catalog metadata and preserve only authored course descriptions across refreshes
+  ---
+  duration_ms: 6.987061
+  type: 'test'
+  ...
+# Subtest: database values replace incorrect imported academic metadata while description prefers the upload
+ok 105 - database values replace incorrect imported academic metadata while description prefers the upload
+  ---
+  duration_ms: 0.970301
+  type: 'test'
+  ...
+# Subtest: imported instructor email takes priority and empty email falls back to assigned instructors
+ok 106 - imported instructor email takes priority and empty email falls back to assigned instructors
+  ---
+  duration_ms: 0.608098
+  type: 'test'
+  ...
+# Subtest: prerequisite formatting preserves missing sides and uses uppercase NONE
+ok 107 - prerequisite formatting preserves missing sides and uses uppercase NONE
+  ---
+  duration_ms: 0.702873
+  type: 'test'
+  ...
+# Subtest: catalog matching uses stable IDs and rejects unknown or archived options
+ok 108 - catalog matching uses stable IDs and rejects unknown or archived options
+  ---
+  duration_ms: 71.103168
+  type: 'test'
+  ...
+# [templates.binding] {"slot":"v3","fallbackUsed":"rejected_unknown_binding:totally_made_up_role"}
+# Subtest: normalizeBinding keeps canonical and dotted bindings, drops unknown
+ok 109 - normalizeBinding keeps canonical and dotted bindings, drops unknown
+  ---
+  duration_ms: 14.555997
+  type: 'test'
+  ...
+# Subtest: care-week detection is binding-only (name guess deleted in Phase 5)
+ok 110 - care-week detection is binding-only (name guess deleted in Phase 5)
+  ---
+  duration_ms: 3.811342
+  type: 'test'
+  ...
+# Subtest: loop row bounds come from bindings, not loop names
+ok 111 - loop row bounds come from bindings, not loop names
+  ---
+  duration_ms: 2.636294
+  type: 'test'
+  ...
+# Subtest: unbound loops take neutral bounds, never a name guess (Phase 5)
+ok 112 - unbound loops take neutral bounds, never a name guess (Phase 5)
+  ---
+  duration_ms: 1.727114
+  type: 'test'
+  ...
+# Subtest: course metadata autofill resolves variables by binding, not by name
+ok 113 - course metadata autofill resolves variables by binding, not by name
+  ---
+  duration_ms: 3.028947
+  type: 'test'
+  ...
+# Subtest: cover course titles are uppercase and bold without changing Course Information titles
+ok 114 - cover course titles are uppercase and bold without changing Course Information titles
+  ---
+  duration_ms: 2.348048
+  type: 'test'
+  ...
+# Subtest: creation seeds editable Prepared By from assigned instructors with bold names and ranks below
+ok 115 - creation seeds editable Prepared By from assigned instructors with bold names and ranks below
+  ---
+  duration_ms: 1.079221
+  type: 'test'
+  ...
+# Subtest: Prepared By creation defaults preserve authored credentials and do not affect other signers
+ok 116 - Prepared By creation defaults preserve authored credentials and do not affect other signers
+  ---
+  duration_ms: 0.92297
+  type: 'test'
+  ...
+# Subtest: Prepared By handles renamed anchors, empty assignments and blank rich text without inventing ranks
+ok 117 - Prepared By handles renamed anchors, empty assignments and blank rich text without inventing ranks
+  ---
+  duration_ms: 1.161613
+  type: 'test'
+  ...
+# Subtest: prerequisites binding renders combined Pre/Co with a slash, or None
+not ok 118 - prerequisites binding renders combined Pre/Co with a slash, or None
+  ---
+  duration_ms: 4.037382
+  type: 'test'
+  location: '/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/template-bindings.test.js:185:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'TEST-101, TEST-102/SAMPLE-Co'
+    - 'TEST-101,TEST-102/SAMPLE-Co'
+                ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'TEST-101,TEST-102/SAMPLE-Co'
+  actual: 'TEST-101, TEST-102/SAMPLE-Co'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/template-bindings.test.js:198:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: semester binding renders superscript ordinal plus S/Y academic year
+ok 119 - semester binding renders superscript ordinal plus S/Y academic year
+  ---
+  duration_ms: 1.999301
+  type: 'test'
+  ...
+# Subtest: degree_program binds to the curriculum program name, not the course title
+ok 120 - degree_program binds to the curriculum program name, not the course title
+  ---
+  duration_ms: 1.822682
+  type: 'test'
+  ...
+# Subtest: PO prefill anchors a fully locked matrix via field binding
+ok 121 - PO prefill anchors a fully locked matrix via field binding
+  ---
+  duration_ms: 4.336595
+  type: 'test'
+  ...
+# Subtest: PO prefill renumbers paired PI labels inside HTML locked cells
+ok 122 - PO prefill renumbers paired PI labels inside HTML locked cells
+  ---
+  duration_ms: 0.908499
+  type: 'test'
+  ...
+# Subtest: label-sync guard skips non-positional labels and unlocked cells
+ok 123 - label-sync guard skips non-positional labels and unlocked cells
+  ---
+  duration_ms: 0.973211
+  type: 'test'
+  ...
+# Subtest: PO prefill writes one stacked row and re-stamps clobbered locked cells
+ok 124 - PO prefill writes one stacked row and re-stamps clobbered locked cells
+  ---
+  duration_ms: 1.105556
+  type: 'test'
+  ...
+# Subtest: loops without a program_outcomes binding stay byte-identical (text sweep deleted)
+ok 125 - loops without a program_outcomes binding stay byte-identical (text sweep deleted)
+  ---
+  duration_ms: 0.839076
+  type: 'test'
+  ...
+# Subtest: PO catalog takes only PO-led cells and tolerates stray <strong> fragments
+ok 126 - PO catalog takes only PO-led cells and tolerates stray <strong> fragments
+  ---
+  duration_ms: 3.170573
+  type: 'test'
+  ...
+# Subtest: isStackedOutcomeText needs two distinct PO labels
+ok 127 - isStackedOutcomeText needs two distinct PO labels
+  ---
+  duration_ms: 0.444765
+  type: 'test'
+  ...
+# Subtest: plain-text PO parsing keeps the lenient fallback outside the catalog
+ok 128 - plain-text PO parsing keeps the lenient fallback outside the catalog
+  ---
+  duration_ms: 1.491207
+  type: 'test'
+  ...
+# Subtest: deriveOutcomeLayout persists the stacked-cell flag from table geometry
+ok 129 - deriveOutcomeLayout persists the stacked-cell flag from table geometry
+  ---
+  duration_ms: 1.937238
+  type: 'test'
+  ...
+# Subtest: stacked layout uses semantic columns before binding assignment and arbitrary outcome labels
+ok 130 - stacked layout uses semantic columns before binding assignment and arbitrary outcome labels
+  ---
+  duration_ms: 2.319147
+  type: 'test'
+  ...
+# Subtest: stacked outcome detection anchors to the PO column after template-owned columns are excluded
+ok 131 - stacked outcome detection anchors to the PO column after template-owned columns are excluded
+  ---
+  duration_ms: 1.108845
+  type: 'test'
+  ...
+# Subtest: stacked collapse folds one-course-outcome-per-row into the single row
+ok 132 - stacked collapse folds one-course-outcome-per-row into the single row
+  ---
+  duration_ms: 1.82828
+  type: 'test'
+  ...
+# Subtest: stacked template-owned matrix seeds static cells once and leaves CO editable for one-row generation
+ok 133 - stacked template-owned matrix seeds static cells once and leaves CO editable for one-row generation
+  ---
+  duration_ms: 1.860384
+  type: 'test'
+  ...
+# Subtest: analysis accepts every grading column role requested by the prompt
+ok 134 - analysis accepts every grading column role requested by the prompt
+  ---
+  duration_ms: 4.42812
+  type: 'test'
+  ...
+# Subtest: program catalog columns are managed while authored columns and choices stay editable
+ok 135 - program catalog columns are managed while authored columns and choices stay editable
+  ---
+  duration_ms: 7.89505
+  type: 'test'
+  ...
+# Subtest: legacy locks remain unchanged and unknown sources fail
+ok 136 - legacy locks remain unchanged and unknown sources fail
+  ---
+  duration_ms: 1.76821
+  type: 'test'
+  ...
+# Subtest: selection lists support scalar columns but cannot replace a whole table
+ok 137 - selection lists support scalar columns but cannot replace a whole table
+  ---
+  duration_ms: 0.745001
+  type: 'test'
+  ...
+# Subtest: managed activation validates existing grading targets without requiring a fixed layout
+ok 138 - managed activation validates existing grading targets without requiring a fixed layout
+  ---
+  duration_ms: 1.212917
+  type: 'test'
+  ...
+# Subtest: drawing content has independent locators without becoming removable body paragraphs
+ok 139 - drawing content has independent locators without becoming removable body paragraphs
+  ---
+  duration_ms: 21.164151
+  type: 'test'
+  ...
+# Subtest: signature name and designation can target different paragraphs in one cell
+ok 140 - signature name and designation can target different paragraphs in one cell
+  ---
+  duration_ms: 3.581879
+  type: 'test'
+  ...
+# Subtest: field sources exclude AI even when cached locked flags are missing
+ok 141 - field sources exclude AI even when cached locked flags are missing
+  ---
+  duration_ms: 3.90373
+  type: 'test'
+  ...
+# Subtest: legacy aggregate source rows survive selected-PO prefilling without requiring a saved layout flag
+ok 142 - legacy aggregate source rows survive selected-PO prefilling without requiring a saved layout flag
+  ---
+  duration_ms: 6.547365
+  type: 'test'
+  ...
+# Subtest: automatic policy columns cannot leak into another table regardless of field wording
+ok 143 - automatic policy columns cannot leak into another table regardless of field wording
+  ---
+  duration_ms: 6.023807
+  type: 'test'
+  ...
+# Subtest: unconfirmed incompatible semantic suggestions are corrected while explicit choices remain guarded
+ok 144 - unconfirmed incompatible semantic suggestions are corrected while explicit choices remain guarded
+  ---
+  duration_ms: 1.244321
+  type: 'test'
+  ...
+# Subtest: reanalysis keeps a cell semantic ID but resets confirmation when its role changes
+ok 145 - reanalysis keeps a cell semantic ID but resets confirmation when its role changes
+  ---
+  duration_ms: 1.532646
+  type: 'test'
+  ...
+# Subtest: confirmed matrix column roles set canonical ownership and bindings
+ok 146 - confirmed matrix column roles set canonical ownership and bindings
+  ---
+  duration_ms: 18.347829
+  type: 'test'
+  ...
+# Subtest: saving analysis corrects an automatic Details policy role in an alignment table
+ok 147 - saving analysis corrects an automatic Details policy role in an alignment table
+  ---
+  duration_ms: 3.414518
+  type: 'test'
+  ...
+# Subtest: requirements bindings survive normalization before row hydration
+ok 148 - requirements bindings survive normalization before row hydration
+  ---
+  duration_ms: 1.33167
+  type: 'test'
+  ...
+# Subtest: semantic completion maps unfamiliar labels and reversed row order without changing existing mappings
+ok 149 - semantic completion maps unfamiliar labels and reversed row order without changing existing mappings
+  ---
+  duration_ms: 23.945132
+  type: 'test'
+  ...
+# Subtest: separate grading descriptions make category cells managed regardless of header wording
+ok 150 - separate grading descriptions make category cells managed regardless of header wording
+  ---
+  duration_ms: 1.63372
+  type: 'test'
+  ...
+# Subtest: merged requirement tasks inherit their mapped period and static guesses get context
+ok 151 - merged requirement tasks inherit their mapped period and static guesses get context
+  ---
+  duration_ms: 8.767265
+  type: 'test'
+  ...
+# Subtest: completion retries invalid addresses and preserves ambiguous mappings as null
+ok 152 - completion retries invalid addresses and preserves ambiguous mappings as null
+  ---
+  duration_ms: 6.857963
+  type: 'test'
+  ...
+# Subtest: reference purpose survives configuration, and only confirmed additional views permit independent weekly sources
+ok 153 - reference purpose survives configuration, and only confirmed additional views permit independent weekly sources
+  ---
+  duration_ms: 18.04149
+  type: 'test'
+  ...
+# Subtest: classification re-ask preserves a corrected explicit reference purpose
+ok 154 - classification re-ask preserves a corrected explicit reference purpose
+  ---
+  duration_ms: 1.563629
+  type: 'test'
+  ...
+# Subtest: compile carries explicit purpose without inferring it from an additional-references heading
+ok 155 - compile carries explicit purpose without inferring it from an additional-references heading
+  ---
+  duration_ms: 1.688266
+  type: 'test'
+  ...
+# Subtest: signature cells combine names and designations under their printed captions
+ok 156 - signature cells combine names and designations under their printed captions
+  ---
+  duration_ms: 17.660802
+  type: 'test'
+  ...
+# Subtest: template previews hide managed samples while preserving fixed template content
+not ok 157 - template previews hide managed samples while preserving fixed template content
+  ---
+  duration_ms: 13.138762
+  type: 'test'
+  location: '/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/template-section-regression.test.js:41:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        {
+    +     criteria: '<strong>Class Standing</strong>',
+    -     criteria: '<strong>Class Standing</strong> ([DESCRIPTION])',
+          grade_source: '[GRADE SOURCE]',
+          percentage: '[CLASS STANDING PERCENTAGE]'
+        },
+        {
+          criteria: '<strong>TOTAL</strong>',
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      criteria: '<strong>Class Standing</strong> ([DESCRIPTION])'
+      grade_source: '[GRADE SOURCE]'
+      percentage: '[CLASS STANDING PERCENTAGE]'
+    1:
+      criteria: '<strong>TOTAL</strong>'
+      grade_source: ''
+      percentage: '[TOTAL PERCENTAGE]'
+  actual:
+    0:
+      criteria: '<strong>Class Standing</strong>'
+      grade_source: '[GRADE SOURCE]'
+      percentage: '[CLASS STANDING PERCENTAGE]'
+    1:
+      criteria: '<strong>TOTAL</strong>'
+      grade_source: ''
+      percentage: '[TOTAL PERCENTAGE]'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/template-section-regression.test.js:76:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: tab-separated lists remain paragraphs while numbered metadata remains a grid
+ok 158 - tab-separated lists remain paragraphs while numbered metadata remains a grid
+  ---
+  duration_ms: 1.228731
+  type: 'test'
+  ...
+# Subtest: a section field preserves its heading and replaces the whole body before signature captions
+ok 159 - a section field preserves its heading and replaces the whole body before signature captions
+  ---
+  duration_ms: 3.273528
+  type: 'test'
+  ...
+# Subtest: old DOCX extracts, compiles metadata and section bodies, fills, and reopens
+ok 160 - old DOCX extracts, compiles metadata and section bodies, fills, and reopens # SKIP
+  ---
+  duration_ms: 0.574383
+  type: 'test'
+  ...
+# Subtest: new DOCX extracts, compiles metadata and section bodies, fills, and reopens
+ok 161 - new DOCX extracts, compiles metadata and section bodies, fills, and reopens # SKIP
+  ---
+  duration_ms: 0.240161
+  type: 'test'
+  ...
+# Subtest: course scope uses catalog IDs and an explicit empty selection overrides legacy text
+ok 162 - course scope uses catalog IDs and an explicit empty selection overrides legacy text
+  ---
+  duration_ms: 4.526479
+  type: 'test'
+  ...
+# Subtest: semantic roles survive renamed headings and keys, and leave other tables alone
+ok 163 - semantic roles survive renamed headings and keys, and leave other tables alone
+  ---
+  duration_ms: 37.805369
+  type: 'test'
+  ...
+# Subtest: structured and inline references must be a subset; goals are optional when scope is empty
+ok 164 - structured and inline references must be a subset; goals are optional when scope is empty
+  ---
+  duration_ms: 5.412465
+  type: 'test'
+  ...
+# Subtest: normalization renders exactly once, preserves rich text, and clearing removes the generated annotation
+ok 165 - normalization renders exactly once, preserves rich text, and clearing removes the generated annotation
+  ---
+  duration_ms: 8.132754
+  type: 'test'
+  ...
+# Subtest: persisted topic identities and selections travel with reordered rows
+ok 166 - persisted topic identities and selections travel with reordered rows
+  ---
+  duration_ms: 5.345836
+  type: 'test'
+  ...
+# Subtest: the export gate rejects out-of-course references and normalizes valid legacy content
+ok 167 - the export gate rejects out-of-course references and normalizes valid legacy content
+  ---
+  duration_ms: 1.488421
+  type: 'test'
+  ...
+# Subtest: legacy drafts remain readable for correction while the same data fails writes
+ok 168 - legacy drafts remain readable for correction while the same data fails writes
+  ---
+  duration_ms: 1.251133
+  type: 'test'
+  ...
+# Subtest: AI edits retain row identity, retain structured goals, and reject unsupported goals
+ok 169 - AI edits retain row identity, retain structured goals, and reject unsupported goals
+  ---
+  duration_ms: 1.829596
+  type: 'test'
+  ...
+# [templates.analysis] 1 validation issue(s), re-asking model [{"slot":"loop:opaque","blockId":"tbl_plan","kind":"learning_plan_column_mapping","detail":"Map exactly one column for each required role: week_range. Return the complete fields array with exact cellIndex, name, label, binding and semanticRole for every column, classified from this table's meaning. Current fields: [{\\"name\\":\\"allocation\\",\\"label\\":\\"Session allocation\\",\\"cellIndex\\":0,\\"binding\\":\\"week_range\\",\\"semanticRole\\":\\"generic\\"},{\\"name\\":\\"subject\\",\\"label\\":\\"Subject matter\\",\\"cellIndex\\":1,\\"binding\\":\\"learning_content\\",\\"semanticRole\\":\\"learning_content\\"}]"}]
+# Subtest: learning-plan mappings are corrected during analysis using the same required roles as saving
+ok 170 - learning-plan mappings are corrected during analysis using the same required roles as saving
+  ---
+  duration_ms: 499.034533
+  type: 'test'
+  ...
+# Subtest: reference classification requires an explicit resource scope before compilation
+ok 171 - reference classification requires an explicit resource scope before compilation
+  ---
+  duration_ms: 2.505864
+  type: 'test'
+  ...
+# Subtest: clean classification produces no issues
+ok 172 - clean classification produces no issues
+  ---
+  duration_ms: 5.618137
+  type: 'test'
+  ...
+# Subtest: unresolved and out-of-range pointers are reported
+ok 173 - unresolved and out-of-range pointers are reported
+  ---
+  duration_ms: 1.30145
+  type: 'test'
+  ...
+# Subtest: bindings: unknown rejected, dotted allowed, user_input required on open variables
+ok 174 - bindings: unknown rejected, dotted allowed, user_input required on open variables
+  ---
+  duration_ms: 0.492218
+  type: 'test'
+  ...
+# Subtest: duplicate names across variables and loops are reported
+ok 175 - duplicate names across variables and loops are reported
+  ---
+  duration_ms: 0.535119
+  type: 'test'
+  ...
+# Subtest: two variables pointing at the same cell with different names conflict
+ok 176 - two variables pointing at the same cell with different names conflict
+  ---
+  duration_ms: 0.422625
+  type: 'test'
+  ...
+# Subtest: replaceable regions referencing unknown blocks are reported
+ok 177 - replaceable regions referencing unknown blocks are reported
+  ---
+  duration_ms: 0.367858
+  type: 'test'
+  ...
+# Subtest: non-object classification is a single bad_shape issue
+ok 178 - non-object classification is a single bad_shape issue
+  ---
+  duration_ms: 0.58815
+  type: 'test'
+  ...
+# Subtest: PO-led columns without a program_outcomes binding are flagged
+ok 179 - PO-led columns without a program_outcomes binding are flagged
+  ---
+  duration_ms: 1.398777
+  type: 'test'
+  ...
+# Subtest: outcome matrix roles require distinct template, program, and user sources
+ok 180 - outcome matrix roles require distinct template, program, and user sources
+  ---
+  duration_ms: 1.300945
+  type: 'test'
+  ...
+1..180
+# tests 180
+# suites 0
+# pass 173
+# fail 5
+# cancelled 0
+# skipped 2
+# todo 0
+# duration_ms 7708.557554

@@ -1,0 +1,17 @@
+backend/src/modules/book-sync/book.repository.js
+backend/src/modules/book-sync/book-sync.service.js
+backend/src/modules/book-sync/clients/koha.client.js
+backend/src/modules/book-sync/clients/oapen.client.js
+backend/src/modules/book-sync/clients/oapen-csv.client.js
+backend/src/modules/book-sync/enrichment/content-ingestion.js
+backend/src/modules/book-sync/sources/koha.sync.js
+backend/src/modules/book-sync/sources/oapen.sync.js
+backend/src/modules/book-sync/utils/constants.js
+backend/tests/book-write-paths.test.js
+backend/tests/koha-catalog-page-fallback.test.js
+backend/tests/koha-sync-year-filter.test.js
+backend/tests/oapen-csv-client.test.js
+frontend/src/modules/admin/components/book-sync-logs-sheet.tsx
+frontend/src/modules/admin/components/book-sync-model.ts
+frontend/src/modules/admin/components/use-book-sync-monitor.ts
+frontend/test/book-sync-log-groups.test.ts

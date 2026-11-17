@@ -1,0 +1,56 @@
+{
+ "jobId": "dd5da50cf49201aa109eba89",
+ "status": "done",
+ "reasonCode": null,
+ "elapsedSeconds": 20,
+ "error": null,
+ "message": null,
+ "requiresClarification": null,
+ "clarificationPrompt": null,
+ "proposalId": null,
+ "proposalStatus": "PROPOSED",
+ "events": [
+  {
+   "type": "authorized",
+   "message": "Authorized target fixed before generation: Resolve the requested changes within suggested_additional_references; preserve unrelated content and managed values."
+  },
+  {
+   "type": "operation_ready",
+   "message": "1 operation(s) validated in Suggested Additional References."
+  },
+  {
+   "type": "done",
+   "message": "Draft completed."
+  }
+ ],
+ "topLevelKeys": [
+  "id",
+  "status",
+  "standardsRevision",
+  "result",
+  "proposal",
+  "contractVersion",
+  "progress",
+  "events"
+ ],
+ "proposalKeys": [
+  "proposalId",
+  "syllabusId",
+  "actorId",
+  "requestId",
+  "baseUpdatedAt",
+  "standardsRevision",
+  "templateHash",
+  "courseHash",
+  "contextHash",
+  "promptVersion",
+  "contractVersion",
+  "requiresClarification",
+  "clarificationPrompt",
+  "groups",
+  "expiresAt",
+  "createdAt",
+  "status",
+  "validationErrors"
+ ]
+}

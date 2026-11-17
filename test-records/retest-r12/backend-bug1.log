@@ -1,0 +1,98 @@
+◇ injected env (19) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+Backend running on 0.0.0.0:5000
+[book-sync] schedule registered: "0 5 * * 0" (Asia/Manila) [db]
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m27.210 ms - 30[0m
+[0mGET /api/v1/dashboard [32m200 [0m301.460 ms - 865[0m
+[0mGET /api/v1/dashboard [32m200 [0m229.403 ms - 865[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m1067.811 ms - 142[0m
+[llm-client] ttfb=1170ms
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"reformat","referenceActions":["reformat"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{"learning_plan":["references"]},"scopeKeys":["learning_plan"]}
+[ai.service] ownership drift ["learning_plan:bulk_regenerate->routed_ops"]
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[llm-client] ttfb=984ms
+[llm-client] ttfb=417ms
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m202 [0m34.000 ms - 389[0m
+[llm-client] ttfb=1172ms
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m202 [0m65.108 ms - 389[0m
+[llm-client] ttfb=868ms
+[ai/references] course relevance excluded 11/16 catalog candidates
+[llm-client] ttfb=946ms
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m202 [0m19.502 ms - 389[0m
+[ai/references] course relevance excluded 29/40 catalog candidates
+[llm-client] ttfb=614ms
+[ai/references] course relevance excluded 27/39 catalog candidates
+[llm-client] ttfb=1095ms
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m202 [0m19.108 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m202 [0m18.649 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m202 [0m26.189 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m202 [0m15.332 ms - 389[0m
+[ai.service (section path)] instruction-bleed scrub: removed 1 sub-bullet(s) with instruction-only vocabulary from learning_plan
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m202 [0m54.830 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m202 [0m22.443 ms - 389[0m
+[llm-client] ttfb=1514ms
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m202 [0m12.128 ms - 389[0m
+[llm-client] ttfb=617ms
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m202 [0m29.302 ms - 389[0m
+[llm-client] ttfb=954ms
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m202 [0m166.914 ms - 389[0m
+[llm-client] ttfb=687ms
+[llm-client] ttfb=713ms
+[ai/references] 1 supported verdict(s) re-anchored after one bounded re-quote; 0 stayed quote_unverified
+[ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m202 [0m26.637 ms - 1504[0m
+[llm-client] ttfb=1196ms
+[ai.service] counterpart adjudication returned no usable pair (0 proposed, 1 candidate section(s))
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m202 [0m22.652 ms - 1504[0m
+[llm-client] ttfb=1817ms
+[ai.service] mention adjudication returned no usable pair (0 proposed, 2 candidate section(s))
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m40.956 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m17.881 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m23.191 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m38.781 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m19.889 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m14.898 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m19.013 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m24.285 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m35.396 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m25.571 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m19.846 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m25.166 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m38.512 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m42.841 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m16.382 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m26.770 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m44.027 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m37.620 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m23.612 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m25.081 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m22.904 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m33.721 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m25.295 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m20.893 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m20.696 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m23.634 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m24.593 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m19.190 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m27.881 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m22.013 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m30.168 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m26.933 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m25.521 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m33.015 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m31.478 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m13.020 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m19.726 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m27.725 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m22.816 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m24.552 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m34.149 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m73.721 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m36.101 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m26.137 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m16.435 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m31.897 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m35.176 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m30.280 ms - 102545[0m
+[0mGET /api/v1/ai/generate-syllabus/050ebbbfc256f9fdc3518ef8 [32m200 [0m33.492 ms - 102545[0m

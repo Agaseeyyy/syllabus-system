@@ -1,0 +1,18 @@
+{
+ "jobId": "f1cff657fe5848d4c004e003",
+ "status": "failed",
+ "reasonCode": "GENERATION_FAILED",
+ "error": "This request both rebuilds and adds to suggested_additional_references, which cannot both hold. Should the existing content be rebuilt or kept?",
+ "events": [
+  {
+   "at": "2026-11-16T07:36:51.114Z",
+   "type": "clarification",
+   "message": "This request both rebuilds and adds to suggested_additional_references, which cannot both hold. Should the existing content be rebuilt or kept?"
+  },
+  {
+   "at": "2026-11-16T07:36:51.115Z",
+   "type": "failed",
+   "message": "This request both rebuilds and adds to suggested_additional_references, which cannot both hold. Should the existing content be rebuilt or kept?"
+  }
+ ]
+}

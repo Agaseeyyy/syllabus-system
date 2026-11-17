@@ -1,0 +1,24 @@
+
+> frontend@0.1.0 dev /home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/frontend
+> next dev
+
+⚠ Port 3000 is in use by an unknown process, using available port 3001 instead.
+▲ Next.js 16.3.6 (Turbopack)
+- Local:         http://localhost:3001
+- Network:       http://192.168.8.41:3001
+- Environments: .env.local
+✓ Ready in 3.8s
+✓ Running next.config.ts took 742ms
+⨯ Another next dev server is already running.
+
+- Local:        http://localhost:3000
+- PID:          22927
+- Dir:          /home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/frontend
+- Log:          .next/dev/logs/next-development.log
+
+You can access the existing server at http://localhost:3000,
+or run kill 22927 to stop it and start a new one.
+[?25h
+/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/frontend:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  frontend@0.1.0 dev: `next dev`
+Exit status 1

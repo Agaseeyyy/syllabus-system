@@ -1,0 +1,15 @@
+◇ injected env (19) from .env // tip: ⌘ override existing { override: true }
+Backend running on 0.0.0.0:5000
+[book-sync] schedule registered: "0 5 * * 0" (Asia/Manila) [db]
+[0mGET /api/health [33m401 [0m889.020 ms - 24[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m344.689 ms - 142[0m
+[llm-client] ttfb=1564ms
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{},"scopeKeys":["learning_plan"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[llm-client] ttfb=446ms
+[llm-client] ttfb=1551ms
+[llm-client] ttfb=1885ms
+[0mGET /api/v1/ai/generate-syllabus/16fae30f2ebd173ac8b87050 [32m202 [0m31.342 ms - 449[0m
+[llm-client] ttfb=817ms
+[0mGET /api/v1/ai/generate-syllabus/16fae30f2ebd173ac8b87050 [32m200 [0m36.327 ms - 949[0m

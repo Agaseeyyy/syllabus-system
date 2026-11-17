@@ -1,0 +1,53 @@
+◇ injected env (19) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+Backend running on 0.0.0.0:5000
+[book-sync] schedule registered: "0 5 * * 0" (Asia/Manila) [db]
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m13.837 ms - 30[0m
+[0mGET /api/v1/dashboard [32m200 [0m273.748 ms - 865[0m
+[0mGET /api/v1/dashboard [32m200 [0m190.936 ms - 865[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m834.843 ms - 142[0m
+[0mGET /api/v1/ai/generate-syllabus/1a2c75157ed19deb6e30b053 [32m202 [0m573.022 ms - 316[0m
+[llm-client] ttfb=1084ms
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"reformat","referenceActions":["reformat"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{"learning_plan":["references"]},"scopeKeys":["learning_plan"]}
+[ai.service] ownership drift ["learning_plan:bulk_regenerate->routed_ops"]
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[0mGET /api/v1/ai/generate-syllabus/1a2c75157ed19deb6e30b053 [32m202 [0m21.890 ms - 316[0m
+[llm-client] ttfb=695ms
+[llm-client] ttfb=417ms
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[0mGET /api/v1/ai/generate-syllabus/1a2c75157ed19deb6e30b053 [32m202 [0m25.867 ms - 389[0m
+[llm-client] ttfb=969ms
+[0mGET /api/v1/ai/generate-syllabus/1a2c75157ed19deb6e30b053 [32m202 [0m3150.875 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/1a2c75157ed19deb6e30b053 [32m202 [0m39.371 ms - 389[0m
+[llm-client] ttfb=1182ms
+[ai/references] course relevance excluded 13/22 catalog candidates
+[llm-client] ttfb=887ms
+[ai/references] course relevance excluded 26/36 catalog candidates
+[llm-client] ttfb=554ms
+[ai/references] course relevance excluded 25/38 catalog candidates
+[0mGET /api/v1/ai/generate-syllabus/1a2c75157ed19deb6e30b053 [32m202 [0m17.194 ms - 389[0m
+[llm-client] ttfb=1034ms
+[0mGET /api/v1/ai/generate-syllabus/1a2c75157ed19deb6e30b053 [32m202 [0m16.353 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/1a2c75157ed19deb6e30b053 [32m202 [0m18.037 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/1a2c75157ed19deb6e30b053 [32m202 [0m34.774 ms - 389[0m
+[ai.service (section path)] instruction-bleed scrub: removed 1 sub-bullet(s) with instruction-only vocabulary from learning_plan
+[0mGET /api/v1/ai/generate-syllabus/1a2c75157ed19deb6e30b053 [32m202 [0m62.558 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/1a2c75157ed19deb6e30b053 [32m202 [0m18.628 ms - 389[0m
+[llm-client] ttfb=1008ms
+[0mGET /api/v1/ai/generate-syllabus/1a2c75157ed19deb6e30b053 [32m202 [0m32.496 ms - 389[0m
+[llm-client] ttfb=745ms
+[0mGET /api/v1/ai/generate-syllabus/1a2c75157ed19deb6e30b053 [32m202 [0m17.190 ms - 389[0m
+[llm-client] ttfb=455ms
+[0mGET /api/v1/ai/generate-syllabus/1a2c75157ed19deb6e30b053 [32m202 [0m14.453 ms - 389[0m
+[llm-client] ttfb=772ms
+[llm-client] ttfb=899ms
+[ai/references] 1 supported verdict(s) re-anchored after one bounded re-quote; 0 stayed quote_unverified
+[ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[BUG1-V3] priorLines=["Abdulraheem Hamoud Mohammed Almaweri, عبد الرحيم حمود محمد ا","Jena, S. R. 2023. Cisco Packet Tracer Implementation: Buildi"] renderedLines=["Almaweri, A. H. M. (2026). Routing & switching. Zenodo. http","Jena, S. R. (2023). Cisco Packet Tracer implementation: Buil"] regByLine=["Byrne, Paxton. 2020. Computer networking. Willford Press,. h","Jena, S. R. 2023. Cisco Packet Tracer Implementation: Buildi","Abdulraheem Hamoud Mohammed Almaweri, عبد الرحيم حمود محمد ا","Bongsik Shin. 2021. A Practical Introduction to Enterprise N","Tomsho, Greg. 2020. Guide to networking essentials. Cengage ","Minella, Jennifer. 2022. Wireless security architecture. Joh","Shin, Bongsik. 2022. A practical introduction to enterprise "] regBooks=cmw8g5k4k00ldjmsei635i83u,cmua6pvec021hfu8kj5qnmfaw,cmu7buefd025n7q8k2gc8hutj,cmu06jdik00bg708k0tzk9eez,cmu1pm1g40c2ff18k965pa95r,cmtsgcuhb00rqcz8k9zye57dn,cmu1n1xuj070pf18kt51p61mf presentIds=cmua6pvec021hfu8kj5qnmfaw
+[BUG1-V3b] lineBook=[["Almaweri, A. H. M. (2026). Routing & swi","cmu7buefd025n7q8k2gc8hutj"],["Jena, S. R. (2023). Cisco Packet Tracer ","cmua6pvec021hfu8kj5qnmfaw"]] priorBook=[["Abdulraheem Hamoud Mohammed Almaweri, عب","cmu7buefd025n7q8k2gc8hutj"],["Jena, S. R. 2023. Cisco Packet Tracer Im","cmua6pvec021hfu8kj5qnmfaw"]]
+[0mGET /api/v1/ai/generate-syllabus/1a2c75157ed19deb6e30b053 [32m202 [0m21.458 ms - 1504[0m
+[llm-client] ttfb=1162ms
+[ai.service] counterpart adjudication returned no usable pair (0 proposed, 1 candidate section(s))
+[llm-client] ttfb=510ms
+[ai.service] mention adjudication returned no usable pair (0 proposed, 2 candidate section(s))
+[0mGET /api/v1/ai/generate-syllabus/1a2c75157ed19deb6e30b053 [32m200 [0m24.379 ms - 102541[0m

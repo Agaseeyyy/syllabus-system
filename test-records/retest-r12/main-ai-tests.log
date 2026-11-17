@@ -1,0 +1,589 @@
+TAP version 13
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.3s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.2s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.1s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.1s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.1s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.1s, book lookups used: 0, tokens in/out: n/a
+# Subtest: replay: a coordinated full generation runs the assisted path end to end
+not ok 1 - replay: a coordinated full generation runs the assisted path end to end
+  ---
+  duration_ms: 1390.785808
+  type: 'test'
+  location: '/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/tests/ai-catalog-assisted-integration-replay.test.js:333:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   'Research ethics and gender responsiveness'
+    -   'Research ethics',
+    -   'gender responsiveness'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'Research ethics'
+    1: 'gender responsiveness'
+  actual:
+    0: 'Research ethics and gender responsiveness'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/tests/ai-catalog-assisted-integration-replay.test.js:350:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: replay: identical content in two weeks is two items with two proposals
+ok 2 - replay: identical content in two weeks is two items with two proposals
+  ---
+  duration_ms: 714.634162
+  type: 'test'
+  ...
+# REPLAY repeated content: reviewer calls=1, discovery=0
+# Subtest: replay: no successful lookup leaves honest gaps and never relaunches discovery
+ok 3 - replay: no successful lookup leaves honest gaps and never relaunches discovery
+  ---
+  duration_ms: 152.776424
+  type: 'test'
+  ...
+# REPLAY empty pool: tool invocations=1, executed searches=1, planner-side discovery=0, reviewer calls=0, 1 explicit gap
+# Subtest: replay: an alias shared by two editions and an invented handle both fail closed
+ok 4 - replay: an alias shared by two editions and an invented handle both fail closed
+  ---
+  duration_ms: 154.373693
+  type: 'test'
+  ...
+# REPLAY refused handles: proposed=0, repair=1, discovery=0
+# Subtest: replay: an exhausted allowance is reported as unassessed, never as a refusal
+ok 5 - replay: an exhausted allowance is reported as unassessed, never as a refusal
+  ---
+  duration_ms: 239.281563
+  type: 'test'
+  ...
+# REPLAY exhausted allowance: reviewed pairs=0, discovery=0
+# Subtest: replay: additional-reference membership keeps Section VI a deliberate view, not the weekly union
+ok 6 - replay: additional-reference membership keeps Section VI a deliberate view, not the weekly union
+  ---
+  duration_ms: 495.666609
+  type: 'test'
+  ...
+# REPLAY additional references: view selection calls=1/1, reviewer calls=1, discovery=0
+# Subtest: replay: bibliography membership keeps the credited works and reports quota pressure honestly
+ok 7 - replay: bibliography membership keeps the credited works and reports quota pressure honestly
+  ---
+  duration_ms: 404.290593
+  type: 'test'
+  ...
+# REPLAY bibliography mode: distinct cited works=2, membership refusals=0
+# Subtest: A+B: the real assisted tool result shows each record's own evidence beside its exact RefId and BookId
+ok 8 - A+B: the real assisted tool result shows each record's own evidence beside its exact RefId and BookId
+  ---
+  duration_ms: 124.942351
+  type: 'test'
+  ...
+# Subtest: C: nothing is fabricated — every excerpt is a substring of the record's own metadata
+ok 9 - C: nothing is fabricated — every excerpt is a substring of the record's own metadata
+  ---
+  duration_ms: 65.977199
+  type: 'test'
+  ...
+# Subtest: D+G: citation parsing and record identity/order are unchanged by the evidence projection
+ok 10 - D+G: citation parsing and record identity/order are unchanged by the evidence projection
+  ---
+  duration_ms: 102.938892
+  type: 'test'
+  ...
+# Subtest: E: missing evidence and budget-omitted evidence are named differently
+ok 11 - E: missing evidence and budget-omitted evidence are named differently
+  ---
+  duration_ms: 46.784479
+  type: 'test'
+  ...
+# Subtest: F: per-record and per-result evidence limits hold
+ok 12 - F: per-record and per-result evidence limits hold
+  ---
+  duration_ms: 261.633845
+  type: 'test'
+  ...
+# Subtest: similar titles with different identities keep their own evidence
+ok 13 - similar titles with different identities keep their own evidence
+  ---
+  duration_ms: 12.92113
+  type: 'test'
+  ...
+# Subtest: multiline bibliographic fields keep every record, its identifiers, numbering, citation and its own evidence
+ok 14 - multiline bibliographic fields keep every record, its identifiers, numbering, citation and its own evidence
+  ---
+  duration_ms: 5.089233
+  type: 'test'
+  ...
+# Subtest: query scoring matches token boundaries on both sides
+ok 15 - query scoring matches token boundaries on both sides
+  ---
+  duration_ms: 6.990867
+  type: 'test'
+  ...
+# Subtest: instruction-like record text: parser isolation and source-data placement, not model-level injection resistance
+ok 16 - instruction-like record text: parser isolation and source-data placement, not model-level injection resistance
+  ---
+  duration_ms: 37.378744
+  type: 'test'
+  ...
+# Subtest: H: legacy composition and non-assisted prompts keep their existing behavior
+ok 17 - H: legacy composition and non-assisted prompts keep their existing behavior
+  ---
+  duration_ms: 15.396412
+  type: 'test'
+  ...
+# Subtest: I: the projection adds no discovery, database or relevance work
+ok 18 - I: the projection adds no discovery, database or relevance work
+  ---
+  duration_ms: 22.004388
+  type: 'test'
+  ...
+# Subtest: J: internal evidence and annotations stay out of the template
+ok 19 - J: internal evidence and annotations stay out of the template
+  ---
+  duration_ms: 46.670741
+  type: 'test'
+  ...
+# Subtest: same-fixture before/after: sizes, evidence shown and omitted
+not ok 20 - same-fixture before/after: sizes, evidence shown and omitted
+  ---
+  duration_ms: 47.406809
+  type: 'test'
+  location: '/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/tests/ai-catalog-evidence-visible-drafting.test.js:325:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, open '/tmp/opencode/catalog-assisted-evidence-visible-drafting-20261107/before-after-measurement.json'"
+  code: 'ENOENT'
+  stack: |-
+    Object.writeFileSync (node:fs:2430:20)
+    TestContext.<anonymous> (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/tests/ai-catalog-evidence-visible-drafting.test.js:339:6)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.1s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk assessment (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk assessment (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.3s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.1s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk assessment (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (2 keys, cap 10000tok) done in 0.1s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (2 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk assessment (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (2 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (2 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# Subtest: full outline and assessment drafting consume the same completed scheduled blocks
+not ok 21 - full outline and assessment drafting consume the same completed scheduled blocks
+  ---
+  duration_ms: 7658.424483
+  type: 'test'
+  location: '/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/tests/ai-coordinated-generation.test.js:7:1'
+  failureType: 'testCodeFailure'
+  error: 'Map and enable the week range, learning content and references columns in each selected learning plan before coordinated generation. Locked or unmapped columns cannot be regenerated together. Your saved content has not changed.'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    generateFullChunked (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/src/modules/ai/generation/generate-chunked.js:176:13)
+    TestContext.<anonymous> (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/tests/ai-coordinated-generation.test.js:46:26)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: full generation assigns scheduled citations before dependent output and only validates them at the end
+ok 22 - full generation assigns scheduled citations before dependent output and only validates them at the end
+  ---
+  duration_ms: 338.070021
+  type: 'test'
+  ...
+# Subtest: full generation renders plan detail after assignments and removes the independent reference call for legacy template metadata
+ok 23 - full generation renders plan detail after assignments and removes the independent reference call for legacy template metadata
+  ---
+  duration_ms: 782.513438
+  type: 'test'
+  ...
+# Subtest: mixed additional-reference full generation selects a view after assignments without legacy lookup or repair
+ok 24 - mixed additional-reference full generation selects a view after assignments without legacy lookup or repair
+  ---
+  duration_ms: 128.042785
+  type: 'test'
+  ...
+# [ai/generate-chunked] chunk outcomes (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk references (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk assessment (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk outcomes (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk references (1 keys, cap 10000tok) done in 0.0s, book lookups used: 1, tokens in/out: n/a
+# [ai/generate-chunked] chunk assessment (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk outcomes (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk references (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk assessment (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk outcomes (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# [ai/generate-chunked] chunk references (1 keys, cap 10000tok) done in 0.0s, book lookups used: 1, tokens in/out: n/a
+# [ai/generate-chunked] chunk assessment (1 keys, cap 10000tok) done in 0.0s, book lookups used: 0, tokens in/out: n/a
+# Subtest: segment shape guide contains only selected output sections
+ok 25 - segment shape guide contains only selected output sections
+  ---
+  duration_ms: 44.284261
+  type: 'test'
+  ...
+# Subtest: anchored reference queries stay within the five-search budget and span the term
+ok 26 - anchored reference queries stay within the five-search budget and span the term
+  ---
+  duration_ms: 111.67446
+  type: 'test'
+  ...
+# Subtest: full generation starts references after plan without waiting for assessment; exhausted errors are not repeated
+not ok 27 - full generation starts references after plan without waiting for assessment; exhausted errors are not repeated
+  ---
+  duration_ms: 2517.823418
+  type: 'test'
+  location: '/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/tests/ai-full-generation-performance.test.js:36:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    fresh book-only references come from component assignments, not an independent list-selection call
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/tests/ai-full-generation-performance.test.js:114:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: catalog selections are expanded and each HTML citation is verified separately
+ok 28 - catalog selections are expanded and each HTML citation is verified separately
+  ---
+  duration_ms: 74.736122
+  type: 'test'
+  ...
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{},"scopeKeys":["learning_plan"]}
+# [ai/parse-validate] LLM bad payload: len=899 status=unknown head={\\"newRows\\":[{\\"desired_learning_outcomes\\":\\"Python practice\\",\\"content_area\\":\\"Python testing\\",\\"resources_materials\\":\\"Python
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["rubric"],"fillFieldKeys":{},"scopeKeys":["rubric"]}
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["rubric"],"fillFieldKeys":{},"scopeKeys":["rubric"]}
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["imported_assessment"],"fillFieldKeys":{},"scopeKeys":["imported_assessment"]}
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["references"],"fillFieldKeys":{},"scopeKeys":["references"]}
+# [ai/parse-validate] LLM bad payload: len=33 status=unknown head={\\"refIds\\":[\\"ref1\\",\\"ref2\\",\\"ref3\\"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {}
+# [ai.service] plan scope {}
+# [ai.service] plan scope {"includeKeys":["table_instruction","outline"]}
+# [ai.service] plan scope {"strategy":"regenerate_sections","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":true,"includeKeys":["rubric","table_instruction"],"regenerateKeys":["rubric"],"fillMissingKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":[]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"regenerate_sections","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":true,"fillMissingRequested":true,"includeKeys":["notes"],"regenerateKeys":["notes"],"fillMissingKeys":[],"fillFieldKeys":{},"scopeKeys":[]}
+# [ai.service] ownership drift ["bibliography:bounded_ops->routed_bulk"]
+# [ai.service] multi-engine split {"ops":["bibliography"],"bulk":["notes"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# Subtest: Small JSON deltas are not classified as provider-busy responses
+ok 29 - Small JSON deltas are not classified as provider-busy responses
+  ---
+  duration_ms: 19.782738
+  type: 'test'
+  ...
+# Subtest: Real Learning Plan fields append three distinct rows and reject unchanged regeneration without persistence
+not ok 30 - Real Learning Plan fields append three distinct rows and reject unchanged regeneration without persistence
+  ---
+  duration_ms: 568.891889
+  type: 'test'
+  location: '/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/tests/ai-update-generation-pipeline.test.js:380:1'
+  failureType: 'testCodeFailure'
+  error: 'AI output failed validation: allowedSourceTags — Invalid input: expected array, received undefined; excludedBookIds — Invalid input: expected array, received undefined; excludedTitles — Invalid input: expected array, received undefined; yearFloor — Invalid input: expected number, received undefined; requestedCount — Invalid input: expected number, received undefined; countMode — Invalid option: expected one of "add"|"replace"; Unrecognized key: "newRows"'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    validationFailure (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/src/modules/ai/llm/parse-validate.js:268:17)
+    parseAndValidate (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/src/modules/ai/llm/parse-validate.js:262:11)
+    fakeGenerateOnce (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/tests/ai-update-generation-pipeline.test.js:91:26)
+    resolveCitationRequest (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/src/modules/ai/references/citation-policy.js:14:53)
+    finalizeScopedCitationGroups (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/src/modules/ai/generation/reference-postprocess.js:466:25)
+    runAuthorizedUpdatePath (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/src/modules/ai/ai.service.js:329:9)
+    async runSyllabusSuggestion (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/src/modules/ai/ai.service.js:993:35)
+    async Object.generateSyllabusSuggestion (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/src/modules/ai/ai.service.js:1533:22)
+    async TestContext.<anonymous> (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/tests/ai-update-generation-pipeline.test.js:395:20)
+    async Test.run (node:internal/test_runner/test:1054:7)
+  ...
+# Subtest: PIPE01: an APPEND instruction generates a delta-only proposal and applies three rows with originals intact
+ok 31 - PIPE01: an APPEND instruction generates a delta-only proposal and applies three rows with originals intact
+  ---
+  duration_ms: 435.731313
+  type: 'test'
+  ...
+# Subtest: RB01/RB02: rubric generation and apply insert criteria or levels inside the existing table
+ok 32 - RB01/RB02: rubric generation and apply insert criteria or levels inside the existing table
+  ---
+  duration_ms: 466.392184
+  type: 'test'
+  ...
+# Subtest: imported rubric: semantic target resolution and delta apply preserve repeated text in other tables
+ok 33 - imported rubric: semantic target resolution and delta apply preserve repeated text in other tables
+  ---
+  duration_ms: 278.905685
+  type: 'test'
+  ...
+# Subtest: RF01/RF02: reference generation grounds three additions and preserves adjacent lists; missing catalog evidence rejects
+not ok 34 - RF01/RF02: reference generation grounds three additions and preserves adjacent lists; missing catalog evidence rejects
+  ---
+  duration_ms: 112.08635
+  type: 'test'
+  location: '/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/tests/ai-update-generation-pipeline.test.js:569:1'
+  failureType: 'testCodeFailure'
+  error: 'AI output failed validation: allowedSourceTags — Invalid input: expected array, received undefined; excludedBookIds — Invalid input: expected array, received undefined; excludedTitles — Invalid input: expected array, received undefined; yearFloor — Invalid input: expected number, received undefined; requestedCount — Invalid input: expected number, received undefined; countMode — Invalid option: expected one of "add"|"replace"; Unrecognized key: "refIds"'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    validationFailure (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/src/modules/ai/llm/parse-validate.js:268:17)
+    parseAndValidate (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/src/modules/ai/llm/parse-validate.js:262:11)
+    Object.fakeGenerateOnce [as generateOnce] (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/tests/ai-update-generation-pipeline.test.js:91:26)
+    /home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/src/modules/ai/generation/update-run.js:54:39
+    withRetry (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/src/modules/ai/llm/retry.js:94:20)
+    fn (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/src/modules/ai/generation/update-run.js:54:15)
+    ConcurrencyLimiter.run (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/src/modules/ai/queue.js:24:20)
+    Object.enqueue (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/src/modules/ai/queue.js:40:18)
+    defaultCallModel (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/src/modules/ai/generation/update-run.js:53:18)
+    resolveCitationRequest (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/src/modules/ai/references/citation-policy.js:14:53)
+  ...
+# Subtest: PIPE02: a payload that re-emits saved rows or breaks the delta schema fails within 3 bounded attempts and stores no proposal
+ok 35 - PIPE02: a payload that re-emits saved rows or breaks the delta schema fails within 3 bounded attempts and stores no proposal
+  ---
+  duration_ms: 211.30035
+  type: 'test'
+  ...
+# Subtest: PIPE10: an append with no explicit quantity still requires a genuinely new row
+ok 36 - PIPE10: an append with no explicit quantity still requires a genuinely new row
+  ---
+  duration_ms: 89.306631
+  type: 'test'
+  ...
+# Subtest: PIPE03: non-JSON provider output is a bounded failure, and the next run still works
+ok 37 - PIPE03: non-JSON provider output is a bounded failure, and the next run still works
+  ---
+  duration_ms: 288.976091
+  type: 'test'
+  ...
+# Subtest: PIPE04: content outside the authorized target is rejected instead of proposed
+ok 38 - PIPE04: content outside the authorized target is rejected instead of proposed
+  ---
+  duration_ms: 119.659479
+  type: 'test'
+  ...
+# Subtest: PIPE05: an ambiguous REFINE clarifies during target resolution and stores no proposal
+ok 39 - PIPE05: an ambiguous REFINE clarifies during target resolution and stores no proposal
+  ---
+  duration_ms: 57.073548
+  type: 'test'
+  ...
+# Subtest: PIPE06: apply is idempotent and a repeated requestId reuses the stored proposal
+ok 40 - PIPE06: apply is idempotent and a repeated requestId reuses the stored proposal
+  ---
+  duration_ms: 263.009333
+  type: 'test'
+  ...
+# Subtest: PIPE07: a populated full-mode instruction is served section by section, never as a whole-draft rewrite
+ok 41 - PIPE07: a populated full-mode instruction is served section by section, never as a whole-draft rewrite
+  ---
+  duration_ms: 200.36863
+  type: 'test'
+  ...
+# Subtest: PIPE08: a named cell is the whole scope — one patch, one row changed, everything else byte-identical
+ok 42 - PIPE08: a named cell is the whole scope — one patch, one row changed, everything else byte-identical
+  ---
+  duration_ms: 213.32642
+  type: 'test'
+  ...
+# Subtest: PIPE09: a fresh empty section keeps the whole-section fill path
+ok 43 - PIPE09: a fresh empty section keeps the whole-section fill path
+  ---
+  duration_ms: 127.310876
+  type: 'test'
+  ...
+# Subtest: section generation receives current shared blocks and fingerprints them without writing their source
+ok 44 - section generation receives current shared blocks and fingerprints them without writing their source
+  ---
+  duration_ms: 92.163721
+  type: 'test'
+  ...
+# Subtest: selected whole-section plan and outline generation uses the coordinated engine without widening writes
+ok 45 - selected whole-section plan and outline generation uses the coordinated engine without widening writes
+  ---
+  duration_ms: 71.948362
+  type: 'test'
+  ...
+# Subtest: blank-only plan and rubric fills preserve populated cells and stay outside coordinated regeneration
+ok 46 - blank-only plan and rubric fills preserve populated cells and stay outside coordinated regeneration
+  ---
+  duration_ms: 128.76791
+  type: 'test'
+  ...
+# Subtest: authorized linked updates read the edited outline while writing only the stale plan cell
+ok 47 - authorized linked updates read the edited outline while writing only the stale plan cell
+  ---
+  duration_ms: 188.296606
+  type: 'test'
+  ...
+# Subtest: bulk drafting reads prior bounded-engine changes without replacing the original apply baseline
+ok 48 - bulk drafting reads prior bounded-engine changes without replacing the original apply baseline
+  ---
+  duration_ms: 326.391817
+  type: 'test'
+  ...
+# Subtest: PIPE11: the SDG preview uses mapped IDs instead of stale candidate IDs
+ok 49 - PIPE11: the SDG preview uses mapped IDs instead of stale candidate IDs
+  ---
+  duration_ms: 259.711665
+  type: 'test'
+  ...
+# Subtest: a proposal drops the sections the generator echoed unchanged
+ok 50 - a proposal drops the sections the generator echoed unchanged
+  ---
+  duration_ms: 12.57389
+  type: 'test'
+  ...
+# Subtest: a merged proposal drops bulk content for sections the bounded engine owns
+ok 51 - a merged proposal drops bulk content for sections the bounded engine owns
+  ---
+  duration_ms: 9.71587
+  type: 'test'
+  ...
+# Subtest: one section may not be claimed by both engines in a merged proposal
+ok 52 - one section may not be claimed by both engines in a merged proposal
+  ---
+  duration_ms: 7.24969
+  type: 'test'
+  ...
+# [test] catalog delivered 0 entries across 0 lookupBook results; clearing unverifiable references (entry_0)
+# [ai/references] repair normalized 10 lines to catalog citations, removed 5 duplicate lines
+# Subtest: separate resource fields have distinct prompt and catalog scopes regardless of names
+ok 53 - separate resource fields have distinct prompt and catalog scopes regardless of names
+  ---
+  duration_ms: 53.273285
+  type: 'test'
+  ...
+# Subtest: bibliography examples do not exempt unverified books from outage handling
+ok 54 - bibliography examples do not exempt unverified books from outage handling
+  ---
+  duration_ms: 17.785309
+  type: 'test'
+  ...
+# Subtest: bibliography-only repair drops tool groups while preserving grounded HTML citations
+not ok 55 - bibliography-only repair drops tool groups while preserving grounded HTML citations
+  ---
+  duration_ms: 204.808124
+  type: 'test'
+  location: '/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/tests/resource-content-scope.test.js:35:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    10 !== 15
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 15
+  actual: 10
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/home/agaseeyyy/Documents/projects/personal/syllabus-system/backend/tests/resource-content-scope.test.js:44:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..55
+# tests 55
+# suites 0
+# pass 48
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16257.263798
+EXIT=1

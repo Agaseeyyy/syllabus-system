@@ -1,0 +1,22 @@
+HTTP/1.1 200 OK
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Resource-Policy: same-origin
+Origin-Agent-Cluster: ?1
+Referrer-Policy: no-referrer
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+X-DNS-Prefetch-Control: off
+X-Download-Options: noopen
+X-Frame-Options: SAMEORIGIN
+X-Permitted-Cross-Domain-Policies: none
+X-XSS-Protection: 0
+Vary: Origin
+Access-Control-Allow-Credentials: true
+content-type: application/json
+set-cookie: better-auth.session_token=YN6SqD2uQWXazxGod3nfV3Dipkmrg49k.4IVbKndlPQB%2BLEVUKK7iISymdYORF9oCvO0C4FOEzwM%3D; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax
+set-cookie: better-auth.session_data=eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwia2lkIjoiVEVJOV9QN0hxOFVQdXEzR0hRSnBsd2JUV1V0VXI5TFhTTGxPYTZ3LTZhWSJ9..iryJ1Ir9nyFcbz5JWN_THw.5Qmev1_WK8qjpZLAXrUvdz3YuCrddmSCa2F-3Zy8pOxKY_WejuZzX7mw-Z354UDgMwkavjv3V7TU7wloxxxuXEjdmM_x6esphWeujig7rzZqJn6t2DDxZPaynhW1IwrdO4dz6TIK1meYJ68d3uppn7wTJT_7gigjvbKBlT4g_RofufOoMcH25-ze-ONE8YDmzY9QA2s56l6wmaeK7RShfvHCL8hUIr5Y1fED2fr1Kv1IvO82LHp94fdfQSm_Z_Tq5Goy8icjQJXOkpxZcatI8C1gXJU6jh_ubaoHQFTlA7i-fwePzneYMqGDaliJcm9ZkEjcyVrgpIPBdWdUtIa2H5PkR7rVwubzg2JijrJyVPtUYNGLUKL80BeqwEdh7GXNUEqzNUrjIm8hUdghoIStfQaY6pF4yWAfGCHzAEEA-XPpT4lefPcZI9SOQMQvSkkK6BJLYX9HI0iJ9nzcM-CSViP3CMKolfu0sdz193tahUKJUDNCVu6k8RSfTchf4LhxXv_jZzb86DpgGC2UGGQGj1gsNfrVZV-9oPkFQ92bz5AO4slhCmI2RZKWRIncsEPswL-5ZlxLpcZNl6C8vJSY9t4j_IZRhvbEnpoOljaEQ-7htUO2kJ_4dwrCai9fOb_hVu3fuPnWkmTeoBKqwQ47HGGEwSXdX87UuFvpsWaeCDFyxTyitaS4OPktCcLwWm0iZlx30Ci9scu2Wk3k2y2IgNh0wgd-YYAY6PMYcEyjmXl_IOYIAilkQAcAeeCpdqADWwJXqhSefiSlJt1D_kTJ0QwXdgMOlyHv-G30Sj2u-P9fnxuI7rR_90B8qdlRcd1R6-FBns3yjLX0qCpClyIOwQ.SlAQ2m9ATUsKxuif-_7otYTolF2l8wLt4QPgQ5uiCHw; Max-Age=300; Path=/; HttpOnly; SameSite=Lax
+Date: Mon, 16 Nov 2026 07:29:31 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+

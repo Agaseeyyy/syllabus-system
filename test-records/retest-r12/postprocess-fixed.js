@@ -1,0 +1,1339 @@
+"use strict";
+
+// Deterministic reference post-processing shared by the section and chunked
+// generation paths. Both paths apply the same sequence: unconditional
+// idempotent repair, categorized-group rebuild for example-carrying variables,
+// and author-span humanization. Grounding gaps and retry loops stay
+// path-specific (they differ by construction), but the fix-up passes below
+// are identical.
+
+const { repairReferencesFromCatalog, parseCatalogEntries } = require("../references");
+const { resolveRefIdSelection } = require("../references/reference-repair");
+const { humanizeReferenceEntries } = require("../references/reference-humanizer");
+const { KOHA_MIN_CITES, REFERENCE_TOTAL_ENTRIES } = require("../references/constants");
+
+// Template-example variables carry institutional content (websites, tools)
+// copied verbatim; grounding passes must not treat them as catalog citations.
+function hasTemplateExampleContent(entry) {
+  if (entry?.resourceContent) return entry.resourceContent === "mixed";
+  return typeof entry?.exampleContent === "string" && entry.exampleContent.trim().length >= 40;
+}
+
+const REFERENCE_ITEM = /<li[^>]*>([\s\S]*?)<\/li>/gi;
+
+function isReferenceItem(value) {
+  const text = String(value ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  return /biblionumber=\d+|doi\.org|\b(?:19|20)\d{2}\b/i.test(text);
+}
+
+// Entries the instructor would count as references, excluding tool bullets.
+function countReferenceEntries(value) {
+  if (Array.isArray(value)) return value.length;
+  const text = String(value ?? "");
+  const items = [...text.matchAll(REFERENCE_ITEM)];
+  if (items.length > 0) return items.filter(match => isReferenceItem(match[1])).length;
+  return text.split(/\r?\n/).filter(line => line.trim().length > 20 && isReferenceItem(line)).length;
+}
+
+// Remove reference items from the end, never tool bullets or group headings.
+function trimReferenceEntries(value, limit) {
+  if (typeof value !== "string" || !Number.isInteger(limit) || limit < 0) return value;
+  const items = [...value.matchAll(REFERENCE_ITEM)];
+  if (items.length === 0) {
+    const lines = value.split(/\r?\n/);
+    let count = lines.filter(isReferenceItem).length;
+    if (count <= limit) return value;
+    for (let index = lines.length - 1; index >= 0 && count > limit; index -= 1) {
+      if (!isReferenceItem(lines[index])) continue;
+      lines.splice(index, 1);
+      count -= 1;
+    }
+    return lines.join("\n");
+  }
+  let count = items.filter(match => isReferenceItem(match[1])).length;
+  if (count <= limit) return value;
+  let trimmed = value;
+  for (let index = items.length - 1; index >= 0 && count > limit; index -= 1) {
+    if (!isReferenceItem(items[index][1])) continue;
+    trimmed = trimmed.slice(0, items[index].index) + trimmed.slice(items[index].index + items[index][0].length);
+    count -= 1;
+  }
+  return trimmed;
+}
+
+// Expand selections before coverage validation counts citations and sources.
+function resolveReferenceSelections(keys, result, toolTexts, referenceEvidenceByKey = {}) {
+  const entries = parseCatalogEntries(toolTexts);
+  for (const key of keys) {
+    if (typeof result[key] !== "string") continue;
+    const resolved = resolveRefIdSelection(result[key], entries, referenceEvidenceByKey[key] ??= []);
+    if (resolved !== null) result[key] = resolved;
+  }
+}
+
+/**
+ * Unconditional idempotent repair: a clean verification can still carry
+ * duplicate lines or metadata drift. Normalizes each grounded line to its
+ * catalog citation and keeps grounded, relevant, unique lines.
+ * @returns {object|null} repair summary or null
+ */
+async function repairNormalizingReferences(chunk, result, toolTexts, planTopics, repairSubject, entryByName, options = {}) {
+  return repairReferencesFromCatalog(chunk, result, toolTexts, [], planTopics, repairSubject, entryByName, options);
+}
+
+/**
+ * Categorized reference variables (tools + References groups): the model
+ * sometimes emits only the Tools group or a placeholder References sentence.
+ * Rebuild the References group from the catalog pool; repair's HTML branch
+ * appends it to the existing Tools markup and regroups misplaced bullets.
+ */
+async function rebuildCategorizedReferenceGroups(referenceKeys, entryByName, result, toolTexts, planTopics, repairSubject, options = {}) {
+  for (const key of referenceKeys) {
+    const entry = entryByName.get(key);
+    if (!hasTemplateExampleContent(entry)) continue;
+    if (typeof result[key] !== "string") continue;
+    // A section already carrying at least the campus-minimum number of
+    // campus-linked books is grouped well enough to skip the rebuild repair.
+    const bookCount = (result[key].match(/biblionumber=\d+/g) ?? []).length;
+    const hasGroups = /<h[1-6]/i.test(result[key]);
+    if (bookCount >= KOHA_MIN_CITES && hasGroups) continue;
+    await repairReferencesFromCatalog(
+      { keys: [key], name: "references" },
+      result,
+      toolTexts,
+      [],
+      planTopics,
+      repairSubject,
+      entryByName,
+      options,
+    );
+  }
+}
+
+/**
+ * Humanize citation author spans LAST, after all grounding/alignment passes:
+ * shortening happens on the final text and must not interfere with
+ * verification (only author spans change; titles, years, URLs stay as
+ * verified). Runs outside grounding try-blocks so an outage never ships raw
+ * MARC author soup.
+ */
+function humanizeReferenceKeys(keys, result) {
+  for (const key of keys) {
+    if (typeof result[key] === "string") {
+      result[key] = humanizeReferenceEntries(result[key]);
+    }
+  }
+}
+
+// Refusal messages name the rejected line and the permitted set so the
+// instructor can act on the refusal. Only server-computed facts are used: the
+// emitted citation text, the guard's own resolution result, and the permitted
+// record titles. Model prose never enters these messages.
+const REFUSAL_LINE_LIMIT = 160;
+const REFUSAL_TITLE_LIMIT = 3;
+
+function quoteRefusalLine(line) {
+  const text = String(line ?? "").replace(/\s+/g, " ").trim();
+  const shown = text.length > REFUSAL_LINE_LIMIT ? `${text.slice(0, REFUSAL_LINE_LIMIT - 1)}…` : text;
+  return `"${shown}"`;
+}
+
+// Bounded, de-duplicated title list: "A", "A" and "B", or "A", "B" and 2 more.
+function formatPermittedTitles(titles) {
+  const unique = [...new Set((titles ?? []).map(title => String(title ?? "").trim()).filter(Boolean))];
+  if (!unique.length) return "";
+  const shown = unique.slice(0, REFUSAL_TITLE_LIMIT).map(title => `"${title}"`);
+  const rest = unique.length - shown.length;
+  if (rest <= 0) return shown.join(", ").replace(/, ([^,]*)$/u, " and $1");
+  return `${shown.join(", ")} and ${rest} more`;
+}
+
+// "Week 5", "Week 5 (row 5)" (1-based row, matching the existing row events),
+// or "Row 5" when the plan has no week column.
+function describeRefusalRow(weekField, rowIndex, row) {
+  const week = weekField ? String(row?.[weekField] ?? "").replace(/\s+/g, " ").trim() : "";
+  const rowLabel = `row ${rowIndex + 1}`;
+  if (!week) return `Row ${rowIndex + 1}`;
+  return /^weeks?\b/i.test(week) ? `${week.charAt(0).toUpperCase()}${week.slice(1)} (${rowLabel})` : `Week ${week} (${rowLabel})`;
+}
+
+function selectedTitleFor(book) {
+  return book?.title ? `"${String(book.title).trim()}"` : "a catalog record without a title";
+}
+
+// The fixed option set of the partial-fulfillment question. A closed enum, so
+// the client can never drift from the server's own vocabulary.
+const UNSUPPORTED_SELECTION_OPTIONS = Object.freeze(["exclude", "move_to_additional"]);
+
+/**
+ * Build the structured follow-up for a partial weekly fulfillment: N citations
+ * were requested, M < N were matched to supported evidence. The unsupported
+ * remainder is derived from data already in scope — the requested citation
+ * lines resolved to catalog records, and the books the planner actually
+ * selected — never from a model call.
+ *
+ * A requested line is "unsupported" when the planner did not select the record
+ * it resolves to. An unresolvable line cannot be named as a book, so it is left
+ * out rather than invented; when no unsupported book can be named there is no
+ * question to ask and null is returned.
+ *
+ * @returns {{kind: "unsupported_selection", bookIds: string[], supportedBookIds: string[],
+ *   reason: "requested_addition_count_unmet", options: string[], titles: Record<string, string>} | null}
+ */
+function buildUnsupportedSelectionQuestion({ requestedBooks = [], sources = [], requestedLines = [] } = {}) {
+  const supportedBookIds = [...new Set(sources.map(source => source?.bookId).filter(Boolean))];
+  const supported = new Set(supportedBookIds);
+  const unsupported = new Map();
+  for (const book of requestedBooks) {
+    if (!book?.id || supported.has(book.id) || unsupported.has(book.id)) continue;
+    unsupported.set(book.id, book.title ? String(book.title).trim() : null);
+  }
+  if (!unsupported.size) return null;
+  return {
+    kind: "unsupported_selection",
+    bookIds: [...unsupported.keys()],
+    supportedBookIds,
+    reason: "requested_addition_count_unmet",
+    options: [...UNSUPPORTED_SELECTION_OPTIONS],
+    titles: Object.fromEntries([...unsupported].filter(([, title]) => title)),
+    // The requested lines with no supported match, already truncated to the
+    // refusal-message limit. Not a book identity: shown so the instructor can
+    // see what was asked for even when it resolved to no catalog record.
+    lines: requestedLines.filter(line => typeof line === "string" && line.trim()).map(line => String(line).trim().slice(0, 240)),
+  };
+}
+
+/**
+ * Rewrite document-operation payloads so the applied cell equals the supported
+ * citation cell the mapping records. Operation groups keep proposed cell text
+ * in `changes.values[].value.text` rather than in row-keyed changes, so a
+ * partial match must rewrite those payloads too or the review would insert a
+ * citation the planner did not support.
+ *
+ * Two things must leave the payload: the refused lines, and any supported line
+ * the cell ALREADY holds. The operations engine appends (`old + separator +
+ * added`), so re-sending a line that is already present duplicates it and the
+ * post-apply cell no longer hashes to `citationCellHash` — the apply path then
+ * reports the selection as stale.
+ *
+ * When nothing is left to insert the operation itself is removed: an empty
+ * `insert_text` payload is rejected ("Inserted text must not be empty"), while
+ * an empty operation list leaves the cell untouched — which is exactly the
+ * supported cell when the draft already cites every supported source.
+ *
+ * @param {object} changes  the group's `changes` (values[] payloads)
+ * @param {string[]} supportedCitations  the supported cell's lines, in order
+ * @param {string[]} requestedCitations  every requested line, supported or not
+ * @param {string[]} [priorCitations]  lines the pre-edit cell already contains
+ * @returns {string[]} ids of operations that no longer insert anything
+ */
+function stripUnsupportedOperationLines(changes, supportedCitations, requestedCitations, priorCitations = []) {
+  const { citationLinesFromReferenceText } = require("../references/citation-matching");
+  if (!Array.isArray(changes?.values)) return [];
+  // Allow-list, not deny-list: the payload may carry a line in any rendering
+  // (the model's requested text, a restyled line, a resolved citation), so the
+  // only safe rule is "keep what the planner supported". `requestedCitations`
+  // is accepted for call-site clarity but the supported set decides.
+  const supported = new Set(supportedCitations);
+  const prior = new Set(priorCitations);
+  const emptied = [];
+  changes.values = changes.values.filter(payload => {
+    // The operations engine emits either a plain replacement string or a
+    // { text, marks } rich-text value, depending on how the cell was authored.
+    const isRich = Boolean(payload?.value && typeof payload.value === "object" && typeof payload.value.text === "string");
+    const text = isRich ? payload.value.text : typeof payload?.value === "string" ? payload.value : null;
+    if (typeof text !== "string") return true;
+    const kept = citationLinesFromReferenceText(text).filter(line => supported.has(line) && !prior.has(line));
+    if (!kept.length) {
+      if (payload.operationId) emptied.push(payload.operationId);
+      return false;
+    }
+    payload.value = isRich ? { ...payload.value, text: kept.join("\n") } : kept.join("\n");
+    return true;
+  });
+  return emptied;
+}
+
+/**
+ * Rewrite the review instruction of every surviving document operation so it
+ * names only the citations the planner supported.
+ *
+ * The model writes each operation's `instruction` from the instructor's request
+ * before any citation is planned, so on a partial match it still names the
+ * refused book (live gate run 2: 345 bytes naming the unsupported record). The
+ * instruction is not an apply input — the operations engine executes
+ * `changes.values`, and value generation already ran — but it is what the
+ * proposal review shows and what the job/proposal metadata persists. Rebuild it
+ * from the server-verified supported lines so the reviewed proposal never
+ * advertises a citation it does not deliver. No model call is made.
+ *
+ * The rewrite must run while the operation is still authorized: the partial
+ * path removes an operation whose payload was emptied, and the caller then
+ * filters it out of `authorization.operations`. Rewriting afterwards found an
+ * empty list and returned, leaving the stale model prose in the copy the job
+ * persists (live re-gate 2026-11-17: 3/3 runs).
+ *
+ * `metadata.operations` is the persisted review copy, built in `operation-run`
+ * from the authorization BEFORE finalization. It is rebuilt here from the live
+ * authorization so the two structures cannot disagree: same ids, same order,
+ * same instruction. An operation the caller removed from the authorization is
+ * therefore removed from the metadata too — the instructor never sees an
+ * operation the proposal does not carry.
+ *
+ * @param {object} group  the group whose operations are being reviewed
+ * @param {string[]} supportedCitations  the supported cell's lines, in order
+ * @param {string[]} [priorCitations]  lines the pre-edit cell already contains
+ */
+function rewritePartialOperationInstructions(group, supportedCitations, priorCitations = []) {
+  const operations = group?.authorization?.operations;
+  if (!Array.isArray(operations) || !operations.length) return;
+  const prior = new Set(priorCitations);
+  const appended = (supportedCitations ?? []).filter(line => typeof line === "string" && line.trim() && !prior.has(line));
+  const instruction = appended.length
+    ? `Append exactly these citations to the references cell, one per line, preserving existing lines:\n${appended.join("\n")}`
+    : "No citation is added: the references cell already cites every supported source. Only the unsupported selection is carried as a question.";
+  for (const operation of operations) operation.instruction = instruction;
+  if (Array.isArray(group.metadata?.operations)) {
+    const byId = new Map(operations.map(operation => [operation.id, operation]));
+    group.metadata.operations = group.metadata.operations
+      .filter(operation => byId.has(operation.id))
+      .map(operation => ({ ...operation, instruction: byId.get(operation.id).instruction }));
+  }
+}
+
+/**
+ * Rebuild the persisted `metadata.operations` review copy from the group's
+ * live authorization. `operation-run` snapshots the authorization into
+ * `metadata.operations` before the finalizer runs, so any later change to the
+ * authorization (a partial match removing an emptied operation, a rewritten
+ * instruction) leaves the snapshot stale — and the snapshot is what the job
+ * and the proposal persist. `location` is carried over by id; an operation the
+ * authorization no longer lists is dropped, so the two lists always agree.
+ *
+ * @param {object} group  the group whose persisted review copy is re-synced
+ */
+function syncOperationReviewMetadata(group) {
+  const operations = group?.authorization?.operations;
+  if (!Array.isArray(operations) || !Array.isArray(group?.metadata?.operations)) return;
+  const byId = new Map(group.metadata.operations.map(operation => [operation.id, operation]));
+  group.metadata.operations = operations.map(operation => {
+    const persisted = byId.get(operation.id);
+    // Same field set `operation-run` persists; absent fields stay absent.
+    const entry = { id: operation.id, kind: operation.kind };
+    if (operation.targetId !== undefined) entry.targetId = operation.targetId;
+    entry.instruction = operation.instruction;
+    entry.dependsOn = operation.dependsOn ?? [];
+    if (persisted && Object.hasOwn(persisted, "location")) entry.location = persisted.location;
+    return entry;
+  });
+}
+
+/**
+ * Merge questions produced by several rows into one proposal-level question.
+ * Ids are deduped and the option list is the server's fixed set.
+ */
+function mergeUnsupportedSelectionQuestions(questions) {
+  const present = (questions ?? []).filter(Boolean);
+  if (!present.length) return null;
+  const titles = {};
+  for (const question of present) Object.assign(titles, question.titles ?? {});
+  return {
+    kind: "unsupported_selection",
+    bookIds: [...new Set(present.flatMap(question => question.bookIds))],
+    supportedBookIds: [...new Set(present.flatMap(question => question.supportedBookIds))],
+    reason: "requested_addition_count_unmet",
+    options: [...UNSUPPORTED_SELECTION_OPTIONS],
+    titles,
+    lines: [...new Set(present.flatMap(question => question.lines ?? []))],
+  };
+}
+
+/**
+ * Catalog honesty backstop: zero parseable catalog entries across every
+ * lookupBook result (absent tool, outage, empty results) means reference
+ * entries are unverifiable memory output. Fail closed to an honest empty
+ * section. Template-example variables are exempt.
+ */
+function clearUnverifiableReferencesOnOutage(referenceEntries, result, { toolTexts, logLabel, onEvent = null }) {
+  if (parseCatalogEntries(toolTexts).length > 0) return false;
+  let clearedAny = false;
+  for (const entry of referenceEntries) {
+    const key = entry?.name;
+    if (!key || !entry.isReferenceLike || entry.resourceContent === "tools") continue;
+    if (hasTemplateExampleContent(entry)) continue;
+    const value = result[key];
+    const hasContent =
+      typeof value === "string" ? value.trim().length > 0 : Array.isArray(value) && value.length > 0;
+    if (!hasContent) continue;
+    console.warn(`[${logLabel}] catalog delivered 0 entries across ${toolTexts.length} lookupBook results; clearing unverifiable references (${key})`);
+    result[key] = typeof value === "string" ? "" : [];
+    result.__referencesClearedByOutage = true;
+    clearedAny = true;
+  }
+  if (clearedAny) onEvent?.("grounding_gap", "Library catalog search was unavailable. The references list was left empty to prevent unverified entries.");
+  return clearedAny;
+}
+
+/**
+ * The course subject every citation decision in this request is keyed on.
+ * Retained catalog evidence, the drafting tool and the planner must agree on it
+ * exactly: the evidence store partitions by a fingerprint of this triple, so a
+ * tool that retained under the saved description while the planner read under
+ * the generated one would find an empty pool and silently re-search everything.
+ */
+function citationCourseSubjectFrom(entries, working = {}, currentContents = {}, course = null) {
+  const courseSubject = {
+    title: course?.title ?? null,
+    code: course?.courseCode ?? null,
+    description: course?.description ?? null,
+  };
+  const descriptionEntry = (entries ?? []).find(entry => entry.binding === "course_description" || entry.semantic?.role === "course_description");
+  if (descriptionEntry) courseSubject.description = working?.[descriptionEntry.name] ?? currentContents?.[descriptionEntry.name] ?? courseSubject.description;
+  return courseSubject;
+}
+
+/**
+ * A restyle ("keep the same sources") regenerates a weekly cell from the
+ * sources it already cited. The planner re-assesses those sources as if they
+ * were new: an evidence review that cannot re-anchor a quote downgrades a
+ * prior verdict to unsupported, and the planner then omits that source from
+ * the mapping — silently DROPPING already-accepted content (BUG-1, live job
+ * 21d16aeddfe6cec15008bc22). Prior citations are not additions: a downgrade
+ * may withhold a NEW source, but it is never permission to delete a source the
+ * cell already cited. "Exclusivity is not permission to delete" applies to
+ * assessment downgrades too.
+ *
+ * Restore any prior source the planner dropped by reusing the PRE-EDIT
+ * mapping's own accepted source/evidence/assignment edge (the prior support
+ * judgment stands — only presentation was requested to change) and rendering
+ * it from the model's restyled cell line that resolves to the same record.
+ * The retained line therefore resolves through the prior-identity path, not
+ * the new-addition path: the exclusivity/exactness guards keep working and a
+ * genuinely new source that failed assessment is never re-introduced (it has
+ * no prior mapping to borrow). M=0/M=N and the clarification question are
+ * untouched — this runs only on a mapping that already dropped a prior id.
+ *
+ * @returns {object|null} a patched, validated mapping or null if unchanged
+ */
+function retainDowngradedPriorSources({ mapping, previousRow, renderedCell, columns, registry, registryBooks = [] }) {
+  const { citationLinesFromReferenceText, matchesFormattedCitation, extractCatalogLinkId } = require("../references/citation-matching");
+  const { composeCatalogCitation } = require("../references/catalog-format");
+  const { validateRowMapping, citationCellHash, aggregateCoverage } = require("../references/topic-citation-bindings");
+  const checked = validateRowMapping(previousRow?._referenceMapping);
+  if (!checked.ok) return null;
+  const prior = checked.mapping;
+  if (prior.sourceMembership !== mapping.sourceMembership) return null;
+  // Stale prior mapping whose cell changed is not authority to re-add.
+  if (citationCellHash(String(previousRow?.[columns.referencesField] ?? "")) !== prior.citationCellHash) return null;
+
+  const presentIds = new Set((mapping.sources ?? []).filter(s => s.kind !== "web").map(s => s.bookId));
+  const dropped = (prior.sources ?? []).filter(s => s.kind !== "web" && s.role === "credited" && s.bookId && !presentIds.has(s.bookId));
+  if (!dropped.length) return null;
+
+  // Resolve every emitted (restyled) cell line to a catalog record via the
+  // registry built from that same cell — the prior-identity path, never a new
+  // supported verdict. A restyled line matches by id or by canonical matcher.
+  const renderedLines = citationLinesFromReferenceText(renderedCell);
+  const lineBook = new Map();
+  for (const line of renderedLines) {
+    let book = registry?.byLine?.get(line);
+    if (!book) {
+      const id = extractCatalogLinkId(line);
+      book = (registryBooks ?? []).find(record => record.id === id);
+    }
+    if (!book) {
+      book = (registryBooks ?? []).find(record => matchesFormattedCitation(line, {
+        title: record.title, year: record.publishYear,
+        citation: [composeCatalogCitation(record), ...(Array.isArray(record.sourceUrls) ? record.sourceUrls : [])].join(" "),
+      }));
+    }
+    if (book) lineBook.set(line, book);
+  }
+
+  // Source bookId -> { source, evidence[], assignments[] } to restore.
+  const priorById = new Map();
+  for (const source of dropped) {
+    const line = [...lineBook.keys()].find(candidate => lineBook.get(candidate)?.id === source.bookId);
+    if (line) priorById.set(source.bookId, { source, line });
+  }
+  if (!priorById.size) return null; // no emitted rendering: never invent a line
+
+  const sources = [...(mapping.sources ?? [])];
+  const evidence = [...(mapping.evidence ?? [])];
+  const assignments = [...(mapping.assignments ?? [])];
+  const existingEvidenceIds = new Set(evidence.map(item => item.evidenceId));
+  const existingEdges = new Set(assignments.map(edge => `${edge.sourceId}\u0000${edge.componentId}`));
+  for (const { source } of [...priorById.values()]) {
+    sources.push(structuredClone(source)); // server-owned identity, reused verbatim
+    for (const item of (prior.evidence ?? []).filter(item => item.sourceId === source.sourceId)) {
+      if (!existingEvidenceIds.has(item.evidenceId)) { evidence.push(structuredClone(item)); existingEvidenceIds.add(item.evidenceId); }
+    }
+    for (const edge of (prior.assignments ?? []).filter(edge => edge.sourceId === source.sourceId)) {
+      const edgeKey = `${edge.sourceId}\u0000${edge.componentId}`;
+      if (existingEdges.has(edgeKey) || !evidence.some(item => item.evidenceId === edge.evidenceId)) continue;
+      assignments.push(structuredClone(edge));
+      existingEdges.add(edgeKey);
+    }
+  }
+
+  // Recompose citations from the model's rendered cell so sources/citations
+  // stay aligned and the requested order and restyling are preserved exactly.
+  const bookIdToCitation = new Map();
+  for (const [index, source] of sources.entries()) {
+    const citation = mapping.renderedCitations?.[index];
+    if (source.kind !== "web" && citation) bookIdToCitation.set(source.bookId, citation);
+  }
+  for (const { source, line } of priorById.values()) bookIdToCitation.set(source.bookId, line);
+  const renderedCitations = [];
+  for (const line of renderedLines) {
+    if (!lineBook.has(line)) continue; // never emit an unresolved line
+    const id = lineBook.get(line).id;
+    if (!sources.some(source => source.kind !== "web" && source.bookId === id)) continue;
+    if (!renderedCitations.includes(line)) renderedCitations.push(line);
+  }
+  if (renderedCitations.length !== sources.length) return null; // a source has no rendering; leave planner result intact
+  // Order sources to match the composed citations.
+  const orderedSources = renderedCitations.map(line => {
+    const id = lineBook.get(line)?.id;
+    return sources.find(source => source.kind === "web" ? false : source.bookId === id) ?? sources.find(source => mapping.renderedCitations?.[sources.indexOf(source)] === line);
+  });
+  if (orderedSources.some(source => !source)) return null;
+
+  const patched = { ...mapping, sources: orderedSources, evidence, assignments, renderedCitations };
+  const cell = renderedCitations.join("\n");
+  patched.renderedCell = cell;
+  patched.citationCellHash = citationCellHash(cell);
+  const { covered, uncovered } = aggregateCoverage(patched);
+  patched.gaps = (patched.gaps ?? []).filter(gap => covered.includes(gap.componentId));
+  const components = patched.topics.flatMap(topic => topic.components);
+  for (const id of uncovered) {
+    if (patched.gaps.some(gap => gap.componentId === id)) continue;
+    patched.gaps.push({ componentId: id, phrase: components.find(item => item.id === id)?.phrase ?? id,
+      status: "unsupported", reason: "prior_source_retained_after_downgrade" });
+  }
+  patched.status = !patched.gaps.length ? "complete" : assignments.length ? "partial" : "unavailable";
+  const validated = validateRowMapping(patched);
+  return validated.ok ? validated.mapping : null;
+}
+
+/**
+ * Entry-point parity for the citation contract (plan §5 phase 4): run the
+ * component-level citation planner over every learning-plan loop the result
+ * carries, after content scrubbing and before proposal groups are built.
+ * Writes `row.referenceMapping` bindings and keeps weekly cells, bibliography
+ * text and registry membership consistent. Shared by the chunked finalizer
+ * caller and the single-call path.
+ */
+async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], exclusiveBooks = false, yearFloor: explicitYearFloor, scopedRowIndices = null } = {}) {
+  signal?.throwIfAborted();
+  const { learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
+  const { planWeeklyCitations } = require("../references/topic-citation-planner");
+  const entries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])];
+  const planLoops = entries.filter((entry) =>
+    entry?.semantic?.confirmed === true && entry.semantic.role === "learning_plan" &&
+    (!allowedKeys || allowedKeys.includes(entry.name)) &&
+    Array.isArray(result?.[entry.name]) && result[entry.name].length > 0 &&
+    Boolean(learningPlanColumnRoles(entry).topicField) && Boolean(learningPlanColumnRoles(entry).referencesField) &&
+    (!allowedFields || !allowedFields[entry.name]?.length || allowedFields[entry.name].includes(learningPlanColumnRoles(entry).referencesField)),
+  );
+  if ([...citationPlans.keys()].some(key => !planLoops.some(loop => loop.name === key))) {
+    const { AppError } = require("../../../shared/utils/AppError");
+    throw new AppError("The learning plan changed after source assignment. Regenerate the linked sections. Your saved content has not changed.", 422);
+  }
+  if (validationOnly && planLoops.some(loop => !citationPlans.has(loop.name))) {
+    const { AppError } = require("../../../shared/utils/AppError");
+    throw new AppError("The final learning plan has no established citation requirements. Regenerate the linked sections. Your saved content has not changed.", 422);
+  }
+  if (planLoops.length === 0) return null;
+  assessmentRun ??= require("../references/citation-assessment-run").createCitationAssessmentRun({ signal });
+  const referenceEntries = entries.filter(entry => entry.resourceContent !== "tools" &&
+    (entry.resourceContent === "references" || entry.resourceContent === "mixed" || entry.semantic?.role === "references"));
+  const sourceMembership = allowsIndependentWeeklySources(structure) ? "weekly" : "bibliography";
+  const writableReferenceEntries = referenceEntries.filter(entry => (!allowedKeys || allowedKeys.includes(entry.name)) && typeof result?.[entry.name] === "string");
+  const referenceKey = writableReferenceEntries[0]?.name ?? null;
+  const working = structuredClone(result);
+  const { citationLinesFromReferenceText } = require("../references/citation-matching");
+  const bibliographyText = () => referenceEntries.map(entry => {
+    const value = Object.hasOwn(working, entry.name) ? working[entry.name] : currentContents?.[entry.name];
+    return typeof value === "string" ? citationLinesFromReferenceText(value).join("\n") : "";
+  }).filter(Boolean).join("\n");
+  let sourceRegistryText = [...new Set([bibliographyText(), ...(sourceMembership === "weekly" ?
+    (structure.loops ?? []).filter(entry => entry.semantic?.role === "learning_plan").flatMap(entry => {
+      const { referencesField } = learningPlanColumnRoles(entry);
+      return (currentContents[entry.name] ?? []).flatMap(row => citationLinesFromReferenceText(row[referencesField]));
+    }) : [])].filter(Boolean))].join("\n");
+  const decisionCache = assessmentRun.decisionCache;
+  const { citationPolicy, resolveCitationRequest } = require("../references/citation-policy");
+  const request = citationRequest ?? citationPlans.get(planLoops[0].name)?.request ?? await resolveCitationRequest(instruction, callModel);
+  const writableKeys = writableReferenceEntries.map(entry => entry.name);
+  const policy = citationPolicy(request, writableKeys);
+  // Catalog evidence is partitioned by the year floor, so the floor this pass
+  // READS with must be the one the pool was RETAINED with. A literal window in
+  // the instructor's instruction (referenceYearWindow) is enforced at retention
+  // but is not necessarily inside the parsed policy; reading with the policy's
+  // null would look in a different partition and silently see no books at all.
+  const { referenceYearWindow } = require("./request-interpretation");
+  // The policy already reconciled the model's reading with the literal parse
+  // (citation-policy.resolveCitationRequest), so it is the single source of
+  // truth here; the literal parse is only a last resort when no policy exists.
+  const effectiveYearFloor = policy?.yearFloor ?? explicitYearFloor ?? referenceYearWindow(instruction);
+  const initialBibliographyCount = citationLinesFromReferenceText(bibliographyText()).length;
+  const courseSubject = citationCourseSubjectFrom(entries, working, currentContents, course);
+  const { buildTopicRequirements, assertTopicRequirementsCurrent } = require("../references/plan-topics");
+  const { fingerprint, courseContextFingerprint, validateRowMapping, citationCellHash } = require("../references/topic-citation-bindings");
+  const { AppError } = require("../../../shared/utils/AppError");
+  const contextHash = courseContextFingerprint(courseSubject);
+  const cachedPlans = planLoops.map(loop => citationPlans.get(loop.name));
+  if (cachedPlans.some(Boolean)) {
+    // Finalization verifies the already selected graph. It must not launch a
+    // second decomposition, discovery or judgment cycle to hide stale output.
+    for (const [index, loop] of planLoops.entries()) {
+      const cached = cachedPlans[index];
+      const columns = learningPlanColumnRoles(loop);
+      if (!cached || cached.instruction !== instruction || cached.rowCount !== working[loop.name].length || cached.contextHash !== contextHash || cached.policyHash !== fingerprint(policy) ||
+        cached.sourceMembership !== sourceMembership || cached.bibliographyHash !== fingerprint(sourceMembership === "weekly" ? null : bibliographyText())) {
+        throw new AppError("The citation context or reference selection changed after source assignment. Regenerate the linked sections. Your saved content has not changed.", 422);
+      }
+      assertTopicRequirementsCurrent(cached.requirements, working[loop.name], columns);
+      if (fingerprint(working[loop.name].map(row => citationCellHash(row[columns.referencesField]))) !== cached.citationCellsHash) {
+        throw new AppError("The weekly citations changed after source assignment. Regenerate the linked sections. Your saved content has not changed.", 422);
+      }
+      if (working[loop.name].some((row, rowIndex) => row.referenceMapping && !cached.mappings.some(mapping => mapping.rowIndex === rowIndex))) {
+        throw new AppError("The weekly citations changed after source assignment. Regenerate the linked sections. Your saved content has not changed.", 422);
+      }
+      for (const mapping of cached.mappings) {
+        const row = working[loop.name][mapping.rowIndex];
+        const checked = validateRowMapping(row?.referenceMapping);
+        if (!checked.ok || fingerprint(checked.mapping) !== fingerprint(mapping) || citationCellHash(row[columns.referencesField]) !== mapping.citationCellHash) {
+          throw new AppError("The weekly citations changed after source assignment. Regenerate the linked sections. Your saved content has not changed.", 422);
+        }
+      }
+    }
+    return cachedPlans.map((cached, index) => ({ loop: planLoops[index].name, summary: cached.summary }));
+  }
+  // Weekly citations are not required to appear in a reference view. Retain
+  // their exact selected records when another plan loop resolves the registry;
+  // citation text alone can be ambiguous across editions or shared links.
+  const weeklyEvidence = sourceMembership === "weekly" ? (structure.loops ?? [])
+    .filter(loop => loop.semantic?.role === "learning_plan").flatMap(loop => {
+      const { referencesField } = learningPlanColumnRoles(loop);
+      return (currentContents[loop.name] ?? []).flatMap(row => {
+        const checked = validateRowMapping(row._referenceMapping);
+        return checked.ok && citationCellHash(row[referencesField]) === checked.mapping.citationCellHash
+          ? checked.mapping.sources.flatMap((source, index) => source.kind === "web" ? [] :
+            [{ bookId: source.bookId, renderedCitation: checked.mapping.renderedCitations[index] }]) : [];
+      });
+    }) : [];
+  const planned = [];
+  const completed = [];
+  for (const loop of planLoops) {
+    signal?.throwIfAborted();
+    const columns = learningPlanColumnRoles(loop);
+    const requirements = scheduledBlocks.find(schedule => schedule.planKey === loop.name)?.requirements ?? buildTopicRequirements(working[loop.name], columns);
+    assertTopicRequirementsCurrent(requirements, working[loop.name], columns);
+    // The planner rewrites each row's cell to its supported subset in place, so
+    // capture the model's regenerated (restyle) lines first. A downgraded prior
+    // source is restored from these lines, not from the planner's reduced cell.
+    const generatedCellsByRow = new Map(working[loop.name].map((row, index) => [index, row?.[columns.referencesField]]));
+    const { resolveCitationRegistry } = require("../references/citation-registry");
+    const registry = await resolveCitationRegistry(sourceMembership === "weekly" ? sourceRegistryText : bibliographyText(), [], undefined,
+      [...Object.values(referenceEvidenceByKey).flat(), ...weeklyEvidence]);
+    if (sourceMembership === "weekly") sourceRegistryText = [...registry.byLine.keys()].join("\n");
+    for (const entry of writableReferenceEntries) {
+      referenceEvidenceByKey[entry.name] = citationLinesFromReferenceText(working[entry.name]).flatMap(line => {
+        const book = registry.byLine.get(line);
+        return book ? [{ bookId: book.id, renderedCitation: line }] : [];
+      });
+    }
+    const outcome = await planWeeklyCitations(
+      working[loop.name],
+      columns,
+      {
+        requirements,
+        citationScope: "week",
+        ...(scopedRowIndices?.[loop.name]
+          // Named weeks bind the planner to those rows only (live B4: unscoped
+          // planning swapped citations in weeks outside the request).
+          ? { writableRowIndices: new Set(scopedRowIndices[loop.name]) }
+          : preserveExistingCitations.includes(loop.name) ? { writableRowIndices: new Set(working[loop.name].flatMap((row, index) => {
+          const previous = row._rowId ? currentContents?.[loop.name]?.find(previous => previous._rowId === row._rowId) ?? currentContents?.[loop.name]?.[index] : currentContents?.[loop.name]?.[index];
+          return String(previous?.[columns.referencesField] ?? "").replace(/<[^>]*>/g, "").trim() ? [] : [index];
+        })) } : {}),
+        referenceText: sourceMembership === "weekly" ? sourceRegistryText : bibliographyText(),
+        renderedReferenceText: bibliographyText(),
+        sourceMembership,
+        writableBibliographyLines: writableReferenceEntries
+          .flatMap(entry => citationLinesFromReferenceText(working[entry.name]).filter(line =>
+            (entry.resourceContent !== "mixed" || registry.byLine.has(line)) &&
+            (!preserveExistingCitations.includes(entry.name) || !citationLinesFromReferenceText(currentContents?.[entry.name]).includes(line)))),
+        allowBibliographyAdditions: sourceMembership === "weekly" || Boolean(referenceKey),
+        rebuildBibliography: sourceMembership !== "weekly" && !writableReferenceEntries.some(entry => entry.resourceContent === "mixed") && !preserveExistingCitations.includes(loop.name) && !writableReferenceEntries.some(entry => preserveExistingCitations.includes(entry.name)) &&
+          !instruction?.trim() && referenceEntries.every(entry =>
+          citationLinesFromReferenceText(currentContents?.[entry.name]).length === 0),
+        citationPolicy: policy,
+        yearFloor: effectiveYearFloor,
+        ...(request.countMode === "add" && request.requestedCount ? { referenceLimit: Math.min(REFERENCE_TOTAL_ENTRIES, initialBibliographyCount + request.requestedCount) } : {}),
+        bibliographyBooks: registry.books,
+        bibliographyByLine: registry.byLine,
+        decisionCache,
+        signal,
+        assessmentRun,
+        catalogEvidence,
+        ...(catalogAssisted ? { catalogAssisted: true, proposedBindings: proposedBindingsByPlan.get(loop.name) ?? new Map(), declaredBindings: declaredBindingsByPlan.get(loop.name) ?? new Set(), annotationTransport } : {}),
+        ...(priorityBookIds.length ? { priorityBookIds } : {}),
+        ...(exclusiveBooks ? { exclusiveBooks: true } : {}),
+        protectedCitationIds: planLoops.flatMap(entry => working[entry.name].flatMap(row => row.referenceMapping?.sources.map(source => source.citationId) ?? [])),
+        courseSubject,
+        callModel,
+        onEvent,
+      },
+    );
+    if (!outcome) {
+      completed.push({ loop: loop.name, requirements, mappings: [], summary: null });
+      continue;
+    }
+    if (sourceMembership === "weekly") sourceRegistryText = outcome.sourceRegistryText;
+    for (const mapping of outcome.mappings) {
+      // A restyle re-assesses the cell's prior sources; an evidence downgrade
+      // must never delete already-accepted content. Restore any prior source
+      // the planner dropped, from the pre-edit mapping, rendered in the model's
+      // restyled cell line (BUG-1). New additions are unaffected: they have no
+      // prior mapping to borrow and still require a passing verdict.
+      const previousRow = currentContents?.[loop.name]?.[mapping.rowIndex];
+      const restored = retainDowngradedPriorSources({ mapping, previousRow,
+        renderedCell: generatedCellsByRow.get(mapping.rowIndex), columns, registry, registryBooks: registry.books });
+      if (restored) {
+        working[loop.name][mapping.rowIndex][columns.referencesField] = restored.renderedCell;
+        mapping.sources = restored.sources;
+        mapping.evidence = restored.evidence;
+        mapping.assignments = restored.assignments;
+        mapping.renderedCitations = restored.renderedCitations;
+        mapping.renderedCell = restored.renderedCell;
+        mapping.citationCellHash = restored.citationCellHash;
+        mapping.gaps = restored.gaps;
+        mapping.status = restored.status;
+      }
+      working[loop.name][mapping.rowIndex].referenceMapping = mapping;
+      for (const [index, source] of mapping.sources.entries()) {
+        const line = mapping.renderedCitations[index];
+        if (source.kind === "web") continue;
+        if (sourceMembership === "weekly") weeklyEvidence.push({ bookId: source.bookId, renderedCitation: line });
+        const key = writableReferenceEntries.find(entry => citationLinesFromReferenceText(working[entry.name]).includes(line))?.name ??
+          (sourceMembership === "bibliography" ? referenceKey : null);
+        if (key) (referenceEvidenceByKey[key] ??= []).push({ bookId: source.bookId, renderedCitation: line });
+      }
+    }
+    const before = bibliographyText();
+    if (sourceMembership === "bibliography" && referenceKey && outcome.referenceText !== before) {
+      const { updateBibliographyText } = require("../references/citation-matching");
+      const additions = outcome.additions ?? outcome.referenceText.slice(before.trimEnd().length).trim().split("\n").filter(Boolean);
+      for (const entry of writableReferenceEntries) {
+        working[entry.name] = updateBibliographyText(working[entry.name], { remove: outcome.removals ?? [], add: entry.name === referenceKey ? additions : [] });
+      }
+    }
+    if (sourceMembership === "bibliography" && writableReferenceEntries.some(entry => entry.resourceContent === "mixed")) {
+      const lines = citationLinesFromReferenceText(bibliographyText());
+      if (outcome.mappings.some(mapping => mapping.renderedCitations.some(citation => !lines.includes(citation)))) {
+        throw new AppError("The selected weekly citations could not be rendered in the bibliography. Review the reference layout and regenerate the linked sections. Your saved content has not changed.", 422);
+      }
+    }
+    planned.push({ loop: loop.name, summary: outcome.summary });
+    completed.push({ loop: loop.name, requirements, mappings: outcome.mappings.map(mapping => validateRowMapping(mapping).mapping),
+      selectedBooks: outcome.selectedBooks ?? [], referenceBooks: citationLinesFromReferenceText(bibliographyText())
+        .map(line => registry.byLine.get(line)).filter(Boolean), summary: outcome.summary });
+  }
+  signal?.throwIfAborted();
+  for (const { loop, ...completedPlan } of completed) {
+    const { referencesField } = learningPlanColumnRoles(entries.find(entry => entry.name === loop));
+    citationPlans.set(loop, {
+      ...structuredClone(completedPlan), rowCount: working[loop].length, request, instruction, contextHash, policyHash: fingerprint(policy),
+      sourceMembership, bibliographyHash: fingerprint(sourceMembership === "weekly" ? null : bibliographyText()),
+      citationCellsHash: fingerprint(working[loop].map(row => citationCellHash(row[referencesField]))),
+    });
+  }
+  Object.assign(result, working);
+  return planned.length ? planned : null;
+}
+
+/**
+ * Lift row-level citation bindings into proposal group metadata the apply
+ * service materializes, and derive the legacy review shape from the mapping
+ * (single meaning of topic coverage). Mirrors persistFreshGenerationProposal
+ * for groups built outside it.
+ */
+function liftReferenceMetadata(value) {
+  if (!Array.isArray(value)) return {};
+  const referenceMapping = value.flatMap((row, rowIndex) => row?.referenceMapping ? [{ rowIndex, ...row.referenceMapping }] : []);
+  if (!referenceMapping.length) return {};
+  const { reviewFromMapping } = require("../references/topic-citation-bindings");
+  return {
+    referenceMapping,
+    referenceReview: referenceMapping.map(({ rowIndex, ...mapping }) => reviewFromMapping({ ...mapping, rowIndex })),
+  };
+}
+
+// Row-embedded working keys are pipeline state, not content: strip them from
+// proposed changes so they never land inside saved contents (the durable,
+// server-owned form is `_referenceMapping`, materialized at apply).
+function stripRowReferenceMetadata(value) {
+  if (!Array.isArray(value)) return value;
+  return value.map((row) => {
+    if (!row || typeof row !== "object") return row;
+    if (!("referenceMapping" in row) && !("referenceReview" in row) && !("referenceEvidence" in row)) return row;
+    const content = { ...row };
+    delete content.referenceMapping;
+    delete content.referenceReview;
+    delete content.referenceEvidence;
+    return content;
+  });
+}
+
+// Scoped operations may assess only the citation cells they actually change.
+// Do not replace requested sources or widen an operation into a section edit.
+async function finalizeScopedCitationGroups(groups, currentContents, structure, options = {}) {
+  options.signal?.throwIfAborted();
+  const assessmentRun = options.assessmentRun ?? require("../references/citation-assessment-run").createCitationAssessmentRun({ signal: options.signal });
+  const decisionCache = assessmentRun.decisionCache;
+  const { applyGroupToContents } = require("./delta-merger");
+  const { learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
+  const { planWeeklyCitations } = require("../references/topic-citation-planner");
+  const { citationLinesFromReferenceText } = require("../references/citation-matching");
+  const { citationCellHash, validateRowMapping, reviewFromMapping, fingerprint } = require("../references/topic-citation-bindings");
+  const { AppError } = require("../../../shared/utils/AppError");
+  let candidate = structuredClone(currentContents ?? {});
+  for (const group of groups) candidate = applyGroupToContents({ contents: candidate, group, structure }).updatedContents;
+  const entries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])];
+  const independentWeeklySources = allowsIndependentWeeklySources(structure);
+  const referenceText = entries.filter(entry => entry.resourceContent !== "tools" &&
+    (entry.semantic?.role === "references" || ["references", "mixed"].includes(entry.resourceContent)))
+    .flatMap(entry => typeof candidate[entry.name] === "string" ? citationLinesFromReferenceText(candidate[entry.name]) : []).join("\n");
+  // Exclusive mode also governs free-text reference sections (bibliographies and
+  // resources), not only weekly citation cells. An authorized operation's
+  // replace_text can introduce a whole list, so the final boundary checks every
+  // NEW line in a reference section against the selected records. Lines already
+  // present before the edit are retained regardless (exclusivity never deletes
+  // authored content), matching the reference-only postprocessor guard.
+  if (options.exclusiveBooks) {
+    const { bookMeetsCitationPolicy } = require("../references/citation-policy");
+    const { matchesFormattedCitation, parseCatalogEntries } = require("../references/citation-matching");
+    const { formatCatalogBooks } = require("../references/catalog-format");
+    const permitted = (options.priorityBooks ?? []).filter(book => book?.id && bookMeetsCitationPolicy(book, options.citationRequest ?? null));
+    const selectedEntries = permitted.length ? parseCatalogEntries([formatCatalogBooks(permitted)]) : [];
+    for (const entry of entries) {
+      const isReferenceSection = entry.resourceContent !== "tools" &&
+        (entry.semantic?.role === "references" || ["references", "mixed"].includes(entry.resourceContent));
+      if (!isReferenceSection || typeof candidate[entry.name] !== "string") continue;
+      const previousLines = new Set(citationLinesFromReferenceText(currentContents?.[entry.name]));
+      const candidateLines = citationLinesFromReferenceText(candidate[entry.name]);
+      const additions = candidateLines.filter(line => !previousLines.has(line));
+      if (!additions.length) continue;
+      // An identity-preserving restyle rewrites a prior source's presentation, so
+      // the restyled line differs by string without being a new catalog identity.
+      // Resolve both sides once through the canonical registry and keep every
+      // line the section already cited, mirroring the weekly-cell guard.
+      let isPriorLine = () => false;
+      let resolution = null;
+      if (previousLines.size) {
+        const { resolveCitationRegistry } = require("../references/citation-registry");
+        resolution = await resolveCitationRegistry([...new Set([...candidateLines, ...previousLines])].join("\n"), [], undefined, []);
+        const priorIds = new Set([...previousLines].map(line => resolution.byLine.get(line)?.id).filter(Boolean));
+        isPriorLine = line => {
+          const book = resolution.byLine.get(line);
+          return Boolean(book && priorIds.has(book.id));
+        };
+      }
+      if (additions.some(line => !selectedEntries.some(record => matchesFormattedCitation(line, record)) && !isPriorLine(line))) {
+        // Name the refused line and, when the server can resolve it, the
+        // catalog record it belongs to; the permitted set is the selected
+        // records that passed the citation policy.
+        const refusedLine = additions.find(line => !selectedEntries.some(record => matchesFormattedCitation(line, record)) && !isPriorLine(line));
+        const resolved = resolution?.byLine?.get(refusedLine);
+        const reason = resolved
+          ? `it resolves to ${selectedTitleFor(resolved)}, which is not in the instructor-selected books`
+          : "its identity could not be resolved to an instructor-selected catalog record";
+        const permittedTitles = formatPermittedTitles(permitted.map(book => book.title));
+        const permittedText = permittedTitles
+          ? `The instructor-selected books are ${permittedTitles}. `
+          : "No instructor-selected books are eligible for the requested source types. ";
+        throw new AppError(`The new reference ${quoteRefusalLine(refusedLine)} in "${entry.name}" was refused because ${reason}. ` +
+          `${permittedText}No content was changed.`, 422);
+      }
+    }
+  }
+  const courseSubject = options.course ? { title: options.course.title, code: options.course.courseCode, description: options.course.description } : null;
+  const descriptionEntry = entries.find(entry => entry.binding === "course_description" || entry.semantic?.role === "course_description");
+  if (courseSubject && descriptionEntry) courseSubject.description = candidate[descriptionEntry.name] ?? courseSubject.description;
+  const { citationPolicy, resolveCitationRequest } = require("../references/citation-policy");
+  const { resolveCitationRegistry } = require("../references/citation-registry");
+  const { isVerifiedWebRecord, matchesWebCitation } = require("../references/web-reference-tools");
+  const referenceEvidence = groups.flatMap(group => group.metadata?.referenceEvidence ?? []);
+  for (const entry of (structure.loops ?? []).filter(entry => entry.semantic?.role === "learning_plan")) {
+    const { referencesField } = learningPlanColumnRoles(entry);
+    for (const row of currentContents[entry.name] ?? []) {
+      const checked = validateRowMapping(row._referenceMapping);
+      if (!checked.ok || citationCellHash(row[referencesField]) !== checked.mapping.citationCellHash) continue;
+      referenceEvidence.push(...checked.mapping.sources.flatMap((source, index) => source.kind === "web"
+        ? [{ ...source.record, renderedCitation: checked.mapping.renderedCitations[index] }]
+        : independentWeeklySources ? [{ bookId: source.bookId, renderedCitation: checked.mapping.renderedCitations[index] }] : []));
+    }
+  }
+  const weeklyReferenceText = independentWeeklySources ? (structure.loops ?? []).filter(entry => entry.semantic?.role === "learning_plan")
+    .flatMap(entry => {
+      const { referencesField } = learningPlanColumnRoles(entry);
+      return (candidate[entry.name] ?? []).flatMap(row => citationLinesFromReferenceText(row[referencesField]));
+    }).join("\n") : "";
+  const requirementsByPlan = new Map();
+  // Partial-fulfillment questions raised by any weekly row, merged into one
+  // proposal-level question below (handoff §29).
+  const partialQuestions = [];
+  let registry;
+  for (const group of groups) {
+    const entry = entries.find(entry => entry.name === group.targetSection);
+    if (entry?.semantic?.role !== "learning_plan") continue;
+    const columns = learningPlanColumnRoles(entry);
+    if (!columns.referencesField || !columns.topicField || !Array.isArray(candidate[entry.name])) continue;
+    // Formatting-only groups never cite, so there is nothing to plan. An EMPTY
+    // operation list is not formatting-only: `every` on [] is vacuously true,
+    // and a group whose operations were already removed would skip the partial
+    // path (and its instruction rewrite) entirely. An empty list is a normal
+    // live shape after a prior finalization, so it must reach the planner.
+    if (group.authorization?.mode === "document_operations" && group.authorization.operations.length > 0 &&
+      group.authorization.operations.every(operation => ["format_text", "set_list"].includes(operation.kind))) continue;
+    const mappings = [];
+    let request = group.metadata?.citationRequest ?? options.citationRequest;
+    for (const [rowIndex, row] of candidate[entry.name].entries()) {
+      options.signal?.throwIfAborted();
+      let cell = String(row[columns.referencesField] ?? "");
+      const previousRows = currentContents?.[entry.name] ?? [];
+      const previous = row._rowId ? previousRows.find(previous => previous._rowId === row._rowId) ?? (!previousRows[rowIndex]?._rowId ? previousRows[rowIndex] : undefined) : previousRows[rowIndex];
+      if (String(row[columns.referencesField] ?? "") === String(previous?.[columns.referencesField] ?? "") && row[columns.topicField] !== previous?.[columns.topicField]) {
+        const message = "The topic changed. Existing citations were preserved without a coverage claim. Request a linked citation update to reassess this row.";
+        group.metadata = { ...group.metadata, linkedCitationUpdates: [...(group.metadata?.linkedCitationUpdates ?? []),
+          { rowIndex, field: columns.referencesField, reason: "topic_changed", message }],
+          referenceReview: [...(group.metadata?.referenceReview ?? []), { rowIndex, status: "needs_review", evidenceStatus: "unavailable", message }] };
+        try { options.onEvent?.("grounding_gap", `Row ${rowIndex + 1}: topic changed; request a linked citation update. Existing citations were not rewritten.`); } catch (_) {}
+      }
+      if (!cell.trim() || cell === String(previous?.[columns.referencesField] ?? "")) continue;
+      request ??= await resolveCitationRequest(options.instruction, options.callModel);
+      const policy = citationPolicy(request, []);
+      if (!requirementsByPlan.has(entry.name)) {
+        const rows = structuredClone(candidate[entry.name]);
+        const requirements = require("../references/plan-topics").buildTopicRequirements(rows, columns);
+        requirementsByPlan.set(entry.name, { rows, requirements, mappings: new Map() });
+      }
+      const plan = requirementsByPlan.get(entry.name);
+      const assignmentKey = fingerprint([rowIndex, policy]);
+      if (plan.mappings.has(assignmentKey)) {
+        const mapping = plan.mappings.get(assignmentKey);
+        if (mapping) mappings.push(mapping);
+        continue;
+      }
+      let citations = citationLinesFromReferenceText(cell);
+      const previousBinding = validateRowMapping(previous?._referenceMapping);
+      const previousSources = previousBinding.ok && previousBinding.mapping.rowId === (previous._rowId ?? `legacy-row:${rowIndex}`) &&
+        previousBinding.mapping.topicField === columns.topicField && citationCellHash(previous[columns.referencesField]) === previousBinding.mapping.citationCellHash
+        ? previousBinding.mapping.sources.flatMap((source, index) => source.kind === "web"
+          ? [{ ...source.record, renderedCitation: previousBinding.mapping.renderedCitations[index] }] : []) : [];
+      let selectedWebSources = citations.flatMap(citation => {
+        // Retained evidence is reusable, not its old support judgment. Do not
+        // borrow another row's web authorization or silently refresh a snapshot.
+        const record = [...(group.metadata?.referenceEvidence ?? []), ...previousSources].find(item => item.kind === "web" && item.renderedCitation === citation);
+        return isVerifiedWebRecord(record) && matchesWebCitation(citation, record) ? [{ record: { kind: record.kind, refId: record.refId, title: record.title, url: record.url,
+          retrievedAt: record.retrievedAt, content: record.content, contentHash: record.contentHash }, renderedCitation: citation }] : [];
+      });
+      const catalogReferenceText = citationLinesFromReferenceText([referenceText, weeklyReferenceText].filter(Boolean).join("\n"))
+        .filter(citation => ![...referenceEvidence, ...previousSources].some(record => record.kind === "web" &&
+          record.renderedCitation === citation && isVerifiedWebRecord(record) && matchesWebCitation(citation, record))).join("\n");
+      registry ??= await resolveCitationRegistry(catalogReferenceText, [], undefined, referenceEvidence);
+      let catalogCitations = citations.filter(citation => !selectedWebSources.some(source => source.renderedCitation === citation));
+      const selectedRegistry = await resolveCitationRegistry(catalogCitations.join("\n"), registry.books, undefined, referenceEvidence);
+      let selectedBooks = catalogCitations.map(citation => selectedRegistry.byLine.get(citation));
+      // The pre-edit cell's lines, resolved once and lazily: the exclusivity
+      // check reads their identities, and a rewrite that restyles a kept line
+      // can emit it in a form the candidate registry misses.
+      const priorLines = citationLinesFromReferenceText(previous?.[columns.referencesField] ?? "");
+      let splitPriorFragments = [];
+      let priorRegistryPromise = null;
+      const resolvePriorRegistry = async () => {
+        priorRegistryPromise ??= priorLines.length
+          ? resolveCitationRegistry(priorLines.join("\n"), registry.books, undefined, referenceEvidence)
+          : Promise.resolve({ lines: [], byLine: new Map(), books: [] });
+        return priorRegistryPromise;
+      };
+      if (selectedBooks.some(book => !book) && priorLines.length) {
+        const { matchesFormattedCitation } = require("../references/citation-matching");
+        const { composeCatalogCitation } = require("../references/catalog-format");
+        const priorRegistry = await resolvePriorRegistry();
+        const priorRecords = priorRegistry.books;
+        // A kept line inherits the record the cell already cited: verbatim
+        // lines resolve directly from the prior registry; a restyled line
+        // matches its prior record with the same composition the registry's
+        // own matcher uses — URLs included, or the link check rejects every
+        // URL-bearing citation (the live P4r verbatim failure).
+        selectedBooks = catalogCitations.map(citation => selectedRegistry.byLine.get(citation) ??
+          priorRegistry.byLine.get(citation) ??
+          priorRecords.find(book => matchesFormattedCitation(citation, {
+            title: book.title, year: book.publishYear,
+            citation: [composeCatalogCitation(book), ...(Array.isArray(book.sourceUrls) ? book.sourceUrls : [])].join(" "),
+          })) ?? null);
+      }
+      // A weekly cell can carry the same record twice: the model re-emits a
+      // kept line (verbatim or restyled) alongside its new citation and the
+      // merge keeps both (live P1r: Tomsho x2 + Jena). Bind each source once —
+      // drop the later repeats — so the mapping renders the cell normalized.
+      // Bibliography lists keep strict whole-list uniqueness.
+      if (independentWeeklySources && catalogCitations.length > 1) {
+        const seenIds = new Set();
+        const keepCatalogIndex = [];
+        catalogCitations.forEach((citation, index) => {
+          const book = selectedBooks[index];
+          if (book && seenIds.has(book.id)) return;
+          if (book) seenIds.add(book.id);
+          keepCatalogIndex.push(index);
+        });
+        if (keepCatalogIndex.length !== catalogCitations.length) {
+          const keptCatalogSet = new Set(keepCatalogIndex);
+          const rebuiltCitations = [];
+          const rebuiltWeb = [];
+          let catalogCursor = 0;
+          for (const citation of citations) {
+            const webRecord = selectedWebSources.find(source => source.renderedCitation === citation);
+            if (webRecord) { rebuiltWeb.push(webRecord); rebuiltCitations.push(citation); continue; }
+            // Consume one catalog position per occurrence: matching by the
+            // citation string alone would remove every copy of a repeated line,
+            // including the first one the cell already held.
+            if (keptCatalogSet.has(catalogCursor)) rebuiltCitations.push(citation);
+            catalogCursor += 1;
+          }
+          citations = rebuiltCitations;
+          selectedWebSources = rebuiltWeb;
+          catalogCitations = keepCatalogIndex.map(index => catalogCitations[index]);
+          selectedBooks = keepCatalogIndex.map(index => selectedBooks[index]);
+          if (typeof plan.rows[rowIndex]?.[columns.referencesField] === "string") {
+            plan.rows[rowIndex][columns.referencesField] = catalogCitations.join("\n");
+          }
+        }
+      }
+      // The model can also fuse two citations into ONE paragraph with no
+      // separator (live P4r: "...26252.Dick Caro. 2026. ..."): the cell
+      // extractor yields a single line matching no record. An unresolved
+      // emitted line is accepted as split only when EVERY fragment resolves
+      // to exactly one verified record — fused text never gains an identity.
+      if (selectedBooks.some(book => !book) && catalogCitations.length) {
+        const { matchesFormattedCitation: matchesCitation } = require("../references/citation-matching");
+        const { composeCatalogCitation: composeCitation } = require("../references/catalog-format");
+        const resolveRecord = async line => {
+          const { resolveCatalogCandidates } = require("../../book-lookup");
+          let candidates;
+          try { candidates = await resolveCatalogCandidates({ citationTexts: [line] }); } catch (_) { candidates = []; }
+          const matches = candidates.filter(candidate => composeCitation(candidate) === line ||
+            matchesCitation(line, { title: candidate.title, year: candidate.publishYear, citation: [composeCitation(candidate), ...(Array.isArray(candidate.sourceUrls) ? candidate.sourceUrls : [])].join(" ") }));
+          return matches.length === 1 ? matches[0] : null;
+        };
+        const splitResolve = async (line, depth) => {
+          const record = await resolveRecord(line);
+          if (record) return [record];
+          if (depth >= 3 || line.length <= 60) return null;
+          const boundaries = [];
+          for (let index = 1; index < line.length - 1; index++) {
+            if (line[index] === "." && (line[index + 1] === " " || /[A-Z]/.test(line[index + 1] ?? ""))) boundaries.push(index + 1);
+          }
+          if (boundaries.length > 40) boundaries.length = 40;
+          for (const boundary of boundaries) {
+            const left = line.slice(0, boundary).trim();
+            const right = line.slice(boundary).trim();
+            if (left.length < 25 || right.length < 25) continue;
+            const leftFragments = await splitResolve(left, depth + 1);
+            if (!leftFragments) continue;
+            const rightFragments = await splitResolve(right, depth + 1);
+            if (!rightFragments) continue;
+            return [...leftFragments, ...rightFragments];
+          }
+          return null;
+        };
+        const splitByLine = new Map();
+        for (const [index, citation] of catalogCitations.entries()) {
+          if (selectedBooks[index]) continue;
+          const fragments = await splitResolve(String(citation), 0);
+          if (fragments) splitByLine.set(index, fragments);
+        }
+        if (splitByLine.size) {
+          const splitCatalogSet = new Set(splitByLine.keys());
+          const rebuiltCitations = [];
+          const rebuiltWeb = [];
+          const rebuiltIsWeb = [];
+          const rebuiltBooks = [];
+          const rebuiltIsPrior = [];
+          let catalogCursor = 0;
+          for (const citation of citations) {
+            const webRecord = selectedWebSources.find(source => source.renderedCitation === citation);
+            if (webRecord) {
+              rebuiltWeb.push(webRecord); rebuiltCitations.push(citation); rebuiltIsWeb.push(true); rebuiltBooks.push(null); rebuiltIsPrior.push(true);
+              continue;
+            }
+            const fragments = splitCatalogSet.has(catalogCursor) ? splitByLine.get(catalogCursor) : null;
+            catalogCursor += 1;
+            if (!fragments) {
+              rebuiltCitations.push(citation); rebuiltIsWeb.push(false);
+              rebuiltBooks.push(selectedBooks[catalogCursor - 1] ?? null); rebuiltIsPrior.push(false);
+              continue;
+            }
+            for (const book of fragments) {
+              rebuiltCitations.push(composeCitation(book)); rebuiltIsWeb.push(false); rebuiltBooks.push(book); rebuiltIsPrior.push(priorLines.includes(composeCitation(book)));
+            }
+          }
+          citations = rebuiltCitations;
+          selectedWebSources = rebuiltWeb;
+          catalogCitations = rebuiltCitations.filter((_, index) => !rebuiltIsWeb[index]);
+          selectedBooks = rebuiltBooks.filter((_, index) => !rebuiltIsWeb[index]);
+          // A split turns a prior line into verified fragments; only a fragment
+          // that was literally present before the edit counts as prior content.
+          splitPriorFragments = rebuiltIsPrior.filter((_, index) => !rebuiltIsWeb[index]);
+          cell = catalogCitations.join("\n");
+          plan.rows[rowIndex][columns.referencesField] = cell;
+          if (group.authorization?.mode === "cells" && Object.hasOwn(group.changes ?? {}, rowIndex)) {
+            group.changes[rowIndex][columns.referencesField] = cell;
+          }
+          options.onEvent?.("repaired", `Separated a fused citation line into ${catalogCitations.length} verified catalog records.`);
+        }
+      }
+      if (options.exclusiveBooks) {
+        const { bookMeetsCitationPolicy } = require("../references/citation-policy");
+        const permitted = new Set((options.priorityBooks ?? []).filter(book => bookMeetsCitationPolicy(book, request)).map(book => book.id));
+        const priorCitations = new Set(priorLines);
+        // Identity-preserving restyles rewrite an existing source's presentation,
+        // so the new line differs by string but is not a new catalog identity.
+        // Resolve the prior lines to their records before deciding "new"
+        // (shared lazy resolution with the exactness check above).
+        const priorBooks = new Set((await resolvePriorRegistry()).books.map(book => book.id));
+        // Name the first refused line: the guard already resolved it, so the
+        // message can say whether its identity is unresolved or known but
+        // outside the instructor's selection.
+        const refusedIndex = catalogCitations.findIndex((citation, index) => !priorCitations.has(citation) &&
+          !splitPriorFragments[index] && (!selectedBooks[index] || (!permitted.has(selectedBooks[index].id) && !priorBooks.has(selectedBooks[index].id))));
+        if (refusedIndex >= 0) {
+          const refused = selectedBooks[refusedIndex];
+          const reason = !refused
+            ? "its identity could not be resolved to a catalog record"
+            : `it resolves to ${selectedTitleFor(refused)}, which is not in the instructor-selected books`;
+          const permittedTitles = formatPermittedTitles((options.priorityBooks ?? []).filter(book => permitted.has(book?.id)).map(book => book.title));
+          const permittedText = permittedTitles
+            ? `The instructor-selected books are ${permittedTitles}. `
+            : "No instructor-selected books are eligible for the requested source types. ";
+          throw new AppError(`${describeRefusalRow(columns.weekField, rowIndex, row)}: the newly added citation ${quoteRefusalLine(catalogCitations[refusedIndex])} was refused because ${reason}. ` +
+            `${permittedText}No content was changed.`, 422);
+        }
+      }
+      const bibliographyIds = new Set(registry.books.map(book => book.id));
+      if (selectedBooks.some(book => !book || !independentWeeklySources && !bibliographyIds.has(book.id)) ||
+        new Set(selectedBooks.map(book => book.id)).size !== catalogCitations.length ||
+        new Set(selectedWebSources.map(source => source.record.refId)).size !== selectedWebSources.length ||
+        !independentWeeklySources && selectedWebSources.some(source => !citationLinesFromReferenceText(referenceText).includes(source.renderedCitation))) {
+        // The instructor only sees "not exactly identified"; this log makes
+        // every failure mode of this combined check diagnosable offline —
+        // unresolved lines, duplicate identities, and membership misses —
+        // with the full emitted line and the resolved record per line.
+        const unresolved = catalogCitations.filter((citation, index) => !selectedBooks[index]);
+        const distinctIds = new Set(selectedBooks.map(book => book?.id).filter(Boolean)).size;
+        console.warn(`[ai/references] weekly source exactness: ${catalogCitations.length} emitted line(s), ${unresolved.length} unresolved, ${distinctIds} distinct identities; per-line: ${catalogCitations.map((citation, index) => `${selectedBooks[index]?.id ?? "UNRESOLVED"} ← ${JSON.stringify(String(citation).slice(0, 200))}`).join(" | ")}; prior cell lines: ${JSON.stringify(priorLines)}`);
+        // The combined check fails on four server-verifiable facts; name the
+        // first one that applies and the line that produced it.
+        const perLine = catalogCitations.map((citation, index) => {
+          const book = selectedBooks[index];
+          if (!book) return { citation, reason: "its identity could not be resolved to a catalog record" };
+          if (!independentWeeklySources && !bibliographyIds.has(book.id)) return { citation, reason: `it resolves to ${selectedTitleFor(book)}, which is not in the course bibliography` };
+          return null;
+        }).find(Boolean);
+        const duplicate = catalogCitations.length > 1
+          ? catalogCitations.map((citation, index) => ({ citation, book: selectedBooks[index] }))
+            .find((entry, index, all) => entry.book && all.findIndex(other => other.book?.id === entry.book.id) !== index)
+          : null;
+        const repeatedWeb = selectedWebSources.map((source, index) => ({ source, index }))
+          .find(({ source }, index, all) => all.findIndex(other => other.source.record.refId === source.record.refId) !== index)?.source;
+        const unlistedWeb = independentWeeklySources ? null : selectedWebSources
+          .find(source => !citationLinesFromReferenceText(referenceText).includes(source.renderedCitation));
+        let detail;
+        if (perLine) detail = `${describeRefusalRow(columns.weekField, rowIndex, row)}: the citation ${quoteRefusalLine(perLine.citation)} was refused because ${perLine.reason}.`;
+        else if (duplicate) detail = `${describeRefusalRow(columns.weekField, rowIndex, row)}: the citation ${quoteRefusalLine(duplicate.citation)} repeats ${selectedTitleFor(duplicate.book)}, which the same weekly cell already cites; each source may appear only once.`;
+        else if (repeatedWeb) detail = `${describeRefusalRow(columns.weekField, rowIndex, row)}: the non-book source ${quoteRefusalLine(repeatedWeb.renderedCitation)} appears more than once in the weekly cell; each source may appear only once.`;
+        else if (unlistedWeb) detail = `${describeRefusalRow(columns.weekField, rowIndex, row)}: the non-book source ${quoteRefusalLine(unlistedWeb.renderedCitation)} is not listed in the course bibliography.`;
+        else detail = `${describeRefusalRow(columns.weekField, rowIndex, row)}: the weekly citations could not be matched to distinct, exactly identified sources.`;
+        throw new AppError(`${detail} Select distinct, exactly identified catalog or verified non-book sources. Complete bibliographies must also contain each weekly source.`, 422);
+      }
+      const trial = [structuredClone(plan.rows[rowIndex])];
+      const requirement = plan.requirements.find(requirement => requirement.rowIndex === rowIndex);
+      const planned = await planWeeklyCitations(trial, columns, {
+        citationScope: "week",
+        // Membership uses the rendered view below. Book selection and quota
+        // accounting must not count retained non-book pages from other rows.
+        referenceText: catalogReferenceText,
+        renderedReferenceText: referenceText, sourceMembership: independentWeeklySources ? "weekly" : "bibliography",
+        allowBibliographyAdditions: independentWeeklySources, selectedBooks, selectedWebSources, bibliographyBooks: registry.books, citationPolicy: policy,
+        ...(requirement ? { requirements: [{ ...requirement, rowIndex: 0 }] } : {}),
+        courseSubject,
+        signal: options.signal, assessmentRun, decisionCache, catalogEvidence: options.catalogEvidence,
+        callModel: options.callModel, onEvent: options.onEvent,
+      });
+      if (!planned) {
+        if (requirement?.classification === "assessment") throw new AppError("Specify the assessment's earlier-week scope before adding academic citations. Existing readings were not changed.", 422);
+        plan.mappings.set(assignmentKey, null);
+        continue; // Administrative rows retain local references.
+      }
+      const mapping = planned.mappings[0];
+      // Partial fulfillment (handoff §29): when at least one requested line was
+      // matched, the edit is not refused. The supported subset becomes the
+      // proposal exactly as a full match would, and the unsupported remainder
+      // travels as a structured question the instructor answers with a new,
+      // fully re-guarded request. A zero-match shortfall stays a refusal: a
+      // proposal that changes nothing is not a proposal. The question's
+      // `reason` is the planner's own deterministic shortfall code for an
+      // addition request (`requested_addition_count_unmet`, topic-citation-
+      // planner `policyGaps`), never a new model judgment.
+      const partialQuestion = citations.length && mapping.sources.length >= 1 && mapping.sources.length < citations.length
+        ? buildUnsupportedSelectionQuestion({ requestedBooks: selectedBooks, sources: mapping.sources,
+          requestedLines: catalogCitations.filter((_, index) => !selectedBooks[index]) })
+        : null;
+      if (partialQuestion) {
+        // The cell the planner rendered is the supported subset; the unsupported
+        // lines are absent from it by construction. Keep the plan, the working
+        // cell and (for an authorized cell edit) the proposed change in step
+        // with that subset so the reviewed proposal never shows a citation the
+        // planner did not select.
+        const supportedCell = (mapping.renderedCitations ?? []).join("\n");
+        if (plan.rows[rowIndex]) plan.rows[rowIndex][columns.referencesField] = supportedCell;
+        if (group.authorization?.mode === "cells" && Object.hasOwn(group.changes ?? {}, rowIndex)) {
+          group.changes[rowIndex][columns.referencesField] = supportedCell;
+        }
+        // Document-operation groups carry the proposed cell text inside
+        // `changes.values[].value.text`, not in a row-keyed change. The engine
+        // APPENDS that text to the cell, so the payload must contain only what
+        // the cell does not already hold: drop the refused lines and any
+        // supported line the prior cell already cites. Otherwise the applied
+        // cell duplicates citations and no longer hashes to the mapping, and
+        // the apply path rejects it as stale.
+        if (group.authorization?.mode === "document_operations") {
+          // The planner's instruction is model prose written before any source
+          // was verified, so it can still name the refused book. Rebuild it from
+          // the supported lines only; it is review metadata, never an apply
+          // input (the engine executes `changes.values`). This must happen
+          // BEFORE the emptied-operation filter below: an operation whose only
+          // line was refused leaves `authorization.operations` empty, and a
+          // rewrite that ran afterwards would return early and leave the stale
+          // prose in the copy the job persists (live re-gate 2026-11-17, 3/3).
+          rewritePartialOperationInstructions(group, mapping.renderedCitations ?? [], priorLines);
+          const emptied = stripUnsupportedOperationLines(group.changes, mapping.renderedCitations ?? [], citations, priorLines);
+          // An operation with nothing left to insert is not part of the edit:
+          // drop it from the authorization so the group's operation list and
+          // payload list stay the same length and the apply path never runs an
+          // empty insert.
+          if (emptied.length && Array.isArray(group.authorization.operations)) {
+            const removed = new Set(emptied);
+            group.authorization = { ...group.authorization,
+              operations: group.authorization.operations.filter(operation => !removed.has(operation.id)) };
+          }
+          // `metadata.operations` is the copy the job/proposal persists, and it
+          // was snapshotted from the authorization before this finalizer ran.
+          // Re-sync it so the persisted review list is exactly the authorized
+          // one — same ids, same rewritten instruction, removed ops dropped.
+          syncOperationReviewMetadata(group);
+        }
+        cell = supportedCell;
+        // The planner's component matrix covers the supported lines only, so a
+        // component the unsupported line was meant to cover is a gap. The
+        // validated mapping requires the gap list to name exactly the
+        // components no assignment covers: drop a stale gap for a component the
+        // supported sources do cover, and record any uncovered one by the
+        // planner's own gap reason when it recorded one, otherwise by the count
+        // shortfall.
+        const covered = new Set(mapping.assignments.map(assignment => assignment.componentId));
+        const gapReason = mapping.gaps?.find(gap => !covered.has(gap.componentId))?.reason ?? "requested_addition_count_unmet";
+        mapping.gaps = mapping.gaps.filter(gap => !covered.has(gap.componentId));
+        const recorded = new Set(mapping.gaps.map(gap => gap.componentId));
+        for (const topic of mapping.topics) {
+          for (const component of topic.components) {
+            if (covered.has(component.id) || recorded.has(component.id)) continue;
+            mapping.gaps.push({ componentId: component.id, phrase: component.phrase, status: "unsupported", reason: gapReason });
+          }
+        }
+        // A row the planner called complete is still complete for the evidence
+        // it selected; the shortfall is recorded as the question, not by
+        // re-labelling coverage the planner verified. Any other status is
+        // derived from the gap list as usual.
+        mapping.status = mapping.status === "complete" ? "complete"
+          : mapping.gaps.some(gap => gap.status === "unavailable") ? "unavailable"
+            : mapping.assignments.length ? "partial" : "unsupported";
+        partialQuestions.push({ rowIndex, question: partialQuestion });
+        try {
+          options.onEvent?.("partial_fulfillment", `${describeRefusalRow(columns.weekField, rowIndex, row)}: ${citations.length} citation${citations.length === 1 ? " was" : "s were"} requested and ${mapping.sources.length} ${mapping.sources.length === 1 ? "was" : "were"} matched to supported evidence. The supported ${mapping.sources.length === 1 ? "citation is" : "citations are"} proposed; the remaining ${partialQuestion.bookIds.length} selected book${partialQuestion.bookIds.length === 1 ? " is" : "s are"} carried as a question.`);
+        } catch (_) {}
+      }
+      if (!citations.length || mapping.sources.length !== citations.length) {
+        if (!partialQuestion) {
+          // The planner dropped every requested line: it found no supported
+          // evidence for the component(s) the lines were meant to cover. Name
+          // the row, the requested-versus-matched counts, the matched lines and
+          // the component reasons the planner itself recorded.
+          const matched = mapping.renderedCitations ?? [];
+          const matchedText = matched.length
+            ? `The matched source${matched.length === 1 ? " is" : "s are"} ${matched.map(quoteRefusalLine).join("; ")}.`
+            : "No requested citation could be matched to supported evidence.";
+          const gapReasons = [...new Set((mapping.gaps ?? []).map(gap => String(gap.reason ?? "").replace(/_/g, " ")).filter(Boolean))];
+          const reasonText = gapReasons.length ? ` The evidence review recorded: ${gapReasons.join("; ")}.` : "";
+          throw new AppError(`${describeRefusalRow(columns.weekField, rowIndex, row)}: ${citations.length} citation${citations.length === 1 ? " was" : "s were"} requested but only ${mapping.sources.length} could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. ${matchedText}${reasonText} Regenerate the citation edit or update the bibliography together. Your saved content has not changed.`, 422);
+        }
+      }
+      // Row IDs already exist in operation documents. For legacy delta rows,
+      // bind by the planned index without writing outside the authorized cell.
+      mapping.rowId = row._rowId ?? `legacy-row:${rowIndex}`;
+      mapping.rowIndex = rowIndex;
+      mapping.renderedCell = cell;
+      mapping.citationCellHash = citationCellHash(cell);
+      const validated = validateRowMapping(mapping);
+      if (!validated.ok) throw new AppError(validated.error, 422);
+      plan.mappings.set(assignmentKey, validated.mapping);
+      mappings.push(validated.mapping);
+    }
+    if (mappings.length) group.metadata = { ...group.metadata, referenceMapping: mappings, referenceReview: [...(group.metadata?.referenceReview ?? []), ...mappings.map(reviewFromMapping)] };
+  }
+  if (partialQuestions.length) {
+    const question = mergeUnsupportedSelectionQuestions(partialQuestions.map(entry => entry.question));
+    if (question) {
+      // The question rides on the proposal, not on a job error: this run
+      // succeeded for the supported subset. The first group carrying a
+      // mapping owns it; a proposal with no group has nothing to attach to.
+      const owner = groups.find(group => group.metadata?.referenceMapping?.length) ?? groups[0];
+      if (owner) owner.metadata = { ...owner.metadata, clarification: question };
+      // The caller builds the proposal from these groups, so the question is
+      // also returned: a proposal-level field must not depend on which group a
+      // renderer happens to read.
+      options.partialFulfillment = { question };
+      try {
+        options.onEvent?.("clarification", `${question.bookIds.length} selected book${question.bookIds.length === 1 ? " could" : "s could"} not be supported by the evidence review and ${question.bookIds.length === 1 ? "is" : "are"} carried as a question on the proposal. The supported citations are proposed as normal.`);
+      } catch (_) {}
+    }
+  }
+}
+
+module.exports = {
+  stripRowReferenceMetadata,
+  resolveReferenceSelections,
+  repairNormalizingReferences,
+  rebuildCategorizedReferenceGroups,
+  humanizeReferenceKeys,
+  clearUnverifiableReferencesOnOutage,
+  citationCourseSubjectFrom,
+  countReferenceEntries,
+  trimReferenceEntries,
+  planSectionReferenceCitations,
+  liftReferenceMetadata,
+  finalizeScopedCitationGroups,
+  quoteRefusalLine,
+  formatPermittedTitles,
+  describeRefusalRow,
+  selectedTitleFor,
+  buildUnsupportedSelectionQuestion,
+  mergeUnsupportedSelectionQuestions,
+  stripUnsupportedOperationLines,
+  rewritePartialOperationInstructions,
+  syncOperationReviewMetadata,
+};

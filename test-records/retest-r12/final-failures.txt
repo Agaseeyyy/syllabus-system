@@ -1,0 +1,39 @@
+a draft write conflict rolls back the reviewed shared policy and preceding catalog writes
+a future deadline leaves the window open for every entry point
+an unset deadline leaves the window open for every entry point
+bibliography-only repair drops tool groups while preserving grounded HTML citations
+combined migration resolves required dean using the reviewed signatory and new shared revision
+createDraft accepts a legacy short semester form that matches the active term
+createDraft accepts the placement of the active semester
+createDraft lets a dean staff draft a course they do not teach, in any program
+createDraft lets an admin draft a placement nobody is assigned to
+createDraft lets an instructor draft a placement that names them
+createDraft lets a Program Chair draft a colleague's course in their own program
+createDraft permits the same course placement in a different semester
+createDraft skips the gate for a semester outside the term order
+createDraft skips the gate until an academic year is configured
+creation emphasizes only the cover title, independent of variable names
+dry-run resolves the reviewed policy then rolls back settings, catalogs, programs and drafts
+engine: filled fixture gains explicit non-bold in conditional-bold tables, authored bold survives
+engine: IT-316 email row compile drops the hyperlinks and the overflow paragraph
+full generation starts references after plan without waiting for assessment; exhausted errors are not repeated
+full outline and assessment drafting consume the same completed scheduled blocks
+merged period cells inherit their source period while unrelated empty cells need review
+missing schedules and ambiguous period rows require review without copying dates
+owner admins bypass a passed deadline
+prerequisites binding renders combined Pre/Co with a slash, or None
+Real Learning Plan fields append three distinct rows and reject unchanged regeneration without persistence
+reapplying the same review preserves snapshots and does not increment shared revision
+reasoning effort is sent only for enabled reasoning and leaves provider defaults intact
+replay: a coordinated full generation runs the assisted path end to end
+requirement autofill preserves template layout and excludes uploaded sample tasks
+requirement roles use semantic bindings rather than shared heading words
+RF01/RF02: reference generation grounds three additions and preserves adjacent lists; missing catalog evidence rejects
+same-fixture before/after: sizes, evidence shown and omitted
+sample builder keeps the seeded HTML for locked loop columns
+source list metadata becomes editable list nodes with no literal marker
+strict resolution failure rolls back preceding program and catalog writes
+table list markers align to the cell edge and nested levels stay compact
+template previews hide managed samples while preserving fixed template content
+tests/imported-lists.test.js
+updated schedules override forged managed cells and preserve instructor tasks

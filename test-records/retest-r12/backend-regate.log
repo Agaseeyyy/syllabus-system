@@ -1,0 +1,71 @@
+◇ injected env (19) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+Backend running on 0.0.0.0:5000
+[book-sync] schedule registered: "0 5 * * 0" (Asia/Manila) [db]
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m11.362 ms - 30[0m
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m2.169 ms - 30[0m
+[0mGET /api/v1/dashboard [32m200 [0m246.286 ms - 691[0m
+[0mGET /api/v1/dashboard [32m200 [0m129.309 ms - 691[0m
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m1.143 ms - 30[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m534.704 ms - 142[0m
+[llm-client] ttfb=918ms
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{},"scopeKeys":["learning_plan"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[llm-client] ttfb=889ms
+[llm-client] ttfb=1114ms
+[llm-client] ttfb=1131ms
+[0mGET /api/v1/ai/generate-syllabus/b370c0e12ee759833b7f392e [32m202 [0m23.883 ms - 449[0m
+[llm-client] ttfb=951ms
+[llm-client] ttfb=1022ms
+[0mGET /api/v1/ai/generate-syllabus/b370c0e12ee759833b7f392e [32m202 [0m31.443 ms - 563[0m
+[llm-client] ttfb=783ms
+[llm-client] ttfb=1995ms
+[llm-client] ttfb=754ms
+[llm-client] ttfb=550ms
+[0mGET /api/v1/ai/generate-syllabus/b370c0e12ee759833b7f392e [32m200 [0m28.432 ms - 82116[0m
+[0mGET /api/v1/dashboard [32m200 [0m100.796 ms - 691[0m
+[0mGET /api/v1/dashboard [32m200 [0m161.194 ms - 691[0m
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m1.457 ms - 30[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m355.669 ms - 142[0m
+[llm-client] ttfb=983ms
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{},"scopeKeys":["learning_plan"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[llm-client] ttfb=2257ms
+[llm-client] ttfb=3008ms
+[0mGET /api/v1/ai/generate-syllabus/321042f8cfa7ca6b3501fc1d [32m202 [0m16.723 ms - 449[0m
+[llm-client] ttfb=1424ms
+[llm-client] ttfb=1274ms
+[llm-client] ttfb=2508ms
+[0mGET /api/v1/ai/generate-syllabus/321042f8cfa7ca6b3501fc1d [32m202 [0m24.004 ms - 563[0m
+[llm-client] ttfb=905ms
+[llm-client] ttfb=705ms
+[llm-client] ttfb=506ms
+[llm-client] ttfb=464ms
+[ai/references] 1 supported verdict(s) re-anchored after one bounded re-quote; 0 stayed quote_unverified
+[ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[llm-client] ttfb=840ms
+[0mGET /api/v1/ai/generate-syllabus/321042f8cfa7ca6b3501fc1d [32m200 [0m16.292 ms - 82135[0m
+[0mGET /api/v1/dashboard [32m200 [0m119.338 ms - 691[0m
+[0mGET /api/v1/dashboard [32m200 [0m99.407 ms - 691[0m
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m0.598 ms - 30[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m237.214 ms - 142[0m
+[llm-client] ttfb=1315ms
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{},"scopeKeys":["learning_plan"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[llm-client] ttfb=583ms
+[llm-client] ttfb=1367ms
+[llm-client] ttfb=2336ms
+[0mGET /api/v1/ai/generate-syllabus/cd00d3215e6bf4bff90abd3f [32m202 [0m31.884 ms - 449[0m
+[llm-client] ttfb=818ms
+[0mGET /api/v1/ai/generate-syllabus/cd00d3215e6bf4bff90abd3f [32m202 [0m24.947 ms - 721[0m
+[llm-client] ttfb=9326ms
+[llm-client] ttfb=928ms
+[llm-client] ttfb=472ms
+[llm-client] ttfb=504ms
+[llm-client] ttfb=1175ms
+[ai/references] 1 supported verdict(s) re-anchored after one bounded re-quote; 0 stayed quote_unverified
+[ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[llm-client] ttfb=537ms
+[0mGET /api/v1/ai/generate-syllabus/cd00d3215e6bf4bff90abd3f [32m200 [0m12.400 ms - 83292[0m

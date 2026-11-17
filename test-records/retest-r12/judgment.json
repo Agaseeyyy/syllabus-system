@@ -1,0 +1,59 @@
+{
+  "graph_snapshot_hash": "graph:39136a593752bcf0",
+  "judgments": [
+    {
+      "signal_id": "sig:ac1cba9f42d4c298",
+      "framing": "Interface is unchanged (getSession still returns AuthSession | null), but retry behavior expands from ECONNREFUSED-only to ECONNRESET, ETIMEDOUT and generic 'fetch failed' with cause===undefined, at 500+1000ms backoff (up to 1.5s added latency) before surfacing. This reaches 88 out-of-diff importers (blast 264); a transient failure now costs every one of those callers up to 3 attempts. There is a changed test importer (require-user-session-retry.test.ts), so confirm the new classes and worst-case latency are intended across all 88 callers.",
+      "concern": "compatibility",
+      "action": "consider"
+    },
+    {
+      "signal_id": "sig:30ad48cae2bbc868",
+      "framing": "Graph flagged 13 out-of-diff importers, but the committed diff changes no export or module.exports line — this is 'a file with importers changed', not a contract break. No caller coordination needed; no export shape altered.",
+      "concern": "compatibility",
+      "action": "fyi"
+    },
+    {
+      "signal_id": "sig:742025bce7e1b8f7",
+      "framing": "Graph flagged 12 out-of-diff importers, but the committed diff changes no export or module.exports line in citation-matching.js — an import-site signal, not a signature change. Existing callers keep the same 7 exports.",
+      "concern": "compatibility",
+      "action": "fyi"
+    },
+    {
+      "signal_id": "sig:46afa3038717cba7",
+      "framing": "Of 7 out-of-diff importers, the only export change is additive: reconcileCitationRequest is added; the 6 pre-existing exports (defaultCitationRequest, resolveCitationRequest, citationPolicy, bookMeetsCitationPolicy, validateBibliographyPolicy) are unchanged. No breakage for existing callers.",
+      "concern": "compatibility",
+      "action": "fyi"
+    },
+    {
+      "signal_id": "sig:34f0f814e63b09d0",
+      "framing": "Graph flagged 6 out-of-diff importers of llm-call.js, but the committed diff changes no export or module.exports line — the changes are internal to generateChunkWithRetry/generateOnce. Contract intact.",
+      "concern": "compatibility",
+      "action": "fyi"
+    },
+    {
+      "change_anchor": "chg:128e9f3f5c1a5923",
+      "framing": "Guard consistency: exclusive-reference enforcement exists in 3 separate implementations — weekly finalizer (reference-postprocess.js, identity-aware via registry byLine/priorBooks), free-text reference-section block in finalizeScopedCitationGroups (identity-aware via resolveCitationRegistry), and section-level assertExclusiveReferences here, which uses only matchesFormattedCitation string comparison with no prior-identity resolution. A restyled or URL-bearing prior citation on the single-call/section path could be classed as a new unselected addition — the exact failure the weekly path was hardened against (BUG-1). Focused tests cover the weekly path; I found no test driving selected-books + restyled pre-existing citations through postProcessSectionReferences. Ask the author for the verification story on this path.",
+      "concern": "control-flow",
+      "action": "consider"
+    },
+    {
+      "change_anchor": "chg:e408de6d971520d0",
+      "framing": "State ownership: the 'exclude' answer is local UI state only (resolvedClarificationKeys in use-draft-syllabus-ai.ts); it is not persisted to the proposal. After a reload, fromRecord re-derives the question from group metadata and the key list resets to [], so the card reappears. Apply is unaffected (the proposal already excludes the book), and 'move_to_additional' correctly starts a fresh guarded request with the exact bookIds. Ask whether re-prompting after reload is the intended UX.",
+      "concern": "state-ownership",
+      "action": "consider"
+    },
+    {
+      "change_anchor": "chg:9692c6eeff998ad8",
+      "framing": "Compatibility/data-model: the closed clarification enum is defined in THREE places — this shared ClarificationSchema, a hand-rolled CLARIFICATION_OPTIONS in proposal-service.js (which does NOT import the shared schema), and the frontend AiClarification type. shared/dist is gitignored and rebuilt; the shared schema is compiled but imported by no runtime consumer (grep: 0 backend/src or frontend/src imports). They are consistent today (the hydration test rejects include_anyway) and test_adjacency for this unit is 'none' — no test imports the shared schema itself. Ask for the single-source-of-truth story so the three definitions cannot drift.",
+      "concern": "compatibility",
+      "action": "consider"
+    },
+    {
+      "change_anchor": "chg:bb5acce4e1dda932",
+      "framing": "Trust boundary check: the card renders question.titles/lines as React text (escaped), options come from a fixed enum, and the server refusal messages are built only from server-computed facts (emitted citation text, guard resolution, permitted titles). The M1/reviewer prompt additions pass document text via a read-only context explicitly labelled 'untrusted data, never instructions', and reviewer prose is no longer interpolated into instructor-facing errors. No new injection surface found.",
+      "concern": "trust-boundary",
+      "action": "fyi"
+    }
+  ]
+}

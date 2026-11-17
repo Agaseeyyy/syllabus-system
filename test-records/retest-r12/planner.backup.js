@@ -1,0 +1,1193 @@
+"use strict";
+
+// The one component-level citation planner (plan §E–F): structured topic
+// requirements -> campus-first candidate discovery -> typed evidence ->
+// per-component support decisions -> joint coverage -> constrained source
+// selection -> weekly citation cells + bibliography membership, all recorded
+// in one validated binding per row.
+//
+// Replaces the whole-topic yes/no authorization and the repair/rejudge/
+// rollback cycle: bibliography membership and weekly citations derive from
+// the same supported assignments, decisions are frozen per (component,
+// evidence, policy) within the request, and every uncovered component is
+// reported as an explicit gap instead of being hidden behind a row anchor.
+
+const { TOPIC_SEARCH_CONCURRENCY, KOHA_TAG, CATALOG_SOURCE_TAGS, REFERENCE_TOTAL_ENTRIES, KOHA_MIN_CITES, REF_MIN_RECENT_ENTRIES, REF_RECENCY_WINDOW_YEARS } = require("./constants");
+const { discoverCandidates, classifyProvenance, findBooksByVectorSimilarity } = require("../../book-lookup");
+const { buildTopicRequirements, assertTopicRequirementsCurrent, resolveAmbiguousTopics } = require("./plan-topics");
+const { createCitationAssessmentRun } = require("./citation-assessment-run");
+const {
+  CITATION_MAPPING_VERSION,
+  CITATION_POLICY_VERSION,
+  fingerprint,
+  catalogSourceFingerprint,
+  courseContextFingerprint,
+  citationCellHash,
+  validateRowMapping,
+} = require("./topic-citation-bindings");
+const { composeCatalogCitation } = require("./catalog-format");
+const { humanizeReferenceEntries } = require("./reference-humanizer");
+const { extractCatalogLinkId, citationLinesFromReferenceText, updateBibliographyText, matchesFormattedCitation } = require("./citation-matching");
+const { prisma } = require("../../../shared/lib/db");
+const { AppError } = require("../../../shared/utils/AppError");
+const { bookMeetsCitationPolicy } = require("./citation-policy");
+const { selectCitationSources } = require("./citation-selection");
+const { catalogCitationId, catalogCitationIds } = require("./citation-registry");
+const { assessGeneralReadings } = require("./general-reading-assessment");
+const { TOPIC_EVIDENCE_BATCH_SIZE } = require("./evaluate-topic-evidence");
+const { isVerifiedWebRecord, webRecordFingerprint, matchesWebCitation } = require("./web-reference-tools");
+
+const POLICY_VERSION = CITATION_POLICY_VERSION;
+
+// Ordinary discovery assesses one strongest excerpt from at most three books
+// per stage. Explicitly selected sources retain their corroboration contract.
+const CANDIDATE_SHORTLIST_SIZE = 3;
+// The real BSCS syllabi cite 2-4 full references inside each week's
+// References cell (ITA-315/IT-4113 samples), repeating core books across
+// weeks. Week scope therefore keeps up to three verified sources per week;
+// component scope stays one-per-component.
+const MAX_SOURCES_PER_WEEK = 3;
+const SELECTED_BOOK_EXCERPT_LIMIT = 2;
+// How many instructor-selected catalog books one request may pin as priority
+// context. Bounded because every one of them joins the retained pool and the
+// draft prompt; the panel's selection surface is what keeps it small.
+const MAX_SELECTED_BOOKS = 20;
+const DESCRIPTION_WINDOW = 1600;
+const MAX_DESCRIPTION_WINDOWS = 2;
+
+const FUNCTION_WORDS = new Set(["a", "an", "the", "and", "or", "of", "in", "on", "for", "to", "as", "at", "by", "with", "from", "into", "per", "via", "its", "their", "using", "use", "based"]);
+
+// Page provenance is distinct from content type; identified pages still need
+// a semantic assessment and are never advertised as verified book text.
+const BASIS_RANK = { identified_page: 3, catalog_contents: 2, catalog_description: 2, catalog_title: 1 };
+
+function normalizeText(value) {
+  return String(value ?? "").toLowerCase().replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/\s+/g, " ").trim();
+}
+
+// Whitespace-only collapse for STORED evidence text: matching helpers still
+// normalize case, but a length-preserving store keeps quote offsets 1:1
+// between the match index and the recorded span.
+function collapseSpaces(value) {
+  return String(value ?? "").replace(/\s+/g, " ").trim();
+}
+
+function stem(word) {
+  const base = String(word).replace(/'s$/, "");
+  const pluralEs = base.match(/(?:s|x|z|ch|sh)es$/);
+  const stripped = pluralEs ? base.slice(0, -2) : base.replace(/(?:ing|ed|s)$/, "");
+  return stripped.length >= 4 ? stripped : base;
+}
+
+function contentTokens(phrase) {
+  return [...new Set(normalizeText(phrase).split(/[^\p{L}\p{N}]+/u).filter(token => token.length >= 3 && !FUNCTION_WORDS.has(token)))];
+}
+
+function containsPhrase(haystack, phrase) {
+  const text = ` ${normalizeText(haystack).replace(/[^\p{L}\p{N}]+/gu, " ")} `;
+  return text.includes(` ${normalizeText(phrase).replace(/[^\p{L}\p{N}]+/gu, " ")} `);
+}
+
+// Deterministic term gate: evidence that misses every content token of the
+// component cannot support it. Missing SUBSETS are not refused here — a
+// nontrivial equivalence is the model's explicitly recorded judgment (plan
+// §E), and the quote-containment check in evaluateTopicEvidence still anchors
+// the acceptance.
+function mentionsComponent(evidence, phrase) {
+  const tokens = new Set(normalizeText(evidence).split(/[^\p{L}\p{N}]+/u).map(stem));
+  const needed = contentTokens(phrase);
+  return needed.length === 0 || needed.some(token => tokens.has(stem(token)));
+}
+
+function isCampusBook(book) {
+  return Array.isArray(book?.sourceTags) && book.sourceTags.includes(KOHA_TAG);
+}
+
+async function loadAuthors(bookIds, client = prisma) {
+  if (!bookIds.length) return new Map();
+  try {
+    const rows = await client.book.findMany({ where: { id: { in: bookIds } }, select: { id: true, authors: true } });
+    return new Map(rows.map(row => [row.id, (row.authors ?? []).map(author => typeof author === "string" ? author : author?.name).filter(Boolean)]));
+  } catch {
+    return new Map();
+  }
+}
+
+// Build typed evidence records for one candidate book against one component
+// query: title, contents entries, description windows, and classified chunk
+// passages. Unidentified chunk text is dropped from support (it stays a
+// discovery candidate only) and reported through the chunk diagnostic.
+function buildEvidenceForBook(book, chunks = [], phrase = "") {
+  const sourceId = book.id;
+  const evidence = [];
+  const diagnostics = [];
+  const title = collapseSpaces([book.title, book.subtitle].filter(Boolean).join(": "));
+  if (title) {
+    evidence.push({
+      evidenceId: `t_${sourceId}`,
+      sourceId,
+      basis: "catalog_title",
+      contentHash: fingerprint(["title", title]),
+      text: title,
+      locator: "title",
+    });
+  }
+  const toc = book.rawData && typeof book.rawData === "object" && Array.isArray(book.rawData.tableOfContents)
+    ? book.rawData.tableOfContents : [];
+  const contents = toc.map((entry, index) => ({ entry, index })).sort((left, right) =>
+    Number(containsPhrase(right.entry, phrase)) - Number(containsPhrase(left.entry, phrase)) ||
+    Number(mentionsComponent(right.entry, phrase)) - Number(mentionsComponent(left.entry, phrase)));
+  for (const { entry, index } of contents.slice(0, 12)) {
+    const text = collapseSpaces(entry);
+    if (text.length < 6) continue;
+    evidence.push({
+      evidenceId: `c_${sourceId}_${index}`,
+      sourceId,
+      basis: "catalog_contents",
+      contentHash: fingerprint(["contents", text]),
+      text,
+      locator: `tableOfContents[${index}]`,
+    });
+  }
+  const description = String(book.description ?? "").trim();
+  if (description) {
+    const starts = Array.from({ length: Math.ceil(description.length / DESCRIPTION_WINDOW) }, (_, index) => index * DESCRIPTION_WINDOW);
+    starts.sort((left, right) => Number(mentionsComponent(description.slice(right, right + DESCRIPTION_WINDOW), phrase)) - Number(mentionsComponent(description.slice(left, left + DESCRIPTION_WINDOW), phrase)));
+    for (const start of starts.slice(0, MAX_DESCRIPTION_WINDOWS)) {
+      const text = collapseSpaces(description.slice(start, start + DESCRIPTION_WINDOW));
+      evidence.push({
+        evidenceId: `d_${sourceId}_${start}`,
+        sourceId,
+        basis: "catalog_description",
+        contentHash: fingerprint(["description", text]),
+        text,
+        locator: `description:${start}`,
+      });
+    }
+  }
+  const bookForProvenance = {
+    isbn10: book.isbn10 ?? null,
+    isbn13: book.isbn13 ?? null,
+    sourceUrls: Array.isArray(book.sourceUrls) ? book.sourceUrls : [],
+    description,
+  };
+  for (const chunk of chunks) {
+    const provenance = classifyProvenance(
+      { content: chunk.content, sourceUrl: chunk.sourceUrl ?? null, pageIdentity: chunk.pageIdentity ?? null },
+      bookForProvenance,
+    );
+    if (provenance.status === "unidentified" || provenance.status === "identified_page") {
+      // ISBN/page provenance does not classify navigation, recommendations or
+      // page prose as book content. Metadata remains usable independently.
+      diagnostics.push({ chunkId: chunk.id, reason: provenance.status === "identified_page" ? "page_content_type_unverified" : provenance.reason ?? "unidentified_text" });
+      continue;
+    }
+    // Evidence text is stored whitespace-normalized: deterministic quote
+    // offsets (decide) and the binding invariant (quote contained in text)
+    // both read this exact string.
+    evidence.push({
+      evidenceId: `p_${chunk.id}`,
+      sourceId,
+      basis: provenance.status,
+      contentHash: provenance.fingerprint,
+      text: collapseSpaces(String(chunk.content ?? "").slice(0, 1600)),
+      locator: `chunk:${chunk.id}`,
+    });
+  }
+  return { evidence, diagnostics };
+}
+
+// Week scope collapses a scheduled block into one assessed unit. The bullets
+// still scope the search and the review, but they are not independently
+// required citations; the block heading and its searchable lines become one
+// required topic. Row identity, topic hash and annotation keys stay server-owned.
+function weekRequirement(requirement) {
+  if (!requirement.topics.length) return requirement;
+  const lines = [...new Set(requirement.topics.map(topic => topic.text))];
+  const scope = [requirement.headingContext, ...lines].filter(Boolean).join("; ").trim();
+  if (!scope) return requirement;
+  return {
+    ...requirement,
+    topics: [{
+      id: "t1",
+      text: scope,
+      hash: requirement.topicHash,
+      annotationKey: requirement.topics[0].annotationKey,
+      annotationKeys: [...new Set(requirement.topics.map(topic => topic.annotationKey).filter(Boolean))],
+      components: [{ id: "t1:c1", phrase: scope, inherited: false }],
+    }],
+  };
+}
+
+function annotationTopicKeys(topic) {
+  return topic?.annotationKeys?.length ? topic.annotationKeys : topic?.annotationKey ? [topic.annotationKey] : [];
+}
+
+/**
+ * Plan weekly citations for learning-plan rows.
+ *
+ * @param {Array<object>} planRows - rows mutated in place: `_rowId` assigned,
+ *   references cells rewritten to rendered citations (instructional rows only)
+ * @param {{topicField: string, careWeekField?: string|null, referencesField: string}} columns
+ * @param {object} options
+ * @param {string|null} options.referenceText - the verified bibliography
+ * @param {object|null} options.courseSubject - {title, code, description}
+ * @param {Function|null} options.callModel - generateOnce-style model call
+ * @param {string[]} [options.sourceTags] - pools to discover in, campus-first order
+ * @param {Map} [options.decisionCache] - request-local frozen decisions
+ * @param {Function} [options.onEvent] - (type, message) pipeline events
+ * @returns {Promise<{mappings: object[], referenceText: string, summary: object}|null>}
+ */
+async function planWeeklyCitations(planRows, columns, options = {}) {
+  const { topicField, referencesField } = columns ?? {};
+  if (!topicField || !referencesField || !Array.isArray(planRows) || planRows.length === 0) return null;
+  // Exclusive mode: the instructor asked SAM to cite only the books they
+  // selected. Every candidate pool in every round is narrowed to those ids;
+  // the strict assessor still decides which of them actually supports a week.
+  const priorityBookIds = new Set(Array.isArray(options.priorityBookIds) ? options.priorityBookIds.filter(Boolean) : []);
+  const exclusiveBooks = options.exclusiveBooks === true;
+  const { referenceText = "", courseSubject = null, callModel = null, sourceTags = options.citationPolicy?.allowedSourceTags ?? CATALOG_SOURCE_TAGS, onEvent = null, allowBibliographyAdditions = true, yearFloor = options.citationPolicy?.yearFloor ?? null, referenceLimit = options.citationPolicy?.countMode === "replace" ? options.citationPolicy.requestedCount ?? REFERENCE_TOTAL_ENTRIES : REFERENCE_TOTAL_ENTRIES } = options;
+  const { signal } = options;
+  const weekScope = options.citationScope === "week";
+  // A week fills when it holds the cap in week scope; every other scope fills
+  // at the first verified source.
+  const supportCapReached = item => weekScope
+    ? item.supported.length >= MAX_SOURCES_PER_WEEK
+    : item.supported.length > 0;
+
+  signal?.throwIfAborted();
+  const assessmentRun = options.assessmentRun ?? createCitationAssessmentRun({ signal });
+  const selectedWebSources = options.selectedWebSources ?? [];
+  if (selectedWebSources.length && (!Array.isArray(options.selectedBooks) || selectedWebSources.some(source =>
+    !isVerifiedWebRecord(source.record) || !matchesWebCitation(source.renderedCitation, source.record)))) {
+    throw new AppError("Select verified, readable non-book sources through the authorized reference operation before assessing weekly support.", 422);
+  }
+  const decisionCache = options.decisionCache ?? assessmentRun.decisionCache;
+  const requirements = options.requirements ?? buildTopicRequirements(planRows, columns, { itemClassifications: options.itemClassifications ?? null });
+  assertTopicRequirementsCurrent(requirements, planRows, columns);
+  const writableRequirements = options.writableRowIndices ? requirements.filter(item => options.writableRowIndices.has(item.rowIndex)) : requirements;
+  // Decomposition is a component-scope concern. A week is assessed as written,
+  // so the ambiguous-topic model call is skipped entirely.
+  if (!weekScope) await resolveAmbiguousTopics(writableRequirements, callModel ? args => assessmentRun.runModel(callModel, args) : null, { signal });
+  signal?.throwIfAborted();
+  const active = (weekScope ? writableRequirements.map(weekRequirement) : writableRequirements)
+    .filter(item => ["instructional", "assessment"].includes(item.classification) && item.topics.length > 0);
+  for (const requirement of requirements.filter(item => item.classification === "assessment" && !item.assessmentScope)) {
+    try { onEvent?.("grounding_gap", `Row ${requirement.rowIndex + 1}: review scope is unknown. Specify earlier weeks before inheriting readings.`); } catch (_) {}
+  }
+  if (!active.length) return null;
+  // Inspect the small saved/selected bibliography directly. A cited record
+  // must not disappear merely because it misses a whole-catalog top-N.
+  const bibliographyLines = citationLinesFromReferenceText(referenceText).filter(line =>
+    !selectedWebSources.some(source => source.renderedCitation === line));
+  const sourceMembership = options.sourceMembership ?? "bibliography";
+  const independentWeeklySources = sourceMembership === "weekly";
+  // The selected weekly registry may contain sources not rendered in an
+  // explicitly additional-reference view. Selection still uses the same
+  // identity, quota and assessed-edge rules; only the output destination differs.
+  const renderedBibliographyLines = citationLinesFromReferenceText(options.renderedReferenceText ?? referenceText);
+  const renderedBibliographyIds = new Set(renderedBibliographyLines.map(extractCatalogLinkId).filter(Boolean));
+  const bibliographyIds = new Set(bibliographyLines.map(extractCatalogLinkId).filter(Boolean));
+  const identities = [...bibliographyIds];
+  let bibliographyBooks = [];
+  if (Array.isArray(options.bibliographyBooks)) bibliographyBooks = options.bibliographyBooks;
+  else if (identities.length) {
+    bibliographyBooks = await prisma.book.findMany({ where: { OR: identities.map(id => id.startsWith("b:")
+      ? { sourceUrls: { array_contains: [`https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=${id.slice(2)}`] } }
+      : { OR: [{ rawData: { path: ["doi"], equals: id.slice(2) } }, { sourceUrls: { array_contains: [`https://doi.org/${id.slice(2)}`] } }] }) }, include: { authors: true } });
+    bibliographyBooks = bibliographyBooks.filter(book => book.title && sourceTags.some(tag => book.sourceTags?.includes(tag)));
+  }
+  bibliographyBooks = bibliographyBooks.filter(book => bookMeetsCitationPolicy(book, options.citationPolicy) && (!exclusiveBooks || priorityBookIds.has(book.id)));
+
+  const componentResults = new Map(active.flatMap(requirement => requirement.topics.flatMap(topic => topic.components
+    .filter(() => !topic.decompositionPending).map(component => [component, { component, topic, requirement,
+      contextQuery: [...new Set([courseSubject?.title, requirement.headingContext, topic.text, component.phrase].filter(Boolean))].join(". "),
+      supported: [], sawCandidate: false, sawUnavailable: false, budgetExhausted: false, budgetExhaustionReason: null, policyBlocked: false, shortlistTruncated: false,
+      proposalStages: new Set(), proposedUnjudged: false,
+      assessedEvidence: new Set(),
+      assessedBooksByStage: new Map(),
+      retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false } }]))));
+  const generalTitles = new Set((options.citationPolicy?.generalReadingTitles ?? []).map(title => title.trim().toLowerCase()));
+  const authorsById = await loadAuthors((options.selectedBooks ?? []).map(book => book.id), options.client);
+  const generalBooks = (options.selectedBooks ?? []).filter(book => generalTitles.has(book.title.trim().toLowerCase()) && bookMeetsCitationPolicy(book, options.citationPolicy))
+    .map(book => ({ ...book, authors: book.authors ?? authorsById.get(book.id) ?? [] }));
+  const generalReadings = await assessGeneralReadings(generalBooks, { courseSubject,
+    callModel: callModel ? args => assessmentRun.runModel(callModel, args) : null, decisionCache, signal });
+
+  // Frozen decision reuse: identical (component, evidence) judged once per
+  // request regardless of which row or topic asks (plan §E).
+  const decide = async (phrase, evidenceRecord, book, requirement, topic) => {
+    signal?.throwIfAborted();
+    const key = fingerprint([POLICY_VERSION, courseSubject, requirement.rowContext, requirement.topicHash, requirement.headingContext, topic.text, phrase,
+      book.kind === "web" ? webRecordFingerprint(book) : catalogSourceFingerprint(book), evidenceRecord]);
+    if (decisionCache.has(key)) return decisionCache.get(key);
+    // Evidence text is whitespace-collapsed at build time, so the normalized
+    // form differs only by case/quote characters — character offsets in the
+    // normalized string map 1:1 onto the stored text.
+    const direct = containsPhrase(evidenceRecord.text, phrase);
+    // A title can name a component, never imply unmentioned chapters.
+    if (evidenceRecord.basis === "catalog_title" && !direct) return { verdict: "unsupported", reason: "title_not_explicit" };
+    // Without contextual ambiguity an exact title remains usable without a
+    // model. All contextual matches, including direct words, need a scope
+    // decision: "testing" in a diesel-engine title is not software testing.
+    if (book.kind !== "web" && !callModel && !courseSubject && normalizeText(topic.text) === normalizeText(phrase) && normalizeText(evidenceRecord.text) === normalizeText(phrase)) {
+      const decision = { verdict: "supported", quote: evidenceRecord.text, method: "direct_phrase" };
+      decisionCache.set(key, decision);
+      return decision;
+    }
+    // Evidence that names nothing from the component cannot be judged into
+    // covering it.
+    if (!mentionsComponent(evidenceRecord.text, phrase)) {
+      const decision = { verdict: "unsupported", reason: "topic_term_absent" };
+      decisionCache.set(key, decision);
+      return decision;
+    }
+    if (!callModel) return { verdict: "unavailable", reason: "model_unavailable" };
+    // Cache the pending decision too: concurrent rows cannot rejudge it.
+    const pending = assessmentRun.assess({
+      topic: phrase,
+      parentTopic: topic.text,
+      headingContext: requirement.headingContext,
+      evidence: evidenceRecord.text,
+      rowContext: [requirement.headingContext, requirement.topicText.replace(/<[^>]*>/g, " "), `Parent topic: ${topic.text}`,
+        JSON.stringify(requirement.rowContext)].filter(Boolean).join("\n"),
+      ...(courseSubject ? { courseContext: [courseSubject.title, courseSubject.code, courseSubject.description].filter(Boolean).join("\n") } : {}),
+      bookContext: book.kind === "web" ? `${book.title}\nVerified non-book page: ${book.url}. Page identity is not evidence of instructional treatment or institutional authority.` :
+        [book.title, book.subtitle, book.description].filter(Boolean).join("\n").slice(0, 4000),
+      evidenceBasis: evidenceRecord.basis,
+    }, callModel, { scope: weekScope ? "week" : "component" }).then(result => ({ ...result, method: result.verdict === "supported" ? "semantic_judgment" : undefined }));
+    decisionCache.set(key, pending);
+    return pending;
+  };
+
+  const searchStats = { campusQueries: 0, backupQueries: 0, evidencePairs: 0, retainedCandidates: 0, retainedComponents: 0, blockQueries: 0, sharedCandidates: 0, sharedComponents: 0,
+    proposedCandidates: 0, proposedComponents: 0, proposedItems: 0, repairCandidates: 0, repairComponents: 0,
+    replacementItems: 0, replacementRecords: 0, namedExcludedNoEvidence: 0, discoveryWallMs: 0,
+    pathMetrics: { requests: 0, totalMs: 0, pathMs: {}, chunkOnlyCandidates: 0, chunkOnlyWithChunks: 0, candidates: 0 } };
+  // Suitability is a separate claim from coverage: it is recorded here and
+  // rendered into review metadata, never into an assignment edge or a gap.
+  const suitabilityByRow = new Map();
+  const repairedRows = new Set();
+  const SUITABILITY_RANK = { suitable_reading: 2, not_suitable: 1, unavailable: 0 };
+  // The reviewer's own graded relation decides whether a source that failed to
+  // establish a component is still worth recommending, was off target, or was
+  // never judged at all. A relation code is never sufficient by itself: a
+  // partial treatment recommends a source only when the reviewer also reported
+  // the same instructional meaning and substantive treatment as true. A
+  // refusal, a missing check and an unmade judgment are three different things.
+  const suitabilityOfDecision = decision => {
+    if (decision.verdict === "unavailable" || decision.reason === "budget_exhausted" || decision.reason === "model_unavailable") {
+      return "unavailable";
+    }
+    if (decision.coverageRelation === undefined && decision.reason === undefined) return null;
+    const treated = decision.sameInstructionalMeaning === true && decision.substantiveCoverage === true;
+    const relation = decision.coverageRelation ?? decision.reason;
+    if (relation === "partial_component") return treated ? "suitable_reading" : "not_suitable";
+    if (relation === "none" || relation === "related_only" || relation === "different_instructional_meaning"
+      || relation === "incidental_mention") return "not_suitable";
+    return null;
+  };
+  const recordSuitability = (item, support, decision, verdict) => {
+    if (!verdict || !support.book.title || item.supported.length) return;
+    const key = `${item.requirement.rowId}\u0000${item.component.id}\u0000${support.book.id}`;
+    const readings = suitabilityByRow.get(item.requirement.rowId) ?? new Map();
+    suitabilityByRow.set(item.requirement.rowId, readings);
+    const basis = String(decision.sameInstructionalMeaning === false ? "different_instructional_meaning"
+      : decision.substantiveCoverage === false ? "incidental_mention"
+      : decision.coverageRelation ?? decision.reason ?? "not assessed").replace(/_/g, " ");
+    // The reviewer's own bounded explanation is what makes this actionable; the
+    // relation code alone would read as an unexplained refusal.
+    const explanation = String(decision.explanation ?? "").slice(0, 300);
+    const candidate = verdict === "unavailable"
+      ? { sourceId: support.book.id, title: support.book.title, identityFingerprint: catalogSourceFingerprint(support.book),
+        componentId: item.component.id, phrase: item.component.phrase, verdict,
+        reason: `review could not be completed (${String(decision.reason ?? "unknown").replace(/_/g, " ")})${explanation ? `: ${explanation}` : ""}`.slice(0, 350) }
+      : { sourceId: support.book.id, title: support.book.title, identityFingerprint: catalogSourceFingerprint(support.book),
+        componentId: item.component.id, phrase: item.component.phrase, verdict,
+        evidence: { basis: support.evidenceRecord.basis, text: support.evidenceRecord.text.slice(0, 600),
+          locator: support.evidenceRecord.locator ?? null, contentHash: support.evidenceRecord.contentHash },
+        reason: `reviewed as ${basis}${explanation ? `: ${explanation}` : ""}`.slice(0, 350) };
+    const previous = readings.get(key);
+    if (!previous || (SUITABILITY_RANK[previous.verdict] ?? -1) < SUITABILITY_RANK[verdict]) readings.set(key, candidate);
+  };
+
+  // Catalog-assisted review: the draft already named the records it believes
+  // belong to the content it wrote, so this path judges those records instead of
+  // searching the whole catalog again per component. Round one reviews the
+  // proposals. What is still short then gets ONE replacement record per
+  // content item, chosen from what this request already retained and fixed
+  // before any replacement is judged: round two reviews exactly that set, once.
+  // No second candidate after a failure, no refill, no sweep of the pool, and
+  // no new discovery request. The whole pass shares the existing allowance,
+  // scheduler, batching and frozen decision cache.
+  const stageContexts = new Map();
+  const stageContextFor = async stageTags => {
+    const stageKey = stageTags.join(",");
+    if (stageContexts.has(stageKey)) return stageContexts.get(stageKey);
+    const retained = options.catalogEvidence?.read({ courseSubject, citationPolicy: options.citationPolicy, sourceTags: stageTags, yearFloor });
+    const pool = (retained?.candidates ?? []).filter(book => !exclusiveBooks || priorityBookIds.has(book.id));
+    if (!pool.length) emptyPoolStages.add(stageKey);
+    const chunksByBookId = retained?.chunksByBookId ?? new Map();
+    // Identity must be the same record the rest of the request fingerprints, so
+    // authors come from the database when a retained snapshot predates them.
+    const stageAuthors = await loadAuthors([...new Set(pool.map(book => book.id).filter(Boolean))], options.client);
+    const assessedForStage = item => item.assessedBooksByStage.get(stageKey) ?? new Set();
+    // Eligibility, policy filters and ranking are shared by proposal review,
+    // replacement selection and replacement review, so the three cannot drift.
+    const bundleFor = (book, item) => {
+      if (yearFloor && (!book.publishYear || book.publishYear < yearFloor)) { item.policyBlocked = true; return null; }
+      const withAuthors = { ...book, authors: book.authors ?? stageAuthors.get(book.id) ?? [] };
+      const evidence = buildEvidenceForBook(withAuthors, chunksByBookId.get(book.id) ?? [], item.component.phrase).evidence
+        .filter(record => mentionsComponent(record.text, item.component.phrase) &&
+          (record.basis !== "catalog_title" || containsPhrase(record.text, item.component.phrase)))
+        .sort((left, right) => Number(containsPhrase(right.text, item.component.phrase)) - Number(containsPhrase(left.text, item.component.phrase)) ||
+          (BASIS_RANK[right.basis] ?? 0) - (BASIS_RANK[left.basis] ?? 0));
+      if (!evidence.length || item.assessedEvidence.has(fingerprint([catalogSourceFingerprint(withAuthors), evidence[0]]))) return null;
+      const contextTokens = contentTokens([item.requirement.headingContext, courseSubject?.title].filter(Boolean).join(" "));
+      const tokens = new Set(contentTokens([book.title, book.subtitle, book.description, ...evidence.map(record => record.text)].filter(Boolean).join(" ")).map(stem));
+      const contextMatches = contextTokens.filter(token => tokens.has(stem(token))).length;
+      return { stageKey, book: withAuthors, evidence,
+        score: Number(containsPhrase(evidence[0].text, item.component.phrase)) * 2 + contextMatches / Math.max(1, contextTokens.length) };
+    };
+    const context = { stageKey, stageTags, pool, bundleFor, assessedForStage };
+    stageContexts.set(stageKey, context);
+    return context;
+  };
+  const rankBundles = (left, right) => Number(isPriorityBook(right.book)) - Number(isPriorityBook(left.book)) ||
+    Number(isCampusBook(right.book)) - Number(isCampusBook(left.book)) || right.score - left.score;
+  // The single test both rounds use, so a spent allowance stops replacement
+  // SELECTION as well as replacement review - exhaustion never buys extra work.
+  const assessmentExhausted = () => Boolean(callModel) && (assessmentRun.stats.exhausted || assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ||
+    assessmentRun.stats.calls > 0 && assessmentRun.stats.elapsedMs >= assessmentRun.stats.maxDurationMs);
+
+  const reviewRetainedRound = async ({ stageTags, round, bindings, replacementByItem = null }) => {
+    const { stageKey, pool, bundleFor, assessedForStage } = await stageContextFor(stageTags);
+    // A round names its own counters so "assessed proposal pairs" and "assessed
+    // replacement pairs" stay separate in diagnostics.
+    const counter = round === "proposed" ? "proposed" : "repair";
+    // Only a content item that actually had something proposed is worked on
+    // here: a proposal that was judged and refused, one whose evidence was not
+    // judgeable, or identifiers that resolved to nothing. An item the draft
+    // never proposed, and any item whose failure was the provider or the
+    // allowance, stays an honest gap instead of earning assessment work.
+    const eligibleForRound = item => round === "proposed" ||
+      ((item.proposalStages.size || annotationTopicKeys(item.topic).some(key => declaredProposalKeys.has(key)) ||
+      // A priority-round attempt is not a proposal review: it must not read as
+      // "this item was already worked", or an unproposed week loses the single
+      // replacement record the fallback exists to give it. Re-offering the
+      // refused target is prevented by the already-assessed book filter below.
+      (unproposedFallback && round === "replacement")) && !item.sawUnavailable && !item.budgetExhausted);
+    const pending = [...componentResults.values()].filter(item => !item.budgetExhausted && !supportCapReached(item) &&
+      eligibleForRound(item) && assessedForStage(item).size < CANDIDATE_SHORTLIST_SIZE * 2 &&
+      (round !== "replacement" || replacementByItem?.has(item.topic.annotationKey)));
+    if (!pending.length) return;
+    if (assessmentExhausted()) {
+      const exhaustionReason = assessmentRun.stats.exhaustionReason ?? (assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ? "call_limit" : "time_limit");
+      pending.forEach(item => { item.budgetExhausted = true; item.budgetExhaustionReason = exhaustionReason; item.retrievalStatus.truncated = true; });
+      return;
+    }
+    for (const item of pending) {
+      const proposed = round === "proposed" ? [...new Map(annotationTopicKeys(item.topic)
+        .flatMap(key => bindings?.get(key) ?? []).map(book => [book.id, book])).values()] : [];
+      // Remember that a proposal existed for this stage: it is the difference
+      // between "reviewed and refused" and "nothing was ever proposed".
+      if (round === "proposed" && proposed.length) item.proposalStages.add(stageKey);
+      // One content item contributes at most one fixed record here, whatever
+      // the stage pool or the scheduler batch looks like.
+      const fixed = round === "replacement" ? replacementByItem.get(item.topic.annotationKey) : null;
+      const candidates = round === "proposed" ? proposed : fixed && fixed.stageKey === stageKey ? [fixed.book] : [];
+      const ranked = candidates
+        .filter(book => pool.some(candidate => candidate.id === book.id))
+        .map(book => bundleFor(book, item)).filter(Boolean)
+        .sort(rankBundles);
+      // A proposal wider than the bounded batch is reported as truncated rather
+      // than quietly reviewed only in part.
+      if (ranked.length > CANDIDATE_SHORTLIST_SIZE) item.shortlistTruncated = true;
+      if (ranked.length) item.sawCandidate = true;
+      if (round === "proposed") item.proposedUnjudged = proposed.length > 0 && ranked.length === 0;
+      // The replacement round is one judgment per claim, never a shortlist.
+      // One judgment per pair — but the judged excerpt is the union of the top
+      // two evidence records (prose window + the description window that
+      // usually carries the table of contents). A single 1600-character
+      // window routinely hides the TOC that names the week's topics, and the
+      // acceptance verdicts were being lost to excerpts that could not show
+      // the coverage the reviewer had already recognized.
+      item.queue = (round === "replacement" ? ranked.slice(0, 1) : ranked.slice(0, CANDIDATE_SHORTLIST_SIZE))
+        .flatMap(bundle => {
+          const records = bundle.evidence.slice(0, 2);
+          if (records.length <= 1) return records.map(evidenceRecord => ({ book: bundle.book, evidenceRecord }));
+          const merged = {
+            evidenceId: `m_${records.map(record => record.evidenceId).join("_")}`,
+            sourceId: records[0].sourceId,
+            basis: records[0].basis,
+            contentHash: fingerprint(["merged", ...records.map(record => record.contentHash)]),
+            text: records.map(record => record.text).join("\n"),
+            locator: records.map(record => record.locator).join("+"),
+          };
+          return [{ book: bundle.book, evidenceRecord: merged }];
+        });
+      if (item.queue.length && round === "replacement") repairedRows.add(item.requirement.rowId);
+    }
+    const assessNextRound = async item => {
+      if (item.budgetExhausted || supportCapReached(item)) return;
+      const next = item.queue.shift();
+      if (!next) return;
+      searchStats.evidencePairs++;
+      searchStats[`${counter}Candidates`]++;
+      item.assessedEvidence.add(fingerprint([catalogSourceFingerprint(next.book), next.evidenceRecord]));
+      if (!item.assessedBooksByStage.has(stageKey)) item.assessedBooksByStage.set(stageKey, new Set());
+      item.assessedBooksByStage.get(stageKey).add(next.book.id);
+      const decision = await decide(item.component.phrase, next.evidenceRecord, next.book, item.requirement, item.topic);
+      signal?.throwIfAborted();
+      if (decision.reason === "budget_exhausted") { item.retrievalStatus.truncated = true; item.budgetExhausted = true; item.budgetExhaustionReason = assessmentRun.stats.exhaustionReason ?? "unknown"; }
+      if (decision.verdict === "supported") { item.supported.push({ ...next, decision }); searchStats[`${counter}Components`]++; return; }
+      if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true; recordSuitability(item, next, decision, "unavailable"); return; }
+      recordSuitability(item, next, decision, suitabilityOfDecision(decision));
+    };
+    let queued = pending.filter(item => item.queue.length);
+    while (queued.length) {
+      // One candidate per component per round, so a cached fast judgment cannot
+      // consume the whole allowance before every other short component is seen.
+      const results = await Promise.allSettled(queued.map(assessNextRound));
+      const failure = results.find(result => result.status === "rejected");
+      if (failure) throw failure.reason;
+      // A component that became supported or ran out of allowance stops
+      // consuming, and any candidate left in its queue is deliberately dropped:
+      // keeping it would re-enter a round that can never drain it.
+      queued = queued.filter(item => item.queue.length && !item.budgetExhausted && !supportCapReached(item));
+    }
+  };
+  /**
+   * Fix the replacement set BEFORE any replacement is judged: one record per
+   * eligible content item (its `annotationKey`, which every component of that
+   * line shares), chosen from the retained pools by the same eligibility and
+   * ranking the review uses. Because the map is keyed by content item for the
+   * whole pass, neither an extra source pool, an extra component nor a bigger
+   * retained pool can add a second record - and an item nobody proposed, or a
+   * failure caused by the provider or the allowance, gets no record at all.
+   */
+  const selectReplacementSet = async ({ stageTagsList, bindings }) => {
+    if (assessmentExhausted()) return;
+    const eligibleItems = [...componentResults.values()].filter(item => !item.supported.length && !item.budgetExhausted &&
+      !item.sawUnavailable && ((item.proposalStages.size || annotationTopicKeys(item.topic).some(key => declaredProposalKeys.has(key))) ||
+      // Same reasoning as eligibleForRound: a refused priority target must not
+      // disqualify the item from its one fixed replacement record.
+      unproposedFallback));
+    const claimsByItem = new Map();
+    for (const item of eligibleItems) {
+      const key = item.topic.annotationKey;
+      if (!key) continue;
+      claimsByItem.set(key, [...(claimsByItem.get(key) ?? []), item]);
+    }
+    for (const [key, claims] of claimsByItem) {
+      const proposedIds = new Set(annotationTopicKeys(claims[0].topic)
+        .flatMap(itemKey => bindings?.get(itemKey) ?? []).map(book => book.id));
+      const totals = new Map();
+      for (const stage of await Promise.all(stageTagsList.map(stageContextFor))) {
+        // Never reconsider a record this item already failed on, in this or any
+        // other pool, and never re-offer the proposal that was just refused.
+        const alreadyAssessed = new Set(claims.flatMap(claim => [...(claim.assessedBooksByStage.get(stage.stageKey) ?? [])]));
+        for (const claim of claims) {
+          const ranked = stage.pool
+            .filter(book => !alreadyAssessed.has(book.id) && !proposedIds.has(book.id))
+            .map(book => stage.bundleFor(book, claim)).filter(Boolean)
+            .sort(rankBundles).slice(0, CANDIDATE_SHORTLIST_SIZE);
+          for (const bundle of ranked) {
+            const previous = totals.get(bundle.book.id);
+            totals.set(bundle.book.id, previous ? { ...previous, score: previous.score + bundle.score } : { ...bundle, score: bundle.score });
+          }
+        }
+      }
+      const chosen = [...totals.values()].sort(rankBundles)[0];
+      if (!chosen) continue;
+      replacementByItem.set(key, chosen);
+      searchStats.replacementItems += 1;
+      if (!replacementRecordIds.has(chosen.book.id)) { replacementRecordIds.add(chosen.book.id); searchStats.replacementRecords += 1; }
+    }
+  };
+  const stages = options.selectedBooks ? [sourceTags] : [sourceTags.filter(tag => tag === KOHA_TAG), sourceTags.filter(tag => tag !== KOHA_TAG)].filter(tags => tags.length);
+  // The draft already carried catalog evidence, so the per-component discovery
+  // sweep is replaced outright: proposals first, then the one fixed replacement
+  // record per short content item.
+  const catalogAssisted = Boolean(options.catalogAssisted) && !options.selectedBooks;
+  // Instructor-selected books are ranked ahead of everything else so a week is
+  // judged against them first. This is a priority, not an approval: the
+  // existing assessment still decides whether any of them supports the week.
+  const isPriorityBook = book => Boolean(book?.id) && priorityBookIds.has(book.id);
+  // Targets make a silent "no search" draft safe to sweep. When the instructor
+  // supplies books, the model may reasonably skip its own searches and return
+  // no annotations ("not_solicited"); without this, the replacement sweep stays
+  // closed and a second targeted book that would have been accepted is never
+  // tried. The sweep still evaluates real evidence, so nothing is approved by
+  // this alone.
+  const prioritySweep = priorityBookIds.size > 0 && ["ok", "not_solicited"].includes(options.annotationTransport);
+  // Zero-proposal fallback: when the draft searched the catalog but proposed
+  // nothing (annotation transport "ok" with empty sourceIds), uncovered weeks
+  // still earn their one fixed replacement candidate from the retained pool.
+  // The model's annotations stay a bonus; a silent [] run can no longer zero
+  // out coverage. Refused or provider-failed weeks are never re-swept.
+  const unproposedFallback = weekScope && catalogAssisted && (options.annotationTransport === "ok" || prioritySweep);
+  const declaredProposalKeys = catalogAssisted ? options.declaredBindings ?? new Set() : new Set();
+  const replacementByItem = new Map();
+  const replacementRecordIds = new Set();
+  const emptyPoolStages = new Set();
+  // The annotations ride on the draft's own response. When that payload did not
+  // arrive, or arrived unreadable, there is no proposal set to review — and the
+  // retained pool says nothing about whether a source exists for a component
+  // nobody proposed. Treating it as "everything failed" would re-open the
+  // whole-pool sweep under a different name, so both rounds are skipped and the
+  // affected components report the transport itself as the unresolved state.
+  const annotationTransportMissing = catalogAssisted && ["absent", "malformed"].includes(options.annotationTransport);
+  /**
+   * Instructor-selected books, evaluated first. For every week that is still
+   * uncovered, the priority books that have judgeable evidence for that week
+   * are queued and assessed in priority order, so a target book is judged
+   * before the model's own proposals get the allowance. A book only becomes a
+   * week's citation if the assessor approves it; a refusal is recorded exactly
+   * like any other refusal, so the week falls through to the normal rounds.
+   */
+  const reviewPriorityRound = async () => {
+    if (!priorityBookIds.size || !callModel) return;
+    const seenByItem = new Map();
+    for (const stageTags of stages) {
+      const { stageKey, pool, bundleFor } = await stageContextFor(stageTags);
+      const priorityPool = pool.filter(book => isPriorityBook(book));
+      if (!priorityPool.length) continue;
+      const pending = [...componentResults.values()].filter(item => !item.budgetExhausted && !supportCapReached(item) && !item.sawUnavailable);
+      if (!pending.length) continue;
+      // Rank the priority books once per week against that week's own topics.
+      const queues = new Map();
+      for (const item of pending) {
+        const seen = seenByItem.get(item) ?? new Set();
+        seenByItem.set(item, seen);
+        const ranked = priorityPool.filter(book => !seen.has(book.id)).map(book => bundleFor(book, item)).filter(Boolean)
+          .sort((left, right) => rankBundles(left, right) || String(left.book.id).localeCompare(String(right.book.id)));
+        if (ranked.length) queues.set(item, ranked);
+      }
+      if (!queues.size) continue;
+      if (assessmentExhausted()) {
+        const exhaustionReason = assessmentRun.stats.exhaustionReason ?? (assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ? "call_limit" : "time_limit");
+        for (const item of queues.keys()) { item.budgetExhausted = true; item.budgetExhaustionReason = exhaustionReason; item.retrievalStatus.truncated = true; }
+        continue;
+      }
+      // One candidate per open week in each wave shares the existing batch
+      // scheduler fairly before another candidate for the same week is tried.
+      while ([...queues.values()].some(ranked => ranked.length)) {
+        const wave = [];
+        for (const [item, ranked] of queues) {
+          if (item.budgetExhausted || item.sawUnavailable || supportCapReached(item)) { ranked.length = 0; continue; }
+          const bundle = ranked.shift();
+          if (!bundle) continue;
+          seenByItem.get(item).add(bundle.book.id);
+          const records = bundle.evidence.slice(0, SELECTED_BOOK_EXCERPT_LIMIT);
+          const evidenceRecord = records.length <= 1 ? records[0] : {
+            evidenceId: `p_${records.map(record => record.evidenceId).join("_")}`,
+            sourceId: records[0].sourceId,
+            basis: records[0].basis,
+            contentHash: fingerprint(["merged", ...records.map(record => record.contentHash)]),
+            text: records.map(record => record.text).join("\n"),
+            locator: records.map(record => record.locator).join("+"),
+          };
+          if (!evidenceRecord) continue;
+          item.sawCandidate = true;
+          searchStats.evidencePairs++;
+          searchStats.priorityCandidates = (searchStats.priorityCandidates ?? 0) + 1;
+          item.assessedEvidence.add(fingerprint([catalogSourceFingerprint(bundle.book), evidenceRecord]));
+          if (!item.assessedBooksByStage.has(stageKey)) item.assessedBooksByStage.set(stageKey, new Set());
+          item.assessedBooksByStage.get(stageKey).add(bundle.book.id);
+          wave.push({ item, bundle, evidenceRecord });
+        }
+        if (!wave.length) break;
+        if (assessmentExhausted()) {
+          const reason = assessmentRun.stats.exhaustionReason ?? (assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ? "call_limit" : "time_limit");
+          for (const { item } of wave) { item.budgetExhausted = true; item.budgetExhaustionReason = reason; item.retrievalStatus.truncated = true; }
+          break;
+        }
+        const results = await Promise.allSettled(wave.map(async ({ item, bundle, evidenceRecord }) => {
+          const decision = await decide(item.component.phrase, evidenceRecord, bundle.book, item.requirement, item.topic);
+          signal?.throwIfAborted();
+          assessmentRun.selectionDecisions?.push({ bookId: bundle.book.id, rowId: item.requirement.rowId,
+            topic: item.topic.text, verdict: decision.verdict, reason: decision.reason ?? null });
+          if (decision.reason === "budget_exhausted") {
+            item.retrievalStatus.truncated = true;
+            item.budgetExhausted = true;
+            item.budgetExhaustionReason = assessmentRun.stats.exhaustionReason ?? "unknown";
+            return;
+          }
+          if (decision.verdict === "supported") {
+            item.supported.push({ book: bundle.book, evidenceRecord, decision });
+            searchStats.priorityComponents = (searchStats.priorityComponents ?? 0) + 1;
+            return;
+          }
+          if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true; recordSuitability(item, { book: bundle.book, evidenceRecord }, decision, "unavailable"); return; }
+          recordSuitability(item, { book: bundle.book, evidenceRecord }, decision, suitabilityOfDecision(decision));
+        }));
+        const failure = results.find(result => result.status === "rejected");
+        if (failure) throw failure.reason;
+      }
+    }
+  };
+  // Priority targets are honoured on every path, not only when the draft ran
+  // its own catalog searches: a section/segment run given targets must still
+  // evaluate them first, and so must a full run whose draft searched but
+  // returned no annotation payload. The annotation transport gates only the
+  // rounds that read the draft's proposals, not this one — gating it here
+  // meant an instructor's chosen book was silently never assessed in exactly
+  // the full-draft case the feature exists for.
+  if (!options.selectedBooks && priorityBookIds.size) {
+    signal?.throwIfAborted();
+    await reviewPriorityRound();
+    try {
+      onEvent?.("citation_selection", `Instructor-selected books were prioritized: ${searchStats.priorityComponents ?? 0} supported candidate(s), ${searchStats.priorityCandidates ?? 0} candidate(s) considered. Some candidates may not have been assessed because evidence, capacity, or the assessment allowance was limited.`);
+    } catch (_) {}
+  }
+  if (catalogAssisted && !annotationTransportMissing) {
+    signal?.throwIfAborted();
+    for (const stageTags of stages) await reviewRetainedRound({ stageTags, round: "proposed", bindings: options.proposedBindings });
+    signal?.throwIfAborted();
+    // Named-proposal work is counted by content item, and a proposal that was
+    // never judgeable is counted apart from one that was judged and refused.
+    const proposedKeys = new Set([...componentResults.values()].filter(item => item.proposalStages.size).map(item => item.topic.annotationKey));
+    searchStats.proposedItems = proposedKeys.size;
+    searchStats.namedExcludedNoEvidence = new Set([...componentResults.values()].filter(item => item.proposedUnjudged)
+      .map(item => item.topic.annotationKey)).size;
+    // The set is fixed before any replacement is judged, and it is one record
+    // per content item across every pool of this pass.
+    await selectReplacementSet({ stageTagsList: stages, bindings: options.proposedBindings });
+    for (const stageTags of stages) {
+      signal?.throwIfAborted();
+      await reviewRetainedRound({ stageTags, round: "replacement", replacementByItem });
+    }
+  }
+  // An assisted pass whose pool was empty everywhere reports the pool, not the
+  // draft: "nothing was retained" and "nothing was proposed" are different
+  // facts about different fixes.
+  const assistedPoolEmpty = catalogAssisted && !annotationTransportMissing &&
+    stages.every(stageTags => emptyPoolStages.has(stageTags.join(",")));
+  const phases = catalogAssisted ? [] : stages.flatMap(stageTags => (options.selectedBooks ? ["selected"] :
+    [...(options.catalogEvidence || bibliographyBooks.length ? ["retained"] : []), ...(options.catalogEvidence ? ["block", "shared"] : []), "component"])
+    .map(phase => ({ stageTags, phase })));
+  for (const { stageTags, phase } of phases) {
+    const stageKey = stageTags.join(",");
+    const pendingComponents = [...componentResults.values()].filter(item => !item.budgetExhausted && (!item.supported.length || options.selectedBooks) &&
+      (options.selectedBooks || (item.assessedBooksByStage.get(stageKey)?.size ?? 0) < CANDIDATE_SHORTLIST_SIZE - Number(phase === "shared")));
+    if (!pendingComponents.length) continue;
+    if (["block", "component"].includes(phase) && callModel && (assessmentRun.stats.exhausted || assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ||
+      assessmentRun.stats.calls > 0 && assessmentRun.stats.elapsedMs >= assessmentRun.stats.maxDurationMs)) {
+      const exhaustionReason = assessmentRun.stats.exhaustionReason ?? (assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ? "call_limit" : "time_limit");
+      pendingComponents.forEach(item => { item.budgetExhausted = true; item.budgetExhaustionReason = exhaustionReason; item.retrievalStatus.truncated = true; });
+      break;
+    }
+    const discoveries = new Map();
+    const retained = options.catalogEvidence?.read({ courseSubject, citationPolicy: options.citationPolicy, sourceTags: stageTags, yearFloor });
+    const searchKey = item => phase === "block" ? item.requirement : item.contextQuery;
+    const searches = [...new Map(pendingComponents.map(item => [searchKey(item), item])).values()]
+      .filter(item => phase !== "block" || pendingComponents.filter(other => other.requirement === item.requirement).length > 1);
+    pendingComponents.forEach(item => { item.queue = []; });
+    const assessNext = async item => {
+      if (item.budgetExhausted || item.supported.length && !options.selectedBooks) return;
+      while (item.queue.length && item.supported.some(support => support.book.id === item.queue[0].book.id)) item.queue.shift();
+      const next = item.queue.shift();
+      if (!next) return;
+      searchStats.evidencePairs++;
+      if (phase === "retained") searchStats.retainedCandidates++;
+      if (phase === "shared") searchStats.sharedCandidates++;
+      item.assessedEvidence.add(fingerprint([catalogSourceFingerprint(next.book), next.evidenceRecord]));
+      if (!item.assessedBooksByStage.has(stageKey)) item.assessedBooksByStage.set(stageKey, new Set());
+      item.assessedBooksByStage.get(stageKey).add(next.book.id);
+      const decision = await decide(item.component.phrase, next.evidenceRecord, next.book, item.requirement, item.topic);
+      signal?.throwIfAborted();
+      if (decision.reason === "budget_exhausted") { item.retrievalStatus.truncated = true; item.budgetExhausted = true; item.budgetExhaustionReason = assessmentRun.stats.exhaustionReason ?? "unknown"; }
+      if (decision.verdict === "supported") {
+        item.supported.push({ ...next, decision });
+        if (phase === "retained") searchStats.retainedComponents++;
+        if (phase === "shared") searchStats.sharedComponents++;
+      }
+      if (decision.verdict === "unavailable") { item.retrievalStatus.unavailable = true; item.sawUnavailable = true; }
+    };
+    const firstRound = [];
+    let firstRoundError = null;
+    const ready = [];
+    try {
+      for (let offset = 0; offset < searches.length; offset += TOPIC_SEARCH_CONCURRENCY) {
+        signal?.throwIfAborted();
+        if (["block", "component"].includes(phase) && callModel && (assessmentRun.stats.exhausted || assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ||
+          assessmentRun.stats.calls > 0 && assessmentRun.stats.elapsedMs >= assessmentRun.stats.maxDurationMs)) {
+          const exhaustionReason = assessmentRun.stats.exhaustionReason ?? (assessmentRun.stats.calls >= assessmentRun.stats.maxCalls ? "call_limit" : "time_limit");
+          const unsearched = new Set(searches.slice(offset).map(searchKey));
+          pendingComponents.filter(item => unsearched.has(searchKey(item))).forEach(item => { item.budgetExhausted = true; item.budgetExhaustionReason = exhaustionReason; item.retrievalStatus.truncated = true; });
+          break;
+        }
+        const discoveryStartedAt = ["block", "component"].includes(phase) ? Date.now() : null;
+        const cohort = searches.slice(offset, offset + TOPIC_SEARCH_CONCURRENCY);
+        const discoveryResults = await Promise.allSettled(cohort.map(async item => {
+          try {
+            const query = phase === "block" ? item.requirement.topics.map(topic => topic.text).join(". ") : item.component.phrase;
+            const contextQuery = phase === "block" ? [courseSubject?.title, item.requirement.headingContext, query].filter(Boolean).join(". ") : item.contextQuery;
+            if (["block", "component"].includes(phase)) {
+              searchStats[stageTags.includes(KOHA_TAG) ? "campusQueries" : "backupQueries"]++;
+              if (phase === "block") searchStats.blockQueries++;
+            }
+            const result = options.selectedBooks ? { candidates: options.selectedBooks,
+              chunksByBookId: new Map(options.selectedBooks.map(book => [book.id,
+                retained?.candidates.some(candidate => candidate.id === book.id && catalogSourceFingerprint(candidate) === catalogSourceFingerprint(book))
+                  ? retained.chunksByBookId.get(book.id) ?? [] : []])), status: { selected: "completed" } } :
+              ["retained", "shared"].includes(phase) ? retained ?? { candidates: [], chunksByBookId: new Map(), status: {} } :
+              await discoverCandidates(query, { contextQuery, sourceTags: stageTags,
+                excludeBookIds: options.citationPolicy?.excludedBookIds ?? [], limitPerPool: CANDIDATE_SHORTLIST_SIZE, chunkLimit: CANDIDATE_SHORTLIST_SIZE,
+                vectorSearch: findBooksByVectorSimilarity });
+            signal?.throwIfAborted();
+            discoveries.set(searchKey(item), result);
+            const metrics = result.metrics;
+            if (metrics) {
+              searchStats.pathMetrics.requests++;
+              searchStats.pathMetrics.totalMs += metrics.totalMs ?? 0;
+              for (const [path, ms] of Object.entries(metrics.pathMs ?? {})) searchStats.pathMetrics.pathMs[path] = (searchStats.pathMetrics.pathMs[path] ?? 0) + ms;
+              searchStats.pathMetrics.chunkOnlyCandidates += metrics.chunkOnlyCandidates ?? 0;
+              searchStats.pathMetrics.chunkOnlyWithChunks += metrics.chunkOnlyWithChunks ?? 0;
+              searchStats.pathMetrics.candidates += metrics.candidateCount ?? 0;
+            }
+          } catch (error) {
+            signal?.throwIfAborted();
+            discoveries.set(searchKey(item), { candidates: [], chunksByBookId: new Map(), status: { discovery: "unavailable" }, discoveryFailed: true });
+            console.warn(`[ai/references] planner discovery failed for "${item.component.phrase.slice(0, 50)}":`, error?.message);
+          }
+        }));
+        if (discoveryStartedAt !== null) searchStats.discoveryWallMs += Date.now() - discoveryStartedAt;
+        const failure = discoveryResults.find(result => result.status === "rejected");
+        if (failure) throw failure.reason;
+        signal?.throwIfAborted();
+        for (const item of cohort) {
+          const result = discoveries.get(searchKey(item));
+          if (["block", "component"].includes(phase) && !result.discoveryFailed) {
+            const query = phase === "block" ? item.requirement.topics.map(topic => topic.text).join(". ") : item.component.phrase;
+            const contextQuery = phase === "block" ? [courseSubject?.title, item.requirement.headingContext, query].filter(Boolean).join(". ") : item.contextQuery;
+            options.catalogEvidence?.retain({ query, contextQuery, courseSubject, citationPolicy: options.citationPolicy, sourceTags: stageTags, yearFloor, result });
+          }
+          if (exclusiveBooks && !result.discoveryFailed) result.candidates = result.candidates.filter(book => priorityBookIds.has(book.id));
+          if (!options.selectedBooks && !result.discoveryFailed) result.candidates = [...result.candidates, ...bibliographyBooks.filter(book => !result.candidates.some(candidate => candidate.id === book.id) && (!exclusiveBooks || priorityBookIds.has(book.id)))];
+        }
+        const cohortKeys = new Set(cohort.map(searchKey));
+        const stageAuthors = await loadAuthors([...new Set(cohort.flatMap(item => discoveries.get(searchKey(item)).candidates.map(book => book.id)))], options.client);
+        signal?.throwIfAborted();
+        for (const item of pendingComponents.filter(item => cohortKeys.has(searchKey(item)))) {
+          const discovery = discoveries.get(searchKey(item));
+          if (!discovery) continue;
+          // A course/block pool is not an exhaustive component search. Its path
+          // failures remain in the request store; a gap gets its own discovery.
+          const states = ["retained", "block", "shared"].includes(phase) ? [] : Object.values(discovery.status).filter(state => typeof state === "string");
+          item.retrievalStatus.pathsCompleted += states.filter(state => state === "completed").length;
+          item.retrievalStatus.truncated ||= states.includes("truncated");
+          item.retrievalStatus.unavailable ||= states.includes("unavailable");
+          const contextTokens = contentTokens([item.requirement.headingContext, courseSubject?.title].filter(Boolean).join(" "));
+          const ranked = discovery.candidates.filter(book => stageTags.some(tag => book.sourceTags?.includes(tag)) &&
+            bookMeetsCitationPolicy(book, options.citationPolicy) && (!options.allowedCitationIds || options.allowedCitationIds.includes(catalogCitationId(book))) &&
+            ![...(options.bibliographyByLine?.values() ?? [])].some(resolved => resolved.id !== book.id &&
+              catalogCitationIds(resolved).some(id => catalogCitationIds(book).includes(id))) &&
+            !(options.selectedBooks && generalTitles.has(book.title.trim().toLowerCase())))
+            .flatMap(book => {
+              if (yearFloor && (!book.publishYear || book.publishYear < yearFloor)) { item.policyBlocked = true; return []; }
+              item.sawCandidate = true;
+              const withAuthors = { ...book, authors: book.authors ?? stageAuthors.get(book.id) ?? [] };
+              const evidence = buildEvidenceForBook(withAuthors, discovery.chunksByBookId.get(book.id) ?? [], item.component.phrase).evidence
+                .filter(record => mentionsComponent(record.text, item.component.phrase) && (record.basis !== "catalog_title" || containsPhrase(record.text, item.component.phrase)))
+                .sort((left, right) => Number(containsPhrase(right.text, item.component.phrase)) - Number(containsPhrase(left.text, item.component.phrase)) ||
+                  (BASIS_RANK[right.basis] ?? 0) - (BASIS_RANK[left.basis] ?? 0));
+              if (!evidence.length || !options.selectedBooks && item.assessedEvidence.has(fingerprint([catalogSourceFingerprint(withAuthors), evidence[0]]))) return [];
+              const tokens = new Set(contentTokens([book.title, book.subtitle, book.description, ...evidence.map(record => record.text)].filter(Boolean).join(" ")).map(stem));
+              const contextMatches = contextTokens.filter(token => tokens.has(stem(token))).length;
+              return [{ book: withAuthors, evidence, score: Number(containsPhrase(evidence[0].text, item.component.phrase)) * 2 + contextMatches / Math.max(1, contextTokens.length) }];
+            }).sort(rankBundles);
+          if (ranked.length > CANDIDATE_SHORTLIST_SIZE && !options.selectedBooks) item.shortlistTruncated = true;
+          const assessedBooks = item.assessedBooksByStage.get(stageKey) ?? new Set();
+          const remainingCandidates = Math.max(0, CANDIDATE_SHORTLIST_SIZE - assessedBooks.size);
+          if (!options.selectedBooks && ranked.length > remainingCandidates) item.shortlistTruncated = true;
+          // Try the strongest shared-pool candidate first. Reserve the remaining
+          // existing allowance for gap-specific discovery instead of exhausting
+          // all three judgments on a broad course/block pool.
+          const phaseLimit = ["retained", "block", "shared"].includes(phase) ? Math.min(1, remainingCandidates) : remainingCandidates;
+          item.queue = (options.selectedBooks ? ranked : ranked.filter(bundle => !assessedBooks.has(bundle.book.id)).slice(0, phaseLimit))
+            .flatMap(bundle => bundle.evidence.slice(0, options.selectedBooks ? SELECTED_BOOK_EXCERPT_LIMIT : 1).map(evidenceRecord => ({ book: bundle.book, evidenceRecord })));
+          if (item.queue.length) ready.push(item);
+        }
+        while (ready.length >= TOPIC_EVIDENCE_BATCH_SIZE) {
+          // Queue a full model batch before continuing discovery. The barrier
+          // drains started assessments on both cancellation and discovery errors.
+          firstRound.push(...ready.splice(0, TOPIC_EVIDENCE_BATCH_SIZE).map(item => assessNext(item).catch(error => { firstRoundError ??= error; })));
+        }
+      }
+      firstRound.push(...ready.splice(0).map(item => assessNext(item).catch(error => { firstRoundError ??= error; })));
+    } finally {
+      await Promise.all(firstRound);
+      if (firstRoundError) throw firstRoundError;
+    }
+    // Round barriers keep fast/cache-hit components from consuming the allowance
+    // before every other uncovered component gets its next ranked candidate.
+    while (pendingComponents.some(item => item.queue.length && !item.budgetExhausted && (!item.supported.length || options.selectedBooks))) {
+      const results = await Promise.allSettled(pendingComponents.map(assessNext));
+      const failure = results.find(result => result.status === "rejected");
+      if (failure) throw failure.reason;
+    }
+  }
+  // Explicitly selected pages reuse the same component judge and allowance.
+  // They never enter catalog discovery, book selection, or campus quotas.
+  for (const webSource of selectedWebSources) {
+    const { record } = webSource;
+    const evidenceRecord = { evidenceId: `web_${record.refId}`, sourceId: record.refId, basis: "web_record",
+      contentHash: record.contentHash, text: collapseSpaces(record.content), locator: record.url };
+    await Promise.all([...componentResults.values()].map(async item => {
+      if (item.budgetExhausted) return;
+      item.sawCandidate = true;
+      searchStats.evidencePairs++;
+      const decision = await decide(item.component.phrase, evidenceRecord, record, item.requirement, item.topic);
+      if (decision.reason === "budget_exhausted") { item.budgetExhausted = true; item.budgetExhaustionReason = assessmentRun.stats.exhaustionReason ?? "unknown"; item.retrievalStatus.truncated = true; }
+      if (decision.verdict === "supported") item.supported.push({ webSource, evidenceRecord, decision });
+      if (decision.verdict === "unavailable") { item.sawUnavailable = true; item.retrievalStatus.unavailable = true; }
+    }));
+  }
+  signal?.throwIfAborted();
+
+  const mappings = [];
+  const summary = { complete: 0, partial: 0, unsupported: 0, unavailable: 0, assignments: 0, gaps: 0, searchStats };
+  const sourceRegistry = new Map(); // bookId -> composed citation line
+  const protectedCitationIds = new Set([...(options.protectedCitationIds ?? []), ...planRows.flatMap(row =>
+    String(row[referencesField] ?? "").split("\n").map(extractCatalogLinkId).filter(Boolean))]);
+  const assessed = new Map();
+
+  for (const requirement of active) {
+    const sources = new Map();
+    const evidenceRecords = new Map();
+    const assignments = [];
+    const gaps = [];
+    const retrievalStatus = { pathsCompleted: 0, truncated: false, unavailable: false };
+
+    for (const topic of requirement.topics) {
+      for (const component of topic.components) {
+        if (topic.decompositionPending) {
+          gaps.push({ componentId: component.id, phrase: component.phrase, status: "unavailable", reason: "ambiguous_topic" });
+          continue;
+        }
+        const { supported, sawCandidate, sawUnavailable, budgetExhausted, budgetExhaustionReason, policyBlocked, shortlistTruncated, proposalStages, retrievalStatus: componentRetrieval } = componentResults.get(component);
+        retrievalStatus.pathsCompleted += componentRetrieval.pathsCompleted;
+        retrievalStatus.truncated ||= componentRetrieval.truncated;
+        retrievalStatus.unavailable ||= componentRetrieval.unavailable;
+        if (supported.length) {
+          for (const support of supported) {
+           const book = support.book;
+           if (support.webSource) {
+             const { record, renderedCitation } = support.webSource;
+             sources.set(record.refId, { kind: "web", sourceId: record.refId, citationId: record.refId, title: record.title,
+               identityFingerprint: webRecordFingerprint(record), role: "credited", campus: false,
+               inBibliography: renderedBibliographyLines.includes(renderedCitation), record });
+             sourceRegistry.set(record.refId, renderedCitation);
+             evidenceRecords.set(support.evidenceRecord.evidenceId, support.evidenceRecord);
+             assignments.push({ componentId: component.id, sourceId: record.refId, evidenceId: support.evidenceRecord.evidenceId,
+               basis: "web_record", method: support.decision.method, quote: support.decision.quote });
+             continue;
+           }
+          if (!sources.has(book.id)) {
+            const citationId = catalogCitationId(book);
+            const canonical = composeCatalogCitation(book);
+            const citation = (!independentWeeklySources && bibliographyLines.find(line => matchesFormattedCitation(line, { title: book.title, year: book.publishYear, citation: canonical }))) || humanizeReferenceEntries(canonical).trim();
+            sources.set(book.id, {
+              sourceId: book.id,
+              bookId: book.id,
+              citationId,
+              title: book.title,
+              identityFingerprint: catalogSourceFingerprint(book),
+              role: "credited",
+              campus: isCampusBook(book),
+              inBibliography: true, // Final selection establishes membership below.
+            });
+            sourceRegistry.set(book.id, citation);
+          }
+          if (!evidenceRecords.has(support.evidenceRecord.evidenceId)) {
+            evidenceRecords.set(support.evidenceRecord.evidenceId, support.evidenceRecord);
+          }
+          assignments.push({
+            componentId: component.id,
+            sourceId: book.id,
+            evidenceId: support.evidenceRecord.evidenceId,
+            basis: support.evidenceRecord.basis,
+            method: support.decision.method ?? "semantic_judgment",
+            quote: support.decision.quote,
+          });
+          if (!assessed.has(book.id)) assessed.set(book.id, { book, edges: [] });
+          assessed.get(book.id).edges.push({ rowIndex: requirement.rowIndex, componentId: component.id });
+          }
+        } else {
+          // Outcomes stay distinct (plan §E): assessed-and-refused is
+          // unsupported; a provider/model failure or an absent candidate pool
+          // is unavailable and proves nothing about the catalog. The gap label
+          // reads component-local state only — a sibling's failed path or
+          // shortlist overflow never relabels this component. Budget
+          // exhaustion names whether calls or time ran out; shortlist overflow
+          // is bounded-but-healthy retrieval, distinct from truncated paths.
+          // Catalog-assisted runs name the states that are NOT evidence about
+          // the catalog: a proposal payload that never arrived, identifiers the
+          // draft named that resolved to nothing this request kept, and a
+          // component the draft proposed nothing for at all.
+          const assistedGapReason = !catalogAssisted || proposalStages.size || sawCandidate ? null
+            : annotationTransportMissing ? "annotation_transport_missing"
+            : annotationTopicKeys(topic).some(key => declaredProposalKeys.has(key)) && !sawCandidate ? "proposed_source_unresolved"
+            : assistedPoolEmpty ? null : "no_proposal";
+          const unavailable = sawUnavailable || budgetExhausted || !sawCandidate || componentRetrieval.unavailable || componentRetrieval.truncated || shortlistTruncated;
+          gaps.push({
+            componentId: component.id,
+            phrase: component.phrase,
+            status: unavailable ? "unavailable" : "unsupported",
+            reason: policyBlocked ? "bibliography_constraint" : budgetExhausted ? `budget_exhausted_${budgetExhaustionReason ?? "unknown"}` : sawUnavailable ? "provider_unavailable" : componentRetrieval.unavailable ? "retrieval_unavailable" : componentRetrieval.truncated ? "search_truncated" : shortlistTruncated ? "shortlist_truncated" : assistedGapReason ?? (sawCandidate ? "no_supported_evidence" : "no_usable_candidates"),
+          });
+        }
+      }
+    }
+
+    // Never truncate the selected union independently of its support edges.
+    const selectedSources = [...sources.values()].sort((left, right) => {
+      const campus = Number(right.campus) - Number(left.campus);
+      if (campus !== 0) return campus;
+      return left.sourceId < right.sourceId ? -1 : 1;
+    });
+
+     const renderedCitations = selectedSources.map(source => source.kind === "web" ? sourceRegistry.get(source.sourceId) :
+       humanizeReferenceEntries(sourceRegistry.get(source.bookId) ?? source.title).trim());
+    const cell = renderedCitations.join("\n");
+
+    // Topic-level relationship requirements ("Compare TCP and UDP") are met
+    // only when their components are covered — a relationship is never
+    // satisfied by two unrelated definitions.
+    const uncovered = gaps;
+    const status = uncovered.length === 0
+      ? "complete"
+      : assignments.length === 0
+        ? (gaps.some(gap => gap.status === "unavailable") ? "unavailable" : "unsupported")
+        : "partial";
+    const mapping = {
+      contractVersion: CITATION_MAPPING_VERSION,
+      sourceMembership,
+      rowId: requirement.rowId,
+      rowIndex: requirement.rowIndex,
+      topicField,
+      topicHash: requirement.topicHash,
+      topicText: requirement.topicText,
+      classification: requirement.classification,
+      topics: requirement.topics.map(({ id, text, hash, components, relationship, purpose, purposeSource }) => ({ id, text, hash, components,
+        ...(purpose ? { purpose } : {}), ...(purposeSource ? { purposeSource } : {}), ...(relationship ? { relationship } : {}) })),
+      sources: selectedSources,
+      evidence: [...evidenceRecords.values()],
+      assignments,
+      gaps: uncovered,
+      status,
+      citationCellHash: citationCellHash(cell),
+      renderedCitations,
+      policyVersion: POLICY_VERSION,
+      courseContextHash: courseSubject ? courseContextFingerprint(courseSubject) : null,
+      retrievalStatus: {
+        pathsCompleted: retrievalStatus.pathsCompleted,
+        truncated: retrievalStatus.truncated,
+        unavailable: retrievalStatus.unavailable,
+      },
+      ...(suitabilityByRow.get(requirement.rowId)?.size ? {
+        suitableReadings: [...suitabilityByRow.get(requirement.rowId).values()]
+          .filter(reading => !assignments.some(edge => edge.sourceId === reading.sourceId && edge.componentId === reading.componentId)),
+      } : {}),
+      ...(repairedRows.has(requirement.rowId) ? { repairRound: 1 } : {}),
+    };
+    if (options.citationPolicy) mapping.citationPolicy = options.citationPolicy;
+    if (requirement.assessmentScope) mapping.assessmentScope = requirement.assessmentScope;
+    mappings.push(mapping);
+  }
+
+  for (const book of generalBooks) {
+    if (!generalReadings.has(book.id)) continue;
+    assessed.set(book.id, { book, edges: [], generalReading: true });
+    const canonical = composeCatalogCitation(book);
+    sourceRegistry.set(book.id, (!independentWeeklySources && bibliographyLines.find(line => matchesFormattedCitation(line, { title: book.title, year: book.publishYear, citation: canonical }))) || humanizeReferenceEntries(canonical).trim());
+  }
+  const selection = selectCitationSources([...assessed.values()], { bibliographyLines, bibliographyBooks, bibliographyByLine: options.bibliographyByLine,
+    rebuildBibliography: options.rebuildBibliography,
+    writableLines: options.writableBibliographyLines, protectedCitationIds, allowAdditions: allowBibliographyAdditions,
+    referenceLimit, requiredBookIds: options.selectedBooks?.map(book => book.id) ?? null,
+    maxAdditions: options.citationPolicy?.countMode === "add" ? options.citationPolicy.requestedCount : null,
+    weekScope, maxSourcesPerWeek: MAX_SOURCES_PER_WEEK });
+  const refusals = selection.refusals ?? [];
+  if (refusals.length) {
+    const byReason = new Map();
+    for (const refusal of refusals) byReason.set(refusal.reason, (byReason.get(refusal.reason) ?? 0) + 1);
+    const detail = refusals.slice(0, 6).map(refusal => `${refusal.reason}: ${String(refusal.title).slice(0, 60)}`).join("; ");
+    try { onEvent?.("citation_selection", `Final selection refused ${refusals.length} supported source(s) with uncovered edges (${[...byReason].map(([reason, count]) => `${reason} ${count}`).join(", ")}). Examples: ${detail}. Refusal is a capacity/identity constraint, not evidence the catalog lacks support.`); } catch (_) {}
+  }
+  for (const mapping of mappings) {
+    mapping.sources = mapping.sources.filter(source => source.kind === "web" || selection.selected.has(source.bookId));
+    for (const source of mapping.sources) source.inBibliography = !independentWeeklySources ||
+      renderedBibliographyIds.has(source.citationId) || renderedBibliographyLines.includes(sourceRegistry.get(source.sourceId));
+    mapping.assignments = mapping.assignments.filter(edge => mapping.sources.some(source => source.sourceId === edge.sourceId));
+    mapping.evidence = mapping.evidence.filter(item => mapping.assignments.some(edge => edge.evidenceId === item.evidenceId));
+    for (const book of generalBooks) {
+      const general = generalReadings.get(book.id);
+      if (!general || !selection.selected.has(book.id)) continue;
+      mapping.sources.push({ sourceId: book.id, bookId: book.id, citationId: catalogCitationId(book), title: book.title,
+        identityFingerprint: catalogSourceFingerprint(book), role: "general_reading", campus: isCampusBook(book),
+        inBibliography: !independentWeeklySources || renderedBibliographyIds.has(catalogCitationId(book)) || renderedBibliographyLines.includes(sourceRegistry.get(book.id)),
+        generalReadingAssessment: general.assessment });
+      mapping.evidence.push(general.evidence);
+    }
+    for (const component of mapping.topics.flatMap(topic => topic.components)) {
+      if (!mapping.assignments.some(edge => edge.componentId === component.id) && !mapping.gaps.some(gap => gap.componentId === component.id)) {
+        mapping.gaps.push({ componentId: component.id, phrase: component.phrase, status: "unavailable", reason: "bibliography_constraint" });
+      }
+    }
+    mapping.status = !mapping.gaps.length ? "complete" : mapping.assignments.length ? "partial" : mapping.gaps.some(gap => gap.status === "unavailable") ? "unavailable" : "unsupported";
+    mapping.renderedCitations = mapping.sources.map(source => sourceRegistry.get(source.sourceId));
+    const cell = mapping.renderedCitations.join("\n");
+    mapping.citationCellHash = citationCellHash(cell);
+    const validated = validateRowMapping(mapping);
+    if (!validated.ok) throw new AppError(`Citation mapping failed validation: ${validated.error}. Regenerate the suggestion. Your saved content has not changed.`, 422);
+    summary[mapping.status]++;
+    summary.assignments += mapping.assignments.length;
+    summary.gaps += mapping.gaps.length;
+  }
+  // This is the selected source registry. Bibliography-mode callers render its
+  // changes; additional-reference callers retain it separately from that view.
+  const { additions, removals } = selection;
+  const updatedReferenceText = updateBibliographyText(referenceText, { remove: removals, add: additions });
+  for (const mapping of mappings) planRows[mapping.rowIndex][referencesField] = mapping.renderedCitations.join("\n");
+  const finalLines = [...bibliographyLines.filter(line => !removals.includes(line)), ...additions];
+  const campusCount = finalLines.filter(line => extractCatalogLinkId(line)?.startsWith("b:")).length;
+  const recentFloor = new Date().getFullYear() - REF_RECENCY_WINDOW_YEARS;
+  const recentCount = finalLines.filter(line => Number(line.match(/\b(?:19|20)\d{2}\b/)?.[0]) >= recentFloor).length;
+  summary.policyGaps = [
+    ...(finalLines.length > referenceLimit ? ["total_limit_exceeded"] : []),
+    ...(campusCount < KOHA_MIN_CITES ? ["campus_minimum_unmet_or_unresolved"] : []),
+    ...(recentCount < REF_MIN_RECENT_ENTRIES ? ["recent_minimum_unmet_or_unresolved"] : []),
+    ...(options.citationPolicy?.requestedCount && options.citationPolicy.countMode === "replace" && finalLines.length !== options.citationPolicy.requestedCount ? ["requested_count_unmet"] : []),
+    ...(options.citationPolicy?.requestedCount && options.citationPolicy.countMode === "add" && additions.length < options.citationPolicy.requestedCount ? ["requested_addition_count_unmet"] : []),
+  ];
+  if (summary.policyGaps.length) {
+    try { onEvent?.("grounding_gap", `Bibliography constraints need review: ${summary.policyGaps.join(", ")}. No unrelated sources were added to fill a quota.`); } catch (_) {}
+  }
+
+  summary.catalogAssisted = catalogAssisted;
+  summary.annotationTransport = catalogAssisted ? options.annotationTransport ?? "ok" : null;
+  summary.suitableReadings = [...suitabilityByRow.values()]
+    .reduce((count, readings) => count + [...readings.values()].filter(reading => reading.verdict === "suitable_reading").length, 0);
+  summary.repairedRows = repairedRows.size;
+  summary.assessmentBudget = assessmentRun.stats;
+  signal?.throwIfAborted();
+  try { onEvent?.("citation_reuse", catalogAssisted
+    ? annotationTransportMissing
+      // Named out loud, because a silent zero here reads as "the catalog had
+      // nothing" instead of "this request never got the draft's proposals".
+      ? `The block draft's source proposals did not survive its response (${options.annotationTransport}), so no source/exercise pair was reviewed and no replacement was issued. Components still short of coverage report 'annotation_transport_missing', which is an integration gap in this run — not an empty catalog.`
+      : `Reviewed ${searchStats.proposedCandidates} proposed source/exercise pair(s) from ${searchStats.proposedItems} content item(s) in the draft's own catalog lookups (${searchStats.proposedComponents} component(s) supported; ${searchStats.namedExcludedNoEvidence} item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of ${searchStats.replacementItems} short content item(s) - ${searchStats.replacementRecords} distinct record(s), ${searchStats.repairCandidates} pair(s), ${searchStats.repairComponents} component(s) supported. No second candidate, no pool sweep and no per-component catalog search in this pass; every attempt shares the request's existing assessment allowance.`
+    : `Tried ${searchStats.retainedCandidates} retained and ${searchStats.sharedCandidates} post-block shared candidate/component pair(s); ${searchStats.retainedComponents} and ${searchStats.sharedComponents} component(s) supported respectively. Shared block searches: ${searchStats.blockQueries}. Attempts may reuse a decision or remain unassessed when the budget ends.`); } catch (_) {}
+  try { onEvent?.("citation_timing", `Discovery batches: ${searchStats.discoveryWallMs}ms wall time; assessment model calls: ${assessmentRun.stats.modelDurationMs ?? 0}ms cumulative request time, peak ${assessmentRun.stats.peakInFlight ?? 0} in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request.` +
+    ` Discovery requests: ${searchStats.pathMetrics.requests} summing ${searchStats.pathMetrics.totalMs}ms path time (${Object.entries(searchStats.pathMetrics.pathMs).map(([path, ms]) => `${path} ${ms}ms`).join(", ") || "no path metrics"}); ${searchStats.pathMetrics.candidates} candidates, ${searchStats.pathMetrics.chunkOnlyCandidates} from chunks only (${searchStats.pathMetrics.chunkOnlyWithChunks} with retained chunks).`); } catch (_) {}
+  try { onEvent?.("citation_plan", `Component-level citation planning: ${summary.complete} complete, ${summary.partial} partial, ${summary.unsupported} without support, ${summary.gaps} uncovered component(s). Searches: ${searchStats.campusQueries} campus, ${searchStats.backupQueries} backup; ${searchStats.evidencePairs} evidence pair(s). Assessment calls: ${assessmentRun.stats.calls}/${assessmentRun.stats.maxCalls}; elapsed ${Math.round(assessmentRun.stats.elapsedMs / 1000)}s/${assessmentRun.stats.maxDurationMs / 1000}s${assessmentRun.stats.exhausted ? `; budget exhausted (${assessmentRun.stats.exhaustionReason})` : ""}.`); } catch (_) {}
+  return { mappings, referenceText: independentWeeklySources ? options.renderedReferenceText ?? referenceText : updatedReferenceText,
+    sourceRegistryText: updatedReferenceText, additions: independentWeeklySources ? [] : additions,
+    removals: independentWeeklySources ? [] : removals,
+    selectedBooks: [...selection.selected.values()].map(candidate => candidate.book), summary };
+}
+
+module.exports = { planWeeklyCitations, POLICY_VERSION, MAX_SELECTED_BOOKS };

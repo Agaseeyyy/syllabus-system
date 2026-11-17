@@ -1,0 +1,34 @@
+{
+ "tag": "c4-remove",
+ "jobId": "5246375e053e6689ae823e44",
+ "requestId": "case-c4-remove-1794815762523",
+ "instruction": "Remove the selected book from Weeks 5-6 of the Learning Plan.",
+ "mode": "segment",
+ "includeKeys": [
+  "learning_plan"
+ ],
+ "selectedBookIds": [
+  "cmua6pvec021hfu8kj5qnmfaw"
+ ],
+ "exclusiveBooks": true,
+ "status": "failed",
+ "reasonCode": "INVALID_PLAN",
+ "error": "The edit plan could not be validated. No content changed.",
+ "events": [
+  {
+   "at": "2026-11-16T07:57:50.994Z",
+   "type": "authorized",
+   "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+  },
+  {
+   "at": "2026-11-16T07:58:32.610Z",
+   "type": "failed",
+   "message": "The edit plan could not be validated. No content changed."
+  }
+ ],
+ "proposal": null,
+ "groups": [],
+ "proposedDiff": [],
+ "draftDiff": [],
+ "draftUpdatedAt": "2026-11-15T04:52:23.033Z"
+}

@@ -1,0 +1,72 @@
+{
+ "tag": "c2-nonexclusive-auto",
+ "jobId": "853c16b9828d323d0f45da6e",
+ "requestId": "case-c2-nonexclusive-auto-1794817467262",
+ "instruction": null,
+ "mode": "full",
+ "includeKeys": null,
+ "selectedBookIds": [
+  "cmua6pvec021hfu8kj5qnmfaw"
+ ],
+ "exclusiveBooks": false,
+ "status": "failed",
+ "reasonCode": "GENERATION_FAILED",
+ "error": "The additional-reference selection exceeds the book limits. Choose fewer sources or revise the existing reference list. Your saved content has not changed.",
+ "events": [
+  {
+   "at": "2026-11-16T08:24:30.189Z",
+   "type": "citation_selection",
+   "message": "1 instructor-selected catalog book(s) will be prioritized when matching weekly sources."
+  },
+  {
+   "at": "2026-11-16T08:24:34.843Z",
+   "type": "chunk_done",
+   "message": "Generated \"outcomes\" in 5s."
+  },
+  {
+   "at": "2026-11-16T08:24:59.477Z",
+   "type": "chunk_done",
+   "message": "Generated \"scheduled_blocks\" in 25s (5 library lookups)."
+  },
+  {
+   "at": "2026-11-16T08:24:59.525Z",
+   "type": "citation_proposals",
+   "message": "The block draft proposed source bindings and content labels for 1 learning plan(s) against 125 retained catalog record(s). Refused 0 identifier(s) this request never returned and 0 that matched more than one record; 0 block key(s) matched no scheduled row and 0 block(s) did not account for every con"
+  },
+  {
+   "at": "2026-11-16T08:25:04.450Z",
+   "type": "citation_selection",
+   "message": "Instructor-selected books were prioritized: 3 supported candidate(s), 13 candidate(s) considered. Some candidates may not have been assessed because evidence, capacity, or the assessment allowance was limited."
+  },
+  {
+   "at": "2026-11-16T08:25:24.158Z",
+   "type": "grounding_gap",
+   "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+  },
+  {
+   "at": "2026-11-16T08:25:24.158Z",
+   "type": "citation_reuse",
+   "message": "Reviewed 44 proposed source/exercise pair(s) from 13 content item(s) in the draft's own catalog lookups (11 component(s) supported; 1 item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of 7 short content item(s) - 7 distinct record(s), 7 pair(s), "
+  },
+  {
+   "at": "2026-11-16T08:25:24.158Z",
+   "type": "citation_timing",
+   "message": "Discovery batches: 0ms wall time; assessment model calls: 24962ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+  },
+  {
+   "at": "2026-11-16T08:25:24.158Z",
+   "type": "citation_plan",
+   "message": "Component-level citation planning: 6 complete, 0 partial, 3 without support, 7 uncovered component(s). Searches: 0 campus, 0 backup; 64 evidence pair(s). Assessment calls: 14/32; elapsed 23s/240s."
+  },
+  {
+   "at": "2026-11-16T08:25:25.105Z",
+   "type": "failed",
+   "message": "The additional-reference selection exceeds the book limits. Choose fewer sources or revise the existing reference list. Your saved content has not changed."
+  }
+ ],
+ "proposal": null,
+ "groups": [],
+ "proposedDiff": [],
+ "draftDiff": [],
+ "draftUpdatedAt": "2026-11-15T04:52:23.033Z"
+}

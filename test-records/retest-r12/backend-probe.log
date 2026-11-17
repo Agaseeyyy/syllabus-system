@@ -1,0 +1,102 @@
+◇ injected env (19) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+Backend running on 0.0.0.0:5000
+[book-sync] schedule registered: "0 5 * * 0" (Asia/Manila) [db]
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m12.698 ms - 30[0m
+[0mGET /api/v1/dashboard [32m200 [0m89.409 ms - 691[0m
+[0mGET /api/v1/dashboard [32m200 [0m48.946 ms - 691[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m198.572 ms - 142[0m
+[llm-client] ttfb=988ms
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{},"scopeKeys":["learning_plan"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[llm-client] ttfb=682ms
+[llm-client] ttfb=1095ms
+[llm-client] ttfb=2164ms
+[llm-client] ttfb=850ms
+[llm-client] ttfb=1185ms
+[llm-client] ttfb=1179ms
+[llm-client] ttfb=562ms
+[llm-client] ttfb=1266ms
+[llm-client] ttfb=1258ms
+[phase1probe] {"textLen":523,"kept":2,"supported":2,"dropped":1}
+[llm-client] ttfb=424ms
+[ai.service] counterpart adjudication returned no usable pair (0 proposed, 1 candidate section(s))
+[llm-client] ttfb=481ms
+[ai.service] mention adjudication returned no usable pair (0 proposed, 2 candidate section(s))
+[0mGET /api/v1/ai/generate-syllabus/6eb3fe0ad61bc25762906889 [32m200 [0m36.491 ms - 86786[0m
+[0mGET /api/v1/dashboard [32m200 [0m63.889 ms - 691[0m
+[0mGET /api/v1/dashboard [32m200 [0m44.083 ms - 691[0m
+[0mGET /api/v1/settings [32m200 [0m22.981 ms - 647[0m
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m15.939 ms - 30[0m
+[0mGET /api/v1/settings [32m200 [0m79.978 ms - 647[0m
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m1.376 ms - 30[0m
+[0mGET /api/v1/notifications?limit=20&offset=0 [32m200 [0m107.135 ms - 4831[0m
+[0mGET /api/v1/notifications?limit=20&offset=0 [32m200 [0m49.684 ms - 4831[0m
+[0mGET /api/v1/notifications/stream [32m200 [0m12.855 ms - -[0m
+[0mGET /api/v1/notifications?limit=20&offset=0 [32m200 [0m22.400 ms - 4831[0m
+[0mGET /api/v1/templates [32m200 [0m99.547 ms - 74927[0m
+[0mGET /api/v1/settings [32m200 [0m104.353 ms - 647[0m
+[0mGET /api/v1/curriculums [32m200 [0m114.126 ms - 254[0m
+[0mGET /api/v1/courses/instructor [32m200 [0m94.243 ms - 7696[0m
+[0mGET /api/v1/syllabus?includeArchived=true [32m200 [0m73.290 ms - 3719[0m
+[0mGET /api/v1/templates [32m200 [0m34.876 ms - 74927[0m
+[0mGET /api/v1/curriculums [32m200 [0m37.228 ms - 254[0m
+[0mGET /api/v1/settings [32m200 [0m18.556 ms - 647[0m
+[0mGET /api/v1/courses/instructor [32m200 [0m52.275 ms - 7696[0m
+[0mGET /api/v1/syllabus?includeArchived=true [32m200 [0m67.336 ms - 3719[0m
+[0mGET /api/v1/dashboard [32m200 [0m43.705 ms - 691[0m
+[0mGET /api/v1/dashboard [32m200 [0m36.727 ms - 691[0m
+[0mGET /api/v1/settings [32m200 [0m17.697 ms - 647[0m
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m1.859 ms - 30[0m
+[0mGET /api/v1/settings [32m200 [0m50.538 ms - 647[0m
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m0.833 ms - 30[0m
+[0mGET /api/v1/notifications?limit=20&offset=0 [32m200 [0m50.910 ms - 4831[0m
+[0mGET /api/v1/notifications?limit=20&offset=0 [32m200 [0m70.433 ms - 4831[0m
+[0mGET /api/v1/notifications/stream [32m200 [0m18.776 ms - -[0m
+[0mGET /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/comments [32m200 [0m87.274 ms - 60[0m
+[0mGET /api/v1/settings [32m200 [0m69.084 ms - 647[0m
+[0mGET /api/v1/syllabus [32m200 [0m77.906 ms - 2968[0m
+[0mGET /api/v1/syllabus/cmweqs6rl0002u9senxnps20m [32m200 [0m286.448 ms - 264628[0m
+[0mGET /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/comments [32m200 [0m26.312 ms - 60[0m
+[0mPOST /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/field-lock [32m200 [0m24.803 ms - 43[0m
+[0mDELETE /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/field-lock [32m200 [0m29.726 ms - 17[0m
+[0mPOST /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/field-lock [32m200 [0m19.183 ms - 43[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m69.595 ms - 22[0m
+[0mGET /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/ai-updates/pending [32m200 [0m22.964 ms - 140538[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m31.452 ms - 22[0m
+[0mDELETE /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/field-lock [32m200 [0m11.554 ms - 17[0m
+[0mGET /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/events [32m200 [0m14.549 ms - -[0m
+[0mGET /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/comments [32m200 [0m74.705 ms - 60[0m
+[0mGET /api/v1/syllabus/cmweqs6rl0002u9senxnps20m [32m200 [0m245.458 ms - 264628[0m
+[0mGET /api/v1/settings [32m200 [0m133.453 ms - 647[0m
+[0mGET /api/v1/syllabus [32m200 [0m155.417 ms - 2968[0m
+[0mDELETE /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/field-lock [32m200 [0m9.035 ms - 17[0m
+[0mPOST /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/field-lock [32m200 [0m16.381 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/field-lock [32m200 [0m15.334 ms - 43[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m23.946 ms - 22[0m
+[0mGET /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/ai-updates/pending [32m200 [0m16.469 ms - 140538[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m21.699 ms - 22[0m
+[0mPOST /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/field-lock [32m200 [0m18.038 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/field-lock [32m200 [0m18.922 ms - 43[0m
+[0mGET /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/events [32m200 [0m8.781 ms - -[0m
+[0mGET /api/v1/dashboard [32m200 [0m47.038 ms - 691[0m
+[0mGET /api/v1/dashboard [32m200 [0m43.717 ms - 691[0m
+[0mGET /api/v1/settings [32m200 [0m14.031 ms - 647[0m
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m1.775 ms - 30[0m
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m2.461 ms - 30[0m
+[0mGET /api/v1/settings [32m200 [0m42.912 ms - 647[0m
+[0mGET /api/v1/notifications?limit=20&offset=0 [32m200 [0m63.729 ms - 4831[0m
+[0mGET /api/v1/notifications?limit=20&offset=0 [32m200 [0m37.737 ms - 4831[0m
+[0mGET /api/v1/notifications/stream [32m200 [0m12.953 ms - -[0m
+[0mGET /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/comments [32m200 [0m47.773 ms - 60[0m
+[0mGET /api/v1/settings [32m200 [0m103.674 ms - 647[0m
+[0mGET /api/v1/syllabus [32m200 [0m143.629 ms - 2968[0m
+[0mGET /api/v1/syllabus/cmweqs6rl0002u9senxnps20m [32m200 [0m300.589 ms - 264628[0m
+[0mGET /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/comments [32m200 [0m35.020 ms - 60[0m
+[0mDELETE /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/field-lock [32m200 [0m14.304 ms - 17[0m
+[0mPOST /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/field-lock [32m200 [0m25.383 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/field-lock [32m200 [0m16.679 ms - 43[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m21.939 ms - 22[0m
+[0mGET /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/ai-updates/pending [32m200 [0m23.891 ms - 140538[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m22.081 ms - 22[0m
+[0mGET /api/v1/syllabus/cmweqs6rl0002u9senxnps20m/events [32m200 [0m12.252 ms - -[0m

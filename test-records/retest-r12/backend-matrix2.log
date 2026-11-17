@@ -1,0 +1,210 @@
+◇ injected env (19) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+Backend running on 0.0.0.0:5000
+[book-sync] schedule registered: "0 5 * * 0" (Asia/Manila) [db]
+[0mGET /api/health [33m401 [0m519.658 ms - 24[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m258.105 ms - 142[0m
+[llm-client] ttfb=133ms
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{"learning_plan":["references"]},"scopeKeys":["learning_plan"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[llm-client] ttfb=71ms
+[llm-client] ttfb=174ms
+[llm-client] ttfb=1071ms
+[0mGET /api/v1/ai/generate-syllabus/5a15415161fb94ea3bd17513 [32m202 [0m31.757 ms - 449[0m
+[0mGET /api/v1/ai/generate-syllabus/5a15415161fb94ea3bd17513 [32m202 [0m18.129 ms - 449[0m
+[llm-client] ttfb=1022ms
+[0mGET /api/v1/ai/generate-syllabus/5a15415161fb94ea3bd17513 [32m202 [0m37.494 ms - 563[0m
+[llm-client] ttfb=1027ms
+[llm-client] ttfb=1053ms
+[llm-client] ttfb=1018ms
+[0mGET /api/v1/ai/generate-syllabus/5a15415161fb94ea3bd17513 [32m202 [0m16.779 ms - 563[0m
+[llm-client] ttfb=1058ms
+[ai/references] 1 supported verdict(s) re-anchored after one bounded re-quote; 0 stayed quote_unverified
+[ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[llm-client] ttfb=1021ms
+[0mGET /api/v1/ai/generate-syllabus/5a15415161fb94ea3bd17513 [32m200 [0m22.700 ms - 2403[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m138.148 ms - 142[0m
+[llm-client] ttfb=1051ms
+[0mGET /api/v1/ai/generate-syllabus/a544aaadc79e987e7f675c99 [32m202 [0m27.630 ms - 171[0m
+[ai.service] plan scope {"strategy":"regenerate_sections","coverage":"targets","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":true,"includeKeys":["learning_plan"],"regenerateKeys":[],"fillMissingKeys":["learning_plan"],"fillFieldKeys":{},"scopeKeys":[]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[0mGET /api/v1/ai/generate-syllabus/a544aaadc79e987e7f675c99 [32m202 [0m18.851 ms - 171[0m
+[llm-client] ttfb=2497ms
+[ai/prompt-relevance] rejected (verdict not_valid) instruction: "true" (judge reason: The instruction is just the single word "true" and does not contain a readable task or request.)
+[0mGET /api/v1/ai/generate-syllabus/a544aaadc79e987e7f675c99 [32m200 [0m20.194 ms - 770[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m132.462 ms - 142[0m
+[ai.service] plan scope {}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[ai/generate-chunked] grade formula: no unlocked host key in scope for any chunk — skipping formula placement
+[llm-client] ttfb=1024ms
+[ai/generate-chunked] chunk outcomes (3 keys, cap 10000tok) done in 8.6s, book lookups used: 0, tokens in/out: 52034→1537
+[0mGET /api/v1/ai/generate-syllabus/8fff954a9e6073d0d9a08361 [32m202 [0m19.140 ms - 7864[0m
+[llm-client] ttfb=1062ms
+[0mGET /api/v1/ai/generate-syllabus/8fff954a9e6073d0d9a08361 [32m202 [0m1952.820 ms - 7864[0m
+[llm-client] ttfb=1118ms
+[ai/references] course relevance excluded 21/27 catalog candidates
+[llm-client] ttfb=1104ms
+[ai/references] course relevance excluded 14/32 catalog candidates
+[llm-client] ttfb=1018ms
+[ai/references] course relevance excluded 25/35 catalog candidates
+[llm-client] ttfb=1023ms
+[ai/references] course relevance excluded 27/38 catalog candidates
+[llm-client] ttfb=1016ms
+[ai/references] course relevance excluded 23/36 catalog candidates
+[0mGET /api/v1/ai/generate-syllabus/8fff954a9e6073d0d9a08361 [32m202 [0m22.303 ms - 7864[0m
+[llm-client] ttfb=1022ms
+[0mGET /api/v1/ai/generate-syllabus/8fff954a9e6073d0d9a08361 [32m202 [0m14.976 ms - 7864[0m
+[0mGET /api/v1/ai/generate-syllabus/8fff954a9e6073d0d9a08361 [32m202 [0m27.306 ms - 7864[0m
+[ai/generate-chunked] chunk learning_plan (1 keys, cap 10000tok) done in 46.6s, book lookups used: 5, tokens in/out: 107898→6727
+[llm-client] ttfb=1029ms
+[llm-client] ttfb=1135ms
+[0mGET /api/v1/ai/generate-syllabus/8fff954a9e6073d0d9a08361 [32m202 [0m14.946 ms - 8364[0m
+[0mGET /api/v1/ai/generate-syllabus/8fff954a9e6073d0d9a08361 [32m202 [0m24.892 ms - 8364[0m
+[0mGET /api/v1/ai/generate-syllabus/8fff954a9e6073d0d9a08361 [32m202 [0m24.165 ms - 8364[0m
+[ai/references] component batch unavailable: The operation was aborted due to timeout
+[ai/references] component batch unavailable: The operation was aborted due to timeout
+[llm-client] ttfb=1075ms
+[0mGET /api/v1/ai/generate-syllabus/8fff954a9e6073d0d9a08361 [32m202 [0m35.760 ms - 10264[0m
+[0mGET /api/v1/ai/generate-syllabus/8fff954a9e6073d0d9a08361 [32m202 [0m16.964 ms - 10264[0m
+[0mGET /api/v1/ai/generate-syllabus/8fff954a9e6073d0d9a08361 [32m202 [0m23.755 ms - 10264[0m
+[ai/llm-call] chunk attempt 0 failed in 24.9s (busy=false): No output generated. Check the stream for errors. (provider: All credentials for model deepseek-v4.1-flash-sg are cooling down)
+[llm-client] ttfb=141ms
+[ai/llm-call] chunk attempt 1 failed in 0.2s (busy=false): No output generated. Check the stream for errors. (provider: All credentials for model deepseek-v4.1-flash-sg are cooling down)
+[llm-client] ttfb=101ms
+[ai/llm-call] chunk attempt 2 failed in 0.1s (busy=false): No output generated. Check the stream for errors. (provider: All credentials for model deepseek-v4.1-flash-sg are cooling down)
+[0mGET /api/v1/ai/generate-syllabus/8fff954a9e6073d0d9a08361 [32m200 [0m24.709 ms - 3427[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m171.942 ms - 142[0m
+[ai.service] plan scope {}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[ai/generate-chunked] grade formula: no unlocked host key in scope for any chunk — skipping formula placement
+[llm-client] ttfb=1058ms
+[0mGET /api/v1/ai/generate-syllabus/54fd062945371c7b54c6bec5 [32m202 [0m17.257 ms - 466[0m
+[0mGET /api/v1/ai/generate-syllabus/54fd062945371c7b54c6bec5 [32m202 [0m26.166 ms - 466[0m
+[0mGET /api/v1/ai/generate-syllabus/54fd062945371c7b54c6bec5 [32m202 [0m21.575 ms - 466[0m
+[0mGET /api/v1/ai/generate-syllabus/54fd062945371c7b54c6bec5 [32m202 [0m28.254 ms - 466[0m
+[0mGET /api/v1/ai/generate-syllabus/54fd062945371c7b54c6bec5 [32m202 [0m10.053 ms - 466[0m
+[0mGET /api/v1/ai/generate-syllabus/54fd062945371c7b54c6bec5 [32m202 [0m25.987 ms - 466[0m
+[0mGET /api/v1/ai/generate-syllabus/54fd062945371c7b54c6bec5 [32m202 [0m21.394 ms - 466[0m
+[0mGET /api/v1/ai/generate-syllabus/54fd062945371c7b54c6bec5 [32m202 [0m28.418 ms - 466[0m
+[0mGET /api/v1/ai/generate-syllabus/54fd062945371c7b54c6bec5 [32m202 [0m22.896 ms - 466[0m
+[0mGET /api/v1/ai/generate-syllabus/54fd062945371c7b54c6bec5 [32m202 [0m21.851 ms - 466[0m
+[0mGET /api/v1/ai/generate-syllabus/54fd062945371c7b54c6bec5 [32m202 [0m14.018 ms - 466[0m
+[ai/llm-call] chunk attempt 0 failed in 112.1s (busy=false): No output generated. Check the stream for errors. (provider: All credentials for model deepseek-v4.1-flash-sg are cooling down)
+[llm-client] ttfb=1040ms
+[0mGET /api/v1/ai/generate-syllabus/54fd062945371c7b54c6bec5 [32m202 [0m20.315 ms - 466[0m
+[0mGET /api/v1/ai/generate-syllabus/54fd062945371c7b54c6bec5 [32m202 [0m18.192 ms - 466[0m
+[0mGET /api/v1/ai/generate-syllabus/54fd062945371c7b54c6bec5 [32m202 [0m20.607 ms - 466[0m
+[0mGET /api/v1/ai/generate-syllabus/54fd062945371c7b54c6bec5 [32m202 [0m24.506 ms - 466[0m
+[ai/llm-call] chunk attempt 1 failed in 44.8s (busy=false): No output generated. Check the stream for errors. (provider: All credentials for model deepseek-v4.1-flash-sg are cooling down)
+[llm-client] ttfb=101ms
+[ai/llm-call] chunk attempt 2 failed in 0.1s (busy=false): No output generated. Check the stream for errors. (provider: All credentials for model deepseek-v4.1-flash-sg are cooling down)
+[0mGET /api/v1/ai/generate-syllabus/54fd062945371c7b54c6bec5 [32m200 [0m26.543 ms - 916[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m129.731 ms - 142[0m
+[llm-client] ttfb=1045ms
+[0mGET /api/v1/ai/generate-syllabus/5246375e053e6689ae823e44 [32m202 [0m26.005 ms - 171[0m
+[0mGET /api/v1/ai/generate-syllabus/5246375e053e6689ae823e44 [32m202 [0m22.620 ms - 171[0m
+[0mGET /api/v1/ai/generate-syllabus/5246375e053e6689ae823e44 [32m202 [0m20.222 ms - 171[0m
+[0mGET /api/v1/ai/generate-syllabus/5246375e053e6689ae823e44 [32m202 [0m23.371 ms - 171[0m
+[0mGET /api/v1/ai/generate-syllabus/5246375e053e6689ae823e44 [32m202 [0m22.563 ms - 171[0m
+[0mGET /api/v1/ai/generate-syllabus/5246375e053e6689ae823e44 [32m202 [0m18.660 ms - 171[0m
+[0mGET /api/v1/ai/generate-syllabus/5246375e053e6689ae823e44 [32m202 [0m20.575 ms - 171[0m
+[ai.service] request strategy classification unavailable, interpreting by rule: No output generated. Check the stream for errors. (provider: All credentials for model deepseek-v4.1-flash-sg are cooling down)
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{},"scopeKeys":["learning_plan"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[0mGET /api/v1/ai/generate-syllabus/5246375e053e6689ae823e44 [32m202 [0m13.425 ms - 171[0m
+[0mGET /api/v1/ai/generate-syllabus/5246375e053e6689ae823e44 [32m202 [0m26.836 ms - 171[0m
+[0mGET /api/v1/ai/generate-syllabus/5246375e053e6689ae823e44 [32m202 [0m19.058 ms - 171[0m
+[llm-client] ttfb=1060ms
+[0mGET /api/v1/ai/generate-syllabus/5246375e053e6689ae823e44 [32m202 [0m14.131 ms - 449[0m
+[0mGET /api/v1/ai/generate-syllabus/5246375e053e6689ae823e44 [32m202 [0m16.081 ms - 449[0m
+[0mGET /api/v1/ai/generate-syllabus/5246375e053e6689ae823e44 [32m202 [0m19.782 ms - 449[0m
+[0mGET /api/v1/ai/generate-syllabus/5246375e053e6689ae823e44 [32m202 [0m20.632 ms - 449[0m
+[llm-client] ttfb=227ms
+[ai/planner] plan rejected: No output generated. Check the stream for errors. (provider: All credentials for model deepseek-v4.1-flash-sg are cooling down)
+[0mGET /api/v1/ai/generate-syllabus/5246375e053e6689ae823e44 [32m200 [0m31.943 ms - 754[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m104.273 ms - 142[0m
+[llm-client] ttfb=1057ms
+[0mGET /api/v1/ai/generate-syllabus/659825e87c93b04a25ffdac9 [32m202 [0m28.327 ms - 171[0m
+[0mGET /api/v1/ai/generate-syllabus/659825e87c93b04a25ffdac9 [32m202 [0m29.600 ms - 171[0m
+[ai.service] request strategy classification unavailable, interpreting by rule: No output generated. Check the stream for errors. (provider: All credentials for model deepseek-v4.1-flash-sg are cooling down)
+[0mGET /api/v1/ai/generate-syllabus/659825e87c93b04a25ffdac9 [32m200 [0m18.057 ms - 1153[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m119.647 ms - 142[0m
+[llm-client] ttfb=85ms
+[ai.service] request strategy classification unavailable, interpreting by rule: No output generated. Check the stream for errors. (provider: All credentials for model deepseek-v4.1-flash-sg are cooling down)
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{},"scopeKeys":["learning_plan"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[llm-client] ttfb=65ms
+[llm-client] ttfb=60ms
+[llm-client] ttfb=76ms
+[llm-client] ttfb=114ms
+[ai/planner] plan rejected: No output generated. Check the stream for errors. (provider: All credentials for model deepseek-v4.1-flash-sg are cooling down)
+[0mGET /api/v1/ai/generate-syllabus/7c8785a90fc1b71edb7d2df8 [32m200 [0m17.721 ms - 754[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m138.983 ms - 142[0m
+[llm-client] ttfb=1051ms
+[0mGET /api/v1/ai/generate-syllabus/c6b955b1e682cde178b58eca [32m202 [0m20.887 ms - 171[0m
+[0mGET /api/v1/ai/generate-syllabus/c6b955b1e682cde178b58eca [32m202 [0m27.840 ms - 171[0m
+[0mGET /api/v1/ai/generate-syllabus/c6b955b1e682cde178b58eca [32m202 [0m21.012 ms - 171[0m
+[0mGET /api/v1/ai/generate-syllabus/c6b955b1e682cde178b58eca [32m202 [0m11.822 ms - 171[0m
+[0mGET /api/v1/ai/generate-syllabus/c6b955b1e682cde178b58eca [32m202 [0m20.048 ms - 171[0m
+[ai.service] request strategy classification unavailable, interpreting by rule: No output generated. Check the stream for errors. (provider: All credentials for model deepseek-v4.1-flash-sg are cooling down)
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{},"scopeKeys":["learning_plan"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[0mGET /api/v1/ai/generate-syllabus/c6b955b1e682cde178b58eca [32m202 [0m10.843 ms - 171[0m
+[llm-client] ttfb=10021ms
+[llm-client] ttfb=58ms
+[llm-client] ttfb=98ms
+[llm-client] ttfb=112ms
+[ai/planner] plan rejected: No output generated. Check the stream for errors. (provider: All credentials for model deepseek-v4.1-flash-sg are cooling down)
+[0mGET /api/v1/ai/generate-syllabus/c6b955b1e682cde178b58eca [32m200 [0m12.681 ms - 754[0m
+[0mGET /api/v1/dashboard [32m200 [0m113.080 ms - 691[0m
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m20.743 ms - 30[0m
+[0mGET /api/v1/settings [32m200 [0m137.613 ms - 647[0m
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m16.365 ms - 30[0m
+[0mGET /api/v1/notifications?limit=20&offset=0 [32m200 [0m311.883 ms - 4831[0m
+[0mGET /api/v1/settings [32m200 [0m224.384 ms - 647[0m
+[0mGET /api/v1/notifications?limit=20&offset=0 [32m200 [0m143.277 ms - 4831[0m
+[0mGET /api/v1/notifications/stream [32m200 [0m67.772 ms - -[0m
+[0mGET /api/v1/admin/overview [32m200 [0m272.247 ms - 2964[0m
+[0mGET /api/v1/admin/overview [32m200 [0m72.656 ms - 2964[0m
+[0mGET /api/v1/settings [32m200 [0m66.221 ms - 647[0m
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m36.451 ms - 30[0m
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m42.765 ms - 30[0m
+[0mGET /api/v1/notifications?limit=20&offset=0 [32m200 [0m237.007 ms - 910[0m
+[0mGET /api/v1/settings [32m200 [0m375.149 ms - 647[0m
+[0mGET /api/v1/notifications?limit=20&offset=0 [32m200 [0m375.184 ms - 910[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m558.075 ms - 142[0m
+[llm-client] ttfb=1123ms
+[0mGET /api/v1/admin/ai-config [32m200 [0m417.112 ms - 275[0m
+[0mGET /api/v1/settings [32m200 [0m219.179 ms - 647[0m
+[0mGET /api/v1/settings/programs [32m200 [0m162.981 ms - 266[0m
+[0mGET /api/v1/settings/choice-catalogs [32m200 [0m195.633 ms - 1156[0m
+[0mGET /api/v1/templates [32m200 [0m204.604 ms - 74927[0m
+[0mGET /api/v1/settings/course-outcomes [32m200 [0m234.110 ms - 2715[0m
+[0mGET /api/v1/settings/programs/BSCS/syllabus [32m200 [0m124.579 ms - 97[0m
+[0mGET /api/v1/settings/programs/BLIS/syllabus [32m200 [0m152.005 ms - 194[0m
+[0mGET /api/v1/settings/programs/BSIS/syllabus [32m200 [0m136.363 ms - 97[0m
+[0mGET /api/v1/settings/programs/BSIT/syllabus [32m200 [0m110.544 ms - 5616[0m
+[0mGET /api/v1/admin/ai-config/balance [32m200 [0m511.270 ms - 617[0m
+[0mGET /api/v1/admin/ai-config/balance [32m200 [0m201.641 ms - 617[0m
+[0mPATCH /api/v1/admin/ai-config [32m200 [0m147.656 ms - 282[0m
+[0mGET /api/v1/admin/ai-config [32m200 [0m58.278 ms - 282[0m
+[0mGET /api/v1/admin/ai-config/balance [32m200 [0m300.983 ms - 617[0m
+[0mGET /api/v1/ai/generate-syllabus/7e2b063259e0d175777cb67f [32m202 [0m56.853 ms - 171[0m
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{"learning_plan":["references"]},"scopeKeys":["learning_plan"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[0mGET /api/v1/ai/generate-syllabus/7e2b063259e0d175777cb67f [32m202 [0m81.774 ms - 171[0m
+[llm-client] ttfb=1059ms
+[llm-client] ttfb=1025ms
+[llm-client] ttfb=1084ms
+[ai/planner] plan rejected: No output generated. Check the stream for errors. (provider: [422]: Upstream error: 422)
+[0mGET /api/v1/ai/generate-syllabus/7e2b063259e0d175777cb67f [32m200 [0m10.899 ms - 754[0m
+[0mGET /api/v1/notifications/stream [32m200 [0m167.149 ms - -[0m

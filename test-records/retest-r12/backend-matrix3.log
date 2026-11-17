@@ -1,0 +1,29 @@
+◇ injected env (19) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+Backend running on 0.0.0.0:5000
+[book-sync] schedule registered: "0 5 * * 0" (Asia/Manila) [db]
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m2765.914 ms - 142[0m
+[llm-client] ttfb=1365ms
+[ai.service] request strategy classification unavailable, interpreting by rule: No output generated. Check the stream for errors. (provider: [422]: Upstream error: 422)
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{},"scopeKeys":["learning_plan"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[llm-client] ttfb=1230ms
+[llm-client] ttfb=1066ms
+[0mGET /api/v1/ai/generate-syllabus/946da419746d564d792d6a65 [32m202 [0m65.242 ms - 449[0m
+[llm-client] ttfb=1132ms
+[ai/planner] plan rejected: No output generated. Check the stream for errors. (provider: [422]: Upstream error: 422)
+[0mGET /api/v1/ai/generate-syllabus/946da419746d564d792d6a65 [32m200 [0m103.938 ms - 754[0m
+[0mGET /api/v1/admin/ai-config [32m200 [0m59.120 ms - 282[0m
+[0mGET /api/v1/admin/ai-config [32m200 [0m51.945 ms - 282[0m
+[0mGET /api/v1/book-lookup/healthz [36m304 [0m1.579 ms - -[0m
+[0mGET /api/v1/book-lookup/healthz [36m304 [0m25.182 ms - -[0m
+[0mGET /api/v1/settings [36m304 [0m184.398 ms - -[0m
+[0mGET /api/v1/notifications?limit=20&offset=0 [32m200 [0m248.656 ms - 910[0m
+[0mGET /api/v1/settings [36m304 [0m149.537 ms - -[0m
+[0mGET /api/v1/notifications?limit=20&offset=0 [36m304 [0m170.408 ms - -[0m
+[0mGET /api/v1/admin/ai-config/balance [32m200 [0m539.734 ms - 617[0m
+[0mGET /api/v1/admin/ai-config/balance [32m200 [0m170.814 ms - 617[0m
+[0mPATCH /api/v1/admin/ai-config [32m200 [0m93.598 ms - 270[0m
+[0mGET /api/v1/admin/ai-config [32m200 [0m69.733 ms - 270[0m
+[0mGET /api/v1/admin/ai-config/balance [32m200 [0m693.599 ms - 617[0m
+[0mPOST /api/v1/admin/ai-config/test [32m200 [0m831.023 ms - 122[0m

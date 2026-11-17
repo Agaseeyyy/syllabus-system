@@ -1,0 +1,34 @@
+{
+ "tag": "c3-replace-cell",
+ "jobId": "946aaa0c963ece1d17d661b1",
+ "requestId": "case-c3-replace-cell-1794817699221",
+ "instruction": "In the Learning Plan, replace only the Week 5 references cell with the selected book. Keep every other reference unchanged.",
+ "mode": "segment",
+ "includeKeys": [
+  "learning_plan"
+ ],
+ "selectedBookIds": [
+  "cmu1j0cma018b9g8k0cl0vf4b"
+ ],
+ "exclusiveBooks": true,
+ "status": "failed",
+ "reasonCode": "GENERATION_FAILED",
+ "error": "Library policy requires at least 6 verified CSPC references. A reference replacement with 5 would not satisfy it. Add 5 references to the existing list, or replace with at least 6.",
+ "events": [
+  {
+   "at": "2026-11-16T08:28:20.868Z",
+   "type": "clarification",
+   "message": "Library policy requires at least 6 verified CSPC references. A reference replacement with 5 would not satisfy it. Add 5 references to the existing list, or replace with at least 6."
+  },
+  {
+   "at": "2026-11-16T08:28:20.868Z",
+   "type": "failed",
+   "message": "Library policy requires at least 6 verified CSPC references. A reference replacement with 5 would not satisfy it. Add 5 references to the existing list, or replace with at least 6."
+  }
+ ],
+ "proposal": null,
+ "groups": [],
+ "proposedDiff": [],
+ "draftDiff": [],
+ "draftUpdatedAt": "2026-11-15T04:52:23.033Z"
+}

@@ -1,0 +1,94 @@
+◇ injected env (19) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+Backend running on 0.0.0.0:5000
+[book-sync] schedule registered: "0 5 * * 0" (Asia/Manila) [db]
+[0mGET /api/v1/book-lookup/healthz [32m200 [0m17.457 ms - 30[0m
+[0mGET /api/v1/dashboard [32m200 [0m184.561 ms - 691[0m
+[0mGET /api/v1/dashboard [32m200 [0m144.442 ms - 691[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m508.285 ms - 142[0m
+[llm-client] ttfb=1039ms
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{},"scopeKeys":["learning_plan"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[llm-client] ttfb=1047ms
+[llm-client] ttfb=2186ms
+[0mGET /api/v1/ai/generate-syllabus/aaf467bc7727b6f35a29adc3 [32m202 [0m15.233 ms - 449[0m
+[llm-client] ttfb=5767ms
+[0mGET /api/v1/ai/generate-syllabus/aaf467bc7727b6f35a29adc3 [32m202 [0m28.132 ms - 449[0m
+[llm-client] ttfb=1085ms
+[0mGET /api/v1/ai/generate-syllabus/aaf467bc7727b6f35a29adc3 [32m202 [0m30.111 ms - 721[0m
+[0mGET /api/v1/ai/generate-syllabus/aaf467bc7727b6f35a29adc3 [32m202 [0m16.525 ms - 721[0m
+[0mGET /api/v1/ai/generate-syllabus/aaf467bc7727b6f35a29adc3 [32m202 [0m30.963 ms - 721[0m
+[llm-client] ttfb=1039ms
+[llm-client] ttfb=785ms
+[0mGET /api/v1/ai/generate-syllabus/aaf467bc7727b6f35a29adc3 [32m202 [0m28.288 ms - 721[0m
+[llm-client] ttfb=500ms
+[llm-client] ttfb=532ms
+[0mGET /api/v1/ai/generate-syllabus/aaf467bc7727b6f35a29adc3 [32m202 [0m25.704 ms - 721[0m
+[llm-client] ttfb=423ms
+[ai/references] 1 supported verdict(s) re-anchored after one bounded re-quote; 0 stayed quote_unverified
+[ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[llm-client] ttfb=1683ms
+[0mGET /api/v1/ai/generate-syllabus/aaf467bc7727b6f35a29adc3 [32m202 [0m43.659 ms - 721[0m
+[0mGET /api/v1/ai/generate-syllabus/aaf467bc7727b6f35a29adc3 [32m200 [0m42.850 ms - 80869[0m
+[0mGET /api/v1/dashboard [32m200 [0m150.035 ms - 691[0m
+[0mGET /api/v1/dashboard [32m200 [0m147.563 ms - 691[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m212.685 ms - 142[0m
+[llm-client] ttfb=1025ms
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{},"scopeKeys":["learning_plan"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[0mGET /api/v1/ai/generate-syllabus/5672afd4166efaed3e647674 [32m202 [0m12.843 ms - 171[0m
+[llm-client] ttfb=2390ms
+[0mGET /api/v1/ai/generate-syllabus/5672afd4166efaed3e647674 [32m202 [0m23.499 ms - 449[0m
+[llm-client] ttfb=1515ms
+[0mGET /api/v1/ai/generate-syllabus/5672afd4166efaed3e647674 [32m202 [0m21.004 ms - 449[0m
+[llm-client] ttfb=1431ms
+[0mGET /api/v1/ai/generate-syllabus/5672afd4166efaed3e647674 [32m202 [0m30.261 ms - 449[0m
+[llm-client] ttfb=1222ms
+[0mGET /api/v1/ai/generate-syllabus/5672afd4166efaed3e647674 [32m202 [0m28.996 ms - 721[0m
+[0mGET /api/v1/ai/generate-syllabus/5672afd4166efaed3e647674 [32m202 [0m11.419 ms - 721[0m
+[llm-client] ttfb=513ms
+[0mGET /api/v1/ai/generate-syllabus/5672afd4166efaed3e647674 [32m202 [0m29.659 ms - 721[0m
+[llm-client] ttfb=732ms
+[llm-client] ttfb=601ms
+[0mGET /api/v1/ai/generate-syllabus/5672afd4166efaed3e647674 [32m202 [0m18.743 ms - 721[0m
+[llm-client] ttfb=588ms
+[llm-client] ttfb=483ms
+[ai/references] 1 supported verdict(s) re-anchored after one bounded re-quote; 0 stayed quote_unverified
+[ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[llm-client] ttfb=488ms
+[0mGET /api/v1/ai/generate-syllabus/5672afd4166efaed3e647674 [32m202 [0m25.746 ms - 721[0m
+[0mGET /api/v1/ai/generate-syllabus/5672afd4166efaed3e647674 [32m200 [0m37.511 ms - 80869[0m
+[0mGET /api/v1/dashboard [32m200 [0m76.253 ms - 691[0m
+[0mGET /api/v1/dashboard [32m200 [0m113.761 ms - 691[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m182.630 ms - 142[0m
+[llm-client] ttfb=898ms
+[ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{},"scopeKeys":["learning_plan"]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: <p><strong>CARE WEEK</strong></p>
+[llm-client] ttfb=696ms
+[0mGET /api/v1/ai/generate-syllabus/6bde0da8db982cdae5acc196 [32m202 [0m16.668 ms - 449[0m
+[llm-client] ttfb=1620ms
+[0mGET /api/v1/ai/generate-syllabus/6bde0da8db982cdae5acc196 [32m202 [0m39.266 ms - 449[0m
+[0mGET /api/v1/ai/generate-syllabus/6bde0da8db982cdae5acc196 [32m202 [0m27.080 ms - 449[0m
+[llm-client] ttfb=2582ms
+[0mGET /api/v1/ai/generate-syllabus/6bde0da8db982cdae5acc196 [32m202 [0m34.600 ms - 449[0m
+[llm-client] ttfb=1304ms
+[0mGET /api/v1/ai/generate-syllabus/6bde0da8db982cdae5acc196 [32m202 [0m31.218 ms - 721[0m
+[0mGET /api/v1/ai/generate-syllabus/6bde0da8db982cdae5acc196 [32m202 [0m24.393 ms - 721[0m
+[llm-client] ttfb=479ms
+[0mGET /api/v1/ai/generate-syllabus/6bde0da8db982cdae5acc196 [32m202 [0m24.142 ms - 721[0m
+[llm-client] ttfb=1702ms
+[0mGET /api/v1/ai/generate-syllabus/6bde0da8db982cdae5acc196 [32m202 [0m26.374 ms - 721[0m
+[llm-client] ttfb=521ms
+[llm-client] ttfb=497ms
+[llm-client] ttfb=537ms
+[ai/references] 1 supported verdict(s) re-anchored after one bounded re-quote; 0 stayed quote_unverified
+[ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[0mGET /api/v1/ai/generate-syllabus/6bde0da8db982cdae5acc196 [32m202 [0m64.993 ms - 721[0m
+[llm-client] ttfb=683ms
+[0mGET /api/v1/ai/generate-syllabus/6bde0da8db982cdae5acc196 [32m200 [0m29.101 ms - 80693[0m
+[0mGET /api/v1/syllabus/cmweqs6rl0002u9senxnps20m [33m401 [0m24.459 ms - 24[0m
+[0mGET /api/v1/dashboard [32m200 [0m133.726 ms - 691[0m
+[0mGET /api/v1/dashboard [32m200 [0m116.045 ms - 691[0m
+[0mGET /api/v1/syllabus/cmweqs6rl0002u9senxnps20m [32m200 [0m321.238 ms - 262133[0m
