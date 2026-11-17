@@ -657,3 +657,142 @@ test("a weekly exactness refusal names a duplicated identity", async () => {
   options: { course: { title: "IT 1211" }, instruction: "Add the selected books to Weeks 5-6 of the Learning Plan.",
     citationRequest: defaultCitationRequest() } });
 });
+
+// --- BUG-1 (live job 21d16aeddfe6cec15008bc22) -------------------------------
+// A restyle ("keep the same sources") regenerates a cell from the sources it
+// already cited. The citation planner re-assesses those sources; an evidence
+// review that cannot re-anchor a quote downgrades one verdict to unsupported
+// ("1 supported verdict(s) ... downgraded to unsupported" in the backend log),
+// so the planner omits that source from the mapping and the cell silently
+// DROPPED it. Prior citations are already-accepted content: a downgrade may
+// withhold a NEW source, but it is never permission to delete a prior one.
+//
+// These tests drive the real planSectionReferenceCitations with a planner stub
+// that drops one prior source, so only the retention logic is under test.
+
+function buildPriorWeeklyMapping({ books, cell, topic, rowId, citationIdFor }) {
+  const { topicSnapshotHash } = require("../src/modules/ai/references/plan-topics");
+  const { extractCatalogLinkId } = require("../src/modules/ai/references/citation-matching");
+  const sources = books.map(book => ({ kind: "catalog", sourceId: book.id, bookId: book.id,
+    citationId: citationIdFor ? citationIdFor(book) : extractCatalogLinkId(composeCatalogCitation(book)),
+    title: book.title, identityFingerprint: catalogSourceFingerprint(book), role: "credited",
+    campus: Boolean(book.sourceTags?.includes("CSPC_LIBRARY")), inBibliography: false }));
+  const evidence = books.map(book => ({ evidenceId: `e:${book.id}`, sourceId: book.id, basis: "catalog_title",
+    contentHash: "c".repeat(64), text: book.title, locator: null }));
+  const assignments = books.map(book => ({ componentId: "t1:c1", sourceId: book.id, evidenceId: `e:${book.id}`,
+    basis: "catalog_title", method: "direct_phrase", quote: book.title }));
+  return {
+    contractVersion: CITATION_MAPPING_VERSION, sourceMembership: "weekly", rowId, rowIndex: 0,
+    topicField: "topic", topicHash: topicSnapshotHash(topic), topicText: topic, classification: "instructional",
+    topics: [{ id: "t1", text: topic, hash: "b".repeat(24), components: [{ id: "t1:c1", phrase: topic }] }],
+    sources, evidence, assignments, gaps: [], status: "complete", citationCellHash: citationCellHash(cell),
+    renderedCell: cell, renderedCitations: books.map(composeCatalogCitation),
+    policyVersion: CITATION_POLICY_VERSION, courseContextHash: null,
+    retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false },
+  };
+}
+
+async function runRestyleDowngrade({ priorBooks, keptBooks, restyledLines, citationIdFor }) {
+  const { planSectionReferenceCitations } = require("../src/modules/ai/generation/reference-postprocess");
+  const { defaultCitationRequest } = require("../src/modules/ai/references/citation-policy");
+  const topic = "Switch Configuration, VLANs, and Trunking";
+  const rowId = "row_restyle";
+  const priorCell = priorBooks.map(composeCatalogCitation).join("\n");
+  const structure = { variables: [{ name: "references", semantic: { role: "references", confirmed: true }, referencePurpose: "additional" }],
+    loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
+      { name: "week", semantic: { role: "week_range", confirmed: true } },
+      { name: "topic", semantic: { role: "learning_content", confirmed: true } },
+      { name: "refs", semantic: { role: "references", confirmed: true } },
+    ] }] };
+  const priorMapping = buildPriorWeeklyMapping({ books: priorBooks, cell: priorCell, topic, rowId, citationIdFor });
+  const currentContents = { references: "", learning_plan: [{ _rowId: rowId, week: "Weeks 5-6", topic, refs: priorCell, _referenceMapping: priorMapping }] };
+  // The model regenerated the cell in the requested style, keeping the same
+  // sources. The restyled lines carry the same catalog ids.
+  const result = { references: "", learning_plan: [{ _rowId: rowId, week: "Weeks 5-6", topic, refs: restyledLines.join("\n") }] };
+
+  const originalResolver = bookLookup.resolveCatalogCandidates;
+  const cached = require.cache[plannerPath];
+  const allBooks = [...new Map([...priorBooks, ...keptBooks].map(book => [book.id, book])).values()];
+  bookLookup.resolveCatalogCandidates = async ({ citationTexts = [], bookIds = [], citationIds = [] } = {}) =>
+    allBooks.filter(book => citationTexts.some(line =>
+      line.includes(book.title) || (book.sourceUrls ?? []).some(url => line.includes(url))) ||
+      bookIds.includes(book.id) || citationIds.some(id => (book.sourceUrls ?? []).some(url => url.includes(String(id).replace(/^[bd]:/, "")))));
+  // The planner "downgraded" all but keptBooks: it returns a mapping carrying
+  // only the surviving source(s). This is the exact outcome that used to drop
+  // the downgraded prior source from the cell.
+  require.cache[plannerPath] = { id: plannerPath, filename: plannerPath, loaded: true, exports: { planWeeklyCitations: async (rows) => {
+    const cell = rows[0].refs;
+    const lines = cell.split("\n").filter(Boolean);
+    const keptLines = lines.filter(line => keptBooks.some(book => line.includes(book.title)));
+    const keptMapping = buildPriorWeeklyMapping({ books: keptBooks, cell: keptLines.join("\n"), topic, rowId, citationIdFor });
+    keptMapping.renderedCitations = keptLines;
+    keptMapping.citationCellHash = citationCellHash(keptLines.join("\n"));
+    keptMapping.renderedCell = keptLines.join("\n");
+    // The real planner rewrites the row cell to the supported subset. Mirror
+    // that so a later retention pass reads the same shape the live path does.
+    rows[0].refs = keptLines.join("\n");
+    return { mappings: [keptMapping], summary: {}, sourceRegistryText: cell };
+  } } };
+  try {
+    await planSectionReferenceCitations(result, structure, {
+      course: { title: "IT 1211" }, instruction: "Rewrite the citations in the Weeks 5-6 references cell in APA format, keeping the same sources.",
+      citationRequest: defaultCitationRequest(), currentContents, exclusiveBooks: true,
+    });
+    return { result, currentContents };
+  } finally {
+    require.cache[plannerPath] = cached;
+    bookLookup.resolveCatalogCandidates = originalResolver;
+  }
+}
+
+test("BUG-1: a restyle whose re-assessment downgrades one prior verdict retains BOTH prior sources", async () => {
+  const almaweri = catalogBook("cmu7buefd", 18320931, { title: "Routing & Switching", publishYear: 2026,
+    authors: [{ name: "Almaweri, Abdulraheem" }], sourceUrls: ["https://doi.org/10.5281/zenodo.18320931"],
+    rawData: { doi: "10.5281/zenodo.18320931" }, sourceTags: ["OPEN_ALEX"] });
+  const jena = catalogBook("cmua6pvec", 8041398, { title: "Cisco Packet Tracer Implementation", publishYear: 2023,
+    authors: [{ name: "Jena, S. R." }], sourceUrls: ["https://doi.org/10.5281/zenodo.8041398"],
+    rawData: { doi: "10.5281/zenodo.8041398" }, sourceTags: ["OPEN_ALEX"] });
+  // APA restyle: authors inverted with initials, year in parentheses — the
+  // rendered line differs from the canonical catalog line but keeps identity.
+  const restyled = [
+    "Almaweri, A. (2026). Routing & Switching. Zenodo. https://doi.org/10.5281/zenodo.18320931",
+    "Jena, S. R. (2023). Cisco Packet Tracer Implementation. Zenodo. https://doi.org/10.5281/zenodo.8041398",
+  ];
+  // Simulate the downgrade: only Jena survives the planner's re-assessment.
+  const { result } = await runRestyleDowngrade({ priorBooks: [almaweri, jena], keptBooks: [jena], restyledLines: restyled,
+    citationIdFor: book => `d:${book.rawData.doi}` });
+  const cell = result.learning_plan[0].refs;
+  const lines = citationLinesFromText(cell);
+  assert.ok(cell.includes("Almaweri") && cell.includes("Routing & Switching"),
+    "the downgraded prior source is RETAINED (restyled), not dropped");
+  assert.ok(cell.includes("Jena") && cell.includes("Cisco Packet Tracer"), "the re-anchored prior source is retained");
+  assert.equal(lines.length, 2, "both prior sources — and only those — are in the composed cell");
+  const mapping = result.learning_plan[0].referenceMapping;
+  assert.deepEqual(mapping.sources.map(source => source.bookId).sort(), [almaweri.id, jena.id].sort(),
+    "the mapping binds BOTH prior identities");
+  assert.equal(mapping.renderedCitations.length, 2);
+  assert.ok(!cell.includes("Shin") && !cell.includes("Tomsho"), "no unselected addition leaked in");
+});
+
+test("BUG-1 guard: a downgraded NEW (non-prior) source is still not added", async () => {
+  const jena = catalogBook("cmua6pvec-new", 8041398, { title: "Cisco Packet Tracer Implementation", publishYear: 2023,
+    authors: [{ name: "Jena, S. R." }], sourceUrls: ["https://doi.org/10.5281/zenodo.8041398"],
+    rawData: { doi: "10.5281/zenodo.8041398" }, sourceTags: ["OPEN_ALEX"] });
+  // The cell already cites Jena; the model also emitted a NEW source that the
+  // downgrade refused. The prior mapping holds only Jena, so the new source has
+  // no prior identity to borrow and must NOT be retained.
+  const restyled = [
+    "Jena, S. R. (2023). Cisco Packet Tracer Implementation. Zenodo. https://doi.org/10.5281/zenodo.8041398",
+    "New, A. (2024). A New Unsupported Book. Zenodo. https://doi.org/10.5281/zenodo.9999999",
+  ];
+  const { result } = await runRestyleDowngrade({ priorBooks: [jena], keptBooks: [jena], restyledLines: restyled,
+    citationIdFor: book => `d:${book.rawData.doi}` });
+  const cell = result.learning_plan[0].refs;
+  assert.ok(cell.includes("Jena") && cell.includes("Cisco Packet Tracer"), "the prior source is retained");
+  assert.ok(!cell.includes("New Unsupported") && !cell.includes("9999999"),
+    "the downgraded NEW source is NOT added — the new-addition rule is intact");
+});
+
+function citationLinesFromText(text) {
+  return String(text ?? "").split("\n").map(line => line.trim()).filter(Boolean);
+}
