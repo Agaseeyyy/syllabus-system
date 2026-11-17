@@ -1661,3 +1661,110 @@ Screenshot: `/tmp/opencode/retest-r12/selrem-ui.png`.
 62 (was 61 at end of M2 session + 1 from selrem-1 live verification).
 DB interaction otherwise SELECT-only; no applies/dismissals.
 No merge/push; no config/model changes.
+
+---
+
+# Section 36 — Untested live generation scenarios on the new template (2026-11-17)
+
+Measurement-only pass over the placement/scenario probes that had never been
+exercised live on the current template format. Branch `feature/user-book-selection`,
+HEAD `2ab45e32`. Backend :5000 (live, started 04:18, log
+`/tmp/opencode/retest-r12/backend-selrem.log`), frontend :3000, DB
+`syllabus_catalog_prod_clone_20261103` (guarded, SELECT-only). Nothing applied or
+dismissed; no code, config, or model changes. Generation model (M2 event on every
+run): `deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)`.
+
+## Draft-state assessment (Step 0, SELECT-only)
+
+- Draft `cmweqs6rl0002u9senxnps20m`, `updatedAt 2026-11-15T04:52:23.033Z`,
+  15 `learning_plan` rows. Rows already carrying citations: 0 (W1), 1 (W2-3),
+  3 (W5-6), 4 (W7), 6 (W9), 8 (W11-12), 9 (W13), 10 (W14-15), 11 (W16), 12 (W17).
+  Weeks 5-6 = row 3 (`_rowId 7f4741a1-…`), two citations: Almaweri *Routing &
+  Switching* 2026 (`cmu7buefd025n7q8k2gc8hutj`) + Jena *Cisco Packet Tracer* 2023
+  (`cmua6pvec021hfu8kj5qnmfaw`).
+- `suggested_additional_references` = 8 lines. Catalog = 29,870 books.
+- Off-topic pick for P4: *2021 Lippincott pocket guide for nurses*
+  (`cmvy7uxbk015ihk8kuopsdkje`, CSPC_LIBRARY, 2021). Missing-year pick for C2r:
+  *Assessment in learning 1* (`cmvo95hvu00z3r38k9nr0muzl`, `publishYear = NULL`,
+  CSPC_LIBRARY). All scenarios runnable on this baseline; none blocked.
+
+## Scenario-results table
+
+| Scenario | Runnable? | jobId | Status / reasonCode | Verbatim outcome (key events / messages) | Verdict |
+|---|---|---|---|---|---|
+| **P4** weak-book honesty refusal | yes | `170fd594cfd7a44dfa04ee5b` | `done`, proposal `PROPOSED` (`prop_0c61920bcd62237c55f91bce`) | `citation_plan`: "1 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 2 evidence pair(s)." `partial_fulfillment`: "Weeks 5-6 (10 hrs: 4 Lec, 6 Lab) (row 4): 3 citations were requested and 2 were matched to supported evidence. The supported citations are proposed; the remaining 1 selected book is carried as a question." `clarification`: "1 selected book could not be supported by the evidence review and is carried as a question on the proposal. The supported citations are proposed as normal." Clarification card: `kind=unsupported_selection`, `bookIds=[cmvy7uxbk015ihk8kuopsdkje]`, `titles={"cmvy7uxbk015ihk8kuopsdkje":"2021 Lippincott pocket guide for nurses"}`, `reason=requested_addition_count_unmet`. | **expected-refusal** — weak book named + reason, no unselected additions |
+| **C2r** missing-year wording | yes | `1611dcbf480679fe3ccd03c9` | `failed`, `reasonCode=CONSTRAINT_VIOLATION` | `citation_selection`: "1 instructor-selected book(s) were not used: 1 without a publication year in the catalog. No selected book could be used under this request." `error`: "The selected book cannot be added under the stated restriction. The only selected catalog record is \"Assessment in learning 1\" by Ramos, Rowel S. (BookId cmvo95hvu00z3r38k9nr0muzl), whose publication year is unknown, so it cannot be verified as published since 2020. Additionally, its subject (assessment in learning) does not match the Weeks 5-6 topic (Switch Configuration, VLANs, and Trunking). No substitution or unverified citation will be planned." | **expected-refusal** — correct missing-year wording; "published before 2019/2020" absent (verified) |
+| **C1r** restyle live re-verify | yes | `21d16aeddfe6cec15008bc22` | `done`, proposal `PROPOSED` (`prop_4f7a193575449f11b1e89fa5`), no 422, `validationErrors=[]` | No refusal. Operation `REGENERATE` on `learning_plan`; only the Weeks 5-6 references cell changed, no other fields. `grounding_gap`: "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota." Backend log: "1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported" + "1 supported verdict(s) re-anchored after one bounded re-quote". Cell diff below. | **BUG-1** — restyle kept 1 of 2 sources (see below) |
+| **Full mode** + 3 books, exclusive | yes | `42dbc6cd4226132cee82d2ab` | `done`, proposal `PROPOSED` (`prop_cce496048696e43f6858bbaf`) | No capacity/campus-minimum refusal. Events: `repaired` — "Replaced a non-unique text anchor with a complete-cell replacement for the weekly references."; `operation_ready` — "1 operation(s) validated in Learning Plan."; `grounding_gap` — "Bibliography constraints need review: requested_addition_count_unmet. No unrelated sources were added to fill a quota."; `clarification` — "1 selected book could not be supported by the evidence review and is carried as a question on the proposal." Clarification `unsupported_selection` on `cmu1j0cma018b9g8k0cl0vf4b` (*Cisco data center fundamentals*). `result.mode` reported as `section` though the payload requested `full` (resolved section scope; full pipeline incl. repair + citation planning ran). | **expected-pass** — full proposal produced; third book honestly refused |
+| **Filipino** instruction variant | yes | `a2e3edd36ec996ef6fa87781` | `done`, proposal `PROPOSED` (`prop_59b41e05b015f02522c9a6a0`) | Same shape as full-mode: `repaired`, `operation_ready`, `citation_plan` ("1 complete …"), `partial_fulfillment`, `clarification`, `done`. Clarification `unsupported_selection` on `cmu1j0cma018b9g8k0cl0vf4b`, SHA `f423d4d416076ce48be85819781741625a4907090e3c2c03a55b4c5be9371afb` (canonical, byte-identical to §30–§33/§35). | **expected-pass** — M1 path + tuple held on non-English instruction |
+
+### Clarification SHAs / model event
+
+- All 5 runs carry the M2 model event above.
+- Full and Filipino clarification SHA = `f423d4d416076ce48be85819781741625a4907090e3c2c03a55b4c5be9371afb`;
+  supported `[cmu7buefd025n7q8k2gc8hutj, cmua6pvec021hfu8kj5qnmfaw]`,
+  unsupported `[cmu1j0cma018b9g8k0cl0vf4b]` — the canonical tuple holds
+  end-to-end on a non-English instruction.
+- P4 clarification SHA = `c133a23c63c8545189f1ecd881c6dac942a2099ac88bb33132eda4a588e827d5`
+  (weak book, distinct by design). C1r produced no clarification.
+
+## C1r cell diff (the one references cell that changed)
+
+- Instruction: "Rewrite the citations in the Weeks 5-6 references cell in APA
+  format, keeping the same sources." (segment mode, key `learning_plan`,
+  `exclusiveBooks: true`, no `selectedBookIds`).
+- **OLD** (Weeks 5-6, row 3):
+  `Abdulraheem Hamoud Mohammed Almaweri, عبد الرحيم حمود محمد الماوري. 2026. Routing & Switching. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.18320931.`
+  **+**
+  `Jena, S. R. 2023. Cisco Packet Tracer Implementation: Building and Configuring Networks. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.8041398.`
+- **NEW** (proposed): only the Jena / Packet Tracer line. The Almaweri
+  *Routing & Switching* citation was dropped.
+- No unselected additions (no Shin/enterprise citation appeared); no other row or
+  field changed. `citationRequest` carried `requestedCount=null, countMode=null`.
+
+## Blocked scenarios
+
+None. All five scenarios were runnable on the existing populated baseline; no
+draft population or writes were performed.
+
+## NEW bugs found
+
+**BUG-1 (C1r restyle drops one of the "same sources").** Requested an
+identity-preserving APA restyle of the Weeks 5-6 references cell "keeping the
+same sources." The generated proposal `prop_4f7a193575449f11b1e89fa5`
+(job `21d16aeddfe6cec15008bc22`) removed the pre-existing Almaweri *Routing &
+Switching* 2026 citation, retaining only Jena/Packet Tracer. Expected: both
+sources retained, restyled. Actual: one source silently dropped. The backend log
+attributes it to the citation reviewer downgrading one supported verdict
+("missing, trivial, or non-contained quote; downgraded to unsupported"), followed
+by a re-anchor of the other. The exclusivity/no-addition guard itself held (no
+422, no unselected source, correct cell scoping), so this is a source-retention
+failure, not a guard bypass. Evidence: terminal JSON
+`/tmp/opencode/retest-r12/scen-c1r-21d16aeddfe6cec15008bc22.json` and the diff
+above. Severity: medium (model-layer assessor judgment; the same class of
+long-tail reviewer variance noted in §22.5/§24). Not fixed — reported only.
+
+**Observation (not a new bug, OBS-1).** The `partial_fulfillment` event says
+"3 citations were requested and 2 were matched" in P4 (1 selected book) and in
+full/Filipino (3 selected books). `reference-postprocess.js:1120` builds that
+count from `citations.length` — the regenerated cell's citation lines (2 kept +
+1 added), not the number of selected books. Misleading wording, but pre-existing
+and not a regression from this work; recorded for accuracy only.
+
+## Backend log / transport / counts
+
+- Backend log delta over all five runs (~10 KB) contained **no** errors, warnings,
+  exceptions, crashes, or new event types; only known `[ai/references]`
+  diagnostics ("dropped 1 outline topic(s) not anchored to the course subject:
+  CARE WEEK", "re-anchored after one bounded re-quote", "downgraded to
+  unsupported", and "missing, trivial, or non-contained quote").
+- Transport retries: **0** across all five runs. Session refreshes: 0 (cookies
+  refreshed before each POST and proactively during polling; no TTL expiry).
+- Draft byte-identical before/after (`contents` 160,723 bytes,
+  `updatedAt 2026-11-15T04:52:23.033Z` unchanged). DB SELECT-only throughout.
+- **PROPOSED count: 67** at end (baseline 62). My four successful runs each
+  created one PROPOSED proposal (verified in `syllabus_ai_update`); C2r failed
+  and created none. No applies/dismissals.
+- Terminal JSONs saved under `/tmp/opencode/retest-r12/scen-<name>-<jobId>.json`.
+  Raw evidence notes: `/tmp/opencode/retest-r12/SCEN-NOTES.md`.
+
