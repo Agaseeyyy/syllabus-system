@@ -2131,3 +2131,97 @@ PROPOSED count (last measured, §37): **76** (baseline 62 → 68 §36 → 76 §3
 Transport retries (last measured, §37): **0** (all POSTs and polls first-attempt;
 cookies refreshed before each POST). No new live generation was run during this
 review; these figures are carried forward from §37, not re-measured.
+
+## 39. Merge caveats C2 + C3 fixed (2026-11-17, post-`d502c726`)
+
+Two of the three §38 review caveats were closed. C1 (section-level exclusivity
+string matching) is untouched and still needs an explicit owner decision before
+a bibliography-mode template is enabled. Apply/replay behavior is unchanged in
+this section: the "exclude" answer is a review-state acknowledgement only.
+
+### C2 — "exclude" answer persisted (state ownership)
+
+- **Mechanism chosen (option a):** a dedicated PATCH endpoint
+  `PATCH /api/v1/syllabus/:id/ai-updates/:proposalId/clarification` records the
+  instructor's answer on the proposal. Chosen over syllabus-level pending-update
+  state because the question already lives on the proposal's `groups[].metadata.clarification`
+  JSON (no column), so this is the smallest write that keeps answer and question
+  co-located. No new table, no schema migration, apply path untouched.
+- **Persistence shape:** `proposalService.resolveProposalClarification` rewrites
+  that one group's `metadata.clarification` with `resolved: true`,
+  `resolvedOption: "exclude"`, `resolvedAt: <ISO>` via a single
+  `prisma.syllabusAiUpdate.update({ data: { groups } })`, and updates the in-memory
+  proposal so the answer also holds before a reload. `clarificationFromGroups`
+  now skips any question with `resolved === true`, so `fromRecord` exposes no card
+  for an answered question. Authorization mirrors apply (actor/syllabus checked).
+  A failed save rolls the local key back and surfaces an error (no silent loss).
+- **Frontend:** `answerClarification("exclude")` calls the new server action
+  `resolveClarification` (`frontend/src/modules/syllabus/actions/resolve-clarification.action.ts`);
+  `"move_to_additional"` never does (it starts a fresh guarded generation).
+  `resolvedClarificationKeys` remains only as the immediate optimistic hide.
+- **Reload behavior:** the answered card does NOT reappear. Verified live in
+  Playwright: opened the editor, clicked "Don't include", reloaded, re-opened SAM
+  — no "Partial citation question" region. Screenshot
+  `/tmp/opencode/retest-r12/c23-exclude-persisted.png`. Server check on
+  `ai-updates/pending` confirmed `resolved: true`, `resolvedOption: "exclude"`,
+  `resolvedAt` on the group and no derived `clarification`.
+- **New-generation behavior:** resets correctly. A second canonical generation
+  produced a new proposal whose group clarification is unresolved and whose card
+  appears fresh after reload.
+
+### C3 — single source of truth for the clarification enum
+
+- **Runtime imports now:** `shared/schemas/topic-citation.schema.ts` owns
+  `ClarificationOptionSchema` / `ClarificationSchema`. Backend
+  `proposal-service.js` imports `ClarificationOptionSchema` from
+  `@syllabus-system/shared` (CommonJS) and derives `CLARIFICATION_OPTIONS` from
+  `ClarificationOptionSchema.options`; the hand-rolled `["exclude","move_to_additional"]`
+  array is removed. Frontend `types/ai.ts` imports the `Clarification` /
+  `ClarificationOption` types from the same package and the card, hook and layout
+  assistant annotate against `ClarificationOption` — no parallel value list.
+- **Environment note:** this checkout's `backend/node_modules` is a symlink to
+  the sibling `main` clone's `node_modules`, whose `@syllabus-system/shared`
+  resolves to that clone's gitignored `dist` (built before this schema existed).
+  `shared/package.json` build was run here (`pnpm --filter shared build`) and the
+  fresh gitignored `dist` was copied into that shared build output so the backend
+  resolves the schemas at runtime. Verified from `backend/`: CJS and ESM
+  `require`/`import` of `@syllabus-system/shared` both return
+  `ClarificationOptionSchema.options === ["exclude","move_to_additional"]` and a
+  `ClarificationSchema` object. No source/config file in that clone was changed.
+- **Drift detection:** frontend test `test/clarification-options-shared.test.ts`
+  imports the schema from the shared package and asserts the two UI answer
+  options are accepted, `include_anyway` is rejected, and the enum is exactly
+  `["exclude","move_to_additional"]`. Backend tests in
+  `ai-citation-selection-refusals.test.js` assert hydration accepts shared-schema
+  options, rejects `include_anyway`, hides a resolved question, and persists the
+  answer shape.
+
+### Verification results
+
+- **Backend focused** (`ai-citation-selection-refusals`, `ai-operation-references`,
+  `ai-topic-citation-contract`, `ai-intent-validation`): **130/130 pass, 0 fail**.
+- **Backend full suite:** **1542 pass / 38 fail / 7 skipped**; the 38 failures
+  are a byte-for-byte name match against `/tmp/opencode/retest-r12/final2-failures.txt`
+  (**zero new**).
+- **Backend eslint:** changed files clean; the one `boundaries/dependencies` error
+  reported in `syllabus.controller.js` is a pre-existing line (`require("../ai/generation/proposal-service")`
+  in `listPendingAiUpdates`), not introduced here.
+- **Frontend vitest:** 1 pre-existing failure (`topic-sdgs.test.tsx`,
+  "Selections preselects SDGs…"), confirmed alone; 6 additional failures in the
+  full run were 5s timeouts under load and all pass in isolation. New test passes.
+- **Frontend tsc --noEmit:** clean. **Frontend eslint:** changed files clean;
+  10 pre-existing errors elsewhere (e.g. `deadline-badge.tsx` react-hooks/purity).
+- **Shared rebuild:** `pnpm --filter shared build` succeeded; both consumers
+  resolve the runtime import (see environment note above).
+- **Live canonical case** `c23-1` (jobId `649673902c8313040f124460`): status
+  `done`; supported `[cmu7buefd025n7q8k2gc8hutj, cmua6pvec021hfu8kj5qnmfaw]`,
+  unsupported `[cmu1j0cma018b9g8k0cl0vf4b]`, reason
+  `requested_addition_count_unmet`; clarification SHA
+  `f423d4d416076ce48be85819781741625a4907090e3c2c03a55b4c5be9371afb`
+  (matches known-good); `options` are the shared-schema values; no behavior
+  change otherwise. Result saved to
+  `/tmp/opencode/retest-r12/c23-1-649673902c8313040f124460.json`.
+- **Transport retries:** 0 (both generations first-attempt). Cookies refreshed
+  before each POST phase.
+- **PROPOSED count:** **78** at end of verification (76 baseline + 2 from the
+  two live generations; no applies/dismissals). No merge/push performed.
