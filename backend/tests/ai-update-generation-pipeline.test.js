@@ -25,7 +25,10 @@ test("Small JSON deltas are not classified as provider-busy responses", () => {
 // Provider + context doubles
 // ---------------------------------------------------------------------------
 
-const provider = { raw: [], asObject: false, calls: [], chunkedCalls: [], toolTexts: [], lookupQueries: [], sdgMapping: null, strategy: null };
+const provider = { raw: [], asObject: false, calls: [], chunkedCalls: [], toolTexts: [], lookupQueries: [], sdgMapping: null, strategy: null,
+  // Clarification-guard controls (handoff §43). Null by default so every other
+  // test in this file uses the real classifier and finalizer unchanged.
+  forcedStrategy: null, finalizeQuestion: null, forceEmptyChangeSet: false };
 
 function scriptOutputs(values, options = {}) {
   const scope = options.scope === false ? null : options.scope ?? { clarification: null, plans: [{ sectionId: "table_instruction", action: "APPEND", ranges: [], cells: [], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 3 }] };
@@ -267,6 +270,80 @@ stubModule("../src/modules/ai/generation/generate-chunked", {
     throw new Error("whole-draft chunked regeneration must not run for an authorized update");
   },
 });
+
+// Deterministic controls for the two clarification guards. The real classifier
+// and citation finalizer stay the default; the §43 tests opt in through these
+// flags, so the classifier itself is never edited (request-strategy.test.js
+// keeps testing it unchanged).
+const realRequestStrategy = require("../src/modules/ai/generation/request-strategy");
+stubModule("../src/modules/ai/generation/request-strategy", {
+  ...realRequestStrategy,
+  resolveRequestStrategy: async (args) => provider.forcedStrategy
+    ? structuredClone(provider.forcedStrategy)
+    : realRequestStrategy.resolveRequestStrategy(args),
+});
+const realReferencePostprocess = require("../src/modules/ai/generation/reference-postprocess");
+stubModule("../src/modules/ai/generation/reference-postprocess", {
+  ...realReferencePostprocess,
+  finalizeScopedCitationGroups: async (groups, currentContents, structure, options) => {
+    const result = await realReferencePostprocess.finalizeScopedCitationGroups(groups, currentContents, structure, options);
+    if (provider.forceEmptyChangeSet && groups[0]) {
+      // The live shape is an operations group whose value list came back empty.
+      // Keep it mergeable/validatable so the post-validation flag is the only
+      // behavior under test here.
+      groups[0].changes = { values: [] };
+      groups[0].operation = "REFINE";
+      groups[0].authorization = {
+        mode: "document_operations",
+        targetSection: groups[0].targetSection,
+        operations: [],
+        definition: [...(structure.loops ?? []), ...(structure.variables ?? [])].find(entry => entry.name === groups[0].targetSection),
+      };
+    }
+    if (provider.finalizeQuestion) {
+      const question = structuredClone(provider.finalizeQuestion);
+      if (groups[0]) groups[0].metadata = { ...groups[0].metadata, clarification: question };
+      options.partialFulfillment = { question };
+    }
+    return result;
+  },
+});
+
+function resetClarificationFlags() {
+  provider.forcedStrategy = null;
+  provider.finalizeQuestion = null;
+  provider.forceEmptyChangeSet = false;
+}
+
+// A classified strategy that routes a full-mode request to a bounded subset.
+function forcedNarrowStrategy(overrides = {}) {
+  return {
+    strategy: "operations",
+    action: "edit",
+    coverage: "selection",
+    requiresClarification: false,
+    sectionKeys: [],
+    scopeKeys: ["suggested_additional_references"],
+    referenceActions: ["add"],
+    referenceAction: "add",
+    fillMissingRequested: false,
+    fillFieldKeys: {},
+    regenerateKeys: [],
+    fillMissingKeys: [],
+    requestedTermWeeks: null,
+    preserveExplicit: false,
+    ...overrides,
+  };
+}
+
+const partialQuestion = {
+  kind: "unsupported_selection",
+  bookIds: ["book_a", "book_b", "book_c"],
+  supportedBookIds: [],
+  reason: "requested_addition_count_unmet",
+  options: ["exclude", "move_to_suggested_additional_references"],
+  titles: { book_a: "Book A", book_b: "Book B", book_c: "Book C" },
+};
 
 const realSdgMapping = require("../src/modules/sdg/semantic-mapping").mapDocumentSdgs;
 stubModule("../src/modules/sdg/semantic-mapping", {
@@ -1373,3 +1450,238 @@ test("B1: a learning_plan-only selected-book add does not widen to Section VI an
     assert.deepEqual(db.state.contents, draft.contents, "generation never applies its proposal");
   } finally { db.restore(); }
 });
+
+// ---------------------------------------------------------------------------
+// Clarification fixes (handoff §43)
+// ---------------------------------------------------------------------------
+
+// A narrow-classified full-mode request must ask, not silently narrow.
+test("PIPE-CLARIFY-01a: explicit full mode narrowed to a references-only scope asks instead of generating", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  resetClarificationFlags();
+  scriptOutputs([]);
+  provider.forcedStrategy = forcedNarrowStrategy();
+  try {
+    await assert.rejects(
+      ai.generateSyllabusSuggestion(generationParams(draft, {
+        mode: "full",
+        instruction: "Add the selected books to Suggested Additional References.",
+        selectedBookIds: ["book_a"],
+        onEvent: (type, message) => events.push({ type, message }),
+      })),
+      (err) => {
+        assert.equal(err.status, 422);
+        assert.equal(err.requiresClarification, true);
+        assert.match(err.message, /suggested_additional_references-only change/);
+        assert.match(err.message, /you chose a full-syllabus regeneration/);
+        assert.match(err.message, /Choose either the .* or a full regeneration/);
+        return true;
+      },
+    );
+    assert.equal(events.filter(e => e.type === "clarification").length, 1);
+    assert.match(events.find(e => e.type === "clarification").message, /suggested_additional_references-only change/);
+    assert.equal(provider.calls.length, 0, "no generation call before the conflict is raised");
+    assert.equal(provider.chunkedCalls.length, 0);
+    assert.equal(db.aiUpdates.size, 0, "no proposal is persisted");
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
+test("PIPE-CLARIFY-01b: full mode + regenerate_sections single section raises the same clarification", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  resetClarificationFlags();
+  scriptOutputs([]);
+  provider.forcedStrategy = forcedNarrowStrategy({
+    strategy: "regenerate_sections", action: "rewrite_sections", coverage: "targets",
+    sectionKeys: ["notes"], scopeKeys: [],
+  });
+  try {
+    await assert.rejects(
+      ai.generateSyllabusSuggestion(generationParams(draft, {
+        mode: "full",
+        instruction: "Regenerate only the notes section.",
+        onEvent: (type, message) => events.push({ type, message }),
+      })),
+      (err) => {
+        assert.equal(err.status, 422);
+        assert.equal(err.requiresClarification, true);
+        assert.match(err.message, /notes-only change/);
+        assert.match(err.message, /Choose either the notes-only change or a full regeneration/);
+        return true;
+      },
+    );
+    assert.equal(events.filter(e => e.type === "clarification").length, 1);
+    assert.equal(provider.calls.length, 0);
+    assert.equal(provider.chunkedCalls.length, 0);
+    assert.equal(db.aiUpdates.size, 0);
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
+test("PIPE-CLARIFY-01c: full mode + regenerate_full still reaches a proposal covering all sections", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  resetClarificationFlags();
+  scriptOutputs([]);
+  provider.forcedStrategy = forcedNarrowStrategy({
+    strategy: "regenerate_full", action: "regenerate_full", coverage: "whole",
+    sectionKeys: [], scopeKeys: [],
+  });
+  provider.chunkedHandler = async () => ({
+    table_instruction: draft.contents.table_instruction.map(row => ({ ...row, topic: `${row.topic} (revised)` })),
+    course_outcomes: draft.contents.course_outcomes.map(row => ({ ...row, description: `${row.description} (revised)` })),
+    notes: "<p>Regenerated consultation hours.</p>",
+  });
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "full",
+      instruction: "Regenerate the whole syllabus.",
+      onEvent: (type, message) => events.push({ type, message }),
+    }));
+    assert.equal(events.some(e => e.type === "clarification" && /full-syllabus regeneration/.test(e.message)), false,
+      "a whole-document strategy is not a narrowing conflict");
+    assert.ok(result.proposal, "regenerate_full still reaches a proposal");
+    assert.equal(provider.chunkedCalls.length, 1);
+    assert.deepEqual(new Set(result.proposal.groups.map(g => g.targetSection)),
+      new Set(["table_instruction", "course_outcomes", "notes"]));
+    assert.equal(db.aiUpdates.size, 1);
+  } finally { provider.chunkedHandler = null; db.restore(); resetClarificationFlags(); }
+});
+
+test("PIPE-CLARIFY-01d: segment mode with a matching narrow strategy keeps its existing behavior", async () => {
+  const draft = createDraft();
+  draft.contents.notes = "";
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  resetClarificationFlags();
+  scriptOutputs([{ notes: "Recorded presentation requirements." }], { asObject: true, scope: false });
+  provider.forcedStrategy = forcedNarrowStrategy({
+    strategy: "regenerate_sections", action: "rewrite_sections", coverage: "targets",
+    sectionKeys: ["notes"], scopeKeys: [],
+  });
+  try {
+    const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+      mode: "segment", includeKeys: ["notes"],
+      instruction: "Add the selected book to Suggested Additional References.",
+      onEvent: (type, message) => events.push({ type, message }),
+    }));
+    assert.equal(events.some(e => e.type === "clarification" && /full-syllabus regeneration/.test(e.message)), false,
+      "the new full-mode guard does not fire in segment mode");
+    assert.ok(result.proposal, "the segment-mode run still reaches a proposal");
+    assert.deepEqual(result.proposal.groups.map(g => g.targetSection), ["notes"]);
+    assert.equal(db.aiUpdates.size, 1);
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
+test("PIPE-CLARIFY-01e: a classifier that already requires clarification wins over the new check", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  resetClarificationFlags();
+  scriptOutputs([]);
+  provider.forcedStrategy = forcedNarrowStrategy({
+    requiresClarification: true, clarificationPrompt: "Which section did you mean?",
+  });
+  try {
+    await assert.rejects(
+      ai.generateSyllabusSuggestion(generationParams(draft, {
+        mode: "full",
+        instruction: "Add the selected books to Suggested Additional References.",
+        onEvent: (type, message) => events.push({ type, message }),
+      })),
+      (err) => {
+        assert.equal(err.status, 422);
+        assert.equal(err.requiresClarification, true);
+        assert.equal(err.message, "Which section did you mean?");
+        return true;
+      },
+    );
+    assert.equal(events.some(e => /full-syllabus regeneration/.test(e.message)), false,
+      "the pre-existing classifier question wins; the new check is skipped");
+    assert.equal(provider.calls.length, 0);
+    assert.equal(db.aiUpdates.size, 0);
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
+// Exercise the authorized update path with a controlled finalizer outcome.
+async function runRefineWithFinalizer({ question = null, emptyChangeSet = false } = {}) {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  resetClarificationFlags();
+  scriptOutputs([JSON.stringify({ clarification: null, edits: [{ nodeId: "node_0_topic_text_0", findText: ORIGINAL_PLAN[0].topic, replaceText: "Updated orientation topic" }] })], {
+    scope: { clarification: null, plans: [{ sectionId: "table_instruction", action: "REFINE", ranges: [], cells: [{ rowNumber: 1, field: "topic" }], rowIndex: null, field: null, tableTarget: null, minimumAdditions: 1 }] },
+  });
+  provider.finalizeQuestion = question;
+  provider.forceEmptyChangeSet = emptyChangeSet;
+  const result = await ai.generateSyllabusSuggestion(generationParams(draft, {
+    mode: "section",
+    targetSection: STRUCTURE.loops[0].semantic.id,
+    instruction: 'Refine the topic of the "Orientation and course policy" row in the learning plan.',
+    onEvent: (type, message) => events.push({ type, message }),
+  }));
+  return { draft, db, events, result };
+}
+
+test("PIPE-CLARIFY-02a: empty change set plus an unsupported-selection question sets the flag post-validation", async () => {
+  const { db, events, result } = await runRefineWithFinalizer({ question: partialQuestion, emptyChangeSet: true });
+  try {
+    assert.equal(result.proposal.requiresClarification, true);
+    assert.ok(result.proposal.clarificationPrompt);
+    assert.match(result.proposal.clarificationPrompt, /3 selected book\(s\) could not be supported and no reviewable change was produced/);
+    assert.match(result.proposal.clarificationPrompt, /Choose whether to exclude them or move them to Suggested Additional References/);
+    assert.deepEqual(result.proposal.clarification, partialQuestion, "the structured question is still attached");
+    assert.equal(result.proposal.groups[0].metadata.clarification.kind, "unsupported_selection");
+    assert.equal(result.proposal.status, "PROPOSED");
+    assert.equal(db.aiUpdates.size, 1);
+    assert.equal(events.some(e => e.type === "clarification" && /full-syllabus regeneration/.test(e.message)), false);
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
+test("PIPE-CLARIFY-02b: a question with a non-empty change set leaves the flag false", async () => {
+  const { db, result } = await runRefineWithFinalizer({ question: partialQuestion, emptyChangeSet: false });
+  try {
+    assert.equal(result.proposal.requiresClarification, false);
+    assert.equal(result.proposal.clarificationPrompt, null);
+    assert.deepEqual(result.proposal.clarification, partialQuestion);
+    assert.equal(result.proposal.status, "PROPOSED");
+    assert.equal(db.aiUpdates.size, 1);
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
+test("PIPE-CLARIFY-02c: an empty change set without a question leaves the flag false", async () => {
+  const { db, result } = await runRefineWithFinalizer({ question: null, emptyChangeSet: true });
+  try {
+    assert.equal(result.proposal.requiresClarification, false);
+    assert.equal(result.proposal.clarificationPrompt, null);
+    assert.equal(result.proposal.clarification ?? null, null);
+    assert.equal(result.proposal.status, "PROPOSED");
+    assert.equal(db.aiUpdates.size, 1, "the bulk-path refusal, not this flag, governs an empty change set without a question");
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
+test("PIPE-CLARIFY-02d: validateProposal rejects a pre-set flag, so the flag is set only after validation", async () => {
+  const proposalService = require("../src/modules/ai/generation/proposal-service");
+  const { db, draft, result } = await runRefineWithFinalizer({ question: partialQuestion, emptyChangeSet: true });
+  try {
+    // The persisted proposal carries the flag and is still PROPOSED.
+    assert.equal(result.proposal.requiresClarification, true);
+    assert.equal(result.proposal.status, "PROPOSED");
+    assert.equal(db.aiUpdates.size, 1);
+    // Feeding that flag back through validation is rejected — exactly why the
+    // production code sets it after validateProposal has already passed.
+    const check = proposalService.validateProposal(result.proposal, draft.contents, { structure: draft.template.structure });
+    assert.equal(check.valid, false);
+    assert.deepEqual(check.errors, [result.proposal.clarificationPrompt]);
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+

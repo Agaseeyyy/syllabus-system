@@ -24,7 +24,7 @@ const proposalService = require("./generation/proposal-service");
 const { persistFreshGenerationProposal } = require("./generation/fresh-generation-proposal");
 const { findStructureEntry } = require("./generation/intent-resolver");
 const { isAiEditableTemplateField } = require("@syllabus-system/shared");
-const { learningPlanColumnRoles } = require("../templates");
+const { learningPlanColumnRoles, isAiEnabledVariable, isAiEnabledLoop } = require("../templates");
 const { mapDocumentSdgs, resolveTopicSdgs } = require("../sdg");
 const { buildGenerationPlan } = require("./generation/generation-plan");
 const { resolveRequestStrategy, fallbackRequestStrategy, mergeMissingGeneratedContent, OWNER_BOUNDED_OPS, planEngineSplit, strategyOutsideSelection } = require("./generation/request-strategy");
@@ -420,6 +420,25 @@ async function runAuthorizedUpdatePath({
   }
   if (groupsOnly) return { groups: proposal.groups, suggestion: preview };
 
+  // Post-validation on purpose: validateProposal rejects any proposal that
+  // already carries requiresClarification, so the flag can only be set now that
+  // validation has passed. A partial-fulfillment question with no reviewable
+  // change is the one case the UI must show as a clarification card rather than
+  // a silent "no suggestions" (breadth F5). The structured question itself is
+  // already attached to the group metadata above and persists unchanged.
+  const changeSet = groups[0]?.changes;
+  const emptyChangeSet = !changeSet ||
+    (Array.isArray(changeSet.values) ? changeSet.values.length === 0
+      : Array.isArray(changeSet) ? changeSet.length === 0
+      : Object.keys(changeSet).length === 0);
+  const question = finalizeOptions.partialFulfillment?.question;
+  if (question && emptyChangeSet) {
+    proposal.requiresClarification = true;
+    proposal.clarificationPrompt =
+      `${question.bookIds.length} selected book(s) could not be supported and no reviewable change was produced. ` +
+      `Choose whether to exclude them or move them to Suggested Additional References.`;
+  }
+
   signal?.throwIfAborted();
   const persisted = await proposalService.persistProposal(proposal, { signal });
   try {
@@ -563,6 +582,12 @@ async function runSyllabusSuggestion(params) {
     followUp = null,
   } = params;
   let { mode = "full", targetSection, includeKeys, instruction, currentContents } = params;
+
+  // An explicit full-syllabus regeneration (no target, no section selection) must
+  // not be silently narrowed by the classifier to a subset of the document. If
+  // the instruction is later classified as a bounded change, that is a real
+  // conflict to surface, not a scope to accept (breadth F2).
+  const wasExplicitFullMode = mode === "full" && !targetSection && !(includeKeys?.length);
 
   // M2 model-change canary: record which model actually served this job in the
   // persistent event history, so every terminal JSON self-describes its model.
@@ -919,6 +944,34 @@ async function runSyllabusSuggestion(params) {
         const message = requestStrategy.strategy === "regenerate_full"
           ? `This request would regenerate the whole syllabus, but only ${requestedScope.join(", ")} is selected. Select all sections or narrow the request.`
           : `This request targets ${outside.join(", ")}, but the current selection is ${requestedScope.join(", ")}. Select the requested section or rephrase the request.`;
+        onEvent?.("clarification", message);
+        const error = new AppError(message, 422);
+        error.requiresClarification = true;
+        throw error;
+      }
+    }
+    // A full-syllabus regeneration whose instruction was classified as a bounded
+    // change is a genuine conflict: the instructor chose "whole" but the words
+    // ask for only a part. Ask them to pick one instead of silently narrowing
+    // the regeneration (breadth F2). The pre-existing requiresClarification
+    // branch above already handles classifiers that asked first, and a
+    // regenerate_full / whole-coverage strategy is not a narrowing at all.
+    if (wasExplicitFullMode && requestStrategy && !requestStrategy.requiresClarification
+      && requestStrategy.strategy !== "regenerate_full" && requestStrategy.coverage !== "whole") {
+      const routed = [...new Set([...(requestStrategy.sectionKeys ?? []), ...(requestStrategy.scopeKeys ?? [])])];
+      // "All keys" is the AI-editable section catalogue the classifier routes
+      // among, not every template entry: managed cover/sign-off fields are not
+      // sections it could have chosen, so a whole-syllabus request that routes
+      // to all editable sections is not a narrowing (breadth F1).
+      const allKeys = [...(structure?.variables ?? []).filter(isAiEnabledVariable),
+        ...(structure?.loops ?? []).filter(isAiEnabledLoop)]
+        .filter(entry => Array.isArray(entry.fields)
+          ? entry.fields.some(field => isAiEditableTemplateField(field, entry))
+          : isAiEditableTemplateField(entry))
+        .map(entry => entry.name);
+      const strictlyNarrower = routed.length > 0 && allKeys.some(key => !routed.includes(key));
+      if (strictlyNarrower) {
+        const message = `The instruction reads as a ${routed.join(", ")}-only change, but you chose a full-syllabus regeneration. Choose either the ${routed.join(", ")}-only change or a full regeneration.`;
         onEvent?.("clarification", message);
         const error = new AppError(message, 422);
         error.requiresClarification = true;
