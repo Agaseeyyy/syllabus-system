@@ -220,7 +220,6 @@ export function GenerationStatus({
         : "Draft generated",
     ];
     if (repaired || aligned) summaryParts.push("library references checked");
-    const evidenceEvents = events.filter(event => event.type === "grounding_gap" || event.type === "citation_selection");
     return (
       <>
         {guardFlagBanner}
@@ -241,15 +240,6 @@ export function GenerationStatus({
             )}
           </span>
         </div>
-        {evidenceEvents.length > 0 && (
-          <details className="mt-2 text-xs text-foreground">
-            <summary className="cursor-pointer font-medium text-warning">Review reference evidence and gaps</summary>
-            <p className="mt-1 text-muted-foreground">Catalog matches are candidates, not verified topic support. Excerpts may be catalog descriptions rather than book text. Review each citation before applying.</p>
-            <ul className="mt-2 space-y-2">
-              {evidenceEvents.map((event, index) => <li key={`${event.at}-${index}`} className="break-words">{event.message}</li>)}
-            </ul>
-          </details>
-        )}
         {linkedUpdates?.map(finding => (
           <LinkedUpdateCard
             key={`${finding.targetSection}:${finding.rows.map(row => row.label).join("|")}`}
