@@ -2465,3 +2465,106 @@ syllabus — a fixture change, outside this test-only task.
 PROPOSED **86 → 100 (+14)**. APPLIED unchanged at 9; REJECTED unchanged at 25. No applies performed.
 Generation wall time across the 19 executed runs: **11.8 min** (first event 2.4–4.6 s; terminal
 2.6–123.0 s). Full batch wall time including gaps, retries and auth refreshes: ~46 min.
+
+## 43. Clarification fixes — scope-conflict + empty-change-set (2026-11-17, code `e41a1d23`)
+
+Two approved clarification fixes from the §42 breadth findings. Both land in ONE production file,
+`backend/src/modules/ai/ai.service.js`; the classifier (`request-strategy.js`), `proposal-service.js`,
+shared schemas and the frontend are untouched. Commit 1 `e41a1d23`
+(`fix(ai): surface scope-conflict and empty-change-set clarifications`).
+
+### Fix #1 — full mode silently narrowed to references-only (the "silence" defect)
+
+`runSyllabusSuggestion` now captures `wasExplicitFullMode = mode === "full" && !targetSection &&
+!(includeKeys?.length)` right after the mode destructure (ai.service.js:590). After the existing
+`strategyOutsideSelection` guard and before the strategy rewrite chain (ai.service.js:959), when
+the classifier returns a non-`regenerate_full` / non-`whole` strategy that routes to a strictly
+smaller set of sections, the run emits a `clarification` event and throws `AppError(message, 422)`
+with `requiresClarification = true` — the same terminal shape as the proven F3 scope-mismatch:
+`status:failed`, `reasonCode: GENERATION_FAILED`, populated `clarificationPrompt`, no proposal, no
+generation call. The message names BOTH choices:
+
+> The instruction reads as a `<keys>`-only change, but you chose a full-syllabus regeneration. Choose either the `<keys>`-only change or a full regeneration.
+
+Guard preconditions deliberately skip: a classifier that already set `requiresClarification`
+(the pre-existing branch above wins), `strategy:"regenerate_full"`, `coverage:"whole"`, and any
+segment/section mode. "All keys" is the **AI-editable section catalogue the classifier routes
+among** (`isAiEnabledVariable` / `isAiEnabledLoop` + `isAiEditableTemplateField`), not every
+`structure.variables`/`loops` entry. This matters: the research template has 27 template entries
+but only 9 AI-editable sections (18 are managed cover/sign-off fields the classifier never
+routes to). Comparing against all 27 made the F1 negative control — a legitimate whole-syllabus
+regeneration routing to all 9 editable sections — look "narrower" and wrongly raised the prompt.
+With the editable-catalogue comparison F2 (one reference section) asks, F1 stays `done`.
+
+### Fix #2 — revision "done" with an empty change set (the "wiring" defect)
+
+In `runAuthorizedUpdatePath`, AFTER preview/SDG mapping and AFTER `validateProposal` but BEFORE
+`persistProposal` (ai.service.js:423-441), the proposal's `requiresClarification` / `clarificationPrompt`
+are set when the finalizer produced a `partialFulfillment.question` AND `groups[0].changes` is an
+empty set (including the live `{values:[]}` shape):
+
+> `<N>` selected book(s) could not be supported and no reviewable change was produced. Choose whether to exclude them or move them to Suggested Additional References.
+
+**Post-validation placement is mandatory:** `proposalService.validateProposal` (proposal-service.js:530)
+rejects any proposal that already carries `requiresClarification`, so setting the flag earlier would
+turn this into a failed, no-proposal job. Setting it after validation keeps `status:done`, persists
+the proposal as `PROPOSED`, and lets the existing clarification card render. The structured question
+itself is already attached via `group.metadata.clarification` (C2 machinery, §39) and persists
+unchanged — no other file touched. A question with a non-empty change set, or an empty change set
+with no question (the bulk-path refusal at ai.service.js:1649-1653 still governs), leaves the flag
+false.
+
+**Why clarification, not refusal:** the supported subset is real, reviewable work and the
+instructor needs a decision (exclude the unsupported books, or move them to Suggested Additional
+References), not a generic "generation failed". The F3 scope-mismatch precedent already establishes
+that a recoverable scope question is a 422 `requiresClarification` with a terminal prompt, not a
+hard refusal with no next step.
+
+### Tests
+
+9 new unit tests in `backend/tests/ai-update-generation-pipeline.test.js` (deterministic strategy /
+finalizer controls stub the classifier and citation finalizer; both real implementations remain the
+default, so the classifier itself is never edited):
+
+- `PIPE-CLARIFY-01a` full + references-only scopeKeys → 422, `requiresClarification`, clarification
+  event, zero generation calls, zero proposals.
+- `01b` full + `regenerate_sections` single section → same.
+- `01c` full + `regenerate_full` → proposal covering all sections, no new prompt.
+- `01d` segment + matching narrow strategy → unchanged behavior, no new guard.
+- `01e` classifier already `requiresClarification` → pre-existing message wins.
+- `02a` empty change set + question → flag true, prompt, intact clarification, `PROPOSED`.
+- `02b` non-empty change set + question → flag false.
+- `02c` empty change set without question → flag false.
+- `02d` `validateProposal` rejects a pre-set flag (proves the post-validation placement).
+
+Gates: focused `ai-update-generation-pipeline` + `ai-citation-selection-refusals` = 61/63 pass
+(the 2 are known failures from `final2-failures.txt`); `request-strategy.test.js` green and
+**unchanged** (46/46); full backend suite 1644 tests / 38 failures — byte-for-byte the known
+failures, **zero new**; frontend regression `clarification-card.test.tsx`,
+`clarification-options-shared.test.ts`, `generation-job-clarification.test.ts` = 3 files / 7 tests
+green; eslint clean on both touched files.
+
+### Live replay (local, final code; artifacts in `/tmp/opencode/breadth/fixverify/`)
+
+Backend restarted from `backend/`, healthz `200`; cookies refreshed via the instructor quick-login
+flow and sent with `curl -H "Cookie: $(cat cookies.txt)"` (never `-b`). PROPOSED **100 → 102 (+2)**:
+F1 and F5 only; both remain `PROPOSED`, no applies. No transport retries (no 429/5xx, no poll auth
+expiry).
+
+| spec | expected | actual (verbatim terminal / proposal fields) | verdict |
+|---|---|---|---|
+| `08-F2-RESEARCH.json` | failed, `GENERATION_FAILED`, `requiresClarification:true`, both choices in prompt, 0 new proposals, clarification event | `status:"failed"`, `reasonCode:"GENERATION_FAILED"`, `requiresClarification:true`, `clarificationPrompt:"The instruction reads as a suggested_additional_references-only change, but you chose a full-syllabus regeneration. Choose either the suggested_additional_references-only change or a full regeneration."`, `resultKeys:null`, `proposal=none`; events `model`/`clarification`/`failed` | PASS |
+| `11-F2-CAPSTONE.json` | same | identical verbatim terminal fields and events, `proposal=none` | PASS |
+| `07-F1-RESEARCH.json` (negative control) | still `done`, 9 sections, no new prompt | `status:"done"`, `requiresClarification:false`, `clarificationPrompt:null`, 9 suggestion keys + 9 proposal groups, `proposal=prop_2543dfc55dc54b6a7804c124`; no `clarification` event | PASS |
+| `16-F5-PROGRAMMING-EDIT.json` | proposal flag + prompt + `clarification.kind:"unsupported_selection"`, `done`, `PROPOSED` | `status:"done"`; `prop_eb23fe84c171e78f63a0330e` `status:"PROPOSED"`, `requiresClarification:true`, `clarificationPrompt:"2 selected book(s) could not be supported and no reviewable change was produced. Choose whether to exclude them or move them to Suggested Additional References."`, `clarification.kind:"unsupported_selection"`, `reason:"requested_addition_count_unmet"`, 2 unsupported book ids; events `partial_fulfillment` ("3 citations were requested and 1 was matched...") + `clarification` ("2 selected books could not be supported by the evidence review and are carried as a question on the proposal...") | PASS |
+
+### Deploy
+
+Parent repo `main` fast-forwarded `bd8f7393..e41a1d23` and pushed to `Agaseeyyy main` (drone-ssh →
+Oracle VPS `/home/ubuntu/projects/syllabus-system`, xpipe system "my oracle vps"). VPS verification:
+`git -C /home/ubuntu/projects/syllabus-system log --oneline -1` →
+`e41a1d23 fix(ai): surface scope-conflict and empty-change-set clarifications`.
+The literal `pm2 syllabus-system online` is not a valid pm2 subcommand and returned verbatim:
+`[PM2][ERROR] Command not found` — verified instead with `pm2 list`: the `syllabus-system` process
+is `online` (id 3, pid 1889760, uptime 47s at check, ↺14), i.e. drone-ssh pulled the new commit and
+restarted it. Docs commit 2: `docs: record clarification fixes (§43)`.
