@@ -132,15 +132,42 @@ function humanizeReferenceKeys(keys, result) {
 const REFUSAL_LINE_LIMIT = 160;
 const REFUSAL_TITLE_LIMIT = 3;
 
+// Cell text and model-emitted citation lines reach these messages with the
+// document's presentation still attached: `<p><span>Weeks 4</span>…` and
+// `Routing &amp; Switching`. Refusals must read as plain text ("Weeks 4-5
+// (row 3)"), so decode entities and drop markup at the single interpolation
+// boundary instead of changing every message builder. The verified records
+// themselves keep the canonical title; only the human-readable copy is cleaned.
+const MESSAGE_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", "#39": "'", nbsp: " ", "#160": " " };
+
+function decodeMessageEntities(value) {
+  return String(value ?? "").replace(/&(#(?:x[0-9a-f]+|\d+)|[a-z]+);/giu, (match, name) => {
+    const key = name.toLowerCase();
+    if (Object.hasOwn(MESSAGE_ENTITIES, key)) return MESSAGE_ENTITIES[key];
+    if (!key.startsWith("#")) return match;
+    const codePoint = key.startsWith("#x") ? Number.parseInt(key.slice(2), 16) : Number.parseInt(key.slice(1), 10);
+    return Number.isInteger(codePoint) && codePoint >= 0 && codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : match;
+  });
+}
+
+function messagePlainText(value) {
+  return decodeMessageEntities(String(value ?? ""))
+    .replace(/<br\s*\/?>/giu, " ")
+    .replace(/<\/(?:p|div|li|tr|h[1-6])>/giu, " ")
+    .replace(/<[^>]*>/gu, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
+}
+
 function quoteRefusalLine(line) {
-  const text = String(line ?? "").replace(/\s+/g, " ").trim();
+  const text = messagePlainText(line);
   const shown = text.length > REFUSAL_LINE_LIMIT ? `${text.slice(0, REFUSAL_LINE_LIMIT - 1)}…` : text;
   return `"${shown}"`;
 }
 
 // Bounded, de-duplicated title list: "A", "A" and "B", or "A", "B" and 2 more.
 function formatPermittedTitles(titles) {
-  const unique = [...new Set((titles ?? []).map(title => String(title ?? "").trim()).filter(Boolean))];
+  const unique = [...new Set((titles ?? []).map(title => decodeMessageEntities(String(title ?? "")).trim()).filter(Boolean))];
   if (!unique.length) return "";
   const shown = unique.slice(0, REFUSAL_TITLE_LIMIT).map(title => `"${title}"`);
   const rest = unique.length - shown.length;
@@ -151,14 +178,14 @@ function formatPermittedTitles(titles) {
 // "Week 5", "Week 5 (row 5)" (1-based row, matching the existing row events),
 // or "Row 5" when the plan has no week column.
 function describeRefusalRow(weekField, rowIndex, row) {
-  const week = weekField ? String(row?.[weekField] ?? "").replace(/\s+/g, " ").trim() : "";
+  const week = weekField ? messagePlainText(row?.[weekField]).replace(/\s*[-–]\s*/gu, "-") : "";
   const rowLabel = `row ${rowIndex + 1}`;
   if (!week) return `Row ${rowIndex + 1}`;
   return /^weeks?\b/i.test(week) ? `${week.charAt(0).toUpperCase()}${week.slice(1)} (${rowLabel})` : `Week ${week} (${rowLabel})`;
 }
 
 function selectedTitleFor(book) {
-  return book?.title ? `"${String(book.title).trim()}"` : "a catalog record without a title";
+  return book?.title ? `"${decodeMessageEntities(String(book.title).trim())}"` : "a catalog record without a title";
 }
 
 // The fixed option set of the partial-fulfillment question. A closed enum, so
@@ -186,7 +213,7 @@ function buildUnsupportedSelectionQuestion({ requestedBooks = [], sources = [], 
   const unsupported = new Map();
   for (const book of requestedBooks) {
     if (!book?.id || supported.has(book.id) || unsupported.has(book.id)) continue;
-    unsupported.set(book.id, book.title ? String(book.title).trim() : null);
+    unsupported.set(book.id, book.title ? decodeMessageEntities(String(book.title).trim()) : null);
   }
   if (!unsupported.size) return null;
   return {
@@ -553,6 +580,33 @@ function retainDowngradedPriorSources({ mapping, previousRow, renderedCell, colu
  * text and registry membership consistent. Shared by the chunked finalizer
  * caller and the single-call path.
  */
+// The CARE-week prompt tells the model to write "N/A" in the non-content cells
+// of consultation rows. Segment runs sometimes carry that placeholder into the
+// references cell when no citation was planned for the row. A references cell
+// must never be proposed as literal "N/A": keep the saved cell when there is
+// one, otherwise leave it explicitly empty (the full-mode convention). Only
+// whole-cell placeholders are touched; real or partially filled text is kept.
+function isPlaceholderReferenceValue(value) {
+  if (typeof value !== "string") return false;
+  return messagePlainText(value).replace(/\.$/u, "").toUpperCase() === "N/A";
+}
+
+function dropPlaceholderReferenceCells(result, entries, currentContents = {}) {
+  const { learningPlanColumnRoles } = require("../../templates");
+  for (const entry of entries ?? []) {
+    if (entry?.semantic?.role !== "learning_plan" || !Array.isArray(result?.[entry.name])) continue;
+    const { referencesField } = learningPlanColumnRoles(entry);
+    if (!referencesField) continue;
+    const previousRows = currentContents?.[entry.name] ?? [];
+    for (const [rowIndex, row] of result[entry.name].entries()) {
+      if (!isPlaceholderReferenceValue(row?.[referencesField])) continue;
+      const previous = row?._rowId ? previousRows.find(candidate => candidate?._rowId === row._rowId) ?? previousRows[rowIndex] : previousRows[rowIndex];
+      const saved = previous?.[referencesField];
+      row[referencesField] = typeof saved === "string" && !isPlaceholderReferenceValue(saved) ? saved : "";
+    }
+  }
+}
+
 async function planSectionReferenceCitations(result, structure, { course = null, callModel = null, onEvent = null, currentContents = {}, instruction = "", allowedFields = null, allowedKeys = null, preserveExistingCitations = [], citationRequest = null, referenceEvidenceByKey = {}, signal, assessmentRun, catalogEvidence, scheduledBlocks = [], citationPlans = new Map(), validationOnly = false, catalogAssisted = false, proposedBindingsByPlan = new Map(), declaredBindingsByPlan = new Map(), annotationTransport = "ok", priorityBookIds = [], exclusiveBooks = false, yearFloor: explicitYearFloor, scopedRowIndices = null } = {}) {
   signal?.throwIfAborted();
   const { learningPlanColumnRoles, allowsIndependentWeeklySources } = require("../../templates");
@@ -616,6 +670,7 @@ async function planSectionReferenceCitations(result, structure, { course = null,
   if (cachedPlans.some(Boolean)) {
     // Finalization verifies the already selected graph. It must not launch a
     // second decomposition, discovery or judgment cycle to hide stale output.
+    dropPlaceholderReferenceCells(result, planLoops, currentContents);
     for (const [index, loop] of planLoops.entries()) {
       const cached = cachedPlans[index];
       const columns = learningPlanColumnRoles(loop);
@@ -772,6 +827,10 @@ async function planSectionReferenceCitations(result, structure, { course = null,
         .map(line => registry.byLine.get(line)).filter(Boolean), summary: outcome.summary });
   }
   signal?.throwIfAborted();
+  // Last write before the plan is handed to the proposal builders: a CARE-week
+  // "N/A" rendered by the model must never reach a references cell. Do this on
+  // `working` so the cached cell hashes below describe what is actually stored.
+  dropPlaceholderReferenceCells(working, planLoops, currentContents);
   for (const { loop, ...completedPlan } of completed) {
     const { referencesField } = learningPlanColumnRoles(entries.find(entry => entry.name === loop));
     citationPlans.set(loop, {
@@ -1356,6 +1415,10 @@ module.exports = {
   planSectionReferenceCitations,
   liftReferenceMetadata,
   finalizeScopedCitationGroups,
+  decodeMessageEntities,
+  messagePlainText,
+  isPlaceholderReferenceValue,
+  dropPlaceholderReferenceCells,
   quoteRefusalLine,
   formatPermittedTitles,
   describeRefusalRow,

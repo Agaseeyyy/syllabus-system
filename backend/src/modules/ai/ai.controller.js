@@ -26,8 +26,22 @@ function runJob(job) {
       // Deliver completed sections early so users can review content during generation.
       onPartial: (partial) => !controller.signal.aborted && jobStore.updateJob(job.id, { partialResult: partial }),
     })
-    .then((result) => {
+    .then(async (result) => {
       controller.signal.throwIfAborted();
+      // A retry for the same draft may have superseded this job while it kept
+      // running. Its work still completes, but the proposal must not appear as
+      // a second pending proposal the instructor never asked for (breadth §42).
+      if (job.superseded && result?.proposal?.proposalId) {
+        try {
+          await require("./generation/proposal-service").demoteProposalToSuperseded(result.proposal.proposalId);
+          job.demoted = true;
+          result.proposal.status = "SUPERSEDED";
+          jobStore.addJobEvent(job.id, "superseded", "Superseded by a newer generation for this draft; its proposal is not pending.");
+        } catch (error) {
+          // demotion is best-effort: never fail a job that finished its work.
+          console.warn("[ai/controller] could not demote superseded proposal", error?.message);
+        }
+      }
       // result is a parsed object. res.json escapes strings through JSON.stringify.
       jobStore.addJobEvent(job.id, "done", "Draft completed.");
       jobStore.updateJob(job.id, { status: "done", result, standardsRevision: job.params.standardsRevision });
@@ -93,6 +107,25 @@ async function generateSyllabusSuggestion(req, res, next) {
       return next(new AppError("syllabusId or courseId is required.", 400));
     }
 
+    // A new generation for a draft supersedes any still-running job for that
+    // draft. Those jobs are NOT aborted — they finish server-side — but their
+    // eventual proposal is demoted so a retry cannot leave an orphan PROPOSED.
+    jobStore.supersedeRunningJobsForSyllabus(params.syllabusId);
+    // Also cover the job that finished while the client was away (e.g. an
+    // auth-expired poll): its result was never delivered to anyone.
+    const orphanProposals = jobStore.unsurfacedProposalsForSyllabus(params.syllabusId);
+    if (orphanProposals.length) {
+      const proposalService = require("./generation/proposal-service");
+      await Promise.all(orphanProposals.map(async ({ jobId, proposalId }) => {
+        try {
+          await proposalService.demoteProposalToSuperseded(proposalId);
+          const orphanJob = jobStore.getJob(jobId);
+          if (orphanJob?.result?.proposal?.proposalId === proposalId) orphanJob.result.proposal.status = "SUPERSEDED";
+        } catch (error) {
+          console.warn("[ai/controller] could not demote orphan proposal", error?.message);
+        }
+      }));
+    }
     const job = jobStore.createJob(params);
     runJob(job);
 
@@ -109,6 +142,9 @@ async function getSyllabusSuggestionJob(req, res, next) {
     if (!job) {
       return res.status(404).json({ status: "failed", error: "Job not found or expired." });
     }
+    // A poll that observes a finished result means the proposal was surfaced;
+    // only undelivered results are eligible for orphan demotion on a retry.
+    if (job.status === "done") jobStore.markJobDelivered(job.id);
     const view = jobStore.publicView(job);
     // Use res.json to serialize the response object safely.
     // Do not construct JSON with template literals or string concatenation.

@@ -42,3 +42,103 @@ test(`a deadline aborts ${instruction.trim() ? "editing" : "full generation"} an
   assert.equal(job.result, null);
 });
 }
+
+test("D4: a retry supersedes a still-running job; that job still finishes but its proposal is demoted", async () => {
+  const stub = (path, exports) => {
+    const resolved = require.resolve(path);
+    require.cache[resolved] = { id: resolved, filename: resolved, loaded: true, exports };
+  };
+  const deferred = [];
+  stub("../src/modules/ai/ai.service", {
+    generateSyllabusSuggestion: () => new Promise(resolve => { deferred.push(resolve); }),
+  });
+  const demoted = [];
+  stub("../src/shared/lib/db", { prisma: {
+    syllabus: { findUnique: async () => ({ id: "s1", courseId: "c1", curriculumId: "cur1", templateId: "t1",
+      status: "DRAFT", archived: false, updatedAt: new Date("2026-01-01T00:00:00.000Z") }) },
+    syllabusAiUpdate: { update: async ({ where, data }) => {
+      demoted.push({ id: where.id, status: data.status });
+      return { ...where, status: data.status, groups: [], expiresAt: new Date(Date.now() + 1000) };
+    } },
+  } });
+  stub("../src/modules/settings", { creationContext: async () => {} });
+  stub("../src/modules/ai/generation/generation-context", { getSyllabusContext: async () => ({ contents: {}, standardsRevision: null }) });
+  for (const path of ["../src/modules/ai/generation/proposal-service", "../src/modules/ai/ai.controller", "../src/modules/ai/jobStore"]) {
+    delete require.cache[require.resolve(path)];
+  }
+  const controller = require("../src/modules/ai/ai.controller");
+  const store = require("../src/modules/ai/jobStore");
+  const makeRes = () => ({ status() { return this; }, json(body) { this.body = body; } });
+  const req = { body: { syllabusId: "s1", instruction: "regenerate", baseUpdatedAt: "2026-01-01T00:00:00.000Z" }, user: { id: "u1" } };
+  const firstRes = makeRes();
+  await controller.generateSyllabusSuggestion(req, firstRes, error => { throw error; });
+  const secondRes = makeRes();
+  await controller.generateSyllabusSuggestion(req, secondRes, error => { throw error; });
+  const older = store.getJob(firstRes.body.jobId);
+  const newer = store.getJob(secondRes.body.jobId);
+  assert.equal(older.superseded, true, "the first, still-running job is superseded by the retry");
+  assert.equal(newer.superseded, false, "the retry itself is not superseded");
+
+  deferred[0]({ proposal: { proposalId: "prop_old" } });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(demoted, [{ id: "prop_old", status: "SUPERSEDED" }], "the orphan proposal is demoted, never PROPOSED");
+  assert.equal(older.status, "done", "the old job still completes server-side");
+
+  deferred[1]({ proposal: { proposalId: "prop_new" } });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(demoted.length, 1, "the retry's own proposal is untouched");
+  assert.equal(newer.status, "done");
+});
+
+test("D4: a finished job whose result was never polled is an orphan; a delivered one is kept", async () => {
+  const stub = (path, exports) => {
+    const resolved = require.resolve(path);
+    require.cache[resolved] = { id: resolved, filename: resolved, loaded: true, exports };
+  };
+  const deferred = [];
+  stub("../src/modules/ai/ai.service", {
+    generateSyllabusSuggestion: () => new Promise(resolve => { deferred.push(resolve); }),
+  });
+  const demoted = [];
+  stub("../src/shared/lib/db", { prisma: {
+    syllabus: { findUnique: async () => ({ id: "s2", courseId: "c1", curriculumId: "cur1", templateId: "t1",
+      status: "DRAFT", archived: false, updatedAt: new Date("2026-01-01T00:00:00.000Z") }) },
+    syllabusAiUpdate: { update: async ({ where, data }) => {
+      demoted.push(where.id);
+      return { ...where, status: data.status, groups: [], expiresAt: new Date(Date.now() + 1000) };
+    } },
+  } });
+  stub("../src/modules/settings", { creationContext: async () => {} });
+  stub("../src/modules/ai/generation/generation-context", { getSyllabusContext: async () => ({ contents: {}, standardsRevision: null }) });
+  for (const path of ["../src/modules/ai/generation/proposal-service", "../src/modules/ai/ai.controller", "../src/modules/ai/jobStore"]) {
+    delete require.cache[require.resolve(path)];
+  }
+  const controller = require("../src/modules/ai/ai.controller");
+  const store = require("../src/modules/ai/jobStore");
+  const makeRes = () => ({ status() { return this; }, json(body) { this.body = body; } });
+  const req = { body: { syllabusId: "s2", instruction: "regenerate", baseUpdatedAt: "2026-01-01T00:00:00.000Z" }, user: { id: "u1" } };
+
+  // Job 1 finishes but its result is never polled (the client's poll died).
+  const firstRes = makeRes();
+  await controller.generateSyllabusSuggestion(req, firstRes, error => { throw error; });
+  deferred[0]({ proposal: { proposalId: "prop_unsurfaced" } });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(store.getJob(firstRes.body.jobId).status, "done");
+
+  // Job 2 finishes and IS polled, so its proposal was actually surfaced.
+  const secondRes = makeRes();
+  await controller.generateSyllabusSuggestion(req, secondRes, error => { throw error; });
+  deferred[1]({ proposal: { proposalId: "prop_delivered" } });
+  await new Promise(resolve => setImmediate(resolve));
+  const pollRes = makeRes();
+  await controller.getSyllabusSuggestionJob({ params: { jobId: secondRes.body.jobId } }, pollRes, error => { throw error; });
+  assert.equal(store.getJob(secondRes.body.jobId).delivered, true);
+
+  // A retry demotes only the unsurfaced proposal.
+  const thirdRes = makeRes();
+  await controller.generateSyllabusSuggestion(req, thirdRes, error => { throw error; });
+  assert.deepEqual(demoted, ["prop_unsurfaced"], "only the never-surfaced orphan is demoted");
+  assert.equal(store.getJob(thirdRes.body.jobId).superseded, false);
+  deferred[2]({ proposal: { proposalId: "prop_third" } });
+  await new Promise(resolve => setImmediate(resolve));
+});

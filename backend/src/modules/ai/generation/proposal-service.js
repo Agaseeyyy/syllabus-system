@@ -872,6 +872,32 @@ async function markProposalApplied({ proposalId, appliedGroupIds, receipt }) {
 }
 
 /**
+ * A retry after the client stopped polling supersedes an older, still-running
+ * job for the same draft. The old job is left to finish server-side (job
+ * survival is intentional), but its proposal must not become a second
+ * user-visible PROPOSED entry. SUPERSEDED keeps the payload auditable while
+ * excluding it from the pending-proposal query, which only selects PROPOSED.
+ */
+async function demoteProposalToSuperseded(proposalId) {
+  if (!proposalId) return null;
+  let updated;
+  try {
+    updated = await prisma.syllabusAiUpdate.update({
+      where: { id: proposalId },
+      data: { status: "SUPERSEDED" },
+    });
+  } catch (error) {
+    if (error?.code === "P2025") return null; // already gone / never persisted
+    throw error;
+  }
+  const memory = proposalsMemoryStore.get(proposalId);
+  if (memory) proposalsMemoryStore.set(proposalId, { ...memory, status: "SUPERSEDED" });
+  const proposal = fromRecord(updated);
+  if (proposal) proposalsMemoryStore.set(proposal.proposalId, proposal);
+  return proposal;
+}
+
+/**
  * Record the instructor's answer to a partial-fulfillment question on the
  * proposal's durable group metadata. Only "exclude" is an answer here: it does
  * not change the delta (the proposal already excludes the book), it only stops
@@ -950,5 +976,6 @@ module.exports = {
   fromRecord,
   toRecord,
   markProposalApplied,
+  demoteProposalToSuperseded,
   resolveProposalClarification,
 };

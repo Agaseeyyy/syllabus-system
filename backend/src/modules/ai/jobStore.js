@@ -32,6 +32,14 @@ function createJob(params) {
     error: null,
     retryable: false,
     resetAt: null,
+    // A newer submission for the same draft sets this on the superseded job.
+    // The job is never aborted; only its eventual proposal is demoted so the
+    // retry cannot surface a second user-visible proposal.
+    superseded: false,
+    // Flipped when a client actually polls a finished job. A proposal from a
+    // job that completed but was never polled was never surfaced to anyone, so
+    // a later submission for the same draft may demote it as an orphan.
+    delivered: false,
     // Chunk-level progress for full-mode runs, e.g.
     // { steps: ["metadata","outcomes",...], done: ["metadata"], current: "outcomes", total: 4 }
     progress: null,
@@ -102,6 +110,52 @@ function updateJob(id, patch) {
   return job;
 }
 
+/**
+ * Mark jobs still running for a syllabus as superseded by a newer submission.
+ * The jobs keep running server-side; their proposal is demoted when it lands.
+ * @returns {string[]} ids of the jobs that were superseded
+ */
+function supersedeRunningJobsForSyllabus(syllabusId) {
+  if (!syllabusId) return [];
+  const superseded = [];
+  for (const job of jobs.values()) {
+    if (job.params?.syllabusId !== syllabusId) continue;
+    if (!["pending", "running"].includes(job.status)) continue;
+    job.superseded = true;
+    job.updatedAt = Date.now();
+    superseded.push(job.id);
+  }
+  return superseded;
+}
+
+/** Record that a client actually observed a finished job's result. */
+function markJobDelivered(jobId) {
+  const job = jobs.get(jobId);
+  if (!job || job.status !== "done") return false;
+  job.delivered = true;
+  job.updatedAt = Date.now();
+  return true;
+}
+
+/**
+ * Completed jobs whose proposal was never polled by a client. A retry for the
+ * same draft demotes these: the job finished, but nobody ever saw its proposal.
+ * Jobs whose result WAS polled are left alone — that proposal is legitimate.
+ */
+function unsurfacedProposalsForSyllabus(syllabusId) {
+  if (!syllabusId) return [];
+  const found = [];
+  for (const job of jobs.values()) {
+    if (job.params?.syllabusId !== syllabusId || job.status !== "done" || job.delivered || job.demoted) continue;
+    const proposalId = job.result?.proposal?.proposalId;
+    if (!proposalId) continue;
+    job.superseded = true;
+    job.demoted = true;
+    found.push({ jobId: job.id, proposalId });
+  }
+  return found;
+}
+
 function publicView(job) {
   if (!job) return null;
   for (const group of job.result?.proposal?.groups ?? []) {
@@ -130,4 +184,4 @@ function publicView(job) {
   };
 }
 
-module.exports = { createJob, getJob, updateJob, addJobEvent, publicView };
+module.exports = { createJob, getJob, updateJob, addJobEvent, supersedeRunningJobsForSyllabus, markJobDelivered, unsurfacedProposalsForSyllabus, publicView };

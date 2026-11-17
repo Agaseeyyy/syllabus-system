@@ -871,3 +871,50 @@ test("BUG-1 guard: a downgraded NEW (non-prior) source is still not added", asyn
 function citationLinesFromText(text) {
   return String(text ?? "").split("\n").map(line => line.trim()).filter(Boolean);
 }
+
+// --- breadth §42 small-defect batch (D1-D3) ---------------------------------
+const {
+  describeRefusalRow,
+  quoteRefusalLine,
+  selectedTitleFor,
+  dropPlaceholderReferenceCells,
+} = require("../src/modules/ai/generation/reference-postprocess");
+
+test("D2: a refusal week label is plain text, never raw draft HTML", () => {
+  const rawWeek = '<p style="text-align:left;margin-top:0pt"><span>Weeks 4</span><span> - </span><span>5</span></p>' +
+    '<p style="text-align:left;margin-top:0pt"><span>6 Hours</span></p>';
+  const label = describeRefusalRow("time_frame", 2, { time_frame: rawWeek });
+  assert.equal(label, "Weeks 4-5 6 Hours (row 3)");
+  assert.ok(!label.includes("<") && !label.includes(">"), "no markup in the refusal label");
+  assert.ok(!label.includes("style=") && !label.includes("span"), "no draft presentation survived");
+});
+
+test("D3: quoted citation lines and selected titles decode HTML entities before interpolation", () => {
+  const line = 'Abdulraheem Almaweri. 2026. Routing &amp; Switching. Zenodo. https://doi.org/10.5281/zenodo.18320931.';
+  const quoted = quoteRefusalLine(line);
+  assert.ok(quoted.includes("Routing & Switching"), "the quoted title is decoded");
+  assert.ok(!quoted.includes("&amp;"), "no entity leaks into the refusal");
+  assert.equal(selectedTitleFor({ title: "Routing &amp; Switching" }), '"Routing & Switching"');
+});
+
+test("D1: a generated N/A references cell is never proposed — the saved cell is kept, else empty", () => {
+  const loop = { name: "learning_plan", semantic: { confirmed: true, role: "learning_plan" }, fields: [{ name: "references", binding: "references" }] };
+  const saved = "Creswell, J. W. (2018). Research Design. SAGE.";
+  const result = { learning_plan: [
+    { _rowId: "r1", references: saved, time_frame: "Weeks 1-2" },
+    { _rowId: "r2", references: "N/A", time_frame: "Week 10" },
+    { _rowId: "r3", references: "<p>N/A</p>", time_frame: "Week 19" },
+    { _rowId: "r4", references: "Smith, A. (2024). Real citation.", time_frame: "Week 3" },
+  ] };
+  const current = { learning_plan: [
+    { _rowId: "r1", references: "older" },
+    { _rowId: "r2", references: saved },
+    { _rowId: "r3", references: "" },
+  ] };
+  dropPlaceholderReferenceCells(result, [loop], current);
+  assert.equal(result.learning_plan[0].references, saved, "legitimate generated text is untouched");
+  assert.equal(result.learning_plan[1].references, saved, "the saved references cell is restored");
+  assert.equal(result.learning_plan[2].references, "", "an empty saved cell stays explicitly empty");
+  assert.equal(result.learning_plan[3].references, "Smith, A. (2024). Real citation.", "real citations are untouched");
+  assert.ok(!JSON.stringify(result).includes("N/A"), "no literal N/A remains in any references cell");
+});
