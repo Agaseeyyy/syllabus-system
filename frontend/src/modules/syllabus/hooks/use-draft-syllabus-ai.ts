@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState, useRef, useEffect } from "react";
 import { useWatch, type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
-import { restoreRichTextReviewUnit } from "@syllabus-system/shared";
+import { restoreRichTextReviewUnit, type ClarificationOption } from "@syllabus-system/shared";
 import { getScheduleReviewSections } from "../utils/ai-schedule-review";
 
 import {
@@ -11,6 +11,7 @@ import {
   getSyllabusGenerationJob,
 } from "@/modules/syllabus/actions/generate-ai-suggestion.action";
 import { applyAiUpdateProposal } from "../actions/apply-ai-update.action";
+import { resolveClarification } from "../actions/resolve-clarification.action";
 import { updateSyllabus } from "../actions/update-syllabus.action";
 import { fetchPendingProposals } from "@/modules/syllabus/data/fetch-pending-proposals";
 import type { AutoSaveFlushResult } from "@/modules/syllabus/hooks/use-auto-save";
@@ -546,14 +547,27 @@ export function useDraftSyllabusAi({
   // instruction is explicit, the selected books are exactly the asked-for
   // remainder, and every server guard re-arms against the current draft.
   const answerClarification = useCallback((
-    option: "exclude" | "move_to_additional",
+    option: ClarificationOption,
     bookIds: string[],
     question: AiClarification,
   ) => {
     const key = [...question.bookIds].sort().join("|");
     if (option === "exclude") {
       // The proposal already leaves this book out; there is nothing to send.
+      // Persist the acknowledgement so the card does not come back on reload
+      // (handoff §39). The local key still hides it immediately while the
+      // request is in flight; a failed save tells the instructor instead of
+      // silently losing their answer.
       setResolvedClarificationKeys(prev => prev.includes(key) ? prev : [...prev, key]);
+      const proposalId = proposalRef.current?.proposalId;
+      if (proposalId) {
+        void resolveClarification({ syllabusId: syllabi.id, proposalId, option }).then((result) => {
+          if (!result.ok) {
+            setResolvedClarificationKeys(prev => prev.filter(entry => entry !== key));
+            toast.error(result.error || "Could not save your answer. Please try again.");
+          }
+        });
+      }
       toast.message("The proposal already excludes this book. You can apply it directly.");
       return;
     }
@@ -562,7 +576,7 @@ export function useDraftSyllabusAi({
     setFullDraftInstruction(instruction);
     setResolvedClarificationKeys(prev => prev.includes(key) ? prev : [...prev, key]);
     void runGenerate(instruction, { selectedBookIds: bookIds });
-  }, [runGenerate]);
+  }, [runGenerate, syllabi.id]);
 
   const resumeChecked = useRef(false);
   useEffect(() => {

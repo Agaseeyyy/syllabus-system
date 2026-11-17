@@ -643,7 +643,17 @@ async function applyAiUpdate({ syllabusId, proposalId, groupIds, rejectedGroupId
   }
 }
 
+async function resolveAiUpdateClarification({ syllabusId, proposalId, user }) {
+  if (!user || !user.id) throw new AppError("Authentication required.", 401);
+  return proposalService.resolveProposalClarification({
+    syllabusId,
+    proposalId,
+    actorId: user.id,
+  });
+}
+
 module.exports = {
   applyAiUpdate,
+  resolveAiUpdateClarification,
   materializeReferenceMappings,
 };

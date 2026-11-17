@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Clarification, ClarificationOption } from "@syllabus-system/shared";
 import type { ProgramOutcome } from "@/shared/types/template";
 
 import type { EditableSyllabusSection } from "./editor";
@@ -52,16 +53,9 @@ export type CopilotGenerateOptions = {
 };
 
 // Structured follow-up carried on a proposal whose weekly citation request was
-// only partly fulfilled. Fixed enum from the server, never free text.
-export type AiClarification = {
-  kind: "unsupported_selection";
-  bookIds: string[];
-  supportedBookIds: string[];
-  reason: "requested_addition_count_unmet";
-  options: ("exclude" | "move_to_additional")[];
-  titles?: Record<string, string>;
-  lines?: string[];
-};
+// only partly fulfilled. Its shape and closed option enum come from the shared
+// schema (handoff §39); never re-declare the values here.
+export type AiClarification = Clarification;
 
 export type CopilotWarning = {
   id: "schedule" | "empty_fields" | "references";
@@ -173,7 +167,7 @@ export type AICopilotPanelProps = {
   clarification?: AiClarification;
   resolvedClarificationKeys?: string[];
   /** Resolve the question locally (exclude) or send a new targeted request. */
-  onAnswerClarification?: (option: "exclude" | "move_to_additional", bookIds: string[]) => void;
+  onAnswerClarification?: (option: ClarificationOption, bookIds: string[]) => void;
   failureMessage?: string | null;
   onDismissClarification?: () => void;
   draftWarnings?: CopilotWarning[];

@@ -570,6 +570,81 @@ test("a hydrated proposal exposes the persisted clarification without a new colu
   assert.equal(fromRecord(record).clarification, undefined);
 });
 
+test("a resolved clarification is hidden from the hydrated proposal", () => {
+  const { fromRecord } = require("../src/modules/ai/generation/proposal-service");
+  const question = {
+    kind: "unsupported_selection",
+    bookIds: ["unsupported"],
+    supportedBookIds: ["matched"],
+    reason: "requested_addition_count_unmet",
+    options: ["exclude", "move_to_additional"],
+    resolved: true,
+    resolvedOption: "exclude",
+    resolvedAt: new Date().toISOString(),
+  };
+  const record = {
+    id: "prop_resolved", syllabusId: "draft", actorId: "instructor", requestId: null,
+    contractVersion: 3, status: "PROPOSED", promptVersion: null, model: null,
+    baseUpdatedAt: new Date().toISOString(), standardsRevision: null, templateHash: null,
+    courseHash: null, contextHash: null,
+    groups: JSON.stringify([{ id: "g1", targetSection: "learning_plan", metadata: { clarification: question } }]),
+    appliedGroupIds: null, receipt: null, expiresAt: new Date().toISOString(), createdAt: new Date().toISOString(),
+  };
+  const proposal = fromRecord(record);
+  assert.equal(proposal.clarification, undefined, "an answered question must not reappear after reload");
+  assert.ok(proposal.groups[0].metadata.clarification.resolved === true, "the answer stays recorded on the group");
+});
+
+test("the clarification options come from the shared schema, not a local copy", () => {
+  const shared = require("@syllabus-system/shared");
+  const { ClarificationOptionSchema } = shared;
+  assert.deepEqual(ClarificationOptionSchema.options, ["exclude", "move_to_additional"]);
+  assert.equal(ClarificationOptionSchema.safeParse("include_anyway").success, false);
+  const { fromRecord } = require("../src/modules/ai/generation/proposal-service");
+  const question = {
+    kind: "unsupported_selection", bookIds: ["b"], supportedBookIds: [], reason: "requested_addition_count_unmet",
+    options: [...ClarificationOptionSchema.options],
+  };
+  const record = {
+    id: "p", syllabusId: "d", actorId: "a", contractVersion: 3, status: "PROPOSED",
+    baseUpdatedAt: new Date().toISOString(),
+    groups: [{ id: "g", targetSection: "s", operation: "APPEND", changes: {}, metadata: { clarification: question } }],
+    expiresAt: new Date().toISOString(), createdAt: new Date().toISOString(),
+  };
+  assert.ok(fromRecord(record).clarification, "shared-schema values are accepted by hydration");
+});
+
+test("resolving a clarification persists the answer on the proposal groups", async () => {
+  const { resolveProposalClarification } = require("../src/modules/ai/generation/proposal-service");
+  const { prisma } = require("../src/shared/lib/db");
+  const question = {
+    kind: "unsupported_selection", bookIds: ["b"], supportedBookIds: ["s"], reason: "requested_addition_count_unmet",
+    options: ["exclude", "move_to_additional"],
+  };
+  const record = {
+    id: "prop_answer", syllabusId: "draft", actorId: "instructor", status: "PROPOSED",
+    groups: [{ id: "g", targetSection: "s", metadata: { clarification: question } }],
+  };
+  let written;
+  const originalFind = prisma.syllabusAiUpdate.findUnique;
+  const originalUpdate = prisma.syllabusAiUpdate.update;
+  prisma.syllabusAiUpdate.findUnique = async () => record;
+  prisma.syllabusAiUpdate.update = async (args) => { written = args; return { ...record, groups: args.data.groups }; };
+  try {
+    const result = await resolveProposalClarification({ syllabusId: "draft", proposalId: "prop_answer", actorId: "instructor" });
+    assert.deepEqual(result, { proposalId: "prop_answer", resolved: true });
+  } finally {
+    prisma.syllabusAiUpdate.findUnique = originalFind;
+    prisma.syllabusAiUpdate.update = originalUpdate;
+  }
+  assert.ok(written, "the durable proposal was written");
+  const stored = written.data.groups[0].metadata.clarification;
+  assert.equal(stored.resolved, true);
+  assert.equal(stored.resolvedOption, "exclude");
+  assert.ok(typeof stored.resolvedAt === "string");
+  assert.deepEqual(stored.bookIds, question.bookIds, "the question content is otherwise untouched");
+});
+
 test("a zero-match weekly count shortfall still refuses with the specific count message", async () => {
   const unsupported = catalogBook("unsupported", 26271, { title: "Unsupported Networking Book" });
   await runWeeklyCell({ row: error => {

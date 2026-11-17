@@ -4,12 +4,13 @@ import { CircleHelp, X } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import type { AiClarification } from "@/modules/syllabus/types/ai";
+import type { ClarificationOption } from "@syllabus-system/shared";
 
 type ClarificationCardProps = {
   question: AiClarification;
   /** Keys of questions the instructor has already answered locally. */
   resolvedKeys?: string[];
-  onAnswer: (option: "exclude" | "move_to_additional", bookIds: string[]) => void;
+  onAnswer: (option: ClarificationOption, bookIds: string[]) => void;
 };
 
 function questionKey(question: AiClarification): string {

@@ -132,6 +132,11 @@ router
   .route("/:id/ai-updates/:proposalId/apply")
   .post(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.applyAiUpdate);
 
+// Persist the instructor's "exclude" answer to a partial-fulfillment question
+router
+  .route("/:id/ai-updates/:proposalId/clarification")
+  .patch(requireRole(ROLES.INSTRUCTOR, ROLES.PC, ROLES.STAFF, ROLES.ADMIN), syllabusController.resolveAiUpdateClarification);
+
 // Review recovery: list this draft's PROPOSED proposals (latest first)
 router
   .route("/:id/ai-updates/pending")

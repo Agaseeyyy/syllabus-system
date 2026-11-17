@@ -552,6 +552,19 @@ async function applyAiUpdate(req, res, next) {
   }
 }
 
+// Persist the instructor's "exclude" answer to a partial-fulfillment question
+// (handoff §39). Apply is untouched: the proposal already leaves the book out.
+async function resolveAiUpdateClarification(req, res, next) {
+  try {
+    const { id, proposalId } = req.params;
+    const { resolveAiUpdateClarification: resolveService } = require("./services/ai-update-apply.service");
+    const result = await resolveService({ syllabusId: id, proposalId, user: req.user });
+    return res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+}
+
 // Review recovery: a finished generation's PROPOSED proposal must stay
 // reviewable after a reload. The job that created it is gone, so review state
 // is rehydrated from the durable proposals instead of in-flight session state.
@@ -578,6 +591,7 @@ module.exports = {
   createRevisionDraft,
   updateDraft,
   applyAiUpdate,
+  resolveAiUpdateClarification,
   listPendingAiUpdates,
   findSyllabusById,
   previewPdf,

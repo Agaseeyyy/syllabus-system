@@ -4,6 +4,9 @@ const crypto = require("crypto");
 const { prisma } = require("../../../shared/lib/db");
 const { AppError } = require("../../../shared/utils/AppError");
 const {
+  ClarificationOptionSchema,
+} = require("@syllabus-system/shared");
+const {
   validateLearningPlanDelta,
   validateCourseOutcomesDelta,
   validateRubricDelta,
@@ -709,15 +712,21 @@ function toRecord(proposal) {
 // holds it in memory as `proposal.clarification`, but that field has no column
 // of its own. Deriving it here keeps the two surfaces identical after a reload
 // (fetchPendingProposals -> fromRecord) without a schema migration or a write.
-// The shape is a closed enum owned by the server, so validate before handing it
-// to a renderer rather than trusting arbitrary stored JSON.
-const CLARIFICATION_OPTIONS = Object.freeze(["exclude", "move_to_additional"]);
+// The shape is a closed enum owned by the shared schema (handoff §39). Derive
+// the hydration validator from that single source of truth so the server, the
+// client and the schema cannot drift; validate before handing stored JSON to a
+// renderer rather than trusting arbitrary persisted data.
+const CLARIFICATION_OPTIONS = Object.freeze(ClarificationOptionSchema.options);
 
 function clarificationFromGroups(groups) {
   if (!Array.isArray(groups)) return undefined;
   for (const group of groups) {
     const question = group?.metadata?.clarification;
     if (!question || typeof question !== "object") continue;
+    // An answered question is not a question any more. The instructor's
+    // "exclude" answer is persisted on this same metadata (handoff §39), so a
+    // reload must not resurrect a card they already dismissed.
+    if (question.resolved === true) continue;
     if (question.kind !== "unsupported_selection") continue;
     if (question.reason !== "requested_addition_count_unmet") continue;
     if (!Array.isArray(question.bookIds) || !question.bookIds.length || !question.bookIds.every(id => typeof id === "string" && id)) continue;
@@ -862,6 +871,62 @@ async function markProposalApplied({ proposalId, appliedGroupIds, receipt }) {
   return proposal;
 }
 
+/**
+ * Record the instructor's answer to a partial-fulfillment question on the
+ * proposal's durable group metadata. Only "exclude" is an answer here: it does
+ * not change the delta (the proposal already excludes the book), it only stops
+ * the question being re-asked after a reload. "move_to_additional" is a NEW
+ * guarded request and never calls this. A new generation creates a new proposal
+ * with fresh group metadata, so its question is unanswered by construction.
+ */
+async function resolveProposalClarification({ syllabusId, proposalId, actorId }) {
+  if (!proposalId) throw new AppError("Missing proposal id.", 400);
+  const where = { id: proposalId };
+  if (syllabusId) where.syllabusId = syllabusId;
+  const existing = await prisma.syllabusAiUpdate.findUnique({ where: { id: proposalId } });
+  if (!existing || (syllabusId && existing.syllabusId !== syllabusId)) {
+    throw new AppError("AI update proposal not found.", 404);
+  }
+  if (actorId && existing.actorId !== actorId) {
+    throw new AppError("You cannot answer this proposal's question.", 403);
+  }
+  const groups = typeof existing.groups === "string" ? JSON.parse(existing.groups) : existing.groups;
+  if (!Array.isArray(groups)) throw new AppError("Malformed AI update proposal.", 500);
+  let answered = false;
+  const nextGroups = groups.map(group => {
+    const question = group?.metadata?.clarification;
+    if (!question || question.resolved === true) return group;
+    answered = true;
+    return {
+      ...group,
+      metadata: {
+        ...group.metadata,
+        clarification: {
+          ...question,
+          resolved: true,
+          resolvedOption: "exclude",
+          resolvedAt: new Date().toISOString(),
+        },
+      },
+    };
+  });
+  if (answered) {
+    await prisma.syllabusAiUpdate.update({
+      where,
+      data: { groups: JSON.parse(JSON.stringify(nextGroups)) },
+    });
+  }
+  // Keep the in-memory review surface in step with the durable write so the
+  // answer holds even before a reload.
+  const memory = proposalsMemoryStore.get(proposalId);
+  if (memory) {
+    memory.groups = nextGroups;
+    memory.clarification = undefined;
+    proposalsMemoryStore.set(proposalId, memory);
+  }
+  return { proposalId, resolved: true };
+}
+
 module.exports = {
   hashSectionContent,
   loopEntryFor,
@@ -885,4 +950,5 @@ module.exports = {
   fromRecord,
   toRecord,
   markProposalApplied,
+  resolveProposalClarification,
 };

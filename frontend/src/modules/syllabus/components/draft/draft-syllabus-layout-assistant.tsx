@@ -2,6 +2,7 @@
 
 import type { Dispatch, SetStateAction, ReactNode } from "react";
 import { BotIcon } from "lucide-react";
+import type { ClarificationOption } from "@syllabus-system/shared";
 
 import { Button } from "@/shared/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/shared/components/ui/sheet";
@@ -75,7 +76,7 @@ export function buildDraftCopilotProps({
     unfulfilledFacets: ai.currentProposal?.unfulfilledFacets,
     clarification: ai.currentProposal?.clarification,
     resolvedClarificationKeys: ai.resolvedClarificationKeys,
-    onAnswerClarification: (option: "exclude" | "move_to_additional", bookIds: string[]) => {
+    onAnswerClarification: (option: ClarificationOption, bookIds: string[]) => {
       const question = ai.currentProposal?.clarification;
       if (question) ai.answerClarification(option, bookIds, question);
     },
