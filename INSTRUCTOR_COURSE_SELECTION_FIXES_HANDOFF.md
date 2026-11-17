@@ -2271,3 +2271,67 @@ attempts (Week 4/8/18) created no proposals. Transport retries: **0**.
 run-case-b2.js, snapshot-live.cjs, s2s5-combined.cjs, s5-search-v4/…, s5-submit-v4…).
 Full archive `test-records/retest-r12/` committed first as `test(archive): preserve retest-r12
 evidence artifacts` before any batch-2 work.
+
+## 41. Search fail-closed fix — calibrated, deployed (2026-11-17, `7ab1f879`)
+
+The Books-tab search previously failed **OPEN**: garbage queries returned 8 books because a
+few tail cosine similarities (0.26–0.44) cleared the repository's 0.25 default floor. An
+absolute per-result floor alone cannot discriminate — the useful signal is the **query-level
+top-1 similarity**. Fix is **service-layer only** (`book-lookup.service.js` + `utils/constants.js`);
+`embedding.repository.js` is intentionally UNTOUCHED so the citation pipeline's
+`catalog-evidence.js:136` still inherits 0.25 and `reference-repair.js` still passes explicit
+0.28. No migrations, no config/`ai_config` change, DB SELECT-only.
+
+### The fix and calibration
+
+- Named constants in `backend/src/modules/book-lookup/utils/constants.js`:
+  `SEARCH_QUERY_MIN_TOP_SIMILARITY = 0.47` (whole-query gate) and
+  `SEARCH_RESULT_MIN_SIMILARITY = 0.35` (per-result floor).
+- `vectorSearch()` now passes `minSimilarity: 0.35` explicitly to
+  `findBooksByVectorSimilarity` (previously no arg → inherited 0.25).
+- `hybridSearch()` computes `topSimilarity = max(vecResults[].similarity)` right after the
+  parallel fetch and returns `[]` when it is `< 0.47` — before any keyword/vector merge, so
+  even a coincidental keyword hit cannot survive a garbage query. Gate decision is debug-logged
+  (`query`, `topSimilarity`, `gate`). With `useVector: false` (keyword-only) no gate applies.
+- Calibration source: 16-query battery on `syllabus_catalog_prod_clone_20261103` (29,870 books),
+  archived verbatim in `test-records/search-analysis/` (`analyze.cjs`, `rules.cjs`,
+  `verify-design.cjs`, `verify-live.cjs`, `results.json`, `run.log`). Garbage top-1 ceiling
+  `0.4428` ("lorem ipsum dolor sit amet"); weakest genuine query `0.5185`
+  ("pagpapatupad ng web system") — a clean `0.0757` gap. Gate 0.47 leaves margins
+  `0.0272` (garbage) and `0.0485` (real). `verify-design.cjs` re-run against the committed
+  constants confirms all 5 garbage queries rejected, all 6 EN + 2 Filipino queries retained.
+
+### Prod verification (31,483 books — larger than the 29,870-book clone)
+
+Throwaway node probe on the VPS loaded `.env` via the app's db module and called the live
+`embedOne` → `findBooksByVectorSimilarity` → `searchBooks` on prod data directly; deleted
+afterward. Top-1 similarities are essentially identical to the clone, so the gate transfers.
+
+| Query | Class | Pre-deploy top-1 | Post-return (pre) | Post-deploy top-1 | Post-return |
+|---|---|---|---|---|---|
+| `zzqqxx99887766nonsense` | garbage | `null` (no row ≥ 0.35) | 8 | `null` (logged gate `topSimilarity=0`) | **0** |
+| `qqqzzz` | garbage | `0.381425187757658` | 8 | `0.381425187757658` | **0** |
+| `0xDEADBEEF` | garbage | `null` | 8 | `null` (logged `topSimilarity=0`) | **0** |
+| `asdfghjkl` | garbage | `0.4055002871453999` | 8 | `0.4055002871453999` | **0** |
+| `lorem ipsum dolor sit amet` | garbage-borderline | `0.44280440978900026` | 8 | `0.44280440978900026` | **0** |
+| `cisco packet tracer` | real | `0.566379878901237` | 8 | `0.566379878901237` | 8 |
+| `pagpapatupad ng web system` | real (weakest) | `0.518453536217987` | 8 | `0.518453536217987` | 8 |
+
+Pre-deploy gate: **PASS** — every garbage top-1 `< 0.47`, both real queries `≥ 0.47` and all 8
+results surviving the 0.35 floor. Post-deploy: garbage queries now return **0**, real queries
+**unchanged at 8** (all real `kept >= 0.35` = 8).
+
+### Verification and blast-radius guard
+
+- New `backend/tests/book-search-fail-closed.test.js` (18 deterministic unit cases, injected
+  vectors — no live ONNX/DB): 4 groups — garbage→0 (5), real/Filipino retained (8),
+  niche/boundary (3: 0.4699→0, 0.47 accepted, no-vector→0), blast-radius (2). All pass.
+- Focused book-lookup suites (new + `ai-catalog-search` + `catalog-evidence-scoping`): **35/35 pass**.
+- Full backend suite: **1590 pass / 38 fail / 7 skipped**; the 38 failures are a byte-for-byte
+  name match against `/tmp/opencode/retest-r12/final2-failures.txt` (**zero new**).
+- eslint clean on both touched source files and the new test.
+- Blast-radius assertions: repository `findBooksByVectorSimilarity` with NO `minSimilarity`
+  still emits `0.25` in the SQL values (citation-pipeline discovery untouched); the service
+  passes `0.35` explicitly.
+- Deploy: merged feature branch into parent `main` (fast-forward), pushed `Agaseeyyy main`
+  `486f1fc8..7ab1f879`; drone-ssh picked up `7ab1f879`, `pm2 syllabus-system` back **online**.
