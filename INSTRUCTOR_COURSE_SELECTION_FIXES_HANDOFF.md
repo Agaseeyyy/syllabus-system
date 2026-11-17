@@ -1768,3 +1768,133 @@ and not a regression from this work; recorded for accuracy only.
 - Terminal JSONs saved under `/tmp/opencode/retest-r12/scen-<name>-<jobId>.json`.
   Raw evidence notes: `/tmp/opencode/retest-r12/SCEN-NOTES.md`.
 
+---
+
+## 36. Untested-scenarios live run (2026-11-17)
+
+Continuation of §36 above. The first agent captured P4, C2r and C1r; this pass
+ran the two remaining scenarios (full mode + book selection, Filipino variant)
+and documents all five together. Same branch `feature/user-book-selection`,
+same draft `cmweqs6rl0002u9senxnps20m`. Backend :5000 live (`backend-selrem.log`),
+cookies refreshed before each POST via the repo-root `.refresh-login.mjs` copy
+(deleted after each run; `curl -H "Cookie: …"`, never `-b`). DB SELECT-only, no
+code/config/model changes, and no proposal applied or dismissed.
+
+### Results table (all five)
+
+| Scenario | Runnable? | jobId | Status | Verbatim outcome / message | Verdict |
+|---|---|---|---|---|---|
+| **P4 weak-book** (off-topic 2021 Lippincott, segment `learning_plan`) | yes | `170fd594cfd7a44dfa04ee5b` | `done`, `PROPOSED` (`prop_0c61920bcd62237c55f91bce`) | `partial_fulfillment`: "Weeks 5-6 (10 hrs: 4 Lec, 6 Lab) (row 4): 3 citations were requested and 2 were matched to supported evidence. The supported citations are proposed; the remaining 1 selected book is carried as a question." `clarification`: "1 selected book could not be supported by the evidence review and is carried as a question on the proposal. The supported citations are proposed as normal." Clarification `unsupported_selection` on `cmvy7uxbk015ihk8kuopsdkje` (*2021 Lippincott pocket guide for nurses*), `reason=requested_addition_count_unmet`. | **expected-refusal** — honest exclusion via Phase 1; weak book named, no unselected additions |
+| **C2r missing-year** (segment `learning_plan`) | yes | `1611dcbf480679fe3ccd03c9` | `failed`, `CONSTRAINT_VIOLATION` | Full `error`/`clarificationPrompt` quoted verbatim below. `citation_selection`: "1 instructor-selected book(s) were not used: 1 without a publication year in the catalog. No selected book could be used under this request." | **expected-refusal** — correct wording; no "published before 2019/2020" miswording |
+| **C1r restyle** (segment `learning_plan`, no `selectedBookIds`) | yes | `21d16aeddfe6cec15008bc22` | `done`, `PROPOSED` (`prop_4f7a193575449f11b1e89fa5`), no 422, `validationErrors=[]` | No refusal. `grounding_gap` event and cell state quoted verbatim below. Only the Weeks 5-6 references cell changed; operation `REGENERATE` on `learning_plan`. | **BUG** — 8a187660 restyle fix works live (no 422) but the cell kept only 1 of 2 sources (source-retention bug, detail below) |
+| **Full mode + selection** (3 books, exclusive, `mode=full`, no `--keys`) | yes | `77ddfdfcc65b843bb388ecfe` | `done`, `PROPOSED` (`prop_aae02de340e0d882d902652c`), `validationErrors=[]` | Events: `model`, `authorized` (target **suggested_additional_references**), `operation_ready` — "1 operation(s) validated in Suggested Additional References.", `done` — "Draft completed." No grounding_gap, citation_plan, partial_fulfillment or clarification. Suggestion appends exactly the canonical Koha line for *Cisco data center fundamentals*: "Maloo, Somit. 2023. Cisco data center fundamentals. Cisco Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31984." `result.mode=section` despite `payload.mode=full`. | **expected-pass (route variance)** — full-mode payload produced a valid section-scoped proposal; see honesty note below |
+| **Filipino segment** (`"Idagdag ang mga napiling libro sa Weeks 5-6 ng Learning Plan."`) | yes | `a85b2d260293480dc6514a42` | `done`, `PROPOSED` (`prop_15daad532c342dc4aea77a5a`), `validationErrors=[]` | Same event set as the English gate run: `authorized`, `operation_ready`, `grounding_gap` (requested_addition_count_unmet), `citation_reuse`, `citation_timing`, `citation_plan` ("1 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 4 evidence pair(s). Assessment calls: 5/32; elapsed 4s/240s."), `partial_fulfillment` ("3 citations were requested and 2 were matched…"), `clarification`, `done`. Clarification SHA `f423d4d416076ce48be85819781741625a4907090e3c2c03a55b4c5be9371afb`; supported `[cmu7buefd025n7q8k2gc8hutj, cmua6pvec021hfu8kj5qnmfaw]`, unsupported `[cmu1j0cma018b9g8k0cl0vf4b]`. Weeks 5-6 row identical to the English `selrem-1` artifact (0 differing rows across 15). | **expected-pass** — tuple and clarification hold byte-identically on the Filipino instruction |
+
+### C2r — full verbatim message (wording proof)
+
+Source: `/tmp/opencode/retest-r12/scen-c2r-1611dcbf480679fe3ccd03c9.json`
+(`error` and `clarificationPrompt` are byte-identical):
+
+> The selected book cannot be added under the stated restriction. The only selected catalog record is "Assessment in learning 1" by Ramos, Rowel S. (BookId cmvo95hvu00z3r38k9nr0muzl), whose publication year is unknown, so it cannot be verified as published since 2020. Additionally, its subject (assessment in learning) does not match the Weeks 5-6 topic (Switch Configuration, VLANs, and Trunking). No substitution or unverified citation will be planned.
+
+`citation_selection` event: "1 instructor-selected book(s) were not used: 1
+without a publication year in the catalog. No selected book could be used under
+this request." The old "published before the floor" miswording is absent. The
+`failed` event message is the same string truncated to 2000 chars.
+
+### C1r — grounding_gap event and cell state (verbatim)
+
+Event from `/tmp/opencode/retest-r12/scen-c1r-21d16aeddfe6cec15008bc22.json`:
+
+```json
+{"at":"2026-11-17T02:34:41.588Z","type":"grounding_gap","message":"Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."}
+```
+
+Backend log lines for this job: "1 supported verdict(s) re-anchored after one
+bounded re-quote; 0 stayed quote_unverified" and "1 supported verdict(s) had a
+missing, trivial, or non-contained quote; downgraded to unsupported".
+
+Weeks 5-6 references cell (row 3, `_rowId 7f4741a1-3deb-40c0-9b53-84c7c543a6d9`):
+
+- **Before (draft):**
+  `Abdulraheem Hamoud Mohammed Almaweri, عبد الرحيم حمود محمد الماوري. 2026. Routing & Switching. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.18320931.`
+  `Jena, S. R. 2023. Cisco Packet Tracer Implementation: Building and Configuring Networks. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.8041398.`
+- **Proposed (new):**
+  `Jena, S. R. 2023. Cisco Packet Tracer Implementation: Building and Configuring Networks. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.8041398.`
+
+Only the Jena/Packet Tracer line remains; the Almaweri *Routing & Switching*
+2026 citation was dropped. No unselected source added; no other row or field
+changed. This is the restyle source-retention bug (BUG-1 below), not a 422 or a
+guard bypass. The 8a187660 restyle fix itself works live: `status=done`,
+`validationErrors=[]`, no 422.
+
+### Full-mode outcome — honest description
+
+Payload built by `submit-case.js --mode full` with three real catalog ids
+(`cmua6pvec021hfu8kj5qnmfaw`, `cmu1j0cma018b9g8k0cl0vf4b`,
+`cmu7buefd025n7q8k2gc8hutj`), `exclusiveBooks=true`, no `includeKeys` /
+`contextSections` (58 453-byte payload). POST returned HTTP 202 with job
+`77ddfdfcc65b843bb388ecfe`; terminal `done` after 3 polls (~6 s), not the
+15–20 min upper allowance. Backend resolved the scope to
+`suggested_additional_references` (`plan scope {"strategy":"operations",
+"coverage":"targets","referenceAction":"add","includeKeys":["suggested_additional_references"]}`),
+and `result.mode` is `section` even though the payload said `full`. The single
+validated operation was `insert_text` appending the Koha citation for *Cisco
+data center fundamentals* (the only selected book that is not already listed:
+Jena 2023 and Almaweri 2026 are already in the draft's bibliography, so the
+engine did not duplicate them). No `grounding_gap`, no `partial_fulfillment`, no
+clarification, no refusal — the full-mode request produced a clean `PROPOSED`
+proposal, but it did **not** exercise the weekly citation-planning path that the
+earlier full-mode run (`42dbc6cd4226132cee82d2ab`, which used instruction "Add
+the selected books to Weeks 5-6 of the Learning Plan references.") exercised.
+That earlier run showed `repaired`, `citation_plan`,
+`partial_fulfillment` and an `unsupported_selection` clarification on
+`cmu1j0cma018b9g8k0cl0vf4b`. The routing difference follows the instruction's
+target ("where they are relevant" → bibliography section) and the selected-book
+ordering; both payloads requested `mode=full`. No capacity/campus-minimum
+refusal occurred in either. Terminal JSON:
+`/tmp/opencode/retest-r12/scen-fullmode-77ddfdfcc65b843bb388ecfe.json`.
+
+### Bugs / anomalies
+
+- **BUG-1 (C1r, reproduced from the captured run):** an identity-preserving
+  APA restyle ("keeping the same sources") silently dropped one of two sources.
+  Evidence: C1r cell diff above plus the two backend reviewer log lines. The
+  exclusivity/no-addition boundary itself held; severity medium
+  (model-layer assessor variance, not a regression in this pass). Not fixed.
+- **No new bugs** in the two newly run scenarios. Full mode and Filipino both
+  returned `PROPOSED` with `validationErrors=[]`; the Filipino tuple SHA matches
+  the canonical §30–§33 value `f423d4d416076ce48be85819781741625a4907090e3c2c03a55b4c5be9371afb`
+  (also verified byte-identical to `selrem-1` and `gate-success-1`).
+- **No new event types or backend anomalies.** Delta of `backend-selrem.log`
+  over the two new runs contained only known diagnostics: `[llm-client] ttfb=…`,
+  `plan scope {…}`, `grade formula: no unlocked host key in scope — skipping
+  formula placement`, `[ai/references] dropped 1 outline topic(s) not anchored
+  to the course subject: <p><strong>CARE WEEK</strong></p>`, and the two
+  reviewer lines. No 422/5xx, exceptions, crashes, or transport retries.
+- **OBS-1 (pre-existing, already recorded in §36 above):** `partial_fulfillment`
+  counts regenerated citation lines, not selected books. Still visible in the
+  Filipino run ("3 citations were requested and 2 were matched" for 3 books).
+
+### Blocked scenarios (one-line reasons)
+
+- **A#3 / D1 / W4 positive path** — blocked: `KOHA_MIN_CITES=10` plus
+  `total_limit_exceeded` on this draft's Section VI make a new campus-cited
+  addition impossible in those weeks (citation-grounding/policy, not scope).
+- **True bibliography mode** (`sourceMembership !== "weekly"`) — blocked: the
+  clone's only template maps its sole references entry as confirmed
+  `referencePurpose: "additional"`, so `allowsIndependentWeeklySources` is
+  always true; reaching bibliography mode needs a template/config write
+  (§31.6).
+
+### Counts
+
+Transport retries: **0** for both new runs (full: 3 polls; Filipino: 6 polls;
+0 session refreshes; no auth 401/403). Cookies were refreshed before each POST
+and the repo-root helper copy deleted each time. No proposals applied or
+dismissed; DB interaction SELECT-only apart from the pipeline's normal proposal
+persistence. PROPOSED count measured after both runs: **68** (baseline 62 at
+§34 + 2 from the earlier §36 pass + 2 from these runs; C2r failed, no proposal).
+Draft unchanged: `updatedAt 2026-11-15T04:52:23.033Z`, 160 723-byte `contents`
+JSON. Terminal JSONs saved as `scen-fullmode-77ddfdfcc65b843bb388ecfe.json` and
+`scen-fil-a85b2d260293480dc6514a42.json` under `/tmp/opencode/retest-r12/`.
