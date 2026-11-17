@@ -26,6 +26,18 @@ function isKohaYearInRange(publishYear) {
   return !publishYear || publishYear >= KOHA_MIN_YEAR;
 }
 
+// The prefilter drops pre-2020 items before the MARC enrichment loop, to keep
+// a full sweep from re-reading tens of thousands of excluded books. But the
+// item-level year is often a callnumber guess years off from the real date: a
+// row already ingested as in-range must survive, because the loop re-reads the
+// authoritative MARC year and heals a missing TOC/subjects. Dropping it there
+// left such rows permanently thin, reported only as an innocuous "skip".
+// Returns true only when the row can be skipped outright.
+function isPrefilterYearSkip(book, inScopeStoredBiblioIds) {
+  if (book.publishYear == null || isKohaYearInRange(book.publishYear)) return false;
+  return !inScopeStoredBiblioIds.has(String(book.rawData?.biblioId ?? ""));
+}
+
 function isStoredKohaBookMatch(raw, book) {
   const biblioId = raw?.rawData?.biblioId;
   const storedBiblioId = book?.rawData?.biblioId;
@@ -235,12 +247,24 @@ async function syncBooksFromKoha({
     // Rows re-read because the stored row had no tableOfContents key. Visible
     // so a sweep that keeps re-reading damaged rows is not silent.
     tocRepairAttempts: 0,
+    // Pre-2020 items whose stored row is still in scope, kept in the walk so
+    // their metadata heals instead of being stranded by the year cutoff.
+    storedRowYearPreserved: 0,
   };
+  // A persistent-500 page recovered by the client's aligned sub-page fallback:
+  // some item ranks can still be unreadable (500 even at perPage=1). Keep them
+  // visible in job metadata rather than silently dropping them with the page.
+  const unreadableItems = [];
+  let catalogPageFallbacks = 0;
   const jobMetadata = () => ({
     ...(persistRetryState
       ? { kohaSweep: { pendingFailedPages: [...pendingFailedPages] } }
       : {}),
     dateEnrichment: { ...dateEnrichment },
+    ...(degradedEnrichment > 0 ? { degradedEnrichment } : {}),
+    ...(catalogPageFallbacks > 0
+      ? { catalogPageFallbacks, unreadableItems: [...unreadableItems] }
+      : {}),
     ...(skippedNoYear > 0 || skippedTooOld > 0 ? { skippedByYearPolicy: { noYear: skippedNoYear, beforeMinYear: skippedTooOld } } : {}),
   });
   const source = resolveOfficialLibrarySource();
@@ -261,6 +285,10 @@ async function syncBooksFromKoha({
   let created = 0;
   let updated = 0;
   let failed = 0;
+  // MARC reads that timed out on the provider side. The row was still ingested
+  // from item data; this is degraded enrichment, not a failed import. Keeping
+  // it out of `failed` stops a fully completed sweep from being labelled FAILED.
+  let degradedEnrichment = 0;
   // Books the catalog cannot date at all, or dates before KOHA_MIN_YEAR, are
   // skipped by policy rather than broken. Counting them as failures marked a
   // clean page FAILED whenever the shelf held an old or undated title.
@@ -288,13 +316,13 @@ async function syncBooksFromKoha({
         await updateSyncJobProgress(job.id, {
           recordsFetched: stats.marcFetchAttempts,
           recordsUpdated: stats.marcYearResolved,
-          recordsFailed: stats.marcYearUnresolved,
+          recordsFailed: 0,
           metadata: jobMetadata(),
         });
       }, () => isCancelRequested(job.id));
       fetched += yearRefresh.marcFetchAttempts;
       updated += yearRefresh.marcYearResolved;
-      failed += yearRefresh.marcYearUnresolved;
+      degradedEnrichment += yearRefresh.marcYearUnresolved;
     }
 
     if (repairStoredDescriptions) {
@@ -309,7 +337,7 @@ async function syncBooksFromKoha({
       });
       fetched += repair.scanned;
       updated += repair.repaired;
-      failed += repair.failed;
+      degradedEnrichment += repair.failed;
       books.push(...repair.results);
       console.log(
         `[bookSync] MARC repair: ${repair.repaired}/${repair.scanned} stored rows refreshed (${repair.failed} fetch failures)`,
@@ -354,6 +382,23 @@ async function syncBooksFromKoha({
         retry: false,
       })),
     ];
+    // One snapshot, not a lookup per pre-2020 item (which added ~15s per page).
+    // These are the biblio ids we have already decided to keep in the catalog;
+    // the prefilter must let their items through so the MARC loop can heal a
+    // thin row or correct a callnumber-guessed year with the authoritative one.
+    const inScopeRows = await prisma.book.findMany({
+      where: {
+        sourceTags: { array_contains: SOURCE_TYPES.CSPC_LIBRARY },
+        OR: [{ publishYear: null }, { publishYear: { gte: KOHA_MIN_YEAR } }],
+      },
+      select: { rawData: true },
+    });
+    const inScopeStoredBiblioIds = new Set(
+      inScopeRows
+        .map((row) => row.rawData?.biblioId)
+        .filter((id) => id != null && id !== "")
+        .map(String),
+    );
     for (const { page, retry } of pages) {
       // Cooperative cancel: an admin flipped this job to CANCEL_REQUESTED.
       // Stop at the page boundary — the sweep cursor was already persisted
@@ -407,6 +452,10 @@ async function syncBooksFromKoha({
           : `[bookSync] Koha catalog batch page ${page} failed; queued for retry: ${err?.message}`);
         continue;
       }
+      if (batch.catalogPageFallback) {
+        catalogPageFallbacks += 1;
+        if (batch.unreadableItems?.length) unreadableItems.push(...batch.unreadableItems);
+      }
       fetched += batch.books.length;
       const deduped = deduplicateBooks(batch.books);
       // Undated books still need a MARC lookup, so they continue through the
@@ -414,8 +463,8 @@ async function syncBooksFromKoha({
       // or by an earlier MARC pass) are dropped here, counted as skips.
       const filtered = [];
       for (const book of deduped) {
-        if (book.publishYear == null || isKohaYearInRange(book.publishYear)) filtered.push(book);
-        else skippedTooOld += 1;
+        if (isPrefilterYearSkip(book, inScopeStoredBiblioIds)) skippedTooOld += 1;
+        else filtered.push(book);
       }
 
       let pageNewBooksCount = 0;
@@ -460,6 +509,25 @@ async function syncBooksFromKoha({
           const rawDescription = normalizeDescription(raw.description);
           if (existingDescription && existingDescription.length > (rawDescription?.length ?? 0)) {
             raw.description = existingDescription;
+          }
+          // The catalog's item year and even the MARC year can both be older
+          // than the floor while the stored row was correctly ingested as
+          // in-range by an earlier pass. Keep that authoritative membership so
+          // the row heals (TOC/subjects) instead of being re-excluded — and so
+          // a stale MARC date never downgrades a good stored year.
+          if (
+            existing != null &&
+            existing.publishYear != null &&
+            isKohaYearInRange(existing.publishYear) &&
+            (raw.publishYear == null || !isKohaYearInRange(raw.publishYear))
+          ) {
+            // Covers two ways a fresh read undercuts a good stored year: the
+            // item/MARC year is below the floor, or the MARC has no year at
+            // all (but a 505). Both would otherwise hit a skip guard below and
+            // strand an in-scope row, thin forever.
+            raw.publishYear = existing.publishYear;
+            raw.publishYearSource = "publication";
+            dateEnrichment.storedRowYearPreserved += 1;
           }
           if (raw.publishYear == null) {
             // The item and the MARC both lack a date. Treated as a skip, not a
@@ -511,7 +579,10 @@ async function syncBooksFromKoha({
 
       if (!retry && onPageDone) await onPageDone(page + 1);
 
-      if (!retry && batch.books.length < perPage) {
+      // A fallback page can legitimately return fewer than perPage books: the
+      // unreadable ranks were dropped, not the end of the catalog. Only a full
+      // primary fetch that comes back short signals the tail of the catalog.
+      if (!retry && !batch.catalogPageFallback && batch.books.length < perPage) {
         reachedCatalogEnd = true;
         break;
       }
@@ -540,9 +611,12 @@ async function syncBooksFromKoha({
         const detail = await source.getBiblioMarc(biblioId);
         if (!detail) {
           if (missingYear) dateEnrichment.marcYearUnresolved += 1;
-          // No MARC at all. If the item already carried a year this row was
-          // upserted in the first pass; here it is only a MARC retry failure.
-          failed += 1;
+          // No MARC at all. The item was already upserted from its own data in
+          // the first pass; this is only a provider-side MARC timeout. Count it
+          // as degraded enrichment, not a failed import, and name the biblio so
+          // the reason is visible in the logs instead of a silent counter.
+          degradedEnrichment += 1;
+          console.warn(`[bookSync] MARC enrichment timed out for biblio ${biblioId} (row already ingested)`);
           continue;
         }
         mergeMarcDetail(raw, detail);
@@ -569,6 +643,10 @@ async function syncBooksFromKoha({
     }
 
     const unresolvedPages = [...pendingFailedPages].sort((a, b) => a - b);
+    // FAILED means the sync did not do its job: an unresolved catalog page or a
+    // row that threw on write. Provider-side MARC timeouts are degraded
+    // enrichment, not a failed import — the row was already ingested from item
+    // data — so they must not flip a completed sweep to FAILED.
     const finalStatus = cancelled
       ? "CANCELLED"
       : unresolvedPages.length > 0 || failed > 0
@@ -579,6 +657,19 @@ async function syncBooksFromKoha({
       errorMessages.push(`Catalog pages unresolved: ${unresolvedPages.join(", ")}`);
     }
     if (failed > 0) errorMessages.push(`${failed} record or MARC enrichment failure(s)`);
+    if (degradedEnrichment > 0) {
+      errorMessages.push(
+        `${degradedEnrichment} MARC enrichment read(s) timed out on the provider (rows ingested from item data)`,
+      );
+    }
+    if (catalogPageFallbacks > 0) {
+      errorMessages.push(
+        `${catalogPageFallbacks} Koha page(s) recovered by aligned sub-page fallback` +
+        (unreadableItems.length > 0
+          ? `; ${unreadableItems.length} item rank(s) still unreadable: ${unreadableItems.join(", ")}`
+          : ""),
+      );
+    }
     const skipped = skippedNoYear + skippedTooOld;
     if (skipped > 0) {
       const parts = [];
@@ -617,4 +708,4 @@ async function syncBooksFromKoha({
   return { jobId: job.id, fetched, created, updated, failed, skippedNoYear, skippedTooOld, books, endReached: reachedCatalogEnd, cancelled };
 }
 
-module.exports = { isKohaYearInRange, mergeMarcDetail, repairStoredKohaDescriptions, syncBooksFromKoha };
+module.exports = { isKohaYearInRange, isPrefilterYearSkip, mergeMarcDetail, repairStoredKohaDescriptions, syncBooksFromKoha };

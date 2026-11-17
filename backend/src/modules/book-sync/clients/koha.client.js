@@ -267,7 +267,7 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
     }
   }
 
-  async function fetchCatalogBatch({ page = 1, perPage = 100, orderBy = "-item_id", itemTypeId = null } = {}) {
+  async function fetchCatalogPage({ page, perPage, orderBy, itemTypeId, retries }) {
     const params = new URLSearchParams({
       _page: String(page),
       _per_page: String(perPage),
@@ -282,13 +282,100 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
         "User-Agent": getUa(),
         "x-koha-embed": "biblio,+strings",
       },
-    });
+    }, retries);
 
     if (!response.ok) {
       throw new Error(`Koha items API returned ${response.status}`);
     }
+    return {
+      items,
+      totalCount: parseInt(response.headers.get("X-Total-Count") || "0", 10),
+    };
+  }
 
-    const totalCount = parseInt(response.headers.get("X-Total-Count") || "0", 10);
+  // Koha's public items API returns a persistent 500 for a handful of corrupt
+  // item records: one such record makes the whole 100-item page fail, while a
+  // smaller aligned window that excludes it succeeds. Recover the SAME item
+  // range by re-fetching it as aligned sub-pages computed from item ranks —
+  // never a naive "retry page N at 50", which fetches a different 50 items.
+  // A poison record only poisons its own small chunk, so descend just that
+  // chunk to single items: the ~9 readable neighbours beside it survive. A few
+  // records stay unreadable (500 even at perPage=1); those ranks are returned
+  // so the sweep can report them instead of dropping them silently.
+  async function fetchCatalogItemsWithFallback({ page, perPage, orderBy, itemTypeId, primaryError }) {
+    const firstRank = (page - 1) * perPage + 1;
+    const chunkSize = [10, 5, 4, 2, 1].find((size) => perPage % size === 0) || 1;
+    const chunkCount = perPage / chunkSize;
+
+    const itemsByRank = new Map();
+    const unreadableItems = [];
+    let totalCount = 0;
+
+    // Phase 1: fetch the aligned chunks sequentially (concurrency itself
+    // provokes spurious 500s on this API). The primary already did 6 retries,
+    // so 1 attempt is enough to tell a poisoned chunk from a healthy one.
+    const failedChunks = [];
+    for (let c = 0; c < chunkCount; c++) {
+      const chunkFirstRank = firstRank + c * chunkSize;
+      const chunkPage = (chunkFirstRank - 1) / chunkSize + 1;
+      try {
+        const result = await fetchCatalogPage({
+          page: chunkPage, perPage: chunkSize, orderBy, itemTypeId, retries: 1,
+        });
+        totalCount = totalCount || result.totalCount;
+        result.items.forEach((item, i) => itemsByRank.set(chunkFirstRank + i, item));
+      } catch {
+        failedChunks.push(chunkFirstRank);
+      }
+    }
+
+    // Every chunk failed: an outage, not isolated poison records. Hand the page
+    // back to normal failed-page handling rather than firing 100 single fetches.
+    if (itemsByRank.size === 0) throw primaryError;
+
+    // Phase 2: only a failed chunk descends to single items, so one corrupt
+    // record cannot hide the ~9 readable neighbours beside it.
+    for (const chunkFirstRank of failedChunks) {
+      for (let i = 0; i < chunkSize; i++) {
+        const rank = chunkFirstRank + i;
+        try {
+          const single = await fetchCatalogPage({
+            page: rank, perPage: 1, orderBy, itemTypeId, retries: 1,
+          });
+          totalCount = totalCount || single.totalCount;
+          if (single.items?.[0]) itemsByRank.set(rank, single.items[0]);
+          else unreadableItems.push(rank);
+        } catch {
+          unreadableItems.push(rank);
+        }
+      }
+    }
+
+    const items = [];
+    for (let i = 0; i < perPage; i++) {
+      const item = itemsByRank.get(firstRank + i);
+      if (item) items.push(item);
+    }
+    return { items, totalCount, unreadableItems, catalogPageFallback: true };
+  }
+
+  async function fetchCatalogItems({ page, perPage, orderBy, itemTypeId, retries }) {
+    try {
+      return await fetchCatalogPage({ page, perPage, orderBy, itemTypeId, retries });
+    } catch (err) {
+      // Only a server-side 5xx on an otherwise reachable API is the poison-record
+      // case. A network/timeout error means Koha is down: rethrow so the sync's
+      // failed-page handling queues it, instead of firing a sub-page storm.
+      const status = Number(err?.message?.match(/Koha items API returned (\d+)/)?.[1]);
+      if (!(status >= 500 && status < 600)) throw err;
+      return fetchCatalogItemsWithFallback({ page, perPage, orderBy, itemTypeId, primaryError: err });
+    }
+  }
+
+  async function fetchCatalogBatch({ page = 1, perPage = 100, orderBy = "-item_id", itemTypeId = null, retries = 6 } = {}) {
+    const { items, totalCount, unreadableItems, catalogPageFallback } =
+      await fetchCatalogItems({ page, perPage, orderBy, itemTypeId, retries });
+
     const books = items.map((item) => {
       const b = item.biblio || {};
       const { isbn10, isbn13 } = parseIsbn(b.isbn);
@@ -348,7 +435,11 @@ function createKohaSource({ baseUrl, userAgent } = {}) {
       };
     });
 
-    return { totalCount, books };
+    return {
+      totalCount,
+      books,
+      ...(catalogPageFallback ? { unreadableItems, catalogPageFallback } : {}),
+    };
   }
 
   return {

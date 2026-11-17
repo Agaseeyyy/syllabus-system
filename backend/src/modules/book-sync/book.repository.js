@@ -10,6 +10,22 @@ const {
 // Legacy malformed OAPEN bitstream URLs (pre-fix mapper embedded the full
 // handle URI). Pruned on every upsert so they stop accumulating.
 const BROKEN_OAPEN_URL_RE = /\/bitstream\/https?:\/\//;
+const KOHA_OPAC_BIBLIO_RE = /biblionumber=(\d+)/;
+
+// Keep only the OPAC url that points at this row's own biblio. A fused row can
+// carry urls for several different biblios; unioning those onto the next fetch
+// is what let one title-match absorb eight separate books. Non-OPAC urls
+// (DOIs, OpenAlex/OAPEN landing pages) are left alone.
+function pruneForeignKohaUrls(urls, biblioId) {
+  const own = biblioId == null || biblioId === "" ? null : String(biblioId);
+  return urls.filter((url) => {
+    if (typeof url !== "string" || url.length === 0) return false;
+    if (BROKEN_OAPEN_URL_RE.test(url)) return false;
+    if (own == null) return true;
+    const match = url.match(KOHA_OPAC_BIBLIO_RE);
+    return !match || match[1] === own;
+  });
+}
 
 // CSPC (Koha) records are identified by their biblio id. Matching them by ISBN
 // or title is what conflated separate books into one row (and what let a
@@ -61,24 +77,21 @@ async function upsertBook(rawBook) {
   const isbn10 = rawBook.isbn10 || null;
   const openLibraryKey = rawBook.openLibraryKey || null;
   const isCspc = Array.isArray(rawBook.sourceTags) && rawBook.sourceTags.includes(CSPC_TAG);
+  const biblioId = rawBook.rawData?.biblioId;
 
-  const existing = isCspc
-    ? (await findCspcBookByBiblioId(rawBook.rawData?.biblioId)) ?? await prisma.book.findFirst({
-        where: {
-          sourceTags: { array_contains: CSPC_TAG },
-          OR: [
-            isbn13 ? { isbn13 } : undefined,
-            isbn10 ? { isbn10 } : undefined,
-            { title: rawBook.title },
-          ].filter(Boolean),
-        },
-      })
+  // A CSPC biblio id IS the record's identity. Falling back to title/ISBN when
+  // no row carries that id yet is what fused separate books that share a title:
+  // the second "Nurse digest" updated the first row instead of creating its
+  // own. When the id has no row, create one — never match by title.
+  const existing = isCspc && biblioId != null && biblioId !== ""
+    ? await findCspcBookByBiblioId(biblioId)
     : await prisma.book.findFirst({
         where: {
+          ...(isCspc ? { sourceTags: { array_contains: CSPC_TAG } } : {}),
           OR: [
             isbn13 ? { isbn13 } : undefined,
             isbn10 ? { isbn10 } : undefined,
-            openLibraryKey ? { openLibraryKey } : undefined,
+            !isCspc && openLibraryKey ? { openLibraryKey } : undefined,
             { title: rawBook.title },
           ].filter(Boolean),
         },
@@ -93,10 +106,11 @@ async function upsertBook(rawBook) {
     (u) => typeof u === "string" && u.length > 0 && !BROKEN_OAPEN_URL_RE.test(u),
   );
   const mergedUrls = existing
-    ? [...new Set([...(existing.sourceUrls || []), ...incomingUrls])].filter(
-        (u) => typeof u === "string" && u.length > 0 && !BROKEN_OAPEN_URL_RE.test(u),
-      )
+    ? [...new Set([...(existing.sourceUrls || []), ...incomingUrls])]
     : incomingUrls;
+  const sourceUrls = isCspc
+    ? pruneForeignKohaUrls(mergedUrls, biblioId)
+    : mergedUrls.filter((u) => typeof u === "string" && u.length > 0 && !BROKEN_OAPEN_URL_RE.test(u));
   const keepExistingYear =
     existing?.publishYear != null &&
     (rawBook.publishYear == null ||
@@ -124,7 +138,7 @@ async function upsertBook(rawBook) {
     coverUrl: rawBook.coverUrl || null,
     openLibraryKey,
     sourceTags: mergedTags,
-    sourceUrls: mergedUrls,
+    sourceUrls,
     rawData,
     lastSyncedAt: new Date(),
   };
@@ -244,11 +258,12 @@ async function findExistingBook(rawBook) {
   const isCspc = Array.isArray(rawBook.sourceTags) && rawBook.sourceTags.includes(CSPC_TAG);
   const biblioId = rawBook.rawData?.biblioId;
 
-  // Same identity order as upsertBook, so a thin row matched here is the row
-  // that will actually be updated.
+  // Same identity rule as upsertBook: a CSPC biblio id is authoritative, so a
+  // row that does not carry it must never be returned by a title/ISBN match.
+  // Otherwise the enrichment loop would treat a different book's row as this
+  // one's "existing" data and the write would fuse them.
   if (isCspc && biblioId != null && biblioId !== "") {
-    const byBiblio = await findCspcBookByBiblioId(biblioId);
-    if (byBiblio) return byBiblio;
+    return await findCspcBookByBiblioId(biblioId);
   }
 
   return await prisma.book.findFirst({

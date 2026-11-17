@@ -4,7 +4,7 @@ const { buildSearchQueriesFromCourses } = require("./utils/book-sync.utils");
 const { generateKeywords } = require("./integrations/keyword-generator");
 const { purgeStaleBooks } = require("./book.repository");
 const { syncBooksFromOpenAlex } = require("./sources/openalex.sync");
-const { syncBooksFromOapen, remapOapenSourceUrls } = require("./sources/oapen.sync");
+const { syncBooksFromOapen } = require("./sources/oapen.sync");
 const { syncBooksFromKoha } = require("./sources/koha.sync");
 const { backfillDescriptions } = require("./enrichment/description-backfill");
 const { ingestContentForBooks, rechunkBooksWithShortContent, upgradeThinBooks } = require("./enrichment/content-ingestion");
@@ -40,11 +40,9 @@ async function runBackfillPhases(phases, allowedTags, onPhase) {
   }
   if (phases.includes("upgrade")) {
     if (onPhase) await onPhase("upgrade");
-    if (!allowedTags || allowedTags.includes("OAPEN")) {
-      await runPhase("oapenRemap", "OAPEN URL remap", () =>
-        remapOapenSourceUrls({ batchSize: 20 }),
-      );
-    }
+    // The OAPEN URL remap phase is gone: it resolved handles through OAPEN's
+    // /rest API, which now returns 403, and the CSV sync writes final URLs
+    // directly, so there is nothing left to repair.
     await runPhase("upgrade", "thin-book upgrade", () =>
       upgradeThinBooks({ batchSize: 20, allowedTags }),
     );
@@ -142,7 +140,10 @@ async function runBookSync({ sourceTypes = [SOURCE_TYPES.OPEN_ALEX], queries, sk
         if (sourceType === SOURCE_TYPES.OPEN_ALEX) {
           return await syncBooksFromOpenAlex({ queries: finalQueries });
         } else if (sourceType === SOURCE_TYPES.OAPEN) {
-          return await syncBooksFromOapen();
+          // Same course keywords that drive OpenAlex. OAPEN has no server-side
+          // search (its /rest API is 403 and OAI-PMH is harvest-only), so the
+          // CSV feed supplies the corpus and these keywords pick from it.
+          return await syncBooksFromOapen({ queries: finalQueries });
         } else if (sourceType === SOURCE_TYPES.CSPC_LIBRARY) {
           return await syncBooksFromKoha(kohaOptions);
         }

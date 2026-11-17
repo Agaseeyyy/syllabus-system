@@ -90,3 +90,64 @@ export function jobStatusVariant(status: string): "info" | "success" | "error" |
   if (status === "INTERRUPTED" || status === "CANCEL_REQUESTED" || status === "CANCELLED") return "warning";
   return "default";
 }
+
+// A log line as rendered by the monitor. Kept structurally identical to the
+// server action's SyncLogLine so the view needs no mapping layer.
+export type LogLine = { ts: string; level: "info" | "warn" | "error"; text: string };
+
+// Which noisy, repetitive lines get folded into an expandable group. One line
+// per rechunked book otherwise floods the 150-line window and hides the page
+// progress, fallback and failure lines that actually explain a run.
+export function logGroupOf(line: LogLine): "rechunk" | "ingest" | "other" {
+  const t = line.text;
+  // "Rechunk round:" is the aggregate summary emitted once per round; the two
+  // older per-book forms are still matched so logs buffered before the change
+  // stay grouped instead of flooding the viewer.
+  if (
+    t.startsWith("[bookSync] Rechunk round:") ||
+    t.startsWith("[bookSync] Rechunked") ||
+    t.startsWith("[bookSync] Kept existing") ||
+    t.startsWith("[bookSync] Upgrade round:") ||
+    t.startsWith("[bookSync] Upgraded ")
+  ) return "rechunk";
+  if (t.startsWith("[bookSync] Ingestion round:") || t.startsWith("[bookSync] Ingested")) return "ingest";
+  return "other";
+}
+
+export type LogRow =
+  | { kind: "line"; line: LogLine }
+  | { kind: "group"; group: "rechunk" | "ingest"; lines: LogLine[]; firstTs: string; lastTs: string };
+
+// Fold consecutive noisy lines into one collapsible row; everything else stays
+// a plain line, in order. Pure and render-free so it can be unit-tested and
+// shared with any future log view.
+export function groupLogLines(logs: LogLine[]): LogRow[] {
+  const rows: LogRow[] = [];
+  let pending: LogRow | null = null;
+  const flush = () => {
+    if (pending) rows.push(pending);
+    pending = null;
+  };
+  for (const line of logs) {
+    const group = logGroupOf(line);
+    if (group === "other") {
+      flush();
+      rows.push({ kind: "line", line });
+      continue;
+    }
+    if (pending?.kind === "group" && pending.group === group) {
+      pending.lines.push(line);
+      pending.lastTs = line.ts;
+    } else {
+      flush();
+      pending = { kind: "group", group, lines: [line], firstTs: line.ts, lastTs: line.ts };
+    }
+  }
+  flush();
+  return rows;
+}
+
+export const LOG_GROUP_LABELS: Record<"rechunk" | "ingest", string> = {
+  rechunk: "Rechunk / chunk kept",
+  ingest: "Content ingested",
+};

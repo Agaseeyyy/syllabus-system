@@ -256,6 +256,73 @@ test("CSPC books match by biblioId, not by title or ISBN", async () => {
   });
 });
 
+const OPAC = (id) => `https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=${id}`;
+
+test("two CSPC books sharing a title but with different biblio ids get separate rows", async () => {
+  const stub = makeStub();
+  await withStub(stub, async () => {
+    const { upsertBook } = freshRequire(bookRepoPath);
+    // Seed only the FIRST of eight "Nurse digest" holdings — exactly the state
+    // that made the old title-fallback fuse all of them into one row.
+    stub.books.set("bA", {
+      id: "bA", title: "Nurse digest", isbn13: "9781984685322",
+      sourceTags: ["CSPC_LIBRARY"], sourceUrls: [OPAC(32243)],
+      rawData: { biblioId: "32243" },
+    });
+
+    for (const [bib, isbn] of [["32304", "9781984685346"], ["32306", "9781984685353"], ["32310", "9781984685216"]]) {
+      await upsertBook({
+        title: "Nurse digest", isbn13: isbn, publishYear: 2024,
+        sourceTags: ["CSPC_LIBRARY"], sourceUrls: [OPAC(bib)],
+        rawData: { biblioId: bib },
+      });
+    }
+
+    // Four distinct books, four rows — none updated the first row by title.
+    const cspc = [...stub.books.values()].filter((b) => (b.sourceTags || []).includes("CSPC_LIBRARY"));
+    assert.equal(cspc.length, 4);
+    assert.equal(new Set(cspc.map((b) => String(b.rawData?.biblioId))).size, 4);
+    assert.equal(stub.books.get("bA").isbn13, "9781984685322", "first book's ISBN must be untouched");
+    assert.ok([...stub.books.values()].some((b) => b.isbn13 === "9781984685346"), "second book must exist with its own ISBN");
+    for (const b of cspc) assert.equal(b.sourceUrls.length, 1, "no fused url accumulation");
+  });
+});
+
+test("CSPC upsert drops foreign OPAC urls already stored on the row", async () => {
+  const stub = makeStub();
+  await withStub(stub, async () => {
+    const { upsertBook } = freshRequire(bookRepoPath);
+    stub.books.set("bFused", {
+      id: "bFused", title: "Nurse digest", isbn13: "9781984685322",
+      sourceTags: ["CSPC_LIBRARY"],
+      sourceUrls: [OPAC(32315), OPAC(32314), OPAC(32243), "https://doi.org/10.1000/xyz"],
+      rawData: { biblioId: "32243" },
+    });
+
+    const { book } = await upsertBook({
+      title: "Nurse digest", sourceTags: ["CSPC_LIBRARY"],
+      sourceUrls: [OPAC(32243)], rawData: { biblioId: "32243" },
+    });
+
+    assert.deepEqual(book.sourceUrls, [OPAC(32243), "https://doi.org/10.1000/xyz"]);
+  });
+});
+
+test("findExistingBook returns null for an unseen biblio id even when a same-title row exists", async () => {
+  const stub = makeStub();
+  await withStub(stub, async () => {
+    const { findExistingBook } = freshRequire(bookRepoPath);
+    stub.books.set("bA", {
+      id: "bA", title: "Nurse digest", sourceTags: ["CSPC_LIBRARY"],
+      sourceUrls: [OPAC(32243)], rawData: { biblioId: "32243" },
+    });
+    const found = await findExistingBook({
+      title: "Nurse digest", sourceTags: ["CSPC_LIBRARY"], rawData: { biblioId: "32304" },
+    });
+    assert.equal(found, null, "must not resolve to the other book's row by title");
+  });
+});
+
 // --- createSyncJob / finishSyncJob -----------------------------------------
 
 test("biblioId matching works when the stored value was written as a number", async () => {
