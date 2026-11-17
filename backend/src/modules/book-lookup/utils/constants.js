@@ -23,6 +23,16 @@ const CHUNK_SEPARATOR = " ";
 
 const LEADING_ARTICLE_RE = /^(the|a|an)\s+/i;
 
+// Books-tab search fails CLOSED. Calibrated on a 29,870-book clone with a
+// 16-query similarity battery (see test-records/search-analysis/results.json):
+// garbage top-1 similarities span 0.3106–0.4428 while the weakest genuine
+// query ("pagpapatupad ng web system") reached 0.5185 — a clean 0.0757 gap.
+// Reject the whole query when its top vector similarity falls below 0.47;
+// keep only results at/above 0.35 (the floor that removed garbage tail rows
+// without dropping the weakest real query's retained titles).
+const SEARCH_QUERY_MIN_TOP_SIMILARITY = 0.47;
+const SEARCH_RESULT_MIN_SIMILARITY = 0.35;
+
 // Hosts behind unsolvable bot walls (Cloudflare/Akamai managed challenges).
 // Verified 2026-09-03: direct fetch 403s and headless browsers stall here,
 // so content extraction skips them instead of burning 30-60s per URL.
@@ -57,6 +67,8 @@ module.exports = {
   CHUNK_OVERLAP,
   CHUNK_SEPARATOR,
   LEADING_ARTICLE_RE,
+  SEARCH_QUERY_MIN_TOP_SIMILARITY,
+  SEARCH_RESULT_MIN_SIMILARITY,
   WALLED_HOSTS,
   DESCRIPTION_FIRST_MIN_CHARS,
   KOHA_DESCRIPTION_MIN_CHARS,

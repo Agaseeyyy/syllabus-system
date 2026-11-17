@@ -1,0 +1,4680 @@
+{
+  "db": "syllabus_catalog_prod_clone_20261103",
+  "embedCalls": 18,
+  "queries": [
+    {
+      "max": 0.5664,
+      "rank1": 0.5664,
+      "rank3": 0.4784,
+      "rank8": 0.4142,
+      "rank15": 0.373,
+      "rank30": 0.3286,
+      "counts": {
+        "0.25": 30,
+        "0.30": 30,
+        "0.35": 20,
+        "0.40": 9,
+        "0.45": 5,
+        "0.50": 2
+      },
+      "all30": [
+        0.5664,
+        0.5311,
+        0.4784,
+        0.4596,
+        0.453,
+        0.4473,
+        0.4235,
+        0.4142,
+        0.4133,
+        0.397,
+        0.3914,
+        0.3912,
+        0.3879,
+        0.382,
+        0.373,
+        0.3689,
+        0.3656,
+        0.3623,
+        0.3571,
+        0.3561,
+        0.342,
+        0.3419,
+        0.3406,
+        0.3346,
+        0.3334,
+        0.3308,
+        0.3308,
+        0.3306,
+        0.3304,
+        0.3286
+      ],
+      "topRows": [
+        {
+          "id": "cmua6pvec021hfu8kj5qnmfaw",
+          "title": "Cisco Packet Tracer Implementation: Building and Configuring Networks",
+          "sim": 0.5664
+        },
+        {
+          "id": "cmvehvwuf08h3st8kgwyaq9g4",
+          "title": "Internet of Things: Systems Design Lab Book with Packet Tracer",
+          "sim": 0.5311
+        },
+        {
+          "id": "cmvohsl2u047rr38k7f3fty7d",
+          "title": "Internet of Things: Systems Design Advanced Lab Book",
+          "sim": 0.4784
+        },
+        {
+          "id": "cmuvx220m06p1py8kj1dpa8ur",
+          "title": "Wireshark for Network Forensics",
+          "sim": 0.4596
+        },
+        {
+          "id": "cmuu6uj1d040gis8ktf6a5zcr",
+          "title": "Wireshark Essentials",
+          "sim": 0.453
+        },
+        {
+          "id": "cmu1ottd80apcf18ke5lj4ugs",
+          "title": "Tracer study on the tesda national certificate holders of the bs electrical engineering graduates of CSPC s/y 2016-2020",
+          "sim": 0.4473
+        },
+        {
+          "id": "cmu7bueld027c7q8kw8j6rzb1",
+          "title": "Cisco Networks: Engineers' Handbook of Routing, Switching, and Security with IOS, NX-OS, and ASA",
+          "sim": 0.4235
+        },
+        {
+          "id": "cmwgw5xh900ykiksenoy2tuo1",
+          "title": "Implementing and administering cisco solutions 200-301 CCNA exam guide everything you need to pass the 200-301 CCNA v1.1 exam and advance your career as a network engineer, second edition",
+          "sim": 0.4142
+        },
+        {
+          "id": "cmvy7rg2j00nwhk8kdkurw01f",
+          "title": "Development of QR code based datalogger for Camarines Sur Polytechnic Colleges",
+          "sim": 0.4133
+        },
+        {
+          "id": "cmwgw5zjt011vikseu8ky559q",
+          "title": "Wireshark Fundamentals: A Network Engineer’s Handbook to Analyzing Network Traffic",
+          "sim": 0.397
+        }
+      ],
+      "query": "cisco packet tracer",
+      "cls": "real",
+      "overlap": [
+        {
+          "id": "cmua6pvec021hfu8kj5qnmfaw",
+          "sim": 0.5664,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmvehvwuf08h3st8kgwyaq9g4",
+          "sim": 0.5311,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmvohsl2u047rr38k7f3fty7d",
+          "sim": 0.4784,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx220m06p1py8kj1dpa8ur",
+          "sim": 0.4596,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuu6uj1d040gis8ktf6a5zcr",
+          "sim": 0.453,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1ottd80apcf18ke5lj4ugs",
+          "sim": 0.4473,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu7bueld027c7q8kw8j6rzb1",
+          "sim": 0.4235,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmwgw5xh900ykiksenoy2tuo1",
+          "sim": 0.4142,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmvy7rg2j00nwhk8kdkurw01f",
+          "sim": 0.4133,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmwgw5zjt011vikseu8ky559q",
+          "sim": 0.397,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1ldgqe039gf18ktqnok8eg",
+          "sim": 0.3914,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusreu3f00nmis8knb8e74xy",
+          "sim": 0.3912,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1l9g170324f18kleea9bzo",
+          "sim": 0.3879,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu7buenf027s7q8km8z36qdt",
+          "sim": 0.382,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1p5kk40b9sf18knwp2zkvb",
+          "sim": 0.373,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx1t0x045jpy8kqwaa2i9e",
+          "sim": 0.3689,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1kmom001w9f18kcv34jv48",
+          "sim": 0.3656,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1p4t8m0b8zf18kn5njyo1p",
+          "sim": 0.3623,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuxcnfu409htd18k508jnis3",
+          "sim": 0.3571,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmw9dpc7f0019shsep0be7pav",
+          "sim": 0.3561,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1oxkg00aw8f18koiglbmof",
+          "sim": 0.342,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1leugp03bgf18kyur44rf9",
+          "sim": 0.3419,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuegzj32010sae8kzi1fb6nr",
+          "sim": 0.3406,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1m5ec005dwf18kei1dh2hy",
+          "sim": 0.3346,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1j0cma018b9g8k0cl0vf4b",
+          "sim": 0.3334,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrez7y020uis8kxptp4tsw",
+          "sim": 0.3308,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvyg88g202szhk8k93udsy1g",
+          "sim": 0.3308,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu06jdik00bg708k0tzk9eez",
+          "sim": 0.3306,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvehwk840esgst8k4pie4wc7",
+          "sim": 0.3304,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu7budk201xf7q8k1wm3nx7x",
+          "sim": 0.3286,
+          "fullSubstr": false,
+          "anyToken": false
+        }
+      ]
+    },
+    {
+      "max": 0.7206,
+      "rank1": 0.7206,
+      "rank3": 0.7076,
+      "rank8": 0.6574,
+      "rank15": 0.6148,
+      "rank30": 0.5773,
+      "counts": {
+        "0.25": 30,
+        "0.30": 30,
+        "0.35": 30,
+        "0.40": 30,
+        "0.45": 30,
+        "0.50": 30
+      },
+      "all30": [
+        0.7206,
+        0.7103,
+        0.7076,
+        0.685,
+        0.6737,
+        0.6697,
+        0.6696,
+        0.6574,
+        0.6446,
+        0.6276,
+        0.6269,
+        0.626,
+        0.6194,
+        0.6154,
+        0.6148,
+        0.6123,
+        0.6056,
+        0.6021,
+        0.6018,
+        0.601,
+        0.6005,
+        0.5995,
+        0.5982,
+        0.5945,
+        0.5934,
+        0.5926,
+        0.5897,
+        0.5817,
+        0.5776,
+        0.5773
+      ],
+      "topRows": [
+        {
+          "id": "cmuvx2pat0di5py8kp45dfenh",
+          "title": "Communications and Networking",
+          "sim": 0.7206
+        },
+        {
+          "id": "cmu1r4fg30d2rf18k1vgd5zms",
+          "title": "Introduction to computer networking",
+          "sim": 0.7103
+        },
+        {
+          "id": "cmu31fbj00068xf8kty43uvt2",
+          "title": "Fundamentals of Computer Networks",
+          "sim": 0.7076
+        },
+        {
+          "id": "cmuvx2pm80dklpy8k17z8zhrd",
+          "title": "Network Management",
+          "sim": 0.685
+        },
+        {
+          "id": "cmubm42ch014t0q8k5fzwmdsm",
+          "title": "FUNDAMENTAL OF NETWORKING",
+          "sim": 0.6737
+        },
+        {
+          "id": "cmusrf1pj02p1is8kbea5mm5n",
+          "title": "Data Communication and Networking",
+          "sim": 0.6697
+        },
+        {
+          "id": "cmuu6ujds0434is8kknmy7b8x",
+          "title": "Network Technology and Peripherals: A Beginner's Guide",
+          "sim": 0.6696
+        },
+        {
+          "id": "cmurbz23g03vt4d8ko4zkhwbh",
+          "title": "Computer Networks",
+          "sim": 0.6574
+        },
+        {
+          "id": "cmuvx2veo0f75py8ke9hfa62b",
+          "title": "Advanced Networking Technologies",
+          "sim": 0.6446
+        },
+        {
+          "id": "cmuu6uj6o041kis8kq3s24b1r",
+          "title": "The Network Manager’s Handbook",
+          "sim": 0.6276
+        }
+      ],
+      "query": "networking fundamentals",
+      "cls": "real",
+      "overlap": [
+        {
+          "id": "cmuvx2pat0di5py8kp45dfenh",
+          "sim": 0.7206,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1r4fg30d2rf18k1vgd5zms",
+          "sim": 0.7103,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu31fbj00068xf8kty43uvt2",
+          "sim": 0.7076,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx2pm80dklpy8k17z8zhrd",
+          "sim": 0.685,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmubm42ch014t0q8k5fzwmdsm",
+          "sim": 0.6737,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrf1pj02p1is8kbea5mm5n",
+          "sim": 0.6697,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuu6ujds0434is8kknmy7b8x",
+          "sim": 0.6696,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmurbz23g03vt4d8ko4zkhwbh",
+          "sim": 0.6574,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx2veo0f75py8ke9hfa62b",
+          "sim": 0.6446,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuu6uj6o041kis8kq3s24b1r",
+          "sim": 0.6276,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcnfu409htd18k508jnis3",
+          "sim": 0.6269,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmvohsta405u6r38kan8oguif",
+          "sim": 0.626,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmurbz23i03vu4d8kezw1jk0y",
+          "sim": 0.6194,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmtsgcr000002cz8kdrty5blt",
+          "sim": 0.6154,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu7bueld027c7q8kw8j6rzb1",
+          "sim": 0.6148,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmusreudg00q2is8k2rih9oy3",
+          "sim": 0.6123,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrf1pz02p4is8k0gfgu6id",
+          "sim": 0.6056,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmusreu3800nkis8kv4zpfydo",
+          "sim": 0.6021,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu7buee4025c7q8k3hgq5673",
+          "sim": 0.6018,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmw8g5k4k00ldjmsei635i83u",
+          "sim": 0.601,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1r56v00d45f18k9a9ncwif",
+          "sim": 0.6005,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmtvw7xyj00r0pn8kodtrv0tj",
+          "sim": 0.5995,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx2pmt0dkqpy8kmvdc74cu",
+          "sim": 0.5982,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx2v8u0f5apy8k0hvsz7mq",
+          "sim": 0.5945,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx2dbs0a3ppy8kvnq2dioy",
+          "sim": 0.5934,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmtsgcrrt004icz8kf6at6vqz",
+          "sim": 0.5926,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmubm42db01550q8k4cs9pwv6",
+          "sim": 0.5897,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmusreuk800rois8k5fdbc1fb",
+          "sim": 0.5817,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrf1ct02m3is8kzi9oebjq",
+          "sim": 0.5776,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx1wwr057ypy8k88v5unk6",
+          "sim": 0.5773,
+          "fullSubstr": false,
+          "anyToken": true
+        }
+      ]
+    },
+    {
+      "max": 0.9228,
+      "rank1": 0.9228,
+      "rank3": 0.7759,
+      "rank8": 0.6774,
+      "rank15": 0.6377,
+      "rank30": 0.5658,
+      "counts": {
+        "0.25": 30,
+        "0.30": 30,
+        "0.35": 30,
+        "0.40": 30,
+        "0.45": 30,
+        "0.50": 30
+      },
+      "all30": [
+        0.9228,
+        0.872,
+        0.7759,
+        0.7642,
+        0.705,
+        0.6949,
+        0.6824,
+        0.6774,
+        0.6734,
+        0.6712,
+        0.6707,
+        0.6536,
+        0.6522,
+        0.6446,
+        0.6377,
+        0.6318,
+        0.6244,
+        0.6237,
+        0.6185,
+        0.613,
+        0.5963,
+        0.5952,
+        0.5929,
+        0.5841,
+        0.58,
+        0.5796,
+        0.5784,
+        0.5744,
+        0.5665,
+        0.5658
+      ],
+      "topRows": [
+        {
+          "id": "cmun1nu6h018xqp8kyv3nh6qo",
+          "title": "Web Information Systems and Technologies",
+          "sim": 0.9228
+        },
+        {
+          "id": "cmv475wnw06q81h8k0ahnxym4",
+          "title": "WEB TECHNOLOGIES",
+          "sim": 0.872
+        },
+        {
+          "id": "cmusresdx008qis8kczeblvfd",
+          "title": "Information Systems and Technologies",
+          "sim": 0.7759
+        },
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "title": "Internet and web technologies",
+          "sim": 0.7642
+        },
+        {
+          "id": "cmusresg0009dis8k57b8ma5e",
+          "title": "Information Technology and Systems",
+          "sim": 0.705
+        },
+        {
+          "id": "cmuu6umop04vois8ky9zccans",
+          "title": "Web Technologies",
+          "sim": 0.6949
+        },
+        {
+          "id": "cmwgw5w3u00vsikseg0lv9iw0",
+          "title": "Web Information Systems and Technologies: 16th International Conference, WEBIST 2020, November 3–5, 2020, and 17th International Conference, WEBIST 2021, October 26–28, 2021, Virtual Events, Revised Selected Papers",
+          "sim": 0.6824
+        },
+        {
+          "id": "cmuvx2vtf0faipy8ktqsap2gx",
+          "title": "Web Design",
+          "sim": 0.6774
+        },
+        {
+          "id": "cmuu6um4v04reis8kisfgz18u",
+          "title": "Advanced Web-based Information Systems",
+          "sim": 0.6734
+        },
+        {
+          "id": "cmuxcnlhc0ay7d18kvdzx3n0m",
+          "title": "Information Technology & Systems",
+          "sim": 0.6712
+        }
+      ],
+      "query": "web systems and technologies",
+      "cls": "real",
+      "overlap": [
+        {
+          "id": "cmun1nu6h018xqp8kyv3nh6qo",
+          "sim": 0.9228,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmv475wnw06q81h8k0ahnxym4",
+          "sim": 0.872,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusresdx008qis8kczeblvfd",
+          "sim": 0.7759,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1kmcn401vnf18k1ea9fkp0",
+          "sim": 0.7642,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusresg0009dis8k57b8ma5e",
+          "sim": 0.705,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuu6umop04vois8ky9zccans",
+          "sim": 0.6949,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmwgw5w3u00vsikseg0lv9iw0",
+          "sim": 0.6824,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx2vtf0faipy8ktqsap2gx",
+          "sim": 0.6774,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuu6um4v04reis8kisfgz18u",
+          "sim": 0.6734,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuxcnlhc0ay7d18kvdzx3n0m",
+          "sim": 0.6712,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmun1nu730194qp8kpkq4qsby",
+          "sim": 0.6707,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmv475hjb03ds1h8kbs264hyn",
+          "sim": 0.6536,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmv475hhu03di1h8ky9r2jyqn",
+          "sim": 0.6522,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmw8g5obr00p7jmseyahqjh7w",
+          "sim": 0.6446,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmtsgcs9g008lcz8kyksga4lj",
+          "sim": 0.6377,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1kslc30241f18ke9asxfts",
+          "sim": 0.6318,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvyg8muj05u4hk8ke0icx8qe",
+          "sim": 0.6244,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1pzqqx0cqff18klmsvauoi",
+          "sim": 0.6237,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuxco1jy0f13d18kexv6h241",
+          "sim": 0.6185,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1t3l0466py8kuw3lprq9",
+          "sim": 0.613,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmvo7xxj100bdr38k2nhlqkjr",
+          "sim": 0.5963,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmvy7pfck00gohk8kd46x6xbo",
+          "sim": 0.5952,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmua6pnhk006zfu8khq9igda4",
+          "sim": 0.5929,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvy7pucn00i8hk8krky7qb3g",
+          "sim": 0.5841,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1pl50b0c0yf18k8g6bq11h",
+          "sim": 0.58,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx2ci409w0py8kt9ws1gxk",
+          "sim": 0.5796,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmvohtnmt0d3gr38kycyqzjrb",
+          "sim": 0.5784,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx2rox0e5epy8k4v3l0sv4",
+          "sim": 0.5744,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmv475bdv024r1h8km5atp8pe",
+          "sim": 0.5665,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmun1no7l001uqp8k3kca661z",
+          "sim": 0.5658,
+          "fullSubstr": false,
+          "anyToken": true
+        }
+      ]
+    },
+    {
+      "max": 1,
+      "rank1": 1,
+      "rank3": 1,
+      "rank8": 0.8764,
+      "rank15": 0.7305,
+      "rank30": 0.6344,
+      "counts": {
+        "0.25": 30,
+        "0.30": 30,
+        "0.35": 30,
+        "0.40": 30,
+        "0.45": 30,
+        "0.50": 30
+      },
+      "all30": [
+        1,
+        1,
+        1,
+        0.9729,
+        0.9594,
+        0.9195,
+        0.8777,
+        0.8764,
+        0.8062,
+        0.7933,
+        0.7925,
+        0.7862,
+        0.7402,
+        0.7339,
+        0.7305,
+        0.7289,
+        0.7208,
+        0.7199,
+        0.7198,
+        0.7174,
+        0.7047,
+        0.7023,
+        0.7021,
+        0.6853,
+        0.6646,
+        0.6598,
+        0.6464,
+        0.6371,
+        0.6346,
+        0.6344
+      ],
+      "topRows": [
+        {
+          "id": "cmu1ksufg024mf18k4ybb2kc0",
+          "title": "Data structures and algorithms",
+          "sim": 1
+        },
+        {
+          "id": "cmusrerc90013is8k0d8zmlg6",
+          "title": "DATA STRUCTURES AND ALGORITHMS",
+          "sim": 1
+        },
+        {
+          "id": "cmuvx1v5i04rwpy8kibf6y1f3",
+          "title": "Data Structures and Algorithms",
+          "sim": 1
+        },
+        {
+          "id": "cmusrerbv0011is8kfd8jj7k1",
+          "title": "Data Structure and Algorithms",
+          "sim": 0.9729
+        },
+        {
+          "id": "cmu1n1c0206zhf18kiv1b82xe",
+          "title": "Data structures and algorithm.",
+          "sim": 0.9594
+        },
+        {
+          "id": "cmusrerb5000yis8kqu75ygxp",
+          "title": "Data Structure and algorithm",
+          "sim": 0.9195
+        },
+        {
+          "id": "cmuxcmxzp05dgd18kvcndbr3m",
+          "title": "DATA STRUCTURES",
+          "sim": 0.8777
+        },
+        {
+          "id": "cmusrer5u000bis8k16rj6i4g",
+          "title": "A Textbook of Data Structures and Algorithms 1",
+          "sim": 0.8764
+        },
+        {
+          "id": "cmusrer6u000eis8kbavl4lmx",
+          "title": "Data Structures and Algorithms with Python",
+          "sim": 0.8062
+        },
+        {
+          "id": "cmusrera3000ris8k4z5cq4xz",
+          "title": "Data Structures and Algorithm",
+          "sim": 0.7933
+        }
+      ],
+      "query": "data structures and algorithms",
+      "cls": "real",
+      "overlap": [
+        {
+          "id": "cmu1ksufg024mf18k4ybb2kc0",
+          "sim": 1,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrerc90013is8k0d8zmlg6",
+          "sim": 1,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1v5i04rwpy8kibf6y1f3",
+          "sim": 1,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrerbv0011is8kfd8jj7k1",
+          "sim": 0.9729,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1n1c0206zhf18kiv1b82xe",
+          "sim": 0.9594,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrerb5000yis8kqu75ygxp",
+          "sim": 0.9195,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuxcmxzp05dgd18kvcndbr3m",
+          "sim": 0.8777,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrer5u000bis8k16rj6i4g",
+          "sim": 0.8764,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrer6u000eis8kbavl4lmx",
+          "sim": 0.8062,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrera3000ris8k4z5cq4xz",
+          "sim": 0.7933,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmun1nrm800p6qp8kxp12oiii",
+          "sim": 0.7925,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmtsgcr1h0006cz8krm73foty",
+          "sim": 0.7862,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrersf0041is8ku1eaor4x",
+          "sim": 0.7402,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrermr002wis8k341rdyt5",
+          "sim": 0.7339,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmtsgcr4f000gcz8k3gsipvhl",
+          "sim": 0.7305,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu7buccc01kc7q8kexkz30z3",
+          "sim": 0.7289,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrer450007is8kodsy9gxi",
+          "sim": 0.7208,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmvehva6s02tdst8kby6kb8ho",
+          "sim": 0.7199,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrer5g0009is8k6x2appmw",
+          "sim": 0.7198,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1m4pp505bof18ki51g9zfb",
+          "sim": 0.7174,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmurbytzs01wq4d8klodqm4iu",
+          "sim": 0.7047,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmtsgcsgu00a8cz8k91xhxd5l",
+          "sim": 0.7023,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1nr9iv08g7f18k9q9ksjta",
+          "sim": 0.7021,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1vf404u6py8klqi417hw",
+          "sim": 0.6853,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmulm83540148qx8ksdp72m9l",
+          "sim": 0.6646,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrernf0031is8kfh9dn4m9",
+          "sim": 0.6598,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrer7u000kis8k2rhd4wx6",
+          "sim": 0.6464,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrerni0032is8ka6o4z5uu",
+          "sim": 0.6371,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuu6ugap03cgis8kfq2ldafq",
+          "sim": 0.6346,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrer7a000his8km2gt7a87",
+          "sim": 0.6344,
+          "fullSubstr": true,
+          "anyToken": true
+        }
+      ]
+    },
+    {
+      "max": 1,
+      "rank1": 1,
+      "rank3": 0.8262,
+      "rank8": 0.728,
+      "rank15": 0.6885,
+      "rank30": 0.6213,
+      "counts": {
+        "0.25": 30,
+        "0.30": 30,
+        "0.35": 30,
+        "0.40": 30,
+        "0.45": 30,
+        "0.50": 30
+      },
+      "all30": [
+        1,
+        0.892,
+        0.8262,
+        0.8126,
+        0.7677,
+        0.7452,
+        0.7327,
+        0.728,
+        0.717,
+        0.7122,
+        0.7037,
+        0.7005,
+        0.7,
+        0.6947,
+        0.6885,
+        0.6863,
+        0.6829,
+        0.6811,
+        0.6759,
+        0.6689,
+        0.6666,
+        0.6602,
+        0.6474,
+        0.6432,
+        0.6403,
+        0.6398,
+        0.6394,
+        0.6329,
+        0.6283,
+        0.6213
+      ],
+      "topRows": [
+        {
+          "id": "cmusresbg0086is8kp07xki21",
+          "title": "Database Management Systems",
+          "sim": 1
+        },
+        {
+          "id": "cmuvx23ku076spy8kysqg8ojz",
+          "title": "Relational Database Management Systems",
+          "sim": 0.892
+        },
+        {
+          "id": "cmu1ot3by0anjf18kve6ioei9",
+          "title": "Principles of database management",
+          "sim": 0.8262
+        },
+        {
+          "id": "cmusreskc00aeis8kwufvg9ya",
+          "title": "DATABASE MANAGEMENT SYSTEMS: CONCEPTS, DESIGN AND IMPLEMENTATION",
+          "sim": 0.8126
+        },
+        {
+          "id": "cmtsgcrs5004kcz8kou5wlecc",
+          "title": "Principles of database management",
+          "sim": 0.7677
+        },
+        {
+          "id": "cmu1m26pk0585f18kmerkqwr3",
+          "title": "Database systems",
+          "sim": 0.7452
+        },
+        {
+          "id": "cmusresch008bis8khstxaxjv",
+          "title": "Database Management Systems: Concepts and Design",
+          "sim": 0.7327
+        },
+        {
+          "id": "cmurbyua001z54d8k620e01q8",
+          "title": "Relational Database Management System",
+          "sim": 0.728
+        },
+        {
+          "id": "cmtsgcrlu003bcz8k66hioxpl",
+          "title": "Advanced database management systems.",
+          "sim": 0.717
+        },
+        {
+          "id": "cmu7bu6e3003w7q8k1o4ymij1",
+          "title": "Database Systems. Design, Implementation and Management",
+          "sim": 0.7122
+        }
+      ],
+      "query": "database management systems",
+      "cls": "real",
+      "overlap": [
+        {
+          "id": "cmusresbg0086is8kp07xki21",
+          "sim": 1,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx23ku076spy8kysqg8ojz",
+          "sim": 0.892,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1ot3by0anjf18kve6ioei9",
+          "sim": 0.8262,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusreskc00aeis8kwufvg9ya",
+          "sim": 0.8126,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmtsgcrs5004kcz8kou5wlecc",
+          "sim": 0.7677,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1m26pk0585f18kmerkqwr3",
+          "sim": 0.7452,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusresch008bis8khstxaxjv",
+          "sim": 0.7327,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmurbyua001z54d8k620e01q8",
+          "sim": 0.728,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmtsgcrlu003bcz8k66hioxpl",
+          "sim": 0.717,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu7bu6e3003w7q8k1o4ymij1",
+          "sim": 0.7122,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx25vg07x1py8k2ypoqqzz",
+          "sim": 0.7037,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmtsgcslo00bdcz8kyusfalr3",
+          "sim": 0.7005,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1ou3ax0aq2f18kn1hs4ke6",
+          "sim": 0.7,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmupwk4vs009e4d8k0gstrcpq",
+          "sim": 0.6947,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmurbyub901zc4d8kdhgo8fcz",
+          "sim": 0.6885,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuxcnt1g0csnd18k5yiaic1o",
+          "sim": 0.6863,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmw8g5ohh00pbjmsek65cgec8",
+          "sim": 0.6829,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmtsgcrce001ncz8kiwjsfcvj",
+          "sim": 0.6811,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx2hyu0bf0py8knisethr0",
+          "sim": 0.6759,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuoh2q3m01nigp8kkbv37epp",
+          "sim": 0.6689,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx29hd090kpy8k3ra4oc19",
+          "sim": 0.6666,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmtsgcr7d000qcz8k0mmnhk7u",
+          "sim": 0.6602,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmurbyu9b01yy4d8kg2yg90yb",
+          "sim": 0.6474,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1lnefg03trf18kgkmmfe2c",
+          "sim": 0.6432,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusresld00anis8k09bbr355",
+          "sim": 0.6403,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1lnxd003uvf18kekbxiipf",
+          "sim": 0.6398,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx23kj076ppy8kaloacq9r",
+          "sim": 0.6394,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1j3t9t01bm9g8kotwyioxc",
+          "sim": 0.6329,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1vsp04xtpy8k9td3d4xg",
+          "sim": 0.6283,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1lnlnv03tzf18kdbrnrv5i",
+          "sim": 0.6213,
+          "fullSubstr": false,
+          "anyToken": true
+        }
+      ]
+    },
+    {
+      "max": 0.8937,
+      "rank1": 0.8937,
+      "rank3": 0.8463,
+      "rank8": 0.791,
+      "rank15": 0.7109,
+      "rank30": 0.6283,
+      "counts": {
+        "0.25": 30,
+        "0.30": 30,
+        "0.35": 30,
+        "0.40": 30,
+        "0.45": 30,
+        "0.50": 30
+      },
+      "all30": [
+        0.8937,
+        0.8628,
+        0.8463,
+        0.8306,
+        0.7981,
+        0.7979,
+        0.7911,
+        0.791,
+        0.7877,
+        0.7673,
+        0.7619,
+        0.7573,
+        0.7207,
+        0.716,
+        0.7109,
+        0.7024,
+        0.6908,
+        0.6902,
+        0.6862,
+        0.6809,
+        0.6794,
+        0.6783,
+        0.6721,
+        0.6539,
+        0.6441,
+        0.6426,
+        0.6416,
+        0.6416,
+        0.6327,
+        0.6283
+      ],
+      "topRows": [
+        {
+          "id": "cmurbyvmi02bt4d8kun9uhhtg",
+          "title": "Object Oriented Software Engineering",
+          "sim": 0.8937
+        },
+        {
+          "id": "cmusretu400m1is8ko2vbkg9j",
+          "title": "Object Oriented Programming through Java",
+          "sim": 0.8628
+        },
+        {
+          "id": "cmusretdd00i0is8km48yc5v9",
+          "title": "Hands-On Object-Oriented Programming",
+          "sim": 0.8463
+        },
+        {
+          "id": "cmuvx1sp2042upy8k9i6xrvai",
+          "title": "An introduction to object-oriented programming as modeling",
+          "sim": 0.8306
+        },
+        {
+          "id": "cmuvx1spl042ypy8k8txeu0kn",
+          "title": "Object Oriented Programming with Python",
+          "sim": 0.7981
+        },
+        {
+          "id": "cmtyr3lwi018c0g8kedlprwjg",
+          "title": "Object-Oriented Engineering: Building Engineering Systems Usig Smalltalk-80",
+          "sim": 0.7979
+        },
+        {
+          "id": "cmu8ra5b201dxdm8kmhmv5107",
+          "title": "Object-Oriented Analysis, Design and Implementation",
+          "sim": 0.7911
+        },
+        {
+          "id": "cmu1m5tcv05ejf18klxb5lznm",
+          "title": "Object oriented programming.",
+          "sim": 0.791
+        },
+        {
+          "id": "cmw8g5oep00p9jmsey0vyo4tl",
+          "title": "Core concepts in computer science",
+          "sim": 0.7877
+        },
+        {
+          "id": "cmtsgcrrq004hcz8ku2nxlwsc",
+          "title": "Object oriented programming",
+          "sim": 0.7673
+        }
+      ],
+      "query": "object oriented programming",
+      "cls": "real",
+      "overlap": [
+        {
+          "id": "cmurbyvmi02bt4d8kun9uhhtg",
+          "sim": 0.8937,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusretu400m1is8ko2vbkg9j",
+          "sim": 0.8628,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmusretdd00i0is8km48yc5v9",
+          "sim": 0.8463,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1sp2042upy8k9i6xrvai",
+          "sim": 0.8306,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1spl042ypy8k8txeu0kn",
+          "sim": 0.7981,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmtyr3lwi018c0g8kedlprwjg",
+          "sim": 0.7979,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu8ra5b201dxdm8kmhmv5107",
+          "sim": 0.7911,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1m5tcv05ejf18klxb5lznm",
+          "sim": 0.791,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmw8g5oep00p9jmsey0vyo4tl",
+          "sim": 0.7877,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmtsgcrrq004hcz8ku2nxlwsc",
+          "sim": 0.7673,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmusretuy00m9is8k2esiaqfc",
+          "sim": 0.7619,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmusretst00lnis8k10eyq9lr",
+          "sim": 0.7573,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmud1kjqt00syaw8ku2k3hs3b",
+          "sim": 0.7207,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1nrak308gff18kl4py4wr2",
+          "sim": 0.716,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1nqxup08frf18kdcke45m0",
+          "sim": 0.7109,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrf03p029iis8kp3ci5m8f",
+          "sim": 0.7024,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusretul00m4is8kw83eh6al",
+          "sim": 0.6908,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmtyr3lvp01840g8kjbui7txp",
+          "sim": 0.6902,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1leust03bkf18kdzkgn10z",
+          "sim": 0.6862,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrethp00isis8kg38hkgmi",
+          "sim": 0.6809,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusreyws01xyis8kwbwluyw7",
+          "sim": 0.6794,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusrf2ws02zcis8kfoa197ut",
+          "sim": 0.6783,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusretgk00ikis8kmm3atakt",
+          "sim": 0.6721,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1lllm703puf18k7q17vqyx",
+          "sim": 0.6539,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmtsgcrq10045cz8kq5ovf4o7",
+          "sim": 0.6441,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1ku0mk027of18khe67o5kr",
+          "sim": 0.6426,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1rng03sspy8k5x1g9xa0",
+          "sim": 0.6416,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1rno03supy8krea7pdhj",
+          "sim": 0.6416,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1pj8xj0bxqf18k4fs3i60j",
+          "sim": 0.6327,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1khskf01mwf18koteo8xvr",
+          "sim": 0.6283,
+          "fullSubstr": false,
+          "anyToken": true
+        }
+      ]
+    },
+    {
+      "max": 0.5534,
+      "rank1": 0.5534,
+      "rank3": 0.5405,
+      "rank8": 0.5104,
+      "rank15": 0.4872,
+      "rank30": 0.4583,
+      "counts": {
+        "0.25": 30,
+        "0.30": 30,
+        "0.35": 30,
+        "0.40": 30,
+        "0.45": 30,
+        "0.50": 10
+      },
+      "all30": [
+        0.5534,
+        0.5444,
+        0.5405,
+        0.5203,
+        0.5123,
+        0.5116,
+        0.5112,
+        0.5104,
+        0.5087,
+        0.5028,
+        0.4998,
+        0.4985,
+        0.4968,
+        0.4912,
+        0.4872,
+        0.4872,
+        0.485,
+        0.4823,
+        0.4815,
+        0.4794,
+        0.4783,
+        0.472,
+        0.4716,
+        0.4715,
+        0.4687,
+        0.4685,
+        0.4665,
+        0.4661,
+        0.4595,
+        0.4583
+      ],
+      "topRows": [
+        {
+          "id": "cmuvx2pm80dklpy8k17z8zhrd",
+          "title": "Network Management",
+          "sim": 0.5534
+        },
+        {
+          "id": "cmurbz28e03wt4d8k4im9pvlu",
+          "title": "Paradigma TCP/IP",
+          "sim": 0.5444
+        },
+        {
+          "id": "cmuvx2pat0di5py8kp45dfenh",
+          "title": "Communications and Networking",
+          "sim": 0.5405
+        },
+        {
+          "id": "cmuvx2uco0evopy8kf3iejtup",
+          "title": "Digital Transformation of Philippine Higher Education",
+          "sim": 0.5203
+        },
+        {
+          "id": "cmusreu3b00nlis8khch98egc",
+          "title": "Futuristic Trends in Network & Communication Technologies Volume 3 Book 2",
+          "sim": 0.5123
+        },
+        {
+          "id": "cmusreuw400v0is8kea4w4myk",
+          "title": "Futuristic Trends in Network & Communication Technologies Volume 3 Book 1",
+          "sim": 0.5116
+        },
+        {
+          "id": "cmusreuw600v1is8k57f1o9pe",
+          "title": "Futuristic Trends in Network & Communication Technologies Volume 3 Book 3",
+          "sim": 0.5112
+        },
+        {
+          "id": "cmuvx2wzn0fm1py8kms4v1rxp",
+          "title": "Mobile Networks and Management",
+          "sim": 0.5104
+        },
+        {
+          "id": "cmusreuw100uzis8ku44uxcsh",
+          "title": "Futuristic Trends in Network & Communication Technologies Volume 3 Book 4",
+          "sim": 0.5087
+        },
+        {
+          "id": "cmusreu3800nkis8kv4zpfydo",
+          "title": "Futuristic Trends in Network & Communication Technologies Volume 2 Book 19",
+          "sim": 0.5028
+        }
+      ],
+      "query": "mga pangunahing konsepto ng networking",
+      "cls": "filipino",
+      "overlap": [
+        {
+          "id": "cmuvx2pm80dklpy8k17z8zhrd",
+          "sim": 0.5534,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmurbz28e03wt4d8k4im9pvlu",
+          "sim": 0.5444,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx2pat0di5py8kp45dfenh",
+          "sim": 0.5405,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx2uco0evopy8kf3iejtup",
+          "sim": 0.5203,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmusreu3b00nlis8khch98egc",
+          "sim": 0.5123,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmusreuw400v0is8kea4w4myk",
+          "sim": 0.5116,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmusreuw600v1is8k57f1o9pe",
+          "sim": 0.5112,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx2wzn0fm1py8kms4v1rxp",
+          "sim": 0.5104,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmusreuw100uzis8ku44uxcsh",
+          "sim": 0.5087,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmusreu3800nkis8kv4zpfydo",
+          "sim": 0.5028,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu7bueld027c7q8kw8j6rzb1",
+          "sim": 0.4998,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvo9ytb8014tr38kk140c7fj",
+          "sim": 0.4985,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmvy8dra801akhk8k7bxqimu0",
+          "sim": 0.4968,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu7budc001v17q8kornvos4c",
+          "sim": 0.4912,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmusreudg00q2is8k2rih9oy3",
+          "sim": 0.4872,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1wwr057ypy8k88v5unk6",
+          "sim": 0.4872,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu7buesy029j7q8kv07zsj6k",
+          "sim": 0.485,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmusrf1pj02p1is8kbea5mm5n",
+          "sim": 0.4823,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmurbz23g03vt4d8ko4zkhwbh",
+          "sim": 0.4815,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu7bueo302817q8kuxeeherf",
+          "sim": 0.4794,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuu6uj6o041kis8kq3s24b1r",
+          "sim": 0.4783,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmtvw7y2c00sbpn8k3h7naqrd",
+          "sim": 0.472,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx1wbp0535py8k9iusk8pe",
+          "sim": 0.4716,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmusrf1rb02pdis8kw552rvxk",
+          "sim": 0.4715,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmvohsta405u6r38kan8oguif",
+          "sim": 0.4687,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmtvw7y4j00svpn8k2spgxxhi",
+          "sim": 0.4685,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmubm42ch014t0q8k5fzwmdsm",
+          "sim": 0.4665,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmubm43ky01et0q8k2wegwu57",
+          "sim": 0.4661,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1r4fg30d2rf18k1vgd5zms",
+          "sim": 0.4595,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1ktvg9027cf18kiqy4rka9",
+          "sim": 0.4583,
+          "fullSubstr": false,
+          "anyToken": false
+        }
+      ]
+    },
+    {
+      "max": 0.5185,
+      "rank1": 0.5185,
+      "rank3": 0.4389,
+      "rank8": 0.4048,
+      "rank15": 0.3833,
+      "rank30": 0.3569,
+      "counts": {
+        "0.25": 30,
+        "0.30": 30,
+        "0.35": 30,
+        "0.40": 8,
+        "0.45": 2,
+        "0.50": 1
+      },
+      "all30": [
+        0.5185,
+        0.4573,
+        0.4389,
+        0.434,
+        0.4252,
+        0.4205,
+        0.4134,
+        0.4048,
+        0.3986,
+        0.3897,
+        0.3864,
+        0.3857,
+        0.3843,
+        0.3835,
+        0.3833,
+        0.383,
+        0.3819,
+        0.3814,
+        0.3769,
+        0.3761,
+        0.3732,
+        0.373,
+        0.3705,
+        0.3701,
+        0.3668,
+        0.3637,
+        0.3635,
+        0.363,
+        0.3581,
+        0.3569
+      ],
+      "topRows": [
+        {
+          "id": "cmvehw3xi0ad2st8kyjtxzevc",
+          "title": "Web3 Development with Angular",
+          "sim": 0.5185
+        },
+        {
+          "id": "cmu1p4qik0b8jf18ksc7obzqz",
+          "title": "Web-based management system with SMS notification of barangay Paloyon Oriental",
+          "sim": 0.4573
+        },
+        {
+          "id": "cmvy7tnug00wghk8kvzyz2vtq",
+          "title": "Modyul para sa pagtuturo ng Filipino sa elementarya I",
+          "sim": 0.4389
+        },
+        {
+          "id": "cmwgw5uiv00syiksejz0je2gx",
+          "title": "Practical Angular Signals: Levelling Up Your Web Development Skills with Signals, Patterns and Architectures",
+          "sim": 0.434
+        },
+        {
+          "id": "cmtsgcuag00pzcz8kzh7exbk2",
+          "title": "Pagsasalin ng katwiran",
+          "sim": 0.4252
+        },
+        {
+          "id": "cmu1k5fnh00zlf18kjmp7lmd6",
+          "title": "Patandaan",
+          "sim": 0.4205
+        },
+        {
+          "id": "cmu1k65v2011ef18kbosd76il",
+          "title": "Pag-asang daig ang bukas",
+          "sim": 0.4134
+        },
+        {
+          "id": "cmu1p1q560b3df18kam416hfe",
+          "title": "Ilang segundo ng pag-asa at pagkabigo",
+          "sim": 0.4048
+        },
+        {
+          "id": "cmw8g584600adjmseqpf20dxo",
+          "title": "Ulahingan",
+          "sim": 0.3986
+        },
+        {
+          "id": "cmu1mmuis06bpf18kevuahjsw",
+          "title": "Ulahingan",
+          "sim": 0.3897
+        }
+      ],
+      "query": "pagpapatupad ng web system",
+      "cls": "filipino",
+      "overlap": [
+        {
+          "id": "cmvehw3xi0ad2st8kyjtxzevc",
+          "sim": 0.5185,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1p4qik0b8jf18ksc7obzqz",
+          "sim": 0.4573,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmvy7tnug00wghk8kvzyz2vtq",
+          "sim": 0.4389,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmwgw5uiv00syiksejz0je2gx",
+          "sim": 0.434,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmtsgcuag00pzcz8kzh7exbk2",
+          "sim": 0.4252,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1k5fnh00zlf18kjmp7lmd6",
+          "sim": 0.4205,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1k65v2011ef18kbosd76il",
+          "sim": 0.4134,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1p1q560b3df18kam416hfe",
+          "sim": 0.4048,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmw8g584600adjmseqpf20dxo",
+          "sim": 0.3986,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1mmuis06bpf18kevuahjsw",
+          "sim": 0.3897,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmurbz365043r4d8kbuwcjp5u",
+          "sim": 0.3864,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmv475i2k03i91h8kvd9fb8wn",
+          "sim": 0.3857,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmvy7pg1900guhk8k9hco5951",
+          "sim": 0.3843,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1p2npa0b50f18k1z0mga7v",
+          "sim": 0.3835,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcmpmd03h3d18kqr4ut20f",
+          "sim": 0.3833,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmvoht1dj07q1r38kbiyrjer1",
+          "sim": 0.383,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvohtnmt0d3gr38kycyqzjrb",
+          "sim": 0.3819,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1p4ro90b8tf18k46754to2",
+          "sim": 0.3814,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmvy7ph1x00h2hk8k42mhcmlf",
+          "sim": 0.3769,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1p5tal0baff18kqryrelit",
+          "sim": 0.3761,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1mx0vx06qaf18kfrkib0ni",
+          "sim": 0.3732,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmu7buf5o02dg7q8km1ybn5j1",
+          "sim": 0.373,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx29js0915py8kfh5om9l1",
+          "sim": 0.3705,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1mus02jhpy8k8tf5gpap",
+          "sim": 0.3701,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1k7smf0149f18kxmdxcggg",
+          "sim": 0.3668,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvy8dra801akhk8k7bxqimu0",
+          "sim": 0.3637,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1n9bt607ddf18kk3wsxdcp",
+          "sim": 0.3635,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1mmudx06blf18kwv3vozt4",
+          "sim": 0.363,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmv47679a09dk1h8kz147so1z",
+          "sim": 0.3581,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1nc6ti07jsf18k0veprhkm",
+          "sim": 0.3569,
+          "fullSubstr": false,
+          "anyToken": false
+        }
+      ]
+    },
+    {
+      "max": 0.3106,
+      "rank1": 0.3106,
+      "rank3": 0.2841,
+      "rank8": 0.2636,
+      "rank15": 0.2512,
+      "rank30": 0.2326,
+      "counts": {
+        "0.25": 15,
+        "0.30": 2,
+        "0.35": 0,
+        "0.40": 0,
+        "0.45": 0,
+        "0.50": 0
+      },
+      "all30": [
+        0.3106,
+        0.3083,
+        0.2841,
+        0.2801,
+        0.2762,
+        0.2719,
+        0.2639,
+        0.2636,
+        0.2618,
+        0.2573,
+        0.2569,
+        0.2566,
+        0.2549,
+        0.2544,
+        0.2512,
+        0.2498,
+        0.2496,
+        0.2487,
+        0.2458,
+        0.2444,
+        0.2442,
+        0.2416,
+        0.2412,
+        0.2393,
+        0.2365,
+        0.2351,
+        0.2349,
+        0.2348,
+        0.2343,
+        0.2326
+      ],
+      "topRows": [
+        {
+          "id": "cmuxcnn7e0bdqd18kpvu5bhyv",
+          "title": "Call center layanan Whatsapp resmi Bank Permata?",
+          "sim": 0.3106
+        },
+        {
+          "id": "cmua6ptng01m7fu8k7gn3kh7r",
+          "title": "Angielsko-polski słownik IA, UX, UI & SEO",
+          "sim": 0.3083
+        },
+        {
+          "id": "cmuxcmr7n03u8d18koichz496",
+          "title": "From A to Z(ine): an exhibition curated by Brendan Edwards and Elyse Longair at W.D. Jordan Rare Books and Special Collections, Queen's University Library, Winter/Spring 2024",
+          "sim": 0.2841
+        },
+        {
+          "id": "cmusrf1rk02pfis8kmdhz1ssd",
+          "title": "Manual",
+          "sim": 0.2801
+        },
+        {
+          "id": "cmvyg9cbr0bnghk8khkpmrtpp",
+          "title": "Knižnice 2022 – Priestor pre všetkých",
+          "sim": 0.2762
+        },
+        {
+          "id": "cmu7buepe028h7q8klirk702m",
+          "title": "Metaverse kompakt",
+          "sim": 0.2719
+        },
+        {
+          "id": "cmuu6ulgf04m8is8keii9tw3z",
+          "title": "(E-)ludyczność w kształceniu zdalnym",
+          "sim": 0.2639
+        },
+        {
+          "id": "cmuxcnn970beld18kdhomhr0c",
+          "title": "Layanan Whatsapp resmi Call center Bank Permata?",
+          "sim": 0.2636
+        },
+        {
+          "id": "cmu1na6f207fnf18k8schnxcw",
+          "title": "CompTIA CySA+ cybersecurity analyst certification practice exams (exam CS0-002)",
+          "sim": 0.2618
+        },
+        {
+          "id": "cmvyg8hqa04ruhk8ky2xfh10u",
+          "title": "Prawa użytkowników na jednolitym rynku cyfrowym. Handbook / Rights of users in the Digital Single Market. Handbook",
+          "sim": 0.2573
+        }
+      ],
+      "query": "zzqqxx99887766nonsense",
+      "cls": "garbage",
+      "overlap": [
+        {
+          "id": "cmuxcnn7e0bdqd18kpvu5bhyv",
+          "sim": 0.3106,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmua6ptng01m7fu8k7gn3kh7r",
+          "sim": 0.3083,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcmr7n03u8d18koichz496",
+          "sim": 0.2841,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmusrf1rk02pfis8kmdhz1ssd",
+          "sim": 0.2801,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvyg9cbr0bnghk8khkpmrtpp",
+          "sim": 0.2762,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu7buepe028h7q8klirk702m",
+          "sim": 0.2719,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuu6ulgf04m8is8keii9tw3z",
+          "sim": 0.2639,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcnn970beld18kdhomhr0c",
+          "sim": 0.2636,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1na6f207fnf18k8schnxcw",
+          "sim": 0.2618,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvyg8hqa04ruhk8ky2xfh10u",
+          "sim": 0.2573,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxco3ue0flgd18kfbl7cu8t",
+          "sim": 0.2569,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx1xc405c9py8k6z22vzaq",
+          "sim": 0.2566,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx265v07zupy8kzqiomyry",
+          "sim": 0.2549,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx2ww60fkypy8kldxfc0r5",
+          "sim": 0.2544,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1le84w03adf18k1vj40k2a",
+          "sim": 0.2512,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvehw9i20bu4st8kq2f9kyop",
+          "sim": 0.2498,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvoht1s807tmr38kum9vox4f",
+          "sim": 0.2496,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvoht0zj07m5r38kpgkifl7w",
+          "sim": 0.2487,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1l3ea902oyf18kwg7ryixw",
+          "sim": 0.2458,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuu6upmt05k3is8kgfqjlbkx",
+          "sim": 0.2444,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1ly9fl04bof18k3ufwp6dv",
+          "sim": 0.2442,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1q62rx0czgf18kfcurwubj",
+          "sim": 0.2416,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1na77g07ftf18kxplonqsq",
+          "sim": 0.2412,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcnn7s0bdwd18k2i9vskeg",
+          "sim": 0.2393,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu4gujal0088lu8kr23y1smw",
+          "sim": 0.2365,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx1uq304nppy8kwc3ehaec",
+          "sim": 0.2351,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvehvxf008mjst8kwfec62il",
+          "sim": 0.2349,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmw8g5q5f00qtjmsexu38sfze",
+          "sim": 0.2348,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmtsgcryq0060cz8kkbhiqvel",
+          "sim": 0.2343,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1inj7e00wf9g8kx5yycj0j",
+          "sim": 0.2326,
+          "fullSubstr": false,
+          "anyToken": false
+        }
+      ]
+    },
+    {
+      "max": 0.3814,
+      "rank1": 0.3814,
+      "rank3": 0.3478,
+      "rank8": 0.316,
+      "rank15": 0.3023,
+      "rank30": 0.287,
+      "counts": {
+        "0.25": 30,
+        "0.30": 17,
+        "0.35": 2,
+        "0.40": 0,
+        "0.45": 0,
+        "0.50": 0
+      },
+      "all30": [
+        0.3814,
+        0.3568,
+        0.3478,
+        0.3379,
+        0.3216,
+        0.3179,
+        0.3173,
+        0.316,
+        0.3121,
+        0.3109,
+        0.3107,
+        0.3091,
+        0.3058,
+        0.3057,
+        0.3023,
+        0.3013,
+        0.3011,
+        0.2996,
+        0.2969,
+        0.2956,
+        0.2946,
+        0.2918,
+        0.2906,
+        0.2906,
+        0.2903,
+        0.2896,
+        0.2888,
+        0.288,
+        0.2871,
+        0.287
+      ],
+      "topRows": [
+        {
+          "id": "cmv4766ts099c1h8kxolw0oz2",
+          "title": "Beyond the QA Interview",
+          "sim": 0.3814
+        },
+        {
+          "id": "cmvehvaeu02uyst8knqvwtlmj",
+          "title": "QR Codes: The Technical Guide",
+          "sim": 0.3568
+        },
+        {
+          "id": "cmw8tfwlh00sin5segthdpift",
+          "title": "Quantum leadership",
+          "sim": 0.3478
+        },
+        {
+          "id": "cmupwk5e500dy4d8kpyiui1xc",
+          "title": "Beginning PyQt",
+          "sim": 0.3379
+        },
+        {
+          "id": "cmuvx1hn8014vpy8k93pio36b",
+          "title": "Basics of Quantum Computing",
+          "sim": 0.3216
+        },
+        {
+          "id": "cmu1pcc6s0bncf18k8bc2dbyz",
+          "title": "A que sí!",
+          "sim": 0.3179
+        },
+        {
+          "id": "cmvyg90hv08z6hk8krzlmoi70",
+          "title": "Quantum Computing for Multimedia Processing, Teleportation, and Secure Networks",
+          "sim": 0.3173
+        },
+        {
+          "id": "cmvehvxf008mjst8kwfec62il",
+          "title": "ICQC 2023 Book of Abstracts",
+          "sim": 0.316
+        },
+        {
+          "id": "cmupwkbl501q54d8k5xlnykj4",
+          "title": "BASICS OF QUANTUM COMPUTING",
+          "sim": 0.3121
+        },
+        {
+          "id": "cmu5we3h302amlu8ku8j31u3u",
+          "title": "Quantum Key Distribution Networks",
+          "sim": 0.3109
+        }
+      ],
+      "query": "qqqzzz",
+      "cls": "garbage",
+      "overlap": [
+        {
+          "id": "cmv4766ts099c1h8kxolw0oz2",
+          "sim": 0.3814,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvehvaeu02uyst8knqvwtlmj",
+          "sim": 0.3568,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmw8tfwlh00sin5segthdpift",
+          "sim": 0.3478,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmupwk5e500dy4d8kpyiui1xc",
+          "sim": 0.3379,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx1hn8014vpy8k93pio36b",
+          "sim": 0.3216,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1pcc6s0bncf18k8bc2dbyz",
+          "sim": 0.3179,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvyg90hv08z6hk8krzlmoi70",
+          "sim": 0.3173,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvehvxf008mjst8kwfec62il",
+          "sim": 0.316,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmupwkbl501q54d8k5xlnykj4",
+          "sim": 0.3121,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu5we3h302amlu8ku8j31u3u",
+          "sim": 0.3109,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmtj18ij8001sv08ken1y9yp4",
+          "sim": 0.3107,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcndwy0902d18k2lb3gd58",
+          "sim": 0.3091,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcng7d09kod18khh2fyf53",
+          "sim": 0.3058,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu7bucdd01kp7q8krb6wvxw0",
+          "sim": 0.3057,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcmqwc03ryd18ka589ou1x",
+          "sim": 0.3023,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvohssgm05nlr38kdap7sah3",
+          "sim": 0.3013,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvohslxj04e0r38kjarkup8o",
+          "sim": 0.3011,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmusrf3j7035iis8kzwziqscp",
+          "sim": 0.2996,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmtsgcs0c006ecz8ky4fqjolc",
+          "sim": 0.2969,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmtkgpf8z00bems8ksd1mdvli",
+          "sim": 0.2956,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvohtjsi0c4tr38k9ke3aaag",
+          "sim": 0.2946,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmtt1cj6a004t4k8kj9pa0na9",
+          "sim": 0.2918,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu06jd7j009e708kqhp1uhf6",
+          "sim": 0.2906,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmusrersv0046is8kn0ck67ku",
+          "sim": 0.2906,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmtj18j1d005wv08kfbi52ihh",
+          "sim": 0.2903,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmua6pt4x01ibfu8kokb5sy6n",
+          "sim": 0.2896,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu4gujal0088lu8kr23y1smw",
+          "sim": 0.2888,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvehw43w0aefst8ku1dwhmeg",
+          "sim": 0.288,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvohsep302wzr38k64lhviey",
+          "sim": 0.2871,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcmz5t05m6d18k7k056agp",
+          "sim": 0.287,
+          "fullSubstr": false,
+          "anyToken": false
+        }
+      ]
+    },
+    {
+      "max": 0.3224,
+      "rank1": 0.3224,
+      "rank3": 0.32,
+      "rank8": 0.2866,
+      "rank15": 0.2747,
+      "rank30": 0.262,
+      "counts": {
+        "0.25": 30,
+        "0.30": 5,
+        "0.35": 0,
+        "0.40": 0,
+        "0.45": 0,
+        "0.50": 0
+      },
+      "all30": [
+        0.3224,
+        0.3204,
+        0.32,
+        0.3184,
+        0.3067,
+        0.2946,
+        0.2917,
+        0.2866,
+        0.2864,
+        0.2864,
+        0.2843,
+        0.2774,
+        0.2764,
+        0.275,
+        0.2747,
+        0.2739,
+        0.2728,
+        0.2727,
+        0.2711,
+        0.2688,
+        0.2686,
+        0.2684,
+        0.268,
+        0.2679,
+        0.2676,
+        0.2631,
+        0.2624,
+        0.2622,
+        0.2621,
+        0.262
+      ],
+      "topRows": [
+        {
+          "id": "cmuvx1ivh01glpy8kfh1gtv7r",
+          "title": "Digital File Steganographic system for JPEG2000 Images",
+          "sim": 0.3224
+        },
+        {
+          "id": "cmuxcmdtu00l5d18kgidulkzg",
+          "title": "Reed-Muller Codes",
+          "sim": 0.3204
+        },
+        {
+          "id": "cmvehwj1w0efzst8knd7yj0fd",
+          "title": "Programming PIC Microcontrollers with XC8",
+          "sim": 0.32
+        },
+        {
+          "id": "cmuvx2fz00aw3py8kkv1glh9w",
+          "title": "Mathematics and Computer Science: Research Updates Vol. 10",
+          "sim": 0.3184
+        },
+        {
+          "id": "cmuxcnc4m08nld18kamrcxage",
+          "title": "Games and Play in HCI",
+          "sim": 0.3067
+        },
+        {
+          "id": "cmu1pvuba0ckhf18kgr383kaz",
+          "title": "Miniclay",
+          "sim": 0.2946
+        },
+        {
+          "id": "cmuvx1kwo021vpy8kig0uh8n4",
+          "title": "Pseudocode",
+          "sim": 0.2917
+        },
+        {
+          "id": "cmuvx21q406llpy8kpcfxytr3",
+          "title": "Advances in Digital Forensics XIX",
+          "sim": 0.2866
+        },
+        {
+          "id": "cmuxcnkta0arqd18khviwikie",
+          "title": "Bad Programming 101 - Part 2",
+          "sim": 0.2864
+        },
+        {
+          "id": "cmusreztr026uis8kn42mgsyg",
+          "title": "Introduction to Game Programming using Processing",
+          "sim": 0.2864
+        }
+      ],
+      "query": "0xDEADBEEF",
+      "cls": "garbage",
+      "overlap": [
+        {
+          "id": "cmuvx1ivh01glpy8kfh1gtv7r",
+          "sim": 0.3224,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcmdtu00l5d18kgidulkzg",
+          "sim": 0.3204,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvehwj1w0efzst8knd7yj0fd",
+          "sim": 0.32,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx2fz00aw3py8kkv1glh9w",
+          "sim": 0.3184,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcnc4m08nld18kamrcxage",
+          "sim": 0.3067,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1pvuba0ckhf18kgr383kaz",
+          "sim": 0.2946,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx1kwo021vpy8kig0uh8n4",
+          "sim": 0.2917,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx21q406llpy8kpcfxytr3",
+          "sim": 0.2866,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcnkta0arqd18khviwikie",
+          "sim": 0.2864,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmusreztr026uis8kn42mgsyg",
+          "sim": 0.2864,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvehv5y301r0st8k6v545vag",
+          "sim": 0.2843,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu5wdyxr00x8lu8knwmo0j30",
+          "sim": 0.2774,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmusrf09w02b4is8kcmo7rd6m",
+          "sim": 0.2764,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmurbz3ma04724d8k6i9tm1wd",
+          "sim": 0.275,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvehwk0p0eq2st8kcf3fj6wr",
+          "sim": 0.2747,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmtxbnpv5006g0g8koh9sc9hr",
+          "sim": 0.2739,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx2xm20fsmpy8k6m17g88q",
+          "sim": 0.2728,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmtvw7wwl00i1pn8kvgx9w6uf",
+          "sim": 0.2727,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmusrex6m01isis8kt7l7lrac",
+          "sim": 0.2711,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmusrez8w0215is8kjcnvtmt6",
+          "sim": 0.2688,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx21pj06lepy8k3qfhnm59",
+          "sim": 0.2686,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmv475dnl02mx1h8k8e5waq1r",
+          "sim": 0.2684,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcmd0c00e1d18k01t6mkti",
+          "sim": 0.268,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcnjw10aind18kkipos2ub",
+          "sim": 0.2679,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvohtkxo0cfsr38kgmfrq7tv",
+          "sim": 0.2676,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvehvxlc08nsst8k9biuimr9",
+          "sim": 0.2631,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcmnck02wid18k7cmam236",
+          "sim": 0.2624,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuu6un2a04ygis8k3h3sf6ct",
+          "sim": 0.2622,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx2qgk0dt2py8kgb04a5og",
+          "sim": 0.2621,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvehvaeu02uyst8knqvwtlmj",
+          "sim": 0.262,
+          "fullSubstr": false,
+          "anyToken": false
+        }
+      ]
+    },
+    {
+      "max": 0.4055,
+      "rank1": 0.4055,
+      "rank3": 0.349,
+      "rank8": 0.2998,
+      "rank15": 0.2705,
+      "rank30": 0.2496,
+      "counts": {
+        "0.25": 29,
+        "0.30": 7,
+        "0.35": 2,
+        "0.40": 1,
+        "0.45": 0,
+        "0.50": 0
+      },
+      "all30": [
+        0.4055,
+        0.3959,
+        0.349,
+        0.3351,
+        0.3246,
+        0.31,
+        0.3042,
+        0.2998,
+        0.2933,
+        0.2933,
+        0.291,
+        0.2828,
+        0.2819,
+        0.2798,
+        0.2705,
+        0.2698,
+        0.2684,
+        0.2673,
+        0.2649,
+        0.2636,
+        0.2605,
+        0.2583,
+        0.258,
+        0.2572,
+        0.2565,
+        0.2538,
+        0.2523,
+        0.2512,
+        0.2506,
+        0.2496
+      ],
+      "topRows": [
+        {
+          "id": "cmu1pv6qw0cjpf18k2dgg56vj",
+          "title": "Atcharap",
+          "sim": 0.4055
+        },
+        {
+          "id": "cmu7buepe028h7q8klirk702m",
+          "title": "Metaverse kompakt",
+          "sim": 0.3959
+        },
+        {
+          "id": "cmuxcnde008w8d18ko6fu98or",
+          "title": "NLP wirkt",
+          "sim": 0.349
+        },
+        {
+          "id": "cmu1l602c02ubf18kp05rdvlg",
+          "title": "Dulunggay kropek",
+          "sim": 0.3351
+        },
+        {
+          "id": "cmv4765tr09021h8k5hzwyi22",
+          "title": "Jet Web",
+          "sim": 0.3246
+        },
+        {
+          "id": "cmuvx34410hsrpy8kpnyxaskj",
+          "title": "Proposal to include the letter ‘Old Polish O’ in ISO/IEC 10646 and The Unicode Standard",
+          "sim": 0.31
+        },
+        {
+          "id": "cmu1o541q09dof18k1j0814vr",
+          "title": "Bikol Tagalog Dictionary",
+          "sim": 0.3042
+        },
+        {
+          "id": "cmvyg81nf01czhk8k3skparr7",
+          "title": "Social-Media-Marketing kompakt",
+          "sim": 0.2998
+        },
+        {
+          "id": "cmuxcnjyq0aj3d18kwb014msj",
+          "title": "Program 1 staf 1 perkongsian Ilmu Siri 8/2025 anjuran Perpustakaan Sultan Badlishah",
+          "sim": 0.2933
+        },
+        {
+          "id": "cmvehvwr108g9st8kg0ici7ep",
+          "title": "English Lexical Loans in Informal Polish of Computer Users",
+          "sim": 0.2933
+        }
+      ],
+      "query": "asdfghjkl",
+      "cls": "garbage",
+      "overlap": [
+        {
+          "id": "cmu1pv6qw0cjpf18k2dgg56vj",
+          "sim": 0.4055,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu7buepe028h7q8klirk702m",
+          "sim": 0.3959,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcnde008w8d18ko6fu98or",
+          "sim": 0.349,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1l602c02ubf18kp05rdvlg",
+          "sim": 0.3351,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmv4765tr09021h8k5hzwyi22",
+          "sim": 0.3246,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx34410hsrpy8kpnyxaskj",
+          "sim": 0.31,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1o541q09dof18k1j0814vr",
+          "sim": 0.3042,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvyg81nf01czhk8k3skparr7",
+          "sim": 0.2998,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcnjyq0aj3d18kwb014msj",
+          "sim": 0.2933,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvehvwr108g9st8kg0ici7ep",
+          "sim": 0.2933,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1mr1uk06haf18kkjbqxvzz",
+          "sim": 0.291,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuu6uq0f05mtis8kkqy53dvo",
+          "sim": 0.2828,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmv475p4f04z91h8k8qbm8qyr",
+          "sim": 0.2819,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmusrf34h030zis8kjn1ff2c3",
+          "sim": 0.2798,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1kuqm3028jf18km1z19814",
+          "sim": 0.2705,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx21mk06kkpy8k1o57p4od",
+          "sim": 0.2698,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmv47644v08lc1h8k4v4i2pde",
+          "sim": 0.2684,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvo9ndi80132r38kemcudn4s",
+          "sim": 0.2673,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1ms3f206j1f18ki3ye00kl",
+          "sim": 0.2649,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxco21j0f5wd18k2j1n5vrk",
+          "sim": 0.2636,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmubm447k01ll0q8k4dlhtazr",
+          "sim": 0.2605,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx2slo0eeipy8k7obuxybu",
+          "sim": 0.2583,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcmtr304f3d18kvinqzkgi",
+          "sim": 0.258,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcnegq0951d18k339bdupb",
+          "sim": 0.2572,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcmtvi04g5d18ki4hsc45q",
+          "sim": 0.2565,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx2a8a098qpy8k8589mpt0",
+          "sim": 0.2538,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmv4767fu09fo1h8kuwejrgc5",
+          "sim": 0.2523,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmw8tfv6y00phn5setxbrha75",
+          "sim": 0.2512,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvyg9cbr0bnghk8khkpmrtpp",
+          "sim": 0.2506,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmtt1clbv00oc4k8kjdydse18",
+          "sim": 0.2496,
+          "fullSubstr": false,
+          "anyToken": false
+        }
+      ]
+    },
+    {
+      "max": 0.4428,
+      "rank1": 0.4428,
+      "rank3": 0.3951,
+      "rank8": 0.3695,
+      "rank15": 0.3485,
+      "rank30": 0.3346,
+      "counts": {
+        "0.25": 30,
+        "0.30": 30,
+        "0.35": 13,
+        "0.40": 2,
+        "0.45": 0,
+        "0.50": 0
+      },
+      "all30": [
+        0.4428,
+        0.4181,
+        0.3951,
+        0.3848,
+        0.3847,
+        0.3803,
+        0.3728,
+        0.3695,
+        0.3673,
+        0.3654,
+        0.3622,
+        0.3556,
+        0.3549,
+        0.3497,
+        0.3485,
+        0.3479,
+        0.3463,
+        0.3452,
+        0.3443,
+        0.3419,
+        0.3411,
+        0.3406,
+        0.3397,
+        0.3395,
+        0.3384,
+        0.3376,
+        0.3372,
+        0.337,
+        0.3362,
+        0.3346
+      ],
+      "topRows": [
+        {
+          "id": "cmuxco4x10fupd18krk764egi",
+          "title": "Müşteri İlişkileri Yönetimi (CRM) Temelleri",
+          "sim": 0.4428
+        },
+        {
+          "id": "cmubm3zom00ht0q8kshkuzick",
+          "title": "Saffo, testimonianze e frammenti",
+          "sim": 0.4181
+        },
+        {
+          "id": "cmuxco4vu0fubd18k0zsni5tu",
+          "title": "Das kundenorientierte CRM-Mindset",
+          "sim": 0.3951
+        },
+        {
+          "id": "cmuxcnna30beyd18k18quwn0b",
+          "title": "Layanan Call center Kopra mandiri?",
+          "sim": 0.3848
+        },
+        {
+          "id": "cmu1p2s6z0b5af18k17tk6k2c",
+          "title": "Isáng kahig, isáng tulâ",
+          "sim": 0.3847
+        },
+        {
+          "id": "cmv4764lr08p91h8kb94gpx0e",
+          "title": "Rowinataworu Luhchi Yoroni / Tunica Language Textbook",
+          "sim": 0.3803
+        },
+        {
+          "id": "cmu1k65v2011ef18kbosd76il",
+          "title": "Pag-asang daig ang bukas",
+          "sim": 0.3728
+        },
+        {
+          "id": "cmuxcnitk0a7bd18kxfpay7w0",
+          "title": "Thesauri Hebraicæ linguæ, olim a Sante Pagnino Lucensi conscripti, epitome : cui accessit grammatices libellus ex optimis quibusque grammaticis collectus.",
+          "sim": 0.3695
+        },
+        {
+          "id": "cmv475p5u04zm1h8kl6gu0ptj",
+          "title": "Overfladevandets : Varmegrad, Saltmaengde og Farve i Atlanterhavet paa c. 59° Nord-Brede",
+          "sim": 0.3673
+        },
+        {
+          "id": "cmvehwhd30e0tst8k31vo568h",
+          "title": "Style, Meaning and Pedagogy [PDF, E-Book]",
+          "sim": 0.3654
+        }
+      ],
+      "query": "lorem ipsum dolor sit amet",
+      "cls": "garbage-borderline",
+      "overlap": [
+        {
+          "id": "cmuxco4x10fupd18krk764egi",
+          "sim": 0.4428,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmubm3zom00ht0q8kshkuzick",
+          "sim": 0.4181,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxco4vu0fubd18k0zsni5tu",
+          "sim": 0.3951,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcnna30beyd18k18quwn0b",
+          "sim": 0.3848,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1p2s6z0b5af18k17tk6k2c",
+          "sim": 0.3847,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmv4764lr08p91h8kb94gpx0e",
+          "sim": 0.3803,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1k65v2011ef18kbosd76il",
+          "sim": 0.3728,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcnitk0a7bd18kxfpay7w0",
+          "sim": 0.3695,
+          "fullSubstr": false,
+          "anyToken": true
+        },
+        {
+          "id": "cmv475p5u04zm1h8kl6gu0ptj",
+          "sim": 0.3673,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvehwhd30e0tst8k31vo568h",
+          "sim": 0.3654,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1p1q560b3df18kam416hfe",
+          "sim": 0.3622,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx1n3302lmpy8kb7dnbts0",
+          "sim": 0.3556,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvo9wnlu013zr38kk80qagj8",
+          "sim": 0.3549,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcnjbm0adcd18k7m8l66ay",
+          "sim": 0.3497,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1mm7xm06azf18ksijq76z0",
+          "sim": 0.3485,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcnjyq0aj3d18kwb014msj",
+          "sim": 0.3479,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvo9ytb8014tr38kk140c7fj",
+          "sim": 0.3463,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvyg9cbr0bnghk8khkpmrtpp",
+          "sim": 0.3452,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx1l5q0248py8k4cr23e6j",
+          "sim": 0.3443,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvoa347v015rr38kvkvcsmbh",
+          "sim": 0.3419,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx30to0gtipy8kddr23t0o",
+          "sim": 0.3411,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvy7uj2l0110hk8kxcbm99vu",
+          "sim": 0.3406,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvehwk6b0ersst8k61m0hmuq",
+          "sim": 0.3397,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1mm7c206avf18kn5g0sroz",
+          "sim": 0.3395,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcmp3h03d5d18kjfudh16d",
+          "sim": 0.3384,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxco4x90furd18kaiturxl3",
+          "sim": 0.3376,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvoa349q015tr38k9jiep7js",
+          "sim": 0.3372,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvehwfwc0dmist8k60hdahpt",
+          "sim": 0.337,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1p2ezr0b48f18k4qx1dxqu",
+          "sim": 0.3362,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmw8g5ncs00objmseq8kw4zbl",
+          "sim": 0.3346,
+          "fullSubstr": false,
+          "anyToken": false
+        }
+      ]
+    },
+    {
+      "max": 0.8024,
+      "rank1": 0.8024,
+      "rank3": 0.7297,
+      "rank8": 0.5989,
+      "rank15": 0.5686,
+      "rank30": 0.533,
+      "counts": {
+        "0.25": 30,
+        "0.30": 30,
+        "0.35": 30,
+        "0.40": 30,
+        "0.45": 30,
+        "0.50": 30
+      },
+      "all30": [
+        0.8024,
+        0.7297,
+        0.7297,
+        0.6581,
+        0.6556,
+        0.6108,
+        0.6099,
+        0.5989,
+        0.5925,
+        0.5896,
+        0.5877,
+        0.5865,
+        0.5862,
+        0.5757,
+        0.5686,
+        0.5677,
+        0.565,
+        0.559,
+        0.5588,
+        0.5582,
+        0.5527,
+        0.5506,
+        0.5451,
+        0.5361,
+        0.5359,
+        0.5355,
+        0.5343,
+        0.5335,
+        0.5332,
+        0.533
+      ],
+      "topRows": [
+        {
+          "id": "cmv475hhu03di1h8ky9r2jyqn",
+          "title": "Computer Systems",
+          "sim": 0.8024
+        },
+        {
+          "id": "cmvehwc600cjdst8k68imtz5y",
+          "title": "CONTROL SYSTEMS",
+          "sim": 0.7297
+        },
+        {
+          "id": "cmuxcn89s07qyd18ka3z9cy92",
+          "title": "Control Systems",
+          "sim": 0.7297
+        },
+        {
+          "id": "cmuxco1jy0f13d18kexv6h241",
+          "title": "Information Systems",
+          "sim": 0.6581
+        },
+        {
+          "id": "cmvehvbdo0330st8k4qi5pqhe",
+          "title": "Linear Systems",
+          "sim": 0.6556
+        },
+        {
+          "id": "cmu1lllm703puf18k7q17vqyx",
+          "title": "System programming",
+          "sim": 0.6108
+        },
+        {
+          "id": "cmuvx28gz08q1py8ksm9pcp2o",
+          "title": "Systems Analysis and Design",
+          "sim": 0.6099
+        },
+        {
+          "id": "cmuvx1tdz048spy8kwqfhn45y",
+          "title": "Systems Theory and Application",
+          "sim": 0.5989
+        },
+        {
+          "id": "cmuvx28ky08r5py8kqbzd4uhc",
+          "title": "Complex Systems Design & Management",
+          "sim": 0.5925
+        },
+        {
+          "id": "cmusresg0009dis8k57b8ma5e",
+          "title": "Information Technology and Systems",
+          "sim": 0.5896
+        }
+      ],
+      "query": "systems",
+      "cls": "ambiguous",
+      "overlap": [
+        {
+          "id": "cmv475hhu03di1h8ky9r2jyqn",
+          "sim": 0.8024,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmvehwc600cjdst8k68imtz5y",
+          "sim": 0.7297,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuxcn89s07qyd18ka3z9cy92",
+          "sim": 0.7297,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuxco1jy0f13d18kexv6h241",
+          "sim": 0.6581,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmvehvbdo0330st8k4qi5pqhe",
+          "sim": 0.6556,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1lllm703puf18k7q17vqyx",
+          "sim": 0.6108,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuvx28gz08q1py8ksm9pcp2o",
+          "sim": 0.6099,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1tdz048spy8kwqfhn45y",
+          "sim": 0.5989,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx28ky08r5py8kqbzd4uhc",
+          "sim": 0.5925,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmusresg0009dis8k57b8ma5e",
+          "sim": 0.5896,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmvyg8muj05u4hk8ke0icx8qe",
+          "sim": 0.5877,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx28jz08qxpy8k5625vu4v",
+          "sim": 0.5865,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmu1ot34l0anhf18kxargc98o",
+          "sim": 0.5862,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1t3l0466py8kuw3lprq9",
+          "sim": 0.5757,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmusresdx008qis8kczeblvfd",
+          "sim": 0.5686,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1teh048xpy8kmv1frfso",
+          "sim": 0.5677,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuxcnlhc0ay7d18kvdzx3n0m",
+          "sim": 0.565,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx320n0h4zpy8kahsav0ia",
+          "sim": 0.559,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1pl50b0c0yf18k8g6bq11h",
+          "sim": 0.5588,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1tbt0480py8kymf0f5d8",
+          "sim": 0.5582,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx2cvc09z2py8k5orj6pcf",
+          "sim": 0.5527,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx31za0h4jpy8kuhema0mv",
+          "sim": 0.5506,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmv475iy803pm1h8k0laatkxx",
+          "sim": 0.5451,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuxcn8ax07r8d18kg3he0vt8",
+          "sim": 0.5361,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmtj18jpc00c7v08ksg086dko",
+          "sim": 0.5359,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmvehwhsw0e5gst8k9u5mp89v",
+          "sim": 0.5355,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmusreseg008wis8k3mbffuwn",
+          "sim": 0.5343,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx28zz08vlpy8kzmxfnbqy",
+          "sim": 0.5335,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx2f9o0aoepy8kf7qls53x",
+          "sim": 0.5332,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmuxcn3l006mvd18kaqxwnm99",
+          "sim": 0.533,
+          "fullSubstr": true,
+          "anyToken": true
+        }
+      ]
+    },
+    {
+      "max": 0.7318,
+      "rank1": 0.7318,
+      "rank3": 0.5869,
+      "rank8": 0.5384,
+      "rank15": 0.5113,
+      "rank30": 0.4796,
+      "counts": {
+        "0.25": 30,
+        "0.30": 30,
+        "0.35": 30,
+        "0.40": 30,
+        "0.45": 30,
+        "0.50": 20
+      },
+      "all30": [
+        0.7318,
+        0.6072,
+        0.5869,
+        0.5615,
+        0.5569,
+        0.5561,
+        0.5393,
+        0.5384,
+        0.538,
+        0.5377,
+        0.5348,
+        0.5309,
+        0.5172,
+        0.5159,
+        0.5113,
+        0.5093,
+        0.5071,
+        0.5037,
+        0.5008,
+        0.5001,
+        0.4963,
+        0.4943,
+        0.4913,
+        0.4885,
+        0.4845,
+        0.484,
+        0.4815,
+        0.4806,
+        0.4799,
+        0.4796
+      ],
+      "topRows": [
+        {
+          "id": "cmu1ka1mp018mf18k0tbujey5",
+          "title": "Introduction to research",
+          "sim": 0.7318
+        },
+        {
+          "id": "cmu1ktdio025yf18kxsnaifnw",
+          "title": "Introduction to human-computer interaction",
+          "sim": 0.6072
+        },
+        {
+          "id": "cmuvx2lsq0cicpy8k90hol7v1",
+          "title": "AI Introduction",
+          "sim": 0.5869
+        },
+        {
+          "id": "cmu1p9hez0bhkf18kwi7opz92",
+          "title": "Introduction to research in the health sciences",
+          "sim": 0.5615
+        },
+        {
+          "id": "cmud1kjw000ugaw8kub50a7vz",
+          "title": "Introduction to Artificial Intelligence",
+          "sim": 0.5569
+        },
+        {
+          "id": "cmvyg8wll081qhk8kxuxnofnn",
+          "title": "Advanced Introduction To Business Organizations",
+          "sim": 0.5561
+        },
+        {
+          "id": "cmua6pn5u004mfu8kaxsjh3r0",
+          "title": "An Introduction to Software Design",
+          "sim": 0.5393
+        },
+        {
+          "id": "cmu5we14x01ljlu8kk53wqoov",
+          "title": "Introduction to Ethics",
+          "sim": 0.5384
+        },
+        {
+          "id": "cmtj18j9b0080v08k3x9fma59",
+          "title": "An Introduction to Machine Learning",
+          "sim": 0.538
+        },
+        {
+          "id": "cmu1otkt00aolf18k5lpft26x",
+          "title": "Introduction to library and information science",
+          "sim": 0.5377
+        }
+      ],
+      "query": "introduction",
+      "cls": "ambiguous",
+      "overlap": [
+        {
+          "id": "cmu1ka1mp018mf18k0tbujey5",
+          "sim": 0.7318,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1ktdio025yf18kxsnaifnw",
+          "sim": 0.6072,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx2lsq0cicpy8k90hol7v1",
+          "sim": 0.5869,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1p9hez0bhkf18kwi7opz92",
+          "sim": 0.5615,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmud1kjw000ugaw8kub50a7vz",
+          "sim": 0.5569,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmvyg8wll081qhk8kxuxnofnn",
+          "sim": 0.5561,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmua6pn5u004mfu8kaxsjh3r0",
+          "sim": 0.5393,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu5we14x01ljlu8kk53wqoov",
+          "sim": 0.5384,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmtj18j9b0080v08k3x9fma59",
+          "sim": 0.538,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1otkt00aolf18k5lpft26x",
+          "sim": 0.5377,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx2nxg0d4mpy8k0wshpzr5",
+          "sim": 0.5348,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmvehvedf03rkst8k2f0wz5ul",
+          "sim": 0.5309,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1pbvbk0bm1f18kkewezc4i",
+          "sim": 0.5172,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmtj18ilp002bv08ksflnemzy",
+          "sim": 0.5159,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1khskf01mwf18koteo8xvr",
+          "sim": 0.5113,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmud1klj90186aw8kwa4r2vn5",
+          "sim": 0.5093,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1kbthf01bpf18kef4hvbbj",
+          "sim": 0.5071,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuxcmyur05j9d18k3v07z2mk",
+          "sim": 0.5037,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmvehve4103pgst8katco4fpw",
+          "sim": 0.5008,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1p0tfv0b1ff18kd9vt38gs",
+          "sim": 0.5001,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1pb1yb0bksf18kqh6p7gcq",
+          "sim": 0.4963,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1kg33301jdf18ka0jyn4om",
+          "sim": 0.4943,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmusreypb01w1is8kp7p200yx",
+          "sim": 0.4913,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1pti590cg7f18k894r6u44",
+          "sim": 0.4885,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmud1klhv017taw8k80wh0ekc",
+          "sim": 0.4845,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuxcmrsg03yjd18kjd6trh5v",
+          "sim": 0.484,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx2djm0a5kpy8ke9d2h9ii",
+          "sim": 0.4815,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmtt1clev00p34k8kj7b5vyqr",
+          "sim": 0.4806,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1r4fg30d2rf18k1vgd5zms",
+          "sim": 0.4799,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1l0qz202k1f18kcummwz7g",
+          "sim": 0.4796,
+          "fullSubstr": true,
+          "anyToken": true
+        }
+      ]
+    },
+    {
+      "max": 0.9374,
+      "rank1": 0.9374,
+      "rank3": 0.781,
+      "rank8": 0.6892,
+      "rank15": 0.6672,
+      "rank30": 0.6367,
+      "counts": {
+        "0.25": 30,
+        "0.30": 30,
+        "0.35": 30,
+        "0.40": 30,
+        "0.45": 30,
+        "0.50": 30
+      },
+      "all30": [
+        0.9374,
+        0.7918,
+        0.781,
+        0.7351,
+        0.7311,
+        0.6913,
+        0.6892,
+        0.6892,
+        0.6883,
+        0.6836,
+        0.6804,
+        0.6768,
+        0.6727,
+        0.6725,
+        0.6672,
+        0.6669,
+        0.6597,
+        0.6563,
+        0.6563,
+        0.6549,
+        0.6539,
+        0.6515,
+        0.6474,
+        0.6457,
+        0.6448,
+        0.6419,
+        0.6417,
+        0.6399,
+        0.6388,
+        0.6367
+      ],
+      "topRows": [
+        {
+          "id": "cmu1kt5q3025df18km5f5vxnx",
+          "title": "Management.",
+          "sim": 0.9374
+        },
+        {
+          "id": "cmuvx1s8f03yipy8k1ky47ydh",
+          "title": "Leadership & Management",
+          "sim": 0.7918
+        },
+        {
+          "id": "cmuvx1s8603ygpy8k6z1392cn",
+          "title": "Leadership Management",
+          "sim": 0.781
+        },
+        {
+          "id": "cmvoht3q208bpr38k6pzjo236",
+          "title": "Leadership in Management",
+          "sim": 0.7351
+        },
+        {
+          "id": "cmvyg8wl0081khk8keev9sb6o",
+          "title": "Business Organization and Management",
+          "sim": 0.7311
+        },
+        {
+          "id": "cmuvx1rxw03v0py8kaivjk0dv",
+          "title": "Management: Concepts, Functions and Career Opportunities",
+          "sim": 0.6913
+        },
+        {
+          "id": "cmubm43nv01ff0q8kgkh2hii1",
+          "title": "Strategic Management",
+          "sim": 0.6892
+        },
+        {
+          "id": "cmtj8qi3800jb5v8k88sowg38",
+          "title": "Strategic management",
+          "sim": 0.6892
+        },
+        {
+          "id": "cmvehwc8y0ck2st8k2nj7ummi",
+          "title": "Futuristic Trends in Management Volume 2 Book 7",
+          "sim": 0.6883
+        },
+        {
+          "id": "cmvehvxy308rgst8kyrptfgul",
+          "title": "Futuristic Trends in Management Volume 2 Book 5",
+          "sim": 0.6836
+        }
+      ],
+      "query": "management",
+      "cls": "ambiguous",
+      "overlap": [
+        {
+          "id": "cmu1kt5q3025df18km5f5vxnx",
+          "sim": 0.9374,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1s8f03yipy8k1ky47ydh",
+          "sim": 0.7918,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1s8603ygpy8k6z1392cn",
+          "sim": 0.781,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmvoht3q208bpr38k6pzjo236",
+          "sim": 0.7351,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmvyg8wl0081khk8keev9sb6o",
+          "sim": 0.7311,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1rxw03v0py8kaivjk0dv",
+          "sim": 0.6913,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmubm43nv01ff0q8kgkh2hii1",
+          "sim": 0.6892,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmtj8qi3800jb5v8k88sowg38",
+          "sim": 0.6892,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmvehwc8y0ck2st8k2nj7ummi",
+          "sim": 0.6883,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmvehvxy308rgst8kyrptfgul",
+          "sim": 0.6836,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmvehwc950ck4st8kqy9lmvrd",
+          "sim": 0.6804,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1kbg8401avf18kvyprmh8e",
+          "sim": 0.6768,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1kkbgf01s5f18k654luups",
+          "sim": 0.6727,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmvehw7xk0beyst8k6wl6sv07",
+          "sim": 0.6725,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmv475thv05zs1h8k2wcy09my",
+          "sim": 0.6672,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmvyg8wiq0812hk8kf9wleot9",
+          "sim": 0.6669,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1voz04wzpy8kej8woobd",
+          "sim": 0.6597,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1pk0xc0bzcf18knu5s4fyc",
+          "sim": 0.6563,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmw8g57i0009sjmse0m69ebx2",
+          "sim": 0.6563,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuxcnfo909gdd18kacqawgwd",
+          "sim": 0.6549,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuxcnz6w0ecod18kfbfjqqtv",
+          "sim": 0.6539,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuxcnkc40amfd18kzm4gfx0t",
+          "sim": 0.6515,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmu1kluym01urf18kzncrmixj",
+          "sim": 0.6474,
+          "fullSubstr": false,
+          "anyToken": false
+        },
+        {
+          "id": "cmvyg8wom082jhk8k8rswqv5k",
+          "sim": 0.6457,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1uip04lopy8kx6axh7bg",
+          "sim": 0.6448,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmvehwbvu0cgwst8k1xz8by9y",
+          "sim": 0.6419,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmw8g5rei00rvjmseytg4qa8u",
+          "sim": 0.6417,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmvehvxy608rhst8ka353tcvf",
+          "sim": 0.6399,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmuvx1sbk03zapy8kneb1wv7d",
+          "sim": 0.6388,
+          "fullSubstr": true,
+          "anyToken": true
+        },
+        {
+          "id": "cmvehwc920ck3st8kjd1u13u8",
+          "sim": 0.6367,
+          "fullSubstr": true,
+          "anyToken": true
+        }
+      ]
+    }
+  ],
+  "histGarbage": [
+    {
+      "bucket": 0,
+      "lo": "-0.1528",
+      "hi": "0.0000",
+      "n": 5516
+    },
+    {
+      "bucket": 1,
+      "lo": "0.0000",
+      "hi": "0.0500",
+      "n": 10356
+    },
+    {
+      "bucket": 2,
+      "lo": "0.0500",
+      "hi": "0.1000",
+      "n": 9680
+    },
+    {
+      "bucket": 3,
+      "lo": "0.1000",
+      "hi": "0.1499",
+      "n": 3600
+    },
+    {
+      "bucket": 4,
+      "lo": "0.1500",
+      "hi": "0.2000",
+      "n": 625
+    },
+    {
+      "bucket": 5,
+      "lo": "0.2001",
+      "hi": "0.2498",
+      "n": 78
+    },
+    {
+      "bucket": 6,
+      "lo": "0.2512",
+      "hi": "0.2841",
+      "n": 13
+    },
+    {
+      "bucket": 7,
+      "lo": "0.3083",
+      "hi": "0.3106",
+      "n": 2
+    }
+  ],
+  "histReal": [
+    {
+      "bucket": 0,
+      "lo": "-0.2172",
+      "hi": "0.0000",
+      "n": 9021
+    },
+    {
+      "bucket": 1,
+      "lo": "0.0000",
+      "hi": "0.0500",
+      "n": 8068
+    },
+    {
+      "bucket": 2,
+      "lo": "0.0500",
+      "hi": "0.1000",
+      "n": 6608
+    },
+    {
+      "bucket": 3,
+      "lo": "0.1000",
+      "hi": "0.1500",
+      "n": 4003
+    },
+    {
+      "bucket": 4,
+      "lo": "0.1500",
+      "hi": "0.1999",
+      "n": 1572
+    },
+    {
+      "bucket": 5,
+      "lo": "0.2000",
+      "hi": "0.2499",
+      "n": 463
+    },
+    {
+      "bucket": 6,
+      "lo": "0.2509",
+      "hi": "0.2986",
+      "n": 90
+    },
+    {
+      "bucket": 7,
+      "lo": "0.3022",
+      "hi": "0.3420",
+      "n": 25
+    },
+    {
+      "bucket": 8,
+      "lo": "0.3561",
+      "hi": "0.3970",
+      "n": 11
+    },
+    {
+      "bucket": 9,
+      "lo": "0.4133",
+      "hi": "0.4473",
+      "n": 4
+    },
+    {
+      "bucket": 10,
+      "lo": "0.4530",
+      "hi": "0.4784",
+      "n": 3
+    },
+    {
+      "bucket": 11,
+      "lo": "0.5311",
+      "hi": "0.5311",
+      "n": 1
+    },
+    {
+      "bucket": 12,
+      "lo": "0.5664",
+      "hi": "0.5664",
+      "n": 1
+    }
+  ]
+}

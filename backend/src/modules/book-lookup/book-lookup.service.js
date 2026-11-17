@@ -8,6 +8,8 @@ const {
   CACHE_MAX_ENTRIES,
   RRF_K,
   LEADING_ARTICLE_RE,
+  SEARCH_QUERY_MIN_TOP_SIMILARITY,
+  SEARCH_RESULT_MIN_SIMILARITY,
 } = require("./utils/constants");
 const { embedOne } = require("./lib/embedding.model");
 const {
@@ -130,7 +132,9 @@ async function searchBooks({ query, limit = DEFAULT_MAX_RESULTS, useVector = tru
 
 async function vectorSearch(query, limit) {
   const queryVector = await embedOne(query);
-  return findBooksByVectorSimilarity(queryVector, { limit });
+  // Explicit per-result floor: the shared repository default (0.25, inherited
+  // by the citation pipeline) is intentionally left untouched.
+  return findBooksByVectorSimilarity(queryVector, { limit, minSimilarity: SEARCH_RESULT_MIN_SIMILARITY });
 }
 
 
@@ -155,6 +159,20 @@ async function hybridSearch(query, limit) {
     vectorSearch(query, fetchLimit).catch(() => []),
   ]);
 
+  // Query-level relevance gate. A garbage query can still clear the per-result
+  // floor with a few 0.26–0.44 tail similarities, so an absolute floor alone
+  // fails OPEN. The top-1 similarity cleanly separates genuine queries
+  // (weakest 0.5185) from garbage (ceiling 0.4428); reject the entire query
+  // when it falls below the gate so neither vector nor keyword results leak.
+  const topSimilarity = vecResults.length
+    ? Math.max(...vecResults.map((row) => row.similarity))
+    : 0;
+  if (topSimilarity < SEARCH_QUERY_MIN_TOP_SIMILARITY) {
+    console.debug(
+      `[book-lookup] search relevance gate rejected query: query=${JSON.stringify(query)} topSimilarity=${topSimilarity} gate=${SEARCH_QUERY_MIN_TOP_SIMILARITY}`,
+    );
+    return [];
+  }
 
   if (kwResults.length === 0 && vecResults.length === 0) return [];
   if (kwResults.length === 0) {
