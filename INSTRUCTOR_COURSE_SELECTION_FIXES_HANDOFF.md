@@ -1977,3 +1977,157 @@ unchanged (`2026-11-15T04:52:23.033Z`). PROPOSED count: **76** at end (baseline
 persisting). Transport retries: **0** (all POSTs and polls returned on first
 attempt; cookies refreshed before each POST per protocol). No merge/push. This
 entry proves only the BUG-1 retention fix, not any broader change.
+
+---
+
+# Section 38 — Merge-readiness code review (2026-11-17)
+
+Independent review of branch `feature/user-book-selection`. Task named HEAD
+`2ab45e32`; actual HEAD reviewed is `eef6b2fd` (4 commits ahead: 3 docs +
+the BUG-1 fix `84f23abc`). Working tree had one uncommitted, unrelated
+`frontend/next.config.ts` edit (`proxyTimeout: 120_000`) and untracked probe
+scripts — neither is part of the committed branch, and fallow's working-tree
+scan included the `next.config.ts` edit but no committed `next.config.ts` diff
+exists. Review was READ-ONLY: no fix, merge, rebase, push, config or model
+change; DB interaction SELECT-only (no applies/dismissals).
+
+## Verdict: READY-WITH-CAVEATS
+
+The branch is functionally coherent and its new guards are well tested on the
+live weekly path (focused suites 127/127; full suite at the 38-failure baseline,
+zero new). Nothing found is a correctness blocker for the instructor's weekly
+book-selection flow, which is the feature's shipped scope. Three caveats must
+be explicitly accepted before prod (none requires a new commit to merge, but
+each is a real, evidenced risk the owner should sign off on):
+
+- **C1 — section-level exclusivity guard uses string matching, not identity.**
+  `backend/src/modules/ai/generation/section-reference-postprocess.js:164-184`
+  (`assertExclusiveReferences`, anchor `chg:128e9f3f5c1a5923`) compares new lines
+  to selected records with `matchesFormattedCitation` only, with no prior-identity
+  resolution — unlike the weekly finalizer
+  (`reference-postprocess.js:1127-1153`), which resolves prior lines through the
+  registry (`byLine` / `priorBooks`) so identity-preserving restyles are not
+  mistaken for new additions. A restyled or URL-bearing pre-existing citation on
+  the single-call/section path can be refused as an unselected addition — the
+  same class BUG-1 fixed for weekly cells (§37). No focused test drives
+  selected-books + restyled pre-existing citations through
+  `postProcessSectionReferences` (only the weekly finalizer is covered). Caveat
+  accepted only because every production template in the clone maps references
+  as `referencePurpose: "additional"` → weekly path (§31.6/§36); the section path
+  is reachable when a bibliography-mode template is configured. Verify before
+  enabling such a template.
+- **C2 — "exclude" answer state is UI-local and not persisted.**
+  `frontend/src/modules/syllabus/hooks/use-draft-syllabus-ai.ts:548-563` (anchor
+  `chg:e408de6d971520d0`): `resolvedClarificationKeys` lives in React state and
+  resets on `runGenerate` (`:255`) and on reload; `fromRecord` re-derives the
+  question from group metadata with a fresh empty key list
+  (`proposal-service.js:716-744`). The card therefore reappears after reload
+  until the instructor answers again. Apply is unaffected (the proposal already
+  excludes the book) and "move_to_additional" correctly starts a fresh guarded
+  request with the exact `bookIds`. This is a UX/product call, not a data bug —
+  confirm re-prompting after reload is intended.
+- **C3 — the closed clarification enum is defined in three places.**
+  `shared/schemas/topic-citation.schema.ts:145-161` (anchor
+  `chg:9692c6eeff998ad8`) defines `ClarificationSchema` / `ClarificationOptionSchema`,
+  but no runtime consumer imports them (0 imports in `backend/src` or
+  `frontend/src`); `proposal-service.js:712-744` hand-rolls `CLARIFICATION_OPTIONS`
+  for hydration validation and the frontend has a parallel `AiClarification`
+  type (`frontend/src/modules/syllabus/types/ai.ts:56-63`). The values are
+  consistent today (the hydration test rejects `include_anyway`), and `shared/dist`
+  is gitignored + rebuilt on publish, so the build is compatible — but the
+  shared schema is documentation-only and can drift. No test imports the shared
+  schema (fallow `test_adjacency: none`). Confirm whether the shared schema is
+  meant to be the enforced single source of truth.
+
+## Graph-grounded review (fallow)
+
+Command: `fallow review --base main --walkthrough-guide --max-decisions 40 --format json`.
+Triage: 175 files / 531 hunks / 27 456 net lines, `risk_class: high`,
+`review_effort: deep_dive`. Snapshot `graph:39136a593752bcf0`. 5 decisions
+surfaced (27 collapsed below the cap); 31 signal IDs emitted. 8 independent
+slices along graph-proven seams (orientation only, not a split demand).
+`deltas` all empty: no boundary introduced, no cycle, no public API added, no
+dependency added/bumped.
+
+Agent-contract round-trip (`--walkthrough-file`): **9 judgments accepted, 0
+rejected, snapshot fresh**. Accepted framings (all `deterministic: false`, not
+gating):
+
+- `sig:ac1cba9f42d4c298` — `require-user.ts` changes retry behavior, not its
+  interface: 88 out-of-diff importers (blast 264), retry widened from
+  ECONNREFUSED-only to ECONNRESET/ETIMEDOUT/generic "fetch failed" with up to
+  1.5s added latency; changed test importer exists — `consider` (compatibility).
+- `sig:30ad48cae2bbc868` — `book-lookup/index.js`: 13 out-of-diff importers
+  flagged, but no export line changed in the diff — import-site signal, not a
+  contract break — `fyi` (compatibility).
+- `sig:742025bce7e1b8f7` — `citation-matching.js`: 12 out-of-diff importers,
+  no export line changed — `fyi` (compatibility).
+- `sig:46afa3038717cba7` — `citation-policy.js`: 7 out-of-diff importers; only
+  export change is additive `reconcileCitationRequest`, 6 pre-existing exports
+  unchanged — `fyi` (compatibility).
+- `sig:34f0f814e63b09d0` — `llm-call.js`: 6 out-of-diff importers, no export
+  line changed (internal changes only) — `fyi` (compatibility).
+- `chg:128e9f3f5c1a5923` — section-level exclusivity guard inconsistency
+  (C1) — `consider` (control-flow).
+- `chg:e408de6d971520d0` — clarification answer state UI-local (C2) —
+  `consider` (state-ownership).
+- `chg:9692c6eeff998ad8` — three definitions of the clarification enum (C3) —
+  `consider` (compatibility).
+- `chg:bb5acce4e1dda932` — trust boundary: no new injection surface. Card
+  renders titles/lines as escaped React text; refusal messages use only
+  server-computed facts; M1/reviewer prompts label document text as untrusted
+  and reviewer prose is no longer interpolated into instructor errors — `fyi`.
+
+## Review lenses
+
+- **Guard consistency** — weekly finalizer guards are identity-aware and
+  live-shape-tested; the section-level `assertExclusiveReferences` is not (C1).
+- **Test-shape honesty** — strong: `runWeeklyOperations` deliberately drives
+  the LIVE shape (`metadata.operations` planning-time snapshot, authorization
+  mutated by the finalizer, empty-op after filtering), the exact §31.8 lesson;
+  5 refusal jobIds 5/5 identical, success-path SHA byte-identical
+  `f423d4d416076ce48be85819781741625a4907090e3c2c03a55b4c5be9371afb`,
+  instruction re-gate 3/3, BUG-1 tests fail with the helper disabled (§37).
+- **Trust boundaries** — no new injection surface found (see `chg:bb...`).
+- **Error handling** — all new refusals are 422 with instructor-actionable
+  messages naming the row/line, reason and permitted titles, verbatim e.g.
+  `Weeks 5-6 (row 1): 1 citation was requested but only 0 could be matched…`;
+  stale/binding conflicts 409 (`topic-citation-state.js:20,51`), expired
+  proposals 410 (`ai-update-apply.service.js:232`). The reviewer prose that
+  leaked model CoT was removed from user-facing errors
+  (`operation-planner.js:251-258` → `"The edit plan could not be validated. No content changed."`).
+- **State ownership** — C2.
+- **Compatibility** — shared schema additive and built, both consumers aligned;
+  all 5 graph "contract-break" signals are non-breaking on inspection (4 have
+  no export change, 1 is additive).
+
+## Subtract / deprioritized
+
+Handled deterministically: 60 dead-code, 39 duplication, 220 complexity, 0
+styling; not in the discussion (introduced: 16 / 20 / 70 / 0). Deprioritized:
+26 units (probes, scripts, test files, config) — escape hatch
+`fallow review --show-deprioritized`. One test weakening recorded by fallow:
+`backend/tests/manual/book-selection-browser-harness.cjs` uses `xit(` (a manual
+harness, not a shipped path).
+
+## 11-commit gap (main → branch)
+
+`git log --oneline feature/user-book-selection..main` lists 11 commits, all
+book-sync / admin-sync-log fixes (`2f534ace` … `38547e26`). They touch 17 files,
+all under `backend/src/modules/book-sync/**`, `backend/tests/{book-write-paths,koha-*,oapen-*}` and
+`frontend/src/modules/admin/{book-sync-logs-sheet,book-sync-model,use-book-sync-monitor}` +
+`frontend/test/book-sync-log-groups.test.ts`. File overlap with the branch's 104
+changed files: **0**. `git merge-tree <merge-base> HEAD main` reports clean merge
+("merged", 0 conflict markers). No conflicts; this branch can take main's 11
+commits without touching any file it changed. (Report-only — no merge/rebase
+was performed.)
+
+## Verification figures / counts
+
+Focused suites: **127/127 pass, 0 fail** (`ai-citation-selection-refusals`,
+`ai-operation-references`, `ai-topic-citation-contract`, `ai-intent-validation`).
+Full suite: 38 known baseline failures, zero new (per §37 gate; not re-run here).
+PROPOSED count (last measured, §37): **76** (baseline 62 → 68 §36 → 76 §37).
+Transport retries (last measured, §37): **0** (all POSTs and polls first-attempt;
+cookies refreshed before each POST). No new live generation was run during this
+review; these figures are carried forward from §37, not re-measured.
