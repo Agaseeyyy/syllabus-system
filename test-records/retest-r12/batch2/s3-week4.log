@@ -1,0 +1,7 @@
+[s3-week4] jobId=f15dc7f5832a3eedf1bc0a18 requestId=case-s3-week4-1794903426904 instruction="Add the selected books to Week 4 of the Learning Plan." books=2 exclusive=true
+  ...s3-week4 running 11s
+[s3-week4] terminal=failed reason=GENERATION_FAILED elapsed=31s transportRetries=0
+ERR ENOENT: no such file or directory, open '/tmp/opencode/retest-r12/polljob-f15dc7f5832a3eedf1bc0a18.json'
+ERR Command failed: node /tmp/opencode/retest-r12/record-case.js f15dc7f5832a3eedf1bc0a18 s3-week4 /tmp/opencode/retest-r12/case-payload-s3-week4.json
+ERR ENOENT: no such file or directory, open '/tmp/opencode/retest-r12/polljob-f15dc7f5832a3eedf1bc0a18.json'
+

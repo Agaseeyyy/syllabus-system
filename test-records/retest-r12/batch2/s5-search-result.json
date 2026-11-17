@@ -1,0 +1,11 @@
+{
+  "searchAvailable": true,
+  "nonsenseZero": true,
+  "ambiguous": {
+    "query": "cisco",
+    "count": 0,
+    "distinctCount": 0,
+    "distinctIds": []
+  },
+  "searchRequests": []
+}

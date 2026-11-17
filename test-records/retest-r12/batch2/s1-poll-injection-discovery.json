@@ -1,0 +1,12 @@
+{
+  "requestId": "case-pollinj-1-1794902641228",
+  "status": "failed",
+  "reasonCode": null,
+  "requests": [
+    {
+      "method": "GET",
+      "url": "http://localhost:3000/api/auth/get-session",
+      "t": 1794902650766
+    }
+  ]
+}

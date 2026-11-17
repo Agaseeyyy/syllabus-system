@@ -1,0 +1,18 @@
+{
+ "out": "/tmp/opencode/retest-r12/case-nonex-1.json",
+ "tag": "nonex-1",
+ "status": "done",
+ "reasonCode": null,
+ "proposal": {
+  "id": "prop_778d4c66d3c4ecda7f47a8b5",
+  "status": "PROPOSED",
+  "baseUpdatedAt": "2026-11-17T08:01:36.778Z",
+  "expiresAt": "2026-11-17T08:41:54.800Z",
+  "model": null,
+  "groupCount": 1
+ },
+ "groups": 1,
+ "proposedCells": 0,
+ "draftCells": 1,
+ "error": null
+}

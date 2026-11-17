@@ -2225,3 +2225,49 @@ this section: the "exclude" answer is a review-state acknowledgement only.
   before each POST phase.
 - **PROPOSED count:** **78** at end of verification (76 baseline + 2 from the
   two live generations; no applies/dismissals). No merge/push performed.
+
+## 40. Expanded test batch 2 (2026-11-17, HEAD `486f1fc8`)
+
+Test round only — no source/backend/frontend edits, no merge/push/deploy, no `ai_config`
+change, no migrations. DB `syllabus_catalog_prod_clone_20261103` (SELECT-only except the S3
+applies, each restored). Backend :5000 ground truth log `backend-c23.log`. Provider
+deepseek-v4-1-flash-1017 (mistral). Draft `cmweqs6rl0002u9senxnps20m`. Evidence archived
+under `test-records/retest-r12/batch2/` (worktree) — `/tmp` is reboot-vulnerable; retest-s3…r10
+are already lost, so `test-records/retest-r12/` is now the sole surviving evidence set.
+
+### Per-scenario verdicts
+
+| # | Scenario | Verdict | Key evidence |
+|---|---|---|---|
+| S1.1 | Two parallel submissions (gap 7) | **PASS** | cc-1 `cc251b75db36a35c7301a42c`→`prop_a2f6b…`, cc-2 `84e6db8e8f9e37fec1d7f844`→`prop_e2843…`; both done 30s; UI hydrates newest (cc-2) — latest-only limitation unchanged |
+| S1.2 | Stale-accept older of two PROPOSED | **PARTIAL / honest** | API accept of older `prop_a2f6b…` returned **HTTP 200** (zero-delta apply) — not stale because draft unchanged; restore verified. 410 surfacing separately: expired `prop_5841a75e…` → `HTTP 410 {"message":"Proposal has expired. Please generate a new suggestion."}` (fix 1fe7404b toast path) |
+| S1.3 | Poll-500 injection (defect 5, 3d4e65fd) | **PASS** | aborted 1× `GET /api/auth/get-session`; job `002e3c35…` still `done`; composer recovered **automatically, no reload**; no error toast, no stuck spinner |
+| S2 | move_to_additional end-to-end (gap 3) | **PASS** | mv-1 job `790ef525…`, clarification SHA `f423d4d4…`; UI Move → `prop_ed3261ffdff960f0cf925e24` targets `suggested_additional_references`, `requestedCount:1`, inserts only `Cisco data center fundamentals` (cmu1j0cma…); **clarification did NOT re-render** (bounded, no loop) |
+| S3.1 | Apply with genuinely NEW lines (gap 5) | **HONEST-REFUSAL** | Weeks 4/8/18 (the only never-cited weeks) all fail closed — job `f15dc7f5…`/`4b1e3ffa…`/`71fbc3d7…`: "provider unavailable" / "no supported evidence". No fabrication; not forced |
+| S3.3–3.4 | Apply-after-exclude + restore (gap 5) | **PASS** | exclude `prop_2e65c950…` (200 `{"resolved":true}`) then apply (200, APPLIED, 0-delta); applied cell 404 bytes SHA `a3f0700d…` byte-identical, excludes cmu1j0cma…, keeps both supported; restore API 200, contents SHA == baseline (excl. server-owned `_referenceMapping`) |
+| S4 | Exclusive OFF positive contrast (gap 4) | **PARTIAL** | nonex-1 job `cd92f78b…`, clarification SHA identical to ON (`f423d4d4…`), `operations:[]`, no unselected books added — **contrast still-unproven** (OFF behaves like ON; honest refusal, not positive inclusion) |
+| S5.1 | Filipino UI rendering (gap 6) | **PASS** | fil-b2 job `0d0871e5…` SHA `f423d4d4…`; card renders region prose + both buttons "Don't include" / "Move to Suggested Additional References"; no leaked reviewer prose, no encoding artifacts (`fil-ui.png`) |
+| S5.2 | Search fail-closed (gap 8) | **FAIL (fail-open)** + select PASS | nonsense queries ALWAYS return 8 books (sim 0.26–0.31 vs 0.25 floor) — `cisco` top-8 shows 0.842 vs 0.50 baseline; distinct IDs PASS (8 distinct `data-book-id`), select→submit `"selectedBookIds":["cmu7bueld027c7q8kw8j6rzb1"]` PASS |
+
+### PROPOSED delta
+78 at start → **86** at end (+8). Breakdown: +2 (cc-1, cc-2), +1 (mv-1), +1 (pollinj-2,
+the S1.3 injection job), +1 (nonex-1), +1 (fil-b2), +1 (S2 follow-up Move), +1 (S5.2 submit
+full-mode job) = 8 created; the S1.2 older-proposal apply flipped one existing row to APPLIED
+(APPLIED 8→9) and was restored via API (contents only; the row stays APPLIED). Failed S3
+attempts (Week 4/8/18) created no proposals. Transport retries: **0**.
+
+### Gaps that REMAIN (blocked on decisions, not effort)
+- **Bibliography mode** (`sourceMembership !== "weekly"` true-path) — untested; single template.
+- **C1 guard** — prior-lines-preserved stays only partly exercised (no genuine new-line apply on
+  this fixture; see S3.1 honest-refusal).
+- **Search fail-closed (gap 8)** — NOT closed. The vector floor (0.25) admits nonsense at
+  0.26–0.31 similarity; needs a relevance threshold or keyword-required mode. This is a real
+  defect surfaced by this batch.
+- **Exclusive OFF positive contrast (gap 4)** — still unproven (the OFF path refuses honestly).
+- **Prod smoke** — not run (test round; prod untouched).
+
+### Artifacts
+`test-records/retest-r12/batch2/` (SCEN-NOTES-BATCH2.md, per-scenario logs/json/screenshots,
+run-case-b2.js, snapshot-live.cjs, s2s5-combined.cjs, s5-search-v4/…, s5-submit-v4…).
+Full archive `test-records/retest-r12/` committed first as `test(archive): preserve retest-r12
+evidence artifacts` before any batch-2 work.

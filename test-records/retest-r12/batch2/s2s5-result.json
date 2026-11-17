@@ -1,0 +1,28 @@
+{
+  "s2": {
+    "visible": true,
+    "moveVisible": true,
+    "excludeVisible": true,
+    "clarRereRender": false,
+    "newProposalId": "prop_ed3261ffdff960f0cf925e24",
+    "generatePosts": [],
+    "requiresClarification": false
+  },
+  "s5_1": {
+    "hasEncodingArtifacts": false,
+    "hasReviewerProse": false,
+    "hasMoveText": false,
+    "hasExcludeText": false
+  },
+  "s5_2": {
+    "searchAvailable": true,
+    "nonsenseZero": true,
+    "ambiguous": {
+      "count": 0,
+      "distinctCount": 0,
+      "sampleIds": []
+    }
+  },
+  "generatePosts": [],
+  "searchPosts": []
+}

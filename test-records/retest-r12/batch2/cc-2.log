@@ -1,0 +1,7 @@
+[cc-2] jobId=84e6db8e8f9e37fec1d7f844 requestId=case-cc-2-1794902227881 instruction="Add the selected books to Weeks 5-6 of the Learning Plan." books=3 exclusive=true
+  ...cc-2 running 10s
+[cc-2] terminal=done reason=null elapsed=30s transportRetries=0
+ERR ENOENT: no such file or directory, open '/tmp/opencode/retest-r12/polljob-84e6db8e8f9e37fec1d7f844.json'
+ERR Command failed: node /tmp/opencode/retest-r12/record-case.js 84e6db8e8f9e37fec1d7f844 cc-2 /tmp/opencode/retest-r12/case-payload-cc-2.json
+ERR ENOENT: no such file or directory, open '/tmp/opencode/retest-r12/polljob-84e6db8e8f9e37fec1d7f844.json'
+

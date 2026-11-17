@@ -1,0 +1,7 @@
+[fil-b2] jobId=0d0871e5ca0f217a4ced4bde requestId=case-fil-b2-1794903097624 instruction="Idagdag ang mga napiling libro sa Weeks 5-6 ng Learning Plan." books=3 exclusive=true
+  ...fil-b2 running 10s
+[fil-b2] terminal=done reason=null elapsed=30s transportRetries=0
+ERR ENOENT: no such file or directory, open '/tmp/opencode/retest-r12/polljob-0d0871e5ca0f217a4ced4bde.json'
+ERR Command failed: node /tmp/opencode/retest-r12/record-case.js 0d0871e5ca0f217a4ced4bde fil-b2 /tmp/opencode/retest-r12/case-payload-fil-b2.json
+ERR ENOENT: no such file or directory, open '/tmp/opencode/retest-r12/polljob-0d0871e5ca0f217a4ced4bde.json'
+

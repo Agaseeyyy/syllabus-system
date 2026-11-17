@@ -1,0 +1,18 @@
+{
+ "out": "/tmp/opencode/retest-r12/case-cc-1.json",
+ "tag": "cc-1",
+ "status": "done",
+ "reasonCode": null,
+ "proposal": {
+  "id": "prop_a2f6b573af043e411c514e2d",
+  "status": "PROPOSED",
+  "baseUpdatedAt": "2026-11-15T04:52:23.033Z",
+  "expiresAt": "2026-11-17T08:27:34.772Z",
+  "model": null,
+  "groupCount": 1
+ },
+ "groups": 1,
+ "proposedCells": 0,
+ "draftCells": 1,
+ "error": null
+}

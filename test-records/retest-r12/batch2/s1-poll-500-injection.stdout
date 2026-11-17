@@ -1,0 +1,8 @@
+[2026-11-17T08:05:47.070Z] submit http=202 jobId=002e3c35492918c25de04cbc requestId=case-pollinj-2-1794902727932
+[2026-11-17T08:05:54.124Z] ABORTING get-session #1 (one-time poll/auth failure injection)
+[2026-11-17T08:05:54.933Z] editor loaded
+[2026-11-17T08:05:54.934Z] injection fired=true after 1 get-session requests
+[2026-11-17T08:05:54.999Z] unrouted; polling resumes normally
+[2026-11-17T08:06:13.403Z] job terminal status=done reason=null
+[2026-11-17T08:06:13.545Z] UI indicators: {"hasReviewBanner":true,"hasErrorToast":false,"hasStuckSpinner":false,"hasClarification":false}
+[2026-11-17T08:06:13.546Z] console/page errors: ["CONSOLE Failed to load resource: net::ERR_FAILED"]

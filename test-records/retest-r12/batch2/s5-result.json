@@ -1,0 +1,15 @@
+{
+  "s5_1": {
+    "hasClarCard": false,
+    "moveVisible": false,
+    "excludeVisible": false,
+    "noEncodingArtifacts": true,
+    "noReviewerProse": true
+  },
+  "s5_2": {
+    "zeroBooksResult": false,
+    "ambiguousResult": {},
+    "searchPayloads": []
+  },
+  "buttons": []
+}
