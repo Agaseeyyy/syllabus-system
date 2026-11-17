@@ -1,0 +1,131 @@
+{
+  "tag": "F6-IT101-SEQ1",
+  "mode": "segment",
+  "instruction": "Generate the Learning Plan first with detailed weekly topics and outcomes.",
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "isRevision": false,
+  "includeKeys": [
+    "learning_plan"
+  ],
+  "status": "done",
+  "reasonCode": null,
+  "error": null,
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "timings": {
+    "submitToFirstEventSec": 2.362,
+    "submitToTerminalSec": 41.89,
+    "eventCount": 6
+  },
+  "eventCount": 6,
+  "modelEvent": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+  "eventTypes": [
+    "model",
+    "grounding_gap",
+    "citation_reuse",
+    "citation_timing",
+    "citation_plan",
+    "done"
+  ],
+  "eventMessages": [
+    {
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Tried 12 retained and 7 post-block shared candidate/component pair(s); 5 and 3 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_timing",
+      "message": "Discovery batches: 3977ms wall time; assessment model calls: 10347ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 4 summing 8882ms path time (title 2795ms, vector 4965ms, description"
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 10 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 3 campus, 1 backup; 23 evidence pair(s). Assessment calls: 8/32; elapsed 14s/240s."
+    },
+    {
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "proposalId": "prop_fe90e909101b5f4312d60aaa",
+  "proposalStatus": "PROPOSED",
+  "groups": [
+    {
+      "op": "REGENERATE",
+      "target": "learning_plan",
+      "len": 21179
+    }
+  ],
+  "lpRows": 14,
+  "lpWeeks": [
+    "Week 1",
+    "Weeks 2-3",
+    "Weeks 4-5",
+    "Weeks 6-7",
+    "Week 8",
+    "Week 9",
+    "Week 10",
+    "Weeks 11-12",
+    "Weeks 13-14",
+    "Week 15",
+    "Week 16",
+    "Week 17",
+    "Week 18",
+    "Week 19"
+  ],
+  "lpFieldFill": {
+    "content_area": "13/14",
+    "desired_learning_outcomes": "14/14",
+    "teaching_learning_activities": "14/14",
+    "assessment_tasks": "14/14",
+    "references": "12/14",
+    "resources_materials": "14/14",
+    "time_frame": "14/14"
+  },
+  "lpRefCount": 12,
+  "lpRefs": [
+    "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+    "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405.",
+    "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+    "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+    "N/A",
+    "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+    "Parsons, June Jamrich. 2023. New perspectives on computer concepts. Cengage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32721.",
+    "Thompson, Camila. 2023. Database systems. Murphy & Moore Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32543.",
+    "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+    "Rogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266.",
+    "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+    "N/A"
+  ],
+  "lpRefSamples": [
+    "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+    "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405.",
+    "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+    "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+    "N/A",
+    "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+    "Parsons, June Jamrich. 2023. New perspectives on computer concepts. Cengage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32721.",
+    "Thompson, Camila. 2023. Database systems. Murphy & Moore Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32543."
+  ],
+  "outcomesRaw": null,
+  "outcomes": null,
+  "suggestedRefsType": "undefined",
+  "suggestedRefsText": "",
+  "suggestedRefCount": 0,
+  "apaYearPattern": 0,
+  "bareYearPattern": 0,
+  "kohaLinks": 0,
+  "lpKohaLinks": 10,
+  "lpNaRefs": 2,
+  "sectionsPresent": [
+    "learning_plan"
+  ],
+  "filipinoMarkers": 0
+}

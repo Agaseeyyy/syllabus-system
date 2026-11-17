@@ -1,0 +1,459 @@
+{
+  "proposalId": "prop_8830c25fa3804fa17d9f750f",
+  "syllabusId": "cmwjqxjlz0002eusegqehxcgr",
+  "actorId": "usr_qa_instructor",
+  "requestId": "3d6e2144-9ed1-4b86-9a67-5743a5406840",
+  "baseUpdatedAt": "2026-11-16T21:01:11.312Z",
+  "standardsRevision": "e4478dd535d9271ba80b254a9703ba6c47fa3eacee30e565a48048e0ce8fd11c",
+  "templateHash": "bd32f79fe823cac4",
+  "courseHash": "f673eb773bcd4b82",
+  "contextHash": "a1da390a8e1ae342",
+  "promptVersion": "2.0",
+  "clarification": {
+    "kind": "unsupported_selection",
+    "bookIds": [
+      "cmu1nqxup08frf18kdcke45m0",
+      "cmtsgcsmi00bkcz8kx5h6lda5"
+    ],
+    "supportedBookIds": [
+      "cmtsgcsa9008rcz8kovwymseo"
+    ],
+    "reason": "requested_addition_count_unmet",
+    "options": [
+      "exclude",
+      "move_to_additional"
+    ],
+    "titles": {
+      "cmu1nqxup08frf18kdcke45m0": "Object-oriented programming with C++",
+      "cmtsgcsmi00bkcz8kx5h6lda5": "C++ programming"
+    },
+    "lines": []
+  },
+  "contractVersion": 3,
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "groups": [
+    {
+      "id": "group_1",
+      "operation": "REFINE",
+      "targetSection": "learning_plan",
+      "authorization": {
+        "mode": "document_operations",
+        "targetSection": "learning_plan",
+        "definition": {
+          "name": "learning_plan",
+          "label": "Learning Plan",
+          "fields": [
+            {
+              "name": "desired_learning_outcomes",
+              "label": "Desired Learning Outcomes",
+              "locked": false,
+              "binding": "learning_outcome",
+              "semantic": {
+                "id": "0264f90f-22e6-4253-9873-f8b78afeb547",
+                "role": "learning_outcome",
+                "confirmed": true
+              },
+              "cellIndex": 0,
+              "valueSource": "user"
+            },
+            {
+              "name": "content_area",
+              "label": "Content Area",
+              "locked": false,
+              "binding": "learning_content",
+              "semantic": {
+                "id": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22",
+                "role": "learning_content",
+                "confirmed": true
+              },
+              "cellIndex": 1,
+              "valueSource": "user"
+            },
+            {
+              "name": "resources_materials",
+              "label": "Resources/Materials",
+              "locked": false,
+              "binding": "resources",
+              "semantic": {
+                "id": "b330fe5b-5328-4c14-bc0f-25a745003a6b",
+                "role": "resources",
+                "confirmed": true
+              },
+              "cellIndex": 2,
+              "valueSource": "user"
+            },
+            {
+              "name": "teaching_learning_activities",
+              "label": "Teaching And Learning Activities",
+              "locked": false,
+              "binding": "learning_activity",
+              "semantic": {
+                "id": "bce44e4d-e6fb-4dc5-9ab1-6d2ee62510a6",
+                "role": "learning_activity",
+                "confirmed": true
+              },
+              "cellIndex": 3,
+              "valueSource": "user"
+            },
+            {
+              "name": "assessment_tasks",
+              "label": "Assessment Tasks",
+              "locked": false,
+              "binding": "assessment",
+              "semantic": {
+                "id": "6c5239cc-ffbc-4532-a7fd-60e74a9697bd",
+                "role": "assessment",
+                "confirmed": true
+              },
+              "cellIndex": 4,
+              "valueSource": "user"
+            },
+            {
+              "name": "references",
+              "label": "References",
+              "locked": false,
+              "binding": "references",
+              "semantic": {
+                "id": "216465e6-1061-4f9d-83d6-a0b78f321e7f",
+                "role": "references",
+                "confirmed": true
+              },
+              "cellIndex": 5,
+              "valueSource": "user"
+            },
+            {
+              "name": "time_frame",
+              "label": "Time Frame And Contact Hours",
+              "locked": false,
+              "binding": "week_range",
+              "semantic": {
+                "id": "3d1d87af-0f2e-4a90-beee-79de4068d0a1",
+                "role": "week_range",
+                "confirmed": true
+              },
+              "cellIndex": 6,
+              "valueSource": "user"
+            }
+          ],
+          "source": {
+            "sectionTitle": "V. LEARNING PLAN",
+            "tableBlockId": "tbl_5",
+            "templateRowIndex": 1
+          },
+          "binding": "learning_plan",
+          "maxRows": 40,
+          "minRows": 1,
+          "aiConfig": {
+            "enabled": true
+          },
+          "semantic": {
+            "id": "c462176b-84da-4c39-8071-95514d394576",
+            "role": "learning_plan",
+            "confirmed": true
+          },
+          "removable": false,
+          "rendering": {
+            "rowMode": "repeat",
+            "styleRowIndices": [
+              1,
+              2
+            ]
+          },
+          "exampleRows": [
+            {
+              "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+              "time_frame": "Week 1",
+              "content_area": "Course OrientationCapstone Project 2 Guidelines and Deliverables",
+              "assessment_tasks": "Attendance",
+              "resources_materials": "Course SyllabusPowerPoint PresentationLearning Management System (LeOnS)",
+              "desired_learning_outcomes": "Be re-oriented with the VMGO of the institution.Be oriented with Capstone Project 2 Guidelines and deliverables. ",
+              "teaching_learning_activities": "Interactive discussion"
+            },
+            {
+              "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+              "time_frame": "Week 2-4",
+              "content_area": "Chapter 4 Content and Formatting80% System/Software Prototype with Data Process Model (Logical Diagram)",
+              "assessment_tasks": "Deliverables, Participation, Attendance",
+              "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+              "desired_learning_outcomes": "Solve the computing problem following the phases of the Software Development Methodology (SDM). Construct a data and process modelling diagrams that will serve as blueprint of the system. Present the system prototype in second loop: 80% with a logical diagram.Compose a comprehensive discussion on evaluation and testing result, while implementing the PIIILS structure.Perform data gathering procedure and apply appropriate data analyses for the collected data.Adopt the standard chapter formatting as per guidelines.",
+              "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+            },
+            {
+              "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  Erich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+              "time_frame": "Week 5-6",
+              "content_area": "Chapter 5 Content and Formatting100% System/ Software Prototype with Data Process Model (Logical Diagram)",
+              "assessment_tasks": "Deliverables, Participation, Attendance",
+              "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+              "desired_learning_outcomes": "Compose recommendations for the further improvement of the developed software solution.  Adopt the standard chapter formatting as per guidelines.Present the system prototype in second loop: 100% with a logical diagram.",
+              "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+            },
+            {
+              "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+              "time_frame": "Week 7",
+              "content_area": "Finalizing Chapter 1 – 5 and System OutputPre-Oral Defense Preparation",
+              "assessment_tasks": "Deliverables, Participation, Attendance",
+              "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+              "desired_learning_outcomes": "\tObserve adherence to the guidelines of oral presentation. Prepare all the required deliverables for Pre-Oral Defense.",
+              "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+            },
+            {
+              "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+              "time_frame": "Week 8-9",
+              "content_area": "Pre-Oral Defense",
+              "assessment_tasks": "Oral Examination (Pre-Oral Defense )",
+              "resources_materials": "Pre-Oral Defense Rubric",
+              "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators to qualify for FOD.",
+              "teaching_learning_activities": "Oral Examination"
+            },
+            {
+              "references": "N/A",
+              "time_frame": "Week 10",
+              "content_area": "CARE WEEK",
+              "assessment_tasks": "N/A",
+              "resources_materials": "N/A",
+              "desired_learning_outcomes": "N/A",
+              "teaching_learning_activities": "N/A"
+            },
+            {
+              "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+              "time_frame": "Week 11-12",
+              "content_area": "Content and Formatting of the Preliminary Pages, Bibliography and Appendices100% Final System Prototype with Data Process ModelIntellectual Property RightsFinal Oral Defense Preparation",
+              "assessment_tasks": "Deliverables, Participation, Attendance",
+              "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+              "desired_learning_outcomes": "Prepare the content of preliminary pages.Adopt the standard chapter formatting as per guidelines. Present the system prototype in final loop: 100% with a logical diagram.Discuss the concepts intellectual property right.Prepare all deliverables for the Final Oral Defense. ",
+              "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+            },
+            {
+              "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+              "time_frame": "Week 13-15",
+              "content_area": "Final Oral Defense",
+              "assessment_tasks": "Oral Examination (Final-Oral Defense )",
+              "resources_materials": "Final Oral Defense Rubric",
+              "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators for final verdict.",
+              "teaching_learning_activities": "Oral Examination"
+            },
+            {
+              "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+              "time_frame": "Week 16-18",
+              "content_area": "Paper Publication Preparation (ACM Format of the Manuscript)Bluebook Preparation",
+              "assessment_tasks": "Deliverables, Participation, Attendance",
+              "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)",
+              "desired_learning_outcomes": "1. Prepare and submit the final hard bounded copy of the full-blown manuscript.",
+              "teaching_learning_activities": "Interactive discussionReal Time Consultations"
+            },
+            {
+              "references": "N/A",
+              "time_frame": "Week 19",
+              "content_area": "CARE WEEK",
+              "assessment_tasks": "N/A",
+              "resources_materials": "N/A",
+              "desired_learning_outcomes": "N/A",
+              "teaching_learning_activities": "N/A"
+            }
+          ],
+          "topicSdgFieldId": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22"
+        },
+        "operations": [],
+        "constraints": {
+          "termWeeks": 19
+        }
+      },
+      "changes": {
+        "values": []
+      },
+      "metadata": {
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        },
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds"
+        ],
+        "operations": [],
+        "referenceMapping": [
+          {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "5a48bfb3-c436-4eb5-a7c9-ff6597a98f94",
+            "rowIndex": 2,
+            "topicField": "content_area",
+            "topicHash": "f83e4b699d543f3db94184d1",
+            "topicText": "<p><strong>Problem Analysis and Selection Control Structures</strong></p><ul><li>Problem analysis sheet: inputs, processes, outputs, constraints</li><li>Boolean expressions and logical conditions</li><li>Conditional statements and multi-way branching</li><li>Nested selection and common logic errors</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Problem Analysis and Selection Control Structures; Problem analysis sheet: inputs, processes, outputs, constraints; Boolean expressions and logical conditions; Conditional statements and multi-way branching; Nested selection and common logic errors",
+                "hash": "f83e4b699d543f3db94184d1",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Problem Analysis and Selection Control Structures; Problem analysis sheet: inputs, processes, outputs, constraints; Boolean expressions and logical conditions; Conditional statements and multi-way branching; Nested selection and common logic errors",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [
+              {
+                "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+                "bookId": "cmtsgcsa9008rcz8kovwymseo",
+                "citationId": "b:30027",
+                "title": "Programming and problem solving with C++",
+                "identityFingerprint": "166ba0975d3081a92b75228b",
+                "role": "credited",
+                "campus": true,
+                "inBibliography": true
+              }
+            ],
+            "evidence": [
+              {
+                "evidenceId": "c_cmtsgcsa9008rcz8kovwymseo_0",
+                "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+                "basis": "catalog_contents",
+                "contentHash": "f38900794aeb0a5cb8238d3f",
+                "text": "Overview of programming and problem solving -- C++ syntax and semantics, and the program development process -- Numeric types, expressions, and output -- program input and the software design process -- Conditions, logical expressions, and selection control structures -- Looping -- Additional control structures -- Functions -- Scope, lifetime, and more on functions -- User-defined data types -- Arrays -- Classes and abstraction -- Array-based lists -- Dynamic data and linked lists -- Inheritance, polymorphism, and object-oriented design -- Templates, operator overloading, and exceptions -- Introduction to data structures using the standard template library -- Recursion.",
+                "locator": "tableOfContents[0]"
+              }
+            ],
+            "assignments": [
+              {
+                "componentId": "t1:c1",
+                "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+                "evidenceId": "c_cmtsgcsa9008rcz8kovwymseo_0",
+                "basis": "catalog_contents",
+                "method": "semantic_judgment",
+                "quote": "Conditions, logical expressions, and selection control structures"
+              }
+            ],
+            "gaps": [],
+            "status": "complete",
+            "citationCellHash": "81e7d33f8d82eb2b6ad05169",
+            "renderedCitations": [
+              "Dale, Nell. 2023. Programming and problem solving with C++. Jones & Bartlett Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30027."
+            ],
+            "renderedCell": "Dale, Nell. 2023. Programming and problem solving with C++. Jones & Bartlett Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30027.",
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "77748d3101acdbeca9437391",
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            },
+            "retrievalStatus": {
+              "pathsCompleted": 1,
+              "truncated": false,
+              "unavailable": false
+            }
+          }
+        ],
+        "referenceReview": [
+          {
+            "rowIndex": 2,
+            "status": "needs_review",
+            "evidenceStatus": "candidate",
+            "advisoryVerdict": "supported",
+            "bookTitle": "Programming and problem solving with C++",
+            "chunkExcerpt": "Overview of programming and problem solving -- C++ syntax and semantics, and the program development process -- Numeric types, expressions, and output -- program input and the software design process -- Conditions, logical expressions, and selection control structures -- Looping -- Additional control structures -- Functions -- Scope, lifetime, and more on functions -- User-defined data types -- Ar",
+            "uncoveredSubtopics": [],
+            "citationMappingVersion": 5,
+            "rowStatus": "complete"
+          }
+        ],
+        "clarification": {
+          "kind": "unsupported_selection",
+          "bookIds": [
+            "cmu1nqxup08frf18kdcke45m0",
+            "cmtsgcsmi00bkcz8kx5h6lda5"
+          ],
+          "supportedBookIds": [
+            "cmtsgcsa9008rcz8kovwymseo"
+          ],
+          "reason": "requested_addition_count_unmet",
+          "options": [
+            "exclude",
+            "move_to_additional"
+          ],
+          "titles": {
+            "cmu1nqxup08frf18kdcke45m0": "Object-oriented programming with C++",
+            "cmtsgcsmi00bkcz8kx5h6lda5": "C++ programming"
+          },
+          "lines": []
+        },
+        "inputHash": "becfbb86229d4bed",
+        "sdgMappings": []
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "4d70e184ebcbd84c",
+        "dependencyHashes": {
+          "course_title": "08c5bfc65afa2313",
+          "semester_academic_year": "0b5b0f5360ea7256",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "2d57aa561f9cda20",
+          "course_title_2": "7376bcfb7235559d",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "c44e6dd700593104",
+          "course_description": "99b5192d13a7a9b1",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "9fb67e591f6b8f7e",
+          "course_outcomes": "da44784059ff16c4",
+          "course_outline": "43debc56c143dd14",
+          "course_requirements": "86ad772831e58961",
+          "grading_system": "f4152ce0a91f885a",
+          "_courseSdgIds": "d604104ba4007ea1"
+        }
+      },
+      "constraints": {
+        "termWeeks": 19
+      },
+      "contractVersion": 3
+    }
+  ],
+  "expiresAt": "2026-11-17T14:02:08.105Z",
+  "createdAt": "2026-11-17T13:32:08.105Z",
+  "status": "PROPOSED",
+  "validationErrors": []
+}

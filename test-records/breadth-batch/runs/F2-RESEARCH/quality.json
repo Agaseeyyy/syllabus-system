@@ -1,0 +1,85 @@
+{
+  "tag": "F2-RESEARCH",
+  "mode": "full",
+  "instruction": "Use the selected research methods books as core readings.",
+  "selectedBookIds": [
+    "cmuvx2toz0ep3py8kxolp10ni",
+    "cmvehvote06btst8kco3g17n5"
+  ],
+  "exclusiveBooks": false,
+  "isRevision": false,
+  "includeKeys": null,
+  "status": "done",
+  "reasonCode": null,
+  "error": null,
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "timings": {
+    "submitToFirstEventSec": 2.539,
+    "submitToTerminalSec": 13.543,
+    "eventCount": 4
+  },
+  "eventCount": 4,
+  "modelEvent": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+  "eventTypes": [
+    "model",
+    "authorized",
+    "operation_ready",
+    "done"
+  ],
+  "eventMessages": [
+    {
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "type": "authorized",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within suggested_additional_references; preserve unrelated content and managed values."
+    },
+    {
+      "type": "operation_ready",
+      "message": "2 operation(s) validated in Suggested Additional References."
+    },
+    {
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "proposalId": "prop_df42848b6f568f12ea0615c2",
+  "proposalStatus": "PROPOSED",
+  "groups": [
+    {
+      "op": "REFINE",
+      "target": "suggested_additional_references",
+      "len": 597
+    }
+  ],
+  "lpRows": 0,
+  "lpWeeks": [],
+  "lpFieldFill": {
+    "content_area": "0/0",
+    "desired_learning_outcomes": "0/0",
+    "teaching_learning_activities": "0/0",
+    "assessment_tasks": "0/0",
+    "references": "0/0",
+    "resources_materials": "0/0",
+    "time_frame": "0/0"
+  },
+  "lpRefCount": 0,
+  "lpRefs": [],
+  "lpRefSamples": [],
+  "outcomesRaw": null,
+  "outcomes": null,
+  "suggestedRefsType": "string",
+  "suggestedRefsText": "Books IGI Global eBooks. (2026). Research Methods for Computing and Informatics . IGI Global eBooks. https://doi.org/10.4018/979-8-3693-4018-9 Mutua, J. (2021). Essentials of research methods . https://www.amazon.com/ESSENTIALS-RESEARCH-METHODS-JUSTICE-MUTUA-ebook/dp/B08S7JHJSB Leedy, P. D., &amp; Ormrod, J. E. (2021). Practical research: Planning and design (12th ed.). Pearson. Hair, J. F., Black, W. C., Babin, B. J., &amp; Anderson, R. E. (2019). Multivariate data analysis (8th ed.). Cengage Learning. Sekaran, U., &amp; Bougie, R. (2019). Research methods for business: A skill-building approach (8th ed.). Wiley. Yin, R. K. (2018). Case study research and applications: Design and methods (6th ed.). SAGE Publications. Patton, M. Q. (2015). Qualitative research &amp; evaluation methods (4th ed.). SAGE Publications. Punch, K. F. (2014). Introduction to social research: Quantitative and qualitative approaches (3rd ed.). SAGE Publications. Professional Organizations and Standards Commission on Higher Education. (n.d.). Policies, standards, and guidelines. https://ched.gov.ph/ Committee on Publication Ethics. (n.d.). COPE guidelines. https://publicationethics.org/ National Privacy Commission. (n.d.). Data Privacy Act resources. https://privacy.gov.ph/ Scholarly Databases and Digital Libraries Directory of Open Access Journals (DOAJ). https://doaj.org/ ERIC. https://eric.ed.gov/ Semantic Scholar. https://www.semanticscholar.org/ Taylor &amp; Francis Online. https://www.tandfonline.com/ Wiley Online Library. https://onlinelibrary.wiley.com/ Research and Academic Writing Tools EndNote. https://endnote.com/ Zotero. https://www.zotero.org/ Grammarly. https://www.grammarly.com/",
+  "suggestedRefCount": 1,
+  "apaYearPattern": 8,
+  "bareYearPattern": 0,
+  "kohaLinks": 0,
+  "lpKohaLinks": 0,
+  "lpNaRefs": 0,
+  "sectionsPresent": [
+    "suggested_additional_references"
+  ],
+  "filipinoMarkers": 0
+}

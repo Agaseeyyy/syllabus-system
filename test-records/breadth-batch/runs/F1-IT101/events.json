@@ -1,0 +1,62 @@
+[
+  {
+    "at": "2026-11-17T12:59:38.312Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  {
+    "at": "2026-11-17T12:59:48.622Z",
+    "type": "chunk_done",
+    "message": "Generated \"outcomes\" in 7s."
+  },
+  {
+    "at": "2026-11-17T13:00:21.416Z",
+    "type": "chunk_done",
+    "message": "Generated \"scheduled_blocks\" in 33s (10 library lookups)."
+  },
+  {
+    "at": "2026-11-17T13:00:21.524Z",
+    "type": "citation_proposals",
+    "message": "The block draft proposed source bindings and content labels for 1 learning plan(s) against 141 retained catalog record(s). Refused 0 identifier(s) this request never returned and 0 that matched more than one record; 0 block key(s) matched no scheduled row and 0 block(s) did not account for every con"
+  },
+  {
+    "at": "2026-11-17T13:00:33.337Z",
+    "type": "citation_reuse",
+    "message": "Reviewed 24 proposed source/exercise pair(s) from 11 content item(s) in the draft's own catalog lookups (19 component(s) supported; 8 item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of 2 short content item(s) - 2 distinct record(s), 2 pair(s), "
+  },
+  {
+    "at": "2026-11-17T13:00:33.337Z",
+    "type": "citation_timing",
+    "message": "Discovery batches: 0ms wall time; assessment model calls: 10877ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+  },
+  {
+    "at": "2026-11-17T13:00:33.337Z",
+    "type": "citation_plan",
+    "message": "Component-level citation planning: 9 complete, 0 partial, 2 without support, 2 uncovered component(s). Searches: 0 campus, 0 backup; 26 evidence pair(s). Assessment calls: 6/32; elapsed 12s/240s."
+  },
+  {
+    "at": "2026-11-17T13:00:34.482Z",
+    "type": "chunk_done",
+    "message": "Prepared additional-reference views from the assessed catalog pool; weekly readings and existing resource categories were preserved."
+  },
+  {
+    "at": "2026-11-17T13:00:37.591Z",
+    "type": "chunk_done",
+    "message": "Generated \"learning_plan_detail\" in 3s."
+  },
+  {
+    "at": "2026-11-17T13:00:37.594Z",
+    "type": "chunk_done",
+    "message": "Projected the course outline from the learning plan's scheduled topics; no independent topic or week generation."
+  },
+  {
+    "at": "2026-11-17T13:00:47.127Z",
+    "type": "chunk_done",
+    "message": "Generated \"assessment\" in 10s."
+  },
+  {
+    "at": "2026-11-17T13:00:51.753Z",
+    "type": "done",
+    "message": "Draft completed."
+  }
+]

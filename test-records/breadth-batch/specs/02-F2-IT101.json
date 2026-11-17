@@ -1,0 +1,15 @@
+{
+  "tag": "F2-IT101",
+  "syllabusId": "cmweqphg30001u9seyysrzc3i",
+  "mode": "full",
+  "instruction": "Use the selected books as the primary sources for the learning plan.",
+  "selectedBookIds": [
+    "cmtsgcryz0062cz8ky1ao6x74",
+    "cmu1j2t6d01al9g8kdbhbzzku",
+    "cmu1kbthf01bpf18kef4hvbbj"
+  ],
+  "exclusiveBooks": false,
+  "includeKeys": null,
+  "isRevision": false,
+  "revisionSourceId": null
+}

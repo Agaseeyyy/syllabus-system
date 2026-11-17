@@ -1,0 +1,13 @@
+{
+  "tag": "F3-RESEARCH-REF",
+  "syllabusId": "cmwh9364l0000emsevbuas6vs",
+  "mode": "segment",
+  "instruction": "Rewrite the Suggested Additional References in APA format.",
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "includeKeys": [
+    "suggested_additional_references"
+  ],
+  "isRevision": false,
+  "revisionSourceId": null
+}

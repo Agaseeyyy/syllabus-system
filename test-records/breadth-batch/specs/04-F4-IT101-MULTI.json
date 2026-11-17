@@ -1,0 +1,15 @@
+{
+  "tag": "F4-IT101-MULTI",
+  "syllabusId": "cmweqphg30001u9seyysrzc3i",
+  "mode": "segment",
+  "instruction": "Generate the Learning Plan, Course Outcomes, and Alignment of Assessment Tasks.",
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "includeKeys": [
+    "learning_plan",
+    "course_outcomes",
+    "alignment_assessment_tasks"
+  ],
+  "isRevision": false,
+  "revisionSourceId": null
+}

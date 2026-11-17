@@ -1,0 +1,15 @@
+{
+  "tag": "F3-NETWORKING-TAG",
+  "syllabusId": "cmweqs6rl0002u9senxnps20m",
+  "mode": "segment",
+  "instruction": "Idagdag ang mga napiling libro sa Weeks 5-6 ng Learning Plan.",
+  "selectedBookIds": [
+    "cmua6pvec021hfu8kj5qnmfaw"
+  ],
+  "exclusiveBooks": false,
+  "includeKeys": [
+    "learning_plan"
+  ],
+  "isRevision": false,
+  "revisionSourceId": null
+}

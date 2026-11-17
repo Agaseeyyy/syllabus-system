@@ -1,0 +1,32 @@
+[
+  {
+    "at": "2026-11-17T13:09:57.929Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  {
+    "at": "2026-11-17T13:10:37.356Z",
+    "type": "grounding_gap",
+    "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+  },
+  {
+    "at": "2026-11-17T13:10:37.356Z",
+    "type": "citation_reuse",
+    "message": "Tried 12 retained and 7 post-block shared candidate/component pair(s); 5 and 3 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+  },
+  {
+    "at": "2026-11-17T13:10:37.356Z",
+    "type": "citation_timing",
+    "message": "Discovery batches: 3977ms wall time; assessment model calls: 10347ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 4 summing 8882ms path time (title 2795ms, vector 4965ms, description "
+  },
+  {
+    "at": "2026-11-17T13:10:37.356Z",
+    "type": "citation_plan",
+    "message": "Component-level citation planning: 10 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 3 campus, 1 backup; 23 evidence pair(s). Assessment calls: 8/32; elapsed 14s/240s."
+  },
+  {
+    "at": "2026-11-17T13:10:38.350Z",
+    "type": "done",
+    "message": "Draft completed."
+  }
+]

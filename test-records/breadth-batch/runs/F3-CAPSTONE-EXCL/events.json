@@ -1,0 +1,22 @@
+[
+  {
+    "at": "2026-11-17T13:25:56.646Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  {
+    "at": "2026-11-17T13:26:06.423Z",
+    "type": "authorized",
+    "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+  },
+  {
+    "at": "2026-11-17T13:26:18.202Z",
+    "type": "repair",
+    "message": "Repairing values for the same authorized operations: Reference additions must preserve verified catalog titles, years and bibliographic facts. Citation formatting and author initials may change; do not invent publication details. Replace these unverified entries using only the supplied verifiedCitat"
+  },
+  {
+    "at": "2026-11-17T13:26:22.604Z",
+    "type": "failed",
+    "message": "The authorized edits could not be validated. No content changed. Reference additions must preserve verified catalog titles, years and bibliographic facts. Citation formatting and author initials may change; do not invent publication details. Replace these unverified entries using only the supplied v"
+  }
+]

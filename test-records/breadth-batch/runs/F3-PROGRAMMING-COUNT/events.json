@@ -1,0 +1,17 @@
+[
+  {
+    "at": "2026-11-17T13:30:19.324Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  {
+    "at": "2026-11-17T13:30:21.064Z",
+    "type": "clarification",
+    "message": "The request targets course_outline, but the current selection is learning_plan. Select the requested section or widen the selection."
+  },
+  {
+    "at": "2026-11-17T13:30:21.066Z",
+    "type": "failed",
+    "message": "The request targets course_outline, but the current selection is learning_plan. Select the requested section or widen the selection."
+  }
+]

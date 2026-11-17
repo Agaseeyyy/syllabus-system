@@ -1,0 +1,78 @@
+{
+  "tag": "F3-NETWORKING-EXCL",
+  "mode": "segment",
+  "instruction": "Add the selected book to Weeks 5-6 of the Learning Plan exclusively.",
+  "selectedBookIds": [
+    "cmua6pvec021hfu8kj5qnmfaw"
+  ],
+  "exclusiveBooks": true,
+  "isRevision": false,
+  "includeKeys": [
+    "learning_plan"
+  ],
+  "status": "failed",
+  "reasonCode": "GENERATION_FAILED",
+  "error": "Weeks 5-6 (10 hrs: 4 Lec, 6 Lab) (row 4): the newly added citation \"Abdulraheem Hamoud Mohammed Almaweri, عبد الرحيم حمود محمد الماوري. 2026. Routing &amp; Switching. Zenodo (CERN European Organization for Nuclear Research). ht…\" was refused because its identity could not be resolved to a catalog record. The instructor-selected books are \"Cisco Packet Tracer Implementation: Building and Configuring Networks\". No content was changed.",
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "timings": {
+    "submitToFirstEventSec": 3.953,
+    "submitToTerminalSec": 28.275,
+    "eventCount": 4
+  },
+  "eventCount": 4,
+  "modelEvent": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+  "eventTypes": [
+    "model",
+    "authorized",
+    "operation_ready",
+    "failed"
+  ],
+  "eventMessages": [
+    {
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "type": "authorized",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+    },
+    {
+      "type": "operation_ready",
+      "message": "1 operation(s) validated in Learning Plan."
+    },
+    {
+      "type": "failed",
+      "message": "Weeks 5-6 (10 hrs: 4 Lec, 6 Lab) (row 4): the newly added citation \"Abdulraheem Hamoud Mohammed Almaweri, عبد الرحيم حمود محمد الماوري. 2026. Routing &amp; Switching. Zenodo (CERN European Organization for Nuclear Research). ht…\" was refused because its identity could not be resolved to a catalog re"
+    }
+  ],
+  "proposalId": null,
+  "proposalStatus": null,
+  "groups": [],
+  "lpRows": 0,
+  "lpWeeks": [],
+  "lpFieldFill": {
+    "content_area": "0/0",
+    "desired_learning_outcomes": "0/0",
+    "teaching_learning_activities": "0/0",
+    "assessment_tasks": "0/0",
+    "references": "0/0",
+    "resources_materials": "0/0",
+    "time_frame": "0/0"
+  },
+  "lpRefCount": 0,
+  "lpRefs": [],
+  "lpRefSamples": [],
+  "outcomesRaw": null,
+  "outcomes": null,
+  "suggestedRefsType": "undefined",
+  "suggestedRefsText": "",
+  "suggestedRefCount": 0,
+  "apaYearPattern": 0,
+  "bareYearPattern": 0,
+  "kohaLinks": 0,
+  "lpKohaLinks": 0,
+  "lpNaRefs": 0,
+  "sectionsPresent": [],
+  "filipinoMarkers": 0
+}

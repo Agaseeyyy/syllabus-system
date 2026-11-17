@@ -1,0 +1,262 @@
+{
+  "tag": "F2-IT101",
+  "mode": "full",
+  "instruction": "Use the selected books as the primary sources for the learning plan.",
+  "selectedBookIds": [
+    "cmtsgcryz0062cz8ky1ao6x74",
+    "cmu1j2t6d01al9g8kdbhbzzku",
+    "cmu1kbthf01bpf18kef4hvbbj"
+  ],
+  "exclusiveBooks": false,
+  "isRevision": false,
+  "includeKeys": null,
+  "status": "done",
+  "reasonCode": null,
+  "error": null,
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "timings": {
+    "submitToFirstEventSec": 2.445,
+    "submitToTerminalSec": 70.111,
+    "eventCount": 14
+  },
+  "eventCount": 14,
+  "modelEvent": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+  "eventTypes": [
+    "model",
+    "citation_selection",
+    "chunk_done",
+    "citation_proposals",
+    "citation_reuse",
+    "citation_timing",
+    "citation_plan",
+    "done"
+  ],
+  "eventMessages": [
+    {
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "type": "citation_selection",
+      "message": "3 instructor-selected catalog book(s) will be prioritized when matching weekly sources."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Generated \"outcomes\" in 7s."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Generated \"scheduled_blocks\" in 23s (7 library lookups)."
+    },
+    {
+      "type": "citation_proposals",
+      "message": "The block draft proposed source bindings and content labels for 1 learning plan(s) against 76 retained catalog record(s). Refused 0 identifier(s) this request never returned and 0 that matched more than one record; 0 block key(s) matched no scheduled row and 0 block(s) did not account for every cont"
+    },
+    {
+      "type": "citation_selection",
+      "message": "Instructor-selected books were prioritized: 0 supported candidate(s), 27 candidate(s) considered. Some candidates may not have been assessed because evidence, capacity, or the assessment allowance was limited."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Reviewed 25 proposed source/exercise pair(s) from 11 content item(s) in the draft's own catalog lookups (13 component(s) supported; 8 item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of 4 short content item(s) - 2 distinct record(s), 4 pair(s),"
+    },
+    {
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 20463ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 7 complete, 0 partial, 4 without support, 4 uncovered component(s). Searches: 0 campus, 0 backup; 56 evidence pair(s). Assessment calls: 12/32; elapsed 19s/240s."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Prepared additional-reference views from the assessed catalog pool; weekly readings and existing resource categories were preserved."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Generated \"learning_plan_detail\" in 4s."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Projected the course outline from the learning plan's scheduled topics; no independent topic or week generation."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Generated \"assessment\" in 11s."
+    },
+    {
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "proposalId": "prop_a61e312008edcd62e6352ebf",
+  "proposalStatus": "PROPOSED",
+  "groups": [
+    {
+      "op": "REGENERATE",
+      "target": "suggested_additional_references",
+      "len": 1206
+    },
+    {
+      "op": "REGENERATE",
+      "target": "course_assessment_measures",
+      "len": 10004
+    },
+    {
+      "op": "REGENERATE",
+      "target": "continuous_quality_improvement_measures",
+      "len": 1310
+    },
+    {
+      "op": "REGENERATE",
+      "target": "course_outcomes",
+      "len": 2921
+    },
+    {
+      "op": "REGENERATE",
+      "target": "course_outline",
+      "len": 4155
+    },
+    {
+      "op": "REGENERATE",
+      "target": "alignment_assessment_tasks",
+      "len": 4066
+    },
+    {
+      "op": "REGENERATE",
+      "target": "learning_plan",
+      "len": 21355
+    },
+    {
+      "op": "REGENERATE",
+      "target": "course_requirements",
+      "len": 1354
+    },
+    {
+      "op": "REGENERATE",
+      "target": "grading_system",
+      "len": 647
+    }
+  ],
+  "lpRows": 13,
+  "lpWeeks": [
+    "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+    "Weeks 2-3 (10 hrs: 4 Lec, 6 Lab)",
+    "Weeks 4-5 (10 hrs: 4 Lec, 6 Lab)",
+    "Weeks 6-7 (10 hrs: 4 Lec, 6 Lab)",
+    "Week 8 (5 hrs: 2 Lec, 3 Lab)",
+    "Week 9 (5 hrs: 2 Lec, 3 Lab)",
+    "Week 10",
+    "Weeks 11-12 (10 hrs: 4 Lec, 6 La",
+    "Weeks 13-14 (10 hrs: 4 Lec, 6 La",
+    "Weeks 15-16 (10 hrs: 4 Lec, 6 La",
+    "Week 17 (5 hrs: 2 Lec, 3 Lab)",
+    "Week 18 (5 hrs: 2 Lec, 3 Lab)",
+    "Week 19"
+  ],
+  "lpFieldFill": {
+    "content_area": "13/13",
+    "desired_learning_outcomes": "13/13",
+    "teaching_learning_activities": "13/13",
+    "assessment_tasks": "13/13",
+    "references": "7/13",
+    "resources_materials": "13/13",
+    "time_frame": "13/13"
+  },
+  "lpRefCount": 13,
+  "lpRefs": [
+    "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405.",
+    "3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069.",
+    "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835.",
+    "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405.",
+    "Maynard, Penelope. 2020. Principles of computer science. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28246.",
+    "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835.",
+    "Holmes, Mary. 2021. Operating systems. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27238.",
+    "Blum, Richard. 2023. Linux all-in-one for dummies. John Wiley and Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31979.",
+    "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835.",
+    "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405.",
+    "3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069.",
+    "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+    "3G E.-Learning. 2022. Computer applications. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27942."
+  ],
+  "lpRefSamples": [
+    "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405.",
+    "3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069.",
+    "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835.",
+    "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405.",
+    "Maynard, Penelope. 2020. Principles of computer science. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28246.",
+    "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835.",
+    "Holmes, Mary. 2021. Operating systems. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27238.",
+    "Blum, Richard. 2023. Linux all-in-one for dummies. John Wiley and Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31979."
+  ],
+  "outcomesRaw": [
+    {
+      "course_outcome": "<p><strong>CO1:</strong> Apply fundamental computing concepts and data representation principles to describe how computer systems process information.</p>",
+      "course_indicator": "<p><strong>CI1:</strong> Correctly converts numeric and character data across number systems and explains the result in a written exercise.</p>"
+    },
+    {
+      "course_outcome": "<p><strong>CO2:</strong> Examine recognized computing standards and professional practices in the use of computer systems and productivity tools.</p>",
+      "course_indicator": "<p><strong>CI2:</strong> Laboratory outputs follow documented file organization, formatting, and usage conventions with cited standards.</p>"
+    },
+    {
+      "course_outcome": "<p><strong>CO3:</strong> Analyze organizational problems to identify the computing requirements appropriate to a proposed solution.</p>",
+      "course_indicator": "<p><strong>CI3:</strong> Requirement list separates functional from non-functional needs and traces each to a stated organizational problem.</p>"
+    },
+    {
+      "course_outcome": "<p><strong>CO4:</strong> Identify user needs and translate them into specifications for selecting and administering computer-based systems.</p>",
+      "course_indicator": "<p><strong>CI4:</strong> User-needs summary and specification sheet justify the chosen hardware, software, and operating system environment.</p>"
+    },
+    {
+      "course_outcome": "<p><strong>CO5:</strong> Apply current techniques and practices in operating system environments, productivity tools, and basic web development.</p>",
+      "course_indicator": "<p><strong>CI5:</strong> Completed laboratory exercises demonstrate correct use of operating system functions, productivity features, and web page structure.</p>"
+    },
+    {
+      "course_outcome": "<p><strong>CO6:</strong> Demonstrate the integration of a computing solution into a simulated user environment.</p>",
+      "course_indicator": "<p><strong>CI6:</strong> Deployment walkthrough shows the solution installed, configured, and used in a simulated office setting.</p>"
+    },
+    {
+      "course_outcome": "<p><strong>CO7:</strong> Analyze and evaluate a computer-based solution against stated requirements and operational constraints.</p>",
+      "course_indicator": "<p><strong>CI7:</strong> Evaluation report rates the solution against each requirement and documents usability and security limitations.</p>"
+    },
+    {
+      "course_outcome": "<p><strong>CO8:</strong> Recognize personal knowledge gaps and plan self-directed learning to address emerging computing demands.</p>",
+      "course_indicator": "<p><strong>CI8:</strong> Learning log records identified gaps, chosen self-study resources, and evidence of acquired proficiency.</p>"
+    },
+    {
+      "course_outcome": "<p><strong>CO9:</strong> Apply ethical, legal, security, and social responsibilities in the use of information technology.</p>",
+      "course_indicator": "<p><strong>CI9:</strong> Case analysis cites data privacy, intellectual property, and security practices and recommends inclusive, responsible use.</p>"
+    }
+  ],
+  "outcomes": [
+    "{\"course_outcome\":\" CO1: Apply fundamental computing concepts and data representation principles to describe how computer systems process information. \",\"course_indicator\":\" CI1: Correctly converts numeric and character data across number systems and explains the result in a written exercise. \"}",
+    "{\"course_outcome\":\" CO2: Examine recognized computing standards and professional practices in the use of computer systems and productivity tools. \",\"course_indicator\":\" CI2: Laboratory outputs follow documented file organization, formatting, and usage conventions with cited standards. \"}",
+    "{\"course_outcome\":\" CO3: Analyze organizational problems to identify the computing requirements appropriate to a proposed solution. \",\"course_indicator\":\" CI3: Requirement list separates functional from non-functional needs and traces each to a stated organizational problem. \"}",
+    "{\"course_outcome\":\" CO4: Identify user needs and translate them into specifications for selecting and administering computer-based systems. \",\"course_indicator\":\" CI4: User-needs summary and specification sheet justify the chosen hardware, software, and operating system environment. \"}",
+    "{\"course_outcome\":\" CO5: Apply current techniques and practices in operating system environments, productivity tools, and basic web development. \",\"course_indicator\":\" CI5: Completed laboratory exercises demonstrate correct use of operating system functions, productivity features, and web page structure. \"}",
+    "{\"course_outcome\":\" CO6: Demonstrate the integration of a computing solution into a simulated user environment. \",\"course_indicator\":\" CI6: Deployment walkthrough shows the solution installed, configured, and used in a simulated office setting. \"}",
+    "{\"course_outcome\":\" CO7: Analyze and evaluate a computer-based solution against stated requirements and operational constraints. \",\"course_indicator\":\" CI7: Evaluation report rates the solution against each requirement and documents usability and security limitations. \"}",
+    "{\"course_outcome\":\" CO8: Recognize personal knowledge gaps and plan self-directed learning to address emerging computing demands. \",\"course_indicator\":\" CI8: Learning log records identified gaps, chosen self-study resources, and evidence of acquired proficiency. \"}",
+    "{\"course_outcome\":\" CO9: Apply ethical, legal, security, and social responsibilities in the use of information technology. \",\"course_indicator\":\" CI9: Case analysis cites data privacy, intellectual property, and security practices and recommends inclusive, responsible use. \"}"
+  ],
+  "suggestedRefsType": "string",
+  "suggestedRefsText": "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405. Holmes, Mary. 2021. Operating systems. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27238. 3G E.-Learning. 2022. Computer applications. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27942. 3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069. Blum, Richard. 2023. Linux all-in-one for dummies. John Wiley and Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31979. Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835. Maynard, Penelope. 2020. Principles of computer science. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28246. Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+  "suggestedRefCount": 1,
+  "apaYearPattern": 0,
+  "bareYearPattern": 8,
+  "kohaLinks": 8,
+  "lpKohaLinks": 13,
+  "lpNaRefs": 0,
+  "sectionsPresent": [
+    "course_outcomes",
+    "alignment_assessment_tasks",
+    "course_requirements",
+    "learning_plan",
+    "suggested_additional_references",
+    "course_outline",
+    "course_assessment_measures",
+    "continuous_quality_improvement_measures",
+    "grading_system"
+  ],
+  "filipinoMarkers": 0
+}

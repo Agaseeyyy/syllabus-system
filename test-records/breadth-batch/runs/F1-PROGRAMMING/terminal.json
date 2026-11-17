@@ -1,0 +1,15 @@
+{
+  "http": 200,
+  "status": "done",
+  "reasonCode": null,
+  "error": null,
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "standardsRevision": "e4478dd535d9271ba80b254a9703ba6c47fa3eacee30e565a48048e0ce8fd11c",
+  "resultKeys": [
+    "mode",
+    "suggestion",
+    "contractVersion",
+    "proposal"
+  ]
+}

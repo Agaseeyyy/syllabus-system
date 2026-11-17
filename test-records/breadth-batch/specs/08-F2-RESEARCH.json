@@ -1,0 +1,14 @@
+{
+  "tag": "F2-RESEARCH",
+  "syllabusId": "cmwh9364l0000emsevbuas6vs",
+  "mode": "full",
+  "instruction": "Use the selected research methods books as core readings.",
+  "selectedBookIds": [
+    "cmuvx2toz0ep3py8kxolp10ni",
+    "cmvehvote06btst8kco3g17n5"
+  ],
+  "exclusiveBooks": false,
+  "includeKeys": null,
+  "isRevision": false,
+  "revisionSourceId": null
+}

@@ -1,0 +1,14 @@
+{
+  "tag": "F4-CAPSTONE-MULTI",
+  "syllabusId": "cmwh96yj60001emsefioq8yya",
+  "mode": "segment",
+  "instruction": "Generate Course Outcomes and the Learning Plan for the capstone course.",
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "includeKeys": [
+    "course_outcomes",
+    "learning_plan"
+  ],
+  "isRevision": false,
+  "revisionSourceId": null
+}

@@ -1,0 +1,82 @@
+{
+  "tag": "F3-CAPSTONE-EXCL",
+  "mode": "segment",
+  "instruction": "Add the selected books to Week 3 of the Learning Plan.",
+  "selectedBookIds": [
+    "cmuvx2zwr0gimpy8k5ko9p28t",
+    "cmu1lhydf03i0f18kde2p0r4r",
+    "cmuvx2acv09a1py8kwzgl3mms",
+    "cmuxcnvts0dh1d18ki6caa00u",
+    "cmuvx2fz70aw6py8kxax2cp2x"
+  ],
+  "exclusiveBooks": true,
+  "isRevision": false,
+  "includeKeys": [
+    "learning_plan"
+  ],
+  "status": "failed",
+  "reasonCode": "INVALID_GENERATION",
+  "error": "The authorized edits could not be validated. No content changed. Reference additions must preserve verified catalog titles, years and bibliographic facts. Citation formatting and author initials may change; do not invent publication details. Replace these unverified entries using only the supplied verifiedCitations, omitting unsupported editions and coauthors: Challiz D. Omorog. 2020.Thesis & Capstone Project Guidebook For the Computing Programs.\nACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting\nErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern Queensland\nJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "timings": {
+    "submitToFirstEventSec": 2.885,
+    "submitToTerminalSec": 27.379,
+    "eventCount": 4
+  },
+  "eventCount": 4,
+  "modelEvent": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+  "eventTypes": [
+    "model",
+    "authorized",
+    "repair",
+    "failed"
+  ],
+  "eventMessages": [
+    {
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "type": "authorized",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+    },
+    {
+      "type": "repair",
+      "message": "Repairing values for the same authorized operations: Reference additions must preserve verified catalog titles, years and bibliographic facts. Citation formatting and author initials may change; do not invent publication details. Replace these unverified entries using only the supplied verifiedCitat"
+    },
+    {
+      "type": "failed",
+      "message": "The authorized edits could not be validated. No content changed. Reference additions must preserve verified catalog titles, years and bibliographic facts. Citation formatting and author initials may change; do not invent publication details. Replace these unverified entries using only the supplied v"
+    }
+  ],
+  "proposalId": null,
+  "proposalStatus": null,
+  "groups": [],
+  "lpRows": 0,
+  "lpWeeks": [],
+  "lpFieldFill": {
+    "content_area": "0/0",
+    "desired_learning_outcomes": "0/0",
+    "teaching_learning_activities": "0/0",
+    "assessment_tasks": "0/0",
+    "references": "0/0",
+    "resources_materials": "0/0",
+    "time_frame": "0/0"
+  },
+  "lpRefCount": 0,
+  "lpRefs": [],
+  "lpRefSamples": [],
+  "outcomesRaw": null,
+  "outcomes": null,
+  "suggestedRefsType": "undefined",
+  "suggestedRefsText": "",
+  "suggestedRefCount": 0,
+  "apaYearPattern": 0,
+  "bareYearPattern": 0,
+  "kohaLinks": 0,
+  "lpKohaLinks": 0,
+  "lpNaRefs": 0,
+  "sectionsPresent": [],
+  "filipinoMarkers": 0
+}

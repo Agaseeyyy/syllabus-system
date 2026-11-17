@@ -2335,3 +2335,133 @@ results surviving the 0.35 floor. Post-deploy: garbage queries now return **0**,
   passes `0.35` explicitly.
 - Deploy: merged feature branch into parent `main` (fast-forward), pushed `Agaseeyyy main`
   `486f1fc8..7ab1f879`; drone-ssh picked up `7ab1f879`, `pm2 syllabus-system` back **online**.
+
+## 42. Breadth batch 3 — 26 live generation runs (2026-11-17, HEAD `bd8f7393`)
+
+TEST-ONLY breadth matrix across 7 syllabi (5 IT + BSCS + BLIS): 26 runs, sequential, 75 s gaps,
+60–90 s cadence, one job at a time. No applies, no code changes, no merges/pushes, no migrations.
+DB writes were only those the generation endpoint itself persists; all proposals remain **PROPOSED**.
+Artifacts: `test-records/breadth-batch/` (specs, per-run payload/terminal/events/proposal/result/
+timings/quality/notes, runner + batch + quality scripts, README).
+
+### Environment and preconditions
+
+- Backend :5000 on `bd8f7393`; `/healthz` is auth-gated (401 without cookie) — verified 200 with cookie.
+- Search fail-closed fix re-verified live: `POST /api/v1/book-lookup/search` with
+  `zzqqxx99887766nonsense` → `{"ok":true,"books":[]}` (0 results); `packet tracer` → 8 results.
+- All 7 syllabus ids and all 19 book ids verified by SELECT before first use. Tables are singular
+  (`syllabus`, `book`, `syllabus_ai_update`); course identity lives in `contents.course_code`.
+- Cookies die ~20 min; the batch driver refreshes proactively every 12 min and on any 401
+  (draft-read exit 2 or poll exit 4). 4 auth expiries occurred and were recovered.
+
+### Per-run verdict table
+
+| # | Tag | Syllabus | Mode / keys | Books | Status | Verdict |
+|---|---|---|---|---|---|---|
+| 1 | F1-IT101 | S1 | full | — | done 74.7 s | PASS |
+| 2 | F2-IT101 | S1 | full | intro-computing ×3 | done 70.1 s | PASS w/ finding (0/3 selected supported) |
+| 3 | F3-IT101-LP | S1 | segment [learning_plan] | — | done 34.0 s | PASS w/ finding (`N/A` refs) |
+| 4 | F4-IT101-MULTI | S1 | segment [LP, CO, AAT] | — | done 46.7 s | PASS w/ finding (`N/A` refs) |
+| 5 | F6-IT101-SEQ1 | S1 | segment [learning_plan] | — | done 41.9 s | PASS |
+| 6 | F6-IT101-SEQ2 | S1 | segment [refs] | — | done 16.8 s | PASS (coherent with SEQ1) |
+| 7 | F1-RESEARCH | S5 | full | — | done 123.0 s | PASS |
+| 8 | F2-RESEARCH | S5 | full | research ×2 | done 13.5 s | **FAIL — scope defect** |
+| 9 | F3-RESEARCH-REF | S5 | segment [refs] | — | done 23.8 s | PASS |
+| 10 | F5-RESEARCH-EDIT | S5 | segment [LP] revision | — | failed 26.1 s | FAIL — correct refusal, HTML leak |
+| 11 | F2-CAPSTONE | S4 | full | capstone ×3 | done 19.4 s | **FAIL — scope defect** |
+| 12 | F4-CAPSTONE-MULTI | S4 | segment [CO, LP] | — | done 36.9 s | PASS w/ finding (`N/A` refs) |
+| 13 | F3-CAPSTONE-EXCL | S4 | segment [LP] exclusive | capstone ×5 | failed 27.4 s | FAIL — exclusive boundary |
+| 14 | F1-PROGRAMMING | S6 | full | — | done 67.3 s | PASS |
+| 15 | F3-PROGRAMMING-COUNT | S6 | segment [LP] | DSA ×2 | failed 2.6 s | FAIL — clarification (correct) |
+| 16 | F5-PROGRAMMING-EDIT | S6 | segment [LP] revision | — | done 22.0 s | **FAIL — silent no-op** |
+| 17 | F2-NETWORKING | S2 | full | packet-tracer + networking | failed 22.4 s | FAIL — citation shortfall |
+| 18 | F3-NETWORKING-TAG | S2 | segment [LP] FILIPINO | packet-tracer | failed 10.0 s | FAIL — duplicate guard (correct) |
+| 19 | F3-NETWORKING-EXCL | S2 | segment [LP] exclusive | packet-tracer | failed 28.3 s | FAIL — exclusive (correct) |
+| 20 | F2-BSCS | S-BSCS | segment [LP] | intro-computing ×2 | 400 submit | BLOCKED — fixture |
+| 21 | F3-BSCS-REF | S-BSCS | segment [refs] | — | 400 submit | BLOCKED — fixture |
+| 22 | F2-BLIS | S-BLIS | segment [LP] | LIS ×2 | 400 submit | BLOCKED — fixture |
+| 23 | F1-BLIS-FULL | S-BLIS | full | — | 400 submit | BLOCKED — fixture |
+| 24 | F3-BLIS-REF | S-BLIS | segment [refs] | — | 400 submit | BLOCKED — fixture |
+| 25 | F4-BSCS-MULTI | S-BSCS | segment [LP, CO] | — | 400 submit | BLOCKED — fixture |
+| 26 | FIL-BLIS | S-BLIS | segment [LP] FILIPINO | cataloging | 400 submit | BLOCKED — fixture |
+
+Totals: 8 PASS · 3 PASS-with-finding · 8 executed FAIL (4 correct refusals, 1 correct duplicate
+guard, 2 scope defects, 1 silent no-op) · 7 BLOCKED at submit by the BSCS/BLIS fixture gap.
+
+### Quality findings
+
+- **Full mode is not authoritative when an instruction is present.** F2-RESEARCH and F2-CAPSTONE
+  both sent `mode:"full"` and both were silently narrowed to `suggested_additional_references`
+  only (`REFINE`), in 13.5 s and 19.4 s, with **no clarification card**. Evidence (F2-RESEARCH):
+  event `authorized` → "Resolve the requested changes within suggested_additional_references".
+  The same syllabus with no books (F1-RESEARCH) produced 9 sections, so this is instruction-driven,
+  not fixture-driven. The request-strategy classifier overrides `mode`; the instructor sees a
+  references-only proposal after asking for a full build.
+- **Revision can produce an empty change set and still report `done`.** F5-PROGRAMMING-EDIT
+  ("Regenerate the references in Week 4 using APA 7 style") returned `done` with group
+  `REFINE:learning_plan` and `changes: {"values":[]}`. The event stream *did* detect the shortfall
+  (`partial_fulfillment`: "3 citations were requested and 1 was matched"; `clarification`: "2 selected
+  books could not be supported … carried as a question on the proposal"), but
+  `proposal.requiresClarification` and `terminal.requiresClarification` are both **false**, so the
+  clarification never reaches the UI. Applying the proposal would change nothing.
+- **Placeholder leakage into submitted cells.** Segment runs F3/F4/F6-SEQ1 and F4-CAPSTONE-MULTI
+  each emit 2 reference values that are the literal string `N/A`. Full runs do not.
+- **Selected books are a priority hint, not a guarantee.** F2-IT101 selected 3 intro-computing
+  books; the event read "3 instructor-selected catalog book(s) will be prioritized" then
+  "**0 supported candidate(s), 27 candidate(s) considered**". None of the 3 titles appears in the
+  result. Fail-closed evidence check working, but the instructor's selection had no visible effect.
+- **Week labels in refusals leak raw HTML.** F5-RESEARCH-EDIT:
+  `Week <p style="text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15"><span>Weeks 4</span>…6 Hours</p> (row 3) …`.
+  The refusal logic is correct (invented "Muratovski, G. (2022)" refused); only the label is unstripped.
+- **HTML entity leak in quoted titles.** F3-NETWORKING-EXCL quotes `Routing &amp; Switching`.
+- **Correct guards observed (rubric passes).** Scope-mismatch clarification (F3-PROGRAMMING-COUNT:
+  "The request targets course_outline, but the current selection is learning_plan…",
+  `requiresClarification:true`); duplicate suppression (F3-NETWORKING-TAG, `CONSTRAINT_VIOLATION`,
+  `requiresClarification:true`); exclusive-mode enforcement (F3-NETWORKING-EXCL refused a model-invented
+  "Almaweri … Routing & Switching" citation and cited **zero** unselected books).
+- **Filipino parsing works.** Both Filipino runs resolved scope, weeks and the selected book
+  correctly; no language-mixing artifacts in the emitted messages.
+- **M2 model event present on every executed run** (`deepseek-v4-1-flash-1017` via
+  `https://api.mistral.ai/v1`, provider `openai.chat`). No 500s in any run.
+
+### Search-gate observations
+
+No real query was killed during the batch. The fail-closed gate was re-verified directly
+(garbage → 0, `packet tracer` → 8). Every executed run that reached citation planning produced
+catalog-backed references with Koha links; no run failed because a genuine query returned nothing.
+The two citation failures (F2-NETWORKING, F3-CAPSTONE-EXCL) were evidence-matching refusals on
+model-invented citations, not search-gate rejections.
+
+### New defects (candidate, not fixed — test-only task)
+
+1. `mode:"full"` silently narrowed to a references-only `REFINE` by the request-strategy classifier,
+   with no clarification card (F2-RESEARCH, F2-CAPSTONE).
+2. Revision can return `done` with an empty `changes.values` and a clarification event that never
+   propagates to `proposal/terminal.requiresClarification` (F5-PROGRAMMING-EDIT).
+3. Literal `N/A` written into `references` cells by segment runs.
+4. Raw HTML week labels interpolated into refusal messages (F5-RESEARCH-EDIT).
+5. `&amp;` HTML entity leak in quoted citation titles (F3-NETWORKING-EXCL).
+6. Duplicate-suppression and exclusive-validation failures end as `status:failed` with
+   `requiresClarification:false`, giving no actionable next step (F3-NETWORKING-TAG, F3-CAPSTONE-EXCL).
+7. An aborted client poll does not cancel the server-side job; a retry created an orphan proposal
+   (`prop_27f07ff66bc4ea3ea7fae5e6`) — accounts for +14 PROPOSED against 13 recorded proposals.
+
+### Fixture gap (blocks 7 runs)
+
+Both imported syllabi have `selectedProgramOutcomes = []` (verified by SELECT on `syllabus`).
+`creationContext` rejects the submit with HTTP 400:
+
+- BSCS: "The program chair must configure this program's PO/PI catalog. The program chair must
+  configure the program signatory. Select at least one program outcome."
+- BLIS: "The program chair must configure this program's PO/PI catalog. Select at least one program
+  outcome."
+
+So the BSCS/BLIS half of the matrix (runs 20–26) never reached the pipeline. The partial-fill /
+year-floor watch on BLIS could not be exercised. Fixing it needs a PO selection on each imported
+syllabus — a fixture change, outside this test-only task.
+
+### Delta and wall time
+
+PROPOSED **86 → 100 (+14)**. APPLIED unchanged at 9; REJECTED unchanged at 25. No applies performed.
+Generation wall time across the 19 executed runs: **11.8 min** (first event 2.4–4.6 s; terminal
+2.6–123.0 s). Full batch wall time including gaps, retries and auth refreshes: ~46 min.

@@ -1,0 +1,6 @@
+{
+  "stage": "submit",
+  "http": 400,
+  "body": "{\"success\":false,\"message\":\"The program chair must configure this program's PO/PI catalog. The program chair must configure the program signatory. Select at least one program outcome.\"}",
+  "note": "first attempt 401 draft-read, retry after refresh hit 400"
+}

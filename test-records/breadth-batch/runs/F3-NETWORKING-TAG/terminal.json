@@ -1,0 +1,10 @@
+{
+  "http": 200,
+  "status": "failed",
+  "reasonCode": "CONSTRAINT_VIOLATION",
+  "error": "The selected book (Jena, S. R. 2023, Cisco Packet Tracer Implementation: Building and Configuring Networks) is already present in the Weeks 5-6 References cell, so no duplicate citation will be added; the existing entry is preserved as-is.",
+  "requiresClarification": true,
+  "clarificationPrompt": "The selected book (Jena, S. R. 2023, Cisco Packet Tracer Implementation: Building and Configuring Networks) is already present in the Weeks 5-6 References cell, so no duplicate citation will be added; the existing entry is preserved as-is.",
+  "standardsRevision": "236f15756f3ef3a2646f766e934a1737b4386b415e82233a9dd6480b42217bbc",
+  "resultKeys": null
+}

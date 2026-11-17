@@ -1,0 +1,10 @@
+{
+  "http": 200,
+  "status": "failed",
+  "reasonCode": "GENERATION_FAILED",
+  "error": "Weeks 5-6 (10 hrs: 4 Lec, 6 Lab) (row 4): the newly added citation \"Abdulraheem Hamoud Mohammed Almaweri, عبد الرحيم حمود محمد الماوري. 2026. Routing &amp; Switching. Zenodo (CERN European Organization for Nuclear Research). ht…\" was refused because its identity could not be resolved to a catalog record. The instructor-selected books are \"Cisco Packet Tracer Implementation: Building and Configuring Networks\". No content was changed.",
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "standardsRevision": "236f15756f3ef3a2646f766e934a1737b4386b415e82233a9dd6480b42217bbc",
+  "resultKeys": null
+}

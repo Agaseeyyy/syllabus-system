@@ -1,0 +1,52 @@
+[
+  {
+    "at": "2026-11-17T13:27:39.729Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  {
+    "at": "2026-11-17T13:28:19.848Z",
+    "type": "chunk_done",
+    "message": "Generated \"scheduled_blocks\" in 33s (5 library lookups)."
+  },
+  {
+    "at": "2026-11-17T13:28:19.920Z",
+    "type": "citation_proposals",
+    "message": "The block draft proposed source bindings and content labels for 1 learning plan(s) against 118 retained catalog record(s). Refused 0 identifier(s) this request never returned and 0 that matched more than one record; 0 block key(s) matched no scheduled row and 0 block(s) did not account for every con"
+  },
+  {
+    "at": "2026-11-17T13:28:37.863Z",
+    "type": "citation_reuse",
+    "message": "Reviewed 39 proposed source/exercise pair(s) from 11 content item(s) in the draft's own catalog lookups (26 component(s) supported; 2 item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of 0 short content item(s) - 0 distinct record(s), 0 pair(s), "
+  },
+  {
+    "at": "2026-11-17T13:28:37.863Z",
+    "type": "citation_timing",
+    "message": "Discovery batches: 0ms wall time; assessment model calls: 17690ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+  },
+  {
+    "at": "2026-11-17T13:28:37.863Z",
+    "type": "citation_plan",
+    "message": "Component-level citation planning: 11 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 39 evidence pair(s). Assessment calls: 11/32; elapsed 16s/240s."
+  },
+  {
+    "at": "2026-11-17T13:28:39.669Z",
+    "type": "chunk_done",
+    "message": "Prepared additional-reference views from the assessed catalog pool; weekly readings and existing resource categories were preserved."
+  },
+  {
+    "at": "2026-11-17T13:28:43.556Z",
+    "type": "chunk_done",
+    "message": "Generated \"learning_plan_detail\" in 4s."
+  },
+  {
+    "at": "2026-11-17T13:28:43.557Z",
+    "type": "chunk_done",
+    "message": "Projected the course outline from the learning plan's scheduled topics; no independent topic or week generation."
+  },
+  {
+    "at": "2026-11-17T13:28:45.492Z",
+    "type": "done",
+    "message": "Draft completed."
+  }
+]

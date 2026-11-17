@@ -1,0 +1,17 @@
+[
+  {
+    "at": "2026-11-17T13:18:39.752Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  {
+    "at": "2026-11-17T13:19:01.872Z",
+    "type": "repaired",
+    "message": "Normalized references to verified library records."
+  },
+  {
+    "at": "2026-11-17T13:19:01.923Z",
+    "type": "done",
+    "message": "Draft completed."
+  }
+]

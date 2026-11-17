@@ -1,0 +1,81 @@
+{
+  "tag": "F2-CAPSTONE",
+  "mode": "full",
+  "instruction": "Build the capstone syllabus around the selected capstone and research guides.",
+  "selectedBookIds": [
+    "cmuvx2zwr0gimpy8k5ko9p28t",
+    "cmu1lhydf03i0f18kde2p0r4r",
+    "cmuvx2acv09a1py8kwzgl3mms"
+  ],
+  "exclusiveBooks": false,
+  "isRevision": false,
+  "includeKeys": null,
+  "status": "done",
+  "reasonCode": null,
+  "error": null,
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "timings": {
+    "submitToFirstEventSec": 2.392,
+    "submitToTerminalSec": 19.381,
+    "eventCount": 3
+  },
+  "eventCount": 3,
+  "modelEvent": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+  "eventTypes": [
+    "model",
+    "repaired",
+    "done"
+  ],
+  "eventMessages": [
+    {
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "type": "repaired",
+      "message": "Normalized references to verified library records."
+    },
+    {
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "proposalId": "prop_32a191c4fcc1e8d838f72b8e",
+  "proposalStatus": "PROPOSED",
+  "groups": [
+    {
+      "op": "REGENERATE",
+      "target": "suggested_additional_references",
+      "len": 1608
+    }
+  ],
+  "lpRows": 0,
+  "lpWeeks": [],
+  "lpFieldFill": {
+    "content_area": "0/0",
+    "desired_learning_outcomes": "0/0",
+    "teaching_learning_activities": "0/0",
+    "assessment_tasks": "0/0",
+    "references": "0/0",
+    "resources_materials": "0/0",
+    "time_frame": "0/0"
+  },
+  "lpRefCount": 0,
+  "lpRefs": [],
+  "lpRefSamples": [],
+  "outcomesRaw": null,
+  "outcomes": null,
+  "suggestedRefsType": "string",
+  "suggestedRefsText": "De Lima-Omorog, Challiz. 2020. Thesis & capstone project guide book. Production and Entrepreneurial Development Services - Camarines Sur Polytechnic Colleges. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28841. Laviña, Charlemagne Garcia. 2022. Outcomes based practical guide to thesis and capstone project writing in computing. Mindshapers Co., Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32659. -Lagrimas, Juliet Cui. 2024. Research and thesis writing with tips in oral presentation. Mindshapers Co., Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33250. Balahadia, Francis F. 2020. Practical guide for writing information technology education. Unlimited Books Library Services & Publishing Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31042. Newhart, Michelle. 2023. Understanding research methods. Routledge. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29253. Abante, Marmelo V. 2024. Advance research methods. Mindshapers Co., Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33213. Siochrú, Cathal Ó. 2023. A student guide to writing research reports, papers, theses and dissertations. Routledge. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30644. Oñate, Joseph Jessie S. (unknown year). Handbook in thesis & capstone typesetting using LaTeX. Independently published. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33614.",
+  "suggestedRefCount": 1,
+  "apaYearPattern": 0,
+  "bareYearPattern": 7,
+  "kohaLinks": 8,
+  "lpKohaLinks": 0,
+  "lpNaRefs": 0,
+  "sectionsPresent": [
+    "suggested_additional_references"
+  ],
+  "filipinoMarkers": 0
+}

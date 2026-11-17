@@ -1,0 +1,257 @@
+{
+  "tag": "F1-RESEARCH",
+  "mode": "full",
+  "instruction": "Generate the research methods syllabus from scratch with emphasis on research ethics.",
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "isRevision": false,
+  "includeKeys": null,
+  "status": "done",
+  "reasonCode": null,
+  "error": null,
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "timings": {
+    "submitToFirstEventSec": 2.483,
+    "submitToTerminalSec": 123.018,
+    "eventCount": 14
+  },
+  "eventCount": 14,
+  "modelEvent": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+  "eventTypes": [
+    "model",
+    "chunk_done",
+    "citation_proposals",
+    "grounding_gap",
+    "citation_reuse",
+    "citation_timing",
+    "citation_plan",
+    "done"
+  ],
+  "eventMessages": [
+    {
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "type": "chunk_done",
+      "message": "Generated \"outcomes\" in 25s."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Generated \"scheduled_blocks\" in 29s (8 library lookups)."
+    },
+    {
+      "type": "citation_proposals",
+      "message": "The block draft proposed source bindings and content labels for 0 learning plan(s) against 106 retained catalog record(s). Refused 0 identifier(s) this request never returned and 0 that matched more than one record; 9 block key(s) matched no scheduled row and 0 block(s) did not account for every con"
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved, recent_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Reviewed 0 proposed source/exercise pair(s) from 0 content item(s) in the draft's own catalog lookups (0 component(s) supported; 0 item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of 9 short content item(s) - 3 distinct record(s), 9 pair(s), 6 c"
+    },
+    {
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 3550ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks on"
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 6 complete, 0 partial, 3 without support, 3 uncovered component(s). Searches: 0 campus, 0 backup; 9 evidence pair(s). Assessment calls: 1/32; elapsed 4s/240s."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Additional references 'suggested_additional_references' need review: 2/6 identified campus books and 2/5 recent books. Tools and institutional resources were not counted as books."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Prepared additional-reference views from the assessed catalog pool; weekly readings and existing resource categories were preserved."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Generated \"learning_plan_detail\" in 4s."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Projected the course outline from the learning plan's scheduled topics; no independent topic or week generation."
+    },
+    {
+      "type": "chunk_done",
+      "message": "Generated \"assessment\" in 41s."
+    },
+    {
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "proposalId": "prop_d1dd6714bcd4a8f03d4536d6",
+  "proposalStatus": "PROPOSED",
+  "groups": [
+    {
+      "op": "REGENERATE",
+      "target": "suggested_additional_references",
+      "len": 4651
+    },
+    {
+      "op": "REGENERATE",
+      "target": "course_assessment_measures",
+      "len": 22129
+    },
+    {
+      "op": "REGENERATE",
+      "target": "continuous_quality_improvement_measures",
+      "len": 2257
+    },
+    {
+      "op": "REGENERATE",
+      "target": "course_outcomes",
+      "len": 6680
+    },
+    {
+      "op": "REGENERATE",
+      "target": "course_outline",
+      "len": 4472
+    },
+    {
+      "op": "REGENERATE",
+      "target": "alignment_assessment_tasks",
+      "len": 8236
+    },
+    {
+      "op": "REGENERATE",
+      "target": "learning_plan",
+      "len": 22180
+    },
+    {
+      "op": "REGENERATE",
+      "target": "course_requirements",
+      "len": 2313
+    },
+    {
+      "op": "REGENERATE",
+      "target": "grading_system",
+      "len": 869
+    }
+  ],
+  "lpRows": 11,
+  "lpWeeks": [
+    "Week 1 3 Hours",
+    "Weeks 2 - 3 6 Hours",
+    "Weeks 4 - 5 6 Hours",
+    "Weeks 6 - 8 9 Hours",
+    "Week 9 3 Hours",
+    "Week 10",
+    "Weeks 11 - 12 6 Hours",
+    "Weeks 13 - 14 6 Hours",
+    "Weeks 15 - 16 6 Hours",
+    "Weeks 17 - 18 6 Hours",
+    "Week 19"
+  ],
+  "lpFieldFill": {
+    "content_area": "11/11",
+    "desired_learning_outcomes": "11/11",
+    "teaching_learning_activities": "11/11",
+    "assessment_tasks": "11/11",
+    "references": "6/11",
+    "resources_materials": "11/11",
+    "time_frame": "11/11"
+  },
+  "lpRefCount": 6,
+  "lpRefs": [
+    "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.",
+    "Fraenkel, Jack R. 2023. How to design and evaluate research in education. McGraw Hill LLC. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30656.",
+    "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.",
+    "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.",
+    "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.",
+    "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748."
+  ],
+  "lpRefSamples": [
+    "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.",
+    "Fraenkel, Jack R. 2023. How to design and evaluate research in education. McGraw Hill LLC. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30656.",
+    "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.",
+    "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.",
+    "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.",
+    "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748."
+  ],
+  "outcomesRaw": [
+    {
+      "course_outcome": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO1.</strong></span><span> Explain the fundamental concepts, principles, processes, and ethical standards of research in computing.</span></p>",
+      "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI1:</strong></span><span> Explains the concepts, principles, research process, and ethical standards of computing research in written assessments and class discussions.</span></p>"
+    },
+    {
+      "course_outcome": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO2.</strong></span><span> Formulate computing research problems, objectives, questions, and hypotheses based on identified research gaps and accepted research standards.</span></p>",
+      "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI2:</strong></span><span> Develops a research title, identifies research gaps, formulates SMART objectives, and constructs research questions following accepted research standards.</span></p>"
+    },
+    {
+      "course_outcome": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO3.</strong></span><span> Select appropriate quantitative, qualitative, or mixed method research designs based on the nature of computing research problems.</span></p>",
+      "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI3:</strong></span><span> Justifies the selection of an appropriate research design and methodology for a proposed computing research study.</span></p>"
+    },
+    {
+      "course_outcome": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO4.</strong></span><span> Evaluate published computing research to determine appropriate methodologies, frameworks, and solutions applicable to identified research problems.</span></p>",
+      "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI4:</strong></span><span> Critically analyzes scholarly articles by evaluating the research problem, methodology, findings, limitations, and recommendations.</span></p>"
+    },
+    {
+      "course_outcome": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO5.</strong></span><span> Utilize appropriate digital research tools, scholarly databases, and reference management applications in conducting computing research.</span></p>",
+      "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI5:</strong></span><span> Demonstrates proficiency in using scholarly databases, digital libraries, reference management software, and plagiarism detection tools for literature review and academic writing.</span></p>"
+    },
+    {
+      "course_outcome": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO6.</strong></span><span> Demonstrate teamwork, collaboration, and professional responsibility in accomplishing computing research activities.</span></p>",
+      "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI6:</strong></span><span> Participates actively in collaborative research activities by contributing ideas, completing assigned tasks, and demonstrating professionalism.</span></p>"
+    },
+    {
+      "course_outcome": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO7.</strong></span><span> Develop a feasible computing research proposal supported by relevant literature, an appropriate methodology, and a logical research framework.</span></p>",
+      "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI7:</strong></span><span> Prepares a concept paper that includes a research title, objectives, review of literature, conceptual framework, methodology, and proposed evaluation methods.</span></p>"
+    },
+    {
+      "course_outcome": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO8.</strong></span><span> Communicate computing research effectively through technical writing, oral presentations, and concept paper defense.</span></p>",
+      "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI8:</strong></span><span> Prepares research documents using ACM format and successfully presents and defends a computing research proposal.</span></p>"
+    },
+    {
+      "course_outcome": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO9.</strong></span><span> Assess the relevance, inclusivity, and potential impact of proposed computing research on individuals, organizations, communities, and society, considering gender, diversity, accessibility, and other contextual factors.</span></p>",
+      "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI9:</strong></span><span> Explains how the proposed research addresses relevant local or global computing issues and contributes to technological and societal development while considering gender responsiveness, diversity, accessibility, inclusion, and the needs of different stakeholder groups.</span></p>"
+    },
+    {
+      "course_outcome": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO10.</strong></span><span> Apply ethical, legal, and professional principles throughout the conduct of computing research.</span></p>",
+      "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI10:</strong></span><span> Demonstrates compliance with research ethics, academic integrity, data privacy, intellectual property, and responsible use of information throughout research activities.</span></p>"
+    },
+    {
+      "course_outcome": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CO11.</strong></span><span> Demonstrate independent learning by locating, evaluating, and synthesizing scholarly literature to support continuous professional development in computing research.</span></p>",
+      "course_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CI11:</strong></span><span> Independently locates, evaluates, organizes, and synthesizes scholarly literature from reputable databases and incorporates current research findings into a proposed computing research study.</span></p>"
+    }
+  ],
+  "outcomes": [
+    "{\"course_outcome\":\" CO1. Explain the fundamental concepts, principles, processes, and ethical standards of research in computing. \",\"course_indicator\":\" CI1: Explains the concepts, principles, research process, and ethical standards of computing research in written assessments and class discussions. \"}",
+    "{\"course_outcome\":\" CO2. Formulate computing research problems, objectives, questions, and hypotheses based on identified research gaps and accepted research standards. \",\"course_indicator\":\" CI2: Develops a research title, identifies research gaps, formulates SMART objectives, and constructs research questions following accepted research standards. \"}",
+    "{\"course_outcome\":\" CO3. Select appropriate quantitative, qualitative, or mixed method research designs based on the nature of computing research problems. \",\"course_indicator\":\" CI3: Justifies the selection of an appropriate research design and methodology for a proposed computing research study. \"}",
+    "{\"course_outcome\":\" CO4. Evaluate published computing research to determine appropriate methodologies, frameworks, and solutions applicable to identified research problems. \",\"course_indicator\":\" CI4: Critically analyzes scholarly articles by evaluating the research problem, methodology, findings, limitations, and recommendations. \"}",
+    "{\"course_outcome\":\" CO5. Utilize appropriate digital research tools, scholarly databases, and reference management applications in conducting computing research. \",\"course_indicator\":\" CI5: Demonstrates proficiency in using scholarly databases, digital libraries, reference management software, and plagiarism detection tools for literature review and academic writing. \"}",
+    "{\"course_outcome\":\" CO6. Demonstrate teamwork, collaboration, and professional responsibility in accomplishing computing research activities. \",\"course_indicator\":\" CI6: Participates actively in collaborative research activities by contributing ideas, completing assigned tasks, and demonstrating professionalism. \"}",
+    "{\"course_outcome\":\" CO7. Develop a feasible computing research proposal supported by relevant literature, an appropriate methodology, and a logical research framework. \",\"course_indicator\":\" CI7: Prepares a concept paper that includes a research title, objectives, review of literature, conceptual framework, methodology, and proposed evaluation methods. \"}",
+    "{\"course_outcome\":\" CO8. Communicate computing research effectively through technical writing, oral presentations, and concept paper defense. \",\"course_indicator\":\" CI8: Prepares research documents using ACM format and successfully presents and defends a computing research proposal. \"}",
+    "{\"course_outcome\":\" CO9. Assess the relevance, inclusivity, and potential impact of proposed computing research on individuals, organizations, communities, and society, considering gender, diversity, accessibility, and other contextual factors. \",\"course_indicator\":\" CI9: Explains how the proposed research addresses relevant local or global computing issues and contributes to technological and societal development while considering gender responsiveness, diversity, accessibility, inclusion, and the needs of different stakeholder groups. \"}",
+    "{\"course_outcome\":\" CO10. Apply ethical, legal, and professional principles throughout the conduct of computing research. \",\"course_indicator\":\" CI10: Demonstrates compliance with research ethics, academic integrity, data privacy, intellectual property, and responsible use of information throughout research activities. \"}",
+    "{\"course_outcome\":\" CO11. Demonstrate independent learning by locating, evaluating, and synthesizing scholarly literature to support continuous professional development in computing research. \",\"course_indicator\":\" CI11: Independently locates, evaluates, organizes, and synthesizes scholarly literature from reputable databases and incorporates current research findings into a proposed computing research study. \"}"
+  ],
+  "suggestedRefsType": "string",
+  "suggestedRefsText": "Books Leedy, P. D., &amp; Ormrod, J. E. (2021). Practical research: Planning and design (12th ed.). Pearson. Hair, J. F., Black, W. C., Babin, B. J., &amp; Anderson, R. E. (2019). Multivariate data analysis (8th ed.). Cengage Learning. Sekaran, U., &amp; Bougie, R. (2019). Research methods for business: A skill-building approach (8th ed.). Wiley. Yin, R. K. (2018). Case study research and applications: Design and methods (6th ed.). SAGE Publications. Patton, M. Q. (2015). Qualitative research &amp; evaluation methods (4th ed.). SAGE Publications. Punch, K. F. (2014). Introduction to social research: Quantitative and qualitative approaches (3rd ed.). SAGE Publications. Professional Organizations and Standards Commission on Higher Education. (n.d.). Policies, standards, and guidelines. https://ched.gov.ph/ Committee on Publication Ethics. (n.d.). COPE guidelines. https://publicationethics.org/ National Privacy Commission. (n.d.). Data Privacy Act resources. https://privacy.gov.ph/ Scholarly Databases and Digital Libraries Directory of Open Access Journals (DOAJ). https://doaj.org/ ERIC. https://eric.ed.gov/ Semantic Scholar. https://www.semanticscholar.org/ Taylor &amp; Francis Online. https://www.tandfonline.com/ Wiley Online Library. https://onlinelibrary.wiley.com/ Research and Academic Writing Tools EndNote. https://endnote.com/ Zotero. https://www.zotero.org/ Grammarly. https://www.grammarly.com/ Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748. Fraenkel, Jack R. 2023. How to design and evaluate research in education. McGraw Hill LLC. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30656.",
+  "suggestedRefCount": 1,
+  "apaYearPattern": 6,
+  "bareYearPattern": 2,
+  "kohaLinks": 2,
+  "lpKohaLinks": 6,
+  "lpNaRefs": 0,
+  "sectionsPresent": [
+    "course_outcomes",
+    "alignment_assessment_tasks",
+    "course_requirements",
+    "learning_plan",
+    "suggested_additional_references",
+    "course_outline",
+    "course_assessment_measures",
+    "continuous_quality_improvement_measures",
+    "grading_system"
+  ],
+  "filipinoMarkers": 0
+}

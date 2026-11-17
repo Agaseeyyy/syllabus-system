@@ -1,0 +1,15 @@
+{
+  "tag": "F2-CAPSTONE",
+  "syllabusId": "cmwh96yj60001emsefioq8yya",
+  "mode": "full",
+  "instruction": "Build the capstone syllabus around the selected capstone and research guides.",
+  "selectedBookIds": [
+    "cmuvx2zwr0gimpy8k5ko9p28t",
+    "cmu1lhydf03i0f18kde2p0r4r",
+    "cmuvx2acv09a1py8kwzgl3mms"
+  ],
+  "exclusiveBooks": false,
+  "includeKeys": null,
+  "isRevision": false,
+  "revisionSourceId": null
+}

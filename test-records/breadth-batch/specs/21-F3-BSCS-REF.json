@@ -1,0 +1,13 @@
+{
+  "tag": "F3-BSCS-REF",
+  "syllabusId": "cmwkp160n0008qwse55hqkmna",
+  "mode": "segment",
+  "instruction": "Suggest additional references for this syllabus.",
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "includeKeys": [
+    "suggested_additional_references"
+  ],
+  "isRevision": false,
+  "revisionSourceId": null
+}

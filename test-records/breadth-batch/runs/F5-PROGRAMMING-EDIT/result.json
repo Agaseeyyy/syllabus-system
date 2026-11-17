@@ -1,0 +1,2113 @@
+{
+  "mode": "section",
+  "suggestion": {
+    "learning_plan": [
+      {
+        "_rowId": "95da222c-0ba6-457c-9ca4-054afd7f89e6",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Dale, Nell. 2023. Programming and problem solving with C++. Jones & Bartlett Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30027.",
+        "time_frame": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Course Orientation and Introduction to Programming</strong></p><ul><li>Vision, mission, goals, and classroom policies; grading system and course requirements</li><li>Programming languages and the program development process</li><li>Program structure, source code, compilation, and execution</li><li>Class coding standard: naming, indentation, and documentation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Course Orientation and Introduction to Programming</strong></p><ul><li>Vision, mission, goals, and classroom policies; grading system and course requirements</li><li>Programming languages and the program development process</li><li>Program structure, source code, compilation, and execution</li><li>Class coding standard: naming, indentation, and documentation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Attendance\nLearning Task 1 (Program Development Cycle)\nQuiz 1 (Programming Fundamentals)",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "95da222c-0ba6-457c-9ca4-054afd7f89e6",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "9b8d86547c32ab682b4e080d",
+              "text": "Course Orientation and Introduction to Programming; Vision, mission, goals, classroom policies; grading system; Programming languages and the program development process; Program structure, source code, compilation, and execution; Class coding standard: naming, indentation, and documentation",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Course Orientation and Introduction to Programming; Vision, mission, goals, classroom policies; grading system; Programming languages and the program development process; Program structure, source code, compilation, and execution; Class coding standard: naming, indentation, and documentation",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Programming and problem solving with C++",
+              "bookId": "cmtsgcsa9008rcz8kovwymseo",
+              "campus": true,
+              "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+              "citationId": "b:30027",
+              "inBibliography": true,
+              "identityFingerprint": "166ba0975d3081a92b75228b"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "Overview of programming and problem solving -- C++ syntax and semantics, and the program development process -- Numeric types, expressions, and output -- program input and the software design process -- Conditions, logical expressions, and selection control structures -- Looping -- Additional control structures -- Functions -- Scope, lifetime, and more on functions -- User-defined data types -- Arrays -- Classes and abstraction -- Array-based lists -- Dynamic data and linked lists -- Inheritance, polymorphism, and object-oriented design -- Templates, operator overloading, and exceptions -- Introduction to data structures using the standard template library -- Recursion.\n\"Programming and Problem Solving with C++ is appropriate for the introductory C++ programming course at the undergraduate level. Due to its coverage, it can be used in a one or two semester course. Competitive advantages of this title include: The reputation of the authors Appropriate and thorough coverage of C++ topics for the beginner programmer Clear examples and exercises, with hands-on examples and case studies\"-- Table of Contents: Overview of programming and problem solving -- C++ syntax and semantics, and the program development process -- Numeric types, expressions, and output -- program input and the software design process -- Conditions, logical expressions, and selection control structures -- Looping -- Additional control structures -- Functions -- Scope, lifetime, and more on functions -- User-defined data types -- Arrays -- Classes and abstraction -- Array-based lists -- Dynamic data and linked lists -- Inheritance, polymorphism, and object-oriented design -- Templates, operator overloading, and exceptions -- Introduction to data structures using the standard template library -- Recursion. Subjects: C++ (Computer program language) Includes bibliographical references and index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+              "evidenceId": "m_c_cmtsgcsa9008rcz8kovwymseo_0_d_cmtsgcsa9008rcz8kovwymseo_0",
+              "contentHash": "6ae13454212e8d60dfe6e225"
+            }
+          ],
+          "rowIndex": 0,
+          "topicHash": "9b8d86547c32ab682b4e080d",
+          "topicText": "<p><strong>Course Orientation and Introduction to Programming</strong></p><ul><li>Vision, mission, goals, and classroom policies; grading system and course requirements</li><li>Programming languages and the program development process</li><li>Program structure, source code, compilation, and execution</li><li>Class coding standard: naming, indentation, and documentation</li></ul>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "Overview of programming and problem solving -- C++ syntax and semantics, and the program development process",
+              "method": "semantic_judgment",
+              "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+              "evidenceId": "m_c_cmtsgcsa9008rcz8kovwymseo_0_d_cmtsgcsa9008rcz8kovwymseo_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": [
+              "suggested_additional_references"
+            ]
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "81e7d33f8d82eb2b6ad05169",
+          "sourceMembership": "weekly",
+          "courseContextHash": "77748d3101acdbeca9437391",
+          "renderedCitations": [
+            "Dale, Nell. 2023. Programming and problem solving with C++. Jones & Bartlett Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30027."
+          ]
+        },
+        "resources_materials": "Course Syllabus\nPowerPoint Presentation\nLearning Management System (LeOnS)\nC++ Integrated Development Environment\nClass Coding Standard Handout",
+        "desired_learning_outcomes": "<p><strong>CO1:</strong> Apply computing and mathematical concepts to formulate computational solutions for structured programming problems.</p><p><strong>CO2:</strong> Apply recognized coding standards and best practices in writing readable and maintainable program code.</p><ul><li>Recognize the parts of a program development environment and the compile–run cycle.</li><li>Identify the institutional vision, mission, goals, and classroom policies governing the course.</li></ul>",
+        "teaching_learning_activities": "Interactive discussion\nOrientation session\nGuided demonstration\nHands-on compiler walkthrough"
+      },
+      {
+        "_rowId": "ca31b724-abac-4e75-8656-f6a470b76435",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Tselikis, George S. 2023. Introduction to C++. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29758.\nDale, Nell. 2023. Programming and problem solving with C++. Jones & Bartlett Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30027.\nForouzan, Behrouz A. 2020. C++ programming. McGraw-Hill Education. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28003.",
+        "time_frame": "Weeks 2-3 (10 hrs: 4 Lec, 6 Lab)",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Variables, Data Types, and Expressions</strong></p><ul><li>Identifiers, variables, constants, and literals</li><li>Numeric and character data types; declaration and initialization</li><li>Operators, operator precedence, and expression evaluation</li><li>Type conversion and console input and output</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Variables, Data Types, and Expressions</strong></p><ul><li>Identifiers, variables, constants, and literals</li><li>Numeric and character data types; declaration and initialization</li><li>Operators, operator precedence, and expression evaluation</li><li>Type conversion and console input and output</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Laboratory Exercise 1 (Expressions and Output)\nQuiz 2 (Data Types and Operators)",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "ca31b724-abac-4e75-8656-f6a470b76435",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "013f81bc0247edad50e68a32",
+              "text": "Variables, Data Types, and Expressions; Identifiers, variables, constants, and literals; Numeric and character data types; declaration and initialization; Operators, operator precedence, and expression evaluation; Type conversion and console input and output",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Variables, Data Types, and Expressions; Identifiers, variables, constants, and literals; Numeric and character data types; declaration and initialization; Operators, operator precedence, and expression evaluation; Type conversion and console input and output",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Introduction to C++",
+              "bookId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "campus": true,
+              "sourceId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "citationId": "b:29758",
+              "inBibliography": true,
+              "identityFingerprint": "a7952950c3981a0e89c5ea72"
+            },
+            {
+              "role": "credited",
+              "title": "Programming and problem solving with C++",
+              "bookId": "cmtsgcsa9008rcz8kovwymseo",
+              "campus": true,
+              "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+              "citationId": "b:30027",
+              "inBibliography": true,
+              "identityFingerprint": "166ba0975d3081a92b75228b"
+            },
+            {
+              "role": "credited",
+              "title": "C++ programming",
+              "bookId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "campus": true,
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "citationId": "b:28003",
+              "inBibliography": true,
+              "identityFingerprint": "50ff9b171da816c28cce0ffd"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "Introduction to C++ -- Variables, constants, and arithmetic conversions -- Data input/output -- Operators -- Program control -- Loops -- Arrays -- Pointers -- Characters -- Strings -- Functions -- Searching and sorting arrays -- Structures and unions -- Information classification: general -- Memory management and data structures -- Preprocessor and macros -- More about functions -- Classes and objects -- Operator overloading -- More about classes -- Inheritance -- More about inheritance -- Exceptions -- Class templates -- Files -- Namespaces, type cast operators, and smart -- Pointers -- Introduction to standard template library -- Application example.\n\"This book is primarily addressed to students who are taking a course on the C++ language, to those who wish to self-study the C++ language, as well as programmers who have experience with C and want to move on to C++. It could also prove useful to instructors of the C++ course, who are looking for explanatory programming examples to add in their lectures. It is a book with a focus on providing a solid introduction to the C++ language and programming knowledge through a large number of practical examples and meaningful advice. It includes more than 500 exercises and examples of progressive difficulty to aid the reader in understanding the C++ principles and see how concepts can materialize in code. The examples are designed to be short, concrete, and substantial, quickly giving the reader the ability to understand how to apply correctly and efficiently the features of the C++ language and get a solid programming know-how. Rest assured that if you are able to understand the book's examples and solve the exercises, you can safely go on to edit larger programs, you'll be able to develop your own applications, and you'll have certainly established a solid fundamental conceptual and practical background to expand your knowledge and skills\"-- Table of Contents: Introduction to C++ -- Variables, constants, and arithmetic conversions -- Data input/output -- Operators -- Program control -- Loops -- Arrays -- Pointers -- Characters -- Strings -- Functions -- Searching and sorting arrays -- Structures and unions -- Information classification: general -- Memory management and data str",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "evidenceId": "m_c_cmtj8lsl300bo5v8ka1nzk8od_0_d_cmtj8lsl300bo5v8ka1nzk8od_0",
+              "contentHash": "c1ed34d9244c48580fab6920"
+            },
+            {
+              "text": "Overview of programming and problem solving -- C++ syntax and semantics, and the program development process -- Numeric types, expressions, and output -- program input and the software design process -- Conditions, logical expressions, and selection control structures -- Looping -- Additional control structures -- Functions -- Scope, lifetime, and more on functions -- User-defined data types -- Arrays -- Classes and abstraction -- Array-based lists -- Dynamic data and linked lists -- Inheritance, polymorphism, and object-oriented design -- Templates, operator overloading, and exceptions -- Introduction to data structures using the standard template library -- Recursion.\n\"Programming and Problem Solving with C++ is appropriate for the introductory C++ programming course at the undergraduate level. Due to its coverage, it can be used in a one or two semester course. Competitive advantages of this title include: The reputation of the authors Appropriate and thorough coverage of C++ topics for the beginner programmer Clear examples and exercises, with hands-on examples and case studies\"-- Table of Contents: Overview of programming and problem solving -- C++ syntax and semantics, and the program development process -- Numeric types, expressions, and output -- program input and the software design process -- Conditions, logical expressions, and selection control structures -- Looping -- Additional control structures -- Functions -- Scope, lifetime, and more on functions -- User-defined data types -- Arrays -- Classes and abstraction -- Array-based lists -- Dynamic data and linked lists -- Inheritance, polymorphism, and object-oriented design -- Templates, operator overloading, and exceptions -- Introduction to data structures using the standard template library -- Recursion. Subjects: C++ (Computer program language) Includes bibliographical references and index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+              "evidenceId": "m_c_cmtsgcsa9008rcz8kovwymseo_0_d_cmtsgcsa9008rcz8kovwymseo_0",
+              "contentHash": "6ae13454212e8d60dfe6e225"
+            },
+            {
+              "text": "Introduction to computers and Programming Languages -- Basics of C++ Programming -- Expressions and Statements -- Selection -- Repetition -- Functions -- User-Defined Types: Classes -- Arrays -- References, Pointers, and Memory Management -- Strings -- Relationships among Classes -- Polymorphism and Other Issues -- Operator Overloading -- Exception Handling -- Generic Programming: Templates -- Input/Output Streams -- Recursion -- Introduction to Data Structures -- Standard Template Library -- Design Patterns.\nTable of Contents: Introduction to computers and Programming Languages -- Basics of C++ Programming -- Expressions and Statements -- Selection -- Repetition -- Functions -- User-Defined Types: Classes -- Arrays -- References, Pointers, and Memory Management -- Strings -- Relationships among Classes -- Polymorphism and Other Issues -- Operator Overloading -- Exception Handling -- Generic Programming: Templates -- Input/Output Streams -- Recursion -- Introduction to Data Structures -- Standard Template Library -- Design Patterns. Subjects: Object-oriented programming (Computer science), C++ (Computer programming language) Includes index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "evidenceId": "m_c_cmtsgcsmi00bkcz8kx5h6lda5_0_d_cmtsgcsmi00bkcz8kx5h6lda5_0",
+              "contentHash": "736e431dead9fb12f81b7395"
+            }
+          ],
+          "rowIndex": 1,
+          "topicHash": "013f81bc0247edad50e68a32",
+          "topicText": "<p><strong>Variables, Data Types, and Expressions</strong></p><ul><li>Identifiers, variables, constants, and literals</li><li>Numeric and character data types; declaration and initialization</li><li>Operators, operator precedence, and expression evaluation</li><li>Type conversion and console input and output</li></ul>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "Variables, constants, and arithmetic conversions -- Data input/output -- Operators",
+              "method": "semantic_judgment",
+              "sourceId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "evidenceId": "m_c_cmtj8lsl300bo5v8ka1nzk8od_0_d_cmtj8lsl300bo5v8ka1nzk8od_0",
+              "componentId": "t1:c1"
+            },
+            {
+              "basis": "catalog_contents",
+              "quote": "Numeric types, expressions, and output",
+              "method": "semantic_judgment",
+              "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+              "evidenceId": "m_c_cmtsgcsa9008rcz8kovwymseo_0_d_cmtsgcsa9008rcz8kovwymseo_0",
+              "componentId": "t1:c1"
+            },
+            {
+              "basis": "catalog_contents",
+              "quote": "Basics of C++ Programming -- Expressions and Statements -- Selection -- Repetition -- Functions",
+              "method": "semantic_judgment",
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "evidenceId": "m_c_cmtsgcsmi00bkcz8kx5h6lda5_0_d_cmtsgcsmi00bkcz8kx5h6lda5_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": [
+              "suggested_additional_references"
+            ]
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "6e485203b8cdeb317a2fd0cc",
+          "sourceMembership": "weekly",
+          "courseContextHash": "77748d3101acdbeca9437391",
+          "renderedCitations": [
+            "Tselikis, George S. 2023. Introduction to C++. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29758.",
+            "Dale, Nell. 2023. Programming and problem solving with C++. Jones & Bartlett Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30027.",
+            "Forouzan, Behrouz A. 2020. C++ programming. McGraw-Hill Education. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28003."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nC++ Integrated Development Environment\nLaboratory Exercise 1 Sheet\nQuiz 2 Item Bank",
+        "desired_learning_outcomes": "<p><strong>CO1:</strong> Apply computing and mathematical concepts to formulate computational solutions for structured programming problems.</p><ul><li>Identify the primitive data types and their storage sizes.</li><li>Apply arithmetic, relational, and logical operators in expressions.</li><li>Perform type conversion and formatted input and output.</li></ul>",
+        "teaching_learning_activities": "Interactive discussion\nLive coding demonstration\nPair programming\nLaboratory work\nReal Time Consultations"
+      },
+      {
+        "_rowId": "5a48bfb3-c436-4eb5-a7c9-ff6597a98f94",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Dale, Nell. 2023. Programming and problem solving with C++. Jones & Bartlett Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30027.\nForouzan, Behrouz A. 2020. C++ programming. McGraw-Hill Education. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28003.\nBalagurusamy, E. 2021. Object-oriented programming with C++. McGraw Hill Education (India) Private Limited. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28016.",
+        "time_frame": "Weeks 4-5 (10 hrs: 4 Lec, 6 Lab)",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Problem Analysis and Selection Control Structures</strong></p><ul><li>Problem analysis sheet: inputs, processes, outputs, constraints</li><li>Boolean expressions and logical conditions</li><li>Conditional statements and multi-way branching</li><li>Nested selection and common logic errors</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Problem Analysis and Selection Control Structures</strong></p><ul><li>Problem analysis sheet: inputs, processes, outputs, constraints</li><li>Boolean expressions and logical conditions</li><li>Conditional statements and multi-way branching</li><li>Nested selection and common logic errors</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Activity: Problem Analysis Sheet\nLaboratory Exercise 2 (Selection Structures)",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "5a48bfb3-c436-4eb5-a7c9-ff6597a98f94",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "f83e4b699d543f3db94184d1",
+              "text": "Problem Analysis and Selection Control Structures; Problem analysis sheet: inputs, processes, outputs, constraints; Boolean expressions and logical conditions; Conditional statements and multi-way branching; Nested selection and common logic errors",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Problem Analysis and Selection Control Structures; Problem analysis sheet: inputs, processes, outputs, constraints; Boolean expressions and logical conditions; Conditional statements and multi-way branching; Nested selection and common logic errors",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Programming and problem solving with C++",
+              "bookId": "cmtsgcsa9008rcz8kovwymseo",
+              "campus": true,
+              "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+              "citationId": "b:30027",
+              "inBibliography": true,
+              "identityFingerprint": "166ba0975d3081a92b75228b"
+            },
+            {
+              "role": "credited",
+              "title": "C++ programming",
+              "bookId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "campus": true,
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "citationId": "b:28003",
+              "inBibliography": true,
+              "identityFingerprint": "50ff9b171da816c28cce0ffd"
+            },
+            {
+              "role": "credited",
+              "title": "Object-oriented programming with C++",
+              "bookId": "cmu1nqxup08frf18kdcke45m0",
+              "campus": true,
+              "sourceId": "cmu1nqxup08frf18kdcke45m0",
+              "citationId": "b:28016",
+              "inBibliography": true,
+              "identityFingerprint": "85e36e205a99836b0a4712fd"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "Overview of programming and problem solving -- C++ syntax and semantics, and the program development process -- Numeric types, expressions, and output -- program input and the software design process -- Conditions, logical expressions, and selection control structures -- Looping -- Additional control structures -- Functions -- Scope, lifetime, and more on functions -- User-defined data types -- Arrays -- Classes and abstraction -- Array-based lists -- Dynamic data and linked lists -- Inheritance, polymorphism, and object-oriented design -- Templates, operator overloading, and exceptions -- Introduction to data structures using the standard template library -- Recursion.\n\"Programming and Problem Solving with C++ is appropriate for the introductory C++ programming course at the undergraduate level. Due to its coverage, it can be used in a one or two semester course. Competitive advantages of this title include: The reputation of the authors Appropriate and thorough coverage of C++ topics for the beginner programmer Clear examples and exercises, with hands-on examples and case studies\"-- Table of Contents: Overview of programming and problem solving -- C++ syntax and semantics, and the program development process -- Numeric types, expressions, and output -- program input and the software design process -- Conditions, logical expressions, and selection control structures -- Looping -- Additional control structures -- Functions -- Scope, lifetime, and more on functions -- User-defined data types -- Arrays -- Classes and abstraction -- Array-based lists -- Dynamic data and linked lists -- Inheritance, polymorphism, and object-oriented design -- Templates, operator overloading, and exceptions -- Introduction to data structures using the standard template library -- Recursion. Subjects: C++ (Computer program language) Includes bibliographical references and index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+              "evidenceId": "m_c_cmtsgcsa9008rcz8kovwymseo_0_d_cmtsgcsa9008rcz8kovwymseo_0",
+              "contentHash": "6ae13454212e8d60dfe6e225"
+            },
+            {
+              "text": "Introduction to computers and Programming Languages -- Basics of C++ Programming -- Expressions and Statements -- Selection -- Repetition -- Functions -- User-Defined Types: Classes -- Arrays -- References, Pointers, and Memory Management -- Strings -- Relationships among Classes -- Polymorphism and Other Issues -- Operator Overloading -- Exception Handling -- Generic Programming: Templates -- Input/Output Streams -- Recursion -- Introduction to Data Structures -- Standard Template Library -- Design Patterns.\nTable of Contents: Introduction to computers and Programming Languages -- Basics of C++ Programming -- Expressions and Statements -- Selection -- Repetition -- Functions -- User-Defined Types: Classes -- Arrays -- References, Pointers, and Memory Management -- Strings -- Relationships among Classes -- Polymorphism and Other Issues -- Operator Overloading -- Exception Handling -- Generic Programming: Templates -- Input/Output Streams -- Recursion -- Introduction to Data Structures -- Standard Template Library -- Design Patterns. Subjects: Object-oriented programming (Computer science), C++ (Computer programming language) Includes index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "evidenceId": "m_c_cmtsgcsmi00bkcz8kx5h6lda5_0_d_cmtsgcsmi00bkcz8kx5h6lda5_0",
+              "contentHash": "736e431dead9fb12f81b7395"
+            },
+            {
+              "text": "Principles of object-oriented programming -- Beginning with C++ -- Tokens, expressions and control structures -- Functions in C++ -- Classes and objects -- Constructors and destructors -- Operator overloading and type conversions -- Inheritance: extending classes -- Pointers, virtual functions and polymorphism -- Managing console I/O operations -- Working with files -- Templates -- Exception handling -- Introduction to the standard template library -- Manipulating strings -- New features of ANSI C++ standard -- Object-oriented systems development.\nTable of Contents: Principles of object-oriented programming -- Beginning with C++ -- Tokens, expressions and control structures -- Functions in C++ -- Classes and objects -- Constructors and destructors -- Operator overloading and type conversions -- Inheritance: extending classes -- Pointers, virtual functions and polymorphism -- Managing console I/O operations -- Working with files -- Templates -- Exception handling -- Introduction to the standard template library -- Manipulating strings -- New features of ANSI C++ standard -- Object-oriented systems development. Subjects: Object-oriented programming (Computer science), C++ (Computer program language) Includes bibliographical references and index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmu1nqxup08frf18kdcke45m0",
+              "evidenceId": "m_c_cmu1nqxup08frf18kdcke45m0_0_d_cmu1nqxup08frf18kdcke45m0_0",
+              "contentHash": "1c46e45b71d6aff10c20b7fc"
+            }
+          ],
+          "rowIndex": 2,
+          "topicHash": "f83e4b699d543f3db94184d1",
+          "topicText": "<p><strong>Problem Analysis and Selection Control Structures</strong></p><ul><li>Problem analysis sheet: inputs, processes, outputs, constraints</li><li>Boolean expressions and logical conditions</li><li>Conditional statements and multi-way branching</li><li>Nested selection and common logic errors</li></ul>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "Conditions, logical expressions, and selection control structures",
+              "method": "semantic_judgment",
+              "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+              "evidenceId": "m_c_cmtsgcsa9008rcz8kovwymseo_0_d_cmtsgcsa9008rcz8kovwymseo_0",
+              "componentId": "t1:c1"
+            },
+            {
+              "basis": "catalog_contents",
+              "quote": "Selection -- Repetition -- Functions",
+              "method": "semantic_judgment",
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "evidenceId": "m_c_cmtsgcsmi00bkcz8kx5h6lda5_0_d_cmtsgcsmi00bkcz8kx5h6lda5_0",
+              "componentId": "t1:c1"
+            },
+            {
+              "basis": "catalog_contents",
+              "quote": "Tokens, expressions and control structures -- Functions in C++ -- Classes and objects",
+              "method": "semantic_judgment",
+              "sourceId": "cmu1nqxup08frf18kdcke45m0",
+              "evidenceId": "m_c_cmu1nqxup08frf18kdcke45m0_0_d_cmu1nqxup08frf18kdcke45m0_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": [
+              "suggested_additional_references"
+            ]
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "954bd288df2511738848ddf2",
+          "sourceMembership": "weekly",
+          "courseContextHash": "77748d3101acdbeca9437391",
+          "renderedCitations": [
+            "Dale, Nell. 2023. Programming and problem solving with C++. Jones & Bartlett Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30027.",
+            "Forouzan, Behrouz A. 2020. C++ programming. McGraw-Hill Education. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28003.",
+            "Balagurusamy, E. 2021. Object-oriented programming with C++. McGraw Hill Education (India) Private Limited. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28016."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nProblem Analysis Sheet Template\nC++ Integrated Development Environment\nDebugging Checklist",
+        "desired_learning_outcomes": "<p><strong>CO3:</strong> Analyze logical problems and define the computing requirements appropriate to a program solution.</p><ul><li>Analyze problem statements into inputs, processes, outputs, and constraints.</li><li>Apply selection structures to implement decision logic.</li><li>Examine nested and multi-way branching for correctness.</li></ul>",
+        "teaching_learning_activities": "Interactive discussion\nBrainstorming\nCase analysis\nLaboratory work\nPeer review"
+      },
+      {
+        "_rowId": "1db33aca-66db-407b-b228-5a745e65866c",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Tselikis, George S. 2023. Introduction to C++. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29758.\nDale, Nell. 2023. Programming and problem solving with C++. Jones & Bartlett Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30027.\nForouzan, Behrouz A. 2020. C++ programming. McGraw-Hill Education. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28003.",
+        "time_frame": "Weeks 6-7 (10 hrs: 4 Lec, 6 Lab)",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Repetition Control Structures</strong></p><ul><li>Counter-controlled and condition-controlled loops</li><li>Nested loops and iteration patterns</li><li>Loop tracing and off-by-one errors</li><li>Accumulation and sentinel-controlled processing</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Repetition Control Structures</strong></p><ul><li>Counter-controlled and condition-controlled loops</li><li>Nested loops and iteration patterns</li><li>Loop tracing and off-by-one errors</li><li>Accumulation and sentinel-controlled processing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Laboratory Exercise 3 (Looping Constructs)\nQuiz 3 (Control Structures)",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "1db33aca-66db-407b-b228-5a745e65866c",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "0eecfe7a5c77dc1a0d6438dd",
+              "text": "Repetition Control Structures; Counter-controlled and condition-controlled loops; Nested loops and iteration patterns; Loop tracing and off-by-one errors; Accumulation and sentinel-controlled processing",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Repetition Control Structures; Counter-controlled and condition-controlled loops; Nested loops and iteration patterns; Loop tracing and off-by-one errors; Accumulation and sentinel-controlled processing",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Introduction to C++",
+              "bookId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "campus": true,
+              "sourceId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "citationId": "b:29758",
+              "inBibliography": true,
+              "identityFingerprint": "a7952950c3981a0e89c5ea72"
+            },
+            {
+              "role": "credited",
+              "title": "Programming and problem solving with C++",
+              "bookId": "cmtsgcsa9008rcz8kovwymseo",
+              "campus": true,
+              "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+              "citationId": "b:30027",
+              "inBibliography": true,
+              "identityFingerprint": "166ba0975d3081a92b75228b"
+            },
+            {
+              "role": "credited",
+              "title": "C++ programming",
+              "bookId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "campus": true,
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "citationId": "b:28003",
+              "inBibliography": true,
+              "identityFingerprint": "50ff9b171da816c28cce0ffd"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "Introduction to computers and Programming Languages -- Basics of C++ Programming -- Expressions and Statements -- Selection -- Repetition -- Functions -- User-Defined Types: Classes -- Arrays -- References, Pointers, and Memory Management -- Strings -- Relationships among Classes -- Polymorphism and Other Issues -- Operator Overloading -- Exception Handling -- Generic Programming: Templates -- Input/Output Streams -- Recursion -- Introduction to Data Structures -- Standard Template Library -- Design Patterns.\nTable of Contents: Introduction to computers and Programming Languages -- Basics of C++ Programming -- Expressions and Statements -- Selection -- Repetition -- Functions -- User-Defined Types: Classes -- Arrays -- References, Pointers, and Memory Management -- Strings -- Relationships among Classes -- Polymorphism and Other Issues -- Operator Overloading -- Exception Handling -- Generic Programming: Templates -- Input/Output Streams -- Recursion -- Introduction to Data Structures -- Standard Template Library -- Design Patterns. Subjects: Object-oriented programming (Computer science), C++ (Computer programming language) Includes index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "evidenceId": "m_c_cmtsgcsmi00bkcz8kx5h6lda5_0_d_cmtsgcsmi00bkcz8kx5h6lda5_0",
+              "contentHash": "736e431dead9fb12f81b7395"
+            },
+            {
+              "text": "Introduction to C++ -- Variables, constants, and arithmetic conversions -- Data input/output -- Operators -- Program control -- Loops -- Arrays -- Pointers -- Characters -- Strings -- Functions -- Searching and sorting arrays -- Structures and unions -- Information classification: general -- Memory management and data structures -- Preprocessor and macros -- More about functions -- Classes and objects -- Operator overloading -- More about classes -- Inheritance -- More about inheritance -- Exceptions -- Class templates -- Files -- Namespaces, type cast operators, and smart -- Pointers -- Introduction to standard template library -- Application example.\n\"This book is primarily addressed to students who are taking a course on the C++ language, to those who wish to self-study the C++ language, as well as programmers who have experience with C and want to move on to C++. It could also prove useful to instructors of the C++ course, who are looking for explanatory programming examples to add in their lectures. It is a book with a focus on providing a solid introduction to the C++ language and programming knowledge through a large number of practical examples and meaningful advice. It includes more than 500 exercises and examples of progressive difficulty to aid the reader in understanding the C++ principles and see how concepts can materialize in code. The examples are designed to be short, concrete, and substantial, quickly giving the reader the ability to understand how to apply correctly and efficiently the features of the C++ language and get a solid programming know-how. Rest assured that if you are able to understand the book's examples and solve the exercises, you can safely go on to edit larger programs, you'll be able to develop your own applications, and you'll have certainly established a solid fundamental conceptual and practical background to expand your knowledge and skills\"-- Table of Contents: Introduction to C++ -- Variables, constants, and arithmetic conversions -- Data input/output -- Operators -- Program control -- Loops -- Arrays -- Pointers -- Characters -- Strings -- Functions -- Searching and sorting arrays -- Structures and unions -- Information classification: general -- Memory management and data str",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "evidenceId": "m_c_cmtj8lsl300bo5v8ka1nzk8od_0_d_cmtj8lsl300bo5v8ka1nzk8od_0",
+              "contentHash": "c1ed34d9244c48580fab6920"
+            },
+            {
+              "text": "Overview of programming and problem solving -- C++ syntax and semantics, and the program development process -- Numeric types, expressions, and output -- program input and the software design process -- Conditions, logical expressions, and selection control structures -- Looping -- Additional control structures -- Functions -- Scope, lifetime, and more on functions -- User-defined data types -- Arrays -- Classes and abstraction -- Array-based lists -- Dynamic data and linked lists -- Inheritance, polymorphism, and object-oriented design -- Templates, operator overloading, and exceptions -- Introduction to data structures using the standard template library -- Recursion.\n\"Programming and Problem Solving with C++ is appropriate for the introductory C++ programming course at the undergraduate level. Due to its coverage, it can be used in a one or two semester course. Competitive advantages of this title include: The reputation of the authors Appropriate and thorough coverage of C++ topics for the beginner programmer Clear examples and exercises, with hands-on examples and case studies\"-- Table of Contents: Overview of programming and problem solving -- C++ syntax and semantics, and the program development process -- Numeric types, expressions, and output -- program input and the software design process -- Conditions, logical expressions, and selection control structures -- Looping -- Additional control structures -- Functions -- Scope, lifetime, and more on functions -- User-defined data types -- Arrays -- Classes and abstraction -- Array-based lists -- Dynamic data and linked lists -- Inheritance, polymorphism, and object-oriented design -- Templates, operator overloading, and exceptions -- Introduction to data structures using the standard template library -- Recursion. Subjects: C++ (Computer program language) Includes bibliographical references and index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+              "evidenceId": "m_c_cmtsgcsa9008rcz8kovwymseo_0_d_cmtsgcsa9008rcz8kovwymseo_0",
+              "contentHash": "6ae13454212e8d60dfe6e225"
+            }
+          ],
+          "rowIndex": 3,
+          "topicHash": "0eecfe7a5c77dc1a0d6438dd",
+          "topicText": "<p><strong>Repetition Control Structures</strong></p><ul><li>Counter-controlled and condition-controlled loops</li><li>Nested loops and iteration patterns</li><li>Loop tracing and off-by-one errors</li><li>Accumulation and sentinel-controlled processing</li></ul>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "Selection -- Repetition -- Functions",
+              "method": "semantic_judgment",
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "evidenceId": "m_c_cmtsgcsmi00bkcz8kx5h6lda5_0_d_cmtsgcsmi00bkcz8kx5h6lda5_0",
+              "componentId": "t1:c1"
+            },
+            {
+              "basis": "catalog_contents",
+              "quote": "Program control -- Loops",
+              "method": "semantic_judgment",
+              "sourceId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "evidenceId": "m_c_cmtj8lsl300bo5v8ka1nzk8od_0_d_cmtj8lsl300bo5v8ka1nzk8od_0",
+              "componentId": "t1:c1"
+            },
+            {
+              "basis": "catalog_contents",
+              "quote": "Conditions, logical expressions, and selection control structures -- Looping -- Additional control structures",
+              "method": "semantic_judgment",
+              "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+              "evidenceId": "m_c_cmtsgcsa9008rcz8kovwymseo_0_d_cmtsgcsa9008rcz8kovwymseo_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": [
+              "suggested_additional_references"
+            ]
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "6e485203b8cdeb317a2fd0cc",
+          "sourceMembership": "weekly",
+          "courseContextHash": "77748d3101acdbeca9437391",
+          "renderedCitations": [
+            "Tselikis, George S. 2023. Introduction to C++. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29758.",
+            "Dale, Nell. 2023. Programming and problem solving with C++. Jones & Bartlett Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30027.",
+            "Forouzan, Behrouz A. 2020. C++ programming. McGraw-Hill Education. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28003."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLoop Tracing Worksheet\nC++ Integrated Development Environment\nLaboratory Exercise 3 Sheet",
+        "desired_learning_outcomes": "<p><strong>CO5:</strong> Apply current programming techniques and development practices to build working program components.</p><ul><li>Apply repetition structures to solve iterative problems.</li><li>Examine loop control variables and termination conditions.</li><li>Perform tracing of loop execution to verify output.</li></ul>",
+        "teaching_learning_activities": "Interactive discussion\nThink-pair-share\nCode tracing drill\nLaboratory work\nReal Time Consultations"
+      },
+      {
+        "_rowId": "6a84011e-3ad7-4aed-aa6c-438bcae56424",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Tselikis, George S. 2023. Introduction to C++. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29758.\nDale, Nell. 2023. Programming and problem solving with C++. Jones & Bartlett Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30027.\nBalagurusamy, E. 2021. Object-oriented programming with C++. McGraw Hill Education (India) Private Limited. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28016.",
+        "time_frame": "Week 8 (5 hrs: 2 Lec, 3 Lab)",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Functions and Modular Program Design</strong></p><ul><li>Function declaration, definition, and invocation</li><li>Parameters, arguments, and return values</li><li>Scope, lifetime, and local versus global variables</li><li>Translating user needs into functional features and acceptance criteria</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Functions and Modular Program Design</strong></p><ul><li>Function declaration, definition, and invocation</li><li>Parameters, arguments, and return values</li><li>Scope, lifetime, and local versus global variables</li><li>Translating user needs into functional features and acceptance criteria</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Laboratory Exercise 4 (Functions)\nMidterm Project: Program Specification and Prototype",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "6a84011e-3ad7-4aed-aa6c-438bcae56424",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "c9908e31b817996fa3b00424",
+              "text": "Functions and Modular Program Design; Function declaration, definition, and invocation; Parameters, arguments, and return values; Scope, lifetime, and local versus global variables; Translating user needs into functional features and acceptance criteria",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Functions and Modular Program Design; Function declaration, definition, and invocation; Parameters, arguments, and return values; Scope, lifetime, and local versus global variables; Translating user needs into functional features and acceptance criteria",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Introduction to C++",
+              "bookId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "campus": true,
+              "sourceId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "citationId": "b:29758",
+              "inBibliography": true,
+              "identityFingerprint": "a7952950c3981a0e89c5ea72"
+            },
+            {
+              "role": "credited",
+              "title": "Programming and problem solving with C++",
+              "bookId": "cmtsgcsa9008rcz8kovwymseo",
+              "campus": true,
+              "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+              "citationId": "b:30027",
+              "inBibliography": true,
+              "identityFingerprint": "166ba0975d3081a92b75228b"
+            },
+            {
+              "role": "credited",
+              "title": "Object-oriented programming with C++",
+              "bookId": "cmu1nqxup08frf18kdcke45m0",
+              "campus": true,
+              "sourceId": "cmu1nqxup08frf18kdcke45m0",
+              "citationId": "b:28016",
+              "inBibliography": true,
+              "identityFingerprint": "85e36e205a99836b0a4712fd"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "Overview of programming and problem solving -- C++ syntax and semantics, and the program development process -- Numeric types, expressions, and output -- program input and the software design process -- Conditions, logical expressions, and selection control structures -- Looping -- Additional control structures -- Functions -- Scope, lifetime, and more on functions -- User-defined data types -- Arrays -- Classes and abstraction -- Array-based lists -- Dynamic data and linked lists -- Inheritance, polymorphism, and object-oriented design -- Templates, operator overloading, and exceptions -- Introduction to data structures using the standard template library -- Recursion.\n\"Programming and Problem Solving with C++ is appropriate for the introductory C++ programming course at the undergraduate level. Due to its coverage, it can be used in a one or two semester course. Competitive advantages of this title include: The reputation of the authors Appropriate and thorough coverage of C++ topics for the beginner programmer Clear examples and exercises, with hands-on examples and case studies\"-- Table of Contents: Overview of programming and problem solving -- C++ syntax and semantics, and the program development process -- Numeric types, expressions, and output -- program input and the software design process -- Conditions, logical expressions, and selection control structures -- Looping -- Additional control structures -- Functions -- Scope, lifetime, and more on functions -- User-defined data types -- Arrays -- Classes and abstraction -- Array-based lists -- Dynamic data and linked lists -- Inheritance, polymorphism, and object-oriented design -- Templates, operator overloading, and exceptions -- Introduction to data structures using the standard template library -- Recursion. Subjects: C++ (Computer program language) Includes bibliographical references and index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+              "evidenceId": "m_c_cmtsgcsa9008rcz8kovwymseo_0_d_cmtsgcsa9008rcz8kovwymseo_0",
+              "contentHash": "6ae13454212e8d60dfe6e225"
+            },
+            {
+              "text": "Introduction to C++ -- Variables, constants, and arithmetic conversions -- Data input/output -- Operators -- Program control -- Loops -- Arrays -- Pointers -- Characters -- Strings -- Functions -- Searching and sorting arrays -- Structures and unions -- Information classification: general -- Memory management and data structures -- Preprocessor and macros -- More about functions -- Classes and objects -- Operator overloading -- More about classes -- Inheritance -- More about inheritance -- Exceptions -- Class templates -- Files -- Namespaces, type cast operators, and smart -- Pointers -- Introduction to standard template library -- Application example.\n\"This book is primarily addressed to students who are taking a course on the C++ language, to those who wish to self-study the C++ language, as well as programmers who have experience with C and want to move on to C++. It could also prove useful to instructors of the C++ course, who are looking for explanatory programming examples to add in their lectures. It is a book with a focus on providing a solid introduction to the C++ language and programming knowledge through a large number of practical examples and meaningful advice. It includes more than 500 exercises and examples of progressive difficulty to aid the reader in understanding the C++ principles and see how concepts can materialize in code. The examples are designed to be short, concrete, and substantial, quickly giving the reader the ability to understand how to apply correctly and efficiently the features of the C++ language and get a solid programming know-how. Rest assured that if you are able to understand the book's examples and solve the exercises, you can safely go on to edit larger programs, you'll be able to develop your own applications, and you'll have certainly established a solid fundamental conceptual and practical background to expand your knowledge and skills\"-- Table of Contents: Introduction to C++ -- Variables, constants, and arithmetic conversions -- Data input/output -- Operators -- Program control -- Loops -- Arrays -- Pointers -- Characters -- Strings -- Functions -- Searching and sorting arrays -- Structures and unions -- Information classification: general -- Memory management and data str",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "evidenceId": "m_c_cmtj8lsl300bo5v8ka1nzk8od_0_d_cmtj8lsl300bo5v8ka1nzk8od_0",
+              "contentHash": "c1ed34d9244c48580fab6920"
+            },
+            {
+              "text": "Principles of object-oriented programming -- Beginning with C++ -- Tokens, expressions and control structures -- Functions in C++ -- Classes and objects -- Constructors and destructors -- Operator overloading and type conversions -- Inheritance: extending classes -- Pointers, virtual functions and polymorphism -- Managing console I/O operations -- Working with files -- Templates -- Exception handling -- Introduction to the standard template library -- Manipulating strings -- New features of ANSI C++ standard -- Object-oriented systems development.\nTable of Contents: Principles of object-oriented programming -- Beginning with C++ -- Tokens, expressions and control structures -- Functions in C++ -- Classes and objects -- Constructors and destructors -- Operator overloading and type conversions -- Inheritance: extending classes -- Pointers, virtual functions and polymorphism -- Managing console I/O operations -- Working with files -- Templates -- Exception handling -- Introduction to the standard template library -- Manipulating strings -- New features of ANSI C++ standard -- Object-oriented systems development. Subjects: Object-oriented programming (Computer science), C++ (Computer program language) Includes bibliographical references and index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmu1nqxup08frf18kdcke45m0",
+              "evidenceId": "m_c_cmu1nqxup08frf18kdcke45m0_0_d_cmu1nqxup08frf18kdcke45m0_0",
+              "contentHash": "1c46e45b71d6aff10c20b7fc"
+            }
+          ],
+          "rowIndex": 4,
+          "topicHash": "c9908e31b817996fa3b00424",
+          "topicText": "<p><strong>Functions and Modular Program Design</strong></p><ul><li>Function declaration, definition, and invocation</li><li>Parameters, arguments, and return values</li><li>Scope, lifetime, and local versus global variables</li><li>Translating user needs into functional features and acceptance criteria</li></ul>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "Functions -- Scope, lifetime, and more on functions",
+              "method": "semantic_judgment",
+              "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+              "evidenceId": "m_c_cmtsgcsa9008rcz8kovwymseo_0_d_cmtsgcsa9008rcz8kovwymseo_0",
+              "componentId": "t1:c1"
+            },
+            {
+              "basis": "catalog_contents",
+              "quote": "Functions -- Searching and sorting arrays",
+              "method": "semantic_judgment",
+              "sourceId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "evidenceId": "m_c_cmtj8lsl300bo5v8ka1nzk8od_0_d_cmtj8lsl300bo5v8ka1nzk8od_0",
+              "componentId": "t1:c1"
+            },
+            {
+              "basis": "catalog_contents",
+              "quote": "Tokens, expressions and control structures -- Functions in C++ -- Classes and objects",
+              "method": "semantic_judgment",
+              "sourceId": "cmu1nqxup08frf18kdcke45m0",
+              "evidenceId": "m_c_cmu1nqxup08frf18kdcke45m0_0_d_cmu1nqxup08frf18kdcke45m0_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": [
+              "suggested_additional_references"
+            ]
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "a5ac2ae675c676b333bd7b7c",
+          "sourceMembership": "weekly",
+          "courseContextHash": "77748d3101acdbeca9437391",
+          "renderedCitations": [
+            "Tselikis, George S. 2023. Introduction to C++. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29758.",
+            "Dale, Nell. 2023. Programming and problem solving with C++. Jones & Bartlett Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30027.",
+            "Balagurusamy, E. 2021. Object-oriented programming with C++. McGraw Hill Education (India) Private Limited. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28016."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nFunction Design Worksheet\nMidterm Project Rubric\nC++ Integrated Development Environment",
+        "desired_learning_outcomes": "<p><strong>CO4:</strong> Analyze user needs and translate them into concrete program specifications.</p><p><strong>CO5:</strong> Apply current programming techniques and development practices to build working program components.</p><ul><li>Apply modular decomposition using user-defined functions.</li><li>Demonstrate parameter passing and return values.</li></ul>",
+        "teaching_learning_activities": "Interactive discussion\nModular design workshop\nGroup dynamics\nCooperative learning\nProject consultation"
+      },
+      {
+        "_rowId": "7ec866b5-7636-4189-9d35-5f733ee69bac",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Tselikis, George S. 2023. Introduction to C++. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29758.\nDale, Nell. 2023. Programming and problem solving with C++. Jones & Bartlett Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30027.\nForouzan, Behrouz A. 2020. C++ programming. McGraw-Hill Education. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28003.",
+        "time_frame": "Week 9 (5 hrs: 2 Lec, 3 Lab)",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Weeks 1-8 Lessons</strong></p><ul><li>Program structure, data types, and expressions</li><li>Selection and repetition control structures</li><li>Functions, modular design, and coding standards</li><li>Problem analysis and requirement definition</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Integration of Weeks 1-8 Lessons</strong></p><ul><li>Program structure, data types, and expressions</li><li>Selection and repetition control structures</li><li>Functions, modular design, and coding standards</li><li>Problem analysis and requirement definition</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Midterm Examination",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "7ec866b5-7636-4189-9d35-5f733ee69bac",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "9eac62e9cfbbcdc94a269b28",
+              "text": "Integration of Weeks 1-8 Lessons; Program structure, data types, and expressions; Selection and repetition control structures; Functions, modular design, and coding standards; Problem analysis and requirement definition",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Integration of Weeks 1-8 Lessons; Program structure, data types, and expressions; Selection and repetition control structures; Functions, modular design, and coding standards; Problem analysis and requirement definition",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Introduction to C++",
+              "bookId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "campus": true,
+              "sourceId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "citationId": "b:29758",
+              "inBibliography": true,
+              "identityFingerprint": "a7952950c3981a0e89c5ea72"
+            },
+            {
+              "role": "credited",
+              "title": "Programming and problem solving with C++",
+              "bookId": "cmtsgcsa9008rcz8kovwymseo",
+              "campus": true,
+              "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+              "citationId": "b:30027",
+              "inBibliography": true,
+              "identityFingerprint": "166ba0975d3081a92b75228b"
+            },
+            {
+              "role": "credited",
+              "title": "C++ programming",
+              "bookId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "campus": true,
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "citationId": "b:28003",
+              "inBibliography": true,
+              "identityFingerprint": "50ff9b171da816c28cce0ffd"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "Overview of programming and problem solving -- C++ syntax and semantics, and the program development process -- Numeric types, expressions, and output -- program input and the software design process -- Conditions, logical expressions, and selection control structures -- Looping -- Additional control structures -- Functions -- Scope, lifetime, and more on functions -- User-defined data types -- Arrays -- Classes and abstraction -- Array-based lists -- Dynamic data and linked lists -- Inheritance, polymorphism, and object-oriented design -- Templates, operator overloading, and exceptions -- Introduction to data structures using the standard template library -- Recursion.\n\"Programming and Problem Solving with C++ is appropriate for the introductory C++ programming course at the undergraduate level. Due to its coverage, it can be used in a one or two semester course. Competitive advantages of this title include: The reputation of the authors Appropriate and thorough coverage of C++ topics for the beginner programmer Clear examples and exercises, with hands-on examples and case studies\"-- Table of Contents: Overview of programming and problem solving -- C++ syntax and semantics, and the program development process -- Numeric types, expressions, and output -- program input and the software design process -- Conditions, logical expressions, and selection control structures -- Looping -- Additional control structures -- Functions -- Scope, lifetime, and more on functions -- User-defined data types -- Arrays -- Classes and abstraction -- Array-based lists -- Dynamic data and linked lists -- Inheritance, polymorphism, and object-oriented design -- Templates, operator overloading, and exceptions -- Introduction to data structures using the standard template library -- Recursion. Subjects: C++ (Computer program language) Includes bibliographical references and index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+              "evidenceId": "m_c_cmtsgcsa9008rcz8kovwymseo_0_d_cmtsgcsa9008rcz8kovwymseo_0",
+              "contentHash": "6ae13454212e8d60dfe6e225"
+            },
+            {
+              "text": "Introduction to C++ -- Variables, constants, and arithmetic conversions -- Data input/output -- Operators -- Program control -- Loops -- Arrays -- Pointers -- Characters -- Strings -- Functions -- Searching and sorting arrays -- Structures and unions -- Information classification: general -- Memory management and data structures -- Preprocessor and macros -- More about functions -- Classes and objects -- Operator overloading -- More about classes -- Inheritance -- More about inheritance -- Exceptions -- Class templates -- Files -- Namespaces, type cast operators, and smart -- Pointers -- Introduction to standard template library -- Application example.\n\"This book is primarily addressed to students who are taking a course on the C++ language, to those who wish to self-study the C++ language, as well as programmers who have experience with C and want to move on to C++. It could also prove useful to instructors of the C++ course, who are looking for explanatory programming examples to add in their lectures. It is a book with a focus on providing a solid introduction to the C++ language and programming knowledge through a large number of practical examples and meaningful advice. It includes more than 500 exercises and examples of progressive difficulty to aid the reader in understanding the C++ principles and see how concepts can materialize in code. The examples are designed to be short, concrete, and substantial, quickly giving the reader the ability to understand how to apply correctly and efficiently the features of the C++ language and get a solid programming know-how. Rest assured that if you are able to understand the book's examples and solve the exercises, you can safely go on to edit larger programs, you'll be able to develop your own applications, and you'll have certainly established a solid fundamental conceptual and practical background to expand your knowledge and skills\"-- Table of Contents: Introduction to C++ -- Variables, constants, and arithmetic conversions -- Data input/output -- Operators -- Program control -- Loops -- Arrays -- Pointers -- Characters -- Strings -- Functions -- Searching and sorting arrays -- Structures and unions -- Information classification: general -- Memory management and data str",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "evidenceId": "m_c_cmtj8lsl300bo5v8ka1nzk8od_0_d_cmtj8lsl300bo5v8ka1nzk8od_0",
+              "contentHash": "c1ed34d9244c48580fab6920"
+            },
+            {
+              "text": "Introduction to computers and Programming Languages -- Basics of C++ Programming -- Expressions and Statements -- Selection -- Repetition -- Functions -- User-Defined Types: Classes -- Arrays -- References, Pointers, and Memory Management -- Strings -- Relationships among Classes -- Polymorphism and Other Issues -- Operator Overloading -- Exception Handling -- Generic Programming: Templates -- Input/Output Streams -- Recursion -- Introduction to Data Structures -- Standard Template Library -- Design Patterns.\nTable of Contents: Introduction to computers and Programming Languages -- Basics of C++ Programming -- Expressions and Statements -- Selection -- Repetition -- Functions -- User-Defined Types: Classes -- Arrays -- References, Pointers, and Memory Management -- Strings -- Relationships among Classes -- Polymorphism and Other Issues -- Operator Overloading -- Exception Handling -- Generic Programming: Templates -- Input/Output Streams -- Recursion -- Introduction to Data Structures -- Standard Template Library -- Design Patterns. Subjects: Object-oriented programming (Computer science), C++ (Computer programming language) Includes index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "evidenceId": "m_c_cmtsgcsmi00bkcz8kx5h6lda5_0_d_cmtsgcsmi00bkcz8kx5h6lda5_0",
+              "contentHash": "736e431dead9fb12f81b7395"
+            }
+          ],
+          "rowIndex": 5,
+          "topicHash": "9eac62e9cfbbcdc94a269b28",
+          "topicText": "<p><strong>Integration of Weeks 1-8 Lessons</strong></p><ul><li>Program structure, data types, and expressions</li><li>Selection and repetition control structures</li><li>Functions, modular design, and coding standards</li><li>Problem analysis and requirement definition</li></ul>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "Numeric types, expressions, and output -- program input and the software design process -- Conditions, logical expressions, and selection control structures -- Looping",
+              "method": "semantic_judgment",
+              "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+              "evidenceId": "m_c_cmtsgcsa9008rcz8kovwymseo_0_d_cmtsgcsa9008rcz8kovwymseo_0",
+              "componentId": "t1:c1"
+            },
+            {
+              "basis": "catalog_contents",
+              "quote": "Variables, constants, and arithmetic conversions -- Data input/output -- Operators -- Program control -- Loops",
+              "method": "semantic_judgment",
+              "sourceId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "evidenceId": "m_c_cmtj8lsl300bo5v8ka1nzk8od_0_d_cmtj8lsl300bo5v8ka1nzk8od_0",
+              "componentId": "t1:c1"
+            },
+            {
+              "basis": "catalog_contents",
+              "quote": "Basics of C++ Programming -- Expressions and Statements -- Selection -- Repetition -- Functions",
+              "method": "semantic_judgment",
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "evidenceId": "m_c_cmtsgcsmi00bkcz8kx5h6lda5_0_d_cmtsgcsmi00bkcz8kx5h6lda5_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": [
+              "suggested_additional_references"
+            ]
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "6e485203b8cdeb317a2fd0cc",
+          "sourceMembership": "weekly",
+          "courseContextHash": "77748d3101acdbeca9437391",
+          "renderedCitations": [
+            "Tselikis, George S. 2023. Introduction to C++. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29758.",
+            "Dale, Nell. 2023. Programming and problem solving with C++. Jones & Bartlett Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30027.",
+            "Forouzan, Behrouz A. 2020. C++ programming. McGraw-Hill Education. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28003."
+          ]
+        },
+        "resources_materials": "Midterm Examination Questionnaire\nAnswer Sheet\nLearning Management System (LeOnS)",
+        "desired_learning_outcomes": "<p><strong>CO1, CO2, CO3, CO5</strong></p><ul><li>Demonstrate mastery of program structure, data types, control structures, and functions.</li><li>Apply correct syntax and coding standards under examination conditions.</li></ul>",
+        "teaching_learning_activities": "Written examination\nPractical coding examination\nReal Time Consultations"
+      },
+      {
+        "_rowId": "8d9118f3-7472-4161-ac5c-a533deb163d8",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "Week 10",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}",
+        "content_area": "CARE WEEK",
+        "assessment_tasks": "N/A",
+        "resources_materials": "N/A",
+        "desired_learning_outcomes": "N/A",
+        "teaching_learning_activities": "N/A"
+      },
+      {
+        "_rowId": "7104c02f-0d7f-419c-a7d4-fd0e150627ae",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Tselikis, George S. 2023. Introduction to C++. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29758.\nForouzan, Behrouz A. 2020. C++ programming. McGraw-Hill Education. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28003.\nGarrett, Eugene. 2022. Object oriented programming using C++. Kaufman Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28418.",
+        "time_frame": "Weeks 11-12 (10 hrs: 4 Lec, 6 Lab)",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Arrays and Strings</strong></p><ul><li>One-dimensional arrays and indexed access</li><li>Two-dimensional arrays and tabular data</li><li>Array traversal, searching, and sorting basics</li><li>Character arrays and string operations</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Arrays and Strings</strong></p><ul><li>One-dimensional arrays and indexed access</li><li>Two-dimensional arrays and tabular data</li><li>Array traversal, searching, and sorting basics</li><li>Character arrays and string operations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Laboratory Exercise 5 (Arrays and Strings)\nQuiz 4 (Arrays)",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "7104c02f-0d7f-419c-a7d4-fd0e150627ae",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "df8a57d10b5434043470b2b4",
+              "text": "Arrays and Strings; One-dimensional arrays and indexed access; Two-dimensional arrays and tabular data; Array traversal, searching, and sorting basics; Character arrays and string operations",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Arrays and Strings; One-dimensional arrays and indexed access; Two-dimensional arrays and tabular data; Array traversal, searching, and sorting basics; Character arrays and string operations",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Introduction to C++",
+              "bookId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "campus": true,
+              "sourceId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "citationId": "b:29758",
+              "inBibliography": true,
+              "identityFingerprint": "a7952950c3981a0e89c5ea72"
+            },
+            {
+              "role": "credited",
+              "title": "C++ programming",
+              "bookId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "campus": true,
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "citationId": "b:28003",
+              "inBibliography": true,
+              "identityFingerprint": "50ff9b171da816c28cce0ffd"
+            },
+            {
+              "role": "credited",
+              "title": "Object oriented programming using C++",
+              "bookId": "cmu1leust03bkf18kdzkgn10z",
+              "campus": true,
+              "sourceId": "cmu1leust03bkf18kdzkgn10z",
+              "citationId": "b:28418",
+              "inBibliography": true,
+              "identityFingerprint": "fbc216b0a2c7d98cc472cda0"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "Introduction to C++ -- Variables, constants, and arithmetic conversions -- Data input/output -- Operators -- Program control -- Loops -- Arrays -- Pointers -- Characters -- Strings -- Functions -- Searching and sorting arrays -- Structures and unions -- Information classification: general -- Memory management and data structures -- Preprocessor and macros -- More about functions -- Classes and objects -- Operator overloading -- More about classes -- Inheritance -- More about inheritance -- Exceptions -- Class templates -- Files -- Namespaces, type cast operators, and smart -- Pointers -- Introduction to standard template library -- Application example.\n\"This book is primarily addressed to students who are taking a course on the C++ language, to those who wish to self-study the C++ language, as well as programmers who have experience with C and want to move on to C++. It could also prove useful to instructors of the C++ course, who are looking for explanatory programming examples to add in their lectures. It is a book with a focus on providing a solid introduction to the C++ language and programming knowledge through a large number of practical examples and meaningful advice. It includes more than 500 exercises and examples of progressive difficulty to aid the reader in understanding the C++ principles and see how concepts can materialize in code. The examples are designed to be short, concrete, and substantial, quickly giving the reader the ability to understand how to apply correctly and efficiently the features of the C++ language and get a solid programming know-how. Rest assured that if you are able to understand the book's examples and solve the exercises, you can safely go on to edit larger programs, you'll be able to develop your own applications, and you'll have certainly established a solid fundamental conceptual and practical background to expand your knowledge and skills\"-- Table of Contents: Introduction to C++ -- Variables, constants, and arithmetic conversions -- Data input/output -- Operators -- Program control -- Loops -- Arrays -- Pointers -- Characters -- Strings -- Functions -- Searching and sorting arrays -- Structures and unions -- Information classification: general -- Memory management and data str",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "evidenceId": "m_c_cmtj8lsl300bo5v8ka1nzk8od_0_d_cmtj8lsl300bo5v8ka1nzk8od_0",
+              "contentHash": "c1ed34d9244c48580fab6920"
+            },
+            {
+              "text": "Introduction to computers and Programming Languages -- Basics of C++ Programming -- Expressions and Statements -- Selection -- Repetition -- Functions -- User-Defined Types: Classes -- Arrays -- References, Pointers, and Memory Management -- Strings -- Relationships among Classes -- Polymorphism and Other Issues -- Operator Overloading -- Exception Handling -- Generic Programming: Templates -- Input/Output Streams -- Recursion -- Introduction to Data Structures -- Standard Template Library -- Design Patterns.\nTable of Contents: Introduction to computers and Programming Languages -- Basics of C++ Programming -- Expressions and Statements -- Selection -- Repetition -- Functions -- User-Defined Types: Classes -- Arrays -- References, Pointers, and Memory Management -- Strings -- Relationships among Classes -- Polymorphism and Other Issues -- Operator Overloading -- Exception Handling -- Generic Programming: Templates -- Input/Output Streams -- Recursion -- Introduction to Data Structures -- Standard Template Library -- Design Patterns. Subjects: Object-oriented programming (Computer science), C++ (Computer programming language) Includes index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "evidenceId": "m_c_cmtsgcsmi00bkcz8kx5h6lda5_0_d_cmtsgcsmi00bkcz8kx5h6lda5_0",
+              "contentHash": "736e431dead9fb12f81b7395"
+            },
+            {
+              "text": "The programming language C++ -- C++ class -- Executing turbo C++ -- Iterators in C++ -- Function templates in C++ -- C++ standard library programme -- Array and pointer -- Operators and control structures -- Function of overloading constructors -- Objects and object-oriented programming -- C++ in binary tree -- Strings programming.\nTable of Contents: The programming language C++ -- C++ class -- Executing turbo C++ -- Iterators in C++ -- Function templates in C++ -- C++ standard library programme -- Array and pointer -- Operators and control structures -- Function of overloading constructors -- Objects and object-oriented programming -- C++ in binary tree -- Strings programming. Subjects: Object-oriented programming, C++ (Computer language) Includes bibliographical references and index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmu1leust03bkf18kdzkgn10z",
+              "evidenceId": "m_c_cmu1leust03bkf18kdzkgn10z_0_d_cmu1leust03bkf18kdzkgn10z_0",
+              "contentHash": "03dfe1c18a7113c3bf1cef25"
+            }
+          ],
+          "rowIndex": 7,
+          "topicHash": "df8a57d10b5434043470b2b4",
+          "topicText": "<p><strong>Arrays and Strings</strong></p><ul><li>One-dimensional arrays and indexed access</li><li>Two-dimensional arrays and tabular data</li><li>Array traversal, searching, and sorting basics</li><li>Character arrays and string operations</li></ul>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "Arrays -- Pointers -- Characters -- Strings -- Functions -- Searching and sorting arrays",
+              "method": "semantic_judgment",
+              "sourceId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "evidenceId": "m_c_cmtj8lsl300bo5v8ka1nzk8od_0_d_cmtj8lsl300bo5v8ka1nzk8od_0",
+              "componentId": "t1:c1"
+            },
+            {
+              "basis": "catalog_contents",
+              "quote": "Arrays -- References, Pointers, and Memory Management -- Strings",
+              "method": "semantic_judgment",
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "evidenceId": "m_c_cmtsgcsmi00bkcz8kx5h6lda5_0_d_cmtsgcsmi00bkcz8kx5h6lda5_0",
+              "componentId": "t1:c1"
+            },
+            {
+              "basis": "catalog_contents",
+              "quote": "Array and pointer -- Operators and control structures -- Function of overloading constructors",
+              "method": "semantic_judgment",
+              "sourceId": "cmu1leust03bkf18kdzkgn10z",
+              "evidenceId": "m_c_cmu1leust03bkf18kdzkgn10z_0_d_cmu1leust03bkf18kdzkgn10z_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": [
+              "suggested_additional_references"
+            ]
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "4016c73c012d9e7816896d01",
+          "sourceMembership": "weekly",
+          "courseContextHash": "77748d3101acdbeca9437391",
+          "renderedCitations": [
+            "Tselikis, George S. 2023. Introduction to C++. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29758.",
+            "Forouzan, Behrouz A. 2020. C++ programming. McGraw-Hill Education. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28003.",
+            "Garrett, Eugene. 2022. Object oriented programming using C++. Kaufman Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28418."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nArray Tracing Worksheet\nC++ Integrated Development Environment\nLaboratory Exercise 5 Sheet",
+        "desired_learning_outcomes": "<p><strong>CO1:</strong> Apply computing and mathematical concepts to formulate computational solutions for structured programming problems.</p><ul><li>Identify array declaration, initialization, and traversal techniques.</li><li>Apply one-dimensional and two-dimensional arrays to store data sets.</li><li>Examine string handling as character arrays.</li></ul>",
+        "teaching_learning_activities": "Interactive discussion\nGuided practice\nLaboratory work\nSmall-group problem solving"
+      },
+      {
+        "_rowId": "04405d92-2e0e-4e80-818f-75afa8124f1c",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Tselikis, George S. 2023. Introduction to C++. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29758.\nForouzan, Behrouz A. 2020. C++ programming. McGraw-Hill Education. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28003.\nCyganek, Bogusław. 2021. Introduction to programming with C++ for engineers. Wiley-IEEE Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28515.",
+        "time_frame": "Weeks 13-14 (10 hrs: 4 Lec, 6 Lab)",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Pointers and Memory Management</strong></p><ul><li>Pointer variables, addresses, and dereferencing</li><li>Pointers and arrays; passing pointers to functions</li><li>Dynamic allocation and deallocation</li><li>Memory leaks and dangling pointers</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Pointers and Memory Management</strong></p><ul><li>Pointer variables, addresses, and dereferencing</li><li>Pointers and arrays; passing pointers to functions</li><li>Dynamic allocation and deallocation</li><li>Memory leaks and dangling pointers</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Laboratory Exercise 6 (Pointers)\nQuiz 5 (Pointers and Memory)",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "04405d92-2e0e-4e80-818f-75afa8124f1c",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "2bd6b09275f2d93101a1e2f9",
+              "text": "Pointers and Memory Management; Pointer variables, addresses, and dereferencing; Pointers and arrays; passing pointers to functions; Dynamic allocation and deallocation; Memory leaks and dangling pointers",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Pointers and Memory Management; Pointer variables, addresses, and dereferencing; Pointers and arrays; passing pointers to functions; Dynamic allocation and deallocation; Memory leaks and dangling pointers",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Introduction to C++",
+              "bookId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "campus": true,
+              "sourceId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "citationId": "b:29758",
+              "inBibliography": true,
+              "identityFingerprint": "a7952950c3981a0e89c5ea72"
+            },
+            {
+              "role": "credited",
+              "title": "C++ programming",
+              "bookId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "campus": true,
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "citationId": "b:28003",
+              "inBibliography": true,
+              "identityFingerprint": "50ff9b171da816c28cce0ffd"
+            },
+            {
+              "role": "credited",
+              "title": "Introduction to programming with C++ for engineers",
+              "bookId": "cmu1lhlbp03gwf18kv8x8zz50",
+              "campus": true,
+              "sourceId": "cmu1lhlbp03gwf18kv8x8zz50",
+              "citationId": "b:28515",
+              "inBibliography": true,
+              "identityFingerprint": "cd4d77019f851efd457defee"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "Introduction to C++ -- Variables, constants, and arithmetic conversions -- Data input/output -- Operators -- Program control -- Loops -- Arrays -- Pointers -- Characters -- Strings -- Functions -- Searching and sorting arrays -- Structures and unions -- Information classification: general -- Memory management and data structures -- Preprocessor and macros -- More about functions -- Classes and objects -- Operator overloading -- More about classes -- Inheritance -- More about inheritance -- Exceptions -- Class templates -- Files -- Namespaces, type cast operators, and smart -- Pointers -- Introduction to standard template library -- Application example.\n\"This book is primarily addressed to students who are taking a course on the C++ language, to those who wish to self-study the C++ language, as well as programmers who have experience with C and want to move on to C++. It could also prove useful to instructors of the C++ course, who are looking for explanatory programming examples to add in their lectures. It is a book with a focus on providing a solid introduction to the C++ language and programming knowledge through a large number of practical examples and meaningful advice. It includes more than 500 exercises and examples of progressive difficulty to aid the reader in understanding the C++ principles and see how concepts can materialize in code. The examples are designed to be short, concrete, and substantial, quickly giving the reader the ability to understand how to apply correctly and efficiently the features of the C++ language and get a solid programming know-how. Rest assured that if you are able to understand the book's examples and solve the exercises, you can safely go on to edit larger programs, you'll be able to develop your own applications, and you'll have certainly established a solid fundamental conceptual and practical background to expand your knowledge and skills\"-- Table of Contents: Introduction to C++ -- Variables, constants, and arithmetic conversions -- Data input/output -- Operators -- Program control -- Loops -- Arrays -- Pointers -- Characters -- Strings -- Functions -- Searching and sorting arrays -- Structures and unions -- Information classification: general -- Memory management and data str",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "evidenceId": "m_c_cmtj8lsl300bo5v8ka1nzk8od_0_d_cmtj8lsl300bo5v8ka1nzk8od_0",
+              "contentHash": "c1ed34d9244c48580fab6920"
+            },
+            {
+              "text": "Introduction to computers and Programming Languages -- Basics of C++ Programming -- Expressions and Statements -- Selection -- Repetition -- Functions -- User-Defined Types: Classes -- Arrays -- References, Pointers, and Memory Management -- Strings -- Relationships among Classes -- Polymorphism and Other Issues -- Operator Overloading -- Exception Handling -- Generic Programming: Templates -- Input/Output Streams -- Recursion -- Introduction to Data Structures -- Standard Template Library -- Design Patterns.\nTable of Contents: Introduction to computers and Programming Languages -- Basics of C++ Programming -- Expressions and Statements -- Selection -- Repetition -- Functions -- User-Defined Types: Classes -- Arrays -- References, Pointers, and Memory Management -- Strings -- Relationships among Classes -- Polymorphism and Other Issues -- Operator Overloading -- Exception Handling -- Generic Programming: Templates -- Input/Output Streams -- Recursion -- Introduction to Data Structures -- Standard Template Library -- Design Patterns. Subjects: Object-oriented programming (Computer science), C++ (Computer programming language) Includes index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "evidenceId": "m_c_cmtsgcsmi00bkcz8kx5h6lda5_0_d_cmtsgcsmi00bkcz8kx5h6lda5_0",
+              "contentHash": "736e431dead9fb12f81b7395"
+            },
+            {
+              "text": "Introductions -- Introduction to programming -- C++ basics -- Delving into object-oriented programming -- Memory management -- Advanced object-oriented programming -- Computer arithmetic -- Basics of parallel programming.\n\"Increasingly, students of subjects other than Computer Science need to learn computer science basics. In this respect, students of Electronics, Telecommunication, Automatics, Robotics, etc. need to be well prepared to program low-level microprocessor platforms, to know programming concepts of simple and advanced operating systems (e.g. uC/OS, FreeRTOS and Linux), be well prepared for parallel computations, as well as for programming of embedded systems, device drivers, programmable logic devices (FPGA) and graphic cards, to name a few. All of these heavily rely on C/C++. Since the majority of the operating systems and system components are still expressed in pure C, EE students need to be able to understand C, at the same time being able to write new code in the modern object-oriented fashion provided by C++, however. Nevertheless, separately learning both languages as well as basics of data structures and algorithms would require too much time whereas the usual time allowance for these is one or two semesters only. This book is based on the author's lectures on Introduction to Computer Science, Methods and Techniques of Programming, and Operating Systems and Object-Oriented Programming Languages, given for undergraduate and graduate students of Electronics, Electronics and Telecommunication, as well as Acoustic Engineering in the Department of Electronics, AGH University of Science and Technology, over the last 20 years\"-- Table of Contents: Introductions -- Introduction to programming -- C++ basics -- Delving into object-oriented programming -- Memory management -- Adva",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmu1lhlbp03gwf18kv8x8zz50",
+              "evidenceId": "m_c_cmu1lhlbp03gwf18kv8x8zz50_0_d_cmu1lhlbp03gwf18kv8x8zz50_0",
+              "contentHash": "fc6b5f8d55474627c7228eef"
+            }
+          ],
+          "rowIndex": 8,
+          "topicHash": "2bd6b09275f2d93101a1e2f9",
+          "topicText": "<p><strong>Pointers and Memory Management</strong></p><ul><li>Pointer variables, addresses, and dereferencing</li><li>Pointers and arrays; passing pointers to functions</li><li>Dynamic allocation and deallocation</li><li>Memory leaks and dangling pointers</li></ul>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "Pointers -- Characters -- Strings -- Functions -- Searching and sorting arrays -- Structures and unions -- Information classification: general -- Memory management and data structures",
+              "method": "semantic_judgment",
+              "sourceId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "evidenceId": "m_c_cmtj8lsl300bo5v8ka1nzk8od_0_d_cmtj8lsl300bo5v8ka1nzk8od_0",
+              "componentId": "t1:c1"
+            },
+            {
+              "basis": "catalog_contents",
+              "quote": "References, Pointers, and Memory Management",
+              "method": "semantic_judgment",
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "evidenceId": "m_c_cmtsgcsmi00bkcz8kx5h6lda5_0_d_cmtsgcsmi00bkcz8kx5h6lda5_0",
+              "componentId": "t1:c1"
+            },
+            {
+              "basis": "catalog_contents",
+              "quote": "C++ basics -- Delving into object-oriented programming -- Memory management",
+              "method": "semantic_judgment",
+              "sourceId": "cmu1lhlbp03gwf18kv8x8zz50",
+              "evidenceId": "m_c_cmu1lhlbp03gwf18kv8x8zz50_0_d_cmu1lhlbp03gwf18kv8x8zz50_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": [
+              "suggested_additional_references"
+            ]
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "d80eeacb9d464f7d475cda8e",
+          "sourceMembership": "weekly",
+          "courseContextHash": "77748d3101acdbeca9437391",
+          "renderedCitations": [
+            "Tselikis, George S. 2023. Introduction to C++. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29758.",
+            "Forouzan, Behrouz A. 2020. C++ programming. McGraw-Hill Education. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28003.",
+            "Cyganek, Bogusław. 2021. Introduction to programming with C++ for engineers. Wiley-IEEE Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28515."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nMemory Diagram Handout\nC++ Integrated Development Environment\nDebugger Tool",
+        "desired_learning_outcomes": "<p><strong>CO5:</strong> Apply current programming techniques and development practices to build working program components.</p><ul><li>Apply pointer declaration, dereferencing, and arithmetic.</li><li>Examine the relationship between arrays and pointers.</li><li>Perform dynamic memory allocation and release.</li></ul>",
+        "teaching_learning_activities": "Interactive discussion\nMemory diagram walkthrough\nLaboratory work\nDebugging clinic\nReal Time Consultations"
+      },
+      {
+        "_rowId": "3e343b22-0347-45f8-98f6-984eda466b1f",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Forouzan, Behrouz A. 2020. C++ programming. McGraw-Hill Education. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28003.\n3G E.-Learning. 2023. Object oriented programming. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29226.\nBalagurusamy, E. 2021. Object-oriented programming with C++. McGraw Hill Education (India) Private Limited. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28016.",
+        "time_frame": "Week 15 (5 hrs: 2 Lec, 3 Lab)",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Classes, Objects, and Encapsulation</strong></p><ul><li>Class definition, data members, and member functions</li><li>Access specifiers and encapsulation</li><li>Constructors, destructors, and object lifetime</li><li>Object-oriented design of program modules</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Classes, Objects, and Encapsulation</strong></p><ul><li>Class definition, data members, and member functions</li><li>Access specifiers and encapsulation</li><li>Constructors, destructors, and object lifetime</li><li>Object-oriented design of program modules</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Laboratory Exercise 7 (Classes and Objects)\nFinal Project: Integrated Application Demonstration",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "3e343b22-0347-45f8-98f6-984eda466b1f",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "4386bb4c4268520b7bf559bc",
+              "text": "Classes, Objects, and Encapsulation; Class definition, data members, and member functions; Access specifiers and encapsulation; Constructors, destructors, and object lifetime; Object-oriented design of program modules",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Classes, Objects, and Encapsulation; Class definition, data members, and member functions; Access specifiers and encapsulation; Constructors, destructors, and object lifetime; Object-oriented design of program modules",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "C++ programming",
+              "bookId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "campus": true,
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "citationId": "b:28003",
+              "inBibliography": true,
+              "identityFingerprint": "50ff9b171da816c28cce0ffd"
+            },
+            {
+              "role": "credited",
+              "title": "Object oriented programming.",
+              "bookId": "cmu1m5tcv05ejf18klxb5lznm",
+              "campus": true,
+              "sourceId": "cmu1m5tcv05ejf18klxb5lznm",
+              "citationId": "b:29226",
+              "inBibliography": true,
+              "identityFingerprint": "28098d24529c637c310f4724"
+            },
+            {
+              "role": "credited",
+              "title": "Object-oriented programming with C++",
+              "bookId": "cmu1nqxup08frf18kdcke45m0",
+              "campus": true,
+              "sourceId": "cmu1nqxup08frf18kdcke45m0",
+              "citationId": "b:28016",
+              "inBibliography": true,
+              "identityFingerprint": "85e36e205a99836b0a4712fd"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "Principles of object-oriented programming -- Beginning with C++ -- Tokens, expressions and control structures -- Functions in C++ -- Classes and objects -- Constructors and destructors -- Operator overloading and type conversions -- Inheritance: extending classes -- Pointers, virtual functions and polymorphism -- Managing console I/O operations -- Working with files -- Templates -- Exception handling -- Introduction to the standard template library -- Manipulating strings -- New features of ANSI C++ standard -- Object-oriented systems development.\nTable of Contents: Principles of object-oriented programming -- Beginning with C++ -- Tokens, expressions and control structures -- Functions in C++ -- Classes and objects -- Constructors and destructors -- Operator overloading and type conversions -- Inheritance: extending classes -- Pointers, virtual functions and polymorphism -- Managing console I/O operations -- Working with files -- Templates -- Exception handling -- Introduction to the standard template library -- Manipulating strings -- New features of ANSI C++ standard -- Object-oriented systems development. Subjects: Object-oriented programming (Computer science), C++ (Computer program language) Includes bibliographical references and index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmu1nqxup08frf18kdcke45m0",
+              "evidenceId": "m_c_cmu1nqxup08frf18kdcke45m0_0_d_cmu1nqxup08frf18kdcke45m0_0",
+              "contentHash": "1c46e45b71d6aff10c20b7fc"
+            },
+            {
+              "text": "Introduction to computers and Programming Languages -- Basics of C++ Programming -- Expressions and Statements -- Selection -- Repetition -- Functions -- User-Defined Types: Classes -- Arrays -- References, Pointers, and Memory Management -- Strings -- Relationships among Classes -- Polymorphism and Other Issues -- Operator Overloading -- Exception Handling -- Generic Programming: Templates -- Input/Output Streams -- Recursion -- Introduction to Data Structures -- Standard Template Library -- Design Patterns.\nTable of Contents: Introduction to computers and Programming Languages -- Basics of C++ Programming -- Expressions and Statements -- Selection -- Repetition -- Functions -- User-Defined Types: Classes -- Arrays -- References, Pointers, and Memory Management -- Strings -- Relationships among Classes -- Polymorphism and Other Issues -- Operator Overloading -- Exception Handling -- Generic Programming: Templates -- Input/Output Streams -- Recursion -- Introduction to Data Structures -- Standard Template Library -- Design Patterns. Subjects: Object-oriented programming (Computer science), C++ (Computer programming language) Includes index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "evidenceId": "m_c_cmtsgcsmi00bkcz8kx5h6lda5_0_d_cmtsgcsmi00bkcz8kx5h6lda5_0",
+              "contentHash": "736e431dead9fb12f81b7395"
+            },
+            {
+              "text": "Fundamental of OOPs -- Inheritance, pointers, virtual functions and polymorphism -- Working with C++ files -- Managing console input/output operations -- Constructors and destructors and type conversions -- Unified modeling language (UML) -- Exception handling -- Package -- OOP system development.\nTable of Contents: Fundamental of OOPs -- Inheritance, pointers, virtual functions and polymorphism -- Working with C++ files -- Managing console input/output operations -- Constructors and destructors and type conversions -- Unified modeling language (UML) -- Exception handling -- Package -- OOP system development. Subjects: Object-oriented programming (Computer science) Includes bibliographical references and index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmu1m5tcv05ejf18klxb5lznm",
+              "evidenceId": "m_c_cmu1m5tcv05ejf18klxb5lznm_0_d_cmu1m5tcv05ejf18klxb5lznm_0",
+              "contentHash": "de00c76dcb1aa3b05cdebadd"
+            }
+          ],
+          "rowIndex": 9,
+          "topicHash": "4386bb4c4268520b7bf559bc",
+          "topicText": "<p><strong>Classes, Objects, and Encapsulation</strong></p><ul><li>Class definition, data members, and member functions</li><li>Access specifiers and encapsulation</li><li>Constructors, destructors, and object lifetime</li><li>Object-oriented design of program modules</li></ul>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "Classes and objects -- Constructors and destructors",
+              "method": "semantic_judgment",
+              "sourceId": "cmu1nqxup08frf18kdcke45m0",
+              "evidenceId": "m_c_cmu1nqxup08frf18kdcke45m0_0_d_cmu1nqxup08frf18kdcke45m0_0",
+              "componentId": "t1:c1"
+            },
+            {
+              "basis": "catalog_contents",
+              "quote": "User-Defined Types: Classes",
+              "method": "semantic_judgment",
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "evidenceId": "m_c_cmtsgcsmi00bkcz8kx5h6lda5_0_d_cmtsgcsmi00bkcz8kx5h6lda5_0",
+              "componentId": "t1:c1"
+            },
+            {
+              "basis": "catalog_contents",
+              "quote": "Constructors and destructors and type conversions -- Unified modeling language (UML)",
+              "method": "semantic_judgment",
+              "sourceId": "cmu1m5tcv05ejf18klxb5lznm",
+              "evidenceId": "m_c_cmu1m5tcv05ejf18klxb5lznm_0_d_cmu1m5tcv05ejf18klxb5lznm_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": [
+              "suggested_additional_references"
+            ]
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "4868761c932c94f0b9bca2cf",
+          "sourceMembership": "weekly",
+          "courseContextHash": "77748d3101acdbeca9437391",
+          "renderedCitations": [
+            "Forouzan, Behrouz A. 2020. C++ programming. McGraw-Hill Education. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28003.",
+            "3G E.-Learning. 2023. Object oriented programming. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29226.",
+            "Balagurusamy, E. 2021. Object-oriented programming with C++. McGraw Hill Education (India) Private Limited. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28016."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nClass Design Worksheet\nFinal Project Rubric\nC++ Integrated Development Environment",
+        "desired_learning_outcomes": "<p><strong>CO2:</strong> Apply recognized coding standards and best practices in writing readable and maintainable program code.</p><p><strong>CO7:</strong> Demonstrate a functional program that meets stated requirements under given constraints.</p><ul><li>Apply classes and objects to model program entities.</li><li>Demonstrate constructors, destructors, and encapsulation.</li></ul>",
+        "teaching_learning_activities": "Interactive discussion\nObject modeling exercise\nLaboratory work\nCooperative learning\nProject consultation"
+      },
+      {
+        "_rowId": "83f0c8c2-ab1b-4361-a476-db9d3b584d66",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Forouzan, Behrouz A. 2020. C++ programming. McGraw-Hill Education. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28003.\nGarrett, Eugene. 2022. Object oriented programming using C++. Kaufman Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28418.\nBalagurusamy, E. 2021. Object-oriented programming with C++. McGraw Hill Education (India) Private Limited. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28016.",
+        "time_frame": "Weeks 16-17 (10 hrs: 4 Lec, 6 Lab)",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Inheritance, Polymorphism, and the Standard Template Library</strong></p><ul><li>Base and derived classes; code reuse</li><li>Function overriding and dynamic binding</li><li>Standard library containers, iterators, and algorithms</li><li>Debugging and testing integrated components</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Inheritance, Polymorphism, and the Standard Template Library</strong></p><ul><li>Base and derived classes; code reuse</li><li>Function overriding and dynamic binding</li><li>Standard library containers, iterators, and algorithms</li><li>Debugging and testing integrated components</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Laboratory Exercise 8 (Inheritance and Polymorphism)\nFinal Project: Integrated Application Demonstration",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "83f0c8c2-ab1b-4361-a476-db9d3b584d66",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "812f15dd6290ea7c7fe9e47c",
+              "text": "Inheritance, Polymorphism, and the Standard Template Library; Base and derived classes; code reuse; Function overriding and dynamic binding; Standard library containers, iterators, and algorithms; Debugging and testing integrated components",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Inheritance, Polymorphism, and the Standard Template Library; Base and derived classes; code reuse; Function overriding and dynamic binding; Standard library containers, iterators, and algorithms; Debugging and testing integrated components",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "C++ programming",
+              "bookId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "campus": true,
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "citationId": "b:28003",
+              "inBibliography": true,
+              "identityFingerprint": "50ff9b171da816c28cce0ffd"
+            },
+            {
+              "role": "credited",
+              "title": "Object oriented programming using C++",
+              "bookId": "cmu1leust03bkf18kdzkgn10z",
+              "campus": true,
+              "sourceId": "cmu1leust03bkf18kdzkgn10z",
+              "citationId": "b:28418",
+              "inBibliography": true,
+              "identityFingerprint": "fbc216b0a2c7d98cc472cda0"
+            },
+            {
+              "role": "credited",
+              "title": "Object-oriented programming with C++",
+              "bookId": "cmu1nqxup08frf18kdcke45m0",
+              "campus": true,
+              "sourceId": "cmu1nqxup08frf18kdcke45m0",
+              "citationId": "b:28016",
+              "inBibliography": true,
+              "identityFingerprint": "85e36e205a99836b0a4712fd"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "Principles of object-oriented programming -- Beginning with C++ -- Tokens, expressions and control structures -- Functions in C++ -- Classes and objects -- Constructors and destructors -- Operator overloading and type conversions -- Inheritance: extending classes -- Pointers, virtual functions and polymorphism -- Managing console I/O operations -- Working with files -- Templates -- Exception handling -- Introduction to the standard template library -- Manipulating strings -- New features of ANSI C++ standard -- Object-oriented systems development.\nTable of Contents: Principles of object-oriented programming -- Beginning with C++ -- Tokens, expressions and control structures -- Functions in C++ -- Classes and objects -- Constructors and destructors -- Operator overloading and type conversions -- Inheritance: extending classes -- Pointers, virtual functions and polymorphism -- Managing console I/O operations -- Working with files -- Templates -- Exception handling -- Introduction to the standard template library -- Manipulating strings -- New features of ANSI C++ standard -- Object-oriented systems development. Subjects: Object-oriented programming (Computer science), C++ (Computer program language) Includes bibliographical references and index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmu1nqxup08frf18kdcke45m0",
+              "evidenceId": "m_c_cmu1nqxup08frf18kdcke45m0_0_d_cmu1nqxup08frf18kdcke45m0_0",
+              "contentHash": "1c46e45b71d6aff10c20b7fc"
+            },
+            {
+              "text": "Introduction to computers and Programming Languages -- Basics of C++ Programming -- Expressions and Statements -- Selection -- Repetition -- Functions -- User-Defined Types: Classes -- Arrays -- References, Pointers, and Memory Management -- Strings -- Relationships among Classes -- Polymorphism and Other Issues -- Operator Overloading -- Exception Handling -- Generic Programming: Templates -- Input/Output Streams -- Recursion -- Introduction to Data Structures -- Standard Template Library -- Design Patterns.\nTable of Contents: Introduction to computers and Programming Languages -- Basics of C++ Programming -- Expressions and Statements -- Selection -- Repetition -- Functions -- User-Defined Types: Classes -- Arrays -- References, Pointers, and Memory Management -- Strings -- Relationships among Classes -- Polymorphism and Other Issues -- Operator Overloading -- Exception Handling -- Generic Programming: Templates -- Input/Output Streams -- Recursion -- Introduction to Data Structures -- Standard Template Library -- Design Patterns. Subjects: Object-oriented programming (Computer science), C++ (Computer programming language) Includes index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "evidenceId": "m_c_cmtsgcsmi00bkcz8kx5h6lda5_0_d_cmtsgcsmi00bkcz8kx5h6lda5_0",
+              "contentHash": "736e431dead9fb12f81b7395"
+            },
+            {
+              "text": "The programming language C++ -- C++ class -- Executing turbo C++ -- Iterators in C++ -- Function templates in C++ -- C++ standard library programme -- Array and pointer -- Operators and control structures -- Function of overloading constructors -- Objects and object-oriented programming -- C++ in binary tree -- Strings programming.\nTable of Contents: The programming language C++ -- C++ class -- Executing turbo C++ -- Iterators in C++ -- Function templates in C++ -- C++ standard library programme -- Array and pointer -- Operators and control structures -- Function of overloading constructors -- Objects and object-oriented programming -- C++ in binary tree -- Strings programming. Subjects: Object-oriented programming, C++ (Computer language) Includes bibliographical references and index.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]+description:0",
+              "sourceId": "cmu1leust03bkf18kdzkgn10z",
+              "evidenceId": "m_c_cmu1leust03bkf18kdzkgn10z_0_d_cmu1leust03bkf18kdzkgn10z_0",
+              "contentHash": "03dfe1c18a7113c3bf1cef25"
+            }
+          ],
+          "rowIndex": 10,
+          "topicHash": "812f15dd6290ea7c7fe9e47c",
+          "topicText": "<p><strong>Inheritance, Polymorphism, and the Standard Template Library</strong></p><ul><li>Base and derived classes; code reuse</li><li>Function overriding and dynamic binding</li><li>Standard library containers, iterators, and algorithms</li><li>Debugging and testing integrated components</li></ul>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "Inheritance: extending classes -- Pointers, virtual functions and polymorphism -- Managing console I/O operations -- Working with files -- Templates -- Exception handling -- Introduction to the standard template library",
+              "method": "semantic_judgment",
+              "sourceId": "cmu1nqxup08frf18kdcke45m0",
+              "evidenceId": "m_c_cmu1nqxup08frf18kdcke45m0_0_d_cmu1nqxup08frf18kdcke45m0_0",
+              "componentId": "t1:c1"
+            },
+            {
+              "basis": "catalog_contents",
+              "quote": "Polymorphism and Other Issues -- Operator Overloading -- Exception Handling -- Generic Programming: Templates -- Input/Output Streams -- Recursion -- Introduction to Data Structures -- Standard Template Library",
+              "method": "semantic_judgment",
+              "sourceId": "cmtsgcsmi00bkcz8kx5h6lda5",
+              "evidenceId": "m_c_cmtsgcsmi00bkcz8kx5h6lda5_0_d_cmtsgcsmi00bkcz8kx5h6lda5_0",
+              "componentId": "t1:c1"
+            },
+            {
+              "basis": "catalog_contents",
+              "quote": "Iterators in C++ -- Function templates in C++ -- C++ standard library programme",
+              "method": "semantic_judgment",
+              "sourceId": "cmu1leust03bkf18kdzkgn10z",
+              "evidenceId": "m_c_cmu1leust03bkf18kdzkgn10z_0_d_cmu1leust03bkf18kdzkgn10z_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": [
+              "suggested_additional_references"
+            ]
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "ef37b10d2a18b656e099b69a",
+          "sourceMembership": "weekly",
+          "courseContextHash": "77748d3101acdbeca9437391",
+          "renderedCitations": [
+            "Forouzan, Behrouz A. 2020. C++ programming. McGraw-Hill Education. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28003.",
+            "Garrett, Eugene. 2022. Object oriented programming using C++. Kaufman Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28418.",
+            "Balagurusamy, E. 2021. Object-oriented programming with C++. McGraw Hill Education (India) Private Limited. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28016."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nStandard Library Reference Sheet\nTest Case Template\nC++ Integrated Development Environment",
+        "desired_learning_outcomes": "<p><strong>CO6:</strong> Demonstrate integration of program components into a working application within a target user environment.</p><p><strong>CO7:</strong> Demonstrate a functional program that meets stated requirements under given constraints.</p><ul><li>Apply inheritance to extend class hierarchies.</li><li>Demonstrate polymorphism through overridden member functions.</li><li>Apply standard library containers and algorithms.</li></ul>",
+        "teaching_learning_activities": "Interactive discussion\nLive coding demonstration\nLaboratory work\nPeer testing session\nReal Time Consultations"
+      },
+      {
+        "_rowId": "9e00d140-43be-4957-af6a-258a54c7df69",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "",
+        "time_frame": "Week 18 (5 hrs: 2 Lec, 3 Lab)",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Weeks 11-17 Lessons</strong></p><ul><li>Arrays, strings, and pointer-based data handling</li><li>Classes, inheritance, and polymorphism</li><li>Memory management and standard library use</li><li>Integrated application testing and documentation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Integration of Weeks 11-17 Lessons</strong></p><ul><li>Arrays, strings, and pointer-based data handling</li><li>Classes, inheritance, and polymorphism</li><li>Memory management and standard library use</li><li>Integrated application testing and documentation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Final Examination\nFinal Project: Integrated Application Demonstration",
+        "_referenceMapping": {
+          "gaps": [
+            {
+              "phrase": "Integration of Weeks 11-17 Lessons; Arrays, strings, and pointer-based data handling; Classes, inheritance, and polymorphism; Memory management and standard library use; Integrated application testing and documentation",
+              "reason": "shortlist_truncated",
+              "status": "unavailable",
+              "componentId": "t1:c1"
+            }
+          ],
+          "rowId": "9e00d140-43be-4957-af6a-258a54c7df69",
+          "status": "unavailable",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "8e9604e21400adfdf0f9781b",
+              "text": "Integration of Weeks 11-17 Lessons; Arrays, strings, and pointer-based data handling; Classes, inheritance, and polymorphism; Memory management and standard library use; Integrated application testing and documentation",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Integration of Weeks 11-17 Lessons; Arrays, strings, and pointer-based data handling; Classes, inheritance, and polymorphism; Memory management and standard library use; Integrated application testing and documentation",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [],
+          "evidence": [],
+          "rowIndex": 11,
+          "topicHash": "8e9604e21400adfdf0f9781b",
+          "topicText": "<p><strong>Integration of Weeks 11-17 Lessons</strong></p><ul><li>Arrays, strings, and pointer-based data handling</li><li>Classes, inheritance, and polymorphism</li><li>Memory management and standard library use</li><li>Integrated application testing and documentation</li></ul>",
+          "topicField": "content_area",
+          "assignments": [],
+          "repairRound": 1,
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": [
+              "suggested_additional_references"
+            ]
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+          "sourceMembership": "weekly",
+          "suitableReadings": [
+            {
+              "title": "Introduction to C++",
+              "phrase": "Integration of Weeks 11-17 Lessons; Arrays, strings, and pointer-based data handling; Classes, inheritance, and polymorphism; Memory management and standard library use; Integrated application testing and documentation",
+              "reason": "reviewed as different instructional meaning: Catalog contents list C++ topics (arrays, pointers, classes, inheritance, memory management, STL, application example) but do not establish the week's integrative task of testing and documenting an integrated application across Weeks 11-17. Metadata only; no verified text on integrated testing/docum",
+              "verdict": "not_suitable",
+              "evidence": {
+                "text": "Introduction to C++ -- Variables, constants, and arithmetic conversions -- Data input/output -- Operators -- Program control -- Loops -- Arrays -- Pointers -- Characters -- Strings -- Functions -- Searching and sorting arrays -- Structures and unions -- Information classification: general -- Memory management and data structures -- Preprocessor and macros -- More about functions -- Classes and objects -- Operator overloading -- More about classes -- Inheritance -- More about inheritance -- Exceptions -- Class templates -- Files -- Namespaces, type cast operators, and smart -- Pointers -- Intro",
+                "basis": "catalog_contents",
+                "locator": "tableOfContents[0]+description:0",
+                "contentHash": "c1ed34d9244c48580fab6920"
+              },
+              "sourceId": "cmtj8lsl300bo5v8ka1nzk8od",
+              "componentId": "t1:c1",
+              "identityFingerprint": "a7952950c3981a0e89c5ea72"
+            },
+            {
+              "title": "Object-oriented programming with C++",
+              "phrase": "Integration of Weeks 11-17 Lessons; Arrays, strings, and pointer-based data handling; Classes, inheritance, and polymorphism; Memory management and standard library use; Integrated application testing and documentation",
+              "reason": "reviewed as different instructional meaning: Catalog contents list C++ topics (classes, inheritance, pointers, STL, strings) but do not teach the scheduled integration task: integrated application testing, documentation, or a synthesis of weeks 11-17. Adjacent subject matter only, no verified instructional treatment.",
+              "verdict": "not_suitable",
+              "evidence": {
+                "text": "Principles of object-oriented programming -- Beginning with C++ -- Tokens, expressions and control structures -- Functions in C++ -- Classes and objects -- Constructors and destructors -- Operator overloading and type conversions -- Inheritance: extending classes -- Pointers, virtual functions and polymorphism -- Managing console I/O operations -- Working with files -- Templates -- Exception handling -- Introduction to the standard template library -- Manipulating strings -- New features of ANSI C++ standard -- Object-oriented systems development.\nTable of Contents: Principles of object-orient",
+                "basis": "catalog_contents",
+                "locator": "tableOfContents[0]+description:0",
+                "contentHash": "1c46e45b71d6aff10c20b7fc"
+              },
+              "sourceId": "cmu1nqxup08frf18kdcke45m0",
+              "componentId": "t1:c1",
+              "identityFingerprint": "85e36e205a99836b0a4712fd"
+            },
+            {
+              "title": "Introduction to programming with C++ for engineers",
+              "phrase": "Integration of Weeks 11-17 Lessons; Arrays, strings, and pointer-based data handling; Classes, inheritance, and polymorphism; Memory management and standard library use; Integrated application testing and documentation",
+              "reason": "reviewed as different instructional meaning: Catalog contents list C++ basics, object-oriented programming, and memory management, which are adjacent to parts of the scope, but no arrays/strings/pointer data handling, STL use, or integrated application testing/documentation is named. Metadata only; no verified text.",
+              "verdict": "not_suitable",
+              "evidence": {
+                "text": "Introductions -- Introduction to programming -- C++ basics -- Delving into object-oriented programming -- Memory management -- Advanced object-oriented programming -- Computer arithmetic -- Basics of parallel programming.\n\"Increasingly, students of subjects other than Computer Science need to learn computer science basics. In this respect, students of Electronics, Telecommunication, Automatics, Robotics, etc. need to be well prepared to program low-level microprocessor platforms, to know programming concepts of simple and advanced operating systems (e.g. uC/OS, FreeRTOS and Linux), be well pre",
+                "basis": "catalog_contents",
+                "locator": "tableOfContents[0]+description:0",
+                "contentHash": "fc6b5f8d55474627c7228eef"
+              },
+              "sourceId": "cmu1lhlbp03gwf18kv8x8zz50",
+              "componentId": "t1:c1",
+              "identityFingerprint": "cd4d77019f851efd457defee"
+            },
+            {
+              "title": "Professional C++",
+              "phrase": "Integration of Weeks 11-17 Lessons; Arrays, strings, and pointer-based data handling; Classes, inheritance, and polymorphism; Memory management and standard library use; Integrated application testing and documentation",
+              "reason": "reviewed as different instructional meaning: The catalog description is a general advanced C++ book blurb mentioning testing/debugging and C++23 features, but it does not teach the scheduled integration scope: arrays/strings/pointers, classes/inheritance/polymorphism, memory management/STL, or integrated application testing and documentation.",
+              "verdict": "not_suitable",
+              "evidence": {
+                "text": "Expand your C++ knowledge quickly and efficiently with this advanced resource In the newly revised sixth edition of Professional C++, veteran software engineer and developer Marc Gregoire delivers yet another volume that raises the bar for advanced programming manuals. Covering almost all features of the new C++ standard codenamed C++23, the book offers case studies with working code that’s been tested on Windows and Linux. As the leading resource for dedicated and knowledgeable professionals seeking to advance their C++ skills, this book provides resources that help readers: Master new featur",
+                "basis": "catalog_description",
+                "locator": "description:0+chunk:564ab941-6250-4676-84a4-cd0c85786223",
+                "contentHash": "c9766d1a6e8ac637d14a3de0"
+              },
+              "sourceId": "cmu1n5zsi077kf18kytkvot2k",
+              "componentId": "t1:c1",
+              "identityFingerprint": "a18219356af55dc22ce86a05"
+            },
+            {
+              "title": "Practical C++ STL Programming: Real-World Applications with C++20 and C++23",
+              "phrase": "Integration of Weeks 11-17 Lessons; Arrays, strings, and pointer-based data handling; Classes, inheritance, and polymorphism; Memory management and standard library use; Integrated application testing and documentation",
+              "reason": "reviewed as different instructional meaning: The catalog description only states the book covers STL topics and C++20/23 constructs; it does not teach arrays/strings/pointers, classes/inheritance/polymorphism, memory management, or integrated testing/documentation.",
+              "verdict": "not_suitable",
+              "evidence": {
+                "text": "This comprehensive guide covers a broad range of STL programming topics and highlights numerous programming constructs from the C++20 and C++23 standards.",
+                "basis": "catalog_description",
+                "locator": "description:0",
+                "contentHash": "5215147fe111f6858b9621e0"
+              },
+              "sourceId": "cmvyg8esl046ahk8kfwo2rm9l",
+              "componentId": "t1:c1",
+              "identityFingerprint": "b4c1ed91e40f9e74ee3049b8"
+            },
+            {
+              "title": "Explorations in numerical analysis",
+              "phrase": "Integration of Weeks 11-17 Lessons; Arrays, strings, and pointer-based data handling; Classes, inheritance, and polymorphism; Memory management and standard library use; Integrated application testing and documentation",
+              "reason": "reviewed as different instructional meaning: The excerpt is a numerical analysis textbook's contents/description covering linear systems, interpolation, ODEs, etc. It does not teach C++ arrays, strings, pointers, classes, inheritance, polymorphism, memory management, STL, or integrated application testing/documentation.",
+              "verdict": "not_suitable",
+              "evidence": {
+                "text": "Part I Preliminaries -- 1. What is numerical analysis? -- 2. Understanding error -- Part II Numerical linear algebra -- 3. Direct methods for linear systems -- 4. Least squares problems -- 5. Iterative methods for linear systems -- 6. Eigenvalue problems -- Part III Data fitting and function approximation -- 7. Polynomial interpolation -- 8. Approximation of functions -- Part IV Nonlinear equations and optimization -- 10. Zeros of nonlinear functions -- 11. Optimization -- Part V Differential equations -- 12. Initial value problems -- Two-point boundary value problems -- 14. Partial differenti",
+                "basis": "catalog_contents",
+                "locator": "tableOfContents[0]+description:0",
+                "contentHash": "4dd4e19ed8b88dd9fbbf7f3c"
+              },
+              "sourceId": "cmu1q3o0q0cw0f18ksbvj2zv1",
+              "componentId": "t1:c1",
+              "identityFingerprint": "49c8f67b67c7ac64885a0339"
+            }
+          ],
+          "courseContextHash": "77748d3101acdbeca9437391",
+          "renderedCitations": []
+        },
+        "resources_materials": "Final Examination Questionnaire\nFinal Project Rubric\nLearning Management System (LeOnS)\nC++ Integrated Development Environment",
+        "desired_learning_outcomes": "<p><strong>CO2, CO4, CO6, CO7, CO8</strong></p><ul><li>Demonstrate mastery of object-oriented concepts, memory management, and standard library use.</li><li>Present the integrated application and its test results.</li></ul>",
+        "teaching_learning_activities": "Written examination\nProject demonstration\nOral presentation\nPeer evaluation"
+      },
+      {
+        "_rowId": "000a9390-c101-483a-962f-5c8552ef35b0",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "Week 19",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}",
+        "content_area": "CARE WEEK",
+        "assessment_tasks": "N/A",
+        "resources_materials": "N/A",
+        "desired_learning_outcomes": "N/A",
+        "teaching_learning_activities": "N/A"
+      }
+    ]
+  },
+  "contractVersion": 3,
+  "proposal": {
+    "proposalId": "prop_8830c25fa3804fa17d9f750f",
+    "syllabusId": "cmwjqxjlz0002eusegqehxcgr",
+    "actorId": "usr_qa_instructor",
+    "requestId": "3d6e2144-9ed1-4b86-9a67-5743a5406840",
+    "baseUpdatedAt": "2026-11-16T21:01:11.312Z",
+    "standardsRevision": "e4478dd535d9271ba80b254a9703ba6c47fa3eacee30e565a48048e0ce8fd11c",
+    "templateHash": "bd32f79fe823cac4",
+    "courseHash": "f673eb773bcd4b82",
+    "contextHash": "a1da390a8e1ae342",
+    "promptVersion": "2.0",
+    "clarification": {
+      "kind": "unsupported_selection",
+      "bookIds": [
+        "cmu1nqxup08frf18kdcke45m0",
+        "cmtsgcsmi00bkcz8kx5h6lda5"
+      ],
+      "supportedBookIds": [
+        "cmtsgcsa9008rcz8kovwymseo"
+      ],
+      "reason": "requested_addition_count_unmet",
+      "options": [
+        "exclude",
+        "move_to_additional"
+      ],
+      "titles": {
+        "cmu1nqxup08frf18kdcke45m0": "Object-oriented programming with C++",
+        "cmtsgcsmi00bkcz8kx5h6lda5": "C++ programming"
+      },
+      "lines": []
+    },
+    "contractVersion": 3,
+    "requiresClarification": false,
+    "clarificationPrompt": null,
+    "groups": [
+      {
+        "id": "group_1",
+        "operation": "REFINE",
+        "targetSection": "learning_plan",
+        "authorization": {
+          "mode": "document_operations",
+          "targetSection": "learning_plan",
+          "definition": {
+            "name": "learning_plan",
+            "label": "Learning Plan",
+            "fields": [
+              {
+                "name": "desired_learning_outcomes",
+                "label": "Desired Learning Outcomes",
+                "locked": false,
+                "binding": "learning_outcome",
+                "semantic": {
+                  "id": "0264f90f-22e6-4253-9873-f8b78afeb547",
+                  "role": "learning_outcome",
+                  "confirmed": true
+                },
+                "cellIndex": 0,
+                "valueSource": "user"
+              },
+              {
+                "name": "content_area",
+                "label": "Content Area",
+                "locked": false,
+                "binding": "learning_content",
+                "semantic": {
+                  "id": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22",
+                  "role": "learning_content",
+                  "confirmed": true
+                },
+                "cellIndex": 1,
+                "valueSource": "user"
+              },
+              {
+                "name": "resources_materials",
+                "label": "Resources/Materials",
+                "locked": false,
+                "binding": "resources",
+                "semantic": {
+                  "id": "b330fe5b-5328-4c14-bc0f-25a745003a6b",
+                  "role": "resources",
+                  "confirmed": true
+                },
+                "cellIndex": 2,
+                "valueSource": "user"
+              },
+              {
+                "name": "teaching_learning_activities",
+                "label": "Teaching And Learning Activities",
+                "locked": false,
+                "binding": "learning_activity",
+                "semantic": {
+                  "id": "bce44e4d-e6fb-4dc5-9ab1-6d2ee62510a6",
+                  "role": "learning_activity",
+                  "confirmed": true
+                },
+                "cellIndex": 3,
+                "valueSource": "user"
+              },
+              {
+                "name": "assessment_tasks",
+                "label": "Assessment Tasks",
+                "locked": false,
+                "binding": "assessment",
+                "semantic": {
+                  "id": "6c5239cc-ffbc-4532-a7fd-60e74a9697bd",
+                  "role": "assessment",
+                  "confirmed": true
+                },
+                "cellIndex": 4,
+                "valueSource": "user"
+              },
+              {
+                "name": "references",
+                "label": "References",
+                "locked": false,
+                "binding": "references",
+                "semantic": {
+                  "id": "216465e6-1061-4f9d-83d6-a0b78f321e7f",
+                  "role": "references",
+                  "confirmed": true
+                },
+                "cellIndex": 5,
+                "valueSource": "user"
+              },
+              {
+                "name": "time_frame",
+                "label": "Time Frame And Contact Hours",
+                "locked": false,
+                "binding": "week_range",
+                "semantic": {
+                  "id": "3d1d87af-0f2e-4a90-beee-79de4068d0a1",
+                  "role": "week_range",
+                  "confirmed": true
+                },
+                "cellIndex": 6,
+                "valueSource": "user"
+              }
+            ],
+            "source": {
+              "sectionTitle": "V. LEARNING PLAN",
+              "tableBlockId": "tbl_5",
+              "templateRowIndex": 1
+            },
+            "binding": "learning_plan",
+            "maxRows": 40,
+            "minRows": 1,
+            "aiConfig": {
+              "enabled": true
+            },
+            "semantic": {
+              "id": "c462176b-84da-4c39-8071-95514d394576",
+              "role": "learning_plan",
+              "confirmed": true
+            },
+            "removable": false,
+            "rendering": {
+              "rowMode": "repeat",
+              "styleRowIndices": [
+                1,
+                2
+              ]
+            },
+            "exampleRows": [
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 1",
+                "content_area": "Course OrientationCapstone Project 2 Guidelines and Deliverables",
+                "assessment_tasks": "Attendance",
+                "resources_materials": "Course SyllabusPowerPoint PresentationLearning Management System (LeOnS)",
+                "desired_learning_outcomes": "Be re-oriented with the VMGO of the institution.Be oriented with Capstone Project 2 Guidelines and deliverables. ",
+                "teaching_learning_activities": "Interactive discussion"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 2-4",
+                "content_area": "Chapter 4 Content and Formatting80% System/Software Prototype with Data Process Model (Logical Diagram)",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Solve the computing problem following the phases of the Software Development Methodology (SDM). Construct a data and process modelling diagrams that will serve as blueprint of the system. Present the system prototype in second loop: 80% with a logical diagram.Compose a comprehensive discussion on evaluation and testing result, while implementing the PIIILS structure.Perform data gathering procedure and apply appropriate data analyses for the collected data.Adopt the standard chapter formatting as per guidelines.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  Erich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 5-6",
+                "content_area": "Chapter 5 Content and Formatting100% System/ Software Prototype with Data Process Model (Logical Diagram)",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Compose recommendations for the further improvement of the developed software solution.  Adopt the standard chapter formatting as per guidelines.Present the system prototype in second loop: 100% with a logical diagram.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 7",
+                "content_area": "Finalizing Chapter 1 – 5 and System OutputPre-Oral Defense Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "\tObserve adherence to the guidelines of oral presentation. Prepare all the required deliverables for Pre-Oral Defense.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 8-9",
+                "content_area": "Pre-Oral Defense",
+                "assessment_tasks": "Oral Examination (Pre-Oral Defense )",
+                "resources_materials": "Pre-Oral Defense Rubric",
+                "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators to qualify for FOD.",
+                "teaching_learning_activities": "Oral Examination"
+              },
+              {
+                "references": "N/A",
+                "time_frame": "Week 10",
+                "content_area": "CARE WEEK",
+                "assessment_tasks": "N/A",
+                "resources_materials": "N/A",
+                "desired_learning_outcomes": "N/A",
+                "teaching_learning_activities": "N/A"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                "time_frame": "Week 11-12",
+                "content_area": "Content and Formatting of the Preliminary Pages, Bibliography and Appendices100% Final System Prototype with Data Process ModelIntellectual Property RightsFinal Oral Defense Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Prepare the content of preliminary pages.Adopt the standard chapter formatting as per guidelines. Present the system prototype in final loop: 100% with a logical diagram.Discuss the concepts intellectual property right.Prepare all deliverables for the Final Oral Defense. ",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 13-15",
+                "content_area": "Final Oral Defense",
+                "assessment_tasks": "Oral Examination (Final-Oral Defense )",
+                "resources_materials": "Final Oral Defense Rubric",
+                "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators for final verdict.",
+                "teaching_learning_activities": "Oral Examination"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                "time_frame": "Week 16-18",
+                "content_area": "Paper Publication Preparation (ACM Format of the Manuscript)Bluebook Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)",
+                "desired_learning_outcomes": "1. Prepare and submit the final hard bounded copy of the full-blown manuscript.",
+                "teaching_learning_activities": "Interactive discussionReal Time Consultations"
+              },
+              {
+                "references": "N/A",
+                "time_frame": "Week 19",
+                "content_area": "CARE WEEK",
+                "assessment_tasks": "N/A",
+                "resources_materials": "N/A",
+                "desired_learning_outcomes": "N/A",
+                "teaching_learning_activities": "N/A"
+              }
+            ],
+            "topicSdgFieldId": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22"
+          },
+          "operations": [],
+          "constraints": {
+            "termWeeks": 19
+          }
+        },
+        "changes": {
+          "values": []
+        },
+        "metadata": {
+          "citationRequest": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": []
+          },
+          "contextReadKeys": [
+            "course_title",
+            "semester_academic_year",
+            "degree_program",
+            "course_code",
+            "course_title_2",
+            "credit_units",
+            "contact_hours_lec",
+            "contact_hours_lab",
+            "prerequisites",
+            "course_description",
+            "grading_computation",
+            "program_chair_name",
+            "dean_name",
+            "program_outcomes",
+            "course_outcomes",
+            "course_outline",
+            "course_requirements",
+            "grading_system",
+            "learning_plan",
+            "_courseSdgIds"
+          ],
+          "operations": [],
+          "referenceMapping": [
+            {
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "5a48bfb3-c436-4eb5-a7c9-ff6597a98f94",
+              "rowIndex": 2,
+              "topicField": "content_area",
+              "topicHash": "f83e4b699d543f3db94184d1",
+              "topicText": "<p><strong>Problem Analysis and Selection Control Structures</strong></p><ul><li>Problem analysis sheet: inputs, processes, outputs, constraints</li><li>Boolean expressions and logical conditions</li><li>Conditional statements and multi-way branching</li><li>Nested selection and common logic errors</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Problem Analysis and Selection Control Structures; Problem analysis sheet: inputs, processes, outputs, constraints; Boolean expressions and logical conditions; Conditional statements and multi-way branching; Nested selection and common logic errors",
+                  "hash": "f83e4b699d543f3db94184d1",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Problem Analysis and Selection Control Structures; Problem analysis sheet: inputs, processes, outputs, constraints; Boolean expressions and logical conditions; Conditional statements and multi-way branching; Nested selection and common logic errors",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [
+                {
+                  "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+                  "bookId": "cmtsgcsa9008rcz8kovwymseo",
+                  "citationId": "b:30027",
+                  "title": "Programming and problem solving with C++",
+                  "identityFingerprint": "166ba0975d3081a92b75228b",
+                  "role": "credited",
+                  "campus": true,
+                  "inBibliography": true
+                }
+              ],
+              "evidence": [
+                {
+                  "evidenceId": "c_cmtsgcsa9008rcz8kovwymseo_0",
+                  "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+                  "basis": "catalog_contents",
+                  "contentHash": "f38900794aeb0a5cb8238d3f",
+                  "text": "Overview of programming and problem solving -- C++ syntax and semantics, and the program development process -- Numeric types, expressions, and output -- program input and the software design process -- Conditions, logical expressions, and selection control structures -- Looping -- Additional control structures -- Functions -- Scope, lifetime, and more on functions -- User-defined data types -- Arrays -- Classes and abstraction -- Array-based lists -- Dynamic data and linked lists -- Inheritance, polymorphism, and object-oriented design -- Templates, operator overloading, and exceptions -- Introduction to data structures using the standard template library -- Recursion.",
+                  "locator": "tableOfContents[0]"
+                }
+              ],
+              "assignments": [
+                {
+                  "componentId": "t1:c1",
+                  "sourceId": "cmtsgcsa9008rcz8kovwymseo",
+                  "evidenceId": "c_cmtsgcsa9008rcz8kovwymseo_0",
+                  "basis": "catalog_contents",
+                  "method": "semantic_judgment",
+                  "quote": "Conditions, logical expressions, and selection control structures"
+                }
+              ],
+              "gaps": [],
+              "status": "complete",
+              "citationCellHash": "81e7d33f8d82eb2b6ad05169",
+              "renderedCitations": [
+                "Dale, Nell. 2023. Programming and problem solving with C++. Jones & Bartlett Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30027."
+              ],
+              "renderedCell": "Dale, Nell. 2023. Programming and problem solving with C++. Jones & Bartlett Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30027.",
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "77748d3101acdbeca9437391",
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              },
+              "retrievalStatus": {
+                "pathsCompleted": 1,
+                "truncated": false,
+                "unavailable": false
+              }
+            }
+          ],
+          "referenceReview": [
+            {
+              "rowIndex": 2,
+              "status": "needs_review",
+              "evidenceStatus": "candidate",
+              "advisoryVerdict": "supported",
+              "bookTitle": "Programming and problem solving with C++",
+              "chunkExcerpt": "Overview of programming and problem solving -- C++ syntax and semantics, and the program development process -- Numeric types, expressions, and output -- program input and the software design process -- Conditions, logical expressions, and selection control structures -- Looping -- Additional control structures -- Functions -- Scope, lifetime, and more on functions -- User-defined data types -- Ar",
+              "uncoveredSubtopics": [],
+              "citationMappingVersion": 5,
+              "rowStatus": "complete"
+            }
+          ],
+          "clarification": {
+            "kind": "unsupported_selection",
+            "bookIds": [
+              "cmu1nqxup08frf18kdcke45m0",
+              "cmtsgcsmi00bkcz8kx5h6lda5"
+            ],
+            "supportedBookIds": [
+              "cmtsgcsa9008rcz8kovwymseo"
+            ],
+            "reason": "requested_addition_count_unmet",
+            "options": [
+              "exclude",
+              "move_to_additional"
+            ],
+            "titles": {
+              "cmu1nqxup08frf18kdcke45m0": "Object-oriented programming with C++",
+              "cmtsgcsmi00bkcz8kx5h6lda5": "C++ programming"
+            },
+            "lines": []
+          },
+          "inputHash": "becfbb86229d4bed",
+          "sdgMappings": []
+        },
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "4d70e184ebcbd84c",
+          "dependencyHashes": {
+            "course_title": "08c5bfc65afa2313",
+            "semester_academic_year": "0b5b0f5360ea7256",
+            "degree_program": "d660b02b6629c320",
+            "course_code": "2d57aa561f9cda20",
+            "course_title_2": "7376bcfb7235559d",
+            "credit_units": "a4aab3f1f08004e9",
+            "contact_hours_lec": "cc11310c456c3690",
+            "contact_hours_lab": "a4aab3f1f08004e9",
+            "prerequisites": "c44e6dd700593104",
+            "course_description": "99b5192d13a7a9b1",
+            "grading_computation": "57e5f10c8cae81ec",
+            "program_chair_name": "284905fc988a8e21",
+            "dean_name": "326bb30aeb290326",
+            "program_outcomes": "9fb67e591f6b8f7e",
+            "course_outcomes": "da44784059ff16c4",
+            "course_outline": "43debc56c143dd14",
+            "course_requirements": "86ad772831e58961",
+            "grading_system": "f4152ce0a91f885a",
+            "_courseSdgIds": "d604104ba4007ea1"
+          }
+        },
+        "constraints": {
+          "termWeeks": 19
+        },
+        "contractVersion": 3
+      }
+    ],
+    "expiresAt": "2026-11-17T14:02:08.105Z",
+    "createdAt": "2026-11-17T13:32:08.105Z",
+    "status": "PROPOSED",
+    "validationErrors": []
+  }
+}

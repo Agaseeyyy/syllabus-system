@@ -1,0 +1,79 @@
+{
+  "tag": "F6-IT101-SEQ2",
+  "mode": "segment",
+  "instruction": "Now generate the Suggested Additional References consistent with the learning plan.",
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "isRevision": false,
+  "includeKeys": [
+    "suggested_additional_references"
+  ],
+  "status": "done",
+  "reasonCode": null,
+  "error": null,
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "timings": {
+    "submitToFirstEventSec": 2.491,
+    "submitToTerminalSec": 16.841,
+    "eventCount": 3
+  },
+  "eventCount": 3,
+  "modelEvent": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+  "eventTypes": [
+    "model",
+    "repaired",
+    "done"
+  ],
+  "eventMessages": [
+    {
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "type": "repaired",
+      "message": "Normalized references to verified library records."
+    },
+    {
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ],
+  "proposalId": "prop_cbb70a5c68c7eb46ad1697d1",
+  "proposalStatus": "PROPOSED",
+  "groups": [
+    {
+      "op": "REGENERATE",
+      "target": "suggested_additional_references",
+      "len": 1773
+    }
+  ],
+  "lpRows": 0,
+  "lpWeeks": [],
+  "lpFieldFill": {
+    "content_area": "0/0",
+    "desired_learning_outcomes": "0/0",
+    "teaching_learning_activities": "0/0",
+    "assessment_tasks": "0/0",
+    "references": "0/0",
+    "resources_materials": "0/0",
+    "time_frame": "0/0"
+  },
+  "lpRefCount": 0,
+  "lpRefs": [],
+  "lpRefSamples": [],
+  "outcomesRaw": null,
+  "outcomes": null,
+  "suggestedRefsType": "string",
+  "suggestedRefsText": "Parsons, June Jamrich. 2023. New perspectives on computer concepts. Cengage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32721. Verma, Manoj. 2023. Introduction to computing. Random Publications LLP. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31949. Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835. Maynard, Penelope. 2020. Principles of computer science. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28246. Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405. 3G E.-Learning. 2022. Computer applications. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27942. Saxena, Preeti. 2024. Information technology. S.K. Kataria & Sons. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30853. Murray, Benjamin. 2022. Computer networking. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28249. 3G E.-Learning. 2022. Computer networks and security. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=13227. Padallan, Jocelyn O. 2020. Information and computer ethics. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27945. Kuzmiakova, Adele. 2021. Professionals and careers in computer science and technology. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26268.",
+  "suggestedRefCount": 1,
+  "apaYearPattern": 0,
+  "bareYearPattern": 11,
+  "kohaLinks": 11,
+  "lpKohaLinks": 0,
+  "lpNaRefs": 0,
+  "sectionsPresent": [
+    "suggested_additional_references"
+  ],
+  "filipinoMarkers": 0
+}

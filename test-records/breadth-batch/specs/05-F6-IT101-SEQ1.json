@@ -1,0 +1,13 @@
+{
+  "tag": "F6-IT101-SEQ1",
+  "syllabusId": "cmweqphg30001u9seyysrzc3i",
+  "mode": "segment",
+  "instruction": "Generate the Learning Plan first with detailed weekly topics and outcomes.",
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "includeKeys": [
+    "learning_plan"
+  ],
+  "isRevision": false,
+  "revisionSourceId": null
+}

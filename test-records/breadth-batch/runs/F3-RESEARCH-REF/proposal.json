@@ -1,0 +1,129 @@
+{
+  "proposalId": "prop_5771d9f46b4162eb1594c03c",
+  "syllabusId": "cmwh9364l0000emsevbuas6vs",
+  "actorId": "usr_qa_instructor",
+  "requestId": "6c1de75f-ae19-420f-96c8-a3e93c1334ff",
+  "baseUpdatedAt": "2026-11-15T03:03:54.310Z",
+  "standardsRevision": "5a71dbd9f20ae3359a97e3156d0bec68ae69cc8c02b9677886ffb58c646aec34",
+  "templateHash": "bd32f79fe823cac4",
+  "courseHash": "a6927d496b63a8cf",
+  "contextHash": "abe9a3f47f71f9f4",
+  "promptVersion": "2.0",
+  "contractVersion": 2,
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "groups": [
+    {
+      "id": "group_1",
+      "operation": "REGENERATE",
+      "targetSection": "suggested_additional_references",
+      "authorization": {
+        "mode": "section_text",
+        "targetSection": "suggested_additional_references"
+      },
+      "changes": "<ul><li>Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748.</li><li>Creswell, John W. 2023. Research design. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33096.</li><li>Preston, Donald. 2022. Research methodology and quantitative techniques. Kaufman Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29239.</li><li>Sergote, Jessie F. 2024. Introduction to research. Unlimited Books Library Services & Publishing Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31269.</li><li>Cox, Keith S. 2022. Interpreting basic statistics. Routledge. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30324.</li><li>Jones, Rhys C. 2024. Statistical literacy. Sage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33243.</li><li>Day, Trevor. 2023. Success in academic writing. Bloomsbury Academic. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33678.</li><li>American Psychological Association. 2020. Publication manual of the American psychological association. American Psychological Association. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33066.</li></ul>",
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        },
+        "referenceEvidence": [
+          {
+            "bookId": "cmu1l8hb902zuf18kkqey5d7g",
+            "renderedCitation": "Oates, Briony J. 2022. Researching information systems and computing. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29748."
+          },
+          {
+            "bookId": "cmw8tg4xu00vgn5sec9zdnwq5",
+            "renderedCitation": "Creswell, John W. 2023. Research design. SAGE. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33096."
+          },
+          {
+            "bookId": "cmtsgcsps00cccz8k91qqk7ie",
+            "renderedCitation": "Preston, Donald. 2022. Research methodology and quantitative techniques. Kaufman Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29239."
+          },
+          {
+            "bookId": "cmu1ka1mp018mf18k0tbujey5",
+            "renderedCitation": "Sergote, Jessie F. 2024. Introduction to research. Unlimited Books Library Services & Publishing Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31269."
+          },
+          {
+            "bookId": "cmu1l9749031jf18k0maw1brd",
+            "renderedCitation": "Cox, Keith S. 2022. Interpreting basic statistics. Routledge. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30324."
+          },
+          {
+            "bookId": "cmw8tfgmn00j8n5seimaddio2",
+            "renderedCitation": "Jones, Rhys C. 2024. Statistical literacy. Sage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33243."
+          },
+          {
+            "bookId": "cmvo8zoq400tcr38ks3qsba2u",
+            "renderedCitation": "Day, Trevor. 2023. Success in academic writing. Bloomsbury Academic. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33678."
+          },
+          {
+            "bookId": "cmtj8e8bt000g5v8ksjodw2tu",
+            "renderedCitation": "American Psychological Association. 2020. Publication manual of the American psychological association. American Psychological Association. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=33066."
+          }
+        ]
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "3a74755669f76ae8",
+        "dependencyHashes": {
+          "course_title": "257ce8adb0d6f112",
+          "semester_academic_year": "0b5b0f5360ea7256",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "b1585114a9a516cc",
+          "course_title_2": "088f24fa7b0390c7",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "a4aab3f1f08004e9",
+          "contact_hours_lab": "98089e6d36f78e97",
+          "prerequisites": "c39a86c31f6fdc5f",
+          "course_description": "c37ec208464d7726",
+          "grading_computation": "ea1de38acb2451bf",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "3f0e40cc0be103db",
+          "course_outcomes": "51b98e38cb51a2ab",
+          "course_outline": "ccbaf2999e3f443e",
+          "course_requirements": "c12789d1920d94c5",
+          "grading_system": "2f602e63cdfafd5f",
+          "learning_plan": "40c80767eed69315",
+          "_courseSdgIds": "082f28849bdd940c"
+        }
+      },
+      "contractVersion": 2
+    }
+  ],
+  "expiresAt": "2026-11-17T13:49:01.875Z",
+  "createdAt": "2026-11-17T13:19:01.875Z",
+  "status": "PROPOSED"
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "at": "2026-11-17T13:20:19.200Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  {
+    "at": "2026-11-17T13:20:24.454Z",
+    "type": "authorized",
+    "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+  },
+  {
+    "at": "2026-11-17T13:20:35.517Z",
+    "type": "catalog_search",
+    "message": "Searched all stored sources for \"research ethics in computing and technology research\"; 6 verified candidate(s). CATALOG SEARCH — CSPC_LIBRARY: 11 matching records; OPEN_ALEX: 18 matching records; OAPEN: 10 matching records; search truncated. 6 course-relevant candidates. Prioritize CSPC_LIBRARY; ot"
+  },
+  {
+    "at": "2026-11-17T13:20:37.938Z",
+    "type": "repair",
+    "message": "Repairing values for the same authorized operations: Reference additions must preserve verified catalog titles, years and bibliographic facts. Citation formatting and author initials may change; do not invent publication details. Replace these unverified entries using only the supplied verifiedCitat"
+  },
+  {
+    "at": "2026-11-17T13:20:40.234Z",
+    "type": "operation_ready",
+    "message": "2 operation(s) validated in Learning Plan."
+  },
+  {
+    "at": "2026-11-17T13:20:43.058Z",
+    "type": "failed",
+    "message": "Week <p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Weeks 4</span><span> - </span><span>5</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>6 Hours</span></p> (row 3): the citation \"Muratovski, G. (2022). Research for des"
+  }
+]

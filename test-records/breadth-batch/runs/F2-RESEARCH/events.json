@@ -1,0 +1,22 @@
+[
+  {
+    "at": "2026-11-17T13:16:59.118Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  {
+    "at": "2026-11-17T13:17:04.675Z",
+    "type": "authorized",
+    "message": "Authorized target fixed before generation: Resolve the requested changes within suggested_additional_references; preserve unrelated content and managed values."
+  },
+  {
+    "at": "2026-11-17T13:17:11.363Z",
+    "type": "operation_ready",
+    "message": "2 operation(s) validated in Suggested Additional References."
+  },
+  {
+    "at": "2026-11-17T13:17:11.508Z",
+    "type": "done",
+    "message": "Draft completed."
+  }
+]

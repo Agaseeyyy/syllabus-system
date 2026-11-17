@@ -1,0 +1,10 @@
+{
+  "http": 200,
+  "status": "failed",
+  "reasonCode": "GENERATION_FAILED",
+  "error": "Week 1 (5 hrs: 2 Lec, 3 Lab) (row 1): 2 citations were requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: no supported evidence. Regenerate the citation edit or update the bibliography together. Your saved content has not changed.",
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "standardsRevision": "236f15756f3ef3a2646f766e934a1737b4386b415e82233a9dd6480b42217bbc",
+  "resultKeys": null
+}

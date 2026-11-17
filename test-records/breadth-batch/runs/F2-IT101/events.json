@@ -1,0 +1,72 @@
+[
+  {
+    "at": "2026-11-17T13:01:19.598Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  {
+    "at": "2026-11-17T13:01:21.477Z",
+    "type": "citation_selection",
+    "message": "3 instructor-selected catalog book(s) will be prioritized when matching weekly sources."
+  },
+  {
+    "at": "2026-11-17T13:01:28.819Z",
+    "type": "chunk_done",
+    "message": "Generated \"outcomes\" in 7s."
+  },
+  {
+    "at": "2026-11-17T13:01:52.287Z",
+    "type": "chunk_done",
+    "message": "Generated \"scheduled_blocks\" in 23s (7 library lookups)."
+  },
+  {
+    "at": "2026-11-17T13:01:52.323Z",
+    "type": "citation_proposals",
+    "message": "The block draft proposed source bindings and content labels for 1 learning plan(s) against 76 retained catalog record(s). Refused 0 identifier(s) this request never returned and 0 that matched more than one record; 0 block key(s) matched no scheduled row and 0 block(s) did not account for every cont"
+  },
+  {
+    "at": "2026-11-17T13:01:58.442Z",
+    "type": "citation_selection",
+    "message": "Instructor-selected books were prioritized: 0 supported candidate(s), 27 candidate(s) considered. Some candidates may not have been assessed because evidence, capacity, or the assessment allowance was limited."
+  },
+  {
+    "at": "2026-11-17T13:02:11.319Z",
+    "type": "citation_reuse",
+    "message": "Reviewed 25 proposed source/exercise pair(s) from 11 content item(s) in the draft's own catalog lookups (13 component(s) supported; 8 item(s) named a record with no judgeable evidence), then assessed one fixed replacement record for each of 4 short content item(s) - 2 distinct record(s), 4 pair(s), "
+  },
+  {
+    "at": "2026-11-17T13:02:11.319Z",
+    "type": "citation_timing",
+    "message": "Discovery batches: 0ms wall time; assessment model calls: 20463ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks o"
+  },
+  {
+    "at": "2026-11-17T13:02:11.319Z",
+    "type": "citation_plan",
+    "message": "Component-level citation planning: 7 complete, 0 partial, 4 without support, 4 uncovered component(s). Searches: 0 campus, 0 backup; 56 evidence pair(s). Assessment calls: 12/32; elapsed 19s/240s."
+  },
+  {
+    "at": "2026-11-17T13:02:12.295Z",
+    "type": "chunk_done",
+    "message": "Prepared additional-reference views from the assessed catalog pool; weekly readings and existing resource categories were preserved."
+  },
+  {
+    "at": "2026-11-17T13:02:16.602Z",
+    "type": "chunk_done",
+    "message": "Generated \"learning_plan_detail\" in 4s."
+  },
+  {
+    "at": "2026-11-17T13:02:16.602Z",
+    "type": "chunk_done",
+    "message": "Projected the course outline from the learning plan's scheduled topics; no independent topic or week generation."
+  },
+  {
+    "at": "2026-11-17T13:02:27.102Z",
+    "type": "chunk_done",
+    "message": "Generated \"assessment\" in 11s."
+  },
+  {
+    "at": "2026-11-17T13:02:28.955Z",
+    "type": "done",
+    "message": "Draft completed."
+  }
+]

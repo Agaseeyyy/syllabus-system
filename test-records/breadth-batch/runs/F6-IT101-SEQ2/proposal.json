@@ -1,0 +1,141 @@
+{
+  "proposalId": "prop_cbb70a5c68c7eb46ad1697d1",
+  "syllabusId": "cmweqphg30001u9seyysrzc3i",
+  "actorId": "usr_qa_instructor",
+  "requestId": "424bc5b3-dce5-44fc-8106-1f022227b907",
+  "baseUpdatedAt": "2026-11-13T08:53:50.356Z",
+  "standardsRevision": "5d7ba50524095bfa8f34ad87cb6a61c980bf8d8c0dd412afc521fc7f62b8cc4c",
+  "templateHash": "bd32f79fe823cac4",
+  "courseHash": "0ff3ceee50e3c48c",
+  "contextHash": "66a379d59b454929",
+  "promptVersion": "2.0",
+  "contractVersion": 2,
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "groups": [
+    {
+      "id": "group_1",
+      "operation": "REGENERATE",
+      "targetSection": "suggested_additional_references",
+      "authorization": {
+        "mode": "section_text",
+        "targetSection": "suggested_additional_references"
+      },
+      "changes": "<ul><li>Parsons, June Jamrich. 2023. New perspectives on computer concepts. Cengage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32721.</li><li>Verma, Manoj. 2023. Introduction to computing. Random Publications LLP. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31949.</li><li>Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835.</li><li>Maynard, Penelope. 2020. Principles of computer science. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28246.</li><li>Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405.</li><li>3G E.-Learning. 2022. Computer applications. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27942.</li><li>Saxena, Preeti. 2024. Information technology. S.K. Kataria & Sons. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30853.</li><li>Murray, Benjamin. 2022. Computer networking. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28249.</li><li>3G E.-Learning. 2022. Computer networks and security. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=13227.</li><li>Padallan, Jocelyn O. 2020. Information and computer ethics. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27945.</li><li>Kuzmiakova, Adele. 2021. Professionals and careers in computer science and technology. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26268.</li></ul>",
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        },
+        "referenceEvidence": [
+          {
+            "bookId": "cmtj8t4mm00n55v8kd2otctiu",
+            "renderedCitation": "Parsons, June Jamrich. 2023. New perspectives on computer concepts. Cengage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32721."
+          },
+          {
+            "bookId": "cmu1j2t6d01al9g8kdbhbzzku",
+            "renderedCitation": "Verma, Manoj. 2023. Introduction to computing. Random Publications LLP. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31949."
+          },
+          {
+            "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+            "renderedCitation": "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835."
+          },
+          {
+            "bookId": "cmu1negr207nlf18kzpcfk0ua",
+            "renderedCitation": "Maynard, Penelope. 2020. Principles of computer science. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28246."
+          },
+          {
+            "bookId": "cmu1n9c9007dof18kerh8ef83",
+            "renderedCitation": "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405."
+          },
+          {
+            "bookId": "cmtsgcslm00bccz8k7enr43mm",
+            "renderedCitation": "3G E.-Learning. 2022. Computer applications. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27942."
+          },
+          {
+            "bookId": "cmuz90jhl013wuj8ktpiuhflv",
+            "renderedCitation": "Saxena, Preeti. 2024. Information technology. S.K. Kataria & Sons. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30853."
+          },
+          {
+            "bookId": "cmw8g5k7l00lfjmsec8n3ysbn",
+            "renderedCitation": "Murray, Benjamin. 2022. Computer networking. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28249."
+          },
+          {
+            "bookId": "cmtsgcsfy00a0cz8kri5geuoh",
+            "renderedCitation": "3G E.-Learning. 2022. Computer networks and security. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=13227."
+          },
+          {
+            "bookId": "cmu1mzc2i06vaf18k4236jg8e",
+            "renderedCitation": "Padallan, Jocelyn O. 2020. Information and computer ethics. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=27945."
+          },
+          {
+            "bookId": "cmtsgcr3r000dcz8kl1tk9ccm",
+            "renderedCitation": "Kuzmiakova, Adele. 2021. Professionals and careers in computer science and technology. Arcler Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26268."
+          }
+        ]
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "12ae32cb1ec02d01",
+        "dependencyHashes": {
+          "course_title": "6e7dd0c50040e1fa",
+          "semester_academic_year": "0b5b0f5360ea7256",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "7a1d32afba1c59bf",
+          "course_title_2": "a914da614472a18e",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "2365a53fe17815bf",
+          "course_description": "2db01945d8055e08",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "b8b5372be4b28415",
+          "course_outcomes": "966db1f497122c27",
+          "course_outline": "ffdbcc3a27bee461",
+          "course_requirements": "a97c8fe87fa1f884",
+          "grading_system": "04409d5fb3de3f5a",
+          "learning_plan": "e4e883a58e80795b",
+          "_courseSdgIds": "61978cf8d5ef3fe4"
+        }
+      },
+      "contractVersion": 2
+    }
+  ],
+  "expiresAt": "2026-11-17T13:42:23.404Z",
+  "createdAt": "2026-11-17T13:12:23.404Z",
+  "status": "PROPOSED"
+}

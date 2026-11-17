@@ -1,0 +1,2348 @@
+{
+  "mode": "segment",
+  "suggestion": {
+    "learning_plan": [
+      {
+        "desired_learning_outcomes": "<p><strong>CO1:</strong> Explain the role of the computing industry and the Information Technology profession in society.</p><p><strong>CO4:</strong> Recognize the ethical and societal impacts of modern computing.</p><ul><li>Re-orient with the VMG of the institution and the course policies.</li><li>Describe the scope of the IT profession and its career paths.</li></ul>",
+        "content_area": "",
+        "resources_materials": "Course Syllabus\nPowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory Workstations",
+        "teaching_learning_activities": "Interactive discussion\nIcebreaker activity\nSyllabus walkthrough\nGuided note-taking",
+        "assessment_tasks": "Attendance\nParticipation\nDiagnostic quiz",
+        "references": "",
+        "time_frame": "Week 1",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO1:</strong> Explain the role of the computing industry and the Information Technology profession in society.</p><ul><li>Identify the major components of a computer system.</li><li>Describe the functions of input, processing, output, and storage devices.</li></ul>",
+        "content_area": "<p><strong>Fundamental Concepts of Computer Systems</strong></p><ul><li>Components of a computer system: hardware, software, data, people, procedures</li><li>Input, processing, output, and storage devices</li><li>Categories of computers and their uses in organizations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory Workstations\nHardware demonstration kit",
+        "teaching_learning_activities": "Interactive discussion\nHardware demonstration\nLabeling exercise\nSmall-group sharing",
+        "assessment_tasks": "Quiz 1\nLaboratory Exercise 1\nParticipation",
+        "references": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+        "time_frame": "Weeks 2-3",
+        "_sdgIds": "[\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Fundamental Concepts of Computer Systems</strong></p><ul><li>Components of a computer system: hardware, software, data, people, procedures</li><li>Input, processing, output, and storage devices</li><li>Categories of computers and their uses in organizations</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+        "_rowId": "aa34dc4b-e85a-4c56-9588-0752229b1a6b",
+        "referenceMapping": {
+          "contractVersion": 5,
+          "sourceMembership": "weekly",
+          "rowId": "aa34dc4b-e85a-4c56-9588-0752229b1a6b",
+          "rowIndex": 1,
+          "topicField": "content_area",
+          "topicHash": "168c567642ce89f45452eaf8",
+          "topicText": "<p><strong>Fundamental Concepts of Computer Systems</strong></p><ul><li>Components of a computer system: hardware, software, data, people, procedures</li><li>Input, processing, output, and storage devices</li><li>Categories of computers and their uses in organizations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+          "classification": "instructional",
+          "topics": [
+            {
+              "id": "t1",
+              "text": "Fundamental Concepts of Computer Systems; Components of a computer system: hardware, software, data, people, procedures; Input, processing, output, and storage devices; Categories of computers and their uses in organizations",
+              "hash": "168c567642ce89f45452eaf8",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Fundamental Concepts of Computer Systems; Components of a computer system: hardware, software, data, people, procedures; Input, processing, output, and storage devices; Categories of computers and their uses in organizations",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "bookId": "cmtj8llq300bc5v8kvzsut52z",
+              "citationId": "b:11288",
+              "title": "Computer fundamentals",
+              "identityFingerprint": "77a378d21e55f13e74111f5c",
+              "role": "credited",
+              "campus": true,
+              "inBibliography": false
+            }
+          ],
+          "evidence": [
+            {
+              "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "basis": "catalog_description",
+              "contentHash": "b0ca5a6779cbb5f961566bf3",
+              "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of computer security and graphics. Authored by Kumar, an experienced academic with a background in artificial intelligence and network security, the book aims to equip readers with the necessary knowledge to navigate and leverage the computing technology integral to modern life\"-- Worldcat. Table of Contents: 1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection n",
+              "locator": "description:0"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+              "basis": "catalog_description",
+              "method": "semantic_judgment",
+              "quote": "1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer"
+            }
+          ],
+          "gaps": [],
+          "status": "complete",
+          "citationCellHash": "1c60355f9ccb6a45857e2dbb",
+          "renderedCitations": [
+            "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "retrievalStatus": {
+            "pathsCompleted": 0,
+            "truncated": false,
+            "unavailable": false
+          },
+          "citationPolicy": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          }
+        }
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO2:</strong> Describe hardware architecture and data representation in computer systems.</p><ul><li>Examine the functions of the CPU, memory, and buses.</li><li>Apply number system conversion to binary, octal, and hexadecimal values.</li></ul>",
+        "content_area": "<p><strong>Hardware Architecture and Data Representation</strong></p><ul><li>CPU, registers, memory hierarchy, and system buses</li><li>Number systems and conversion procedures</li><li>Character encoding and units of data measurement</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nConversion worksheets\nLaboratory Workstations",
+        "teaching_learning_activities": "Interactive discussion\nWorked examples\nBoard drills\nPair programming-style practice",
+        "assessment_tasks": "Quiz 2\nLaboratory Exercise 2\nSeatwork",
+        "references": "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405.",
+        "time_frame": "Weeks 4-5",
+        "_sdgIds": "[\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Hardware Architecture and Data Representation</strong></p><ul><li>CPU, registers, memory hierarchy, and system buses</li><li>Number systems and conversion procedures</li><li>Character encoding and units of data measurement</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+        "_rowId": "9e0a0695-4c16-41ff-aa7f-fcc5db302bc9",
+        "referenceMapping": {
+          "contractVersion": 5,
+          "sourceMembership": "weekly",
+          "rowId": "9e0a0695-4c16-41ff-aa7f-fcc5db302bc9",
+          "rowIndex": 2,
+          "topicField": "content_area",
+          "topicHash": "afc08ec9cde369a92b13731c",
+          "topicText": "<p><strong>Hardware Architecture and Data Representation</strong></p><ul><li>CPU, registers, memory hierarchy, and system buses</li><li>Number systems and conversion procedures</li><li>Character encoding and units of data measurement</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+          "classification": "instructional",
+          "topics": [
+            {
+              "id": "t1",
+              "text": "Hardware Architecture and Data Representation; CPU, registers, memory hierarchy, and system buses; Number systems and conversion procedures; Character encoding and units of data measurement",
+              "hash": "afc08ec9cde369a92b13731c",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Hardware Architecture and Data Representation; CPU, registers, memory hierarchy, and system buses; Number systems and conversion procedures; Character encoding and units of data measurement",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "sourceId": "cmu1n9c9007dof18kerh8ef83",
+              "bookId": "cmu1n9c9007dof18kerh8ef83",
+              "citationId": "b:28405",
+              "title": "The architecture of computer hardware, systems software, & networking",
+              "identityFingerprint": "faf27487dd2fa1b93db770ef",
+              "role": "credited",
+              "campus": true,
+              "inBibliography": false
+            }
+          ],
+          "evidence": [
+            {
+              "evidenceId": "c_cmu1n9c9007dof18kerh8ef83_0",
+              "sourceId": "cmu1n9c9007dof18kerh8ef83",
+              "basis": "catalog_contents",
+              "contentHash": "cc5e855abe26532fb9d9313f",
+              "text": "Part I An overview of computer systems -- Computers and systems -- An introduction to system concepts and systems architecture -- Part II Data in the computer -- Number systems -- Data formats -- Representing numerical data -- Part III Computer architecture and hardware operation -- The little man computer -- The CPU and memory -- CPU and memory: design, enhancement, and implementation -- Input/output and buses -- Computer peripherals -- Computer system organization -- Part IV Networks, data communications, and networked computer systems -- Networks and data communications - an overview -- Ethernet and TCP/IP networking -- Communication channel technology -- Modern networked computer systems -- Part V The software component -- Operating systems: an overview -- The user view of operating systems -- File management -- The internal operating system.",
+              "locator": "tableOfContents[0]"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmu1n9c9007dof18kerh8ef83",
+              "evidenceId": "c_cmu1n9c9007dof18kerh8ef83_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Number systems -- Data formats -- Representing numerical data -- Part III Computer architecture and hardware operation -- The little man computer -- The CPU and memory -- CPU and memory: design, enhancement, and implementation -- Input/output and buses"
+            }
+          ],
+          "gaps": [],
+          "status": "complete",
+          "citationCellHash": "86679a31d3a58b75efeeaf22",
+          "renderedCitations": [
+            "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405."
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "retrievalStatus": {
+            "pathsCompleted": 4,
+            "truncated": true,
+            "unavailable": false
+          },
+          "citationPolicy": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          }
+        }
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO3:</strong> Apply operating system functions and productivity tools to accomplish organizational tasks.</p><ul><li>Identify the functions of an operating system.</li><li>Perform file and folder management tasks in a desktop environment.</li></ul>",
+        "content_area": "<p><strong>Software and Operating System Environments</strong></p><ul><li>System software and application software</li><li>Operating system functions: process, memory, file, and device management</li><li>File and folder management in a desktop environment</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory Workstations\nOperating system installation media",
+        "teaching_learning_activities": "Interactive discussion\nGuided laboratory work\nDemonstration\nPeer checking",
+        "assessment_tasks": "Laboratory Exercise 3\nQuiz 3\nParticipation",
+        "references": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+        "time_frame": "Weeks 6-7",
+        "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Software and Operating System Environments</strong></p><ul><li>System software and application software</li><li>Operating system functions: process, memory, file, and device management</li><li>File and folder management in a desktop environment</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+        "_rowId": "ddbc3c78-7f3b-4e78-9f1d-ae7f6ac8a34a",
+        "referenceMapping": {
+          "contractVersion": 5,
+          "sourceMembership": "weekly",
+          "rowId": "ddbc3c78-7f3b-4e78-9f1d-ae7f6ac8a34a",
+          "rowIndex": 3,
+          "topicField": "content_area",
+          "topicHash": "04116fb5b37452286d07fa2a",
+          "topicText": "<p><strong>Software and Operating System Environments</strong></p><ul><li>System software and application software</li><li>Operating system functions: process, memory, file, and device management</li><li>File and folder management in a desktop environment</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+          "classification": "instructional",
+          "topics": [
+            {
+              "id": "t1",
+              "text": "Software and Operating System Environments; System software and application software; Operating system functions: process, memory, file, and device management; File and folder management in a desktop environment",
+              "hash": "04116fb5b37452286d07fa2a",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Software and Operating System Environments; System software and application software; Operating system functions: process, memory, file, and device management; File and folder management in a desktop environment",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "bookId": "cmtj8llq300bc5v8kvzsut52z",
+              "citationId": "b:11288",
+              "title": "Computer fundamentals",
+              "identityFingerprint": "77a378d21e55f13e74111f5c",
+              "role": "credited",
+              "campus": true,
+              "inBibliography": false
+            }
+          ],
+          "evidence": [
+            {
+              "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "basis": "catalog_description",
+              "contentHash": "b0ca5a6779cbb5f961566bf3",
+              "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of computer security and graphics. Authored by Kumar, an experienced academic with a background in artificial intelligence and network security, the book aims to equip readers with the necessary knowledge to navigate and leverage the computing technology integral to modern life\"-- Worldcat. Table of Contents: 1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection n",
+              "locator": "description:0"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+              "basis": "catalog_description",
+              "method": "semantic_judgment",
+              "quote": "1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks"
+            }
+          ],
+          "gaps": [],
+          "status": "complete",
+          "citationCellHash": "1c60355f9ccb6a45857e2dbb",
+          "renderedCitations": [
+            "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "retrievalStatus": {
+            "pathsCompleted": 0,
+            "truncated": false,
+            "unavailable": false
+          },
+          "citationPolicy": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          }
+        }
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO3:</strong> Apply operating system functions and productivity tools to accomplish organizational tasks.</p><ul><li>Apply word processing, spreadsheet, and presentation features to a business task.</li><li>Demonstrate proper file organization and version naming.</li></ul>",
+        "content_area": "<p><strong>Productivity Tools for Organizational Tasks</strong></p><ul><li>Word processing for business documents</li><li>Spreadsheet formulas and simple charts</li><li>Presentation design for organizational reporting</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory Workstations\nProductivity software suite",
+        "teaching_learning_activities": "Guided laboratory work\nHands-on workshop\nPeer review\nReal-time consultations",
+        "assessment_tasks": "Laboratory Exercise 4\nProject Milestone 1\nParticipation",
+        "references": "",
+        "time_frame": "Week 8",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Productivity Tools for Organizational Tasks</strong></p><ul><li>Word processing for business documents</li><li>Spreadsheet formulas and simple charts</li><li>Presentation design for organizational reporting</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "_rowId": "fee3e92e-3ced-4726-88a0-424f33225bb6",
+        "referenceMapping": {
+          "contractVersion": 5,
+          "sourceMembership": "weekly",
+          "rowId": "fee3e92e-3ced-4726-88a0-424f33225bb6",
+          "rowIndex": 4,
+          "topicField": "content_area",
+          "topicHash": "b1a658f71f71f392f22632ca",
+          "topicText": "<p><strong>Productivity Tools for Organizational Tasks</strong></p><ul><li>Word processing for business documents</li><li>Spreadsheet formulas and simple charts</li><li>Presentation design for organizational reporting</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "classification": "instructional",
+          "topics": [
+            {
+              "id": "t1",
+              "text": "Productivity Tools for Organizational Tasks; Word processing for business documents; Spreadsheet formulas and simple charts; Presentation design for organizational reporting",
+              "hash": "b1a658f71f71f392f22632ca",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Productivity Tools for Organizational Tasks; Word processing for business documents; Spreadsheet formulas and simple charts; Presentation design for organizational reporting",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [],
+          "evidence": [],
+          "assignments": [],
+          "gaps": [
+            {
+              "componentId": "t1:c1",
+              "phrase": "Productivity Tools for Organizational Tasks; Word processing for business documents; Spreadsheet formulas and simple charts; Presentation design for organizational reporting",
+              "status": "unavailable",
+              "reason": "search_truncated"
+            }
+          ],
+          "status": "unavailable",
+          "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+          "renderedCitations": [],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "retrievalStatus": {
+            "pathsCompleted": 8,
+            "truncated": true,
+            "unavailable": false
+          },
+          "citationPolicy": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          }
+        }
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO1:</strong> Explain the role of the computing industry and the Information Technology profession in society.</p><p><strong>CO2:</strong> Describe hardware architecture and data representation in computer systems.</p><p><strong>CO3:</strong> Apply operating system functions and productivity tools to accomplish organizational tasks.</p><ul><li>Integrate Weeks 1 to 8 concepts in a written examination.</li></ul>",
+        "content_area": "<p><strong>Integration of Computing Fundamentals, Hardware Architecture, Data Representation, Software, and Operating Systems</strong></p><ul><li>Computing industry and IT profession</li><li>Computer system components and hardware architecture</li><li>Data representation and number systems</li><li>Software and operating system environments</li><li>Productivity tools for organizational tasks</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+        "resources_materials": "Midterm Examination Questionnaire\nAnswer Sheets\nLearning Management System (LeOnS)",
+        "teaching_learning_activities": "Review session\nPractice test\nInteractive discussion",
+        "assessment_tasks": "Midterm Examination\nProject Milestone 1 Submission",
+        "references": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+        "time_frame": "Week 9",
+        "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Computing Fundamentals, Hardware Architecture, Data Representation, Software, and Operating Systems</strong></p><ul><li>Computing industry and IT profession</li><li>Computer system components and hardware architecture</li><li>Data representation and number systems</li><li>Software and operating system environments</li><li>Productivity tools for organizational tasks</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+        "_rowId": "7fdca7a5-f689-4ccc-aab8-8b22880e4534",
+        "referenceMapping": {
+          "contractVersion": 5,
+          "sourceMembership": "weekly",
+          "rowId": "7fdca7a5-f689-4ccc-aab8-8b22880e4534",
+          "rowIndex": 5,
+          "topicField": "content_area",
+          "topicHash": "430e649d5152330ac8e21a60",
+          "topicText": "<p><strong>Integration of Computing Fundamentals, Hardware Architecture, Data Representation, Software, and Operating Systems</strong></p><ul><li>Computing industry and IT profession</li><li>Computer system components and hardware architecture</li><li>Data representation and number systems</li><li>Software and operating system environments</li><li>Productivity tools for organizational tasks</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+          "classification": "instructional",
+          "topics": [
+            {
+              "id": "t1",
+              "text": "Integration of Computing Fundamentals, Hardware Architecture, Data Representation, Software, and Operating Systems; Computing industry and IT profession; Computer system components and hardware architecture; Data representation and number systems; Software and operating system environments; Productivity tools for organizational tasks",
+              "hash": "430e649d5152330ac8e21a60",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Integration of Computing Fundamentals, Hardware Architecture, Data Representation, Software, and Operating Systems; Computing industry and IT profession; Computer system components and hardware architecture; Data representation and number systems; Software and operating system environments; Productivity tools for organizational tasks",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "bookId": "cmtj8llq300bc5v8kvzsut52z",
+              "citationId": "b:11288",
+              "title": "Computer fundamentals",
+              "identityFingerprint": "77a378d21e55f13e74111f5c",
+              "role": "credited",
+              "campus": true,
+              "inBibliography": false
+            }
+          ],
+          "evidence": [
+            {
+              "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "basis": "catalog_description",
+              "contentHash": "b0ca5a6779cbb5f961566bf3",
+              "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of computer security and graphics. Authored by Kumar, an experienced academic with a background in artificial intelligence and network security, the book aims to equip readers with the necessary knowledge to navigate and leverage the computing technology integral to modern life\"-- Worldcat. Table of Contents: 1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection n",
+              "locator": "description:0"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+              "basis": "catalog_description",
+              "method": "semantic_judgment",
+              "quote": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software"
+            }
+          ],
+          "gaps": [],
+          "status": "complete",
+          "citationCellHash": "1c60355f9ccb6a45857e2dbb",
+          "renderedCitations": [
+            "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "retrievalStatus": {
+            "pathsCompleted": 0,
+            "truncated": false,
+            "unavailable": false
+          },
+          "citationPolicy": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          }
+        }
+      },
+      {
+        "desired_learning_outcomes": "<p>N/A</p>",
+        "content_area": "CARE WEEK",
+        "resources_materials": "N/A",
+        "teaching_learning_activities": "N/A",
+        "assessment_tasks": "N/A",
+        "references": "N/A",
+        "time_frame": "Week 10",
+        "_sdgIds": "[]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}",
+        "_rowId": "c111cef9-2392-44d0-95cb-146d0d374b3f"
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO5:</strong> Examine network communications and internet technologies in organizational settings.</p><ul><li>Identify network types, topologies, and transmission media.</li><li>Describe how data travels across a network.</li></ul>",
+        "content_area": "<p><strong>Network Communications</strong></p><ul><li>Network types: LAN, WAN, MAN, and wireless networks</li><li>Topologies and transmission media</li><li>Network devices and basic addressing concepts</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory Workstations\nNetwork simulation tool",
+        "teaching_learning_activities": "Interactive discussion\nDiagram analysis\nSimulation activity\nSmall-group sharing",
+        "assessment_tasks": "Quiz 4\nLaboratory Exercise 5\nParticipation",
+        "references": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+        "time_frame": "Weeks 11-12",
+        "_sdgIds": "[\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Network Communications</strong></p><ul><li>Network types: LAN, WAN, MAN, and wireless networks</li><li>Topologies and transmission media</li><li>Network devices and basic addressing concepts</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+        "_rowId": "183dea16-79c6-44f8-817d-57a331b694d7",
+        "referenceMapping": {
+          "contractVersion": 5,
+          "sourceMembership": "weekly",
+          "rowId": "183dea16-79c6-44f8-817d-57a331b694d7",
+          "rowIndex": 7,
+          "topicField": "content_area",
+          "topicHash": "95df4078833487cd57ff3d4b",
+          "topicText": "<p><strong>Network Communications</strong></p><ul><li>Network types: LAN, WAN, MAN, and wireless networks</li><li>Topologies and transmission media</li><li>Network devices and basic addressing concepts</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+          "classification": "instructional",
+          "topics": [
+            {
+              "id": "t1",
+              "text": "Network Communications; Network types: LAN, WAN, MAN, and wireless networks; Topologies and transmission media; Network devices and basic addressing concepts",
+              "hash": "95df4078833487cd57ff3d4b",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Network Communications; Network types: LAN, WAN, MAN, and wireless networks; Topologies and transmission media; Network devices and basic addressing concepts",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "bookId": "cmtj8llq300bc5v8kvzsut52z",
+              "citationId": "b:11288",
+              "title": "Computer fundamentals",
+              "identityFingerprint": "77a378d21e55f13e74111f5c",
+              "role": "credited",
+              "campus": true,
+              "inBibliography": false
+            }
+          ],
+          "evidence": [
+            {
+              "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "basis": "catalog_description",
+              "contentHash": "b0ca5a6779cbb5f961566bf3",
+              "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of computer security and graphics. Authored by Kumar, an experienced academic with a background in artificial intelligence and network security, the book aims to equip readers with the necessary knowledge to navigate and leverage the computing technology integral to modern life\"-- Worldcat. Table of Contents: 1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection n",
+              "locator": "description:0"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+              "basis": "catalog_description",
+              "method": "semantic_judgment",
+              "quote": "3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology"
+            }
+          ],
+          "gaps": [],
+          "status": "complete",
+          "citationCellHash": "1c60355f9ccb6a45857e2dbb",
+          "renderedCitations": [
+            "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "retrievalStatus": {
+            "pathsCompleted": 0,
+            "truncated": false,
+            "unavailable": false
+          },
+          "citationPolicy": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          }
+        }
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO5:</strong> Examine network communications and internet technologies in organizational settings.</p><ul><li>Describe how the internet and the web operate.</li><li>Apply basic web development markup to present organizational information.</li></ul>",
+        "content_area": "<p><strong>Internet Technologies and Basic Web Development</strong></p><ul><li>Internet services, protocols, and web browsers</li><li>Structure of a web page using markup</li><li>Publishing simple organizational web content</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory Workstations\nWeb browser and code editor",
+        "teaching_learning_activities": "Guided laboratory work\nLive coding demonstration\nPeer review\nReal-time consultations",
+        "assessment_tasks": "Laboratory Exercise 6\nProject Milestone 2\nParticipation",
+        "references": "Parsons, June Jamrich. 2023. New perspectives on computer concepts. Cengage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32721.",
+        "time_frame": "Weeks 13-14",
+        "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Internet Technologies and Basic Web Development</strong></p><ul><li>Internet services, protocols, and web browsers</li><li>Structure of a web page using markup</li><li>Publishing simple organizational web content</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+        "_rowId": "7a207ce5-392f-4efa-b6e0-e55a895a3281",
+        "referenceMapping": {
+          "contractVersion": 5,
+          "sourceMembership": "weekly",
+          "rowId": "7a207ce5-392f-4efa-b6e0-e55a895a3281",
+          "rowIndex": 8,
+          "topicField": "content_area",
+          "topicHash": "4a9b2991d9e874689cee97fb",
+          "topicText": "<p><strong>Internet Technologies and Basic Web Development</strong></p><ul><li>Internet services, protocols, and web browsers</li><li>Structure of a web page using markup</li><li>Publishing simple organizational web content</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+          "classification": "instructional",
+          "topics": [
+            {
+              "id": "t1",
+              "text": "Internet Technologies and Basic Web Development; Internet services, protocols, and web browsers; Structure of a web page using markup; Publishing simple organizational web content",
+              "hash": "4a9b2991d9e874689cee97fb",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Internet Technologies and Basic Web Development; Internet services, protocols, and web browsers; Structure of a web page using markup; Publishing simple organizational web content",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "sourceId": "cmtj8t4mm00n55v8kd2otctiu",
+              "bookId": "cmtj8t4mm00n55v8kd2otctiu",
+              "citationId": "b:32721",
+              "title": "New perspectives on computer concepts",
+              "identityFingerprint": "002d45d462d42e03ec3c94d0",
+              "role": "credited",
+              "campus": true,
+              "inBibliography": false
+            }
+          ],
+          "evidence": [
+            {
+              "evidenceId": "c_cmtj8t4mm00n55v8kd2otctiu_0",
+              "sourceId": "cmtj8t4mm00n55v8kd2otctiu",
+              "basis": "catalog_contents",
+              "contentHash": "4920f5b097ee163b7a636225",
+              "text": "Introduction -- Digital content -- Digital devices -- Networks -- The web -- Social media -- Software -- Digital security -- Coding with python.",
+              "locator": "tableOfContents[0]"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtj8t4mm00n55v8kd2otctiu",
+              "evidenceId": "c_cmtj8t4mm00n55v8kd2otctiu_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Networks -- The web"
+            }
+          ],
+          "gaps": [],
+          "status": "complete",
+          "citationCellHash": "6a8e1e2ea549cd917eb058a8",
+          "renderedCitations": [
+            "Parsons, June Jamrich. 2023. New perspectives on computer concepts. Cengage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32721."
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "retrievalStatus": {
+            "pathsCompleted": 0,
+            "truncated": false,
+            "unavailable": false
+          },
+          "citationPolicy": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          }
+        }
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO6:</strong> Apply basic database concepts to organize and retrieve organizational data.</p><ul><li>Identify tables, records, fields, and keys.</li><li>Apply basic query operations to retrieve data.</li></ul>",
+        "content_area": "<p><strong>Basic Database Concepts</strong></p><ul><li>Database, table, record, field, and key concepts</li><li>Data organization and relationships</li><li>Basic query operations for data retrieval</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory Workstations\nDatabase software",
+        "teaching_learning_activities": "Interactive discussion\nGuided laboratory work\nQuery drills\nPeer checking",
+        "assessment_tasks": "Quiz 5\nLaboratory Exercise 7\nSeatwork",
+        "references": "Thompson, Camila. 2023. Database systems. Murphy & Moore Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32543.",
+        "time_frame": "Week 15",
+        "_sdgIds": "[\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Basic Database Concepts</strong></p><ul><li>Database, table, record, field, and key concepts</li><li>Data organization and relationships</li><li>Basic query operations for data retrieval</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+        "_rowId": "75e4b337-d46f-43ed-a479-b1c6bd35e276",
+        "referenceMapping": {
+          "contractVersion": 5,
+          "sourceMembership": "weekly",
+          "rowId": "75e4b337-d46f-43ed-a479-b1c6bd35e276",
+          "rowIndex": 9,
+          "topicField": "content_area",
+          "topicHash": "890fc1daba7f4ab389a76799",
+          "topicText": "<p><strong>Basic Database Concepts</strong></p><ul><li>Database, table, record, field, and key concepts</li><li>Data organization and relationships</li><li>Basic query operations for data retrieval</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+          "classification": "instructional",
+          "topics": [
+            {
+              "id": "t1",
+              "text": "Basic Database Concepts; Database, table, record, field, and key concepts; Data organization and relationships; Basic query operations for data retrieval",
+              "hash": "890fc1daba7f4ab389a76799",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Basic Database Concepts; Database, table, record, field, and key concepts; Data organization and relationships; Basic query operations for data retrieval",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "sourceId": "cmu1m26pk0585f18kmerkqwr3",
+              "bookId": "cmu1m26pk0585f18kmerkqwr3",
+              "citationId": "b:32543",
+              "title": "Database systems",
+              "identityFingerprint": "24e419c843ad3a30ccc23989",
+              "role": "credited",
+              "campus": true,
+              "inBibliography": false
+            }
+          ],
+          "evidence": [
+            {
+              "evidenceId": "c_cmu1m26pk0585f18kmerkqwr3_0",
+              "sourceId": "cmu1m26pk0585f18kmerkqwr3",
+              "basis": "catalog_contents",
+              "contentHash": "f77466f5d5f3903fef3b76b5",
+              "text": "Introduction -- Concepts and elements -- Data models -- Database management systems -- Relational database management systems.",
+              "locator": "tableOfContents[0]"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmu1m26pk0585f18kmerkqwr3",
+              "evidenceId": "c_cmu1m26pk0585f18kmerkqwr3_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "Concepts and elements -- Data models -- Database management systems -- Relational database management systems."
+            }
+          ],
+          "gaps": [],
+          "status": "complete",
+          "citationCellHash": "d144e2d0a30141a8ef3912bc",
+          "renderedCitations": [
+            "Thompson, Camila. 2023. Database systems. Murphy & Moore Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32543."
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "retrievalStatus": {
+            "pathsCompleted": 4,
+            "truncated": true,
+            "unavailable": false
+          },
+          "citationPolicy": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          }
+        }
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO7:</strong> Apply information security practices to protect computing resources and data.</p><ul><li>Identify common threats to information systems.</li><li>Apply basic security measures such as authentication and backup.</li></ul>",
+        "content_area": "<p><strong>Information Security</strong></p><ul><li>Common threats, vulnerabilities, and attacks</li><li>Authentication, access control, and backup practices</li><li>Security awareness in organizational settings</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory Workstations\nSecurity checklist",
+        "teaching_learning_activities": "Interactive discussion\nCase analysis\nSecurity audit drill\nGroup dynamics",
+        "assessment_tasks": "Quiz 6\nLaboratory Exercise 8\nParticipation",
+        "references": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+        "time_frame": "Week 16",
+        "_sdgIds": "[\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Information Security</strong></p><ul><li>Common threats, vulnerabilities, and attacks</li><li>Authentication, access control, and backup practices</li><li>Security awareness in organizational settings</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+        "_rowId": "b28f766d-8f15-4dd3-8edf-f50216e71d18",
+        "referenceMapping": {
+          "contractVersion": 5,
+          "sourceMembership": "weekly",
+          "rowId": "b28f766d-8f15-4dd3-8edf-f50216e71d18",
+          "rowIndex": 10,
+          "topicField": "content_area",
+          "topicHash": "a7e4623106311229a4b84498",
+          "topicText": "<p><strong>Information Security</strong></p><ul><li>Common threats, vulnerabilities, and attacks</li><li>Authentication, access control, and backup practices</li><li>Security awareness in organizational settings</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+          "classification": "instructional",
+          "topics": [
+            {
+              "id": "t1",
+              "text": "Information Security; Common threats, vulnerabilities, and attacks; Authentication, access control, and backup practices; Security awareness in organizational settings",
+              "hash": "a7e4623106311229a4b84498",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Information Security; Common threats, vulnerabilities, and attacks; Authentication, access control, and backup practices; Security awareness in organizational settings",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "bookId": "cmtj8llq300bc5v8kvzsut52z",
+              "citationId": "b:11288",
+              "title": "Computer fundamentals",
+              "identityFingerprint": "77a378d21e55f13e74111f5c",
+              "role": "credited",
+              "campus": true,
+              "inBibliography": false
+            }
+          ],
+          "evidence": [
+            {
+              "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "basis": "catalog_description",
+              "contentHash": "b0ca5a6779cbb5f961566bf3",
+              "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of computer security and graphics. Authored by Kumar, an experienced academic with a background in artificial intelligence and network security, the book aims to equip readers with the necessary knowledge to navigate and leverage the computing technology integral to modern life\"-- Worldcat. Table of Contents: 1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection n",
+              "locator": "description:0"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+              "basis": "catalog_description",
+              "method": "semantic_judgment",
+              "quote": "the basics of computer security and graphics"
+            }
+          ],
+          "gaps": [],
+          "status": "complete",
+          "citationCellHash": "1c60355f9ccb6a45857e2dbb",
+          "renderedCitations": [
+            "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "retrievalStatus": {
+            "pathsCompleted": 0,
+            "truncated": false,
+            "unavailable": false
+          },
+          "citationPolicy": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          }
+        }
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO4:</strong> Recognize the ethical and societal impacts of modern computing.</p><p><strong>CO8:</strong> Demonstrate professional responsibility in the use of information technology.</p><ul><li>Examine ethical, legal, and social issues in computing.</li><li>Present a completed computing solution for an organizational problem.</li></ul>",
+        "content_area": "<p><strong>Ethical and Societal Impacts of Modern Computing</strong></p><ul><li>Professional ethics and codes of conduct in IT</li><li>Data privacy, intellectual property, and responsible technology use</li><li>Societal impacts of modern computing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nCase packets\nProject presentation rubric",
+        "teaching_learning_activities": "Case analysis\nDebate\nProject presentation\nPeer evaluation",
+        "assessment_tasks": "Project Milestone 3\nProject Presentation\nParticipation",
+        "references": "Rogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266.",
+        "time_frame": "Week 17",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Ethical and Societal Impacts of Modern Computing</strong></p><ul><li>Professional ethics and codes of conduct in IT</li><li>Data privacy, intellectual property, and responsible technology use</li><li>Societal impacts of modern computing</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "_rowId": "2d893864-3b98-42e1-8aab-6c32abfb3bdf",
+        "referenceMapping": {
+          "contractVersion": 5,
+          "sourceMembership": "weekly",
+          "rowId": "2d893864-3b98-42e1-8aab-6c32abfb3bdf",
+          "rowIndex": 11,
+          "topicField": "content_area",
+          "topicHash": "c8bff130af32c1d3ecbdba39",
+          "topicText": "<p><strong>Ethical and Societal Impacts of Modern Computing</strong></p><ul><li>Professional ethics and codes of conduct in IT</li><li>Data privacy, intellectual property, and responsible technology use</li><li>Societal impacts of modern computing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "classification": "instructional",
+          "topics": [
+            {
+              "id": "t1",
+              "text": "Ethical and Societal Impacts of Modern Computing; Professional ethics and codes of conduct in IT; Data privacy, intellectual property, and responsible technology use; Societal impacts of modern computing",
+              "hash": "c8bff130af32c1d3ecbdba39",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Ethical and Societal Impacts of Modern Computing; Professional ethics and codes of conduct in IT; Data privacy, intellectual property, and responsible technology use; Societal impacts of modern computing",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "sourceId": "cmu1m4qk905cef18kw2vpmn2s",
+              "bookId": "cmu1m4qk905cef18kw2vpmn2s",
+              "citationId": "b:29266",
+              "title": "The evolving landscape of ethical digital technology",
+              "identityFingerprint": "d7776dae919fcf7f6ed56044",
+              "role": "credited",
+              "campus": true,
+              "inBibliography": false
+            }
+          ],
+          "evidence": [
+            {
+              "evidenceId": "c_cmu1m4qk905cef18kw2vpmn2s_0",
+              "sourceId": "cmu1m4qk905cef18kw2vpmn2s",
+              "basis": "catalog_contents",
+              "contentHash": "77460df13c5bbbf2d2affc75",
+              "text": "Introduction -- Part I. Journey -- Cyberspace: the ethical frontier [1995] -- But is it ethical? [1995] -- Information ethics: the second generation [1996] -- A review of information ethics [2010] -- Towards a chronological taxonomy of tourism technology: an ethical perspective [2018] -- Part II. Process -- Ethics of software development project management [1996] -- An ethical review of information systems development: the Australian computer society's code ethics and SSADM [2000] -- A practical perspective of information ethics [2001] -- Responsible risk assessment with software development: creating the software development: impact statement [2005] -- Information systems ethics - challenges and opportunities [2019] -- Part III. Product -- The social impact of smart card technology [1998] -- A moral approach to electronic patient records [2001] -- Internet voting - well at least it's \"modern\" [2003] -- Digital existence - the modern way to be [2018] -- Is professional practice at risk following the Volkswagen and Tesla revelations? [2017] -- The dangers of dual-use technology: a thought experiment expose [2019] -- Grey digital outcasts and COVID-19 [2020] -- Part IV. Future -- E.Society - panacea or apocalypse? [1998] -- The virtual world a tension between global reach and local sensitivity -- Future vision [2015] -- Part V. Education -- Preparing to handle dilemmas profession [1996] -- Preparing IT professionals of the future [2014] -- Using technology to incorporate students' work-based experiences into a blended learning environment [2008] -- Poetical potentials the value of poems in social impact -- Start a revolution in your head! the rebirth of ICT ethics -- Part VI. Conclusion -- Landscape for the future.",
+              "locator": "tableOfContents[0]"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmu1m4qk905cef18kw2vpmn2s",
+              "evidenceId": "c_cmu1m4qk905cef18kw2vpmn2s_0",
+              "basis": "catalog_contents",
+              "method": "semantic_judgment",
+              "quote": "An ethical review of information systems development: the Australian computer society's code ethics and SSADM [2000] -- A practical perspective of information ethics [2001] -- Responsible risk assessment with software development"
+            }
+          ],
+          "gaps": [],
+          "status": "complete",
+          "citationCellHash": "e545bdee54c6ba140efa77bf",
+          "renderedCitations": [
+            "Rogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266."
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "retrievalStatus": {
+            "pathsCompleted": 0,
+            "truncated": false,
+            "unavailable": false
+          },
+          "citationPolicy": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          }
+        }
+      },
+      {
+        "desired_learning_outcomes": "<p><strong>CO5:</strong> Examine network communications and internet technologies in organizational settings.</p><p><strong>CO6:</strong> Apply basic database concepts to organize and retrieve organizational data.</p><p><strong>CO7:</strong> Apply information security practices to protect computing resources and data.</p><p><strong>CO8:</strong> Demonstrate professional responsibility in the use of information technology.</p><ul><li>Integrate Weeks 11 to 17 concepts in a written examination.</li></ul>",
+        "content_area": "<p><strong>Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical Impacts</strong></p><ul><li>Network communications and internet technologies</li><li>Basic web development for organizational content</li><li>Basic database concepts and data retrieval</li><li>Information security practices</li><li>Ethical and societal impacts of modern computing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+        "resources_materials": "Final Examination Questionnaire\nAnswer Sheets\nLearning Management System (LeOnS)",
+        "teaching_learning_activities": "Review session\nPractice test\nInteractive discussion",
+        "assessment_tasks": "Final Examination\nFinal Project Submission",
+        "references": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+        "time_frame": "Week 18",
+        "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical Impacts</strong></p><ul><li>Network communications and internet technologies</li><li>Basic web development for organizational content</li><li>Basic database concepts and data retrieval</li><li>Information security practices</li><li>Ethical and societal impacts of modern computing</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+        "_rowId": "e7f0787c-c8d7-4562-b3b0-12d3e6742783",
+        "referenceMapping": {
+          "contractVersion": 5,
+          "sourceMembership": "weekly",
+          "rowId": "e7f0787c-c8d7-4562-b3b0-12d3e6742783",
+          "rowIndex": 12,
+          "topicField": "content_area",
+          "topicHash": "448f6066c7987ed855d18d65",
+          "topicText": "<p><strong>Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical Impacts</strong></p><ul><li>Network communications and internet technologies</li><li>Basic web development for organizational content</li><li>Basic database concepts and data retrieval</li><li>Information security practices</li><li>Ethical and societal impacts of modern computing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+          "classification": "instructional",
+          "topics": [
+            {
+              "id": "t1",
+              "text": "Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical Impacts; Network communications and internet technologies; Basic web development for organizational content; Basic database concepts and data retrieval; Information security practices; Ethical and societal impacts of modern computing",
+              "hash": "448f6066c7987ed855d18d65",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical Impacts; Network communications and internet technologies; Basic web development for organizational content; Basic database concepts and data retrieval; Information security practices; Ethical and societal impacts of modern computing",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "bookId": "cmtj8llq300bc5v8kvzsut52z",
+              "citationId": "b:11288",
+              "title": "Computer fundamentals",
+              "identityFingerprint": "77a378d21e55f13e74111f5c",
+              "role": "credited",
+              "campus": true,
+              "inBibliography": false
+            }
+          ],
+          "evidence": [
+            {
+              "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "basis": "catalog_description",
+              "contentHash": "b0ca5a6779cbb5f961566bf3",
+              "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of computer security and graphics. Authored by Kumar, an experienced academic with a background in artificial intelligence and network security, the book aims to equip readers with the necessary knowledge to navigate and leverage the computing technology integral to modern life\"-- Worldcat. Table of Contents: 1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection n",
+              "locator": "description:0"
+            }
+          ],
+          "assignments": [
+            {
+              "componentId": "t1:c1",
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+              "basis": "catalog_description",
+              "method": "semantic_judgment",
+              "quote": "network topologies and protocols, and the basics of computer security and graphics"
+            }
+          ],
+          "gaps": [],
+          "status": "complete",
+          "citationCellHash": "1c60355f9ccb6a45857e2dbb",
+          "renderedCitations": [
+            "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "retrievalStatus": {
+            "pathsCompleted": 0,
+            "truncated": false,
+            "unavailable": false
+          },
+          "citationPolicy": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          }
+        }
+      },
+      {
+        "desired_learning_outcomes": "<p>N/A</p>",
+        "content_area": "CARE WEEK",
+        "resources_materials": "N/A",
+        "teaching_learning_activities": "N/A",
+        "assessment_tasks": "N/A",
+        "references": "N/A",
+        "time_frame": "Week 19",
+        "_sdgIds": "[]",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}",
+        "_rowId": "7f17fae2-2166-4011-baeb-19f5e0d960c7"
+      }
+    ]
+  },
+  "contractVersion": 2,
+  "proposal": {
+    "proposalId": "prop_fe90e909101b5f4312d60aaa",
+    "syllabusId": "cmweqphg30001u9seyysrzc3i",
+    "actorId": "usr_qa_instructor",
+    "requestId": "95fbf04b-802a-42b5-88bc-4d020f058ca7",
+    "baseUpdatedAt": "2026-11-13T08:53:50.356Z",
+    "standardsRevision": "5d7ba50524095bfa8f34ad87cb6a61c980bf8d8c0dd412afc521fc7f62b8cc4c",
+    "templateHash": "bd32f79fe823cac4",
+    "courseHash": "0ff3ceee50e3c48c",
+    "contextHash": "8fe062e8e3a731f7",
+    "promptVersion": "2.0",
+    "contractVersion": 2,
+    "requiresClarification": false,
+    "clarificationPrompt": null,
+    "groups": [
+      {
+        "id": "group_1",
+        "operation": "REGENERATE",
+        "targetSection": "learning_plan",
+        "authorization": {
+          "mode": "section_rows",
+          "targetSection": "learning_plan",
+          "fields": [
+            "desired_learning_outcomes",
+            "content_area",
+            "resources_materials",
+            "teaching_learning_activities",
+            "assessment_tasks",
+            "references",
+            "time_frame"
+          ]
+        },
+        "changes": [
+          {
+            "_rowId": "164a18d6-ecc9-4559-9bd5-a33478666a42",
+            "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+            "references": "",
+            "time_frame": "Week 1",
+            "content_area": "",
+            "assessment_tasks": "Attendance\nParticipation\nDiagnostic quiz",
+            "resources_materials": "Course Syllabus\nPowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory Workstations",
+            "desired_learning_outcomes": "<p><strong>CO1:</strong> Explain the role of the computing industry and the Information Technology profession in society.</p><p><strong>CO4:</strong> Recognize the ethical and societal impacts of modern computing.</p><ul><li>Re-orient with the VMG of the institution and the course policies.</li><li>Describe the scope of the IT profession and its career paths.</li></ul>",
+            "teaching_learning_activities": "Interactive discussion\nIcebreaker activity\nSyllabus walkthrough\nGuided note-taking"
+          },
+          {
+            "desired_learning_outcomes": "<p><strong>CO1:</strong> Explain the role of the computing industry and the Information Technology profession in society.</p><ul><li>Identify the major components of a computer system.</li><li>Describe the functions of input, processing, output, and storage devices.</li></ul>",
+            "content_area": "<p><strong>Fundamental Concepts of Computer Systems</strong></p><ul><li>Components of a computer system: hardware, software, data, people, procedures</li><li>Input, processing, output, and storage devices</li><li>Categories of computers and their uses in organizations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+            "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory Workstations\nHardware demonstration kit",
+            "teaching_learning_activities": "Interactive discussion\nHardware demonstration\nLabeling exercise\nSmall-group sharing",
+            "assessment_tasks": "Quiz 1\nLaboratory Exercise 1\nParticipation",
+            "references": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+            "time_frame": "Weeks 2-3",
+            "_sdgIds": "[\"SDG9\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Fundamental Concepts of Computer Systems</strong></p><ul><li>Components of a computer system: hardware, software, data, people, procedures</li><li>Input, processing, output, and storage devices</li><li>Categories of computers and their uses in organizations</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+            "_rowId": "aa34dc4b-e85a-4c56-9588-0752229b1a6b"
+          },
+          {
+            "desired_learning_outcomes": "<p><strong>CO2:</strong> Describe hardware architecture and data representation in computer systems.</p><ul><li>Examine the functions of the CPU, memory, and buses.</li><li>Apply number system conversion to binary, octal, and hexadecimal values.</li></ul>",
+            "content_area": "<p><strong>Hardware Architecture and Data Representation</strong></p><ul><li>CPU, registers, memory hierarchy, and system buses</li><li>Number systems and conversion procedures</li><li>Character encoding and units of data measurement</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+            "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nConversion worksheets\nLaboratory Workstations",
+            "teaching_learning_activities": "Interactive discussion\nWorked examples\nBoard drills\nPair programming-style practice",
+            "assessment_tasks": "Quiz 2\nLaboratory Exercise 2\nSeatwork",
+            "references": "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405.",
+            "time_frame": "Weeks 4-5",
+            "_sdgIds": "[\"SDG9\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Hardware Architecture and Data Representation</strong></p><ul><li>CPU, registers, memory hierarchy, and system buses</li><li>Number systems and conversion procedures</li><li>Character encoding and units of data measurement</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+            "_rowId": "9e0a0695-4c16-41ff-aa7f-fcc5db302bc9"
+          },
+          {
+            "desired_learning_outcomes": "<p><strong>CO3:</strong> Apply operating system functions and productivity tools to accomplish organizational tasks.</p><ul><li>Identify the functions of an operating system.</li><li>Perform file and folder management tasks in a desktop environment.</li></ul>",
+            "content_area": "<p><strong>Software and Operating System Environments</strong></p><ul><li>System software and application software</li><li>Operating system functions: process, memory, file, and device management</li><li>File and folder management in a desktop environment</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+            "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory Workstations\nOperating system installation media",
+            "teaching_learning_activities": "Interactive discussion\nGuided laboratory work\nDemonstration\nPeer checking",
+            "assessment_tasks": "Laboratory Exercise 3\nQuiz 3\nParticipation",
+            "references": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+            "time_frame": "Weeks 6-7",
+            "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Software and Operating System Environments</strong></p><ul><li>System software and application software</li><li>Operating system functions: process, memory, file, and device management</li><li>File and folder management in a desktop environment</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+            "_rowId": "ddbc3c78-7f3b-4e78-9f1d-ae7f6ac8a34a"
+          },
+          {
+            "desired_learning_outcomes": "<p><strong>CO3:</strong> Apply operating system functions and productivity tools to accomplish organizational tasks.</p><ul><li>Apply word processing, spreadsheet, and presentation features to a business task.</li><li>Demonstrate proper file organization and version naming.</li></ul>",
+            "content_area": "<p><strong>Productivity Tools for Organizational Tasks</strong></p><ul><li>Word processing for business documents</li><li>Spreadsheet formulas and simple charts</li><li>Presentation design for organizational reporting</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+            "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory Workstations\nProductivity software suite",
+            "teaching_learning_activities": "Guided laboratory work\nHands-on workshop\nPeer review\nReal-time consultations",
+            "assessment_tasks": "Laboratory Exercise 4\nProject Milestone 1\nParticipation",
+            "references": "",
+            "time_frame": "Week 8",
+            "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Productivity Tools for Organizational Tasks</strong></p><ul><li>Word processing for business documents</li><li>Spreadsheet formulas and simple charts</li><li>Presentation design for organizational reporting</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+            "_rowId": "fee3e92e-3ced-4726-88a0-424f33225bb6"
+          },
+          {
+            "desired_learning_outcomes": "<p><strong>CO1:</strong> Explain the role of the computing industry and the Information Technology profession in society.</p><p><strong>CO2:</strong> Describe hardware architecture and data representation in computer systems.</p><p><strong>CO3:</strong> Apply operating system functions and productivity tools to accomplish organizational tasks.</p><ul><li>Integrate Weeks 1 to 8 concepts in a written examination.</li></ul>",
+            "content_area": "<p><strong>Integration of Computing Fundamentals, Hardware Architecture, Data Representation, Software, and Operating Systems</strong></p><ul><li>Computing industry and IT profession</li><li>Computer system components and hardware architecture</li><li>Data representation and number systems</li><li>Software and operating system environments</li><li>Productivity tools for organizational tasks</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+            "resources_materials": "Midterm Examination Questionnaire\nAnswer Sheets\nLearning Management System (LeOnS)",
+            "teaching_learning_activities": "Review session\nPractice test\nInteractive discussion",
+            "assessment_tasks": "Midterm Examination\nProject Milestone 1 Submission",
+            "references": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+            "time_frame": "Week 9",
+            "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Computing Fundamentals, Hardware Architecture, Data Representation, Software, and Operating Systems</strong></p><ul><li>Computing industry and IT profession</li><li>Computer system components and hardware architecture</li><li>Data representation and number systems</li><li>Software and operating system environments</li><li>Productivity tools for organizational tasks</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+            "_rowId": "7fdca7a5-f689-4ccc-aab8-8b22880e4534"
+          },
+          {
+            "desired_learning_outcomes": "<p>N/A</p>",
+            "content_area": "CARE WEEK",
+            "resources_materials": "N/A",
+            "teaching_learning_activities": "N/A",
+            "assessment_tasks": "N/A",
+            "references": "N/A",
+            "time_frame": "Week 10",
+            "_sdgIds": "[]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}",
+            "_rowId": "c111cef9-2392-44d0-95cb-146d0d374b3f"
+          },
+          {
+            "desired_learning_outcomes": "<p><strong>CO5:</strong> Examine network communications and internet technologies in organizational settings.</p><ul><li>Identify network types, topologies, and transmission media.</li><li>Describe how data travels across a network.</li></ul>",
+            "content_area": "<p><strong>Network Communications</strong></p><ul><li>Network types: LAN, WAN, MAN, and wireless networks</li><li>Topologies and transmission media</li><li>Network devices and basic addressing concepts</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+            "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory Workstations\nNetwork simulation tool",
+            "teaching_learning_activities": "Interactive discussion\nDiagram analysis\nSimulation activity\nSmall-group sharing",
+            "assessment_tasks": "Quiz 4\nLaboratory Exercise 5\nParticipation",
+            "references": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+            "time_frame": "Weeks 11-12",
+            "_sdgIds": "[\"SDG9\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Network Communications</strong></p><ul><li>Network types: LAN, WAN, MAN, and wireless networks</li><li>Topologies and transmission media</li><li>Network devices and basic addressing concepts</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+            "_rowId": "183dea16-79c6-44f8-817d-57a331b694d7"
+          },
+          {
+            "desired_learning_outcomes": "<p><strong>CO5:</strong> Examine network communications and internet technologies in organizational settings.</p><ul><li>Describe how the internet and the web operate.</li><li>Apply basic web development markup to present organizational information.</li></ul>",
+            "content_area": "<p><strong>Internet Technologies and Basic Web Development</strong></p><ul><li>Internet services, protocols, and web browsers</li><li>Structure of a web page using markup</li><li>Publishing simple organizational web content</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+            "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory Workstations\nWeb browser and code editor",
+            "teaching_learning_activities": "Guided laboratory work\nLive coding demonstration\nPeer review\nReal-time consultations",
+            "assessment_tasks": "Laboratory Exercise 6\nProject Milestone 2\nParticipation",
+            "references": "Parsons, June Jamrich. 2023. New perspectives on computer concepts. Cengage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32721.",
+            "time_frame": "Weeks 13-14",
+            "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Internet Technologies and Basic Web Development</strong></p><ul><li>Internet services, protocols, and web browsers</li><li>Structure of a web page using markup</li><li>Publishing simple organizational web content</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+            "_rowId": "7a207ce5-392f-4efa-b6e0-e55a895a3281"
+          },
+          {
+            "desired_learning_outcomes": "<p><strong>CO6:</strong> Apply basic database concepts to organize and retrieve organizational data.</p><ul><li>Identify tables, records, fields, and keys.</li><li>Apply basic query operations to retrieve data.</li></ul>",
+            "content_area": "<p><strong>Basic Database Concepts</strong></p><ul><li>Database, table, record, field, and key concepts</li><li>Data organization and relationships</li><li>Basic query operations for data retrieval</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+            "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory Workstations\nDatabase software",
+            "teaching_learning_activities": "Interactive discussion\nGuided laboratory work\nQuery drills\nPeer checking",
+            "assessment_tasks": "Quiz 5\nLaboratory Exercise 7\nSeatwork",
+            "references": "Thompson, Camila. 2023. Database systems. Murphy & Moore Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32543.",
+            "time_frame": "Week 15",
+            "_sdgIds": "[\"SDG9\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Basic Database Concepts</strong></p><ul><li>Database, table, record, field, and key concepts</li><li>Data organization and relationships</li><li>Basic query operations for data retrieval</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+            "_rowId": "75e4b337-d46f-43ed-a479-b1c6bd35e276"
+          },
+          {
+            "desired_learning_outcomes": "<p><strong>CO7:</strong> Apply information security practices to protect computing resources and data.</p><ul><li>Identify common threats to information systems.</li><li>Apply basic security measures such as authentication and backup.</li></ul>",
+            "content_area": "<p><strong>Information Security</strong></p><ul><li>Common threats, vulnerabilities, and attacks</li><li>Authentication, access control, and backup practices</li><li>Security awareness in organizational settings</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+            "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory Workstations\nSecurity checklist",
+            "teaching_learning_activities": "Interactive discussion\nCase analysis\nSecurity audit drill\nGroup dynamics",
+            "assessment_tasks": "Quiz 6\nLaboratory Exercise 8\nParticipation",
+            "references": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+            "time_frame": "Week 16",
+            "_sdgIds": "[\"SDG9\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Information Security</strong></p><ul><li>Common threats, vulnerabilities, and attacks</li><li>Authentication, access control, and backup practices</li><li>Security awareness in organizational settings</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+            "_rowId": "b28f766d-8f15-4dd3-8edf-f50216e71d18"
+          },
+          {
+            "desired_learning_outcomes": "<p><strong>CO4:</strong> Recognize the ethical and societal impacts of modern computing.</p><p><strong>CO8:</strong> Demonstrate professional responsibility in the use of information technology.</p><ul><li>Examine ethical, legal, and social issues in computing.</li><li>Present a completed computing solution for an organizational problem.</li></ul>",
+            "content_area": "<p><strong>Ethical and Societal Impacts of Modern Computing</strong></p><ul><li>Professional ethics and codes of conduct in IT</li><li>Data privacy, intellectual property, and responsible technology use</li><li>Societal impacts of modern computing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+            "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nCase packets\nProject presentation rubric",
+            "teaching_learning_activities": "Case analysis\nDebate\nProject presentation\nPeer evaluation",
+            "assessment_tasks": "Project Milestone 3\nProject Presentation\nParticipation",
+            "references": "Rogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266.",
+            "time_frame": "Week 17",
+            "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Ethical and Societal Impacts of Modern Computing</strong></p><ul><li>Professional ethics and codes of conduct in IT</li><li>Data privacy, intellectual property, and responsible technology use</li><li>Societal impacts of modern computing</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+            "_rowId": "2d893864-3b98-42e1-8aab-6c32abfb3bdf"
+          },
+          {
+            "desired_learning_outcomes": "<p><strong>CO5:</strong> Examine network communications and internet technologies in organizational settings.</p><p><strong>CO6:</strong> Apply basic database concepts to organize and retrieve organizational data.</p><p><strong>CO7:</strong> Apply information security practices to protect computing resources and data.</p><p><strong>CO8:</strong> Demonstrate professional responsibility in the use of information technology.</p><ul><li>Integrate Weeks 11 to 17 concepts in a written examination.</li></ul>",
+            "content_area": "<p><strong>Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical Impacts</strong></p><ul><li>Network communications and internet technologies</li><li>Basic web development for organizational content</li><li>Basic database concepts and data retrieval</li><li>Information security practices</li><li>Ethical and societal impacts of modern computing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+            "resources_materials": "Final Examination Questionnaire\nAnswer Sheets\nLearning Management System (LeOnS)",
+            "teaching_learning_activities": "Review session\nPractice test\nInteractive discussion",
+            "assessment_tasks": "Final Examination\nFinal Project Submission",
+            "references": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+            "time_frame": "Week 18",
+            "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical Impacts</strong></p><ul><li>Network communications and internet technologies</li><li>Basic web development for organizational content</li><li>Basic database concepts and data retrieval</li><li>Information security practices</li><li>Ethical and societal impacts of modern computing</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+            "_rowId": "e7f0787c-c8d7-4562-b3b0-12d3e6742783"
+          },
+          {
+            "desired_learning_outcomes": "<p>N/A</p>",
+            "content_area": "CARE WEEK",
+            "resources_materials": "N/A",
+            "teaching_learning_activities": "N/A",
+            "assessment_tasks": "N/A",
+            "references": "N/A",
+            "time_frame": "Week 19",
+            "_sdgIds": "[]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}",
+            "_rowId": "7f17fae2-2166-4011-baeb-19f5e0d960c7"
+          }
+        ],
+        "metadata": {
+          "freshGeneration": true,
+          "contextReadKeys": [
+            "course_title",
+            "semester_academic_year",
+            "degree_program",
+            "course_code",
+            "course_title_2",
+            "credit_units",
+            "contact_hours_lec",
+            "contact_hours_lab",
+            "prerequisites",
+            "course_description",
+            "grading_computation",
+            "program_chair_name",
+            "dean_name",
+            "program_outcomes",
+            "course_outcomes",
+            "course_outline",
+            "course_requirements",
+            "grading_system",
+            "learning_plan",
+            "_courseSdgIds"
+          ],
+          "citationRequest": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": []
+          },
+          "referenceReview": [
+            {
+              "rowIndex": 1,
+              "status": "needs_review",
+              "evidenceStatus": "candidate",
+              "advisoryVerdict": "supported",
+              "bookTitle": "Computer fundamentals",
+              "chunkExcerpt": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security me",
+              "uncoveredSubtopics": [],
+              "citationMappingVersion": 5,
+              "rowStatus": "complete"
+            },
+            {
+              "rowIndex": 2,
+              "status": "needs_review",
+              "evidenceStatus": "candidate",
+              "advisoryVerdict": "supported",
+              "bookTitle": "The architecture of computer hardware, systems software, & networking",
+              "chunkExcerpt": "Part I An overview of computer systems -- Computers and systems -- An introduction to system concepts and systems architecture -- Part II Data in the computer -- Number systems -- Data formats -- Representing numerical data -- Part III Computer architecture and hardware operation -- The little man computer -- The CPU and memory -- CPU and memory: design, enhancement, and implementation -- Input/ou",
+              "uncoveredSubtopics": [],
+              "citationMappingVersion": 5,
+              "rowStatus": "complete"
+            },
+            {
+              "rowIndex": 3,
+              "status": "needs_review",
+              "evidenceStatus": "candidate",
+              "advisoryVerdict": "supported",
+              "bookTitle": "Computer fundamentals",
+              "chunkExcerpt": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security me",
+              "uncoveredSubtopics": [],
+              "citationMappingVersion": 5,
+              "rowStatus": "complete"
+            },
+            {
+              "rowIndex": 4,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Productivity Tools for Organizational Tasks; Word processing for business documents; Spreadsheet formulas and simple charts; Presentation design for organizational reporting"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            },
+            {
+              "rowIndex": 5,
+              "status": "needs_review",
+              "evidenceStatus": "candidate",
+              "advisoryVerdict": "supported",
+              "bookTitle": "Computer fundamentals",
+              "chunkExcerpt": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security me",
+              "uncoveredSubtopics": [],
+              "citationMappingVersion": 5,
+              "rowStatus": "complete"
+            },
+            {
+              "rowIndex": 7,
+              "status": "needs_review",
+              "evidenceStatus": "candidate",
+              "advisoryVerdict": "supported",
+              "bookTitle": "Computer fundamentals",
+              "chunkExcerpt": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security me",
+              "uncoveredSubtopics": [],
+              "citationMappingVersion": 5,
+              "rowStatus": "complete"
+            },
+            {
+              "rowIndex": 8,
+              "status": "needs_review",
+              "evidenceStatus": "candidate",
+              "advisoryVerdict": "supported",
+              "bookTitle": "New perspectives on computer concepts",
+              "chunkExcerpt": "Introduction -- Digital content -- Digital devices -- Networks -- The web -- Social media -- Software -- Digital security -- Coding with python.",
+              "uncoveredSubtopics": [],
+              "citationMappingVersion": 5,
+              "rowStatus": "complete"
+            },
+            {
+              "rowIndex": 9,
+              "status": "needs_review",
+              "evidenceStatus": "candidate",
+              "advisoryVerdict": "supported",
+              "bookTitle": "Database systems",
+              "chunkExcerpt": "Introduction -- Concepts and elements -- Data models -- Database management systems -- Relational database management systems.",
+              "uncoveredSubtopics": [],
+              "citationMappingVersion": 5,
+              "rowStatus": "complete"
+            },
+            {
+              "rowIndex": 10,
+              "status": "needs_review",
+              "evidenceStatus": "candidate",
+              "advisoryVerdict": "supported",
+              "bookTitle": "Computer fundamentals",
+              "chunkExcerpt": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security me",
+              "uncoveredSubtopics": [],
+              "citationMappingVersion": 5,
+              "rowStatus": "complete"
+            },
+            {
+              "rowIndex": 11,
+              "status": "needs_review",
+              "evidenceStatus": "candidate",
+              "advisoryVerdict": "supported",
+              "bookTitle": "The evolving landscape of ethical digital technology",
+              "chunkExcerpt": "Introduction -- Part I. Journey -- Cyberspace: the ethical frontier [1995] -- But is it ethical? [1995] -- Information ethics: the second generation [1996] -- A review of information ethics [2010] -- Towards a chronological taxonomy of tourism technology: an ethical perspective [2018] -- Part II. Process -- Ethics of software development project management [1996] -- An ethical review of informatio",
+              "uncoveredSubtopics": [],
+              "citationMappingVersion": 5,
+              "rowStatus": "complete"
+            },
+            {
+              "rowIndex": 12,
+              "status": "needs_review",
+              "evidenceStatus": "candidate",
+              "advisoryVerdict": "supported",
+              "bookTitle": "Computer fundamentals",
+              "chunkExcerpt": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security me",
+              "uncoveredSubtopics": [],
+              "citationMappingVersion": 5,
+              "rowStatus": "complete"
+            }
+          ],
+          "referenceMapping": [
+            {
+              "rowIndex": 1,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "aa34dc4b-e85a-4c56-9588-0752229b1a6b",
+              "topicField": "content_area",
+              "topicHash": "168c567642ce89f45452eaf8",
+              "topicText": "<p><strong>Fundamental Concepts of Computer Systems</strong></p><ul><li>Components of a computer system: hardware, software, data, people, procedures</li><li>Input, processing, output, and storage devices</li><li>Categories of computers and their uses in organizations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Fundamental Concepts of Computer Systems; Components of a computer system: hardware, software, data, people, procedures; Input, processing, output, and storage devices; Categories of computers and their uses in organizations",
+                  "hash": "168c567642ce89f45452eaf8",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Fundamental Concepts of Computer Systems; Components of a computer system: hardware, software, data, people, procedures; Input, processing, output, and storage devices; Categories of computers and their uses in organizations",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [
+                {
+                  "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+                  "bookId": "cmtj8llq300bc5v8kvzsut52z",
+                  "citationId": "b:11288",
+                  "title": "Computer fundamentals",
+                  "identityFingerprint": "77a378d21e55f13e74111f5c",
+                  "role": "credited",
+                  "campus": true,
+                  "inBibliography": false
+                }
+              ],
+              "evidence": [
+                {
+                  "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+                  "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+                  "basis": "catalog_description",
+                  "contentHash": "b0ca5a6779cbb5f961566bf3",
+                  "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of computer security and graphics. Authored by Kumar, an experienced academic with a background in artificial intelligence and network security, the book aims to equip readers with the necessary knowledge to navigate and leverage the computing technology integral to modern life\"-- Worldcat. Table of Contents: 1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection n",
+                  "locator": "description:0"
+                }
+              ],
+              "assignments": [
+                {
+                  "componentId": "t1:c1",
+                  "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+                  "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+                  "basis": "catalog_description",
+                  "method": "semantic_judgment",
+                  "quote": "1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer"
+                }
+              ],
+              "gaps": [],
+              "status": "complete",
+              "citationCellHash": "1c60355f9ccb6a45857e2dbb",
+              "renderedCitations": [
+                "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+              ],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "c96a968a80146d551ffea77d",
+              "retrievalStatus": {
+                "pathsCompleted": 0,
+                "truncated": false,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 2,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "9e0a0695-4c16-41ff-aa7f-fcc5db302bc9",
+              "topicField": "content_area",
+              "topicHash": "afc08ec9cde369a92b13731c",
+              "topicText": "<p><strong>Hardware Architecture and Data Representation</strong></p><ul><li>CPU, registers, memory hierarchy, and system buses</li><li>Number systems and conversion procedures</li><li>Character encoding and units of data measurement</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Hardware Architecture and Data Representation; CPU, registers, memory hierarchy, and system buses; Number systems and conversion procedures; Character encoding and units of data measurement",
+                  "hash": "afc08ec9cde369a92b13731c",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Hardware Architecture and Data Representation; CPU, registers, memory hierarchy, and system buses; Number systems and conversion procedures; Character encoding and units of data measurement",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [
+                {
+                  "sourceId": "cmu1n9c9007dof18kerh8ef83",
+                  "bookId": "cmu1n9c9007dof18kerh8ef83",
+                  "citationId": "b:28405",
+                  "title": "The architecture of computer hardware, systems software, & networking",
+                  "identityFingerprint": "faf27487dd2fa1b93db770ef",
+                  "role": "credited",
+                  "campus": true,
+                  "inBibliography": false
+                }
+              ],
+              "evidence": [
+                {
+                  "evidenceId": "c_cmu1n9c9007dof18kerh8ef83_0",
+                  "sourceId": "cmu1n9c9007dof18kerh8ef83",
+                  "basis": "catalog_contents",
+                  "contentHash": "cc5e855abe26532fb9d9313f",
+                  "text": "Part I An overview of computer systems -- Computers and systems -- An introduction to system concepts and systems architecture -- Part II Data in the computer -- Number systems -- Data formats -- Representing numerical data -- Part III Computer architecture and hardware operation -- The little man computer -- The CPU and memory -- CPU and memory: design, enhancement, and implementation -- Input/output and buses -- Computer peripherals -- Computer system organization -- Part IV Networks, data communications, and networked computer systems -- Networks and data communications - an overview -- Ethernet and TCP/IP networking -- Communication channel technology -- Modern networked computer systems -- Part V The software component -- Operating systems: an overview -- The user view of operating systems -- File management -- The internal operating system.",
+                  "locator": "tableOfContents[0]"
+                }
+              ],
+              "assignments": [
+                {
+                  "componentId": "t1:c1",
+                  "sourceId": "cmu1n9c9007dof18kerh8ef83",
+                  "evidenceId": "c_cmu1n9c9007dof18kerh8ef83_0",
+                  "basis": "catalog_contents",
+                  "method": "semantic_judgment",
+                  "quote": "Number systems -- Data formats -- Representing numerical data -- Part III Computer architecture and hardware operation -- The little man computer -- The CPU and memory -- CPU and memory: design, enhancement, and implementation -- Input/output and buses"
+                }
+              ],
+              "gaps": [],
+              "status": "complete",
+              "citationCellHash": "86679a31d3a58b75efeeaf22",
+              "renderedCitations": [
+                "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405."
+              ],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "c96a968a80146d551ffea77d",
+              "retrievalStatus": {
+                "pathsCompleted": 4,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 3,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "ddbc3c78-7f3b-4e78-9f1d-ae7f6ac8a34a",
+              "topicField": "content_area",
+              "topicHash": "04116fb5b37452286d07fa2a",
+              "topicText": "<p><strong>Software and Operating System Environments</strong></p><ul><li>System software and application software</li><li>Operating system functions: process, memory, file, and device management</li><li>File and folder management in a desktop environment</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Software and Operating System Environments; System software and application software; Operating system functions: process, memory, file, and device management; File and folder management in a desktop environment",
+                  "hash": "04116fb5b37452286d07fa2a",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Software and Operating System Environments; System software and application software; Operating system functions: process, memory, file, and device management; File and folder management in a desktop environment",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [
+                {
+                  "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+                  "bookId": "cmtj8llq300bc5v8kvzsut52z",
+                  "citationId": "b:11288",
+                  "title": "Computer fundamentals",
+                  "identityFingerprint": "77a378d21e55f13e74111f5c",
+                  "role": "credited",
+                  "campus": true,
+                  "inBibliography": false
+                }
+              ],
+              "evidence": [
+                {
+                  "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+                  "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+                  "basis": "catalog_description",
+                  "contentHash": "b0ca5a6779cbb5f961566bf3",
+                  "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of computer security and graphics. Authored by Kumar, an experienced academic with a background in artificial intelligence and network security, the book aims to equip readers with the necessary knowledge to navigate and leverage the computing technology integral to modern life\"-- Worldcat. Table of Contents: 1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection n",
+                  "locator": "description:0"
+                }
+              ],
+              "assignments": [
+                {
+                  "componentId": "t1:c1",
+                  "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+                  "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+                  "basis": "catalog_description",
+                  "method": "semantic_judgment",
+                  "quote": "1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks"
+                }
+              ],
+              "gaps": [],
+              "status": "complete",
+              "citationCellHash": "1c60355f9ccb6a45857e2dbb",
+              "renderedCitations": [
+                "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+              ],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "c96a968a80146d551ffea77d",
+              "retrievalStatus": {
+                "pathsCompleted": 0,
+                "truncated": false,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 4,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "fee3e92e-3ced-4726-88a0-424f33225bb6",
+              "topicField": "content_area",
+              "topicHash": "b1a658f71f71f392f22632ca",
+              "topicText": "<p><strong>Productivity Tools for Organizational Tasks</strong></p><ul><li>Word processing for business documents</li><li>Spreadsheet formulas and simple charts</li><li>Presentation design for organizational reporting</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Productivity Tools for Organizational Tasks; Word processing for business documents; Spreadsheet formulas and simple charts; Presentation design for organizational reporting",
+                  "hash": "b1a658f71f71f392f22632ca",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Productivity Tools for Organizational Tasks; Word processing for business documents; Spreadsheet formulas and simple charts; Presentation design for organizational reporting",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Productivity Tools for Organizational Tasks; Word processing for business documents; Spreadsheet formulas and simple charts; Presentation design for organizational reporting",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "c96a968a80146d551ffea77d",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 5,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "7fdca7a5-f689-4ccc-aab8-8b22880e4534",
+              "topicField": "content_area",
+              "topicHash": "430e649d5152330ac8e21a60",
+              "topicText": "<p><strong>Integration of Computing Fundamentals, Hardware Architecture, Data Representation, Software, and Operating Systems</strong></p><ul><li>Computing industry and IT profession</li><li>Computer system components and hardware architecture</li><li>Data representation and number systems</li><li>Software and operating system environments</li><li>Productivity tools for organizational tasks</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Integration of Computing Fundamentals, Hardware Architecture, Data Representation, Software, and Operating Systems; Computing industry and IT profession; Computer system components and hardware architecture; Data representation and number systems; Software and operating system environments; Productivity tools for organizational tasks",
+                  "hash": "430e649d5152330ac8e21a60",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Integration of Computing Fundamentals, Hardware Architecture, Data Representation, Software, and Operating Systems; Computing industry and IT profession; Computer system components and hardware architecture; Data representation and number systems; Software and operating system environments; Productivity tools for organizational tasks",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [
+                {
+                  "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+                  "bookId": "cmtj8llq300bc5v8kvzsut52z",
+                  "citationId": "b:11288",
+                  "title": "Computer fundamentals",
+                  "identityFingerprint": "77a378d21e55f13e74111f5c",
+                  "role": "credited",
+                  "campus": true,
+                  "inBibliography": false
+                }
+              ],
+              "evidence": [
+                {
+                  "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+                  "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+                  "basis": "catalog_description",
+                  "contentHash": "b0ca5a6779cbb5f961566bf3",
+                  "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of computer security and graphics. Authored by Kumar, an experienced academic with a background in artificial intelligence and network security, the book aims to equip readers with the necessary knowledge to navigate and leverage the computing technology integral to modern life\"-- Worldcat. Table of Contents: 1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection n",
+                  "locator": "description:0"
+                }
+              ],
+              "assignments": [
+                {
+                  "componentId": "t1:c1",
+                  "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+                  "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+                  "basis": "catalog_description",
+                  "method": "semantic_judgment",
+                  "quote": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software"
+                }
+              ],
+              "gaps": [],
+              "status": "complete",
+              "citationCellHash": "1c60355f9ccb6a45857e2dbb",
+              "renderedCitations": [
+                "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+              ],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "c96a968a80146d551ffea77d",
+              "retrievalStatus": {
+                "pathsCompleted": 0,
+                "truncated": false,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 7,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "183dea16-79c6-44f8-817d-57a331b694d7",
+              "topicField": "content_area",
+              "topicHash": "95df4078833487cd57ff3d4b",
+              "topicText": "<p><strong>Network Communications</strong></p><ul><li>Network types: LAN, WAN, MAN, and wireless networks</li><li>Topologies and transmission media</li><li>Network devices and basic addressing concepts</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Network Communications; Network types: LAN, WAN, MAN, and wireless networks; Topologies and transmission media; Network devices and basic addressing concepts",
+                  "hash": "95df4078833487cd57ff3d4b",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Network Communications; Network types: LAN, WAN, MAN, and wireless networks; Topologies and transmission media; Network devices and basic addressing concepts",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [
+                {
+                  "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+                  "bookId": "cmtj8llq300bc5v8kvzsut52z",
+                  "citationId": "b:11288",
+                  "title": "Computer fundamentals",
+                  "identityFingerprint": "77a378d21e55f13e74111f5c",
+                  "role": "credited",
+                  "campus": true,
+                  "inBibliography": false
+                }
+              ],
+              "evidence": [
+                {
+                  "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+                  "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+                  "basis": "catalog_description",
+                  "contentHash": "b0ca5a6779cbb5f961566bf3",
+                  "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of computer security and graphics. Authored by Kumar, an experienced academic with a background in artificial intelligence and network security, the book aims to equip readers with the necessary knowledge to navigate and leverage the computing technology integral to modern life\"-- Worldcat. Table of Contents: 1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection n",
+                  "locator": "description:0"
+                }
+              ],
+              "assignments": [
+                {
+                  "componentId": "t1:c1",
+                  "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+                  "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+                  "basis": "catalog_description",
+                  "method": "semantic_judgment",
+                  "quote": "3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology"
+                }
+              ],
+              "gaps": [],
+              "status": "complete",
+              "citationCellHash": "1c60355f9ccb6a45857e2dbb",
+              "renderedCitations": [
+                "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+              ],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "c96a968a80146d551ffea77d",
+              "retrievalStatus": {
+                "pathsCompleted": 0,
+                "truncated": false,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 8,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "7a207ce5-392f-4efa-b6e0-e55a895a3281",
+              "topicField": "content_area",
+              "topicHash": "4a9b2991d9e874689cee97fb",
+              "topicText": "<p><strong>Internet Technologies and Basic Web Development</strong></p><ul><li>Internet services, protocols, and web browsers</li><li>Structure of a web page using markup</li><li>Publishing simple organizational web content</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Internet Technologies and Basic Web Development; Internet services, protocols, and web browsers; Structure of a web page using markup; Publishing simple organizational web content",
+                  "hash": "4a9b2991d9e874689cee97fb",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Internet Technologies and Basic Web Development; Internet services, protocols, and web browsers; Structure of a web page using markup; Publishing simple organizational web content",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [
+                {
+                  "sourceId": "cmtj8t4mm00n55v8kd2otctiu",
+                  "bookId": "cmtj8t4mm00n55v8kd2otctiu",
+                  "citationId": "b:32721",
+                  "title": "New perspectives on computer concepts",
+                  "identityFingerprint": "002d45d462d42e03ec3c94d0",
+                  "role": "credited",
+                  "campus": true,
+                  "inBibliography": false
+                }
+              ],
+              "evidence": [
+                {
+                  "evidenceId": "c_cmtj8t4mm00n55v8kd2otctiu_0",
+                  "sourceId": "cmtj8t4mm00n55v8kd2otctiu",
+                  "basis": "catalog_contents",
+                  "contentHash": "4920f5b097ee163b7a636225",
+                  "text": "Introduction -- Digital content -- Digital devices -- Networks -- The web -- Social media -- Software -- Digital security -- Coding with python.",
+                  "locator": "tableOfContents[0]"
+                }
+              ],
+              "assignments": [
+                {
+                  "componentId": "t1:c1",
+                  "sourceId": "cmtj8t4mm00n55v8kd2otctiu",
+                  "evidenceId": "c_cmtj8t4mm00n55v8kd2otctiu_0",
+                  "basis": "catalog_contents",
+                  "method": "semantic_judgment",
+                  "quote": "Networks -- The web"
+                }
+              ],
+              "gaps": [],
+              "status": "complete",
+              "citationCellHash": "6a8e1e2ea549cd917eb058a8",
+              "renderedCitations": [
+                "Parsons, June Jamrich. 2023. New perspectives on computer concepts. Cengage. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32721."
+              ],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "c96a968a80146d551ffea77d",
+              "retrievalStatus": {
+                "pathsCompleted": 0,
+                "truncated": false,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 9,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "75e4b337-d46f-43ed-a479-b1c6bd35e276",
+              "topicField": "content_area",
+              "topicHash": "890fc1daba7f4ab389a76799",
+              "topicText": "<p><strong>Basic Database Concepts</strong></p><ul><li>Database, table, record, field, and key concepts</li><li>Data organization and relationships</li><li>Basic query operations for data retrieval</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Basic Database Concepts; Database, table, record, field, and key concepts; Data organization and relationships; Basic query operations for data retrieval",
+                  "hash": "890fc1daba7f4ab389a76799",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Basic Database Concepts; Database, table, record, field, and key concepts; Data organization and relationships; Basic query operations for data retrieval",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [
+                {
+                  "sourceId": "cmu1m26pk0585f18kmerkqwr3",
+                  "bookId": "cmu1m26pk0585f18kmerkqwr3",
+                  "citationId": "b:32543",
+                  "title": "Database systems",
+                  "identityFingerprint": "24e419c843ad3a30ccc23989",
+                  "role": "credited",
+                  "campus": true,
+                  "inBibliography": false
+                }
+              ],
+              "evidence": [
+                {
+                  "evidenceId": "c_cmu1m26pk0585f18kmerkqwr3_0",
+                  "sourceId": "cmu1m26pk0585f18kmerkqwr3",
+                  "basis": "catalog_contents",
+                  "contentHash": "f77466f5d5f3903fef3b76b5",
+                  "text": "Introduction -- Concepts and elements -- Data models -- Database management systems -- Relational database management systems.",
+                  "locator": "tableOfContents[0]"
+                }
+              ],
+              "assignments": [
+                {
+                  "componentId": "t1:c1",
+                  "sourceId": "cmu1m26pk0585f18kmerkqwr3",
+                  "evidenceId": "c_cmu1m26pk0585f18kmerkqwr3_0",
+                  "basis": "catalog_contents",
+                  "method": "semantic_judgment",
+                  "quote": "Concepts and elements -- Data models -- Database management systems -- Relational database management systems."
+                }
+              ],
+              "gaps": [],
+              "status": "complete",
+              "citationCellHash": "d144e2d0a30141a8ef3912bc",
+              "renderedCitations": [
+                "Thompson, Camila. 2023. Database systems. Murphy & Moore Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=32543."
+              ],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "c96a968a80146d551ffea77d",
+              "retrievalStatus": {
+                "pathsCompleted": 4,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 10,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "b28f766d-8f15-4dd3-8edf-f50216e71d18",
+              "topicField": "content_area",
+              "topicHash": "a7e4623106311229a4b84498",
+              "topicText": "<p><strong>Information Security</strong></p><ul><li>Common threats, vulnerabilities, and attacks</li><li>Authentication, access control, and backup practices</li><li>Security awareness in organizational settings</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Information Security; Common threats, vulnerabilities, and attacks; Authentication, access control, and backup practices; Security awareness in organizational settings",
+                  "hash": "a7e4623106311229a4b84498",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Information Security; Common threats, vulnerabilities, and attacks; Authentication, access control, and backup practices; Security awareness in organizational settings",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [
+                {
+                  "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+                  "bookId": "cmtj8llq300bc5v8kvzsut52z",
+                  "citationId": "b:11288",
+                  "title": "Computer fundamentals",
+                  "identityFingerprint": "77a378d21e55f13e74111f5c",
+                  "role": "credited",
+                  "campus": true,
+                  "inBibliography": false
+                }
+              ],
+              "evidence": [
+                {
+                  "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+                  "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+                  "basis": "catalog_description",
+                  "contentHash": "b0ca5a6779cbb5f961566bf3",
+                  "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of computer security and graphics. Authored by Kumar, an experienced academic with a background in artificial intelligence and network security, the book aims to equip readers with the necessary knowledge to navigate and leverage the computing technology integral to modern life\"-- Worldcat. Table of Contents: 1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection n",
+                  "locator": "description:0"
+                }
+              ],
+              "assignments": [
+                {
+                  "componentId": "t1:c1",
+                  "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+                  "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+                  "basis": "catalog_description",
+                  "method": "semantic_judgment",
+                  "quote": "the basics of computer security and graphics"
+                }
+              ],
+              "gaps": [],
+              "status": "complete",
+              "citationCellHash": "1c60355f9ccb6a45857e2dbb",
+              "renderedCitations": [
+                "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+              ],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "c96a968a80146d551ffea77d",
+              "retrievalStatus": {
+                "pathsCompleted": 0,
+                "truncated": false,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 11,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "2d893864-3b98-42e1-8aab-6c32abfb3bdf",
+              "topicField": "content_area",
+              "topicHash": "c8bff130af32c1d3ecbdba39",
+              "topicText": "<p><strong>Ethical and Societal Impacts of Modern Computing</strong></p><ul><li>Professional ethics and codes of conduct in IT</li><li>Data privacy, intellectual property, and responsible technology use</li><li>Societal impacts of modern computing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Ethical and Societal Impacts of Modern Computing; Professional ethics and codes of conduct in IT; Data privacy, intellectual property, and responsible technology use; Societal impacts of modern computing",
+                  "hash": "c8bff130af32c1d3ecbdba39",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Ethical and Societal Impacts of Modern Computing; Professional ethics and codes of conduct in IT; Data privacy, intellectual property, and responsible technology use; Societal impacts of modern computing",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [
+                {
+                  "sourceId": "cmu1m4qk905cef18kw2vpmn2s",
+                  "bookId": "cmu1m4qk905cef18kw2vpmn2s",
+                  "citationId": "b:29266",
+                  "title": "The evolving landscape of ethical digital technology",
+                  "identityFingerprint": "d7776dae919fcf7f6ed56044",
+                  "role": "credited",
+                  "campus": true,
+                  "inBibliography": false
+                }
+              ],
+              "evidence": [
+                {
+                  "evidenceId": "c_cmu1m4qk905cef18kw2vpmn2s_0",
+                  "sourceId": "cmu1m4qk905cef18kw2vpmn2s",
+                  "basis": "catalog_contents",
+                  "contentHash": "77460df13c5bbbf2d2affc75",
+                  "text": "Introduction -- Part I. Journey -- Cyberspace: the ethical frontier [1995] -- But is it ethical? [1995] -- Information ethics: the second generation [1996] -- A review of information ethics [2010] -- Towards a chronological taxonomy of tourism technology: an ethical perspective [2018] -- Part II. Process -- Ethics of software development project management [1996] -- An ethical review of information systems development: the Australian computer society's code ethics and SSADM [2000] -- A practical perspective of information ethics [2001] -- Responsible risk assessment with software development: creating the software development: impact statement [2005] -- Information systems ethics - challenges and opportunities [2019] -- Part III. Product -- The social impact of smart card technology [1998] -- A moral approach to electronic patient records [2001] -- Internet voting - well at least it's \"modern\" [2003] -- Digital existence - the modern way to be [2018] -- Is professional practice at risk following the Volkswagen and Tesla revelations? [2017] -- The dangers of dual-use technology: a thought experiment expose [2019] -- Grey digital outcasts and COVID-19 [2020] -- Part IV. Future -- E.Society - panacea or apocalypse? [1998] -- The virtual world a tension between global reach and local sensitivity -- Future vision [2015] -- Part V. Education -- Preparing to handle dilemmas profession [1996] -- Preparing IT professionals of the future [2014] -- Using technology to incorporate students' work-based experiences into a blended learning environment [2008] -- Poetical potentials the value of poems in social impact -- Start a revolution in your head! the rebirth of ICT ethics -- Part VI. Conclusion -- Landscape for the future.",
+                  "locator": "tableOfContents[0]"
+                }
+              ],
+              "assignments": [
+                {
+                  "componentId": "t1:c1",
+                  "sourceId": "cmu1m4qk905cef18kw2vpmn2s",
+                  "evidenceId": "c_cmu1m4qk905cef18kw2vpmn2s_0",
+                  "basis": "catalog_contents",
+                  "method": "semantic_judgment",
+                  "quote": "An ethical review of information systems development: the Australian computer society's code ethics and SSADM [2000] -- A practical perspective of information ethics [2001] -- Responsible risk assessment with software development"
+                }
+              ],
+              "gaps": [],
+              "status": "complete",
+              "citationCellHash": "e545bdee54c6ba140efa77bf",
+              "renderedCitations": [
+                "Rogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266."
+              ],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "c96a968a80146d551ffea77d",
+              "retrievalStatus": {
+                "pathsCompleted": 0,
+                "truncated": false,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 12,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "e7f0787c-c8d7-4562-b3b0-12d3e6742783",
+              "topicField": "content_area",
+              "topicHash": "448f6066c7987ed855d18d65",
+              "topicText": "<p><strong>Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical Impacts</strong></p><ul><li>Network communications and internet technologies</li><li>Basic web development for organizational content</li><li>Basic database concepts and data retrieval</li><li>Information security practices</li><li>Ethical and societal impacts of modern computing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical Impacts; Network communications and internet technologies; Basic web development for organizational content; Basic database concepts and data retrieval; Information security practices; Ethical and societal impacts of modern computing",
+                  "hash": "448f6066c7987ed855d18d65",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical Impacts; Network communications and internet technologies; Basic web development for organizational content; Basic database concepts and data retrieval; Information security practices; Ethical and societal impacts of modern computing",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [
+                {
+                  "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+                  "bookId": "cmtj8llq300bc5v8kvzsut52z",
+                  "citationId": "b:11288",
+                  "title": "Computer fundamentals",
+                  "identityFingerprint": "77a378d21e55f13e74111f5c",
+                  "role": "credited",
+                  "campus": true,
+                  "inBibliography": false
+                }
+              ],
+              "evidence": [
+                {
+                  "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+                  "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+                  "basis": "catalog_description",
+                  "contentHash": "b0ca5a6779cbb5f961566bf3",
+                  "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of computer security and graphics. Authored by Kumar, an experienced academic with a background in artificial intelligence and network security, the book aims to equip readers with the necessary knowledge to navigate and leverage the computing technology integral to modern life\"-- Worldcat. Table of Contents: 1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection n",
+                  "locator": "description:0"
+                }
+              ],
+              "assignments": [
+                {
+                  "componentId": "t1:c1",
+                  "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+                  "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+                  "basis": "catalog_description",
+                  "method": "semantic_judgment",
+                  "quote": "network topologies and protocols, and the basics of computer security and graphics"
+                }
+              ],
+              "gaps": [],
+              "status": "complete",
+              "citationCellHash": "1c60355f9ccb6a45857e2dbb",
+              "renderedCitations": [
+                "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+              ],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "c96a968a80146d551ffea77d",
+              "retrievalStatus": {
+                "pathsCompleted": 0,
+                "truncated": false,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            }
+          ]
+        },
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "e4e883a58e80795b",
+          "dependencyHashes": {
+            "course_title": "6e7dd0c50040e1fa",
+            "semester_academic_year": "0b5b0f5360ea7256",
+            "degree_program": "d660b02b6629c320",
+            "course_code": "7a1d32afba1c59bf",
+            "course_title_2": "a914da614472a18e",
+            "credit_units": "a4aab3f1f08004e9",
+            "contact_hours_lec": "cc11310c456c3690",
+            "contact_hours_lab": "a4aab3f1f08004e9",
+            "prerequisites": "2365a53fe17815bf",
+            "course_description": "2db01945d8055e08",
+            "grading_computation": "57e5f10c8cae81ec",
+            "program_chair_name": "284905fc988a8e21",
+            "dean_name": "326bb30aeb290326",
+            "program_outcomes": "b8b5372be4b28415",
+            "course_outcomes": "966db1f497122c27",
+            "course_outline": "ffdbcc3a27bee461",
+            "course_requirements": "a97c8fe87fa1f884",
+            "grading_system": "04409d5fb3de3f5a",
+            "_courseSdgIds": "61978cf8d5ef3fe4"
+          }
+        },
+        "contractVersion": 2
+      }
+    ],
+    "expiresAt": "2026-11-17T13:40:37.401Z",
+    "createdAt": "2026-11-17T13:10:37.401Z",
+    "status": "PROPOSED"
+  }
+}
