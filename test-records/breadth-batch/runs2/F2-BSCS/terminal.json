@@ -1,0 +1,10 @@
+{
+  "http": 200,
+  "status": "failed",
+  "reasonCode": "GENERATION_FAILED",
+  "error": "Weeks 1-2 (10 hrs : 4 Lec , 6 Lab) (row 1): the citation \"Martin Campbell Kelly, William F. Aspray, Jeffrey R. Yost, Honghong Tinn, and Gerardo Con Díaz. 2023. Computer: A History of the Information Machine (4th ed.).…\" was refused because its identity could not be resolved to a catalog record. Select distinct, exactly identified catalog or verified non-book sources. Complete bibliographies must also contain each weekly source.",
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "standardsRevision": "fd45a70d201dfd767efdd158d56ebd5a48a52b184345c65d728af90774d48653",
+  "resultKeys": null
+}

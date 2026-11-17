@@ -1,0 +1,124 @@
+{
+  "tag": "FIL-BLIS",
+  "mode": "segment",
+  "instruction": "Idagdag ang napiling aklat sa Weeks 2-4 ng Learning Plan.",
+  "selectedBookIds": [
+    "cmu1j2fkf01a99g8k4gsolfsg"
+  ],
+  "exclusiveBooks": false,
+  "includeKeys": [
+    "learning_plan"
+  ],
+  "status": "failed",
+  "http": 200,
+  "submitHttp": 202,
+  "reasonCode": "GENERATION_FAILED",
+  "error": "Week 2 (5 Contact Hrs.: 2 Lec , 3 Lab) (row 2): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: no supported evidence. Regenerate the citation edit or update the bibliography together. Your saved content has not changed.",
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "timings": {
+    "submitToFirstEventSec": 2.2,
+    "submitToTerminalSec": 14.352,
+    "eventCount": 9
+  },
+  "eventCount": 9,
+  "modelEvent": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+  "eventTypes": [
+    "model",
+    "authorized",
+    "repair",
+    "operation_ready",
+    "grounding_gap",
+    "citation_reuse",
+    "citation_timing",
+    "citation_plan",
+    "failed"
+  ],
+  "eventMessages": [
+    {
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "type": "authorized",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+    },
+    {
+      "type": "repair",
+      "message": "Repairing values for the same authorized operations: Reference additions must preserve verified catalog titles, years and bibliographic facts. Citation formatting and author initials may change; do not invent publication details. Replace these unverified entries using only the supplied verifiedCitat"
+    },
+    {
+      "type": "operation_ready",
+      "message": "2 operation(s) validated in Learning Plan."
+    },
+    {
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 0ms cumulative request time, peak 0 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks only "
+    },
+    {
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 0 evidence pair(s). Assessment calls: 0/32; elapsed 0s/240s."
+    },
+    {
+      "type": "failed",
+      "message": "Week 2 (5 Contact Hrs.: 2 Lec , 3 Lab) (row 2): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recor"
+    }
+  ],
+  "refusals": [
+    "Week 2 (5 Contact Hrs.: 2 Lec , 3 Lab) (row 2): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recor"
+  ],
+  "proposalId": null,
+  "proposalStatus": null,
+  "groups": [],
+  "transportEvents": [
+    {
+      "event": "cookie-refresh-pre",
+      "detail": "refreshed:better-auth.session_token,better-auth.session_data"
+    }
+  ],
+  "refusalHtmlEntities": [],
+  "lpRows": 0,
+  "lpWeeks": [],
+  "lpFieldFill": {
+    "content_area": "0/0",
+    "desired_learning_outcomes": "0/0",
+    "teaching_learning_activities": "0/0",
+    "assessment_tasks": "0/0",
+    "references": "0/0",
+    "resources_materials": "0/0",
+    "time_frame": "0/0"
+  },
+  "lpRefCount": 0,
+  "lpRefSamples": [],
+  "lpNaRefs": 0,
+  "suggestedRefsText": "",
+  "suggestedRefCount": 0,
+  "apaYearPattern": 0,
+  "bareYearPattern": 0,
+  "kohaLinks": 0,
+  "lpKohaLinks": 0,
+  "existingRefYears": [
+    2018,
+    2024,
+    2018,
+    2017,
+    2014,
+    2017,
+    2014
+  ],
+  "existingRefText": "Books Juan C. Buenrostro. 2018. Abstracting and indexing made easy . Great Books Trading, Quezon Cit Elijah John F. Dar Juan. 2024 Lecture Notes. Embarking on a Journey through Library and Information Science (Lecture Series). Camarines Sur Polytechnic Colleges, Nabua, Camarines Sur, Philippines. 3G E-Learning. 2018 Classification, cataloguing and indexing. 3G E-Learning LLC, New York. Salek Chand. 2017 Library indexing and abstracting . Random Publications, New Delhi Deepak Kumar. 2014 Library indexing and abstracting. Discovery Publishing House, New Delhi Dharmendra Harit. 2017 Abstracting practices in libraries. Random Publications, New Delhi Ronald Day. 2014 Indexing at all: Ronald E. Day the subject in the age of documentation, information and data . The MIT Pres, Cambridge",
+  "generatedRefYears": [],
+  "yearFloor": 2014,
+  "belowFloorYears": [],
+  "filipinoMarkers": 0,
+  "filipinoSamples": [],
+  "sectionsPresent": []
+}

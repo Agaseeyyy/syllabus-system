@@ -1,0 +1,56 @@
+[
+  {
+    "tag": "F3-BSCS-REF",
+    "outcome": "done",
+    "seconds": 27.055,
+    "events": 8,
+    "proposalId": "prop_e2f24ea160ea95e67806125b",
+    "reasonCode": null,
+    "requiresClarification": false
+  },
+  {
+    "tag": "F2-BLIS",
+    "outcome": "failed",
+    "seconds": 23.643,
+    "events": 8,
+    "proposalId": null,
+    "reasonCode": "GENERATION_FAILED",
+    "requiresClarification": false
+  },
+  {
+    "tag": "F1-BLIS-FULL",
+    "outcome": "failed",
+    "seconds": 2.362,
+    "events": 3,
+    "proposalId": null,
+    "reasonCode": "GENERATION_FAILED",
+    "requiresClarification": true
+  },
+  {
+    "tag": "F3-BLIS-REF",
+    "outcome": "failed",
+    "seconds": 6.226,
+    "events": 3,
+    "proposalId": null,
+    "reasonCode": "CONSTRAINT_VIOLATION",
+    "requiresClarification": true
+  },
+  {
+    "tag": "F4-BSCS-MULTI",
+    "outcome": "done",
+    "seconds": 54.615,
+    "events": 5,
+    "proposalId": "prop_9d4504e6cd813adc36a9d7ce",
+    "reasonCode": null,
+    "requiresClarification": false
+  },
+  {
+    "tag": "FIL-BLIS",
+    "outcome": "failed",
+    "seconds": 14.352,
+    "events": 9,
+    "proposalId": null,
+    "reasonCode": "GENERATION_FAILED",
+    "requiresClarification": false
+  }
+]

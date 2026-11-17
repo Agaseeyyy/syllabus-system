@@ -1,0 +1,334 @@
+{
+  "at": "2026-11-17T16:36:28.998Z",
+  "database": "syllabus_catalog_prod_clone_20261103",
+  "authorization": "Authorized fixture writes. API path used (preferred) after confirming reachable: admin dev quick-login (qa-admin@cspc.edu.ph, ROLE ADMIN) for program settings; syllabus owner dev quick-login (qa-instructor@cspc.edu.ph, ROLE INSTRUCTOR) for PO selection. The breadth test user is INSTRUCTOR and cannot write program settings via API; no direct-DB fallback was needed.",
+  "configMechanism": {
+    "validation": "backend/src/modules/settings/syllabus-context.service.js:65-93 (creationContext readiness); backend/src/modules/syllabus/services/standards.service.js:46-85 (resolveSyllabusStandards strict 400)",
+    "errorSource": "backend/src/modules/settings/standard-fields.js:114 ('Select at least one program outcome.')",
+    "tables": {
+      "program_syllabus_settings": "backend/prisma/schema.prisma:389-399 — columns programId, outcomes (Json), chair (Json), revision, updatedById, updatedAt; map 'program_syllabus_settings'",
+      "syllabus": "backend/prisma/schema.prisma:... — selectedProgramOutcomes Json?, standardsSnapshot Json?"
+    },
+    "routes": {
+      "read": "GET /api/v1/settings/programs/:programId/syllabus (ADMIN|STAFF|INSTRUCTOR|PC)",
+      "write": "PATCH /api/v1/settings/programs/:programId/syllabus (ADMIN|STAFF|PC; only PC/ADMIN may change outcomes) — backend/src/modules/settings/settings.routes.js:11-13",
+      "validationSchema": "shared/dist/schemas/schema.js:45-85 (ProgramIndicatorSchema, ProgramOutcomeCatalogSchema, SignatorySchema, ProgramSyllabusSettingsInputSchema)",
+      "poSelection": "PATCH /api/v1/syllabus/:id with selectedProgramOutcomeIds — backend/src/modules/syllabus/syllabus.service.js:470-489; shape built by backend/src/modules/settings/standard-fields.js:33-48"
+    },
+    "programIds": "Settings are keyed by short program IDs 'BSCS' / 'BLIS', NOT by curriculum IDs cmu5o0a8w0001zmsenmubq83e / cmu5o0a9a0003zmse3krwwh5i (those are curriculum IDs; curriculum.programId resolves to the short IDs)."
+  },
+  "cleanedDataNote": "SOURCE DEFECT (analyze-bscs.json, documentProgramOutcomes[3]): PO4 cell = PO4 text + glued 'PI4.1: ...' + truncated 'PO5: Recognize the need, and'. CLEANED: PO4 text ends at '...ethical, and legal practices.'; PI4.1 kept verbatim as PO4's own indicator; the truncated PO5 fragment was dropped; PO5 uses its full text from row [4] and receives its OWN authored indicator PI5.1 (not a duplicate of PI4). PI1.1/PI2.1/PI3.1 and all BLIS PIs are authored sensible indicators because the source PO matrix provides no separate indicator cells. PO texts are verbatim from the committed analyze artifacts (HTML stripped, 'POn:' label removed).",
+  "writes": [
+    {
+      "seq": 1,
+      "action": "Configure BSCS program PO/PI catalog + program signatory",
+      "method": "PATCH",
+      "endpoint": "/api/v1/settings/programs/BSCS/syllabus",
+      "actor": "qa-admin@cspc.edu.ph (ADMIN)",
+      "requestFile": "/tmp/opencode/breadth/popi-bscs-payload.json",
+      "responseFile": "/tmp/opencode/breadth/popi-bscs-result.json",
+      "http": 200,
+      "request": {
+        "revision": 0,
+        "outcomes": [
+          {
+            "id": "63e14e86-cd32-4fd2-a0b1-c9da06346a80",
+            "code": "PO1",
+            "text": "Apply knowledge of computing fundamentals, knowledge of a computing specialization, and mathematics, science, and domain knowledge appropriate for the computing specialization to the abstraction and conceptualization of computer",
+            "indicators": [
+              {
+                "id": "1c7d0bbf-39dc-4870-b1c0-65a92000b111",
+                "code": "PI1.1",
+                "text": "Applies knowledge of computing fundamentals, mathematics, science, and domain concepts to abstract and conceptualize computing problems."
+              }
+            ]
+          },
+          {
+            "id": "fdfa868a-22b8-4c81-9167-63678306d0aa",
+            "code": "PO2",
+            "text": "Design and evaluate solutions for complex computing problems, and design and evaluate systems, components, or processes that meet specified needs with appropriate consideration for public health and safety, cultural, societal, and environmental considerations.",
+            "indicators": [
+              {
+                "id": "dc3a6693-380c-4964-8fea-e96eac8661d4",
+                "code": "PI2.1",
+                "text": "Designs and evaluates computing solutions, systems, components, and processes against specified needs with due regard for public health and safety, cultural, societal, and environmental considerations."
+              }
+            ]
+          },
+          {
+            "id": "462e8612-1b5f-4803-bc7c-01d4bba37c3b",
+            "code": "PO3",
+            "text": "Communicate effectively with the computing community and with society at large about complex computing activities by being able to comprehend and write effective reports, design documentation, make effective presentations, and give and understand instructions.",
+            "indicators": [
+              {
+                "id": "7559b2d5-7204-48cc-b1ca-140b6f1fd5ad",
+                "code": "PI3.1",
+                "text": "Comprehends and produces effective reports, design documentation, presentations, and clear instructions for both technical and general audiences."
+              }
+            ]
+          },
+          {
+            "id": "bed883b9-8f14-4769-b099-510ed6cd737a",
+            "code": "PO4",
+            "text": "Recognize the legal, social, and professional issues involved in the utilization of computer technology and be guided by the adaptation of the appropriate professional, ethical, and legal practices.",
+            "indicators": [
+              {
+                "id": "ea0f2816-0f1f-4ad3-a22b-ceef8a4747a1",
+                "code": "PI4.1",
+                "text": "Evaluates cybersecurity risks, malware protection strategies, ethical standards, AI prompt engineering guidelines, and digital accessibility practices."
+              }
+            ]
+          },
+          {
+            "id": "b65a1010-38b3-4a2d-bfb7-897f85fe779c",
+            "code": "PO5",
+            "text": "Recognize the need, and have the ability, to engage in independent learning for continual development as a computing professional.",
+            "indicators": [
+              {
+                "id": "7ff6a132-20a9-4422-b0ae-eab73651375c",
+                "code": "PI5.1",
+                "text": "Engages in self-directed study and continuing professional development to maintain and extend competence as a computing professional."
+              }
+            ]
+          }
+        ],
+        "chair": {
+          "name": "TIFFANY LYN O. PANDES, MSc.",
+          "designation": "Program Chair, BSCS"
+        }
+      },
+      "outcomes": [
+        {
+          "id": "63e14e86-cd32-4fd2-a0b1-c9da06346a80",
+          "code": "PO1",
+          "text": "Apply knowledge of computing fundamentals, knowledge of a computing specialization, and mathematics, science, and domain knowledge appropriate for the computing specialization to the abstraction and conceptualization of computer",
+          "indicators": [
+            {
+              "id": "1c7d0bbf-39dc-4870-b1c0-65a92000b111",
+              "code": "PI1.1",
+              "text": "Applies knowledge of computing fundamentals, mathematics, science, and domain concepts to abstract and conceptualize computing problems."
+            }
+          ]
+        },
+        {
+          "id": "fdfa868a-22b8-4c81-9167-63678306d0aa",
+          "code": "PO2",
+          "text": "Design and evaluate solutions for complex computing problems, and design and evaluate systems, components, or processes that meet specified needs with appropriate consideration for public health and safety, cultural, societal, and environmental considerations.",
+          "indicators": [
+            {
+              "id": "dc3a6693-380c-4964-8fea-e96eac8661d4",
+              "code": "PI2.1",
+              "text": "Designs and evaluates computing solutions, systems, components, and processes against specified needs with due regard for public health and safety, cultural, societal, and environmental considerations."
+            }
+          ]
+        },
+        {
+          "id": "462e8612-1b5f-4803-bc7c-01d4bba37c3b",
+          "code": "PO3",
+          "text": "Communicate effectively with the computing community and with society at large about complex computing activities by being able to comprehend and write effective reports, design documentation, make effective presentations, and give and understand instructions.",
+          "indicators": [
+            {
+              "id": "7559b2d5-7204-48cc-b1ca-140b6f1fd5ad",
+              "code": "PI3.1",
+              "text": "Comprehends and produces effective reports, design documentation, presentations, and clear instructions for both technical and general audiences."
+            }
+          ]
+        },
+        {
+          "id": "bed883b9-8f14-4769-b099-510ed6cd737a",
+          "code": "PO4",
+          "text": "Recognize the legal, social, and professional issues involved in the utilization of computer technology and be guided by the adaptation of the appropriate professional, ethical, and legal practices.",
+          "indicators": [
+            {
+              "id": "ea0f2816-0f1f-4ad3-a22b-ceef8a4747a1",
+              "code": "PI4.1",
+              "text": "Evaluates cybersecurity risks, malware protection strategies, ethical standards, AI prompt engineering guidelines, and digital accessibility practices."
+            }
+          ]
+        },
+        {
+          "id": "b65a1010-38b3-4a2d-bfb7-897f85fe779c",
+          "code": "PO5",
+          "text": "Recognize the need, and have the ability, to engage in independent learning for continual development as a computing professional.",
+          "indicators": [
+            {
+              "id": "7ff6a132-20a9-4422-b0ae-eab73651375c",
+              "code": "PI5.1",
+              "text": "Engages in self-directed study and continuing professional development to maintain and extend competence as a computing professional."
+            }
+          ]
+        }
+      ],
+      "chair": {
+        "name": "TIFFANY LYN O. PANDES, MSc.",
+        "designation": "Program Chair, BSCS"
+      },
+      "revisionAfter": 1,
+      "selectVerify": {
+        "query": "SELECT \"programId\", revision, jsonb_array_length(outcomes), outcomes->3->>'code', outcomes->3->>'text', outcomes->3->'indicators'->0->>'code', chair->>'name' FROM program_syllabus_settings WHERE \"programId\"='BSCS';",
+        "result": "BSCS|1|5|PO4|Recognize the legal, social, and professional issues involved in the utilization of computer technology and be guided by the adaptation of the appropriate professional, ethical, and legal practices.|PI4.1|TIFFANY LYN O. PANDES, MSc."
+      }
+    },
+    {
+      "seq": 2,
+      "action": "Configure BLIS program PO/PI catalog (chair left unchanged at pre-existing fixture value)",
+      "method": "PATCH",
+      "endpoint": "/api/v1/settings/programs/BLIS/syllabus",
+      "actor": "qa-admin@cspc.edu.ph (ADMIN)",
+      "requestFile": "/tmp/opencode/breadth/popi-blis-payload.json",
+      "responseFile": "/tmp/opencode/breadth/popi-blis-result.json",
+      "http": 200,
+      "request": {
+        "revision": 1,
+        "outcomes": [
+          {
+            "id": "a2e1cb52-9e8f-496b-8e39-bc00825000e1",
+            "code": "PO1",
+            "text": "Select, evaluate, organize and disseminate print, multimedia, electronic and digital information resources",
+            "indicators": [
+              {
+                "id": "64e9b2c7-1fc9-4372-8879-e5be78720073",
+                "code": "PI1.1",
+                "text": "Selects, evaluates, organizes, and disseminates print, multimedia, electronic, and digital information resources to meet user needs."
+              }
+            ]
+          },
+          {
+            "id": "25b9be34-54af-41ae-8ad9-f9b175363ed6",
+            "code": "PO2",
+            "text": "Effectively communicate orally and/or in writing at the same time, use a variety of communication methods in a manner that best enables the message to be understood",
+            "indicators": [
+              {
+                "id": "e9dff8e9-f8d3-47df-8ae4-cf89cfa254a2",
+                "code": "PI2.1",
+                "text": "Communicates orally and in writing with appropriate methods so that messages are clearly understood."
+              }
+            ]
+          },
+          {
+            "id": "1d04cca9-55cd-446e-a39f-f31e09ccbada",
+            "code": "PO3",
+            "text": "Demonstrate logical and systematic approaches to the accomplishment of tasks",
+            "indicators": [
+              {
+                "id": "ff475925-02ef-4674-81fd-77746fc8ceb7",
+                "code": "PI3.1",
+                "text": "Applies logical and systematic approaches to plan, execute, and evaluate library and information tasks."
+              }
+            ]
+          }
+        ],
+        "chair": {
+          "name": "FREDDIE B. PRIANES, MIT",
+          "designation": "Program Chair, BSIT"
+        }
+      },
+      "outcomes": [
+        {
+          "id": "a2e1cb52-9e8f-496b-8e39-bc00825000e1",
+          "code": "PO1",
+          "text": "Select, evaluate, organize and disseminate print, multimedia, electronic and digital information resources",
+          "indicators": [
+            {
+              "id": "64e9b2c7-1fc9-4372-8879-e5be78720073",
+              "code": "PI1.1",
+              "text": "Selects, evaluates, organizes, and disseminates print, multimedia, electronic, and digital information resources to meet user needs."
+            }
+          ]
+        },
+        {
+          "id": "25b9be34-54af-41ae-8ad9-f9b175363ed6",
+          "code": "PO2",
+          "text": "Effectively communicate orally and/or in writing at the same time, use a variety of communication methods in a manner that best enables the message to be understood",
+          "indicators": [
+            {
+              "id": "e9dff8e9-f8d3-47df-8ae4-cf89cfa254a2",
+              "code": "PI2.1",
+              "text": "Communicates orally and in writing with appropriate methods so that messages are clearly understood."
+            }
+          ]
+        },
+        {
+          "id": "1d04cca9-55cd-446e-a39f-f31e09ccbada",
+          "code": "PO3",
+          "text": "Demonstrate logical and systematic approaches to the accomplishment of tasks",
+          "indicators": [
+            {
+              "id": "ff475925-02ef-4674-81fd-77746fc8ceb7",
+              "code": "PI3.1",
+              "text": "Applies logical and systematic approaches to plan, execute, and evaluate library and information tasks."
+            }
+          ]
+        }
+      ],
+      "chair": {
+        "name": "FREDDIE B. PRIANES, MIT",
+        "designation": "Program Chair, BSIT"
+      },
+      "revisionAfter": 2,
+      "note": "Chair name/designation preserved verbatim from the pre-existing BLIS settings row ('FREDDIE B. PRIANES, MIT' / 'Program Chair, BSIT'). The BLIS DOCX signatory is 'IME AMOR A. MORTEL, MLIS (Program Chair, BLIS)' — NOT written: the task authorized only the BLIS catalog; the readiness check already passed on chair.name, so no signatory write was required. Flagged as a fixture-fidelity note.",
+      "selectVerify": {
+        "query": "SELECT \"programId\", revision, jsonb_array_length(outcomes), outcomes->0->>'code', outcomes->1->>'code', outcomes->2->>'code', chair->>'name' FROM program_syllabus_settings WHERE \"programId\"='BLIS';",
+        "result": "BLIS|2|3|PO1|PO2|PO3|FREDDIE B. PRIANES, MIT"
+      }
+    },
+    {
+      "seq": 3,
+      "action": "Select all 5 POs on BSCS imported syllabus cmwkp160n0008qwse55hqkmna",
+      "method": "PATCH",
+      "endpoint": "/api/v1/syllabus/cmwkp160n0008qwse55hqkmna",
+      "actor": "qa-instructor@cspc.edu.ph (INSTRUCTOR, syllabus owner)",
+      "requestFile": "/tmp/opencode/breadth/popi-syllabus-bscs-payload.json",
+      "responseFile": "/tmp/opencode/breadth/popi-syllabus-bscs-result.json",
+      "http": 200,
+      "request": {
+        "selectedProgramOutcomeIds": [
+          "63e14e86-cd32-4fd2-a0b1-c9da06346a80",
+          "fdfa868a-22b8-4c81-9167-63678306d0aa",
+          "462e8612-1b5f-4803-bc7c-01d4bba37c3b",
+          "bed883b9-8f14-4769-b099-510ed6cd737a",
+          "b65a1010-38b3-4a2d-bfb7-897f85fe779c"
+        ]
+      },
+      "selectedCatalogIds": [
+        "63e14e86-cd32-4fd2-a0b1-c9da06346a80",
+        "fdfa868a-22b8-4c81-9167-63678306d0aa",
+        "462e8612-1b5f-4803-bc7c-01d4bba37c3b",
+        "bed883b9-8f14-4769-b099-510ed6cd737a",
+        "b65a1010-38b3-4a2d-bfb7-897f85fe779c"
+      ],
+      "note": "All PO1-PO5 selected. The original import's selectionEvidence.outcomeRows selected only rows 0,1,2,4 (PO1,PO2,PO3,PO5) because the defective row 3 was skipped; the cleaned catalog restores PO4, and the document supports it (CO6 cybersecurity/ethics aligns to PI4.1), so all five are selected.",
+      "selectVerify": {
+        "query": "SELECT id, jsonb_array_length(\"selectedProgramOutcomes\"), \"selectedProgramOutcomes\"->0->>'id', \"selectedProgramOutcomes\"->0->>'catalogId', \"selectedProgramOutcomes\"->3->>'code', \"selectedProgramOutcomes\"->4->>'code' FROM syllabus WHERE id='cmwkp160n0008qwse55hqkmna';",
+        "result": "cmwkp160n0008qwse55hqkmna|5|PO1|63e14e86-cd32-4fd2-a0b1-c9da06346a80|PO4|PO5"
+      }
+    },
+    {
+      "seq": 4,
+      "action": "Select all 3 POs on BLIS imported syllabus cmwkp1n7r000aqwsex95gwfzr",
+      "method": "PATCH",
+      "endpoint": "/api/v1/syllabus/cmwkp1n7r000aqwsex95gwfzr",
+      "actor": "qa-instructor@cspc.edu.ph (INSTRUCTOR, syllabus owner)",
+      "requestFile": "/tmp/opencode/breadth/popi-syllabus-blis-payload.json",
+      "responseFile": "/tmp/opencode/breadth/popi-syllabus-blis-result.json",
+      "http": 200,
+      "request": {
+        "selectedProgramOutcomeIds": [
+          "a2e1cb52-9e8f-496b-8e39-bc00825000e1",
+          "25b9be34-54af-41ae-8ad9-f9b175363ed6",
+          "1d04cca9-55cd-446e-a39f-f31e09ccbada"
+        ]
+      },
+      "selectedCatalogIds": [
+        "a2e1cb52-9e8f-496b-8e39-bc00825000e1",
+        "25b9be34-54af-41ae-8ad9-f9b175363ed6",
+        "1d04cca9-55cd-446e-a39f-f31e09ccbada"
+      ],
+      "note": "PO1-PO3 selected; matches the BLIS document's three PO rows and all three import outcomeRows.",
+      "selectVerify": {
+        "query": "SELECT id, jsonb_array_length(\"selectedProgramOutcomes\"), \"selectedProgramOutcomes\"->0->>'catalogId', \"selectedProgramOutcomes\"->2->>'code' FROM syllabus WHERE id='cmwkp1n7r000aqwsex95gwfzr';",
+        "result": "cmwkp1n7r000aqwsex95gwfzr|3|a2e1cb52-9e8f-496b-8e39-bc00825000e1|PO3"
+      }
+    }
+  ]
+}

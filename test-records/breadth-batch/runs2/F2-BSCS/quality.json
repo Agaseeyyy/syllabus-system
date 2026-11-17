@@ -1,0 +1,120 @@
+{
+  "tag": "F2-BSCS",
+  "mode": "segment",
+  "instruction": "Use the selected books as core readings in the learning plan.",
+  "selectedBookIds": [
+    "cmtsgcryz0062cz8ky1ao6x74",
+    "cmu1j2t6d01al9g8kdbhbzzku"
+  ],
+  "exclusiveBooks": false,
+  "includeKeys": [
+    "learning_plan"
+  ],
+  "status": "failed",
+  "http": 200,
+  "submitHttp": 202,
+  "reasonCode": "GENERATION_FAILED",
+  "error": "Weeks 1-2 (10 hrs : 4 Lec , 6 Lab) (row 1): the citation \"Martin Campbell Kelly, William F. Aspray, Jeffrey R. Yost, Honghong Tinn, and Gerardo Con Díaz. 2023. Computer: A History of the Information Machine (4th ed.).…\" was refused because its identity could not be resolved to a catalog record. Select distinct, exactly identified catalog or verified non-book sources. Complete bibliographies must also contain each weekly source.",
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "timings": {
+    "submitToFirstEventSec": 24.374,
+    "submitToTerminalSec": 24.374,
+    "eventCount": 4
+  },
+  "eventCount": 4,
+  "modelEvent": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+  "eventTypes": [
+    "model",
+    "authorized",
+    "operation_ready",
+    "failed"
+  ],
+  "eventMessages": [
+    {
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "type": "authorized",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+    },
+    {
+      "type": "operation_ready",
+      "message": "2 operation(s) validated in Learning Plan."
+    },
+    {
+      "type": "failed",
+      "message": "Weeks 1-2 (10 hrs : 4 Lec , 6 Lab) (row 1): the citation \"Martin Campbell Kelly, William F. Aspray, Jeffrey R. Yost, Honghong Tinn, and Gerardo Con Díaz. 2023. Computer: A History of the Information Machine (4th ed.).…\" was refused because its identity could not be resolved to a catalog record. Sele"
+    }
+  ],
+  "refusals": [
+    "Weeks 1-2 (10 hrs : 4 Lec , 6 Lab) (row 1): the citation \"Martin Campbell Kelly, William F. Aspray, Jeffrey R. Yost, Honghong Tinn, and Gerardo Con Díaz. 2023. Computer: A History of the Information Machine (4th ed.).…\" was refused because its identity could not be resolved to a catalog record. Sele"
+  ],
+  "proposalId": null,
+  "proposalStatus": null,
+  "groups": [],
+  "transportEvents": [
+    {
+      "event": "cookie-refresh-pre",
+      "detail": "refreshed:better-auth.session_token,better-auth.session_data"
+    },
+    {
+      "event": "poll-non200",
+      "status": 202
+    },
+    {
+      "event": "poll-non200",
+      "status": 202
+    },
+    {
+      "event": "poll-non200",
+      "status": 202
+    },
+    {
+      "event": "poll-non200",
+      "status": 202
+    },
+    {
+      "event": "poll-non200",
+      "status": 202
+    }
+  ],
+  "refusalHtmlEntities": [],
+  "lpRows": 0,
+  "lpWeeks": [],
+  "lpFieldFill": {
+    "content_area": "0/0",
+    "desired_learning_outcomes": "0/0",
+    "teaching_learning_activities": "0/0",
+    "assessment_tasks": "0/0",
+    "references": "0/0",
+    "resources_materials": "0/0",
+    "time_frame": "0/0"
+  },
+  "lpRefCount": 0,
+  "lpRefSamples": [],
+  "lpNaRefs": 0,
+  "suggestedRefsText": "",
+  "suggestedRefCount": 0,
+  "apaYearPattern": 0,
+  "bareYearPattern": 0,
+  "kohaLinks": 0,
+  "lpKohaLinks": 0,
+  "existingRefYears": [
+    2023,
+    2023,
+    2024,
+    2026,
+    2023,
+    2024,
+    2026
+  ],
+  "existingRefText": "Books Martin Campbell-Kelly, William F. Aspray , Jeffrey R. Yost, Honghong Tinn , and Gerardo Con Díaz. 2023. Computer: A History of the Information Machine (4th ed.). Routledge. Chuck Easttom . 2023. Computer Security Fundamentals (4th ed.). Pearson Education. MDN Web Docs. 2024. Your first website - Learn web development . Retrieved August 3, 2026 from MDN Web Docs. Jürgen Wolf. 2023. HTML and CSS: The Comprehensive Guide (1st ed.). Rheinwerk Publishing Inc. W3Schools. 2024. HTML Tutorial . Retrieved August 3, 2026 from W3Schools.",
+  "generatedRefYears": [],
+  "yearFloor": 2023,
+  "belowFloorYears": [],
+  "filipinoMarkers": 0,
+  "filipinoSamples": [],
+  "sectionsPresent": []
+}

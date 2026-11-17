@@ -1,0 +1,423 @@
+{
+  "syllabusId": "cmwkp1n7r000aqwsex95gwfzr",
+  "mode": "full",
+  "currentContents": {
+    "dean_name": "<p><strong>ROSEL O. ONESA, PhD.</strong></p><p>Dean, CCS</p>",
+    "sdg_focus": "(4) Quality Education",
+    "_importMeta": {
+      "stats": {
+        "rows": 47,
+        "fields": 20,
+        "tables": 7,
+        "matched": 17
+      },
+      "filename": "BLIS Template.docx",
+      "unmapped": [
+        {
+          "excerpt": "CSPC envisions a dynamic, inclusive, resilient and globally competitive polytechnic educational institution...",
+          "heading": "VISION / MISSION / QUALITY AND ENVIRONMENTAL POLICY / GOALS AND OBJECTIVES / CORE VALUES / CCS General Objectives"
+        },
+        {
+          "excerpt": "MG AND TFG = Class Standing (0.40) + Examination (0.30) + Project (0.30)",
+          "heading": "VIII. GRADING SYSTEM – Computation for Midterm Grade and Tentative Final Grade"
+        },
+        {
+          "excerpt": "Final Grade = Midterm Grade (0.50) + Tentative Final Grade (0.50); Note: In order to pass the subject, the student must obtain at least 75%...",
+          "heading": "VIII. GRADING SYSTEM – Computation for Final Grade"
+        },
+        {
+          "excerpt": "IME AMOR A. MORTEL, MLIS (Program Chair, BLIS); ROSEL O. ONESA, Ph.D. (Dean, CCS)",
+          "heading": "Signatures – Reviewed / Approved"
+        }
+      ],
+      "warnings": [
+        "Imported outcomes did not match this program's current catalog. Review the outcome selection."
+      ],
+      "importedAt": "2026-11-17T12:27:35.267Z",
+      "selectionEvidence": {
+        "choices": [
+          {
+            "text": "( 4 ) Quality Education ;",
+            "binding": "sdg_focus",
+            "fieldName": "sdg_focus",
+            "catalogKey": "sdg"
+          }
+        ],
+        "version": 2,
+        "outcomes": [
+          "PO1: Select, evaluate, organize and disseminate print, multimedia, electronic and digital information resources",
+          "PO2: Effectively communicate orally and/or in writing at the same time, use a variety of communication methods in a manner that best enables the message to be understood",
+          "PO3: Demonstrate logical and systematic approaches to the accomplishment of tasks"
+        ],
+        "outcomeRows": [
+          {
+            "loopName": "program_outcomes",
+            "rowIndex": 0,
+            "evidenceIndex": 0
+          },
+          {
+            "loopName": "program_outcomes",
+            "rowIndex": 1,
+            "evidenceIndex": 1
+          },
+          {
+            "loopName": "program_outcomes",
+            "rowIndex": 2,
+            "evidenceIndex": 2
+          }
+        ]
+      },
+      "documentProgramOutcomes": [
+        {
+          "program_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>PO1: Select, evaluate, organize and disseminate print, multimedia,</span><span> </span><span>electronic</span><span> </span><span>and</span><span> </span><span>digital</span><span> </span><span>information</span><span> </span><span>resources</span></p>",
+          "program_indicator": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Selects,</span><span> </span><span>evaluates,</span><span> </span><span>and</span><span> </span><span>organizes</span><span> </span><span>various</span><span> </span><span>information resources</span><span> </span><span>into</span><span> </span><span>accurate</span><span> </span><span>surrogate</span><span> </span><span>forms</span><span> </span><span>such</span><span> </span><span>as</span></p>\n<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>indexes</span><span> </span><span>and</span><span> </span><span>abstracts.</span></p>"
+        },
+        {
+          "program_outcome": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.5pt\"><span>PO2:</span><span> </span><span>Effectively</span><span> </span><span>communicate</span><span> </span><span>orally</span><span> </span><span>and/or</span><span> </span><span>in</span><span> </span><span>writing</span><span> </span><span>at</span><span> </span><span>the</span></p>\n<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>same time,</span><span> </span><span>use a</span><span> </span><span>variety</span><span> </span><span>of</span><span> </span><span>communication methods in a manner</span><span> </span><span>that</span><span> </span><span>best</span><span> </span><span>enables</span><span> </span><span>the</span><span> </span><span>message</span><span> </span><span>to</span><span> </span><span>be</span><span> </span><span>understood</span></p>",
+          "program_indicator": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.5pt\"><span>Produces</span><span> </span><span>clear,</span><span> </span><span>concise,</span><span> </span><span>and</span><span> </span><span>standard-</span><span>compliant</span></p>\n<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>abstracts</span><span> </span><span>and</span><span> </span><span>index entries</span><span> </span><span>that</span><span> </span><span>facilitate</span><span> </span><span>document </span><span>discovery.</span></p>"
+        },
+        {
+          "program_outcome": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>PO3:</span><span> </span><span>Demonstrate</span><span> </span><span>logical</span><span> </span><span>and</span><span> </span><span>systematic</span><span> </span><span>approaches</span><span> </span><span>to</span><span> </span><span>the accomplishment of tasks</span></p>",
+          "program_indicator": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Applies structured methodologies in controlled vocabulary control, thesaurus construction, and indexing workflows.</span></p>"
+        }
+      ]
+    },
+    "course_code": "LIS 3111",
+    "prepared_by": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span><strong>KAY</strong></span><span><strong> </strong></span><span><strong>ANGELINE</strong></span><span><strong> </strong></span><span><strong>O.</strong></span><span><strong> </strong></span><span><strong>BROQUEZA,</strong></span><span><strong> </strong></span><span><strong>RL,</strong></span><span><strong> </strong></span><span><strong>MLIS</strong></span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Instructor I</span></p>",
+    "course_title": "<p><strong>INDEXING AND ABSTRACTING</strong></p>",
+    "credit_units": "3",
+    "_courseSdgIds": "[\"SDG4\"]",
+    "learning_plan": [
+      {
+        "_rowId": "85a5567e-c254-4619-99a3-39995a9b1e4b",
+        "_sdgIds": "[]",
+        "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>CSPC</span><span> </span><span>Student</span><span> </span><span>Handbook </span><span>Syllabus</span></p>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Week</span><span> </span><span>1</span><span> </span><span>(5</span><span> </span><span>Contact</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Hrs.:</span><span> </span><span>2</span><span> </span><span>Lec</span><span>,</span><span> </span><span>3</span><span> </span><span>Lab)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Course Orientation, Grading</span><span> </span><span>system,</span><span> </span><span>Policies, </span><span>Rationale</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Course Orientation, Grading</span><span> </span><span>system,</span><span> </span><span>Policies, </span><span>Rationale</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>PPT,</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Handouts, Syllabus</span></p>",
+        "desired_learning_outcomes": "<ol start=\"1\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Conduct course orientation</span><span> </span><span>and</span><span> </span><span>introduce course </span><span>policies and </span><span>structure.</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Discussion,</span><span> </span><span>Lecture</span></p>"
+      },
+      {
+        "_rowId": "1c69104c-3f4e-4d56-8c81-e6bf52001988",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.45pt\"><span>Week</span><span> </span><span>2</span><span> </span><span>(5</span><span> </span><span>Contact</span><span> </span><span>Hrs.:</span><span> </span><span>2</span><span> </span><span>Lec</span><span>,</span><span> </span><span>3</span><span> </span><span>Lab)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Nature of Info, History of A&amp;I,</span><span> </span><span>Human</span><span> </span><span>Language</span><span> </span><span>&amp; </span><span>Communication</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Nature of Info, History of A&amp;I,</span><span> </span><span>Human</span><span> </span><span>Language</span><span> </span><span>&amp; </span><span>Communication</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation, </span><span>Recitation,</span><span> </span><span>Activity, </span><span>Quiz</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.45pt\"><span>PPT,</span></p>\n<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Handouts</span></p>",
+        "desired_learning_outcomes": "<ol start=\"2\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Discover nature, history, and the significance of indexing and abstracting in LIS</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Interactive </span><span>Discussion,</span><span> </span><span>Lecture, Brainstorming, Oral</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Recitation</span></p>"
+      },
+      {
+        "_rowId": "3af7ac5b-d549-4be8-b7f8-cd89527bda9b",
+        "_sdgIds": "[]",
+        "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.5pt\"><span>Juan</span><span> </span><span>C.</span><span> </span><span>Buenrostro.</span><span> </span><span>2018</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.0291666666666666\"><span><em>Abstracting</em></span><span><em> </em></span><span><em>and</em></span><span><em> </em></span><span><em>indexing</em></span><span><em> </em></span><span><em>made</em></span><span><em> </em></span><span><em>easy</em></span><span>.</span><span> </span><span>Great</span><span> </span><span>Books</span><span> </span><span>Trading, Quezon City</span><span> </span><span>Elijah John F. Dar Juan. 2024. Lecture</span><span> </span><span>Notes.</span><span> </span><span>Embarking</span><span> </span><span>on</span><span> </span><span>a Journey through Library and Information Science (Lecture Series). Camarines Sur Polytechnic Colleges, Nabua, Camarines</span><span> </span><span>Sur,</span><span> </span><span>Philippines</span></p>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.6pt\"><span>Weeks</span><span> </span><span>3–5</span><span> </span><span>(15</span><span> Contact</span><span> </span><span>Hrs.:</span><span> </span><span>6</span><span> </span><span>Lec</span><span>,</span><span> </span><span>9 </span><span>Lab)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Development of Abstracts,</span><span> </span><span>Document Surrogates</span><span>,</span><span> </span><span>Types,</span><span> </span><span>Parts, Citations, Policies</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Development of Abstracts,</span><span> </span><span>Document Surrogates</span><span>,</span><span> </span><span>Types,</span><span> </span><span>Parts, Citations, Policies</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation, </span><span>Recitation,</span><span> </span><span>Activity, </span><span>Quiz</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Sample Abstracts, Standard</span><span> </span><span>Guidelines, </span><span>PPT</span></p>",
+        "desired_learning_outcomes": "<ol start=\"3\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Explain components, types,</span><span> </span><span>formats,</span><span> </span><span>standards, and processes of abstracting;</span><span> </span><span>produce sample abstracts.</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive </span><span>Discussion,</span><span> </span><span>Lecture, </span><span>Brainstorming,</span><span> </span><span>Board</span><span> </span><span>Work,</span><span> </span><span>Oral </span><span>Recitation</span></p>"
+      },
+      {
+        "_rowId": "8b992dfe-452f-4f79-b338-f627630a2606",
+        "_sdgIds": "[]",
+        "references": "<ul data-list-style=\"disc\" data-list-indent=\"23.2\" data-list-hanging=\"18.05\" style=\"--list-indent:23.2pt;--list-hanging:18.05pt\"><li><p style=\"text-align:left;margin-top:5.8pt;margin-bottom:0pt;line-height:1\"><span>Juan</span><span> </span><span>C.</span><span> </span><span>Buenrostro.</span><span> </span><span>2018. </span><span><em>Abstracting and indexing made easy</em></span><span>. Great Books Trading, Quezon City</span></p></li><li><p style=\"text-align:left;margin-top:6pt;margin-bottom:0pt;line-height:1\"><span>Elijah John F. Dar Juan. 2024. Lecture Notes. Embarking on a Journey through Library and Information Science </span><span>(Lecture Series). Camarines Sur Polytechnic</span><span> </span><span>Colleges,</span><span> </span><span>Nabua,</span><span> </span><span>Camarines</span><span> </span><span>Sur,</span><span> </span><span>Philippines.</span></p></li></ul>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.45pt\"><span>Weeks</span><span> </span><span>6–8</span><span> </span><span>(15</span><span> </span><span>Contact</span><span> </span><span>Hrs.:</span><span> </span><span>6</span><span> </span><span>Lec</span><span>,</span><span> </span><span>9 </span><span>Lab)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Indexing</span><span> </span><span>Definitions, Roles</span><span> </span><span>in</span><span> </span><span>Information Retrieval, Types of Indexes, Systems</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Indexing</span><span> </span><span>Definitions, Roles</span><span> </span><span>in</span><span> </span><span>Information Retrieval, Types of Indexes, Systems</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation, </span><span>Recitation,</span><span> </span><span>Activity, Long Quiz</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>PPT,</span><span> </span><span>Index </span><span>Examples</span></p>",
+        "desired_learning_outcomes": "<ol start=\"4\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Determine significance, types, principles, and retrieval roles of </span><span>book/newspa</span><span>per/periodica</span><span>l indexes.</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive </span><span>Discussion,</span><span> </span><span>Lecture, </span><span>Brainstorming, </span><span>Board Work, Oral </span><span>Recitation</span></p>"
+      },
+      {
+        "_rowId": "2c86beef-4ca5-4bc3-a3e5-a9913d597726",
+        "_sdgIds": "[]",
+        "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Course</span><span> </span><span>References</span><span> </span><span>1–</span><span>7</span></p>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.45pt\"><span>Week</span><span> </span><span>9</span><span> </span><span>(5</span><span> </span><span>Contact</span></p>\n<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Hrs</span><span>:</span><span> </span><span>2</span><span> </span><span>Lec</span><span>,</span><span> </span><span>3</span><span> </span><span>Lab)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Midterm</span><span> </span><span>Examination</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Midterm</span><span> </span><span>Examination</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Midterm Exam, Midterm</span><span> </span><span>Abstract</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Compendium Project</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Printed Exams,</span></p>\n<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Output Guidelines</span></p>",
+        "desired_learning_outcomes": "<ol start=\"5\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Demonstrate cumulative learning</span><span> </span><span>from</span><span> </span><span>Weeks</span><span> </span><span>2–8.</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>In-person Printed Examination,</span><span> </span><span>Offline Project Execution</span></p>"
+      },
+      {
+        "_rowId": "a2b4ef66-d9e9-4696-a278-59aca65cf5c9",
+        "_sdgIds": "[]",
+        "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Academic</span><span> </span><span>Guidelines</span></p>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Week 10 (5 Contact</span><span> </span><span>Hrs.)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>CARE Week </span><span>Consultations</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>CARE Week </span><span>Consultations</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Consultation Attendance</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Grade Records</span></p>",
+        "desired_learning_outcomes": "<ol start=\"6\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Address academic standing</span><span> </span><span>concerns</span><span> </span><span>and missed requirements</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Individual Consultations, Remediation</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Sessions</span></p>"
+      },
+      {
+        "_rowId": "4006663f-0940-451f-a6c0-ad81f44dbcf5",
+        "_sdgIds": "[]",
+        "references": "<ul data-list-style=\"disc\" data-list-indent=\"23.2\" data-list-hanging=\"18.05\" style=\"--list-indent:23.2pt;--list-hanging:18.05pt\"><li><p style=\"text-align:left;margin-top:5.8pt;margin-bottom:0pt;line-height:1\"><span>Library of Congress. 2026. Library</span><span> </span><span>of Congress</span><span> </span><span>Subject Headings</span><span> </span><span>PDF</span><span> </span><span>Files.</span><span> </span><span>Library of</span><span> </span><span>Congress</span><span> </span><span>Cataloging</span><span> </span><span>and Acquisitions. Retrieved August 8, 2026 from</span><span> </span><span><u>https://www.loc.gov/aba/publications/FreeLCSH/freelcsh.ht</u></span><span>ml</span></p></li></ul>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.45pt\"><span>Weeks</span><span> </span><span>11–13</span><span> </span><span>(15</span><span> </span><span>Contact</span><span> </span><span>Hrs</span><span>:</span><span> </span><span>6</span><span> </span><span>Lec</span><span>,</span><span> </span><span>9 </span><span>Lab)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Subject Indexing, Conceptual Analysis, Controlled Vocab, Thesaurus</span><span> </span><span>vs</span><span> </span><span>Subject </span><span>Headings</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Subject Indexing, Conceptual Analysis, Controlled Vocab, Thesaurus</span><span> </span><span>vs</span><span> </span><span>Subject </span><span>Headings</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation, </span><span>Recitation,</span><span> </span><span>Activity, </span><span>Quiz</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Thesaurus Schemes, </span><span>PPT</span></p>",
+        "desired_learning_outcomes": "<ol start=\"7\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Analyze</span><span> </span><span>subject</span><span> </span><span>indexing process, controlled vocabulary, and thesaurus construction </span><span>principles.</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive </span><span>Discussion,</span><span> </span><span>Lecture, Brainstorming, Oral </span><span>Recitation</span></p>"
+      },
+      {
+        "_rowId": "54ba2955-bdf2-44ac-a980-83f1c3b63026",
+        "_sdgIds": "[]",
+        "references": "<ul data-list-style=\"disc\" data-list-indent=\"23.2\" data-list-hanging=\"18.05\" style=\"--list-indent:23.2pt;--list-hanging:18.05pt\"><li><p style=\"text-align:left;margin-top:5.85pt;margin-bottom:0pt;line-height:1\"><span>Juan</span><span> </span><span>C.</span><span> </span><span>Buenrostro.</span><span> </span><span>2018. </span><span><em>Abstracting and indexing made easy</em></span><span>. Great Books Trading, Quezon City</span></p></li><li><p style=\"text-align:left;margin-top:6pt;margin-bottom:0pt;line-height:1\"><span>Elijah John F. Dar Juan. </span><span>2024. Lecture Notes. Embarking on a Journey through Library and Information Science (Lecture Series). Camarines Sur Polytechnic</span><span> </span><span>Colleges,</span><span> </span><span>Nabua,</span><span> </span><span>Camarines</span><span> </span><span>Sur,</span><span> </span><span>Philippines.</span></p></li></ul>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.5pt\"><span>Weeks</span><span> </span><span>14–15</span><span> </span><span>(10</span><span> </span><span>Contact</span><span> </span><span>Hrs</span><span>:</span><span> </span><span>4</span><span> </span><span>Lec</span><span>,</span><span> </span><span>6 </span><span>Lab)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Production of Indexes, Journal/Book Indexing, Image</span><span> </span><span>Indexing,</span><span> </span><span>Internet </span><span>Indexing</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Production of Indexes, Journal/Book Indexing, Image</span><span> </span><span>Indexing,</span><span> </span><span>Internet </span><span>Indexing</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation, </span><span>Recitation,</span><span> </span><span>Activity, </span><span>Quiz</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Indexing Tools, Sample Media</span></p>",
+        "desired_learning_outcomes": "<ol start=\"8\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Create specialized indexes</span><span> </span><span>(journals,</span><span> </span><span>books, images, web </span><span>resources) based on standard </span><span>formats.</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive </span><span>Discussion,</span><span> </span><span>Lecture, Brainstorming, Oral Recitation, Board </span><span>Work</span></p>"
+      },
+      {
+        "_rowId": "af8cb344-008e-4faf-94c2-e242dec41242",
+        "_sdgIds": "[]",
+        "references": "<ul data-list-style=\"disc\" data-list-indent=\"23.2\" data-list-hanging=\"18.05\" style=\"--list-indent:23.2pt;--list-hanging:18.05pt\"><li><p style=\"text-align:left;margin-top:5.85pt;margin-bottom:0pt;line-height:1\"><span>Elijah John F. Dar Juan. 2024. Lecture Notes. Embarking on a Journey through Library and Information Science (Lecture Series). Camarines Sur</span><span> </span><span>Polytechnic</span><span> </span><span>Colleges,</span><span> </span><span>Nabua, Camarines Sur, Philippines.</span></p></li></ul>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.5pt\"><span>Week</span><span> </span><span>16 </span><span>(5</span><span> </span><span>Contact</span><span> </span><span>Hrs</span><span>:</span><span> </span><span>2</span></p>\n<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Lec</span><span>,</span><span> </span><span>3 </span><span>Lab)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Primary</span><span> </span><span>Publications,</span><span> </span><span>A&amp;I Services, Database Products, Automatic Indexing, Trends</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Primary</span><span> </span><span>Publications,</span><span> </span><span>A&amp;I Services, Database Products, Automatic Indexing, Trends</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation, </span><span>Recitation,</span><span> </span><span>Activity, Long Quiz</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Online Databases, </span><span>PPT</span></p>",
+        "desired_learning_outcomes": "<ol start=\"9\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Relate</span><span> </span><span>A&amp;I</span><span> </span><span>applications</span><span> </span><span>to databases, automatic indexing, current awareness, and future </span><span>trends.</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive </span><span>Discussion,</span><span> </span><span>Lecture, Brainstorming, Oral </span><span>Recitation</span></p>"
+      },
+      {
+        "_rowId": "c11060ac-6ad5-4503-9bb1-2b457028148e",
+        "_sdgIds": "[]",
+        "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Course</span><span> </span><span>References</span><span> </span><span>1–</span><span>7</span></p>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.6pt\"><span>Weeks</span><span> </span><span>17–18</span><span> </span><span>(10</span><span> </span><span>Contact</span><span> </span><span>Hrs.:</span><span> </span><span>4</span><span> </span><span>Lec</span><span>,</span><span> </span><span>6 </span><span>Lab)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Final</span><span> </span><span>Examinations</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Final</span><span> </span><span>Examinations</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Final</span><span> </span><span>Exam,</span><span> </span><span>Final </span><span>Project</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Printed Exams, Output Guidelines</span></p>",
+        "desired_learning_outcomes": "<ol start=\"10\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Demonstrate cumulative learning</span><span> </span><span>from</span><span> </span><span>Weeks</span><span> </span><span>10–</span><span>16</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>In-person Printed Examination,</span><span> </span><span>Offline Project Execution</span></p>"
+      },
+      {
+        "_rowId": "709974f6-2221-45ac-8f19-afd3072cef50",
+        "_sdgIds": "[]",
+        "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Academic</span><span> </span><span>Guidelines</span></p>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Week 19 (5 Contact</span><span> </span><span>Hrs.)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>CARE Week </span><span>Consultations</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>CARE Week </span><span>Consultations</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Consultation Attendance</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Grade Records</span></p>",
+        "desired_learning_outcomes": "<ol start=\"11\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Address final academic standing and course completion</span><span> </span><span>requirements</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Individual Consultations, Remediation</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Sessions</span></p>"
+      }
+    ],
+    "prerequisites": "LIS 229/NONE",
+    "course_outline": [
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong><em>Week</em></strong></span><span><strong><em> </em></strong></span><span><strong><em>1</em></strong></span></p>",
+        "learning_content": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Course</span><span> </span><span>Orientation</span><span> </span><span>(VMGO,</span><span> </span><span>Grading</span><span> </span><span>system,</span><span> </span><span>subject</span><span> </span><span>requirements,</span><span> </span><span>school</span><span> </span><span>&amp;</span><span> </span><span>classroom policies,</span><span> </span><span>course</span><span> </span><span>overview)</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong><em>Week</em></strong></span><span><strong><em> </em></strong></span><span><strong><em>2</em></strong></span></p>",
+        "learning_content": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Introduction,</span><span> </span><span>The</span><span> </span><span>Nature</span><span> </span><span>of</span><span> </span><span>Information,</span><span> </span><span>History</span><span> </span><span>of</span><span> </span><span>Indexing</span><span> </span><span>&amp;</span><span> </span><span>Abstracting,</span><span> </span><span>Human</span><span> </span><span>Language,</span><span> </span><span>and</span><span> </span><span>Communication</span><span> </span><span>of</span><span> </span><span>Information</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong><em>Week</em></strong></span><span><strong><em> </em></strong></span><span><strong><em>3</em></strong></span></p>",
+        "learning_content": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Abstracting:</span><span> </span><span>Definitions,</span><span> </span><span>development,</span><span> </span><span>document</span><span> </span><span>surrogates,</span><span> </span><span>uses,</span><span> </span><span>and</span><span> </span><span>types</span><span> </span><span>of</span><span> </span><span>abstracts</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong><em>Week</em></strong></span><span><strong><em> </em></strong></span><span><strong><em>4</em></strong></span></p>",
+        "learning_content": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Principles</span><span> </span><span>and</span><span> </span><span>concepts</span><span> </span><span>of</span><span> </span><span>abstracting,</span><span> </span><span>parts</span><span> </span><span>of</span><span> </span><span>an</span><span> </span><span>abstract,</span><span> </span><span>citation</span><span> </span><span>formats</span><span> </span><span>in</span><span> </span><span>abstracts</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong><em>Week</em></strong></span><span><strong><em> </em></strong></span><span><strong><em>5</em></strong></span></p>",
+        "learning_content": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>The</span><span> </span><span>abstracting</span><span> </span><span>process,</span><span> </span><span>standards,</span><span> </span><span>policies,</span><span> </span><span>procedures,</span><span> </span><span>guidelines,</span><span> </span><span>and</span><span> </span><span>production</span><span> </span><span>of</span><span> </span><span>abstracts</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong><em>Week</em></strong></span><span><strong><em> </em></strong></span><span><strong><em>6</em></strong></span></p>",
+        "learning_content": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Indexing:</span><span> </span><span>Definitions,</span><span> </span><span>development,</span><span> </span><span>roles</span><span> </span><span>in</span><span> </span><span>information</span><span> </span><span>retrieval,</span><span> </span><span>purpose,</span><span> </span><span>and</span><span> </span><span>uses</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong><em>Week</em></strong></span><span><strong><em> </em></strong></span><span><strong><em>7</em></strong></span></p>",
+        "learning_content": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Types</span><span> </span><span>of</span><span> </span><span>indexes</span><span> </span><span>(Book,</span><span> </span><span>Newspaper,</span><span> </span><span>Periodical),</span><span> </span><span>principles,</span><span> </span><span>and</span><span> </span><span>concepts</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong><em>Week</em></strong></span><span><strong><em> </em></strong></span><span><strong><em>8</em></strong></span></p>",
+        "learning_content": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Indexing</span><span> </span><span>languages</span><span> </span><span>and</span><span> </span><span>indexing</span><span> </span><span>systems</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong><em>Week</em></strong></span><span><strong><em> </em></strong></span><span><strong><em>9</em></strong></span></p>",
+        "learning_content": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Midterm</strong></span><span><strong> </strong></span><span><strong>Examination</strong></span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong><em>Week</em></strong></span><span><strong><em> </em></strong></span><span><strong><em>10</em></strong></span></p>",
+        "learning_content": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CARE</strong></span><span><strong> </strong></span><span><strong>Week</strong></span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong><em>Week</em></strong></span><span><strong><em> </em></strong></span><span><strong><em>11</em></strong></span></p>",
+        "learning_content": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Subject</span><span> </span><span>Indexing</span><span> </span><span>Process</span><span> </span><span>(Recording</span><span> </span><span>bibliographic</span><span> </span><span>data,</span><span> </span><span>conceptual</span><span> </span><span>analysis,</span><span> </span><span>translation</span><span> </span><span>to</span><span> </span><span>controlled</span><span> </span><span>vocabulary)</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong><em>Week</em></strong></span><span><strong><em> </em></strong></span><span><strong><em>12</em></strong></span></p>",
+        "learning_content": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Thesaurus</span><span> </span><span>construction,</span><span> </span><span>term</span><span> </span><span>relationships,</span><span> </span><span>basic</span><span> </span><span>features,</span><span> </span><span>differences</span><span> </span><span>from</span><span> </span><span>subject</span><span> </span><span>heading</span><span> </span><span>lists</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong><em>Week</em></strong></span><span><strong><em> </em></strong></span><span><strong><em>13</em></strong></span></p>",
+        "learning_content": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Indexing</span><span> </span><span>standards,</span><span> </span><span>policies,</span><span> </span><span>procedures,</span><span> </span><span>and</span><span> guidelines</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong><em>Week</em></strong></span><span><strong><em> </em></strong></span><span><strong><em>14</em></strong></span></p>",
+        "learning_content": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Production</span><span> </span><span>of</span><span> </span><span>Indexes:</span><span> </span><span>Journal</span><span> </span><span>indexing,</span><span> </span><span>Book</span><span> </span><span>indexing</span><span> </span><span>with</span><span> </span><span>examples</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong><em>Week</em></strong></span><span><strong><em> </em></strong></span><span><strong><em>15</em></strong></span></p>",
+        "learning_content": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Indexing</span><span> </span><span>Specific</span><span> </span><span>Areas:</span><span> </span><span>Image</span><span> </span><span>indexing</span><span> </span><span>and</span><span> </span><span>Indexing</span><span> </span><span>on</span><span> </span><span>the</span><span> Internet</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong><em>Week</em></strong></span><span><strong><em> </em></strong></span><span><strong><em>16</em></strong></span></p>",
+        "learning_content": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Application</span><span> </span><span>of</span><span> </span><span>Abstracting</span><span> </span><span>&amp;</span><span> </span><span>Indexing</span><span> </span><span>Data</span><span> </span><span>(Primary</span><span> </span><span>publications,</span><span> </span><span>database</span><span> </span><span>products,</span><span> </span><span>online</span><span> </span><span>searching,</span><span> </span><span>automatic</span><span> </span><span>indexing,</span><span> </span><span>trends)</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong><em>Week</em></strong></span><span><strong><em> </em></strong></span><span><strong><em>17</em></strong></span></p>",
+        "learning_content": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Synthesis</span><span> </span><span>of</span><span> </span><span>indexing</span><span> </span><span>and</span><span> </span><span>abstracting</span><span> </span><span>applications;</span><span> </span><span>Preparation</span><span> </span><span>for</span><span> </span><span>Final</span><span> </span><span>Evaluation</span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong><em>Week</em></strong></span><span><strong><em> </em></strong></span><span><strong><em>18</em></strong></span></p>",
+        "learning_content": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Final</strong></span><span><strong> Examination</strong></span></p>"
+      },
+      {
+        "week_range": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong><em>Week</em></strong></span><span><strong><em> </em></strong></span><span><strong><em>19</em></strong></span></p>",
+        "learning_content": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CARE</strong></span><span><strong> </strong></span><span><strong>Week</strong></span></p>"
+      }
+    ],
+    "course_title_2": "Indexing and Abstracting",
+    "degree_program": "Bachelor of Library and Information Science",
+    "grading_system": [
+      {
+        "criteria": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><strong>Class Standing</strong> <span></span><span></span><span></span><span></span><span>(Assessment</span><span> </span><span>Scores,</span><span> </span><span>Participation, Attendance and Activities)</span></p>",
+        "percentage": "<p style=\"text-align:center\">50%</p>"
+      },
+      {
+        "criteria": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><strong>Examination</strong> <span></span><span></span><span>(Midterm</span><span> </span><span>and</span><span> </span><span>Final</span><span> </span><span>Examination)</span></p>",
+        "percentage": "<p style=\"text-align:center\">30%</p>"
+      },
+      {
+        "criteria": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><strong>Project</strong> <span></span><span></span><span>(Midterm</span><span> </span><span>and</span><span> </span><span>Final</span><span> </span><span>Project)</span></p>",
+        "percentage": "<p style=\"text-align:center\">20%</p>"
+      },
+      {
+        "criteria": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><strong>TOTAL</strong></p>",
+        "percentage": "<p style=\"text-align:center\">100%</p>"
+      }
+    ],
+    "course_outcomes": [
+      {
+        "course_outcome": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>CO1:</span><span> </span><span>Apply</span><span> </span><span>the</span><span> </span><span>standard</span><span> </span><span>format</span><span> </span><span>in</span><span> </span><span>indexing</span><span> </span><span>and</span><span> </span><span>abstracting</span><span> </span><span>using productivity tools</span></p>",
+        "course_indicator": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Utilizes</span><span> </span><span>digital</span><span> </span><span>tools</span><span> </span><span>to</span><span> </span><span>construct</span><span> </span><span>properly</span><span> </span><span>formatted book, journal, and electronic index entries</span></p>"
+      },
+      {
+        "course_outcome": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>CO2:</span><span> </span><span>Recognize the concepts of index, indexing, abstract, and abstracting</span></p>",
+        "course_indicator": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:1\"><span>Defines and differentiates core terminology, history, and</span><span> </span><span>the</span><span> </span><span>information-retrieval</span><span> </span><span>roles</span><span> </span><span>of</span><span> </span><span>abstracting</span><span> </span><span>and</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>indexing.</span></p>"
+      },
+      {
+        "course_outcome": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>CO3:</span><span> </span><span>Recognize</span><span>\t</span><span>the</span><span>\t</span><span>indexing</span><span>\t</span><span>language,</span><span>\t</span><span>thesaurus </span><span>construction, and the evaluation of indexes</span></p>",
+        "course_indicator": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Maps</span><span> </span><span>vocabulary</span><span> </span><span>terms,</span><span> </span><span>establishes</span><span> </span><span>relationships, and</span><span> </span><span>designs</span><span> </span><span>functional</span><span> </span><span>thesauri</span><span> </span><span>using</span><span> </span><span>controlled</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>languages.</span></p>"
+      },
+      {
+        "course_outcome": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>CO4:</span><span> </span><span>Index</span><span> </span><span>books,</span><span> </span><span>periodicals,</span><span> </span><span>and</span><span> newspapers</span></p>",
+        "course_indicator": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.5pt\"><span>Creates</span><span> </span><span>comprehensive</span><span> </span><span>indexes</span><span> </span><span>tailored</span><span> </span><span>to</span><span> </span><span>distinct</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>media</span><span> </span><span>formats,</span><span> </span><span>including</span><span> </span><span>books,</span><span> </span><span>newspapers,</span><span> </span><span>and </span><span>serials.</span></p>"
+      },
+      {
+        "course_outcome": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>CO5:</span><span> </span><span>Recognize the abstracting and abstracting in different types of resources in libraries</span></p>",
+        "course_indicator": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.65pt\"><span>Identifies</span><span> </span><span>structural</span><span> </span><span>components</span><span> </span><span>and</span><span> </span><span>parameters</span><span> </span><span>for</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>abstracting</span><span> </span><span>various</span><span> </span><span>library</span><span> </span><span>materials</span><span> </span><span>and</span><span> </span><span>primary </span><span>literature.</span></p>"
+      },
+      {
+        "course_outcome": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>CO6:</span><span> </span><span>Abstract</span><span> </span><span>books,</span><span> </span><span>journals,</span><span> </span><span>articles</span><span> </span><span>and</span><span> </span><span>other</span><span> </span><span>publications</span></p>",
+        "course_indicator": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Synthesize complex documents into informative, indicative, or structured abstracts following established standards.</span></p>"
+      },
+      {
+        "course_outcome": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>CO7:</span><span> </span><span>Interpret</span><span> </span><span>effective</span><span> </span><span>and</span><span> </span><span>appropriate</span><span> </span><span>abstracts</span><span> </span><span>which</span><span> </span><span>help in resource discovery and selection</span></p>",
+        "course_indicator": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Evaluates</span><span>\t</span><span>quality</span><span>\t</span><span>abstracts</span><span>\t</span><span>to</span><span>\t</span><span>support</span><span> </span><span>rapid information</span><span>\t</span><span>\t</span><span>retrieval,</span><span>\t</span><span>current</span><span>\t</span><span>\t</span><span>awareness,</span><span> </span><span>and</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>database</span><span> </span><span>search</span><span> precision.</span></p>"
+      }
+    ],
+    "instructor_email": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>kbroqueza@cspc.edu.ph</span></p>",
+    "program_outcomes": [
+      {
+        "program_outcome": "<p><strong>PO1:</strong> Select, evaluate, organize and disseminate print, multimedia, electronic and digital information resources</p>",
+        "program_indicator": "<p><strong>PI1:</strong> Selects, evaluates, organizes, and disseminates print, multimedia, electronic, and digital information resources to meet user needs.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO2:</strong> Effectively communicate orally and/or in writing at the same time, use a variety of communication methods in a manner that best enables the message to be understood</p>",
+        "program_indicator": "<p><strong>PI2:</strong> Communicates orally and in writing with appropriate methods so that messages are clearly understood.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO3:</strong> Demonstrate logical and systematic approaches to the accomplishment of tasks</p>",
+        "program_indicator": "<p><strong>PI3:</strong> Applies logical and systematic approaches to plan, execute, and evaluate library and information tasks.</p>"
+      }
+    ],
+    "_courseSdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"(4) Quality Education\",\"ids\":[\"SDG4\"]}",
+    "contact_hours_lab": "0",
+    "contact_hours_lec": "3",
+    "consultation_hours": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Tuesday, 8:00</span><span> </span><span>AM</span><span> </span><span>to</span><span> </span><span>12:00</span><span> </span><span>NN</span><span> </span><span>by</span><span> </span><span>appointment</span></p>",
+    "course_description": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.5\"><span>This covers principles, theories and development of abstracting and indexing; preparation of book journal indexes,</span><span> </span><span>abstracts</span><span> </span><span>and</span><span> </span><span>development</span><span> </span><span>of</span><span> </span><span>a</span><span> </span><span>thesaurus.</span><span> </span><span>Moreover,</span><span> </span><span>students</span><span> </span><span>will</span><span> </span><span>develop</span><span> </span><span>skills</span><span> </span><span>to</span><span> </span><span>create</span><span> </span><span>indexes and produce concise and accurate abstracts of various documents and resources</span><span>.</span></p>",
+    "program_chair_name": "<p><strong>FREDDIE B. PRIANES, MIT</strong></p><p>Program Chair, BSIT</p>",
+    "course_requirements": [
+      {
+        "grading_period": "Midterm",
+        "project_tasks": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:12.5pt\"><span><strong>Compendium</strong></span><span><strong> </strong></span><span><strong>and</strong></span><span><strong> </strong></span><span><strong>development</strong></span><span><strong> </strong></span><span><strong>of</strong></span><span><strong> </strong></span><span><strong>Abstracts</strong></span><span><strong> </strong></span><span>–</span><span> </span><span>Students</span><span> </span><span>will</span><span> </span><span>develop</span><span> </span><span>and</span><span> </span><span>create</span><span> </span><span>sample</span><span> </span><span>abstracts</span><span> based</span><span> </span><span>on</span><span> </span><span>different</span><span> </span><span>types,</span><span> </span><span>following</span><span> </span><span>the</span><span> </span><span>proper</span><span> </span><span>formatting,</span><span> </span><span>parts,</span><span> </span><span>and</span><span> </span><span>standards.</span><span> </span><span>This will</span><span> </span><span>serve</span><span> </span><span>as</span><span> </span><span>the</span><span> </span><span>students’ midterm project.</span></p>",
+        "time_frame": "August to October"
+      },
+      {
+        "grading_period": "Final Term",
+        "project_tasks": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.1583333333333334\"><span><strong>Indexes on a Thematic Collection and Vocabulary Mapping </strong></span><span>– Students will create a set of indexes of articles or book chapters by following the standard format and guidelines discussed. In developing vocabulary</span><span> </span><span>mapping,</span><span> </span><span>students</span><span> </span><span>will</span><span> </span><span>build</span><span> </span><span>a concept</span><span> </span><span>map</span><span> </span><span>showing</span><span> </span><span>relationships</span><span> </span><span>among</span><span> </span><span>broader,</span><span> </span><span>narrower,</span><span> </span><span>and</span><span> </span><span>related</span><span> </span><span>terms.</span><span> </span><span>This</span><span> </span><span>will</span><span> </span><span>serve</span><span> </span><span>as</span><span> </span><span>the</span><span> </span><span>student’s</span><span> </span><span>final</span><span> </span><span>project.</span></p>",
+        "time_frame": "October to December"
+      }
+    ],
+    "grading_computation": "<p><strong>COMPUTATION FOR FINAL MIDTERM GRADE</strong></p><p>Midterm Grade (MG) = Class Standing (0.50) + Midterm Exam (0.30) + Project (0.20)</p><p><strong>COMPUTATION FOR TENTATIVE FINAL GRADE</strong></p><p>Tentative Final Grade (TFG) = Class Standing (0.50) + Final Exam (0.30) + Project (0.20)</p><p><strong>COMPUTATION FOR FINAL GRADE</strong></p><p>Final Grade (FG) = (Midterm Grade + Tentative Final Grade) / 2</p><p>Note: In order to pass the subject, the student must obtain at least 75% as equivalent grade</p>",
+    "semester_academic_year": "1<sup>st</sup> Semester, S/Y 2027-2028",
+    "alignment_assessment_tasks": [
+      {
+        "details": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Students develop and create sample abstracts based on different</span><span> </span><span>types,</span><span> </span><span>following</span><span> </span><span>proper</span><span> </span><span>formatting,</span><span> </span><span>structural</span><span> </span><span>parts, and international standards</span></p>",
+        "course_objective": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Apply the standard format in indexing and abstracting</span><span> </span><span>using</span><span> </span><span>productivity</span><span> </span><span>tools.</span><span> </span><span>Recognize</span><span> </span><span>the concepts of index, indexing, abstract, and abstracting. Index books, periodicals, and newspapers. Recognize the abstracting and abstracting in different types of resources in libraries.</span><span> </span><span>Abstract</span><span> </span><span>books,</span><span> </span><span>journals,</span><span> </span><span>articles,</span><span> </span><span>and</span><span> </span><span>other</span><span> </span><span>publications</span></p>",
+        "summative_assessment_task": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Midterm</strong></span><span><strong> </strong></span><span><strong>Project:</strong></span><span><strong> </strong></span><span>Compendium</span><span> </span><span>and Development of Abstracts</span></p>"
+      },
+      {
+        "details": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>In-person</span><span> </span><span>printed</span><span> </span><span>examination</span><span> </span><span>covering</span><span> </span><span>theoretical</span><span> </span><span>and operational concepts from Week 2 to Week 8.</span></p>",
+        "course_objective": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Apply the standard format in indexing and abstracting</span><span> </span><span>using</span><span> </span><span>productivity</span><span> </span><span>tools.</span><span> </span><span>Recognize</span><span> </span><span>the concepts of index, indexing, abstract, and abstracting. Index books, periodicals, and newspapers. Recognize the abstracting and </span><span>abstracting</span><span>  </span><span>in</span><span>  </span><span>different</span><span> </span><span>types</span><span> </span><span>of</span><span>  </span><span>resources</span><span>  </span><span>in</span><span> </span><span>libraries. Abstract books, journals, articles, and other publications</span></p>",
+        "summative_assessment_task": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Midterm</span><span> </span><span>Examination</span></p>"
+      },
+      {
+        "details": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Students</span><span> </span><span>compile</span><span> </span><span>indexes</span><span> </span><span>for</span><span> </span><span>articles/book</span><span> </span><span>chapters</span><span> </span><span>using standard rules and build a concept/vocabulary map illustrating broader, narrower, and related term </span><span>relationships.</span></p>",
+        "course_objective": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Apply the standard format in indexing and </span><span>abstracting</span><span> </span><span>using</span><span> </span><span>productivity</span><span> </span><span>tools.</span><span> </span><span>Recognize</span><span> </span><span>the concepts of index, indexing, abstract, and abstracting. Recognize the indexing language, thesaurus construction, and the evaluation of </span><span>indexes.</span><span> </span><span>Index</span><span> </span><span>books,</span><span> </span><span>periodicals,</span><span> </span><span>and</span><span> </span><span>newspapers </span><span>Recognize the abstracting and abstracting in different types of resources in libraries. Interpret effective</span><span> </span><span>and</span><span> </span><span>appropriate</span><span> </span><span>abstracts</span><span> </span><span>that</span><span> </span><span>help</span><span> </span><span>in</span></p>\n<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>resource</span><span> </span><span>discovery</span><span> </span><span>and</span><span> </span><span>selection</span></p>",
+        "summative_assessment_task": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Final</strong></span><span><strong> </strong></span><span><strong>Project:</strong></span><span><strong> </strong></span><span>Compendium</span><span> </span><span>of</span><span> Indexes</span></p>"
+      },
+      {
+        "details": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Comprehensive</span><span> </span><span>written</span><span> </span><span>assessment</span><span> </span><span>evaluating</span><span> </span><span>advanced subject</span><span> </span><span>indexing,</span><span> </span><span>thesaurus</span><span> </span><span>mapping,</span><span> </span><span>and</span><span> </span><span>trend</span><span> </span><span>analysis.</span></p>",
+        "course_objective": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Apply</span><span> </span><span>the</span><span> </span><span>standard</span><span> </span><span>format</span><span> </span><span>in</span><span> </span><span>indexing</span><span>\t</span><span>and </span><span>abstracting</span><span> </span><span>using</span><span> </span><span>productivity</span><span> </span><span>tools.</span><span> </span><span>Recognize</span><span> </span><span>the </span><span>concepts</span><span> </span><span>of</span><span> </span><span>index,</span><span> </span><span>indexing,</span><span> </span><span>abstract,</span><span> </span><span>and </span><span>abstracting.</span><span> </span><span>Recognize</span><span> </span><span>the</span><span> </span><span>indexing</span><span> </span><span>language, thesaurus</span><span> </span><span>construction,</span><span> </span><span>and</span><span> </span><span>the</span><span> </span><span>evaluation</span><span> </span><span>of </span><span>indexes.</span><span> </span><span>Index</span><span> </span><span>books,</span><span> </span><span>periodicals,</span><span> </span><span>and</span><span> </span><span>newspapers </span><span>Recognize the abstracting and abstracting in different types of resources in libraries. Interpret effective and appropriate abstracts that</span><span> </span><span>help in</span><span> </span><span>resource</span><span> </span><span>discovery</span><span> </span><span>and</span><span> </span><span>selection</span></p>",
+        "summative_assessment_task": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Final</span><span> </span><span>Examination</span></p>"
+      }
+    ],
+    "course_assessment_measures": "<ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.0083333333333333\"><span><strong>Direct</strong></span><span><strong> </strong></span><span><strong>Measures:</strong></span><span><strong> </strong></span><span>Rubric-assessed</span><span> </span><span>Laboratory</span><span> </span><span>Projects</span><span> </span><span>(Abstract</span><span> </span><span>Compendium</span><span> </span><span>and</span><span> </span><span>Thematic</span><span> </span><span>Indexes</span><span> </span><span>with</span><span> </span><span>Thesaurus</span><span> </span><span>Mapping),</span><span> </span><span>Written</span><span> </span><span>Major Examinations, and graded laboratory activities.</span></p></li><li><p style=\"text-align:left;margin-top:6.35pt;margin-bottom:0pt;line-height:1\"><span><strong>Indirect</strong></span><span><strong> </strong></span><span><strong>Measures</strong></span><span>:</span><span> </span><span>Self-evaluation</span><span> </span><span>on</span><span> </span><span>search</span><span> </span><span>efficiency</span><span> </span><span>and</span><span> </span><span>consultation</span><span> </span><span>logs</span><span> </span><span>during</span><span> </span><span>CARE</span><span> </span><span>Weeks.</span></p></li></ul>",
+    "__docLoopRows:program_outcomes": [],
+    "suggested_additional_references": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Books</strong></span></p>\n<ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:6.65pt;margin-bottom:0pt;line-height:1\"><span>Juan</span><span> </span><span>C.</span><span> </span><span>Buenrostro.</span><span> </span><span>2018. </span><span><em>Abstracting</em></span><span><em> </em></span><span><em>and</em></span><span><em> </em></span><span><em>indexing</em></span><span><em> </em></span><span><em>made</em></span><span><em> </em></span><span><em>easy</em></span><span>.</span><span> </span><span>Great</span><span> </span><span>Books</span><span> </span><span>Trading,</span><span> </span><span>Quezon</span><span> </span><span>Cit</span></p></li><li><p style=\"text-align:left;margin-top:6.65pt;margin-bottom:0pt;line-height:1\"><span>Elijah</span><span> </span><span>John</span><span> </span><span>F.</span><span> </span><span>Dar</span><span> </span><span>Juan.</span><span> </span><span>2024</span><span> </span><span>Lecture</span><span> </span><span>Notes.</span><span> </span><span>Embarking</span><span> </span><span>on</span><span> </span><span>a</span><span> </span><span>Journey</span><span> </span><span>through</span><span> </span><span>Library</span><span> </span><span>and</span><span> </span><span>Information</span><span> </span><span>Science</span><span> </span><span>(Lecture</span><span> </span><span>Series).</span><span> </span><span>Camarines</span><span> </span><span>Sur Polytechnic Colleges, Nabua, Camarines Sur, Philippines.</span></p></li><li><p style=\"text-align:left;margin-top:6.7pt;margin-bottom:0pt;line-height:1\"><span>3G</span><span> </span><span>E-Learning.</span><span> </span><span>2018</span><span> </span><span>Classification,</span><span> </span><span>cataloguing</span><span> </span><span>and</span><span> </span><span>indexing.</span><span> </span><span>3G</span><span> </span><span>E-Learning</span><span> </span><span>LLC,</span><span> </span><span>New</span><span> </span><span>York.</span></p></li><li><p style=\"text-align:left;margin-top:6.4pt;margin-bottom:0pt;line-height:1\"><span>Salek</span><span> </span><span>Chand.</span><span> </span><span>2017</span><span> </span><span><em>Library</em></span><span><em> </em></span><span><em>indexing</em></span><span><em> </em></span><span><em>and</em></span><span><em> </em></span><span><em>abstracting</em></span><span>.</span><span> </span><span>Random</span><span> </span><span>Publications, New</span><span> </span><span>Delhi</span></p></li><li><p style=\"text-align:left;margin-top:8.6pt;margin-bottom:0pt;line-height:1\"><span>Deepak</span><span> </span><span>Kumar.</span><span> </span><span>2014</span><span> </span><span><em>Library</em></span><span><em> </em></span><span><em>indexing</em></span><span><em> </em></span><span><em>and</em></span><span><em> </em></span><span><em>abstracting.</em></span><span><em> </em></span><span>Discovery</span><span> </span><span>Publishing</span><span> </span><span>House,</span><span> </span><span>New</span><span> </span><span>Delhi</span></p></li><li><p style=\"text-align:left;margin-top:8.4pt;margin-bottom:0pt;line-height:1\"><span>Dharmendra</span><span> </span><span>Harit.</span><span> </span><span>2017</span><span> </span><span><em>Abstracting</em></span><span><em> </em></span><span><em>practices</em></span><span><em> </em></span><span><em>in</em></span><span><em> </em></span><span><em>libraries.</em></span><span><em> </em></span><span>Random</span><span> </span><span>Publications,</span><span> </span><span>New</span><span> </span><span>Delhi</span></p></li><li><p style=\"text-align:left;margin-top:5.8pt;margin-bottom:0pt;line-height:1\"><span>Ronald</span><span> </span><span>Day.</span><span> </span><span>2014</span><span> </span><span><em>Indexing</em></span><span><em> </em></span><span><em>at</em></span><span><em> </em></span><span><em>all:</em></span><span><em> </em></span><span><em>Ronald</em></span><span><em> </em></span><span><em>E.</em></span><span><em> </em></span><span><em>Day</em></span><span><em> </em></span><span><em>the</em></span><span><em> </em></span><span><em>subject</em></span><span><em> </em></span><span><em>in</em></span><span><em> </em></span><span><em>the</em></span><span><em> </em></span><span><em>age</em></span><span><em> </em></span><span><em>of</em></span><span><em> </em></span><span><em>documentation,</em></span><span><em> </em></span><span><em>information</em></span><span><em> </em></span><span><em>and</em></span><span><em> </em></span><span><em>data</em></span><span>.</span><span> </span><span>The</span><span> </span><span>MIT</span><span> </span><span>Pres,</span><span> Cambridge</span></p></li></ul>",
+    "continuous_quality_improvement_measures": "<ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:6.85pt;margin-bottom:0pt;line-height:1\"><span>Ongoing</span><span> </span><span>updates</span><span> </span><span>to</span><span> </span><span>indexing</span><span> </span><span>lab</span><span> </span><span>exercises,</span><span> </span><span>matching</span><span> </span><span>digital</span><span> </span><span>retrieval</span><span> </span><span>systems,</span><span> </span><span>and</span><span> </span><span>automated</span><span> </span><span>indexing</span><span> </span><span>developments.</span></p></li><li><p style=\"text-align:left;margin-top:7.55pt;margin-bottom:0pt;line-height:1\"><span>Regular</span><span> </span><span>academic</span><span> </span><span>interventions</span><span> </span><span>during</span><span> </span><span>CARE</span><span> </span><span>Weeks</span><span> </span><span>(Weeks</span><span> </span><span>10</span><span> </span><span>&amp;</span><span> </span><span>19)</span><span> </span><span>for</span><span> </span><span>students</span><span> </span><span>needing reinforcement</span><span> </span><span>in</span><span> </span><span>subject</span><span> </span><span>heading</span><span> </span><span>translation.</span></p></li></ul>"
+  },
+  "instruction": "Regenerate the learning plan with updated references and complete the empty cells.",
+  "withBookLookup": true,
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "isRevision": false,
+  "requestId": "cb313898-3e7e-414b-8c8a-00afd0ebc074",
+  "standardsRevision": "bea8f7d5709b87b21d05659ddf7068c15d6ff14a8327156f4d053d7b15276478",
+  "baseUpdatedAt": "2026-11-17T16:35:42.937Z"
+}

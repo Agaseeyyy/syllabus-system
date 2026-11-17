@@ -1,0 +1,13 @@
+=== F3-BLIS-REF ===
+status: failed | reason: CONSTRAINT_VIOLATION | http: 200 submit: 202
+error: "The selected Suggested Additional References section already contains seven populated book entries; no empty reference cells exist in the selected scope, so the request to fill empty reference cells has no target. If the instructor intends to add more references, a quantity and any source restrictions should be specified."
+clarification: true | prompt: "The selected Suggested Additional References section already contains seven populated book entries; no empty reference cells exist in the selected scope, so the request to fill empty reference cells has no target. If the instructor intends to add more references, a quantity and any source restrictions should be specified."
+timings: {"submitToFirstEventSec":2.175,"submitToTerminalSec":6.226,"eventCount":3}
+model: Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)
+proposal: null null | groups: 
+sections: 
+LP rows: 0 | fill: {"content_area":"0/0","desired_learning_outcomes":"0/0","teaching_learning_activities":"0/0","assessment_tasks":"0/0","references":"0/0","resources_materials":"0/0","time_frame":"0/0"}
+LP refs: 0 | suggestedRefs: 0 | APA: 0 | bare: 0 | koha: 0
+year-floor: 2014 existing: 2018,2024,2018,2017,2014,2017,2014 generated:  BELOW: 
+refusal HTML/entity leaks: 0 []
+transport: [{"event":"cookie-refresh-pre","detail":"refreshed:better-auth.session_token,better-auth.session_data"}]

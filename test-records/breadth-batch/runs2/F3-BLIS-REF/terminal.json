@@ -1,0 +1,10 @@
+{
+  "http": 200,
+  "status": "failed",
+  "reasonCode": "CONSTRAINT_VIOLATION",
+  "error": "The selected Suggested Additional References section already contains seven populated book entries; no empty reference cells exist in the selected scope, so the request to fill empty reference cells has no target. If the instructor intends to add more references, a quantity and any source restrictions should be specified.",
+  "requiresClarification": true,
+  "clarificationPrompt": "The selected Suggested Additional References section already contains seven populated book entries; no empty reference cells exist in the selected scope, so the request to fill empty reference cells has no target. If the instructor intends to add more references, a quantity and any source restrictions should be specified.",
+  "standardsRevision": "bea8f7d5709b87b21d05659ddf7068c15d6ff14a8327156f4d053d7b15276478",
+  "resultKeys": null
+}

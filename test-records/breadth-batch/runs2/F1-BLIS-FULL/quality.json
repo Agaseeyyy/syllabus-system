@@ -1,0 +1,90 @@
+{
+  "tag": "F1-BLIS-FULL",
+  "mode": "full",
+  "instruction": "Regenerate the learning plan with updated references and complete the empty cells.",
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "includeKeys": null,
+  "status": "failed",
+  "http": 200,
+  "submitHttp": 202,
+  "reasonCode": "GENERATION_FAILED",
+  "error": "The instruction reads as a learning_plan, suggested_additional_references-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan, suggested_additional_references-only change or a full regeneration.",
+  "requiresClarification": true,
+  "clarificationPrompt": "The instruction reads as a learning_plan, suggested_additional_references-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan, suggested_additional_references-only change or a full regeneration.",
+  "timings": {
+    "submitToFirstEventSec": 2.362,
+    "submitToTerminalSec": 2.362,
+    "eventCount": 3
+  },
+  "eventCount": 3,
+  "modelEvent": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)",
+  "eventTypes": [
+    "model",
+    "clarification",
+    "failed"
+  ],
+  "eventMessages": [
+    {
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "type": "clarification",
+      "message": "The instruction reads as a learning_plan, suggested_additional_references-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan, suggested_additional_references-only change or a full regeneration."
+    },
+    {
+      "type": "failed",
+      "message": "The instruction reads as a learning_plan, suggested_additional_references-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan, suggested_additional_references-only change or a full regeneration."
+    }
+  ],
+  "refusals": [
+    "The instruction reads as a learning_plan, suggested_additional_references-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan, suggested_additional_references-only change or a full regeneration."
+  ],
+  "proposalId": null,
+  "proposalStatus": null,
+  "groups": [],
+  "transportEvents": [
+    {
+      "event": "cookie-refresh-pre",
+      "detail": "refreshed:better-auth.session_token,better-auth.session_data"
+    }
+  ],
+  "refusalHtmlEntities": [],
+  "lpRows": 0,
+  "lpWeeks": [],
+  "lpFieldFill": {
+    "content_area": "0/0",
+    "desired_learning_outcomes": "0/0",
+    "teaching_learning_activities": "0/0",
+    "assessment_tasks": "0/0",
+    "references": "0/0",
+    "resources_materials": "0/0",
+    "time_frame": "0/0"
+  },
+  "lpRefCount": 0,
+  "lpRefSamples": [],
+  "lpNaRefs": 0,
+  "suggestedRefsText": "",
+  "suggestedRefCount": 0,
+  "apaYearPattern": 0,
+  "bareYearPattern": 0,
+  "kohaLinks": 0,
+  "lpKohaLinks": 0,
+  "existingRefYears": [
+    2018,
+    2024,
+    2018,
+    2017,
+    2014,
+    2017,
+    2014
+  ],
+  "existingRefText": "Books Juan C. Buenrostro. 2018. Abstracting and indexing made easy . Great Books Trading, Quezon Cit Elijah John F. Dar Juan. 2024 Lecture Notes. Embarking on a Journey through Library and Information Science (Lecture Series). Camarines Sur Polytechnic Colleges, Nabua, Camarines Sur, Philippines. 3G E-Learning. 2018 Classification, cataloguing and indexing. 3G E-Learning LLC, New York. Salek Chand. 2017 Library indexing and abstracting . Random Publications, New Delhi Deepak Kumar. 2014 Library indexing and abstracting. Discovery Publishing House, New Delhi Dharmendra Harit. 2017 Abstracting practices in libraries. Random Publications, New Delhi Ronald Day. 2014 Indexing at all: Ronald E. Day the subject in the age of documentation, information and data . The MIT Pres, Cambridge",
+  "generatedRefYears": [],
+  "yearFloor": 2014,
+  "belowFloorYears": [],
+  "filipinoMarkers": 0,
+  "filipinoSamples": [],
+  "sectionsPresent": []
+}

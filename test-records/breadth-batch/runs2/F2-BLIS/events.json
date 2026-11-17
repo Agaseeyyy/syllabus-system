@@ -1,0 +1,42 @@
+[
+  {
+    "at": "2026-11-17T16:39:52.086Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  {
+    "at": "2026-11-17T16:39:55.710Z",
+    "type": "authorized",
+    "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+  },
+  {
+    "at": "2026-11-17T16:40:07.283Z",
+    "type": "repair",
+    "message": "Repairing values for the same authorized operations: Reference additions must preserve verified catalog titles, years and bibliographic facts. Citation formatting and author initials may change; do not invent publication details. Replace these unverified entries using only the supplied verifiedCitat"
+  },
+  {
+    "at": "2026-11-17T16:40:09.947Z",
+    "type": "operation_ready",
+    "message": "3 operation(s) validated in Learning Plan."
+  },
+  {
+    "at": "2026-11-17T16:40:14.621Z",
+    "type": "citation_reuse",
+    "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+  },
+  {
+    "at": "2026-11-17T16:40:14.621Z",
+    "type": "citation_timing",
+    "message": "Discovery batches: 0ms wall time; assessment model calls: 2331ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks on"
+  },
+  {
+    "at": "2026-11-17T16:40:14.621Z",
+    "type": "citation_plan",
+    "message": "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 2 evidence pair(s). Assessment calls: 2/32; elapsed 2s/240s."
+  },
+  {
+    "at": "2026-11-17T16:40:14.621Z",
+    "type": "failed",
+    "message": "Week 2 (5 Contact Hrs.: 2 Lec , 3 Lab) (row 2): 2 citations were requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review rec"
+  }
+]
