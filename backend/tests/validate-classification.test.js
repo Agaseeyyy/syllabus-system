@@ -64,6 +64,27 @@ test("learning-plan mappings are corrected during analysis using the same requir
   assert.ok(validateClassification(duplicate, semantic).some(issue => issue.kind === "learning_plan_column_mapping"));
 });
 
+test("analysis calls use greedy sampling without sending topP under temperature 0", async () => {
+  const { analyzeTemplateStructure } = require("../src/modules/templates/analysis/structure-classifier");
+  const { SYSTEM_PROMPT } = require("../src/modules/templates/analysis/prompt");
+  const semantic = { sections: [{ blockId: "p_1", type: "paragraph", fullText: "I. COURSE INFORMATION" }] };
+  const calls = [];
+  const valid = JSON.stringify({
+    variables: [{ name: "course_info", binding: "user_input", source: { blockId: "p_1" } }],
+    loops: [], replaceableRegions: [],
+  });
+  await analyzeTemplateStructure(semantic, { generateText: async (args) => {
+    calls.push(args);
+    if (args.system === SYSTEM_PROMPT) return { text: valid };
+    return { text: JSON.stringify({ variables: [] }) };
+  } });
+  assert.ok(calls.length > 0);
+  for (const args of calls) {
+    assert.equal(args.temperature, 0);
+    assert.equal(Object.hasOwn(args, "topP"), false, "topP must not be sent with greedy sampling (code 3054)");
+  }
+});
+
 test("reference classification requires an explicit resource scope before compilation", () => {
   const variable = { name: "opaque", binding: "references", semanticRole: "references", source: { blockId: "p_1" } };
   assert.ok(validateClassification({ variables: [variable], loops: [] }, STRUCTURE).some(issue => issue.kind === "resource_content"));
