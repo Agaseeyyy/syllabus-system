@@ -2568,3 +2568,150 @@ The literal `pm2 syllabus-system online` is not a valid pm2 subcommand and retur
 `[PM2][ERROR] Command not found` — verified instead with `pm2 list`: the `syllabus-system` process
 is `online` (id 3, pid 1889760, uptime 47s at check, ↺14), i.e. drone-ssh pulled the new commit and
 restarted it. Docs commit 2: `docs: record clarification fixes (§43)`.
+
+## 44. Small-defect batch — N/A cells, clean refusals, entity decoding, orphan proposals (2026-11-18, code `5db641d6`)
+
+Four of the seven "new defects" from §42, deliberately narrow. No schema, shared-package, config or
+`ai_config` changes; no prompt edits; no applies. Commit 1 `5db641d6`
+(`fix(ai): clean refusal labels, entity decoding, N/A cells, orphan proposals`), commit 2
+`docs: record small-defect batch (§44)`. Six production/test files touched.
+
+### D1 — literal `N/A` in learning-plan `references` cells
+
+**Root cause.** The CARE-week prompt (`backend/src/modules/ai/llm/prompts.js:506`, `:1088`, `:1161`)
+instructs the model to write `"N/A"` in the other content cells of consultation rows. Full-mode runs
+happened to emit `""` in the references cell of those rows; segment runs emitted the literal `"N/A"`.
+Evidence: `F3-IT101-LP/proposal.json` rows 6 (`Week 10`) and 12 (`Week 19`) had
+`references:"N/A"` while the other care-week cells were also `"N/A"`; `F4-IT101-MULTI` and
+`F6-IT101-SEQ1` showed the same 2-cell pattern. So the source is **model output**, not a code
+placeholder, and the planner's in-place write-back (`reference-postprocess.js:783`,
+`Object.assign(result, working)`) leaves the untouched N/A cell in `result` when no citation is
+planned for that row.
+
+**Fix (output normalization, not a prompt change).** `isPlaceholderReferenceValue` /
+`dropPlaceholderReferenceCells` (`reference-postprocess.js:589-607`) detect whole-cell N/A
+(plain `"N/A"`, `"<p>N/A</p>"`, case/space tolerant) and replace the cell with the saved draft cell
+when one exists, otherwise with `""` (the proven full-mode convention). It runs on `working`
+immediately before the cached cell hashes and `Object.assign(result, working)`
+(`reference-postprocess.js:830-833`) and on `result` in the cached-finalization branch (`:673`), so
+every generation path (section, chunked, fresh-generation, scoped) is covered. Real or partially
+filled references text is never touched; only the references field of `learning_plan` loops is
+examined. **Why normalization:** the prompt rule is correct for the *other* care-week cells and is
+shared by full mode; changing it would be a broad prompt/AI-config change with no guarantee the
+model complies. A deterministic final write is small, testable and cannot regress.
+
+### D2 — raw HTML week labels in refusal messages
+
+**Root cause.** `describeRefusalRow(weekField, rowIndex, row)` (`reference-postprocess.js:180`)
+interpolated `String(row[weekField])` verbatim. The F5-RESEARCH-EDIT draft stores `time_frame` as
+`<p style="…"><span>Weeks 4</span><span> - </span><span>5</span></p><p …><span>6 Hours</span></p>`,
+so the refusal read `Week <p style="text-align:left…">… (row 3)`.
+
+### D3 — `&amp;` entity leak in quoted titles
+
+**Root cause.** The catalog stores the canonical title `Routing & Switching` (verified by SELECT on
+`book.title` and by the run payload's `selectedBookIds` entry), but the model emitted its invented
+citation with the HTML-escaped `Routing &amp; Switching`. `quoteRefusalLine` (`:162`) and the title
+helpers `selectedTitleFor` (`:187`), `formatPermittedTitles` (`:169`) and
+`buildUnsupportedSelectionQuestion` (`:216`) interpolated those strings unchanged. No
+double-encoding in the message builder; the right layer is the interpolation boundary.
+
+**D2+D3 fix (one helper set).** `decodeMessageEntities` + `messagePlainText`
+(`reference-postprocess.js:141-160`) decode the standard entity set (named and numeric/hex) and drop
+markup before interpolation. `describeRefusalRow` now strips the draft HTML and collapses spaced
+hyphens; `quoteRefusalLine` decodes and de-marks quoted citation lines; the three title sites decode
+entities. This is the single choke point for all refusal-message construction sites: every weekly
+exactness/exclusive/duplicate refusal and the partial-fulfillment event uses `describeRefusalRow`
+and `quoteRefusalLine` (`:1218-1234`, `:1330-1345`). The verified records keep their canonical
+titles; only human-readable copies are cleaned. No shared-package or cross-module helper was added
+(the AI-module-local helpers follow the backend folder conventions).
+
+### D4 — aborted poll leaves an orphan proposal
+
+**Chosen fix: (b) backend supersession, widened to never-surfaced results.** The constraint "jobs
+survive polling death server-side" is preserved: no job is ever aborted on a retry or on client
+disconnect. The 12-minute deadline and the existing `signal` paths are untouched.
+
+- `jobStore.supersedeRunningJobsForSyllabus` (`jobStore.js:118`) marks still-running jobs for the
+  same draft `superseded`. Their `.then` handler (`ai.controller.js:34-43`) demotes the eventual
+  proposal and still records `status:"done"` plus a `superseded` event.
+- Live replay showed the other half of the case: when the retry arrives *after* the abandoned job
+  has already finished, marking only running jobs is too late. `markJobDelivered` (`jobStore.js:132`)
+  is called from the poll handler (`ai.controller.js:147`) when a `done` result is observed, and
+  `unsurfacedProposalsForSyllabus` (`:145`) returns `{jobId, proposalId}` for finished jobs whose
+  result was **never polled**. The retry submission (`ai.controller.js:113-128`) demotes those
+  proposals before creating the new job. Jobs whose result was delivered keep their proposal.
+- `proposalService.demoteProposalToSuperseded` (`proposal-service.js:881`) writes
+  `status:"SUPERSEDED"` to `syllabus_ai_update` and updates the in-memory work cache. The pending
+  query (`syllabus.controller.js:577`, `status:"PROPOSED"`) therefore no longer surfaces the
+  orphan; no schema change and no delete. `SUPERSEDED` is a new value of an existing free-form
+  status column, not an enum migration.
+- **Why (b), not (a)/(c):** (a) would need a new frontend AbortController + detach endpoint and
+  would either kill jobs (forbidden) or add a second network call on an already-expired session;
+  the observed test client aborts by exiting, so it could not fire a detach at all. (c) would push
+  orphan filtering into every proposal consumer. (b) is a handful of backend-local lines, keeps the
+  job alive, and is directly testable. 409/410 apply guards, `matchStoredProposal` requestId replay
+  (retries always mint a fresh UUID) and C2 clarification persistence are unaffected.
+
+### Tests (5 new focused tests)
+
+- `backend/tests/ai-citation-selection-refusals.test.js`: D1 `N/A` → saved cell / `""`, legitimate
+  text untouched, no `N/A` left in any references cell; D2 HTML week cell →
+  `Weeks 4-5 6 Hours (row 3)` with no `<`/`style=`/`span`; D3 `Routing &amp; Switching` →
+  `Routing & Switching` in `quoteRefusalLine` and `selectedTitleFor`.
+- `backend/tests/ai-job-deadline.test.js`: D4 (i) retry marks a still-running job superseded, the old
+  job still finishes `done`, its proposal is demoted and the retry's proposal is untouched;
+  (ii) a finished-but-never-polled job's proposal is demoted on the next submission while a polled
+  (`delivered`) job's proposal is kept.
+
+### Gates
+
+| Gate | Result |
+|---|---|
+| Focused `ai-citation-selection-refusals` + `ai-job-deadline` | 36/36 pass |
+| Full backend suite (`node --test "tests/*.test.js"`) | 1649 tests / 1604 pass / **38 fail / 7 skipped** — failures byte-for-byte identical to `/tmp/opencode/retest-r12/final2-failures.txt`, **zero new** |
+| `npx eslint` on all 6 touched files | clean (exit 0) |
+| Frontend | untouched |
+
+### Live verification (local backend :5000, DB `syllabus_catalog_prod_clone_20261103`, no applies)
+
+Backend restarted from `backend/` with the final code; cookies refreshed via the instructor
+quick-login flow and sent with `curl -H "Cookie: …"` (never `-b`). Artifacts under
+`/tmp/opencode/breadth/runs/{D1-F3-IT101-LP-VERIFY,D2-F5-RESEARCH-EDIT-VERIFY,D3-F3-NETWORKING-EXCL-VERIFY}/`.
+
+| spec | expected | actual (verbatim) | verdict |
+|---|---|---|---|
+| `03-F3-IT101-LP.json` (segment LP — originally wrote 2 `N/A` refs) | no `N/A` in references cells | `prop_6fa5c1c246395f97ee046a33` `PROPOSED`, 1 `REGENERATE:learning_plan` group, 14 rows; care-week rows 6 (`Week 10`) and 13 (`Week 19`) both `references: ""`; **0 `N/A` in any references cell** (8 intentional care-week `N/A` cells remain in `desired_learning_outcomes`/`resources_materials`/`teaching_learning_activities`/`assessment_tasks`, which is unchanged prompt behavior) | PASS |
+| `10-F5-RESEARCH-EDIT.json` (refusal) | plain-text week label | `status:"failed"`, `reasonCode:"GENERATION_FAILED"`, `error:"Weeks 4-5 6 Hours (row 3): the citation \"Muratovski, G. (2022). Research for designers: A guide to methods and practice (3rd ed.). SAGE Publications.\" was refused because its identity could not be resolved to a catalog record. Select distinct, exactly identified catalog or verified non-book sources. Complete bibliographies must also contain each weekly source."`, `proposal=none`; checks `has <p: false has style=: false has &amp;: false` | PASS |
+| `19-F3-NETWORKING-EXCL.json` (retry after auth expiry) | retry refuses cleanly; orphan demoted | retry `status:"failed"`, `reasonCode:"CONSTRAINT_VIOLATION"`, `requiresClarification:true`, duplicate-suppression message naming the Jena book; the first job `a85abd73331cf63b89c9ce5c` stayed `done` server-side and its `prop_caaeafda4edd2c9512a600c3` was `SUPERSEDED` in the DB (see below) | PASS |
+
+Live D4 detail: first submission `a85abd73331cf63b89c9ce5c` was left unpolled for 55 s (simulated
+dead poll), retry `c37457ec153c95a72e1bb122` was submitted without polling it; polling the first job
+afterwards returned `status:"done"`, `proposalId:"prop_caaeafda4edd2c9512a600c3"` and DB
+`[{"id":"prop_caaeafda4edd2c9512a600c3","status":"SUPERSEDED","createdAt":"2026-11-17T16:06:25.378Z"}]`.
+No proposal was applied. The retry's own proposal persisted normally as `PROPOSED`.
+
+**Transport retries (quoted verbatim).** The first D3 replay died during polling with
+`{"stage":"poll-auth","http":401,"body":"{\"error\":\"Unauthorized\"}"}`; cookies were refreshed
+and the run retried once (the retry is the row above). No 429/5xx occurred. The first replay's own
+proposal `prop_1167aefb867293222e1bd797` landed before the final widened fix was restarted and
+remains `PROPOSED` — a known artifact of this verification run, not a regression; the final code
+demotes that shape (verified by the `prop_caaeaf…` case).
+
+**PROPOSED delta.** `102 → 105 (+3)` against the §43 close: `+1` D1 replay, `+1` the pre-final-fix
+auth-expiry artifact above, `+1` the D4 retry's own legitimate proposal; plus `SUPERSEDED 0 → 1`.
+APPLIED unchanged at 9, REJECTED unchanged at 25. No applies.
+
+### Deploy
+
+Parent repo `main` fast-forwarded `e41a1d23..5db641d6` (the feature branch also carried the §43 docs
+commit `af72d1b9`) and pushed to `Agaseeyyy main` (drone-ssh → Oracle VPS
+`/home/ubuntu/projects/syllabus-system`, xpipe system "my oracle vps"). VPS verification:
+`git -C /home/ubuntu/projects/syllabus-system log --oneline -3` →
+`5db641d6 fix(ai): clean refusal labels, entity decoding, N/A cells, orphan proposals`,
+`af72d1b9 docs: record clarification fixes (§43)`, `e41a1d23 fix(ai): surface scope-conflict and
+empty-change-set clarifications`. `pm2 list | grep syllabus-system` after the deploy settled →
+`│ 3  │ syllabus-system    │ default     │ 0.40.7  │ fork    │ 1891439  │ 28s    │ 15   │ online ...`
+(id 3, pid 1891439, ↺15; it was pid 1889760, uptime 75m, ↺14 immediately after the push, then
+restarted) — drone-ssh pulled the new commit and restarted the process. Docs commit 2:
+`docs: record small-defect batch (§44)`.
