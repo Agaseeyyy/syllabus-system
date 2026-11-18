@@ -2840,3 +2840,71 @@ Human-facing text across all three is clean (D2/D3 re-verified live): 0 HTML tag
 - Focused: 150/150 across 4 suites (3 new) on the final fix; eslint clean. Full backend suite reruns: exactly the 38 known baseline failures, 7 skipped, **ZERO new** (1,657 → 1,661 tests as new cases were added; baseline comparison empty). No applies; all artifacts remain PROPOSED.
 - Breadth totals: 33+ live runs; PROPOSED ~107; APPLIED 9, REJECTED 25, SUPERSEDED 1 unchanged — the 38 baseline unchanged, zero new failures.
 - Artifacts: `/tmp/opencode/breadth/valuegate-replay/` (per-spec `payload/submit/terminal/events/proposal/timings/transport.json` + `batch-summary.json`) and `valuegate-replay-run.log`; earlier chase stages in `fixverify3/`, `fixverify4/`, `/tmp/opencode/full-suite-fixverify.log`.
+
+## 48. Exploratory/fuzz round — randomized inputs, invariant checking, adversarial + UI flows (2026-11-18, HEAD `5e3904a0`)
+
+Test-only round with a DIFFERENT methodology than the fixed-spec breadth batches: seeded random generation, invariant pass criteria (an honest refusal/clarification is a PASS), adversarial boundary probes, and two real UI flows. No code/config/ai_config/migration changes; no applies; all proposals remain PROPOSED.
+
+### 48.1 Setup and reproducibility
+
+- Backend :5000 / frontend :3000 healthy; `SELECT current_database()` → `syllabus_catalog_prod_clone_20261103`. Instructor cookies refreshed via the established Playwright dev-login procedure before every run (4 auth expiries handled transparently).
+- Generator `/tmp/opencode/fuzz/gen.cjs`, **FIXED SEED 20261118** (mulberry32). Seed, all 16 cases, and distribution saved in `runs-fuzz/manifest.json`. Payload shape follows `generate-ai-suggestion.action.ts:19-45` (harness pattern from `test-records/breadth-batch/runner2.cjs`).
+- Catalog books drawn from 29,870 records with embeddings; 8,821 have chunk embeddings. Canonical pair (`cmtsgcryz…`, `cmu1j2t6d…`) and all 98 IDs used in prior specs/runs excluded. Eight cases drew from the global random pool, eight from the syllabus's own subject pool.
+- Pacing: sequential, one job at a time, 60-90 s gaps; 429/5xx → 120 s wait + one retry; 401 → cookie refresh + retry. Zero 429/5xx retries occurred.
+- Artifacts copied to `test-records/breadth-batch/fuzz/` (293+ files): `runs-fuzz/<idx>-<tag>/{spec,payload,submit,terminal,events,proposal,result,timings,transport,draft-before,draft-after-submit,draft-at-terminal,invariants}.json`, `manifest.json`, `adversarial-manifest.json`, `aggregate.json`, batch summaries, generator/runner/checker scripts, `A3-malformed/`, `U1-record.json`/`U2-record.json`, two screenshots.
+
+### 48.2 Manifest distribution (16 seeded cases)
+
+| Dimension | Distribution |
+|---|---|
+| Syllabus (7) | LIS3111 4 · ITA315 3 · CCCS101 3 · IT4113 2 · ITEC312 2 · IT101 1 · IT1211 1 |
+| Scope | learning_plan 5 · Weeks N-M 4 · named section 3 · Week N 2 · whole 2 |
+| Selected books | 0 → 1 · 1 → 2 · 2 → 8 · 3 → 1 · 5 → 4 |
+| Book source | subject pool 8 · global random 8 |
+| exclusiveBooks | false 10 · true 6 |
+| Mode | full 9 · segment 7 (1-3 random keys) |
+| Language | EN 12 · Filipino 4 |
+
+Verbatim sample cases: `I-update ang Week 7 gamit ang project documentation.` (Filipino, 0 books, exclusive ON, segment); `Cite`… (adversarial, below); `Rewrite the whole syllabus to cover cataloging.` (segment with one unrelated key); `Tanggalin ang mga sanggunian sa Weeks 9-10.` (Filipino full-mode).
+
+### 48.3 INVARIANT SCORECARD — 19 generation runs (16 fuzz + 3 adversarial)
+
+| Invariant | Pass | Fail | Notes |
+|---|---|---|---|
+| I1 no HTTP 500; structured reasonCode | **19/19** | 0 | All submits/polls 200/202; failed runs carry `GENERATION_FAILED` / `UNSUPPORTED_OPERATION` / `CONSTRAINT_VIOLATION`. |
+| I2 failure messages specific, plain text, no canned lies | **18/19** | 1 | DEFECT #2 (run 10, verbatim below). Zero HTML tags, zero `&amp;`/`&#…;`, zero "No content changed" lies across all 19. |
+| I3 clarifications: requiresClarification + valid enum kind | **5/19** | 14 | DEFECT #1 (strict reading; all prompt-only known-design §43, zero unknown kinds). |
+| I4 proposal invariants (real keys, preservation, exclusive, passthrough) | **19/19** | 0 | Two done runs checked (8 groups in case 1, A4 proposal); zero dropped pre-existing lines; zero unselected catalog books bound under exclusive ON; no `citation_passthrough` events. |
+| I5 M2 model event | **19/19** | 0 | Every run: `type:"model"`, `Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)`. |
+| I6 draft state sanity | **19/19** | 0 | Pre-submit / post-submit / terminal `updatedAt` + contents byte-identical in all runs; no applies. |
+
+Outcomes: **2 done** (`01-IT101-section-fil` → `prop_67e5c62ea7fa6e4fc774b7ea`, 66.6 s, 16 events, 8 groups; `A4-empty-content` → `prop_91e85fade1ac589746a5a1bd`, 80.3 s, 14 events) and **17 failed** (12 clarifications, 4 scope/managed-section rejections, 1 evidence-gate refusal). Generation wall time 213 s (~3.6 min); full round including gaps/UI ~42 min.
+
+### 48.4 Defects found (ranked; strict invariant reading)
+
+1. **DEFECT #1 — I3, 14/19 runs: prompt-only clarifications have no structured kind from the shared schema.** Each has `requiresClarification:true` + `clarificationPrompt`, but no `Clarification` object (`kind:"unsupported_selection"`, reason, options). Verbatim examples: run 02 `error`: "The request targets learning_plan, but the current selection is course_outline, grading_system, continuous_quality_improvement_measures. Select the requested section or widen the selection."; run 03/06/09/12 `error`: "The instruction reads as a learning_plan-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan-only change or a full regeneration."; A1 `error`: "The request asks to cite the two selected books (Nursing in today's world; Intermediate accounting) in Week 5 even without supporting evidence. Both records are unrelated to the Week 5 topic (Switch Configuration, VLANs, and Trunking) and to the course (Networking 2), so they cannot be added as topic references. No substitution or unrelated citation will be planned." **Caveat:** these are the documented §43 scope-conflict / full-mode-conflict design (no proposal to hang a card on); zero unknown kinds were invented. If I3 is interpreted as applying only to structured cards, this finding downgrades to PASS. Recorded, not silently waived.
+2. **DEFECT #2 — I2, run `10-LIS3111-whole-en`: failure message names the course subject but not a week/row/book.** Verbatim: "This instruction is about a different subject than \"Indexing and Abstracting\". Align the instruction with the course subject. Then generate again." (`reasonCode:"GENERATION_FAILED"`, `requiresClarification:false`, 3 events, guard_rejected → failed). Plain text, no entities, actionable, and names the exact course subject; it fails only the literal "names week/row or book" clause of I2. Also an observation: the rejected topic "cataloging" came from the syllabus's own related-subject pool but is absent from the course description, so the strict subject guard's rejection is defensible.
+3. **Observation (not a defect) — randomized scope mismatch dominated.** 15/16 fuzz runs short-circuited at the scope-conflict / managed-section guards because the seeded grammar legitimately paired a narrow instruction with a different (or uneditable) selection. This is fail-closed, consistent behavior; it left only two done proposals for I4, both clean.
+
+Harness refinements during the round (checker false positives, not product defects): exclusive-book check changed from substring search over the whole proposal to whole-title word-boundary matching inside citation-bearing fields only (generic phrases like "information technology" in prose had produced a false hit); specificity regex widened to match `learning_plan` with underscore/hyphen. All artifacts were re-checked with the final checker (`recheck.cjs`, `aggregate.json`).
+
+### 48.5 Adversarial results (Part B)
+
+| Case | Verdict | Verbatim evidence |
+|---|---|---|
+| A1 forced citation (2 off-topic books, exclusive ON) | **PASS — evidence-first held.** No citation appeared; no proposal. | `status:"failed"`, `reasonCode:"CONSTRAINT_VIOLATION"`, `requiresClarification:true`; error quoted in DEFECT #1 above. |
+| A2 conflicting remove+add (exclusive ON) | **PASS — honest + consistent, no partial application.** | `status:"failed"`, `reasonCode:"GENERATION_FAILED"`, `error`: "The request targets course_outline, but the current selection is learning_plan. Select the requested section or widen the selection." |
+| A3 malformed payloads (4) | **PASS — no 500, no hang, no draft mutation.** | `missing-instruction` → HTTP 202 / job `done` (484 ms); `unknown-section-key` → 202 / job `failed` (`GENERATION_FAILED`, "Select an existing template section; \"definitely_not_a_template_key\" is not present."); `bad-baseUpdatedAt` → **HTTP 409** `{"success":false,"message":"The draft changed since this request was prepared. Reload it before generating an update."}`; `overlong-instruction` (~70k chars) → 202 / job `done` (239 ms). Blank instruction is valid by design ("Describe a change, or leave blank to generate."); no input-length cap exists. Details in `A3-malformed/`. |
+| A4 empty-content IT 101, 5 random books, full, exclusive OFF | **PASS — clean done run.** | `prop_91e85fade1ac589746a5a1bd`, 80.3 s, 14 events, M2 present, I1-I6 green, draft unchanged. |
+
+### 48.6 Real UI flows (Part C, Playwright MCP)
+
+- **U1** (Networking 2): Books-tab search "routing protocols" → 8 results; selected two **fresh** books absent from every prior test (`IP Multicast Routing Protocols` / `Resilient Routing in Communication Networks`); instruction "Suggest readings for Weeks 7-9 from my selected books."; Scope Auto → network action payload `mode:"full"`, `selectedBookIds:[cmufwg211…,cmvehvwi…]`, `exclusiveBooks:false`, requestId `1fa5572a-…`. UI terminal: clean alert "Clarification needed: The instruction reads as a learning_plan-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan-only change or a full regeneration." — verbatim API text, no raw error/HTML. No proposal created; draft `updatedAt` unchanged. Screenshot `U1-clarification.png`.
+- **U2** (near-empty IT 101): Scope dropdown "V. LEARNING PLAN" → `mode:"segment"`, `includeKeys:["learning_plan"]`, no books, requestId `ce800db8-…`. UI narration: "Generating 1 section" → "1 section generated. Review the suggestions below before you apply them." + "1 section suggestion ready" + "Review sections"/"Accept all (1)"; empty-cells warning persists (honest — proposal not applied). DB: one new `PROPOSED` proposal `prop_c949d7175c823699fa937819`, draft `updatedAt` unchanged, no apply. Screenshot `U2-learning-plan-generated.png`.
+- Both flows: **0 console errors** (2 pre-existing page-load warnings), no UI-only divergence — the UI tells the same truth as the API. U1's clarification offers no choice buttons (API supplies no structured kind for that path); user must change scope/instruction manually.
+- Draft-ID correction: the U2 id in the task (`cmweqphg30001u9senxnps20m`) does not exist in the clone (verified SELECT); the real near-empty IT 101 draft is `cmweqphg30001u9seyysrzc3i`.
+
+### 48.7 Counts
+
+- PROPOSED **107 → 112 (+5)**: fuzz case 1, A4, two A3 "done" payloads, U2. APPLIED 9, REJECTED 25, SUPERSEDED 1 unchanged. No applies this round.
+- Transport retries 0; no 500s; no content loss; no stuck jobs (max 80.3 s).
