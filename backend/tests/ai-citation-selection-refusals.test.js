@@ -139,7 +139,7 @@ const plannerPath = require.resolve("../src/modules/ai/references/topic-citation
 // only gate under test is the refusal message or the partial-fulfillment
 // question. Returns the finalize options and groups so a success test can
 // inspect the structured question the finalizer attached.
-async function runWeeklyCell({ row, books, options, catalog, plannerBooks = books, priorRef = "" }) {
+async function runWeeklyCell({ row, books, options, catalog, plannerBooks = books, priorRef = "", candidateRefs = null }) {
   const structure = { variables: [{ name: "references", semantic: { role: "references", confirmed: true }, referencePurpose: "additional" }],
     loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
       { name: "week", semantic: { role: "week_range", confirmed: true } },
@@ -147,33 +147,44 @@ async function runWeeklyCell({ row, books, options, catalog, plannerBooks = book
       { name: "refs", semantic: { role: "references", confirmed: true } },
     ] }] };
   const baseline = { references: "", learning_plan: [{ _rowId: "row_001", week: "Weeks 5-6", topic: "Network security", refs: priorRef }] };
-  const rendered = books.map(composeCatalogCitation);
+  // `candidateRefs` reproduces a generation that kept prior lines verbatim and
+  // added new ones; by default the candidate cell is just the rendered books.
+  const rendered = candidateRefs ?? books.map(composeCatalogCitation);
   const groups = [{ operation: "REFINE", targetSection: "learning_plan", authorization: { mode: "cells", cells: ["0:refs"] },
-    changes: { 0: { refs: rendered.join("\n") } } }];
+    changes: { 0: { refs: typeof rendered === "string" ? rendered : rendered.join("\n") } } }];
   const originalResolver = bookLookup.resolveCatalogCandidates;
   const cached = require.cache[plannerPath];
   bookLookup.resolveCatalogCandidates = async ({ citationTexts = [], bookIds = [], citationIds = [] } = {}) =>
     catalog.filter(book => citationTexts.some(line => composeCatalogCitation(book) === line) ||
       bookIds.includes(book.id) || citationIds.some(id => id === `b:${book.id}`));
-  const plannedRendered = plannerBooks.map(composeCatalogCitation);
-  require.cache[plannerPath] = { id: plannerPath, filename: plannerPath, loaded: true, exports: { planWeeklyCitations: async rows => ({
-    mappings: [{ contractVersion: CITATION_MAPPING_VERSION, sourceMembership: "weekly", rowId: "row_001", rowIndex: 0,
-      topicField: "topic", topicHash: "a".repeat(24), topicText: rows[0].topic, classification: "instructional",
-      topics: [{ id: "t1", text: rows[0].topic, hash: "b".repeat(24), components: [{ id: "t1:c1", phrase: rows[0].topic }] }],
-      sources: plannerBooks.map(book => ({ kind: "catalog", sourceId: book.id, bookId: book.id, citationId: `b:${book.id}`,
-        title: book.title, identityFingerprint: catalogSourceFingerprint(book), role: "credited",
-        campus: book.sourceTags.includes("CSPC_LIBRARY"), inBibliography: false })),
-      evidence: plannerBooks.map(book => ({ evidenceId: `e:${book.id}`, sourceId: book.id, basis: "catalog_title",
-        contentHash: "c".repeat(64), text: book.title, locator: null })),
-      assignments: plannerBooks.map(book => ({ componentId: "t1:c1", sourceId: book.id, evidenceId: `e:${book.id}`,
-        basis: "catalog_title", method: "direct_phrase", quote: book.title })),
-      gaps: plannerBooks.length < books.length
-        ? [{ componentId: "t1:c1", phrase: rows[0].topic, status: "unsupported", reason: "no_supported_evidence" }] : [],
-      status: "complete", citationCellHash: citationCellHash(plannedRendered.join("\n")), renderedCitations: plannedRendered,
-      policyVersion: CITATION_POLICY_VERSION, courseContextHash: null,
-      retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false },
-    }], summary: {},
-  }) } };
+  require.cache[plannerPath] = { id: plannerPath, filename: plannerPath, loaded: true, exports: {
+    planWeeklyCitations: async (rows, columns, opts) => {
+      // Faithful to the real planner: only books actually handed to it can be
+      // selected. The finalizer withholds retained lines that have no catalog
+      // record, so the stub must not return a source for a withheld book.
+      const allowedIds = new Set((opts?.selectedBooks ?? plannerBooks).map(book => book.id));
+      const effective = plannerBooks.filter(book => allowedIds.has(book.id));
+      const plannedRendered = effective.map(composeCatalogCitation);
+      return {
+        mappings: [{ contractVersion: CITATION_MAPPING_VERSION, sourceMembership: "weekly", rowId: "row_001", rowIndex: 0,
+          topicField: "topic", topicHash: "a".repeat(24), topicText: rows[0].topic, classification: "instructional",
+          topics: [{ id: "t1", text: rows[0].topic, hash: "b".repeat(24), components: [{ id: "t1:c1", phrase: rows[0].topic }] }],
+          sources: effective.map(book => ({ kind: "catalog", sourceId: book.id, bookId: book.id, citationId: `b:${book.id}`,
+            title: book.title, identityFingerprint: catalogSourceFingerprint(book), role: "credited",
+            campus: book.sourceTags.includes("CSPC_LIBRARY"), inBibliography: false })),
+          evidence: effective.map(book => ({ evidenceId: `e:${book.id}`, sourceId: book.id, basis: "catalog_title",
+            contentHash: "c".repeat(64), text: book.title, locator: null })),
+          assignments: effective.map(book => ({ componentId: "t1:c1", sourceId: book.id, evidenceId: `e:${book.id}`,
+            basis: "catalog_title", method: "direct_phrase", quote: book.title })),
+          gaps: plannerBooks.length < books.length
+            ? [{ componentId: "t1:c1", phrase: rows[0].topic, status: "unsupported", reason: "no_supported_evidence" }] : [],
+          status: "complete", citationCellHash: citationCellHash(plannedRendered.join("\n")), renderedCitations: plannedRendered,
+          policyVersion: CITATION_POLICY_VERSION, courseContextHash: null,
+          retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false },
+        }], summary: {},
+      };
+    },
+  } };
   try {
     if (row) await assert.rejects(finalizeScopedCitationGroups(groups, structuredClone(baseline), structure, options), row);
     else await finalizeScopedCitationGroups(groups, structuredClone(baseline), structure, options);
@@ -227,25 +238,34 @@ async function runWeeklyOperations({ books, catalog, plannerBooks = books, instr
   bookLookup.resolveCatalogCandidates = async ({ citationTexts = [], bookIds = [], citationIds = [] } = {}) =>
     catalog.filter(book => citationTexts.some(line => composeCatalogCitation(book) === line) ||
       bookIds.includes(book.id) || citationIds.some(id => id === `b:${book.id}`));
-  const plannedRendered = plannerBooks.map(composeCatalogCitation);
-  require.cache[plannerPath] = { id: plannerPath, filename: plannerPath, loaded: true, exports: { planWeeklyCitations: async rows => ({
-    mappings: [{ contractVersion: CITATION_MAPPING_VERSION, sourceMembership: "weekly", rowId: "row_001", rowIndex: 0,
-      topicField: "topic", topicHash: "a".repeat(24), topicText: rows[0].topic, classification: "instructional",
-      topics: [{ id: "t1", text: rows[0].topic, hash: "b".repeat(24), components: [{ id: "t1:c1", phrase: rows[0].topic }] }],
-      sources: plannerBooks.map(book => ({ kind: "catalog", sourceId: book.id, bookId: book.id, citationId: `b:${book.id}`,
-        title: book.title, identityFingerprint: catalogSourceFingerprint(book), role: "credited",
-        campus: book.sourceTags.includes("CSPC_LIBRARY"), inBibliography: false })),
-      evidence: plannerBooks.map(book => ({ evidenceId: `e:${book.id}`, sourceId: book.id, basis: "catalog_title",
-        contentHash: "c".repeat(64), text: book.title, locator: null })),
-      assignments: plannerBooks.map(book => ({ componentId: "t1:c1", sourceId: book.id, evidenceId: `e:${book.id}`,
-        basis: "catalog_title", method: "direct_phrase", quote: book.title })),
-      gaps: plannerBooks.length < books.length
-        ? [{ componentId: "t1:c1", phrase: rows[0].topic, status: "unsupported", reason: "no_supported_evidence" }] : [],
-      status: "complete", citationCellHash: citationCellHash(plannedRendered.join("\n")), renderedCitations: plannedRendered,
-      policyVersion: CITATION_POLICY_VERSION, courseContextHash: null,
-      retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false },
-    }], summary: {},
-  }) } };
+  require.cache[plannerPath] = { id: plannerPath, filename: plannerPath, loaded: true, exports: {
+    planWeeklyCitations: async (rows, columns, opts) => {
+      // Faithful to the real planner: only books actually handed to it can be
+      // selected. The finalizer withholds retained lines that have no catalog
+      // record, so the stub must not return a source for a withheld book.
+      const allowedIds = new Set((opts?.selectedBooks ?? plannerBooks).map(book => book.id));
+      const effective = plannerBooks.filter(book => allowedIds.has(book.id));
+      const plannedRendered = effective.map(composeCatalogCitation);
+      return {
+        mappings: [{ contractVersion: CITATION_MAPPING_VERSION, sourceMembership: "weekly", rowId: "row_001", rowIndex: 0,
+          topicField: "topic", topicHash: "a".repeat(24), topicText: rows[0].topic, classification: "instructional",
+          topics: [{ id: "t1", text: rows[0].topic, hash: "b".repeat(24), components: [{ id: "t1:c1", phrase: rows[0].topic }] }],
+          sources: effective.map(book => ({ kind: "catalog", sourceId: book.id, bookId: book.id, citationId: `b:${book.id}`,
+            title: book.title, identityFingerprint: catalogSourceFingerprint(book), role: "credited",
+            campus: book.sourceTags.includes("CSPC_LIBRARY"), inBibliography: false })),
+          evidence: effective.map(book => ({ evidenceId: `e:${book.id}`, sourceId: book.id, basis: "catalog_title",
+            contentHash: "c".repeat(64), text: book.title, locator: null })),
+          assignments: effective.map(book => ({ componentId: "t1:c1", sourceId: book.id, evidenceId: `e:${book.id}`,
+            basis: "catalog_title", method: "direct_phrase", quote: book.title })),
+          gaps: plannerBooks.length < books.length
+            ? [{ componentId: "t1:c1", phrase: rows[0].topic, status: "unsupported", reason: "no_supported_evidence" }] : [],
+          status: "complete", citationCellHash: citationCellHash(plannedRendered.join("\n")), renderedCitations: plannedRendered,
+          policyVersion: CITATION_POLICY_VERSION, courseContextHash: null,
+          retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false },
+        }], summary: {},
+      };
+    },
+  } };
   const options = weeklyOptions();
   try {
     await finalizeScopedCitationGroups(groups, structuredClone(baseline), structure, options);
@@ -999,4 +1019,90 @@ test("an imperfect retained line stays exempt and preserved while a selected boo
   assert.equal(groups[0].changes[0].refs.split("\n")[0], retainedLine, "the retained Campbell line is preserved verbatim");
   assert.ok(groups[0].changes[0].refs.includes(composeCatalogCitation(selected)), "the new selected book is proposed canonically");
   assert.ok(events.some(event => event.name === "retained_citation_kept"), "the retained-line exemption fired");
+});
+
+// --- Extension: "keep verbatim, verify only the new" -------------------------
+// The F2-BSCS live replay: a cell whose pre-edit lines are human-written
+// references with NO catalog record (DOCX imports) previously could not be
+// finalized because the exactness gate / planner insisted on resolving them.
+const humanRetainedLines = [
+  "Martin Campbell Kelly, William F. Aspray, Jeffrey R. Yost, Honghong Tinn, and Gerardo Con Díaz. 2023. Computer: A History of the Information Machine (4th ed.). Routledge.",
+  "Timothy J. O'Leary. 2020. Computing Essentials (29th ed.). McGraw-Hill Education.",
+  "Rachel Ignotofsky. 2022. The History of the Computer: An Illustrated Journey of Ideas. Ten Speed Press.",
+];
+
+test("F2-BSCS: three retained non-catalog human lines are kept verbatim while a selected book is added", async () => {
+  const selected = catalogBook("f2-verma", 26406, { title: "Introduction to Computing",
+    authors: [{ name: "Verma, Manoj" }], publishYear: 2023, publisher: "Random Publications LLP" });
+  const events = [];
+  const { groups } = await runWeeklyCell({
+    books: [selected], catalog: [selected], plannerBooks: [selected],
+    priorRef: humanRetainedLines.join("\n"),
+    candidateRefs: [...humanRetainedLines, composeCatalogCitation(selected)].join("\n"),
+    options: { ...weeklyOptions(), priorityBooks: [selected], onEvent: (name, message) => events.push({ name, message }) },
+  });
+  const finalLines = groups[0].changes[0].refs.split("\n");
+  assert.deepEqual(finalLines.slice(0, 3), humanRetainedLines, "the three human lines are verbatim and in order");
+  assert.ok(finalLines.includes(composeCatalogCitation(selected)), "the new selected book is cited canonically");
+  assert.deepEqual(groups[0].metadata.referenceMapping[0].sources.map(source => source.bookId), [selected.id],
+    "only the new selected book is a planned/verified source");
+  const kept = events.filter(event => event.name === "retained_citation_kept");
+  assert.equal(kept.length, 1, "exactly one retained-line event");
+  assert.match(kept[0].message, /3 retained citation line\(s\) kept verbatim \(0 resolvable, 3 without catalog records\)/);
+});
+
+test("a retained line positioned first stays first in the rendered cell", async () => {
+  const firstRetained = "Kelly, Martin. 2023. Computer: A History of the Information Machine (4th ed.). Routledge Press.";
+  const selected = catalogBook("order-verma", 26407, { title: "Ordering Test Book",
+    authors: [{ name: "Verma, Manoj" }], publishYear: 2022 });
+  const { groups } = await runWeeklyCell({
+    books: [selected], catalog: [selected], plannerBooks: [selected],
+    priorRef: firstRetained,
+    candidateRefs: [firstRetained, composeCatalogCitation(selected)].join("\n"),
+    options: weeklyOptions(),
+  });
+  const finalLines = groups[0].changes[0].refs.split("\n");
+  assert.equal(finalLines[0], firstRetained, "retained line stays at its original position 0");
+  assert.equal(finalLines[1], composeCatalogCitation(selected), "the new line is integrated after it");
+});
+
+test("a new invented line among retained lines still faces the full exactness gate", async () => {
+  const retained = "Campbell-Kelly, Martin. 2023. Computer: A History of the Information Machine (4th ed.). Routledge Press.";
+  const invented = "Invented, A. 2021. A book nobody verified for this particular week. Nowhere Press.";
+  await runWeeklyCell({
+    row: error => {
+      assert.equal(error.status, 422);
+      assert.ok(error.message.includes(invented), "the new line is quoted verbatim");
+      assert.match(error.message, /was refused because its identity could not be resolved to a catalog record/);
+      return true;
+    },
+    books: [], catalog: [], plannerBooks: [],
+    priorRef: retained,
+    candidateRefs: [retained, invented].join("\n"),
+    options: weeklyOptions(),
+  });
+});
+
+test("a resolvable retained, an unresolvable retained and a new selected book are all handled in one run", async () => {
+  // id matches the biblionumber so the harness resolver recognizes its catalog link.
+  const retainedBook = catalogBook("26408", 26408, { title: "Earlier Weeks Reader",
+    authors: [{ name: "Prior, Author" }], publishYear: 2019 });
+  const retainedResolvableLine = composeCatalogCitation(retainedBook);
+  const retainedHuman = humanRetainedLines[2];
+  const selected = catalogBook("mix-selected", 26409, { title: "New Week Book",
+    authors: [{ name: "Verma, Manoj" }], publishYear: 2024 });
+  const events = [];
+  const { groups } = await runWeeklyCell({
+    books: [selected], catalog: [retainedBook, selected], plannerBooks: [retainedBook, selected],
+    priorRef: [retainedResolvableLine, retainedHuman].join("\n"),
+    candidateRefs: [retainedResolvableLine, retainedHuman, composeCatalogCitation(selected)].join("\n"),
+    options: { ...weeklyOptions(), priorityBooks: [selected], onEvent: (name, message) => events.push({ name, message }) },
+  });
+  assert.deepEqual(groups[0].changes[0].refs.split("\n"),
+    [retainedResolvableLine, retainedHuman, composeCatalogCitation(selected)],
+    "both retained lines are verbatim in original order and the new line is canonical");
+  const kept = events.find(event => event.name === "retained_citation_kept");
+  assert.match(kept.message, /2 retained citation line\(s\) kept verbatim \(1 resolvable, 1 without catalog records\)/);
+  assert.deepEqual(groups[0].metadata.referenceMapping[0].sources.map(source => source.bookId),
+    [retainedBook.id, selected.id], "the resolvable retained book and the new book are the planned sources");
 });

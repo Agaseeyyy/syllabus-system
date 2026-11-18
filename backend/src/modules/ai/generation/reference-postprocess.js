@@ -876,6 +876,18 @@ function stripRowReferenceMetadata(value) {
   });
 }
 
+/**
+ * Build the proposed cell on a partial match (Mechanism A extension). Retained
+ * lines — resolved or not — are kept verbatim in their original positions; a
+ * NEW line survives only when its catalog record was selected by the planner.
+ * The original line order is preserved, so authored content is never dropped.
+ */
+function composeCellWithRetained(catalogCitations, keptIndices, selectedBooks, supportedBookIds) {
+  return catalogCitations
+    .filter((line, index) => keptIndices.has(index) || Boolean(selectedBooks[index] && supportedBookIds.has(selectedBooks[index].id)))
+    .join("\n");
+}
+
 // Scoped operations may assess only the citation cells they actually change.
 // Do not replace requested sources or widen an operation into a section edit.
 async function finalizeScopedCitationGroups(groups, currentContents, structure, options = {}) {
@@ -1141,7 +1153,9 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         };
         const splitByLine = new Map();
         for (const [index, citation] of catalogCitations.entries()) {
-          if (selectedBooks[index]) continue;
+          // A line already in the pre-edit cell is retained content: it must be
+          // re-appended verbatim, never fused/split into canonical records.
+          if (selectedBooks[index] || priorLines.includes(citation)) continue;
           const fragments = await splitResolve(String(citation), 0);
           if (fragments) splitByLine.set(index, fragments);
         }
@@ -1193,9 +1207,6 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       const { bookMeetsCitationPolicy } = require("../references/citation-policy");
       const { bindCitationToSelected } = require("../references/citation-matching");
       const eligibleSelectedBooks = (options.priorityBooks ?? []).filter(book => bookMeetsCitationPolicy(book, request));
-      const boundCitations = bindCitationToSelected({ catalogCitations, selectedBooks, citations,
-        priorityBooks: eligibleSelectedBooks, request, onEvent: options.onEvent,
-        describeRow: () => describeRefusalRow(columns.weekField, rowIndex, row) });
       const permitted = new Set(eligibleSelectedBooks.map(book => book.id));
       const priorCitations = new Set(priorLines);
       // Identity-preserving restyles rewrite an existing source's presentation,
@@ -1204,29 +1215,39 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       // (shared lazy resolution with the exactness check below).
       const priorRegistry = await resolvePriorRegistry();
       const priorBooks = new Set(priorRegistry.books.map(book => book.id));
-      // Mechanism A: a catalog line already present in the pre-edit cell —
-      // verbatim, a verified split fragment of one, or resolving to a record a
-      // prior line resolved to — is RETAINED content, not a new addition.
-      const keptIndices = new Set(catalogCitations.flatMap((citation, index) =>
-        priorCitations.has(citation) || Boolean(splitPriorFragments[index]) || Boolean(selectedBooks[index] && priorBooks.has(selectedBooks[index].id)) ? [index] : []));
-      // A retained line can be restyled beyond what the exact matcher accepts
-      // (dropped hyphens, added edition/publisher tokens). Re-resolve any kept
-      // line still unresolved to the record a prior line resolved to, using the
-      // same confident author+year+title match as the selected-book passthrough.
-      // If no single prior record matches, the line stays unresolved and the
-      // exactness gate still refuses it — no new line bypasses verification.
-      const unresolvedKept = [...keptIndices].filter(index => !selectedBooks[index]);
-      // A retained catalog line can name a record from the course bibliography
-      // that the prior line's exact text no longer resolves to (edition tokens,
-      // dropped hyphens). Draw from both the prior registry and the bibliography
-      // so the kept source keeps its identity instead of arriving at the
-      // planner as an unresolved null.
-      const priorCandidateBooks = [...new Map([...priorRegistry.books, ...registry.books].map(book => [book.id, book])).values()];
-      const priorBound = unresolvedKept.length && priorCandidateBooks.length
-        ? bindCitationToSelected({ catalogCitations, selectedBooks, citations, priorityBooks: priorCandidateBooks,
-          request, onlyIndices: new Set(unresolvedKept), emitEvent: false })
-        : [];
-      if (boundCitations.length || priorBound.length) {
+      // "Keep verbatim, verify only the new" (extension of Mechanism A):
+      // partition this cell's catalog lines into RETAINED — already present in
+      // the pre-edit cell (literally, as a verified split fragment, or as a
+      // restyle resolving to a record a prior line resolved to) — and NEW.
+      // A retained line is never identity/exactness-verified or bound, whether
+      // or not it resolves to a catalog record; it is re-appended verbatim in
+      // its original position. Only new lines face the full identity ->
+      // exclusivity -> evidence gate chain. Compute the partition BEFORE
+      // Mechanism B so the binder can never silently canonicalize a retained
+      // line; a retained line with no record is withheld from the planner below.
+      // A prior row mapping that exists but is invalid for this row (wrong row
+      // id, tampered snapshot, stale cell hash) means its web-source lines were
+      // never verified here. Such URL-bearing lines must stay in the full gate
+      // chain rather than be kept as "retained" prose.
+      const invalidPriorWebBinding = Boolean(previous?._referenceMapping) && !(
+        previousBinding.ok && previousBinding.mapping.rowId === (previous._rowId ?? `legacy-row:${rowIndex}`) &&
+        previousBinding.mapping.topicField === columns.topicField &&
+        citationCellHash(previous[columns.referencesField]) === previousBinding.mapping.citationCellHash);
+      const keptIndices = new Set(catalogCitations.flatMap((citation, index) => {
+        const retained = priorCitations.has(citation) || Boolean(splitPriorFragments[index]) ||
+          Boolean(selectedBooks[index] && priorBooks.has(selectedBooks[index].id));
+        if (!retained) return [];
+        if (invalidPriorWebBinding && !selectedBooks[index] &&
+          /https?:\/\//i.test(String(citation)) &&
+          !selectedWebSources.some(source => source.renderedCitation === citation)) return [];
+        return [index];
+      }));
+      const newIndices = catalogCitations.map((_, index) => index).filter(index => !keptIndices.has(index));
+      const boundCitations = bindCitationToSelected({ catalogCitations, selectedBooks, citations,
+        priorityBooks: eligibleSelectedBooks, request, onEvent: options.onEvent,
+        onlyIndices: new Set(newIndices),
+        describeRow: () => describeRefusalRow(columns.weekField, rowIndex, row) });
+      if (boundCitations.length) {
         // Mirror the sync pattern at :1100-1102 / :1180-1184 so citationCellHash
         // and mapping validation (:1375-1380) stay consistent.
         cell = catalogCitations.join("\n");
@@ -1254,20 +1275,30 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
             `${permittedText}No content was changed.`, 422);
         }
       }
-      // Mechanism A: a catalog line already present in the pre-edit cell —
-      // verbatim, a verified split fragment of one, or resolving to a record a
-      // prior line resolved to — is RETAINED content, not a new addition. The
-      // exclusivity gate above already exempts these; apply the same rule here
-      // so a kept line with edition/publisher extras is not re-verified as a
-      // new line. New lines still face the full exactness + evidence gates.
-      // A kept line is exempt only when its identity is known: a retained line
-      // that cannot be resolved still fails the exactness gate (fail-closed).
-      const keptFlags = catalogCitations.map((_, index) => keptIndices.has(index) && Boolean(selectedBooks[index]));
-      if (keptFlags.some(Boolean)) {
-        try { options.onEvent?.("retained_citation_kept", `${describeRefusalRow(columns.weekField, rowIndex, row)}: ${keptFlags.filter(Boolean).length} retained citation line(s) exempted from the new-source exactness gate.`); } catch (_) {}
+      // "Keep verbatim, verify only the new": EVERY retained line is exempt from
+      // the identity/exactness gate, resolved or not. Only new lines face the
+      // full identity -> exclusivity -> evidence chain. A retained line with no
+      // catalog record (an imperfect DOCX import) is kept verbatim and never
+      // reaches the planner, so it can no longer block its own cell's edit.
+      const keptFlags = catalogCitations.map((_, index) => keptIndices.has(index));
+      if (keptIndices.size) {
+        const retainedResolvable = [...keptIndices].filter(index => Boolean(selectedBooks[index])).length;
+        const retainedUnresolvable = keptIndices.size - retainedResolvable;
+        try { options.onEvent?.("retained_citation_kept", `${describeRefusalRow(columns.weekField, rowIndex, row)}: ${keptIndices.size} retained citation line(s) kept verbatim (${retainedResolvable} resolvable, ${retainedUnresolvable} without catalog records).`); } catch (_) {}
       }
-      const activeIndices = catalogCitations.map((_, index) => index).filter(index => !keptFlags[index]);
+      const activeIndices = newIndices;
       const activeBooks = activeIndices.map(index => selectedBooks[index]);
+      // The planner only ever receives lines with a resolved catalog record.
+      // New lines are guaranteed resolved by the exactness gate above; a
+      // RETAINED line that resolves may still be handed to the planner so a
+      // restyle-only edit keeps a valid mapping. A retained line with NO record
+      // is structurally excluded here — the planner can never be handed a null
+      // book (which crashed topic-citation-planner :311/:832) or be asked to
+      // assess evidence for content the instructor did not add.
+      const plannerIndices = catalogCitations.map((_, index) => index).filter(index => Boolean(selectedBooks[index]));
+      const plannerBooks = plannerIndices.map(index => selectedBooks[index]);
+      // Web sources are planned too, so include them in the expected match count.
+      const expectedSourceCount = plannerIndices.length + selectedWebSources.length;
       const bibliographyIds = new Set(registry.books.map(book => book.id));
       if (activeBooks.some(book => !book || !independentWeeklySources && !bibliographyIds.has(book.id)) ||
         new Set(activeBooks.map(book => book.id)).size !== activeIndices.length ||
@@ -1314,7 +1345,10 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         // accounting must not count retained non-book pages from other rows.
         referenceText: catalogReferenceText,
         renderedReferenceText: referenceText, sourceMembership: independentWeeklySources ? "weekly" : "bibliography",
-        allowBibliographyAdditions: independentWeeklySources, selectedBooks, selectedWebSources, bibliographyBooks: registry.books, citationPolicy: policy,
+        // Only lines with a resolved catalog record reach the planner. Retained
+        // lines without one are excluded above, so no null book can reach the
+        // planner's author/chunk loading (topic-citation-planner :311/:832).
+        allowBibliographyAdditions: independentWeeklySources, selectedBooks: plannerBooks, selectedWebSources, bibliographyBooks: registry.books, citationPolicy: policy,
         ...(requirement ? { requirements: [{ ...requirement, rowIndex: 0 }] } : {}),
         courseSubject,
         signal: options.signal, assessmentRun, decisionCache, catalogEvidence: options.catalogEvidence,
@@ -1335,17 +1369,20 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       // `reason` is the planner's own deterministic shortfall code for an
       // addition request (`requested_addition_count_unmet`, topic-citation-
       // planner `policyGaps`), never a new model judgment.
-      const partialQuestion = citations.length && mapping.sources.length >= 1 && mapping.sources.length < citations.length
-        ? buildUnsupportedSelectionQuestion({ requestedBooks: selectedBooks, sources: mapping.sources,
-          requestedLines: catalogCitations.filter((_, index) => !selectedBooks[index]) })
+      const partialQuestion = expectedSourceCount && mapping.sources.length >= 1 && mapping.sources.length < expectedSourceCount
+        ? buildUnsupportedSelectionQuestion({ requestedBooks: plannerBooks, sources: mapping.sources,
+          requestedLines: plannerIndices.filter(index => !mapping.sources.some(source => source.bookId === selectedBooks[index]?.id)).map(index => catalogCitations[index]) })
         : null;
       if (partialQuestion) {
-        // The cell the planner rendered is the supported subset; the unsupported
-        // lines are absent from it by construction. Keep the plan, the working
-        // cell and (for an authorized cell edit) the proposed change in step
-        // with that subset so the reviewed proposal never shows a citation the
-        // planner did not select.
-        const supportedCell = (mapping.renderedCitations ?? []).join("\n");
+        // The cell the planner rendered is the supported NEW subset; the
+        // unsupported new lines are absent from it by construction. Retained
+        // lines are NOT part of the planner's subset — re-append them verbatim
+        // in their original positions so a partial match never drops authored
+        // content. Keep the plan, the working cell and (for an authorized cell
+        // edit) the proposed change in step with that merged cell so the reviewed
+        // proposal never shows a new citation the planner did not select.
+        const supportedCell = composeCellWithRetained(catalogCitations, keptIndices, selectedBooks,
+          new Set((mapping.sources ?? []).map(source => source.bookId)));
         if (plan.rows[rowIndex]) plan.rows[rowIndex][columns.referencesField] = supportedCell;
         if (group.authorization?.mode === "cells" && Object.hasOwn(group.changes ?? {}, rowIndex)) {
           group.changes[rowIndex][columns.referencesField] = supportedCell;
@@ -1410,10 +1447,10 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
             : mapping.assignments.length ? "partial" : "unsupported";
         partialQuestions.push({ rowIndex, question: partialQuestion });
         try {
-          options.onEvent?.("partial_fulfillment", `${describeRefusalRow(columns.weekField, rowIndex, row)}: ${citations.length} citation${citations.length === 1 ? " was" : "s were"} requested and ${mapping.sources.length} ${mapping.sources.length === 1 ? "was" : "were"} matched to supported evidence. The supported ${mapping.sources.length === 1 ? "citation is" : "citations are"} proposed; the remaining ${partialQuestion.bookIds.length} selected book${partialQuestion.bookIds.length === 1 ? " is" : "s are"} carried as a question.`);
+          options.onEvent?.("partial_fulfillment", `${describeRefusalRow(columns.weekField, rowIndex, row)}: ${expectedSourceCount} citation${expectedSourceCount === 1 ? " was" : "s were"} requested and ${mapping.sources.length} ${mapping.sources.length === 1 ? "was" : "were"} matched to supported evidence. The supported ${mapping.sources.length === 1 ? "citation is" : "citations are"} proposed; the remaining ${partialQuestion.bookIds.length} selected book${partialQuestion.bookIds.length === 1 ? " is" : "s are"} carried as a question.`);
         } catch (_) {}
       }
-      if (!citations.length || mapping.sources.length !== citations.length) {
+      if (!expectedSourceCount || mapping.sources.length !== expectedSourceCount) {
         if (!partialQuestion) {
           // The planner dropped every requested line: it found no supported
           // evidence for the component(s) the lines were meant to cover. Name
@@ -1425,7 +1462,7 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
             : "No requested citation could be matched to supported evidence.";
           const gapReasons = [...new Set((mapping.gaps ?? []).map(gap => String(gap.reason ?? "").replace(/_/g, " ")).filter(Boolean))];
           const reasonText = gapReasons.length ? ` The evidence review recorded: ${gapReasons.join("; ")}.` : "";
-          throw new AppError(`${describeRefusalRow(columns.weekField, rowIndex, row)}: ${citations.length} citation${citations.length === 1 ? " was" : "s were"} requested but only ${mapping.sources.length} could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. ${matchedText}${reasonText} Regenerate the citation edit or update the bibliography together. Your saved content has not changed.`, 422);
+          throw new AppError(`${describeRefusalRow(columns.weekField, rowIndex, row)}: ${expectedSourceCount} citation${expectedSourceCount === 1 ? " was" : "s were"} requested but only ${mapping.sources.length} could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. ${matchedText}${reasonText} Regenerate the citation edit or update the bibliography together. Your saved content has not changed.`, 422);
         }
       }
       // Row IDs already exist in operation documents. For legacy delta rows,
