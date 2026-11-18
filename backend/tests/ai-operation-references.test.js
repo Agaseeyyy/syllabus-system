@@ -648,3 +648,131 @@ test("F2-BSCS test 4: the genuine no-change diff verdict is unchanged", async ()
     return true;
   });
 });
+
+// ---------------------------------------------------------------------------
+// F2-BSCS fix 4 (§47): the insert_text value-identity gate now exempts a line
+// that is LITERALLY PRESENT in the pre-edit cell ("keep verbatim, verify only
+// the new", mirroring the finalizer's retained partition). A retained human
+// DOCX line that resolves to no catalog record passes; a NEW line still faces
+// the full verifiedCitations exact-match requirement and the anti-fabrication
+// guard, unchanged.
+// ---------------------------------------------------------------------------
+
+function planLearningPlanCellInsert(input, instruction = "Add the selected book to Weeks 1-2 of the learning plan.") {
+  const cell = input.catalogue[0].rows[0].cells[1];
+  return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [
+    { kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+      mark: null, listType: null, count: 1, instruction }] };
+}
+
+function planStructure() {
+  return { variables: [], loops: [{ name: "learning_plan", semantic: { id: "plan-id", role: "learning_plan", confirmed: true }, fields: [
+    { name: "week", binding: "week_range", semantic: { confirmed: true, role: "week_range" } },
+    { name: "references", binding: "references", semantic: { confirmed: true, role: "references" } },
+  ] }] };
+}
+
+test("F2-BSCS test 5: a retained human line passes the value gate while a new selected-book line is still verified", async context => {
+  const { runOperationUpdate } = require("../src/modules/ai/generation/operation-run");
+  const { composeCatalogCitation } = require("../src/modules/ai/references/catalog-format");
+  const { applyOperationGroup } = require("../src/modules/ai/generation/operation-executor");
+  const bookLookup = require("../src/modules/book-lookup");
+  context.mock.method(bookLookup, "resolveCatalogCandidates", async () => []);
+  const humanLine = "Human-authored reference, Jones, 1999. Some Press.";
+  const bookB = { id: "book-b", title: "Beta title book", publishYear: 2021, publisher: "Press B",
+    authors: [{ name: "Beta, B." }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
+  const betaCitation = composeCatalogCitation(bookB);
+  const structure = planStructure();
+  const original = [{ _rowId: "r1", week: "Weeks 1-2", references: humanLine, _sdgIds: "[]" }];
+  const result = await runOperationUpdate({
+    instruction: "Add the selected book to Weeks 1-2 of the learning plan.",
+    keys: ["learning_plan"], currentContents: { learning_plan: original }, structure,
+    course: { title: "Computing" }, curriculumContext: {}, priorityBooks: [bookB],
+    callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) return planLearningPlanCellInsert(input);
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      return { values: [{ operationId: input.tasks[0].operation.id, value: `${humanLine}\n${betaCitation}` }] };
+    },
+  });
+  const group = result.groups[0];
+  const evidence = group.metadata.referenceEvidence ?? [];
+  assert.equal(evidence.length, 1, "only the new selected book is recorded as verified evidence");
+  assert.equal(evidence[0].bookId, bookB.id);
+  assert.equal(evidence[0].renderedCitation, betaCitation);
+  const candidate = applyOperationGroup(original, group.authorization, group.changes, structure);
+  assert.ok(candidate[0].references.includes(humanLine), "retained human line kept verbatim");
+  assert.ok(candidate[0].references.includes(betaCitation), "new selected book added");
+});
+
+test("F2-BSCS test 6: a NEW invented line still fails the value gate beside a retained line", async context => {
+  const { runOperationUpdate } = require("../src/modules/ai/generation/operation-run");
+  const bookLookup = require("../src/modules/book-lookup");
+  context.mock.method(bookLookup, "resolveCatalogCandidates", async () => []);
+  const humanLine = "Human-authored reference, Jones, 1999. Some Press.";
+  const inventedLine = "Invented, A. (2024). A fabricated title. Nowhere Press.";
+  const bookB = { id: "book-b", title: "Beta title book", publishYear: 2021, publisher: "Press B",
+    authors: [{ name: "Beta, B." }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
+  const structure = planStructure();
+  const original = [{ _rowId: "r1", week: "Weeks 1-2", references: humanLine, _sdgIds: "[]" }];
+  await assert.rejects(runOperationUpdate({
+    instruction: "Add the selected book to Weeks 1-2 of the learning plan.",
+    keys: ["learning_plan"], currentContents: { learning_plan: original }, structure,
+    course: { title: "Computing" }, curriculumContext: {}, priorityBooks: [bookB],
+    callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) return planLearningPlanCellInsert(input);
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      // The retained human line is exempt; the invented NEW line is not.
+      return { values: [{ operationId: input.tasks[0].operation.id, value: `${humanLine}\n${inventedLine}` }] };
+    },
+  }), error => {
+    assert.match(error.message, /preserve verified catalog titles, years and bibliographic facts/, "anti-fabrication gate unchanged for new lines");
+    assert.match(error.message, /A fabricated title/, "the invented entry is named for repair");
+    return true;
+  });
+});
+
+test("F2-BSCS test 7: retained-line exemption lets the missing-selected-book steering fire on an unchanged-cell re-emission", async context => {
+  const { runOperationUpdate } = require("../src/modules/ai/generation/operation-run");
+  const { composeCatalogCitation } = require("../src/modules/ai/references/catalog-format");
+  const { applyOperationGroup } = require("../src/modules/ai/generation/operation-executor");
+  const bookLookup = require("../src/modules/book-lookup");
+  context.mock.method(bookLookup, "resolveCatalogCandidates", async () => []);
+  const verma = { id: "verma-id", title: "Introduction to Computing", publishYear: 2023, publisher: "Random Publications LLP",
+    authors: [{ name: "Manoj Verma" }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
+  const patt = { id: "patt-id", title: "Introduction to computing systems", publishYear: 2020, publisher: "McGraw-Hill",
+    authors: [{ name: "Patt, Yale N." }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
+  const vermaCitation = composeCatalogCitation(verma);
+  const pattCitation = composeCatalogCitation(patt);
+  const retained = `${vermaCitation}\nCampbell human line\nO'Leary human line\nIgnotofsky human line`;
+  const structure = planStructure();
+  const original = [{ _rowId: "r1", week: "Weeks 1-2", references: retained, _sdgIds: "[]" }];
+  let valueCalls = 0;
+  const feedbackSeen = [];
+  const result = await runOperationUpdate({
+    instruction: "Add the selected books to Weeks 1-2 of the learning plan.",
+    keys: ["learning_plan"], currentContents: { learning_plan: original }, structure,
+    course: { title: "BSCS" }, curriculumContext: {}, priorityBooks: [verma, patt],
+    callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) return planLearningPlanCellInsert(input, "Use the selected books as core readings.");
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      valueCalls += 1;
+      if (Array.isArray(input.feedback) && input.feedback.length) feedbackSeen.push(input.feedback.join(" "));
+      // Attempt 1 re-emits the cell verbatim (Patt still missing); attempt 2 adds Patt.
+      return { values: [{ operationId: input.tasks[0].operation.id,
+        value: valueCalls === 1 ? retained : `${retained}\n${pattCitation}` }] };
+    },
+  });
+  assert.equal(valueCalls, 2, "the missing-selected-book repair ran");
+  assert.ok(feedbackSeen.length >= 1, "attempt 2 carried repair feedback");
+  assert.match(feedbackSeen[0], /Introduction to computing systems/, "repair names the missing Patt title");
+  assert.match(feedbackSeen[0], /ADD the missing selected book/, "repair frames Patt as an addition");
+  const group = result.groups[0];
+  const candidate = applyOperationGroup(original, group.authorization, group.changes, structure);
+  assert.ok(candidate[0].references.includes(pattCitation), "Patt was added");
+  for (const line of [vermaCitation, "Campbell human line", "O'Leary human line", "Ignotofsky human line"]) {
+    assert.ok(candidate[0].references.includes(line), `retained line kept: ${line}`);
+  }
+});

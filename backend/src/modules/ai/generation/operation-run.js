@@ -5,7 +5,7 @@ const { randomUUID } = require("node:crypto");
 const { getGradingColumnRole, GRADING_ROW_LABELS, formatGradingCriteria } = require("@syllabus-system/shared");
 const { resolveOperationScopes, failure } = require("./operation-planner");
 const { generationSchemaFor, applyOperationGroup } = require("./operation-executor");
-const { textOf, parse, escape } = require("./operation-document");
+const { textOf, parse, render, escape } = require("./operation-document");
 const { describeRefusalRow, messagePlainText } = require("./reference-postprocess");
 const { createDocumentContext } = require("./document-context");
 const proposalService = require("./proposal-service");
@@ -91,6 +91,26 @@ function referenceTextOf(value, definition) {
   const field = definition?.fields?.find(candidate => candidate.semantic?.role === "references" || candidate.binding === "references" || ["references", "mixed"].includes(candidate.resourceContent));
   if (!field) return "";
   return value.map(row => typeof row?.[field.name] === "string" ? row[field.name] : "").join("\n");
+}
+
+// The set of lines already present in the pre-edit cell, normalized the same
+// way refusal text is (entities decoded, markup dropped, whitespace folded) so
+// a DOCX-imported line wrapped in <p>/<i> or carrying &amp; still matches the
+// plain line the model re-emits. Two corpora are folded in: the cell's plain
+// text and its own rendered HTML ("the line's own current-cell rendering"),
+// each split on block boundaries so adjacent <p>/<br> lines stay distinct.
+// Used ONLY to decide whether a line is retained content — never to gate
+// evidence or to relax matching for lines the cell does not already contain.
+// (F2-BSCS value-gate exemption, §47; mirrors the finalizer's retained split.)
+function currentCellLineSet(plainText, renderedHtml) {
+  const lines = new Set();
+  for (const source of [plainText, renderedHtml]) {
+    for (const piece of String(source ?? "").split(/\r?\n|<\/(?:p|div|li|tr|h[1-6])>|<br\s*\/?>/iu)) {
+      const normalized = messagePlainText(piece);
+      if (normalized) lines.add(normalized);
+    }
+  }
+  return lines;
 }
 
 function citationInText(text, entry) {
@@ -400,6 +420,18 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
             const formatted = typeof payload.value === "object" ? payload.value : null;
             const lines = String(formatted ? formatted.text : payload.value).split("\n").map(line => line.trim()).filter(Boolean);
             if (web && formatted.sourceIds.length !== lines.length) throw new Error("Return exactly one verified source ID per citation line, in the same order.");
+            const owner = task.target.owner ?? task.target;
+            const existingReferenceText = textOf(owner.root);
+            // "Keep verbatim, verify only the new" — extended one layer up to
+            // this value-identity gate (mirrors the finalizer's retained split).
+            // A line already literally present in the pre-edit cell is RETAINED
+            // pre-existing content (human-written DOCX references that resolve
+            // to no catalog record); it is exempt from the verifiedCitations
+            // requirement. A line the cell does NOT already contain is NEW and
+            // still faces the full exact-match requirement below — no loosening
+            // of matchesFormattedCitation or the anti-fabrication guard. (§47)
+            const currentCellLines = currentCellLineSet(existingReferenceText, render(owner.root));
+            const retained = lines.map(line => currentCellLines.has(messagePlainText(line)));
             const entries = lines.map((line, index) => {
               const sourceId = web ? formatted.sourceIds[index] : null;
               const page = sourceId && web.records.get(sourceId);
@@ -409,13 +441,18 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
                 lines[index] = citation;
                 return page;
               }
-              return verifiedEntries.find(entry => (!web || entry.refId === sourceId) && (entry.citation === line || matchesFormattedCitation(line, entry)))
+              const match = verifiedEntries.find(entry => (!web || entry.refId === sourceId) && (entry.citation === line || matchesFormattedCitation(line, entry)))
                 ?? (web ? undefined : catalogByLine.get(line));
+              if (match) return match;
+              // Retained non-web lines are not new additions: give them a
+              // lightweight identity so they pass the gate and survive with
+              // their exact text, but never enter referenceEvidence or the
+              // citation ledger as verified sources (they are not verified).
+              if (!web && retained[index]) return { citation: messagePlainText(line), title: messagePlainText(line), retained: true };
+              return undefined;
             });
             if (web && entries.some(entry => !entry)) throw new Error(`Use a verified source ID and a display name supported by that page's title or retrieved text. The server supplies its verified URL. Remove invented names, dates and commentary. Repair these entries: ${lines.flatMap((line, index) => entries[index] ? [] : [{ text: line, sourceId: formatted.sourceIds[index], verifiedCitation: web.records.get(formatted.sourceIds[index])?.citation ?? "Unknown ID: choose a returned verified source" }]).map(entry => JSON.stringify(entry)).join("\n")}`);
-            if (!lines.length || entries.some(entry => !entry)) throw new Error(`Reference additions must preserve verified catalog titles, years and bibliographic facts. Citation formatting and author initials may change; do not invent publication details. Replace these unverified entries using only the supplied verifiedCitations, omitting unsupported editions and coauthors: ${lines.filter((line, index) => !entries[index]).join("\n")}`);
-            const owner = task.target.owner ?? task.target;
-            const existingReferenceText = textOf(owner.root);
+            if (!lines.length || entries.some((entry, index) => !entry && !retained[index])) throw new Error(`Reference additions must preserve verified catalog titles, years and bibliographic facts. Citation formatting and author initials may change; do not invent publication details. Replace these unverified entries using only the supplied verifiedCitations, omitting unsupported editions and coauthors: ${lines.filter((line, index) => !entries[index] && !retained[index]).join("\n")}`);
             const normalizedExisting = ` ${normalizeTitle(existingReferenceText)} `;
             const selected = selectedCitations.get(owner.id) ?? new Set();
             const identities = entries.map(entry => entry.refId || entry.citation);
@@ -444,12 +481,14 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
             identities.forEach(identity => selected.add(identity));
             selectedCitations.set(owner.id, selected);
             // Claimed for the whole run: a bulk reference list generated after
-            // this must not hand the instructor the same source twice.
-            entries.forEach(entry => citationLedger?.claim(entry));
+            // this must not hand the instructor the same source twice. Retained
+            // lines are pre-existing content, not verified additions, so they
+            // are never claimed or recorded as reference evidence.
+            entries.forEach(entry => { if (!entry?.retained) citationLedger?.claim(entry); });
             // Each verified citation is a separate entry, not a line break
             // inside one bullet. The text executor preserves this boundary.
-            entries.forEach((entry, index) => referenceEvidence.push({ ...entry, operationId: task.operation.id,
-              sourceType: entry.bookId ? "catalog" : "web", renderedCitation: lines[index] }));
+            entries.forEach((entry, index) => { if (!entry?.retained) referenceEvidence.push({ ...entry, operationId: task.operation.id,
+              sourceType: entry.bookId ? "catalog" : "web", renderedCitation: lines[index] }); });
             const rebuiltText = lines.join("\n\n");
             payload = { ...payload, value: formatted ? dropStaleMarks({ text: rebuiltText, marks: formatted.marks }, rebuiltText) : rebuiltText };
           }
