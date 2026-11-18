@@ -24,7 +24,10 @@ import type {
   LinkedUpdateFinding,
   ReplaceContentConfirm,
   SyllabusAiSuggestion,
+  TerminalClarification,
+  TerminalClarificationChoice,
 } from "@/modules/syllabus/types/ai";
+import { buildTerminalClarificationRerun, isKnownTerminalClarification } from "@/modules/syllabus/utils/terminal-clarification";
 import { useSuggestedBooks } from "@/modules/syllabus/hooks/use-suggested-books";
 import type { BookSearchResult } from "@/modules/syllabus/data/search-books";
 import {
@@ -112,6 +115,9 @@ export function useDraftSyllabusAi({
   const [currentProposal, setCurrentProposal] = useState<AiUpdateProposal | null>(null);
   const proposalRef = useRef<AiUpdateProposal | null>(null);
   const [clarificationPrompt, setClarificationPrompt] = useState<string | null>(null);
+  // PROMPT-ONLY terminal clarification (handoff §50): the structured descriptor
+  // on a FAILED job, before any proposal exists. Drives the fix-it choice buttons.
+  const [terminalClarification, setTerminalClarification] = useState<TerminalClarification | null>(null);
   // A finished edit can leave a related section describing the same weeks
   // differently. Surfaced as its own offer: the user asks for that write.
   const [linkedUpdates, setLinkedUpdates] = useState<LinkedUpdateFinding[]>([]);
@@ -228,6 +234,8 @@ export function useDraftSyllabusAi({
         resumeJobId?: string;
         structuredRequest?: CopilotStructuredRequest;
         ignoreSelection?: boolean;
+        /** Force an explicit segment scope for a prompt-only clarification rerun (§50). */
+        includeKeys?: string[];
         /** Follow-up requests may target exactly the books a question names. */
         selectedBookIds?: string[];
         /** §49: ids the instructor knowingly includes without evidence support. */
@@ -251,6 +259,7 @@ export function useDraftSyllabusAi({
       setPendingByKey({});
       setPendingRevisions({});
       setClarificationPrompt(null);
+      setTerminalClarification(null);
       setLatestRequest((instructionOverride ?? fullDraftInstruction).trim() || "Generate the selected syllabus sections.");
       setCurrentProposal(null);
       proposalRef.current = null;
@@ -291,9 +300,14 @@ export function useDraftSyllabusAi({
         }
       }
 
-      const scoped = runOptions?.ignoreSelection
-        ? []
-        : selectedSectionIds.filter((id) => editableSectionIds.has(id));
+      // A prompt-only clarification rerun can force an explicit scope (§50).
+      // These keys came from the backend classifier, so they are used verbatim;
+      // UI-derived selections are still constrained to editable sections.
+      const scoped = runOptions?.includeKeys
+        ? [...runOptions.includeKeys]
+        : runOptions?.ignoreSelection
+          ? []
+          : selectedSectionIds.filter((id) => editableSectionIds.has(id));
       const rawContents = (form.getValues("contents") as Record<string, unknown>) ?? {};
       const mode = scoped.length === 0 ? "full" : "segment";
       const contextSections =
@@ -377,6 +391,18 @@ export function useDraftSyllabusAi({
           failed = polled.error;
           if (polled.requiresClarification && polled.clarificationPrompt) {
             setClarificationPrompt(polled.clarificationPrompt);
+          }
+          // PROMPT-ONLY descriptor (§50): capture the structured conflict so the
+          // alert can offer the two fix-it reruns instead of plain text only.
+          if (polled.clarificationKind && polled.clarificationAction
+            && isKnownTerminalClarification({
+              kind: polled.clarificationKind,
+              action: polled.clarificationAction,
+            })) {
+            setTerminalClarification({
+              kind: polled.clarificationKind,
+              action: polled.clarificationAction,
+            });
           }
           break;
         }
@@ -603,6 +629,18 @@ export function useDraftSyllabusAi({
     }
     void runGenerate(instruction, { selectedBookIds: bookIds });
   }, [runGenerate, syllabi.id, latestRequest]);
+
+  /**
+   * PROMPT-ONLY clarification choice (handoff §50). Each choice is a NEW
+   * authorized request; runGenerate re-arms every server guard against the
+   * current draft and clears both clarification states (no PATCH persistence
+   * needed — there is no proposal). Books are preserved by runGenerate's
+   * targetBooks default. Busy state is enforced by the disabled buttons.
+   */
+  const resolveTerminalClarification = useCallback((choice: TerminalClarificationChoice) => {
+    const rerun = buildTerminalClarificationRerun(choice, latestRequest);
+    void runGenerate(rerun.instruction, rerun.runOptions);
+  }, [runGenerate, latestRequest]);
 
   const resumeChecked = useRef(false);
   useEffect(() => {
@@ -1058,6 +1096,8 @@ export function useDraftSyllabusAi({
     resolvedClarificationKeys,
     answerClarification,
     clarificationPrompt,
+    terminalClarification,
+    resolveTerminalClarification,
     failureMessage,
     latestRequest,
     setClarificationPrompt,

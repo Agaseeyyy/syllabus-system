@@ -52,6 +52,50 @@ export type CopilotGenerateOptions = {
   selectedBookIds?: string[];
 };
 
+// ---------------------------------------------------------------------------
+// PROMPT-ONLY (terminal-level) clarification descriptor — handoff §50.
+//
+// This is the OTHER clarification class: it fires BEFORE any proposal exists,
+// when the request itself conflicts with the mode/selection. The backend
+// attaches it to the 422 AppError at the two pre-proposal guards in
+// ai.service.js and plumbs it through jobStore.publicView into the FAILED poll
+// payload. It is deliberately a frontend-local type: the backend is plain
+// CommonJS with no type consumer, and the Clarification card schema (the
+// proposal-based class) stays at exactly three options. Absent/unknown kind
+// renders the plain alert text exactly as before (backward compatible).
+// ---------------------------------------------------------------------------
+export type TerminalClarificationKind = "full_mode_conflict" | "scope_conflict";
+
+export type FullModeConflictAction = {
+  type: "full_mode_conflict";
+  /** Bounded section keys the classifier routed to for a full-mode request. */
+  routedKeys: string[];
+  /** The original instruction, so both rerun variants can be seeded. */
+  instruction: string | null;
+};
+
+export type ScopeConflictAction = {
+  type: "scope_conflict";
+  /** Sections the request targets (outside the current selection). */
+  requestedKeys: string[];
+  /** Sections selected at the time of the conflict. */
+  currentSelection: string[];
+};
+
+export type TerminalClarificationAction =
+  | FullModeConflictAction
+  | ScopeConflictAction;
+
+export type TerminalClarification = {
+  kind: TerminalClarificationKind;
+  action: TerminalClarificationAction;
+};
+
+/** A resolved choice: the intent is what the rerun semantics dispatch on. */
+export type TerminalClarificationChoice =
+  | { kind: "full_mode_conflict"; intent: "narrow" | "full"; action: FullModeConflictAction }
+  | { kind: "scope_conflict"; intent: "change_selection" | "add_to_selection"; action: ScopeConflictAction };
+
 // Structured follow-up carried on a proposal whose weekly citation request was
 // only partly fulfilled. Its shape and closed option enum come from the shared
 // schema (handoff §39); never re-declare the values here.
@@ -163,6 +207,9 @@ export type AICopilotPanelProps = {
   onReviewSuggestions: () => void;
   onAcceptAllPending: () => void;
   clarificationPrompt?: string | null;
+  /** PROMPT-ONLY terminal clarification descriptor (handoff §50). */
+  terminalClarification?: TerminalClarification | null;
+  onResolveTerminalClarification?: (choice: TerminalClarificationChoice) => void;
   unfulfilledFacets?: AiUnfulfilledFacet[];
   clarification?: AiClarification;
   resolvedClarificationKeys?: string[];

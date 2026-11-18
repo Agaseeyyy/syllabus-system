@@ -1478,6 +1478,13 @@ test("PIPE-CLARIFY-01a: explicit full mode narrowed to a references-only scope a
         assert.match(err.message, /suggested_additional_references-only change/);
         assert.match(err.message, /you chose a full-syllabus regeneration/);
         assert.match(err.message, /Choose either the .* or a full regeneration/);
+        // PROMPT-ONLY terminal descriptor (handoff §50): the full-mode guard
+        // attaches the routed scope and the original instruction for the two
+        // client reruns, without touching the 3-option Clarification card schema.
+        assert.equal(err.clarificationKind, "full_mode_conflict");
+        assert.equal(err.clarificationAction.type, "full_mode_conflict");
+        assert.deepEqual(err.clarificationAction.routedKeys, ["suggested_additional_references"]);
+        assert.equal(err.clarificationAction.instruction, "Add the selected books to Suggested Additional References.");
         return true;
       },
     );
@@ -1512,6 +1519,9 @@ test("PIPE-CLARIFY-01b: full mode + regenerate_sections single section raises th
         assert.equal(err.requiresClarification, true);
         assert.match(err.message, /notes-only change/);
         assert.match(err.message, /Choose either the notes-only change or a full regeneration/);
+        assert.equal(err.clarificationKind, "full_mode_conflict");
+        assert.deepEqual(err.clarificationAction.routedKeys, ["notes"]);
+        assert.equal(err.clarificationAction.instruction, "Regenerate only the notes section.");
         return true;
       },
     );
@@ -1608,6 +1618,44 @@ test("PIPE-CLARIFY-01e: a classifier that already requires clarification wins ov
       "the pre-existing classifier question wins; the new check is skipped");
     assert.equal(provider.calls.length, 0);
     assert.equal(db.aiUpdates.size, 0);
+  } finally { db.restore(); resetClarificationFlags(); }
+});
+
+test("PIPE-CLARIFY-02: a segment request whose strategy routes outside the selection attaches the scope-conflict descriptor", async () => {
+  const draft = createDraft();
+  useDraft(draft);
+  const db = withDb(draft);
+  const events = [];
+  resetClarificationFlags();
+  scriptOutputs([]);
+  // Explicit selection is "notes"; the classifier routes to "course_outcomes",
+  // i.e. outside the selection — the §43 strategyOutsideSelection guard.
+  provider.forcedStrategy = forcedNarrowStrategy({
+    strategy: "operations", action: "edit", coverage: "selection",
+    sectionKeys: ["course_outcomes"], scopeKeys: [],
+  });
+  try {
+    await assert.rejects(
+      ai.generateSyllabusSuggestion(generationParams(draft, {
+        mode: "segment", includeKeys: ["notes"],
+        instruction: "Revise the course outcomes.",
+        onEvent: (type, message) => events.push({ type, message }),
+      })),
+      (err) => {
+        assert.equal(err.status, 422);
+        assert.equal(err.requiresClarification, true);
+        assert.match(err.message, /This request targets course_outcomes, but the current selection is notes/);
+        // PROMPT-ONLY terminal descriptor (handoff §50).
+        assert.equal(err.clarificationKind, "scope_conflict");
+        assert.equal(err.clarificationAction.type, "scope_conflict");
+        assert.deepEqual(err.clarificationAction.requestedKeys, ["course_outcomes"]);
+        assert.deepEqual(err.clarificationAction.currentSelection, ["notes"]);
+        return true;
+      },
+    );
+    assert.equal(events.filter(e => e.type === "clarification").length, 1);
+    assert.equal(provider.calls.length, 0, "no generation call before the conflict is raised");
+    assert.equal(db.aiUpdates.size, 0, "no proposal is persisted");
   } finally { db.restore(); resetClarificationFlags(); }
 });
 

@@ -179,6 +179,10 @@ function publicView(job) {
     reasonCode: job.status === "failed" ? job.reasonCode : undefined,
     requiresClarification: job.status === "failed" ? Boolean(job.requiresClarification) : undefined,
     clarificationPrompt: job.status === "failed" ? job.clarificationPrompt ?? null : undefined,
+    // PROMPT-ONLY clarification descriptor (handoff §50). Extra optional fields
+    // on the terminal failure shape: null/absent = today's plain-text behavior.
+    clarificationKind: job.status === "failed" ? job.clarificationKind ?? null : undefined,
+    clarificationAction: job.status === "failed" ? job.clarificationAction ?? null : undefined,
     retryable: job.status === "failed" ? Boolean(job.retryable) : undefined,
     resetAt: job.status === "failed" ? job.resetAt : undefined,
   };

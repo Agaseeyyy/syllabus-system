@@ -82,6 +82,8 @@ export function AICopilotPanel({
   clarification,
   resolvedClarificationKeys,
   onAnswerClarification,
+  terminalClarification,
+  onResolveTerminalClarification,
   failureMessage,
   latestRequest,
   draftWarnings = [],
@@ -341,6 +343,8 @@ export function AICopilotPanel({
                   finalSectionCount={pendingSectionCount || undefined}
                   hasPendingSuggestions={pendingSectionCount > 0}
                   clarificationPrompt={clarificationPrompt}
+                  terminalClarification={terminalClarification}
+                  onResolveTerminalClarification={onResolveTerminalClarification}
                   failureMessage={failureMessage}
                   linkedUpdates={linkedUpdates}
                   onApplyLinkedUpdate={handleLinkedUpdate}

@@ -947,6 +947,12 @@ async function runSyllabusSuggestion(params) {
       onEvent?.("clarification", requestStrategy.clarificationPrompt);
       const error = new AppError(requestStrategy.clarificationPrompt, 422);
       error.requiresClarification = true;
+      // PROMPT-ONLY (terminal-level) clarification: the classifier can answer a
+      // scope conflict with a structured descriptor alongside its prompt. Mirror
+      // it onto the AppError so jobStore can ship it in the failed poll payload.
+      // Absent fields = today's plain-text behavior (handoff §50).
+      error.clarificationKind = requestStrategy.clarificationKind;
+      error.clarificationAction = requestStrategy.clarificationAction;
       throw error;
     }
     if (requestedScope?.length) {
@@ -958,6 +964,15 @@ async function runSyllabusSuggestion(params) {
         onEvent?.("clarification", message);
         const error = new AppError(message, 422);
         error.requiresClarification = true;
+        // requestedKeys = the sections the request targets (outside the
+        // selection); currentSelection = what is selected today. The two UI
+        // choices (switch vs add) are built from these on the client (§50).
+        error.clarificationKind = "scope_conflict";
+        error.clarificationAction = {
+          type: "scope_conflict",
+          requestedKeys: [...outside],
+          currentSelection: [...requestedScope],
+        };
         throw error;
       }
     }
@@ -986,6 +1001,15 @@ async function runSyllabusSuggestion(params) {
         onEvent?.("clarification", message);
         const error = new AppError(message, 422);
         error.requiresClarification = true;
+        // routedKeys = the bounded scope the classifier routed to; instruction
+        // is the original request so the client can seed both rerun variants
+        // (narrow to routedKeys, or genuine whole-document regeneration) (§50).
+        error.clarificationKind = "full_mode_conflict";
+        error.clarificationAction = {
+          type: "full_mode_conflict",
+          routedKeys: [...routed],
+          instruction: instruction ?? null,
+        };
         throw error;
       }
     }

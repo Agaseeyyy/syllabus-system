@@ -10,6 +10,8 @@ import type {
   GenerationEvent,
   GenerationProgress,
   SyllabusAiSuggestion,
+  TerminalClarificationAction,
+  TerminalClarificationKind,
 } from "@/modules/syllabus/types/ai";
 import { getSession, requireUser } from "@/shared/lib/auth/require-user";
 import type {
@@ -128,6 +130,8 @@ export type GetSyllabusGenerationJobResult =
       proposal?: AiUpdateProposal | null;
       requiresClarification?: boolean;
       clarificationPrompt?: string | null;
+      clarificationKind?: TerminalClarificationKind;
+      clarificationAction?: TerminalClarificationAction;
     }
   | {
       ok: true;
@@ -139,6 +143,8 @@ export type GetSyllabusGenerationJobResult =
       proposal?: AiUpdateProposal | null;
       requiresClarification?: boolean;
       clarificationPrompt?: string | null;
+      clarificationKind?: TerminalClarificationKind;
+      clarificationAction?: TerminalClarificationAction;
     }
   | {
       ok: false;
@@ -149,6 +155,8 @@ export type GetSyllabusGenerationJobResult =
       proposal?: AiUpdateProposal | null;
       requiresClarification?: boolean;
       clarificationPrompt?: string | null;
+      clarificationKind?: TerminalClarificationKind;
+      clarificationAction?: TerminalClarificationAction;
     };
 
 export async function getSyllabusGenerationJob(
@@ -197,6 +205,10 @@ export async function getSyllabusGenerationJob(
         (proposal?.clarificationPrompt as string | undefined) ??
         (body.result?.clarificationPrompt as string | undefined) ??
         null;
+      // PROMPT-ONLY terminal descriptor (handoff §50). Present only on failed
+      // conflict jobs; absent/unknown = today's plain-text clarification alert.
+      const clarificationKind = (body.clarificationKind as TerminalClarificationKind | undefined) ?? undefined;
+      const clarificationAction = (body.clarificationAction as TerminalClarificationAction | undefined) ?? undefined;
 
       if (body.status === "done") {
         const result = (body.result ?? {}) as SyllabusAiSuggestion;
@@ -217,6 +229,8 @@ export async function getSyllabusGenerationJob(
           proposal,
           requiresClarification,
           clarificationPrompt,
+          clarificationKind,
+          clarificationAction,
         };
       }
       if (body.status === "failed") {
@@ -228,6 +242,8 @@ export async function getSyllabusGenerationJob(
           proposal,
           requiresClarification,
           clarificationPrompt,
+          clarificationKind,
+          clarificationAction,
         };
       }
       return {
@@ -240,6 +256,8 @@ export async function getSyllabusGenerationJob(
         proposal,
         requiresClarification,
         clarificationPrompt,
+        clarificationKind,
+        clarificationAction,
       };
     } catch (error) {
       if (attempt === 0) continue;

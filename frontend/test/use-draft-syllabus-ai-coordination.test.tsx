@@ -685,3 +685,81 @@ describe("useDraftSyllabusAi — save/apply coordination", () => {
     expect(ctx.onUpdatedAtChange).toHaveBeenCalledWith("2026-10-11T09:00:00.000Z");
   });
 });
+
+// handoff §50 — PROMPT-ONLY terminal clarification reruns. We assert the
+// outgoing startSyllabusGeneration payload (mode / includeKeys / instruction),
+// which is the real rerun contract driven by the buttons.
+describe("useDraftSyllabusAi — prompt-only clarification reruns (§50)", () => {
+  async function setupWithLatest(instruction: string) {
+    mocks.start.mockResolvedValueOnce({ ok: false, error: "stop before poll" });
+    const ctx = setup();
+    await act(async () => { await ctx.result.current.runGenerate(instruction); });
+    mocks.start.mockClear();
+    return ctx;
+  }
+
+  it("full_mode_conflict / narrow reruns as a segment on routedKeys with the original instruction", async () => {
+    const ctx = setup();
+    await act(async () => {
+      ctx.result.current.resolveTerminalClarification({
+        kind: "full_mode_conflict", intent: "narrow",
+        action: {
+          type: "full_mode_conflict",
+          routedKeys: ["suggested_additional_references"],
+          instruction: "Add the selected books to Suggested Additional References.",
+        },
+      });
+    });
+    const payload = mocks.start.mock.calls[0][0];
+    expect(payload.mode).toBe("segment");
+    expect(payload.includeKeys).toEqual(["suggested_additional_references"]);
+    expect(payload.instruction).toBe("Add the selected books to Suggested Additional References.");
+  });
+
+  it("full_mode_conflict / full reruns as full mode with a genuinely whole-document instruction", async () => {
+    const ctx = setup();
+    await act(async () => {
+      ctx.result.current.resolveTerminalClarification({
+        kind: "full_mode_conflict", intent: "full",
+        action: {
+          type: "full_mode_conflict",
+          routedKeys: ["suggested_additional_references"],
+          instruction: "Add the selected books to Suggested Additional References.",
+        },
+      });
+    });
+    const payload = mocks.start.mock.calls[0][0];
+    expect(payload.mode).toBe("full");
+    expect(payload.includeKeys).toBeUndefined();
+    expect(payload.instruction).toMatch(/^Regenerate the complete syllabus in full\./);
+    expect(payload.instruction).toContain("Add the selected books to Suggested Additional References.");
+    expect(payload.instruction).toContain("not as a section-only change");
+  });
+
+  it("scope_conflict / change-selection reruns a segment on only the requested keys", async () => {
+    const ctx = await setupWithLatest("Revise the course outcomes.");
+    await act(async () => {
+      ctx.result.current.resolveTerminalClarification({
+        kind: "scope_conflict", intent: "change_selection",
+        action: { type: "scope_conflict", requestedKeys: ["course_outcomes"], currentSelection: ["notes"] },
+      });
+    });
+    const payload = mocks.start.mock.calls[0][0];
+    expect(payload.mode).toBe("segment");
+    expect(payload.includeKeys).toEqual(["course_outcomes"]);
+    expect(payload.instruction).toBe("Revise the course outcomes.");
+  });
+
+  it("scope_conflict / add-to-selection reruns a segment on current + requested keys", async () => {
+    const ctx = await setupWithLatest("Revise the course outcomes.");
+    await act(async () => {
+      ctx.result.current.resolveTerminalClarification({
+        kind: "scope_conflict", intent: "add_to_selection",
+        action: { type: "scope_conflict", requestedKeys: ["course_outcomes"], currentSelection: ["notes"] },
+      });
+    });
+    const payload = mocks.start.mock.calls[0][0];
+    expect(payload.mode).toBe("segment");
+    expect(payload.includeKeys).toEqual(["notes", "course_outcomes"]);
+  });
+});

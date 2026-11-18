@@ -82,6 +82,9 @@ export function buildDraftCopilotProps({
     },
     failureMessage: ai.failureMessage,
     latestRequest: ai.latestRequest,
+    // PROMPT-ONLY terminal clarification choice buttons (handoff §50).
+    terminalClarification: ai.terminalClarification,
+    onResolveTerminalClarification: ai.resolveTerminalClarification,
     onDismissClarification: () => ai.setClarificationPrompt(null),
     draftWarnings: computeCopilotWarnings({ contents, structure: syllabi.template?.structure, termWeeks }),
     linkedUpdates: ai.linkedUpdates,

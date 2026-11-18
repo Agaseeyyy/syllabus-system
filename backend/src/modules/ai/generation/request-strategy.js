@@ -308,8 +308,12 @@ function strategyOutsideSelection({ strategy, requestedKeys }) {
   return routed.filter(key => !allowed.has(key));
 }
 
-function clarification(message) {
-  return { requiresClarification: true, clarificationPrompt: message };
+function clarification(message, descriptor = null) {
+  // Optional structured descriptor for PROMPT-ONLY terminal clarifications
+  // (handoff §50). Ordinary clarifications pass only a message, so this stays
+  // backward compatible; the scope-conflict site below opts in with the keys
+  // the client needs to build its two fix-it reruns.
+  return { requiresClarification: true, clarificationPrompt: message, ...(descriptor ?? {}) };
 }
 
 // Which engine can express everything the request wants done to one section. A
@@ -504,6 +508,14 @@ function applyStrategyPolicy({ raw, selectedKeys, selectionBound, sections, inst
     if (outside.length > 0) {
       return clarification(
         `The request targets ${outside.join(", ")}, but the current selection is ${[...selected].join(", ")}. Select the requested section or widen the selection.`,
+        {
+          clarificationKind: "scope_conflict",
+          clarificationAction: {
+            type: "scope_conflict",
+            requestedKeys: [...outside],
+            currentSelection: [...selected],
+          },
+        },
       );
     }
   }

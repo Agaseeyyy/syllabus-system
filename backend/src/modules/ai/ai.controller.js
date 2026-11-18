@@ -92,6 +92,11 @@ function runJob(job) {
         reasonCode: error?.reasonCode ?? "GENERATION_FAILED",
         requiresClarification: Boolean(error?.requiresClarification),
         clarificationPrompt: error?.requiresClarification ? error.message : null,
+        // PROMPT-ONLY terminal clarification descriptor (handoff §50). Plain
+        // failures carry null here; only the two pre-proposal conflict guards
+        // populate them. jobStore.publicView mirrors these into the poll JSON.
+        clarificationKind: error?.clarificationKind ?? null,
+        clarificationAction: error?.clarificationAction ?? null,
       });
     }).finally(() => clearTimeout(deadline));
 }

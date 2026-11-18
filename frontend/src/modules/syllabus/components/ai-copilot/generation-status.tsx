@@ -9,7 +9,16 @@ import {
   ShieldAlertIcon,
 } from "lucide-react";
 
-import type { GenerationEvent, LinkedUpdateFinding } from "@/modules/syllabus/types/ai";
+import type {
+  GenerationEvent,
+  LinkedUpdateFinding,
+  TerminalClarification,
+  TerminalClarificationChoice,
+} from "@/modules/syllabus/types/ai";
+import {
+  isKnownTerminalClarification,
+  terminalClarificationLabels,
+} from "@/modules/syllabus/utils/terminal-clarification";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/utils/utils";
 
@@ -49,6 +58,63 @@ function narrateFromEvents(events: GenerationEvent[]): string | null {
 
 function eventFind(events: GenerationEvent[], type: GenerationEvent["type"]) {
   return events.find((event) => event.type === type) ?? null;
+}
+
+/**
+ * handoff §50 — the two fix-it choices for a PROMPT-ONLY terminal conflict.
+ * Rendered only for a known descriptor; unknown/absent kinds fall back to the
+ * plain alert text exactly as before. Buttons obey the caller's busy state.
+ */
+function TerminalClarificationChoices({
+  clarification,
+  disabled = false,
+  onResolve,
+}: {
+  clarification: TerminalClarification;
+  disabled?: boolean;
+  onResolve: (choice: TerminalClarificationChoice) => void;
+}) {
+  if (!isKnownTerminalClarification(clarification)) return null;
+  const { kind, action } = clarification;
+  const labels = terminalClarificationLabels(kind, action);
+  let choices: TerminalClarificationChoice[];
+  if (kind === "full_mode_conflict" && action.type === "full_mode_conflict") {
+    choices = [
+      { kind, intent: "narrow", action },
+      { kind, intent: "full", action },
+    ];
+  } else if (kind === "scope_conflict" && action.type === "scope_conflict") {
+    choices = [
+      { kind, intent: "change_selection", action },
+      { kind, intent: "add_to_selection", action },
+    ];
+  } else {
+    return null;
+  }
+  const [primary, secondary] = choices;
+  if (!primary || !secondary) return null;
+  return (
+    <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Choose how to continue">
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={disabled}
+        className="h-auto min-h-7 shrink whitespace-normal text-left"
+        onClick={() => onResolve(primary)}
+      >
+        {labels.primary}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={disabled}
+        className="h-auto min-h-7 shrink whitespace-normal text-left"
+        onClick={() => onResolve(secondary)}
+      >
+        {labels.secondary}
+      </Button>
+    </div>
+  );
 }
 
 /**
@@ -113,6 +179,8 @@ export function GenerationStatus({
   finalSectionCount,
   hasPendingSuggestions = true,
   clarificationPrompt,
+  terminalClarification,
+  onResolveTerminalClarification,
   failureMessage,
   linkedUpdates,
   onApplyLinkedUpdate,
@@ -123,6 +191,8 @@ export function GenerationStatus({
   finalSectionCount?: number;
   hasPendingSuggestions?: boolean;
   clarificationPrompt?: string | null;
+  terminalClarification?: TerminalClarification | null;
+  onResolveTerminalClarification?: (choice: TerminalClarificationChoice) => void;
   failureMessage?: string | null;
   linkedUpdates?: LinkedUpdateFinding[];
   onApplyLinkedUpdate?: (finding: LinkedUpdateFinding) => void;
@@ -139,7 +209,9 @@ export function GenerationStatus({
     [events],
   );
 
-  // Clarification prompt from AI model
+  // Clarification prompt from AI model. A known PROMPT-ONLY terminal descriptor
+  // adds fix-it choice buttons under the same alert; unknown/absent kinds stay
+  // plain text exactly as before (backward compatible).
   if (clarificationPrompt) {
     return (
       <div
@@ -150,9 +222,18 @@ export function GenerationStatus({
           className="mt-0.5 size-4 shrink-0 text-warning"
           aria-hidden
         />
-        <span className="text-foreground">
-          <span className="font-semibold">Clarification needed:</span> {clarificationPrompt}
-        </span>
+        <div className="min-w-0 flex-1">
+          <span className="text-foreground">
+            <span className="font-semibold">Clarification needed:</span> {clarificationPrompt}
+          </span>
+          {terminalClarification && onResolveTerminalClarification ? (
+            <TerminalClarificationChoices
+              clarification={terminalClarification}
+              disabled={isBusy}
+              onResolve={onResolveTerminalClarification}
+            />
+          ) : null}
+        </div>
       </div>
     );
   }
@@ -201,9 +282,18 @@ export function GenerationStatus({
         role="alert"
       >
         <AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
-        <span className="text-foreground break-words">
-          {failureMessage || failedEvent.message}
-        </span>
+        <div className="min-w-0 flex-1">
+          <span className="text-foreground break-words">
+            {failureMessage || failedEvent.message}
+          </span>
+          {terminalClarification && onResolveTerminalClarification ? (
+            <TerminalClarificationChoices
+              clarification={terminalClarification}
+              disabled={isBusy}
+              onResolve={onResolveTerminalClarification}
+            />
+          ) : null}
+        </div>
       </div>
     );
   }
