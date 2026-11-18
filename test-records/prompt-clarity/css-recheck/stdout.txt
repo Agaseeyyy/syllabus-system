@@ -1,0 +1,10 @@
+[2026-11-18T18:21:51.816Z] hydrated=true
+[2026-11-18T18:21:54.586Z] editor loaded; title=Draft Syllabus | SAM
+FATAL locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('button:has-text(\'SAM\')').first()[22m
+
+    at /tmp/opencode/breadth/prompt-clarity/run-ui-css.cjs:43:56 {
+  log: [ "  - waiting for locator('button:has-text(\\'SAM\\')').first()" ],
+  name: 'TimeoutError'
+}

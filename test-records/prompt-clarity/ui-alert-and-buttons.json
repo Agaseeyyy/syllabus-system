@@ -1,0 +1,7 @@
+{
+  "alertText": "Clarification needed: The instruction reads as a suggested_additional_references-only change, but you chose a full-syllabus regeneration. Choose either the suggested_additional_references-only change or a full regeneration.\nContinue as suggested_additional_references change\nContinue as full regeneration",
+  "choiceNames": [
+    "Continue as suggested_additional_references change",
+    "Continue as full regeneration"
+  ]
+}

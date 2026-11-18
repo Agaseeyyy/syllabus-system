@@ -1,0 +1,13 @@
+[2026-11-18T18:13:36.417Z] editor loaded; title=Draft Syllabus | SAM
+[2026-11-18T18:13:41.370Z] SAM panel opened
+[2026-11-18T18:13:48.624Z] book search results=8
+[2026-11-18T18:13:50.813Z] clicked Add sources
+[2026-11-18T18:13:53.617Z] scope section present=true
+[2026-11-18T18:13:54.566Z] instruction filled
+[2026-11-18T18:13:55.225Z] clicked Generate
+[2026-11-18T18:14:10.308Z] conflict buttons rendered=true
+[2026-11-18T18:14:10.818Z] alert="Clarification needed: The instruction reads as a suggested_additional_references-only change, but you chose a full-syllabus regeneration. Choose either the suggested_additional_references-only change or a full regeneration.\nContinue as suggested_additional_references change\nContinue as full regeneration"
+[2026-11-18T18:14:10.820Z] choice buttons=["Continue as suggested_additional_references change","Continue as full regeneration"]
+[2026-11-18T18:14:11.919Z] clicked narrow choice
+[2026-11-18T18:14:27.415Z] follow-up terminal snippet="Save Draft\nSubmit for Review\nSAM\n✕\nAssist\nBooks\n\nSchedule has a gap\n\n17 of 19 weeks are scheduled. Weeks 11 and 12 are not covered.\n\n1 of 2\n\nQuick requests\n\nOBE alignment\nAcademic tone\nMap outcomes\nBalance assessments\n\nYour request\n\nUse the selected research methods books as core readings.\n\n1 section generated. Review the suggestions below before you apply them.\n1 section suggestion ready\nReview sections\nAccept all (1)\n\nScope\n\nAuto\nAdd source (2)\n\nSAM can make mistakes, always review its output."
+[2026-11-18T18:14:27.443Z] console errors=[]

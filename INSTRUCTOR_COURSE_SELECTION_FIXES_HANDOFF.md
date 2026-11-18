@@ -2959,3 +2959,80 @@ Two earlier F2-BLIS replays hit a *different, legitimate* exactness refusal ("Re
 - Zero-match refusals become a structured card so the option is reachable (§49.3); the verbatim refusal text is preserved.
 - The follow-up reuses the original instruction verbatim rather than a new "add to references" template, so the classifier re-derives the same weekly citation edit.
 - Confirm dialog omitted (the card copy is explicit; proposals are never auto-applied).
+
+## 50. INTERACTIVE PROMPT-ONLY CLARIFICATIONS (code commit `54f0a515`, 2026-11-19)
+
+### 50.1 What exists (two clarification classes, one new UX)
+
+Two distinct classes remain deliberately separate:
+
+| Class | When | Surface | Persistence |
+|---|---|---|---|
+| STRUCTURED (`unsupported_selection`) | AFTER a proposal exists | `ClarificationCard`, 3 options (`exclude`/`move_to_additional`/`include_anyway`), shared Zod enum | C2 PATCH answer + reset-on-rerun (§39/§49) |
+| PROMPT-ONLY (this section) | BEFORE any proposal — the request itself conflicts with mode/selection | two choice buttons under the terminal alert | no proposal, no PATCH; rerun resets both clarification states |
+
+The fuzz round found 14/19 clarifications are PROMPT-ONLY: the §43 full-mode guard and the scope-conflict guard both answered "what to decide" with a `422 + requiresClarification:true + clarificationPrompt` STRING only. The instructor had to edit the request by hand. They now get two fix-it buttons, each firing a correctly adjusted NEW authorized generation.
+
+### 50.2 Backend descriptor (terminal-error-level contract, not a card schema change)
+
+- `backend/src/modules/ai/ai.service.js:954-955` — classifier-scope-conflict throw copies `requestStrategy.clarificationKind/clarificationAction` onto the AppError.
+- `ai.service.js:970-975` — `strategyOutsideSelection` scope guard attaches `clarificationKind:"scope_conflict"`, `clarificationAction:{type:"scope_conflict", requestedKeys:[outside], currentSelection:[requestedScope]}`.
+- `ai.service.js:1007-1012` — §43 full-mode guard attaches `clarificationKind:"full_mode_conflict"`, `clarificationAction:{type:"full_mode_conflict", routedKeys:[...routed], instruction:<original>}`.
+- `backend/src/modules/ai/generation/request-strategy.js:311-317` — `clarification(message, descriptor = null)` helper; the scope-conflict site at `:508-518` opts in with the descriptor. Other clarifications pass only a message (backward compatible).
+- Plumbing: `ai.controller.js:98-99` copies the two fields onto the failed job; `jobStore.js:184-185` `publicView` emits them on the terminal failure payload as extra optional fields (`null` when absent = today's behavior).
+- **Shared-type decision (documented choice):** the descriptor types live in `frontend/src/modules/syllabus/types/ai.ts:67-97` with an explanatory comment, NOT in `shared/schemas`. The backend is plain CommonJS JavaScript with no type consumer; a shared type would only be read by the frontend and would require a shared `dist` rebuild for zero backend gain. The Clarification card schema (`ClarificationOptionSchema`) is deliberately UNTOUCHED and asserted at 3 options. Rerun construction is a pure helper in `frontend/src/modules/syllabus/utils/terminal-clarification.ts` so the payload shape is testable without the poll loop.
+
+### 50.3 Frontend buttons + rerun semantics
+
+- `generation-status.tsx:68-120` `TerminalClarificationChoices` renders two `Button`s in a `role="group"` under the SAME alert (`role="alert"` contract unchanged). Rendered in both the `clarificationPrompt` branch (`:229`) and the failed-event branch (`:289`); unknown/absent kind returns `null` → plain text exactly as before. Buttons are `disabled={isBusy}` and wrap long labels inside the narrow panel (`whitespace-normal`, no spacing-class restyling).
+- `use-draft-syllabus-ai.ts:120` terminal-descriptor state; reset at the top of `runGenerate` alongside `setClarificationPrompt(null)`; captured from the failed poll only when `isKnownTerminalClarification` passes (`:637`). `runOptions.includeKeys` (`:238`) forces an explicit segment scope verbatim (these keys came from the backend classifier); `ignoreSelection` still forces `scoped=[] → mode "full"`. `resolveTerminalClarification` (`:640-643`) dispatches the pure helper. Books are preserved by `runGenerate`'s existing `targetBooks` default. No PATCH: the resolved-clarification reset on rerun (`:258`) is the complete state cleanup for this class.
+
+| Choice | Rerun payload |
+|---|---|
+| full_mode_conflict / "Continue as \<routedKeys\> change" | `mode:"segment"`, `includeKeys:routedKeys`, original instruction, same books |
+| full_mode_conflict / "Continue as full regeneration" | `ignoreSelection:true` → `mode:"full"`, `includeKeys` absent, instruction = `wholeDocumentInstruction(original)`; the whole-document commitment LEADS and the original intent follows as "Within that whole-document regeneration, apply this intent (not as a section-only change): …" so the §43 classifier does not re-narrow into a loop |
+| scope_conflict / "Change selection to \<keys\>" | `mode:"segment"`, `includeKeys:requestedKeys`, unchanged instruction |
+| scope_conflict / "Add \<keys\> to my selection" | `mode:"segment"`, `includeKeys:[...currentSelection, ...requestedKeys]`, unchanged instruction |
+
+### 50.4 Live API replay (clone DB `syllabus_catalog_prod_clone_20261103`, verified)
+
+Backend restarted with `PORT=5000` to load the new code. Replay driver: `test-records/prompt-clarity/` (artifacts copied from `/tmp/opencode/breadth/prompt-clarity/`).
+
+- `08-F2-RESEARCH.json` spec (ITA 315 `cmwh9364l0000emsevbuas6vs`, full mode, "Use the selected research methods books as core readings."): terminal `status:"failed"`, `requiresClarification:true`, `clarificationKind:"full_mode_conflict"`, `clarificationAction:{"type":"full_mode_conflict","routedKeys":["suggested_additional_references"],"instruction":"Use the selected research methods books as core readings."}`.
+- Segment scope-conflict case (`includeKeys:["learning_plan"]`, "Revise the course outcomes."): terminal `status:"failed"`, `clarificationKind:"scope_conflict"`, `clarificationAction:{"type":"scope_conflict","requestedKeys":["course_outcomes"],"currentSelection":["learning_plan"]}`.
+- Both submits HTTP 202 first try; `transport` arrays empty — **transport retries 0**.
+
+### 50.5 Playwright end-to-end (the real proof)
+
+Full-mode conflict triggered in the UI on ITA 315 (`cmwh9364l0000emsevbuas6vs`): open editor → SAM → Books (add 2 sources) → Assist (Scope "Auto" = full) → instruction "Use the selected research methods books as core readings." → Generate.
+
+Verbatim alert + buttons:
+"Clarification needed: The instruction reads as a suggested_additional_references-only change, but you chose a full-syllabus regeneration. Choose either the suggested_additional_references-only change or a full regeneration." · buttons `["Continue as suggested_additional_references change","Continue as full regeneration"]`.
+
+Outgoing POST payloads (captured verbatim from the browser's server-action requests):
+
+| # | mode | includeKeys | instruction | selectedBookIds |
+|---|---|---|---|---|
+| 1 (initial) | `full` | absent | "Use the selected research methods books as core readings." | 2 ids |
+| 2 (after narrow choice) | `segment` | `["suggested_additional_references"]` | same | same 2 ids |
+
+Follow-up reached terminal: "1 section generated. Review the suggestions below before you apply them." / "1 section suggestion ready". `console errors=[]`. Screenshots: `test-records/prompt-clarity/ui-01-editor.png` … `ui-07-followup-terminal.png`; a second pass (`css-recheck/`, IT 4113) confirms the long label wraps fully inside the panel after the `whitespace-normal` tweak. Both runs after cookie refresh; the only interruptions were short-lived session expiry mid-session (dashboard redirect) and the expected "SAM" → "Review N" header switch once a pending proposal exists — harness timing, not product behavior.
+
+NO applies. PROPOSED count **114** (APPLIED 9, REJECTED 25, SUPERSEDED 1); no new proposal from either conflict replay (latest proposal created 2026-11-18T17:08:46.924Z, before the replays).
+
+### 50.6 Gates
+
+| Gate | Result |
+|---|---|
+| Backend focused `ai-prompt-clarification-descriptor` | 4/4 |
+| Backend `ai-update-generation-pipeline` | 34/36 — 2 known baseline (`final2-failures.txt`); new PIPE-CLARIFY scope+full descriptor assertions pass |
+| Full backend suite | 1675 tests / 1630 pass / **38 fail, byte-identical to `test-records/retest-r12/final2-failures.txt` via `diff` (zero new)** / 7 skip |
+| Frontend vitest (targeted) | 28/28 |
+| Frontend vitest (full) | 2 fail / 238 pass — both pre-existing SDG failures (`topic-sdgs`, `create-syllabus-sdgs`); baseline had 7 |
+| `tsc --noEmit` | clean (exit 0) |
+| eslint touched files | 0 errors (2 pre-existing `syllabi.standardsRevision` warnings in `use-draft-syllabus-ai.ts`) |
+
+### 50.7 Commits
+
+- `54f0a515` — `feat(ui): choice buttons for terminal-level clarifications` (code + tests).
+- docs commit — `docs: record interactive prompt-only clarifications (§50)`.
