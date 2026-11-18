@@ -1,0 +1,69 @@
+{
+  "idx": 5,
+  "tag": "05-ITEC312-weeks-en",
+  "syllabusId": "cmwjqxjlz0002eusegqehxcgr",
+  "syllabusCode": "ITEC312",
+  "syllabusName": "Computer Programming 1",
+  "language": "en",
+  "scope": "weeks",
+  "scopeText": "Weeks 6-7",
+  "topicHints": [
+    "control structures"
+  ],
+  "bookSource": "global",
+  "selectedBookIds": [
+    "cmtj18iq7003av08ky6vhusvy",
+    "cmu1lfnpr03d9f18kbylo99ec",
+    "cmu1l8r4r030lf18ksv0ftbb8",
+    "cmw8thbll01chn5seijc5aw2y",
+    "cmu1q3klz0cvsf18kk5ibnutt"
+  ],
+  "selectedBooks": [
+    {
+      "id": "cmtj18iq7003av08ky6vhusvy",
+      "title": "Soft Computing Principles and Integration for Real-Time Service-Oriented Computing",
+      "publishYear": 2024,
+      "sourceTags": [
+        "OPEN_ALEX"
+      ]
+    },
+    {
+      "id": "cmu1lfnpr03d9f18kbylo99ec",
+      "title": "3GE collection on engineering",
+      "publishYear": 2023,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    },
+    {
+      "id": "cmu1l8r4r030lf18ksv0ftbb8",
+      "title": "Lean six sigma for the office",
+      "publishYear": 2021,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    },
+    {
+      "id": "cmw8thbll01chn5seijc5aw2y",
+      "title": "Introduction to differential equations",
+      "publishYear": 2024,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    },
+    {
+      "id": "cmu1q3klz0cvsf18kk5ibnutt",
+      "title": "Diffential equations",
+      "publishYear": 2020,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    }
+  ],
+  "exclusiveBooks": false,
+  "mode": "segment",
+  "includeKeys": [
+    "grading_system"
+  ],
+  "instruction": "Add control structures readings to Weeks 6-7."
+}

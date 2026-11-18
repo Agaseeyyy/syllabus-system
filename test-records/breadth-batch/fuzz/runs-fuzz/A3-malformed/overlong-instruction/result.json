@@ -1,0 +1,19 @@
+{
+  "name": "overlong-instruction",
+  "status": 202,
+  "ms": 239,
+  "body": {
+    "jobId": "fc4dcf1f4233359fff468eb5",
+    "status": "pending",
+    "standardsRevision": "236f15756f3ef3a2646f766e934a1737b4386b415e82233a9dd6480b42217bbc"
+  },
+  "instructionLength": 104000,
+  "jobId": "fc4dcf1f4233359fff468eb5",
+  "terminal": {
+    "status": "done",
+    "reasonCode": null,
+    "error": null,
+    "requiresClarification": false
+  },
+  "draftUnchanged": true
+}

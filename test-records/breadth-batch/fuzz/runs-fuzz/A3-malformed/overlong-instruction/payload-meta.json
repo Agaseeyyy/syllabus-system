@@ -1,0 +1,9 @@
+{
+  "name": "overlong-instruction",
+  "instructionLength": 104000,
+  "includeKeys": [
+    "learning_plan"
+  ],
+  "baseUpdatedAt": "2026-11-17T08:24:51.807Z",
+  "submittedAt": "2026-11-18T15:49:18.989Z"
+}

@@ -1,0 +1,2422 @@
+{
+  "proposalId": "prop_67e5c62ea7fa6e4fc774b7ea",
+  "syllabusId": "cmweqphg30001u9seyysrzc3i",
+  "actorId": "usr_qa_instructor",
+  "requestId": "48a35309-e51e-48ac-a0e9-a69e5f9f3db6",
+  "baseUpdatedAt": "2026-11-13T08:53:50.356Z",
+  "standardsRevision": "5d7ba50524095bfa8f34ad87cb6a61c980bf8d8c0dd412afc521fc7f62b8cc4c",
+  "templateHash": "bd32f79fe823cac4",
+  "courseHash": "0ff3ceee50e3c48c",
+  "contextHash": "13eda12a5fca6a9a",
+  "promptVersion": "2.0",
+  "contractVersion": 2,
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "groups": [
+    {
+      "id": "group_1",
+      "operation": "REGENERATE",
+      "targetSection": "course_assessment_measures",
+      "authorization": {
+        "mode": "section_text",
+        "targetSection": "course_assessment_measures"
+      },
+      "changes": "<p><strong>Midterm Project Rubric: Computing Concepts Portfolio</strong></p><table><thead><tr><th rowspan=\"2\">Criteria</th><th colspan=\"4\">Rating</th></tr><tr><th>20</th><th>15</th><th>10</th><th>5</th></tr></thead><tbody><tr><td><strong>Completeness of laboratory outputs</strong></td><td>All required outputs on computer systems, data representation, software, operating systems, and productivity tools are compiled and labeled. (20 pts)</td><td>At least 75% of the required outputs are compiled and labeled. (15 pts)</td><td>Only 50% of the required outputs are compiled and labeled. (10 pts)</td><td>Less than 50% of the required outputs are compiled and labeled. (5 pts)</td></tr><tr><td><strong>Accuracy of data representation work</strong></td><td>All binary, decimal, and hexadecimal conversions and storage size estimates are correct and clearly shown. (20 pts)</td><td>Most conversions and estimates are correct with minor errors. (15 pts)</td><td>Half of the conversions and estimates are correct. (10 pts)</td><td>Few conversions and estimates are correct. (5 pts)</td></tr><tr><td><strong>Requirements analysis</strong></td><td>Functional needs and constraints of the organizational scenario are separated completely and justified. (20 pts)</td><td>Needs and constraints are separated with partial justification. (15 pts)</td><td>Needs and constraints are listed but not separated. (10 pts)</td><td>Needs and constraints are incomplete or missing. (5 pts)</td></tr><tr><td><strong>Documented user needs and specifications</strong></td><td>User needs from interview or survey are documented and translated into concrete specifications. (20 pts)</td><td>User needs are documented with partial translation into specifications. (15 pts)</td><td>User needs are documented but not translated into specifications. (10 pts)</td><td>User needs are undocumented or unrelated to the specifications. (5 pts)</td></tr><tr><td><strong>Portfolio presentation</strong></td><td>Portfolio is presented clearly, organized logically, and all questions are answered confidently. (20 pts)</td><td>Portfolio is presented clearly and most questions are answered. (15 pts)</td><td>Portfolio is presented with limited organization and partial answers. (10 pts)</td><td>Portfolio is presented without organization and questions remain unanswered. (5 pts)</td></tr></tbody></table><p></p><p><strong>Final Project Rubric: Integrated Computing Solution</strong></p><table><thead><tr><th rowspan=\"2\">Criteria</th><th colspan=\"4\">Rating</th></tr><tr><th>25</th><th>19</th><th>14</th><th>8</th></tr></thead><tbody><tr><td><strong>Deployment in the user environment</strong></td><td>The basic web page and basic database are deployed and running in the simulated user environment as specified. (25 pts)</td><td>Both components are deployed with minor configuration gaps. (19 pts)</td><td>Only one component is deployed successfully. (14 pts)</td><td>Deployment is attempted but neither component runs. (8 pts)</td></tr><tr><td><strong>Installation checklist and testing evidence</strong></td><td>A complete installation checklist and testing evidence are submitted and traceable to each component. (25 pts)</td><td>Checklist and testing evidence are submitted with minor gaps. (19 pts)</td><td>Checklist or testing evidence is partially submitted. (14 pts)</td><td>Checklist and testing evidence are missing or unusable. (8 pts)</td></tr><tr><td><strong>Security practices applied</strong></td><td>Security safeguards and data privacy practices are applied and explained for the deployed solution. (25 pts)</td><td>Security practices are applied with limited explanation. (19 pts)</td><td>Security practices are mentioned but not applied. (14 pts)</td><td>No security practice is applied or explained. (8 pts)</td></tr><tr><td><strong>Evaluation against constraints</strong></td><td>Usability, security, and cost constraints are evaluated with evidence and documented limitations. (25 pts)</td><td>Most constraints are evaluated with partial evidence. (19 pts)</td><td>Constraints are listed without supporting evidence. (14 pts)</td><td>Constraints are not evaluated. (8 pts)</td></tr></tbody></table><p></p><p><strong>Written Examination Rubric: Midterm and Final Examinations</strong></p><table><thead><tr><th rowspan=\"2\">Criteria</th><th colspan=\"4\">Rating</th></tr><tr><th>20</th><th>15</th><th>10</th><th>5</th></tr></thead><tbody><tr><td><strong>Recall of computing concepts</strong></td><td>All items on computer systems, hardware architecture, data representation, and software are answered correctly. (20 pts)</td><td>Most items are answered correctly with minor errors. (15 pts)</td><td>Half of the items are answered correctly. (10 pts)</td><td>Few items are answered correctly. (5 pts)</td></tr><tr><td><strong>Application of procedures</strong></td><td>Conversions, operating system tasks, and database tasks are performed correctly and completely. (20 pts)</td><td>Procedures are performed with minor inaccuracies. (15 pts)</td><td>Procedures are performed with major inaccuracies. (10 pts)</td><td>Procedures are attempted but incorrect. (5 pts)</td></tr><tr><td><strong>Analysis of scenarios</strong></td><td>Network, database, and security scenarios are analyzed with accurate reasoning and complete answers. (20 pts)</td><td>Scenarios are analyzed with mostly accurate reasoning. (15 pts)</td><td>Scenarios are analyzed with partial reasoning. (10 pts)</td><td>Scenarios are answered without analysis. (5 pts)</td></tr><tr><td><strong>Ethical and legal reasoning</strong></td><td>Data privacy, intellectual property, and security cases are resolved with responsible and inclusive recommendations. (20 pts)</td><td>Cases are resolved with generally responsible recommendations. (15 pts)</td><td>Cases are resolved with limited justification. (10 pts)</td><td>Cases are answered without ethical justification. (5 pts)</td></tr></tbody></table><p></p><p><strong>Class Standing Rubric: Quizzes, Laboratory Exercises, and Learning Tasks</strong></p><table><thead><tr><th rowspan=\"2\">Criteria</th><th colspan=\"4\">Rating</th></tr><tr><th>20</th><th>15</th><th>10</th><th>5</th></tr></thead><tbody><tr><td><strong>Accuracy of submitted work</strong></td><td>All quiz items, exercises, and learning tasks are answered or completed correctly. (20 pts)</td><td>At least 75% of the items and tasks are correct. (15 pts)</td><td>Only 50% of the items and tasks are correct. (10 pts)</td><td>Less than 50% of the items and tasks are correct. (5 pts)</td></tr><tr><td><strong>Adherence to laboratory procedure</strong></td><td>Every laboratory step is followed as prescribed and completed within the session. (20 pts)</td><td>Most steps are followed with minor deviations. (15 pts)</td><td>Steps are followed with major deviations. (10 pts)</td><td>Procedure is not followed. (5 pts)</td></tr><tr><td><strong>Use of standards and best practices</strong></td><td>Software installation and file organization decisions are justified with applicable standards and best practices. (20 pts)</td><td>Most decisions are justified with applicable standards. (15 pts)</td><td>Decisions are justified with general statements only. (10 pts)</td><td>Decisions are not justified. (5 pts)</td></tr><tr><td><strong>Timeliness and submission</strong></td><td>All outputs are submitted on time and in the required format. (20 pts)</td><td>Most outputs are submitted on time with minor format issues. (15 pts)</td><td>Outputs are submitted late or in the wrong format. (10 pts)</td><td>Outputs are incomplete or not submitted. (5 pts)</td></tr></tbody></table><p></p>",
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds",
+          "course_assessment_measures",
+          "continuous_quality_improvement_measures",
+          "alignment_assessment_tasks"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "12ae32cb1ec02d01",
+        "dependencyHashes": {
+          "course_title": "6e7dd0c50040e1fa",
+          "semester_academic_year": "0b5b0f5360ea7256",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "7a1d32afba1c59bf",
+          "course_title_2": "a914da614472a18e",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "2365a53fe17815bf",
+          "course_description": "2db01945d8055e08",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "b8b5372be4b28415",
+          "course_outcomes": "966db1f497122c27",
+          "course_outline": "ffdbcc3a27bee461",
+          "course_requirements": "a97c8fe87fa1f884",
+          "grading_system": "04409d5fb3de3f5a",
+          "learning_plan": "e4e883a58e80795b",
+          "_courseSdgIds": "61978cf8d5ef3fe4",
+          "continuous_quality_improvement_measures": "12ae32cb1ec02d01",
+          "alignment_assessment_tasks": "e03e11d70a169c3c"
+        }
+      },
+      "contractVersion": 2
+    },
+    {
+      "id": "group_2",
+      "operation": "REGENERATE",
+      "targetSection": "continuous_quality_improvement_measures",
+      "authorization": {
+        "mode": "section_text",
+        "targetSection": "continuous_quality_improvement_measures"
+      },
+      "changes": "<p>1. The instructor reviews quiz and laboratory exercise results after every topic block and reteaches concepts where class accuracy falls below the passing threshold.</p><p>2. Students scoring below 75% in any quiz or laboratory exercise receive a scheduled consultation during CARE Week to address the identified gap.</p><p>3. Midterm portfolio entries missing required laboratory outputs are returned for completion within five days before the grade is released.</p><p>4. Final project solutions that fail to run in the simulated user environment are returned for a fix-and-verify cycle within 48 hours before presentation.</p><p>5. Rubric scores for the midterm and final projects are reviewed by a second reader when a group's total falls within five points of the passing mark.</p><p>6. Examination items with a class difficulty index outside the acceptable range are revised before the next offering of the course.</p><p>7. Student feedback on laboratory pacing and resource availability is collected each grading period and used to adjust the weekly learning plan.</p><p>8. Personal learning plans are monitored at the final consultation, and unresolved knowledge gaps are endorsed to the program chair for follow-up.</p>",
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds",
+          "course_assessment_measures",
+          "continuous_quality_improvement_measures",
+          "alignment_assessment_tasks"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "12ae32cb1ec02d01",
+        "dependencyHashes": {
+          "course_title": "6e7dd0c50040e1fa",
+          "semester_academic_year": "0b5b0f5360ea7256",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "7a1d32afba1c59bf",
+          "course_title_2": "a914da614472a18e",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "2365a53fe17815bf",
+          "course_description": "2db01945d8055e08",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "b8b5372be4b28415",
+          "course_outcomes": "966db1f497122c27",
+          "course_outline": "ffdbcc3a27bee461",
+          "course_requirements": "a97c8fe87fa1f884",
+          "grading_system": "04409d5fb3de3f5a",
+          "learning_plan": "e4e883a58e80795b",
+          "_courseSdgIds": "61978cf8d5ef3fe4",
+          "course_assessment_measures": "12ae32cb1ec02d01",
+          "alignment_assessment_tasks": "e03e11d70a169c3c"
+        }
+      },
+      "contractVersion": 2
+    },
+    {
+      "id": "group_3",
+      "operation": "REGENERATE",
+      "targetSection": "course_outcomes",
+      "authorization": {
+        "mode": "section_rows",
+        "targetSection": "course_outcomes",
+        "fields": [
+          "course_outcome",
+          "course_indicator"
+        ]
+      },
+      "changes": [
+        {
+          "course_outcome": "<p><strong>CO1:</strong> Apply fundamental computing concepts, hardware architecture, and data representation principles to explain how computer systems process information.</p>",
+          "course_indicator": "<p><strong>CI1:</strong> Correctly interprets binary, decimal, and hexadecimal conversions and traces the data path across processor, memory, and storage components in a written exercise.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO2:</strong> Examine recognized standards and best practices governing software use, system configuration, and professional conduct in computing environments.</p>",
+          "course_indicator": "<p><strong>CI2:</strong> Cites applicable standards and accepted practices when justifying software installation, file organization, and system configuration decisions.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO3:</strong> Analyze organizational problems to identify and define the computing requirements appropriate to their solution.</p>",
+          "course_indicator": "<p><strong>CI3:</strong> Produces a requirements list separating functional needs from constraints for a given business or organizational scenario.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO4:</strong> Identify and analyze user needs to guide the selection and administration of computer-based systems.</p>",
+          "course_indicator": "<p><strong>CI4:</strong> Documents user needs from an interview or survey and translates them into concrete specifications for a selected system or tool.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO5:</strong> Apply current techniques and practices in operating system environments, productivity tools, and basic web development to accomplish computing tasks.</p>",
+          "course_indicator": "<p><strong>CI5:</strong> Completes laboratory tasks in operating system environments, productivity tools, and basic web development within the prescribed procedure and time.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO6:</strong> Demonstrate the integration of computing solutions into an existing user environment.</p>",
+          "course_indicator": "<p><strong>CI6:</strong> Executes an installation or deployment checklist showing a solution configured, tested, and accepted in a simulated user environment.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO7:</strong> Analyze the components of a computer-based solution and evaluate its performance against stated needs and constraints.</p>",
+          "course_indicator": "<p><strong>CI7:</strong> Presents an evaluation of a working solution against usability, security, and cost constraints with evidence from testing.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO8:</strong> Recognize personal knowledge gaps and plan self-directed learning to keep pace with changing computing technologies.</p>",
+          "course_indicator": "<p><strong>CI8:</strong> Submits a learning plan naming specific gaps, chosen resources, and target dates, and reports progress on it.</p>"
+        },
+        {
+          "course_outcome": "<p><strong>CO9:</strong> Examine professional, ethical, legal, security, and social responsibilities in the use of information technology.</p>",
+          "course_indicator": "<p><strong>CI9:</strong> Analyzes a computing case involving data privacy, intellectual property, and security, and recommends responsible, inclusive action.</p>"
+        }
+      ],
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds",
+          "alignment_assessment_tasks"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "966db1f497122c27",
+        "dependencyHashes": {
+          "course_title": "6e7dd0c50040e1fa",
+          "semester_academic_year": "0b5b0f5360ea7256",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "7a1d32afba1c59bf",
+          "course_title_2": "a914da614472a18e",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "2365a53fe17815bf",
+          "course_description": "2db01945d8055e08",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "b8b5372be4b28415",
+          "course_outline": "ffdbcc3a27bee461",
+          "course_requirements": "a97c8fe87fa1f884",
+          "grading_system": "04409d5fb3de3f5a",
+          "learning_plan": "e4e883a58e80795b",
+          "_courseSdgIds": "61978cf8d5ef3fe4",
+          "alignment_assessment_tasks": "e03e11d70a169c3c"
+        }
+      },
+      "contractVersion": 2
+    },
+    {
+      "id": "group_4",
+      "operation": "REGENERATE",
+      "targetSection": "course_outline",
+      "authorization": {
+        "mode": "section_rows",
+        "targetSection": "course_outline",
+        "fields": [
+          "week_range",
+          "learning_content"
+        ]
+      },
+      "changes": [
+        {
+          "week_range": "Week 1",
+          "learning_content": "<p><strong>Course Orientation and Overview of the Computing Industry</strong></p><ul><li>Grading system, class policies, and institutional vision, mission, and goals</li><li>Course requirements, deliverables, and laboratory rules</li><li>Computing industry sectors and IT professional roles</li><li>Fundamental concepts of computer systems</li></ul>",
+          "_rowId": "aa475049-e533-450b-ac16-4fba17a67124"
+        },
+        {
+          "_rowId": "202cd913-9058-445c-a009-36caf3e7a991",
+          "week_range": "Weeks 2–3",
+          "learning_content": "<p><strong>Computer Systems and Hardware Architecture</strong></p><ul><li>Processor, control unit, and memory</li><li>Input and output devices</li><li>Storage devices and hierarchy</li><li>Data path across system components</li></ul>"
+        },
+        {
+          "_rowId": "f4140863-cbdf-4b33-9009-23a5832e360f",
+          "week_range": "Weeks 4–5",
+          "learning_content": "<p><strong>Data Representation</strong></p><ul><li>Number systems: binary, decimal, hexadecimal</li><li>Character and numeric data formats</li><li>Representation of text, images, audio, and video</li><li>Units of storage and data size estimation</li></ul>"
+        },
+        {
+          "_rowId": "cdbdb348-6b9e-44ef-a0ed-3e4074268694",
+          "week_range": "Weeks 6–7",
+          "learning_content": "<p><strong>Software Basics</strong></p><ul><li>System software and application software</li><li>Software licensing and acceptable-use practices</li><li>Installation, updating, and file organization practices</li><li>Standards and best practices in software use</li></ul>"
+        },
+        {
+          "_rowId": "b076373e-553c-435a-b2a2-fba78f4fe298",
+          "week_range": "Week 8",
+          "learning_content": "<p><strong>Operating Systems and Productivity Tools</strong></p><ul><li>Operating system functions and interfaces</li><li>File, folder, and user account management</li><li>Word processing, spreadsheets, and presentations</li><li>Productivity outputs for organizational tasks</li></ul>"
+        },
+        {
+          "_rowId": "43499cd1-f51e-452f-aae2-339d4190ff0a",
+          "week_range": "Week 9",
+          "learning_content": "<p><strong>Integration of Computer Systems, Data Representation, Software, Operating Systems, and Productivity Tools</strong></p><ul><li>Requirements analysis of a small organizational scenario</li><li>User needs translated into specifications</li><li>Consolidation of laboratory outputs into a portfolio</li></ul>"
+        },
+        {
+          "_rowId": "82684297-21de-45bc-9b4f-a61462e7fe67",
+          "week_range": "Week 10",
+          "learning_content": "<p>CARE WEEK</p>"
+        },
+        {
+          "_rowId": "fe9e11a9-0612-4982-ab47-cb682bd5d92a",
+          "week_range": "Weeks 11–12",
+          "learning_content": "<p><strong>Network Communications</strong></p><ul><li>Network types and topologies</li><li>Network devices and transmission media</li><li>Data transmission and addressing basics</li></ul>"
+        },
+        {
+          "_rowId": "616b6d6c-b65b-44d0-9106-008e2da8c0c2",
+          "week_range": "Weeks 13–14",
+          "learning_content": "<p><strong>Internet Technologies and Basic Web Development</strong></p><ul><li>Internet services and the World Wide Web</li><li>Web addressing and browsers</li><li>Basic web page structure and formatting</li><li>Laboratory production of a basic web page</li></ul>"
+        },
+        {
+          "_rowId": "8f3609e6-bf39-4376-b5b4-d33fdfface70",
+          "week_range": "Week 15",
+          "learning_content": "<p><strong>Basic Database Concepts</strong></p><ul><li>Tables, records, fields, and keys</li><li>Basic data entry and retrieval</li><li>Databases in organizational operations</li></ul>"
+        },
+        {
+          "_rowId": "a8193a29-fce6-453e-86f5-f3b2733464fa",
+          "week_range": "Weeks 16–17",
+          "learning_content": "<p><strong>Information Security and Ethical and Societal Impacts of Computing</strong></p><ul><li>Information security threats and safeguards</li><li>Data privacy and intellectual property</li><li>Professional and ethical responsibilities</li><li>Societal impacts of modern computing</li></ul>"
+        },
+        {
+          "_rowId": "828f7a37-d28e-42de-9178-34a10d1a460b",
+          "week_range": "Week 18",
+          "learning_content": "<p><strong>Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical and Societal Impacts</strong></p><ul><li>Deployment of the basic web page and basic database in a simulated user environment</li><li>Testing evidence and installation checklist</li><li>Evaluation against usability, security, and cost constraints</li><li>Personal learning plan</li></ul>"
+        },
+        {
+          "_rowId": "a91f2e98-f8cc-487c-a8b9-cb3f0b516bce",
+          "week_range": "Week 19",
+          "learning_content": "<p>CARE WEEK</p>"
+        }
+      ],
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "learning_plan",
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "_courseSdgIds",
+          "alignment_assessment_tasks"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "ffdbcc3a27bee461",
+        "dependencyHashes": {
+          "learning_plan": "e4e883a58e80795b",
+          "course_title": "6e7dd0c50040e1fa",
+          "semester_academic_year": "0b5b0f5360ea7256",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "7a1d32afba1c59bf",
+          "course_title_2": "a914da614472a18e",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "2365a53fe17815bf",
+          "course_description": "2db01945d8055e08",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "b8b5372be4b28415",
+          "course_outcomes": "966db1f497122c27",
+          "course_requirements": "a97c8fe87fa1f884",
+          "grading_system": "04409d5fb3de3f5a",
+          "_courseSdgIds": "61978cf8d5ef3fe4",
+          "alignment_assessment_tasks": "e03e11d70a169c3c"
+        }
+      },
+      "contractVersion": 2
+    },
+    {
+      "id": "group_5",
+      "operation": "REGENERATE",
+      "targetSection": "alignment_assessment_tasks",
+      "authorization": {
+        "mode": "section_rows",
+        "targetSection": "alignment_assessment_tasks",
+        "fields": [
+          "course_objective",
+          "summative_assessment_task",
+          "details"
+        ]
+      },
+      "changes": [
+        {
+          "details": "Answer a written quiz on hardware components, the data path, and binary, decimal, and hexadecimal conversions, with short explanations of how each component contributes to processing.",
+          "course_objective": "<p><strong>CO1:</strong> Apply fundamental computing concepts, hardware architecture, and data representation principles to explain how computer systems process information.</p>",
+          "summative_assessment_task": "Quiz 1: Computer Systems and Data Representation"
+        },
+        {
+          "course_objective": "<p><strong>CO2:</strong> Examine recognized standards and best practices governing software use, system configuration, and professional conduct in computing environments.</p>",
+          "summative_assessment_task": "Activity: Standards and Best Practices Review",
+          "details": "Review a set of software installation and file organization scenarios and justify each decision using accepted standards and best practices in a short written report."
+        },
+        {
+          "course_objective": "<p><strong>CO3:</strong> Analyze organizational problems to identify and define the computing requirements appropriate to their solution.</p>",
+          "summative_assessment_task": "Group Project: Midterm Requirements Analysis",
+          "details": "Analyze a small organizational scenario and submit a requirements list separating functional needs from constraints, with a short justification of each requirement."
+        },
+        {
+          "course_objective": "<p><strong>CO4:</strong> Identify and analyze user needs to guide the selection and administration of computer-based systems.</p>",
+          "summative_assessment_task": "Group Project: Midterm Requirements Analysis",
+          "details": "Present user needs gathered through interview or survey and show how they translate into specifications for the selected system or productivity tool."
+        },
+        {
+          "course_objective": "<p><strong>CO5:</strong> Apply current techniques and practices in operating system environments, productivity tools, and basic web development to accomplish computing tasks.</p>",
+          "summative_assessment_task": "Laboratory Exercises: Operating System, Productivity Tools, and Web Development",
+          "details": "Perform graded laboratory tasks covering operating system operations, productivity tool outputs, and a basic web page, assessed with a laboratory performance rubric."
+        },
+        {
+          "course_objective": "<p><strong>CO6:</strong> Demonstrate the integration of computing solutions into an existing user environment.</p>",
+          "summative_assessment_task": "Group Project: Final Solution Integration",
+          "details": "Execute and present an installation and deployment checklist showing the solution configured, tested, and accepted in a simulated user environment."
+        },
+        {
+          "course_objective": "<p><strong>CO7:</strong> Analyze the components of a computer-based solution and evaluate its performance against stated needs and constraints.</p>",
+          "summative_assessment_task": "Group Project: Final Solution Integration",
+          "details": "Present an evaluation of the working solution against usability, security, and cost constraints, supported by testing evidence and documented limitations."
+        },
+        {
+          "course_objective": "<p><strong>CO8:</strong> Recognize personal knowledge gaps and plan self-directed learning to keep pace with changing computing technologies.</p>",
+          "summative_assessment_task": "Activity: Personal Learning Plan",
+          "details": "Submit a learning plan naming specific knowledge gaps, chosen resources, and target dates, then report progress on it during the final consultation."
+        },
+        {
+          "course_objective": "<p><strong>CO9:</strong> Examine professional, ethical, legal, security, and social responsibilities in the use of information technology.</p>",
+          "summative_assessment_task": "Major Exam: Final Examination",
+          "details": "Analyze a computing case involving data privacy, intellectual property, and information security, and recommend responsible, inclusive action in a written examination."
+        },
+        {
+          "course_objective": "<p><strong>CO1, CO2, CO3, CO4, CO5</strong></p>",
+          "summative_assessment_task": "Major Exam: Midterm Examination",
+          "details": "Answer a written examination covering computer systems, hardware architecture, data representation, software, operating systems, productivity tools, and requirements analysis from Weeks 1 to 8."
+        },
+        {
+          "course_objective": "<p><strong>CO5, CO6, CO7, CO8, CO9</strong></p>",
+          "summative_assessment_task": "Major Exam: Final Examination",
+          "details": "Answer a written examination covering network communications, internet technologies, basic databases, information security, and ethical and societal impacts from Weeks 11 to 17."
+        }
+      ],
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds",
+          "alignment_assessment_tasks"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "e03e11d70a169c3c",
+        "dependencyHashes": {
+          "course_title": "6e7dd0c50040e1fa",
+          "semester_academic_year": "0b5b0f5360ea7256",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "7a1d32afba1c59bf",
+          "course_title_2": "a914da614472a18e",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "2365a53fe17815bf",
+          "course_description": "2db01945d8055e08",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "b8b5372be4b28415",
+          "course_outcomes": "966db1f497122c27",
+          "course_outline": "ffdbcc3a27bee461",
+          "course_requirements": "a97c8fe87fa1f884",
+          "grading_system": "04409d5fb3de3f5a",
+          "learning_plan": "e4e883a58e80795b",
+          "_courseSdgIds": "61978cf8d5ef3fe4"
+        }
+      },
+      "contractVersion": 2
+    },
+    {
+      "id": "group_6",
+      "operation": "REGENERATE",
+      "targetSection": "learning_plan",
+      "authorization": {
+        "mode": "section_rows",
+        "targetSection": "learning_plan",
+        "fields": [
+          "desired_learning_outcomes",
+          "content_area",
+          "resources_materials",
+          "teaching_learning_activities",
+          "assessment_tasks",
+          "references",
+          "time_frame"
+        ]
+      },
+      "changes": [
+        {
+          "_rowId": "d39dea26-7464-44f0-a513-ad68a222b8c6",
+          "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+          "references": "",
+          "time_frame": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+          "content_area": "<p><strong>Course Orientation and Overview of the Computing Industry</strong></p><ul><li>Grading system, class policies, and institutional vision, mission, and goals</li><li>Course requirements, deliverables, and laboratory rules</li><li>Computing industry sectors and IT professional roles</li><li>Fundamental concepts of computer systems</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+          "assessment_tasks": "Attendance\nLearning Task 1 (Computing Industry and IT Profession)",
+          "resources_materials": "Course Syllabus\nPowerPoint Presentation\nLearning Management System (LeOnS)",
+          "desired_learning_outcomes": "<p><strong>CO1:</strong> Apply fundamental computing concepts, hardware architecture, and data representation principles to explain how computer systems process information.</p><p><strong>CO2:</strong> Examine recognized standards and best practices governing software use, system configuration, and professional conduct in computing environments.</p><ul><li>Recognize the course policies, grading system, and institutional VMG.</li><li>Describe the scope of the computing industry and the IT profession.</li></ul>",
+          "teaching_learning_activities": "Interactive discussion\nCourse orientation briefing\nReal Time Consultations",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Course Orientation and Overview of the Computing Industry</strong></p><ul><li>Grading system, class policies, and institutional vision, mission, and goals</li><li>Course requirements, deliverables, and laboratory rules</li><li>Computing industry sectors and IT professional roles</li><li>Fundamental concepts of computer systems</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO1:</strong> Apply fundamental computing concepts, hardware architecture, and data representation principles to explain how computer systems process information.</p><ul><li>Identify the major hardware components and their functions.</li><li>Describe the data path across processor, memory, and storage.</li><li>Examine input and output devices used in organizational settings.</li></ul>",
+          "content_area": "<p><strong>Computer Systems and Hardware Architecture</strong></p><ul><li>Processor, control unit, and memory</li><li>Input and output devices</li><li>Storage devices and hierarchy</li><li>Data path across system components</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+          "assessment_tasks": "Quiz 1 (Computer Systems and Hardware Architecture)\nLaboratory Exercise 1 (Hardware Component Identification)",
+          "time_frame": "Weeks 2-3 (10 hrs: 4 Lec, 6 Lab)",
+          "_sdgIds": "[\"SDG9\"]",
+          "references": "",
+          "_rowId": "e3513ad1-2132-436d-ba3a-373e2d4665c8",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory Manual\nHardware Component Chart",
+          "teaching_learning_activities": "Interactive discussion\nLaboratory work\nGuided demonstration\nBuzz Session",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Computer Systems and Hardware Architecture</strong></p><ul><li>Processor, control unit, and memory</li><li>Input and output devices</li><li>Storage devices and hierarchy</li><li>Data path across system components</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO1:</strong> Apply fundamental computing concepts, hardware architecture, and data representation principles to explain how computer systems process information.</p><ul><li>Apply binary, decimal, and hexadecimal conversions.</li><li>Describe how characters, numbers, and media are represented in digital form.</li><li>Analyze the effect of data representation on storage size.</li></ul>",
+          "content_area": "<p><strong>Data Representation</strong></p><ul><li>Number systems: binary, decimal, hexadecimal</li><li>Character and numeric data formats</li><li>Representation of text, images, audio, and video</li><li>Units of storage and data size estimation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+          "assessment_tasks": "Quiz 2 (Data Representation)\nLearning Task 2 (Number System Conversion Drill)",
+          "time_frame": "Weeks 4-5 (10 hrs: 4 Lec, 6 Lab)",
+          "_sdgIds": "[\"SDG9\"]",
+          "references": "",
+          "_rowId": "aa39e7ad-ba58-4ce0-ab4b-7382ce9e22a7",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nNumber System Conversion Worksheets\nLaboratory Manual",
+          "teaching_learning_activities": "Interactive discussion\nProblem-solving drill\nLaboratory work\nCooperative Learning",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Data Representation</strong></p><ul><li>Number systems: binary, decimal, hexadecimal</li><li>Character and numeric data formats</li><li>Representation of text, images, audio, and video</li><li>Units of storage and data size estimation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO2:</strong> Examine recognized standards and best practices governing software use, system configuration, and professional conduct in computing environments.</p><ul><li>Differentiate system software from application software.</li><li>Examine licensing and acceptable-use practices for software.</li><li>Apply accepted practices in software installation and file organization.</li></ul>",
+          "content_area": "<p><strong>Software Basics</strong></p><ul><li>System software and application software</li><li>Software licensing and acceptable-use practices</li><li>Installation, updating, and file organization practices</li><li>Standards and best practices in software use</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+          "assessment_tasks": "Activity 1 (Standards and Best Practices Review)\nLaboratory Exercise 2 (Software Installation and File Organization)",
+          "time_frame": "Weeks 6-7 (10 hrs: 4 Lec, 6 Lab)",
+          "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+          "references": "",
+          "_rowId": "ab716a15-669b-496b-ae2a-cd64ece3b6b4",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nSoftware Licensing Reference Sheet\nLaboratory Manual",
+          "teaching_learning_activities": "Interactive discussion\nCase analysis\nLaboratory work\nPeer review",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Software Basics</strong></p><ul><li>System software and application software</li><li>Software licensing and acceptable-use practices</li><li>Installation, updating, and file organization practices</li><li>Standards and best practices in software use</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO5:</strong> Apply current techniques and practices in operating system environments, productivity tools, and basic web development to accomplish computing tasks.</p><ul><li>Describe the functions of an operating system.</li><li>Perform file and folder management tasks in an operating system environment.</li><li>Apply productivity tool features to produce organizational documents.</li></ul>",
+          "content_area": "<p><strong>Operating Systems and Productivity Tools</strong></p><ul><li>Operating system functions and interfaces</li><li>File, folder, and user account management</li><li>Word processing, spreadsheets, and presentations</li><li>Productivity outputs for organizational tasks</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "assessment_tasks": "Quiz 3 (Operating Systems and Productivity Tools)\nLaboratory Exercise 3 (Operating System Environment Tasks)\nLaboratory Exercise 4 (Productivity Tool Outputs)",
+          "time_frame": "Week 8 (5 hrs: 2 Lec, 3 Lab)",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "references": "",
+          "_rowId": "f9dcc3f0-5a0b-47e3-8b70-8c8b7cdb0e07",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nOperating System Laboratory Manual\nProductivity Tool Templates",
+          "teaching_learning_activities": "Interactive discussion\nGuided demonstration\nLaboratory work\nReal Time Consultations",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Operating Systems and Productivity Tools</strong></p><ul><li>Operating system functions and interfaces</li><li>File, folder, and user account management</li><li>Word processing, spreadsheets, and presentations</li><li>Productivity outputs for organizational tasks</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO3:</strong> Analyze organizational problems to identify and define the computing requirements appropriate to their solution.</p><p><strong>CO4:</strong> Identify and analyze user needs to guide the selection and administration of computer-based systems.</p><ul><li>Analyze a small organizational scenario and list functional needs and constraints.</li><li>Present documented user needs and specifications.</li></ul>",
+          "content_area": "<p><strong>Integration of Computer Systems, Data Representation, Software, Operating Systems, and Productivity Tools</strong></p><ul><li>Requirements analysis of a small organizational scenario</li><li>User needs translated into specifications</li><li>Consolidation of laboratory outputs into a portfolio</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+          "assessment_tasks": "Midterm Project (Computing Concepts Portfolio)\nMidterm Examination",
+          "time_frame": "Week 9 (5 hrs: 2 Lec, 3 Lab)",
+          "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+          "references": "",
+          "_rowId": "ff2db0f4-8953-4465-a307-5b1eb3c8433d",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nRequirements Analysis Template\nMidterm Project Rubric",
+          "teaching_learning_activities": "Interactive discussion\nGroup Dynamics\nPortfolio presentation\nReal Time Consultations",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Computer Systems, Data Representation, Software, Operating Systems, and Productivity Tools</strong></p><ul><li>Requirements analysis of a small organizational scenario</li><li>User needs translated into specifications</li><li>Consolidation of laboratory outputs into a portfolio</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p>N/A</p>",
+          "content_area": "<p>CARE WEEK</p>",
+          "assessment_tasks": "N/A",
+          "time_frame": "Week 10",
+          "_sdgIds": "[]",
+          "references": "",
+          "_rowId": "5b661368-3d37-47db-8a4a-adaa2866e611",
+          "resources_materials": "N/A",
+          "teaching_learning_activities": "N/A",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p>CARE WEEK</p>\",\"ids\":[]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO1:</strong> Apply fundamental computing concepts, hardware architecture, and data representation principles to explain how computer systems process information.</p><ul><li>Describe how data moves across a network.</li><li>Identify network types, devices, and transmission media.</li></ul>",
+          "content_area": "<p><strong>Network Communications</strong></p><ul><li>Network types and topologies</li><li>Network devices and transmission media</li><li>Data transmission and addressing basics</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+          "assessment_tasks": "Quiz 4 (Network Communications)\nLearning Task 3 (Network Diagram Labeling)",
+          "time_frame": "Weeks 11-12 (10 hrs: 4 Lec, 6 Lab)",
+          "_sdgIds": "[\"SDG9\"]",
+          "references": "",
+          "_rowId": "8033d6f8-5464-4c67-ba90-dda9da0436ec",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nNetwork Diagram Worksheet\nLaboratory Manual",
+          "teaching_learning_activities": "Interactive discussion\nLaboratory work\nBrainstorming\nBuzz Session",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Network Communications</strong></p><ul><li>Network types and topologies</li><li>Network devices and transmission media</li><li>Data transmission and addressing basics</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO5:</strong> Apply current techniques and practices in operating system environments, productivity tools, and basic web development to accomplish computing tasks.</p><ul><li>Examine internet services and web addressing.</li><li>Apply basic web page structure and formatting.</li><li>Perform laboratory tasks to publish a basic web page.</li></ul>",
+          "content_area": "<p><strong>Internet Technologies and Basic Web Development</strong></p><ul><li>Internet services and the World Wide Web</li><li>Web addressing and browsers</li><li>Basic web page structure and formatting</li><li>Laboratory production of a basic web page</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+          "assessment_tasks": "Quiz 5 (Internet Technologies)\nLaboratory Exercise 5 (Basic Web Page)",
+          "time_frame": "Weeks 13-14 (10 hrs: 4 Lec, 6 Lab)",
+          "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+          "references": "",
+          "_rowId": "d407047b-3a48-43e0-b43f-0c3bd082a198",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nWeb Page Laboratory Manual\nWeb Page Evaluation Checklist",
+          "teaching_learning_activities": "Interactive discussion\nGuided demonstration\nLaboratory work\nPeer review",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Internet Technologies and Basic Web Development</strong></p><ul><li>Internet services and the World Wide Web</li><li>Web addressing and browsers</li><li>Basic web page structure and formatting</li><li>Laboratory production of a basic web page</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO5:</strong> Apply current techniques and practices in operating system environments, productivity tools, and basic web development to accomplish computing tasks.</p><ul><li>Describe basic database concepts and structures.</li><li>Perform basic data entry and retrieval tasks.</li><li>Examine how databases support organizational records.</li></ul>",
+          "content_area": "<p><strong>Basic Database Concepts</strong></p><ul><li>Tables, records, fields, and keys</li><li>Basic data entry and retrieval</li><li>Databases in organizational operations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+          "assessment_tasks": "Quiz 6 (Basic Database Concepts)\nLaboratory Exercise 6 (Basic Database Tasks)",
+          "time_frame": "Week 15 (5 hrs: 2 Lec, 3 Lab)",
+          "_sdgIds": "[\"SDG9\"]",
+          "references": "",
+          "_rowId": "b17f86de-06ad-4f34-b93f-ca4633a1617a",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nDatabase Exercise Sheets\nLaboratory Manual",
+          "teaching_learning_activities": "Interactive discussion\nLaboratory work\nCooperative Learning",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Basic Database Concepts</strong></p><ul><li>Tables, records, fields, and keys</li><li>Basic data entry and retrieval</li><li>Databases in organizational operations</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO9:</strong> Examine professional, ethical, legal, security, and social responsibilities in the use of information technology.</p><ul><li>Identify information security threats and safeguards.</li><li>Examine data privacy, intellectual property, and ethical responsibilities.</li><li>Analyze the societal impacts of modern computing.</li></ul>",
+          "content_area": "<p><strong>Information Security and Ethical and Societal Impacts of Computing</strong></p><ul><li>Information security threats and safeguards</li><li>Data privacy and intellectual property</li><li>Professional and ethical responsibilities</li><li>Societal impacts of modern computing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "assessment_tasks": "Quiz 7 (Information Security and Ethics)\nActivity 2 (Ethics and Security Case Analysis)",
+          "time_frame": "Weeks 16-17 (10 hrs: 4 Lec, 6 Lab)",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "references": "",
+          "_rowId": "c811c92a-5c62-4e42-a5f5-2b97169c4efd",
+          "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nEthics and Security Case Packet\nTurnitin Software",
+          "teaching_learning_activities": "Interactive discussion\nCase analysis\nDebate\nReal Time Consultations",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Information Security and Ethical and Societal Impacts of Computing</strong></p><ul><li>Information security threats and safeguards</li><li>Data privacy and intellectual property</li><li>Professional and ethical responsibilities</li><li>Societal impacts of modern computing</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO6:</strong> Demonstrate the integration of computing solutions into an existing user environment.</p><p><strong>CO7:</strong> Analyze the components of a computer-based solution and evaluate its performance against stated needs and constraints.</p><p><strong>CO8:</strong> Recognize personal knowledge gaps and plan self-directed learning to keep pace with changing computing technologies.</p><ul><li>Present the integrated solution with an installation checklist and testing evidence.</li><li>Evaluate the solution against usability, security, and cost constraints.</li></ul>",
+          "content_area": "<p><strong>Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical and Societal Impacts</strong></p><ul><li>Deployment of the basic web page and basic database in a simulated user environment</li><li>Testing evidence and installation checklist</li><li>Evaluation against usability, security, and cost constraints</li><li>Personal learning plan</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+          "assessment_tasks": "Final Project (Integrated Computing Solution)\nFinal Examination",
+          "time_frame": "Week 18 (5 hrs: 2 Lec, 3 Lab)",
+          "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+          "references": "",
+          "_rowId": "5cd4ce7e-fdf6-4139-98f8-fbbb0e10abbf",
+          "resources_materials": "Final Project Rubric\nInstallation Checklist Template\nLearning Management System (LeOnS)",
+          "teaching_learning_activities": "Project presentation\nPeer review\nReal Time Consultations",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical and Societal Impacts</strong></p><ul><li>Deployment of the basic web page and basic database in a simulated user environment</li><li>Testing evidence and installation checklist</li><li>Evaluation against usability, security, and cost constraints</li><li>Personal learning plan</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p>N/A</p>",
+          "content_area": "<p>CARE WEEK</p>",
+          "assessment_tasks": "N/A",
+          "time_frame": "Week 19",
+          "_sdgIds": "[]",
+          "references": "",
+          "_rowId": "545b0c4a-dd0b-4202-b4d1-151df7bf3a8d",
+          "resources_materials": "N/A",
+          "teaching_learning_activities": "N/A",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p>CARE WEEK</p>\",\"ids\":[]}"
+        }
+      ],
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds",
+          "alignment_assessment_tasks"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        },
+        "referenceReview": [
+          {
+            "rowIndex": 0,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "Course Orientation and Overview of the Computing Industry; class policies, and institutional vision, mission, and goals; deliverables, and laboratory rules; Computing industry sectors and IT professional roles; Fundamental concepts of computer systems"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unsupported",
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Course Orientation and Overview of the Computing Industry; class policies, and institutional vision, mission, and goals; deliverables, and laboratory rules; Computing industry sectors and IT professional roles; Fundamental concepts of computer systems",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Automation made processes more accurate and efficient, making operations smoother and increasing industry productivity. This study explored the integration of Robotic Process Automation (RPA) 1.0 in the academic operational tasks of the College of Computer Studies (CCS), focusing on automating adviser reportorial requirements. The main objective was to understand the existing step-by-step procedures for preparing and generating the adviser’s reportorial requirements such as delinquency, top 10 lists, dean’s and president’s lists, and assessing its automatability. Creating business process mode",
+                  "locator": "description:0+description:1600",
+                  "contentHash": "97771079015e3d0e30f21c5b"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt is an RPA thesis on automating adviser reports; it does not teach course orientation, policies, VMG, deliverables, lab rules, computing industry sectors, IT roles, or fundamental computer system concepts."
+              },
+              {
+                "sourceId": "cmtj18ip20031v08k4dquftlm",
+                "title": "Cloud Computing: Principles And Paradigms",
+                "identityFingerprint": "f785d8cc92d0706804c186c9",
+                "componentId": "t1:c1",
+                "phrase": "Course Orientation and Overview of the Computing Industry; class policies, and institutional vision, mission, and goals; deliverables, and laboratory rules; Computing industry sectors and IT professional roles; Fundamental concepts of computer systems",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Capturing the current state of the art in Cloud Computing technology and applications is the main goal of this book. The book’s secondary objective is to chart a course for future studies and technological developments that will pave the way for the establishment of a worldwide marketplace for cloud computing services catering to commercial, government, academic, and consumer needs. The book is designed to be a reference for a wide range of readers, including systems architects, developers, practitioners, new researchers, and graduate students.",
+                  "locator": "description:0",
+                  "contentHash": "0e56cc00bd90ec76cb0b9af4"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt describes a cloud computing reference book's goals and audience; it does not teach course orientation, policies, computing industry sectors, IT roles, or fundamental computer system concepts."
+              }
+            ]
+          },
+          {
+            "rowIndex": 1,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "Computer Systems and Hardware Architecture; Processor, control unit, and memory; Input and output devices; Storage devices and hierarchy; Data path across system components"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unsupported",
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Computer Systems and Hardware Architecture; Processor, control unit, and memory; Input and output devices; Storage devices and hierarchy; Data path across system components",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Automation made processes more accurate and efficient, making operations smoother and increasing industry productivity. This study explored the integration of Robotic Process Automation (RPA) 1.0 in the academic operational tasks of the College of Computer Studies (CCS), focusing on automating adviser reportorial requirements. The main objective was to understand the existing step-by-step procedures for preparing and generating the adviser’s reportorial requirements such as delinquency, top 10 lists, dean’s and president’s lists, and assessing its automatability. Creating business process mode",
+                  "locator": "description:0+description:1600",
+                  "contentHash": "97771079015e3d0e30f21c5b"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt describes RPA automation of academic reports; it does not teach processor, control unit, memory, I/O devices, storage hierarchy, or data paths across system components."
+              },
+              {
+                "sourceId": "cmtj18ip20031v08k4dquftlm",
+                "title": "Cloud Computing: Principles And Paradigms",
+                "identityFingerprint": "f785d8cc92d0706804c186c9",
+                "componentId": "t1:c1",
+                "phrase": "Computer Systems and Hardware Architecture; Processor, control unit, and memory; Input and output devices; Storage devices and hierarchy; Data path across system components",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Capturing the current state of the art in Cloud Computing technology and applications is the main goal of this book. The book’s secondary objective is to chart a course for future studies and technological developments that will pave the way for the establishment of a worldwide marketplace for cloud computing services catering to commercial, government, academic, and consumer needs. The book is designed to be a reference for a wide range of readers, including systems architects, developers, practitioners, new researchers, and graduate students.",
+                  "locator": "description:0",
+                  "contentHash": "0e56cc00bd90ec76cb0b9af4"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt is a cloud computing book description aimed at architects and researchers; it does not teach processor, memory, I/O, storage hierarchy, or data path across system components."
+              }
+            ]
+          },
+          {
+            "rowIndex": 2,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "Data Representation; Number systems: binary, decimal, hexadecimal; Character and numeric data formats; Representation of text, images, audio, and video; Units of storage and data size estimation"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unsupported",
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Data Representation; Number systems: binary, decimal, hexadecimal; Character and numeric data formats; Representation of text, images, audio, and video; Units of storage and data size estimation",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Automation made processes more accurate and efficient, making operations smoother and increasing industry productivity. This study explored the integration of Robotic Process Automation (RPA) 1.0 in the academic operational tasks of the College of Computer Studies (CCS), focusing on automating adviser reportorial requirements. The main objective was to understand the existing step-by-step procedures for preparing and generating the adviser’s reportorial requirements such as delinquency, top 10 lists, dean’s and president’s lists, and assessing its automatability. Creating business process mode",
+                  "locator": "description:0+description:1600",
+                  "contentHash": "97771079015e3d0e30f21c5b"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt covers RPA workflow automation and report generation; it does not teach number systems, character/numeric formats, media representation, or storage size estimation."
+              },
+              {
+                "sourceId": "cmtj18ip20031v08k4dquftlm",
+                "title": "Cloud Computing: Principles And Paradigms",
+                "identityFingerprint": "f785d8cc92d0706804c186c9",
+                "componentId": "t1:c1",
+                "phrase": "Data Representation; Number systems: binary, decimal, hexadecimal; Character and numeric data formats; Representation of text, images, audio, and video; Units of storage and data size estimation",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Capturing the current state of the art in Cloud Computing technology and applications is the main goal of this book. The book’s secondary objective is to chart a course for future studies and technological developments that will pave the way for the establishment of a worldwide marketplace for cloud computing services catering to commercial, government, academic, and consumer needs. The book is designed to be a reference for a wide range of readers, including systems architects, developers, practitioners, new researchers, and graduate students.",
+                  "locator": "description:0",
+                  "contentHash": "0e56cc00bd90ec76cb0b9af4"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt describes cloud computing technology and applications; it does not teach number systems, character/numeric formats, media representation, or storage size estimation."
+              }
+            ]
+          },
+          {
+            "rowIndex": 3,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "Software Basics; System software and application software; Software licensing and acceptable-use practices; Installation, updating, and file organization practices; Standards and best practices in software use"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unsupported",
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Software Basics; System software and application software; Software licensing and acceptable-use practices; Installation, updating, and file organization practices; Standards and best practices in software use",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "generation using Microsoft Power Automate, but despite these improvements, challenges such as complex tasks, security concerns, and dependency on internet connectivity were identified. The study concluded that RPA significantly improved efficiency and accuracy in academic operations and recommends continued updates. Undergraduate Theses (BSIS) - Information Systems. Includes bibliographical references.",
+                  "locator": "description:1600",
+                  "contentHash": "02db372421d84d9054585404"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt mentions Microsoft Power Automate and security concerns incidentally; it does not teach system vs application software, licensing, installation, file organization, or software best practices."
+              },
+              {
+                "sourceId": "cmtj18ip20031v08k4dquftlm",
+                "title": "Cloud Computing: Principles And Paradigms",
+                "identityFingerprint": "f785d8cc92d0706804c186c9",
+                "componentId": "t1:c1",
+                "phrase": "Software Basics; System software and application software; Software licensing and acceptable-use practices; Installation, updating, and file organization practices; Standards and best practices in software use",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Capturing the current state of the art in Cloud Computing technology and applications is the main goal of this book. The book’s secondary objective is to chart a course for future studies and technological developments that will pave the way for the establishment of a worldwide marketplace for cloud computing services catering to commercial, government, academic, and consumer needs. The book is designed to be a reference for a wide range of readers, including systems architects, developers, practitioners, new researchers, and graduate students.",
+                  "locator": "description:0",
+                  "contentHash": "0e56cc00bd90ec76cb0b9af4"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt is a cloud computing reference book description; it does not teach system vs application software, licensing, installation, file organization, or software best practices."
+              }
+            ]
+          },
+          {
+            "rowIndex": 4,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "Operating Systems and Productivity Tools; Operating system functions and interfaces; File, folder, and user account management; Word processing, spreadsheets, and presentations; Productivity outputs for organizational tasks"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unsupported",
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Operating Systems and Productivity Tools; Operating system functions and interfaces; File, folder, and user account management; Word processing, spreadsheets, and presentations; Productivity outputs for organizational tasks",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Automation made processes more accurate and efficient, making operations smoother and increasing industry productivity. This study explored the integration of Robotic Process Automation (RPA) 1.0 in the academic operational tasks of the College of Computer Studies (CCS), focusing on automating adviser reportorial requirements. The main objective was to understand the existing step-by-step procedures for preparing and generating the adviser’s reportorial requirements such as delinquency, top 10 lists, dean’s and president’s lists, and assessing its automatability. Creating business process mode",
+                  "locator": "description:0+description:1600",
+                  "contentHash": "97771079015e3d0e30f21c5b"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt concerns RPA automation of adviser reports; it does not teach OS functions/interfaces, file/folder/account management, word processing, spreadsheets, presentations, or productivity outputs."
+              },
+              {
+                "sourceId": "cmtj18ip20031v08k4dquftlm",
+                "title": "Cloud Computing: Principles And Paradigms",
+                "identityFingerprint": "f785d8cc92d0706804c186c9",
+                "componentId": "t1:c1",
+                "phrase": "Operating Systems and Productivity Tools; Operating system functions and interfaces; File, folder, and user account management; Word processing, spreadsheets, and presentations; Productivity outputs for organizational tasks",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Capturing the current state of the art in Cloud Computing technology and applications is the main goal of this book. The book’s secondary objective is to chart a course for future studies and technological developments that will pave the way for the establishment of a worldwide marketplace for cloud computing services catering to commercial, government, academic, and consumer needs. The book is designed to be a reference for a wide range of readers, including systems architects, developers, practitioners, new researchers, and graduate students.",
+                  "locator": "description:0",
+                  "contentHash": "0e56cc00bd90ec76cb0b9af4"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt describes a cloud computing book's scope and readership; it does not teach operating system functions, file/account management, or productivity tools."
+              }
+            ]
+          },
+          {
+            "rowIndex": 5,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "Integration of Computer Systems, Data Representation, Software, Operating Systems, and Productivity Tools; Requirements analysis of a small organizational scenario; User needs translated into specifications; Consolidation of laboratory outputs into a portfolio"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unsupported",
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Integration of Computer Systems, Data Representation, Software, Operating Systems, and Productivity Tools; Requirements analysis of a small organizational scenario; User needs translated into specifications; Consolidation of laboratory outputs into a portfolio",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Automation made processes more accurate and efficient, making operations smoother and increasing industry productivity. This study explored the integration of Robotic Process Automation (RPA) 1.0 in the academic operational tasks of the College of Computer Studies (CCS), focusing on automating adviser reportorial requirements. The main objective was to understand the existing step-by-step procedures for preparing and generating the adviser’s reportorial requirements such as delinquency, top 10 lists, dean’s and president’s lists, and assessing its automatability. Creating business process mode",
+                  "locator": "description:0+description:1600",
+                  "contentHash": "97771079015e3d0e30f21c5b"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt is an RPA implementation study, not instruction in requirements analysis of an organizational scenario, translating user needs into specifications, or consolidating lab outputs into a portfolio."
+              },
+              {
+                "sourceId": "cmtj18ip20031v08k4dquftlm",
+                "title": "Cloud Computing: Principles And Paradigms",
+                "identityFingerprint": "f785d8cc92d0706804c186c9",
+                "componentId": "t1:c1",
+                "phrase": "Integration of Computer Systems, Data Representation, Software, Operating Systems, and Productivity Tools; Requirements analysis of a small organizational scenario; User needs translated into specifications; Consolidation of laboratory outputs into a portfolio",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Capturing the current state of the art in Cloud Computing technology and applications is the main goal of this book. The book’s secondary objective is to chart a course for future studies and technological developments that will pave the way for the establishment of a worldwide marketplace for cloud computing services catering to commercial, government, academic, and consumer needs. The book is designed to be a reference for a wide range of readers, including systems architects, developers, practitioners, new researchers, and graduate students.",
+                  "locator": "description:0",
+                  "contentHash": "0e56cc00bd90ec76cb0b9af4"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt is a cloud computing book description; it does not teach requirements analysis of an organizational scenario, translating user needs into specifications, or portfolio consolidation."
+              }
+            ]
+          },
+          {
+            "rowIndex": 7,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "Network Communications; Network types and topologies; Network devices and transmission media; Data transmission and addressing basics"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unsupported",
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Network Communications; Network types and topologies; Network devices and transmission media; Data transmission and addressing basics",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Automation made processes more accurate and efficient, making operations smoother and increasing industry productivity. This study explored the integration of Robotic Process Automation (RPA) 1.0 in the academic operational tasks of the College of Computer Studies (CCS), focusing on automating adviser reportorial requirements. The main objective was to understand the existing step-by-step procedures for preparing and generating the adviser’s reportorial requirements such as delinquency, top 10 lists, dean’s and president’s lists, and assessing its automatability. Creating business process mode",
+                  "locator": "description:0",
+                  "contentHash": "299395880f4bef4ddfd489f6"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt discusses RPA automation and internet connectivity dependency; it does not teach network types, topologies, devices, transmission media, or data transmission and addressing basics."
+              }
+            ]
+          },
+          {
+            "rowIndex": 8,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "Internet Technologies and Basic Web Development; Internet services and the World Wide Web; Web addressing and browsers; Basic web page structure and formatting; Laboratory production of a basic web page"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unsupported",
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Internet Technologies and Basic Web Development; Internet services and the World Wide Web; Web addressing and browsers; Basic web page structure and formatting; Laboratory production of a basic web page",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "generation using Microsoft Power Automate, but despite these improvements, challenges such as complex tasks, security concerns, and dependency on internet connectivity were identified. The study concluded that RPA significantly improved efficiency and accuracy in academic operations and recommends continued updates. Undergraduate Theses (BSIS) - Information Systems. Includes bibliographical references.",
+                  "locator": "description:1600",
+                  "contentHash": "02db372421d84d9054585404"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt mentions internet connectivity only as a limitation of RPA; it does not teach internet services, WWW, web addressing, browsers, web page structure, or producing a web page."
+              },
+              {
+                "sourceId": "cmtj18ip20031v08k4dquftlm",
+                "title": "Cloud Computing: Principles And Paradigms",
+                "identityFingerprint": "f785d8cc92d0706804c186c9",
+                "componentId": "t1:c1",
+                "phrase": "Internet Technologies and Basic Web Development; Internet services and the World Wide Web; Web addressing and browsers; Basic web page structure and formatting; Laboratory production of a basic web page",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Capturing the current state of the art in Cloud Computing technology and applications is the main goal of this book. The book’s secondary objective is to chart a course for future studies and technological developments that will pave the way for the establishment of a worldwide marketplace for cloud computing services catering to commercial, government, academic, and consumer needs. The book is designed to be a reference for a wide range of readers, including systems architects, developers, practitioners, new researchers, and graduate students.",
+                  "locator": "description:0",
+                  "contentHash": "0e56cc00bd90ec76cb0b9af4"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt describes cloud computing technology and applications; it does not teach internet services, web addressing, browsers, web page structure, or producing a basic web page."
+              }
+            ]
+          },
+          {
+            "rowIndex": 9,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "Basic Database Concepts; Tables, records, fields, and keys; Basic data entry and retrieval; Databases in organizational operations"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unsupported",
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Basic Database Concepts; Tables, records, fields, and keys; Basic data entry and retrieval; Databases in organizational operations",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Automation made processes more accurate and efficient, making operations smoother and increasing industry productivity. This study explored the integration of Robotic Process Automation (RPA) 1.0 in the academic operational tasks of the College of Computer Studies (CCS), focusing on automating adviser reportorial requirements. The main objective was to understand the existing step-by-step procedures for preparing and generating the adviser’s reportorial requirements such as delinquency, top 10 lists, dean’s and president’s lists, and assessing its automatability. Creating business process mode",
+                  "locator": "description:0+description:1600",
+                  "contentHash": "97771079015e3d0e30f21c5b"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt concerns automating reportorial requirements with RPA; it does not teach tables, records, fields, keys, data entry/retrieval, or databases in organizational operations."
+              }
+            ]
+          },
+          {
+            "rowIndex": 10,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "Information Security and Ethical and Societal Impacts of Computing; Information security threats and safeguards; Data privacy and intellectual property; Professional and ethical responsibilities; Societal impacts of modern computing"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unsupported",
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Information Security and Ethical and Societal Impacts of Computing; Information security threats and safeguards; Data privacy and intellectual property; Professional and ethical responsibilities; Societal impacts of modern computing",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Automation made processes more accurate and efficient, making operations smoother and increasing industry productivity. This study explored the integration of Robotic Process Automation (RPA) 1.0 in the academic operational tasks of the College of Computer Studies (CCS), focusing on automating adviser reportorial requirements. The main objective was to understand the existing step-by-step procedures for preparing and generating the adviser’s reportorial requirements such as delinquency, top 10 lists, dean’s and president’s lists, and assessing its automatability. Creating business process mode",
+                  "locator": "description:0+description:1600",
+                  "contentHash": "97771079015e3d0e30f21c5b"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt notes security concerns and internet dependency as RPA challenges; it does not teach security threats/safeguards, data privacy, IP, professional ethics, or societal impacts of computing."
+              },
+              {
+                "sourceId": "cmtj18ip20031v08k4dquftlm",
+                "title": "Cloud Computing: Principles And Paradigms",
+                "identityFingerprint": "f785d8cc92d0706804c186c9",
+                "componentId": "t1:c1",
+                "phrase": "Information Security and Ethical and Societal Impacts of Computing; Information security threats and safeguards; Data privacy and intellectual property; Professional and ethical responsibilities; Societal impacts of modern computing",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Capturing the current state of the art in Cloud Computing technology and applications is the main goal of this book. The book’s secondary objective is to chart a course for future studies and technological developments that will pave the way for the establishment of a worldwide marketplace for cloud computing services catering to commercial, government, academic, and consumer needs. The book is designed to be a reference for a wide range of readers, including systems architects, developers, practitioners, new researchers, and graduate students.",
+                  "locator": "description:0",
+                  "contentHash": "0e56cc00bd90ec76cb0b9af4"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt is a cloud computing book description; it does not teach security threats and safeguards, privacy, intellectual property, professional ethics, or societal impacts of computing."
+              }
+            ]
+          },
+          {
+            "rowIndex": 11,
+            "status": "needs_review",
+            "evidenceStatus": "unavailable",
+            "advisoryVerdict": "unsupported",
+            "uncoveredSubtopics": [
+              "Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical and Societal Impacts; Deployment of the basic web page and basic database in a simulated user environment; Testing evidence and installation checklist; Evaluation against usability, security, and cost constraints; Personal learning plan"
+            ],
+            "citationMappingVersion": 5,
+            "rowStatus": "unsupported",
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical and Societal Impacts; Deployment of the basic web page and basic database in a simulated user environment; Testing evidence and installation checklist; Evaluation against usability, security, and cost constraints; Personal learning plan",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Automation made processes more accurate and efficient, making operations smoother and increasing industry productivity. This study explored the integration of Robotic Process Automation (RPA) 1.0 in the academic operational tasks of the College of Computer Studies (CCS), focusing on automating adviser reportorial requirements. The main objective was to understand the existing step-by-step procedures for preparing and generating the adviser’s reportorial requirements such as delinquency, top 10 lists, dean’s and president’s lists, and assessing its automatability. Creating business process mode",
+                  "locator": "description:0+description:1600",
+                  "contentHash": "97771079015e3d0e30f21c5b"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt is a thesis on RPA automation of adviser reportorial tasks, covering workflow automation and efficiency/accuracy evaluation. It does not teach deploying a web page and database in a simulated environment, testing evidence/installation checklist, usability-security-cost evaluation, or a p"
+              }
+            ]
+          }
+        ],
+        "referenceMapping": [
+          {
+            "rowIndex": 0,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "d39dea26-7464-44f0-a513-ad68a222b8c6",
+            "topicField": "content_area",
+            "topicHash": "4b7a1d1583ee5aef71203cde",
+            "topicText": "<p><strong>Course Orientation and Overview of the Computing Industry</strong></p><ul><li>Grading system, class policies, and institutional vision, mission, and goals</li><li>Course requirements, deliverables, and laboratory rules</li><li>Computing industry sectors and IT professional roles</li><li>Fundamental concepts of computer systems</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Course Orientation and Overview of the Computing Industry; class policies, and institutional vision, mission, and goals; deliverables, and laboratory rules; Computing industry sectors and IT professional roles; Fundamental concepts of computer systems",
+                "hash": "4b7a1d1583ee5aef71203cde",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Course Orientation and Overview of the Computing Industry; class policies, and institutional vision, mission, and goals; deliverables, and laboratory rules; Computing industry sectors and IT professional roles; Fundamental concepts of computer systems",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Course Orientation and Overview of the Computing Industry; class policies, and institutional vision, mission, and goals; deliverables, and laboratory rules; Computing industry sectors and IT professional roles; Fundamental concepts of computer systems",
+                "status": "unsupported",
+                "reason": "no_supported_evidence"
+              }
+            ],
+            "status": "unsupported",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "c96a968a80146d551ffea77d",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Course Orientation and Overview of the Computing Industry; class policies, and institutional vision, mission, and goals; deliverables, and laboratory rules; Computing industry sectors and IT professional roles; Fundamental concepts of computer systems",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Automation made processes more accurate and efficient, making operations smoother and increasing industry productivity. This study explored the integration of Robotic Process Automation (RPA) 1.0 in the academic operational tasks of the College of Computer Studies (CCS), focusing on automating adviser reportorial requirements. The main objective was to understand the existing step-by-step procedures for preparing and generating the adviser’s reportorial requirements such as delinquency, top 10 lists, dean’s and president’s lists, and assessing its automatability. Creating business process mode",
+                  "locator": "description:0+description:1600",
+                  "contentHash": "97771079015e3d0e30f21c5b"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt is an RPA thesis on automating adviser reports; it does not teach course orientation, policies, VMG, deliverables, lab rules, computing industry sectors, IT roles, or fundamental computer system concepts."
+              },
+              {
+                "sourceId": "cmtj18ip20031v08k4dquftlm",
+                "title": "Cloud Computing: Principles And Paradigms",
+                "identityFingerprint": "f785d8cc92d0706804c186c9",
+                "componentId": "t1:c1",
+                "phrase": "Course Orientation and Overview of the Computing Industry; class policies, and institutional vision, mission, and goals; deliverables, and laboratory rules; Computing industry sectors and IT professional roles; Fundamental concepts of computer systems",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Capturing the current state of the art in Cloud Computing technology and applications is the main goal of this book. The book’s secondary objective is to chart a course for future studies and technological developments that will pave the way for the establishment of a worldwide marketplace for cloud computing services catering to commercial, government, academic, and consumer needs. The book is designed to be a reference for a wide range of readers, including systems architects, developers, practitioners, new researchers, and graduate students.",
+                  "locator": "description:0",
+                  "contentHash": "0e56cc00bd90ec76cb0b9af4"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt describes a cloud computing reference book's goals and audience; it does not teach course orientation, policies, computing industry sectors, IT roles, or fundamental computer system concepts."
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 1,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "e3513ad1-2132-436d-ba3a-373e2d4665c8",
+            "topicField": "content_area",
+            "topicHash": "577532f4e8f63d8e09b55260",
+            "topicText": "<p><strong>Computer Systems and Hardware Architecture</strong></p><ul><li>Processor, control unit, and memory</li><li>Input and output devices</li><li>Storage devices and hierarchy</li><li>Data path across system components</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Computer Systems and Hardware Architecture; Processor, control unit, and memory; Input and output devices; Storage devices and hierarchy; Data path across system components",
+                "hash": "577532f4e8f63d8e09b55260",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Computer Systems and Hardware Architecture; Processor, control unit, and memory; Input and output devices; Storage devices and hierarchy; Data path across system components",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Computer Systems and Hardware Architecture; Processor, control unit, and memory; Input and output devices; Storage devices and hierarchy; Data path across system components",
+                "status": "unsupported",
+                "reason": "no_supported_evidence"
+              }
+            ],
+            "status": "unsupported",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "c96a968a80146d551ffea77d",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Computer Systems and Hardware Architecture; Processor, control unit, and memory; Input and output devices; Storage devices and hierarchy; Data path across system components",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Automation made processes more accurate and efficient, making operations smoother and increasing industry productivity. This study explored the integration of Robotic Process Automation (RPA) 1.0 in the academic operational tasks of the College of Computer Studies (CCS), focusing on automating adviser reportorial requirements. The main objective was to understand the existing step-by-step procedures for preparing and generating the adviser’s reportorial requirements such as delinquency, top 10 lists, dean’s and president’s lists, and assessing its automatability. Creating business process mode",
+                  "locator": "description:0+description:1600",
+                  "contentHash": "97771079015e3d0e30f21c5b"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt describes RPA automation of academic reports; it does not teach processor, control unit, memory, I/O devices, storage hierarchy, or data paths across system components."
+              },
+              {
+                "sourceId": "cmtj18ip20031v08k4dquftlm",
+                "title": "Cloud Computing: Principles And Paradigms",
+                "identityFingerprint": "f785d8cc92d0706804c186c9",
+                "componentId": "t1:c1",
+                "phrase": "Computer Systems and Hardware Architecture; Processor, control unit, and memory; Input and output devices; Storage devices and hierarchy; Data path across system components",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Capturing the current state of the art in Cloud Computing technology and applications is the main goal of this book. The book’s secondary objective is to chart a course for future studies and technological developments that will pave the way for the establishment of a worldwide marketplace for cloud computing services catering to commercial, government, academic, and consumer needs. The book is designed to be a reference for a wide range of readers, including systems architects, developers, practitioners, new researchers, and graduate students.",
+                  "locator": "description:0",
+                  "contentHash": "0e56cc00bd90ec76cb0b9af4"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt is a cloud computing book description aimed at architects and researchers; it does not teach processor, memory, I/O, storage hierarchy, or data path across system components."
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 2,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "aa39e7ad-ba58-4ce0-ab4b-7382ce9e22a7",
+            "topicField": "content_area",
+            "topicHash": "73622412a8bc55c5a1974b67",
+            "topicText": "<p><strong>Data Representation</strong></p><ul><li>Number systems: binary, decimal, hexadecimal</li><li>Character and numeric data formats</li><li>Representation of text, images, audio, and video</li><li>Units of storage and data size estimation</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Data Representation; Number systems: binary, decimal, hexadecimal; Character and numeric data formats; Representation of text, images, audio, and video; Units of storage and data size estimation",
+                "hash": "73622412a8bc55c5a1974b67",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Data Representation; Number systems: binary, decimal, hexadecimal; Character and numeric data formats; Representation of text, images, audio, and video; Units of storage and data size estimation",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Data Representation; Number systems: binary, decimal, hexadecimal; Character and numeric data formats; Representation of text, images, audio, and video; Units of storage and data size estimation",
+                "status": "unsupported",
+                "reason": "no_supported_evidence"
+              }
+            ],
+            "status": "unsupported",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "c96a968a80146d551ffea77d",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Data Representation; Number systems: binary, decimal, hexadecimal; Character and numeric data formats; Representation of text, images, audio, and video; Units of storage and data size estimation",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Automation made processes more accurate and efficient, making operations smoother and increasing industry productivity. This study explored the integration of Robotic Process Automation (RPA) 1.0 in the academic operational tasks of the College of Computer Studies (CCS), focusing on automating adviser reportorial requirements. The main objective was to understand the existing step-by-step procedures for preparing and generating the adviser’s reportorial requirements such as delinquency, top 10 lists, dean’s and president’s lists, and assessing its automatability. Creating business process mode",
+                  "locator": "description:0+description:1600",
+                  "contentHash": "97771079015e3d0e30f21c5b"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt covers RPA workflow automation and report generation; it does not teach number systems, character/numeric formats, media representation, or storage size estimation."
+              },
+              {
+                "sourceId": "cmtj18ip20031v08k4dquftlm",
+                "title": "Cloud Computing: Principles And Paradigms",
+                "identityFingerprint": "f785d8cc92d0706804c186c9",
+                "componentId": "t1:c1",
+                "phrase": "Data Representation; Number systems: binary, decimal, hexadecimal; Character and numeric data formats; Representation of text, images, audio, and video; Units of storage and data size estimation",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Capturing the current state of the art in Cloud Computing technology and applications is the main goal of this book. The book’s secondary objective is to chart a course for future studies and technological developments that will pave the way for the establishment of a worldwide marketplace for cloud computing services catering to commercial, government, academic, and consumer needs. The book is designed to be a reference for a wide range of readers, including systems architects, developers, practitioners, new researchers, and graduate students.",
+                  "locator": "description:0",
+                  "contentHash": "0e56cc00bd90ec76cb0b9af4"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt describes cloud computing technology and applications; it does not teach number systems, character/numeric formats, media representation, or storage size estimation."
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 3,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "ab716a15-669b-496b-ae2a-cd64ece3b6b4",
+            "topicField": "content_area",
+            "topicHash": "e261452a1e277f18e29792ba",
+            "topicText": "<p><strong>Software Basics</strong></p><ul><li>System software and application software</li><li>Software licensing and acceptable-use practices</li><li>Installation, updating, and file organization practices</li><li>Standards and best practices in software use</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Software Basics; System software and application software; Software licensing and acceptable-use practices; Installation, updating, and file organization practices; Standards and best practices in software use",
+                "hash": "e261452a1e277f18e29792ba",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Software Basics; System software and application software; Software licensing and acceptable-use practices; Installation, updating, and file organization practices; Standards and best practices in software use",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Software Basics; System software and application software; Software licensing and acceptable-use practices; Installation, updating, and file organization practices; Standards and best practices in software use",
+                "status": "unsupported",
+                "reason": "no_supported_evidence"
+              }
+            ],
+            "status": "unsupported",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "c96a968a80146d551ffea77d",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Software Basics; System software and application software; Software licensing and acceptable-use practices; Installation, updating, and file organization practices; Standards and best practices in software use",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "generation using Microsoft Power Automate, but despite these improvements, challenges such as complex tasks, security concerns, and dependency on internet connectivity were identified. The study concluded that RPA significantly improved efficiency and accuracy in academic operations and recommends continued updates. Undergraduate Theses (BSIS) - Information Systems. Includes bibliographical references.",
+                  "locator": "description:1600",
+                  "contentHash": "02db372421d84d9054585404"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt mentions Microsoft Power Automate and security concerns incidentally; it does not teach system vs application software, licensing, installation, file organization, or software best practices."
+              },
+              {
+                "sourceId": "cmtj18ip20031v08k4dquftlm",
+                "title": "Cloud Computing: Principles And Paradigms",
+                "identityFingerprint": "f785d8cc92d0706804c186c9",
+                "componentId": "t1:c1",
+                "phrase": "Software Basics; System software and application software; Software licensing and acceptable-use practices; Installation, updating, and file organization practices; Standards and best practices in software use",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Capturing the current state of the art in Cloud Computing technology and applications is the main goal of this book. The book’s secondary objective is to chart a course for future studies and technological developments that will pave the way for the establishment of a worldwide marketplace for cloud computing services catering to commercial, government, academic, and consumer needs. The book is designed to be a reference for a wide range of readers, including systems architects, developers, practitioners, new researchers, and graduate students.",
+                  "locator": "description:0",
+                  "contentHash": "0e56cc00bd90ec76cb0b9af4"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt is a cloud computing reference book description; it does not teach system vs application software, licensing, installation, file organization, or software best practices."
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 4,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "f9dcc3f0-5a0b-47e3-8b70-8c8b7cdb0e07",
+            "topicField": "content_area",
+            "topicHash": "27f1ffd2b128bc5fcde26bcc",
+            "topicText": "<p><strong>Operating Systems and Productivity Tools</strong></p><ul><li>Operating system functions and interfaces</li><li>File, folder, and user account management</li><li>Word processing, spreadsheets, and presentations</li><li>Productivity outputs for organizational tasks</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Operating Systems and Productivity Tools; Operating system functions and interfaces; File, folder, and user account management; Word processing, spreadsheets, and presentations; Productivity outputs for organizational tasks",
+                "hash": "27f1ffd2b128bc5fcde26bcc",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Operating Systems and Productivity Tools; Operating system functions and interfaces; File, folder, and user account management; Word processing, spreadsheets, and presentations; Productivity outputs for organizational tasks",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Operating Systems and Productivity Tools; Operating system functions and interfaces; File, folder, and user account management; Word processing, spreadsheets, and presentations; Productivity outputs for organizational tasks",
+                "status": "unsupported",
+                "reason": "no_supported_evidence"
+              }
+            ],
+            "status": "unsupported",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "c96a968a80146d551ffea77d",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Operating Systems and Productivity Tools; Operating system functions and interfaces; File, folder, and user account management; Word processing, spreadsheets, and presentations; Productivity outputs for organizational tasks",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Automation made processes more accurate and efficient, making operations smoother and increasing industry productivity. This study explored the integration of Robotic Process Automation (RPA) 1.0 in the academic operational tasks of the College of Computer Studies (CCS), focusing on automating adviser reportorial requirements. The main objective was to understand the existing step-by-step procedures for preparing and generating the adviser’s reportorial requirements such as delinquency, top 10 lists, dean’s and president’s lists, and assessing its automatability. Creating business process mode",
+                  "locator": "description:0+description:1600",
+                  "contentHash": "97771079015e3d0e30f21c5b"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt concerns RPA automation of adviser reports; it does not teach OS functions/interfaces, file/folder/account management, word processing, spreadsheets, presentations, or productivity outputs."
+              },
+              {
+                "sourceId": "cmtj18ip20031v08k4dquftlm",
+                "title": "Cloud Computing: Principles And Paradigms",
+                "identityFingerprint": "f785d8cc92d0706804c186c9",
+                "componentId": "t1:c1",
+                "phrase": "Operating Systems and Productivity Tools; Operating system functions and interfaces; File, folder, and user account management; Word processing, spreadsheets, and presentations; Productivity outputs for organizational tasks",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Capturing the current state of the art in Cloud Computing technology and applications is the main goal of this book. The book’s secondary objective is to chart a course for future studies and technological developments that will pave the way for the establishment of a worldwide marketplace for cloud computing services catering to commercial, government, academic, and consumer needs. The book is designed to be a reference for a wide range of readers, including systems architects, developers, practitioners, new researchers, and graduate students.",
+                  "locator": "description:0",
+                  "contentHash": "0e56cc00bd90ec76cb0b9af4"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt describes a cloud computing book's scope and readership; it does not teach operating system functions, file/account management, or productivity tools."
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 5,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "ff2db0f4-8953-4465-a307-5b1eb3c8433d",
+            "topicField": "content_area",
+            "topicHash": "4a4ded3a7d1ead018fbebaca",
+            "topicText": "<p><strong>Integration of Computer Systems, Data Representation, Software, Operating Systems, and Productivity Tools</strong></p><ul><li>Requirements analysis of a small organizational scenario</li><li>User needs translated into specifications</li><li>Consolidation of laboratory outputs into a portfolio</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Integration of Computer Systems, Data Representation, Software, Operating Systems, and Productivity Tools; Requirements analysis of a small organizational scenario; User needs translated into specifications; Consolidation of laboratory outputs into a portfolio",
+                "hash": "4a4ded3a7d1ead018fbebaca",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Integration of Computer Systems, Data Representation, Software, Operating Systems, and Productivity Tools; Requirements analysis of a small organizational scenario; User needs translated into specifications; Consolidation of laboratory outputs into a portfolio",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Integration of Computer Systems, Data Representation, Software, Operating Systems, and Productivity Tools; Requirements analysis of a small organizational scenario; User needs translated into specifications; Consolidation of laboratory outputs into a portfolio",
+                "status": "unsupported",
+                "reason": "no_supported_evidence"
+              }
+            ],
+            "status": "unsupported",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "c96a968a80146d551ffea77d",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Integration of Computer Systems, Data Representation, Software, Operating Systems, and Productivity Tools; Requirements analysis of a small organizational scenario; User needs translated into specifications; Consolidation of laboratory outputs into a portfolio",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Automation made processes more accurate and efficient, making operations smoother and increasing industry productivity. This study explored the integration of Robotic Process Automation (RPA) 1.0 in the academic operational tasks of the College of Computer Studies (CCS), focusing on automating adviser reportorial requirements. The main objective was to understand the existing step-by-step procedures for preparing and generating the adviser’s reportorial requirements such as delinquency, top 10 lists, dean’s and president’s lists, and assessing its automatability. Creating business process mode",
+                  "locator": "description:0+description:1600",
+                  "contentHash": "97771079015e3d0e30f21c5b"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt is an RPA implementation study, not instruction in requirements analysis of an organizational scenario, translating user needs into specifications, or consolidating lab outputs into a portfolio."
+              },
+              {
+                "sourceId": "cmtj18ip20031v08k4dquftlm",
+                "title": "Cloud Computing: Principles And Paradigms",
+                "identityFingerprint": "f785d8cc92d0706804c186c9",
+                "componentId": "t1:c1",
+                "phrase": "Integration of Computer Systems, Data Representation, Software, Operating Systems, and Productivity Tools; Requirements analysis of a small organizational scenario; User needs translated into specifications; Consolidation of laboratory outputs into a portfolio",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Capturing the current state of the art in Cloud Computing technology and applications is the main goal of this book. The book’s secondary objective is to chart a course for future studies and technological developments that will pave the way for the establishment of a worldwide marketplace for cloud computing services catering to commercial, government, academic, and consumer needs. The book is designed to be a reference for a wide range of readers, including systems architects, developers, practitioners, new researchers, and graduate students.",
+                  "locator": "description:0",
+                  "contentHash": "0e56cc00bd90ec76cb0b9af4"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt is a cloud computing book description; it does not teach requirements analysis of an organizational scenario, translating user needs into specifications, or portfolio consolidation."
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 7,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "8033d6f8-5464-4c67-ba90-dda9da0436ec",
+            "topicField": "content_area",
+            "topicHash": "b8ef37e13e301082e03f1c40",
+            "topicText": "<p><strong>Network Communications</strong></p><ul><li>Network types and topologies</li><li>Network devices and transmission media</li><li>Data transmission and addressing basics</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Network Communications; Network types and topologies; Network devices and transmission media; Data transmission and addressing basics",
+                "hash": "b8ef37e13e301082e03f1c40",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Network Communications; Network types and topologies; Network devices and transmission media; Data transmission and addressing basics",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Network Communications; Network types and topologies; Network devices and transmission media; Data transmission and addressing basics",
+                "status": "unsupported",
+                "reason": "no_supported_evidence"
+              }
+            ],
+            "status": "unsupported",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "c96a968a80146d551ffea77d",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Network Communications; Network types and topologies; Network devices and transmission media; Data transmission and addressing basics",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Automation made processes more accurate and efficient, making operations smoother and increasing industry productivity. This study explored the integration of Robotic Process Automation (RPA) 1.0 in the academic operational tasks of the College of Computer Studies (CCS), focusing on automating adviser reportorial requirements. The main objective was to understand the existing step-by-step procedures for preparing and generating the adviser’s reportorial requirements such as delinquency, top 10 lists, dean’s and president’s lists, and assessing its automatability. Creating business process mode",
+                  "locator": "description:0",
+                  "contentHash": "299395880f4bef4ddfd489f6"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt discusses RPA automation and internet connectivity dependency; it does not teach network types, topologies, devices, transmission media, or data transmission and addressing basics."
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 8,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "d407047b-3a48-43e0-b43f-0c3bd082a198",
+            "topicField": "content_area",
+            "topicHash": "58c3f9cbe3d6e59df4110b41",
+            "topicText": "<p><strong>Internet Technologies and Basic Web Development</strong></p><ul><li>Internet services and the World Wide Web</li><li>Web addressing and browsers</li><li>Basic web page structure and formatting</li><li>Laboratory production of a basic web page</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Internet Technologies and Basic Web Development; Internet services and the World Wide Web; Web addressing and browsers; Basic web page structure and formatting; Laboratory production of a basic web page",
+                "hash": "58c3f9cbe3d6e59df4110b41",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Internet Technologies and Basic Web Development; Internet services and the World Wide Web; Web addressing and browsers; Basic web page structure and formatting; Laboratory production of a basic web page",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Internet Technologies and Basic Web Development; Internet services and the World Wide Web; Web addressing and browsers; Basic web page structure and formatting; Laboratory production of a basic web page",
+                "status": "unsupported",
+                "reason": "no_supported_evidence"
+              }
+            ],
+            "status": "unsupported",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "c96a968a80146d551ffea77d",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Internet Technologies and Basic Web Development; Internet services and the World Wide Web; Web addressing and browsers; Basic web page structure and formatting; Laboratory production of a basic web page",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "generation using Microsoft Power Automate, but despite these improvements, challenges such as complex tasks, security concerns, and dependency on internet connectivity were identified. The study concluded that RPA significantly improved efficiency and accuracy in academic operations and recommends continued updates. Undergraduate Theses (BSIS) - Information Systems. Includes bibliographical references.",
+                  "locator": "description:1600",
+                  "contentHash": "02db372421d84d9054585404"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt mentions internet connectivity only as a limitation of RPA; it does not teach internet services, WWW, web addressing, browsers, web page structure, or producing a web page."
+              },
+              {
+                "sourceId": "cmtj18ip20031v08k4dquftlm",
+                "title": "Cloud Computing: Principles And Paradigms",
+                "identityFingerprint": "f785d8cc92d0706804c186c9",
+                "componentId": "t1:c1",
+                "phrase": "Internet Technologies and Basic Web Development; Internet services and the World Wide Web; Web addressing and browsers; Basic web page structure and formatting; Laboratory production of a basic web page",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Capturing the current state of the art in Cloud Computing technology and applications is the main goal of this book. The book’s secondary objective is to chart a course for future studies and technological developments that will pave the way for the establishment of a worldwide marketplace for cloud computing services catering to commercial, government, academic, and consumer needs. The book is designed to be a reference for a wide range of readers, including systems architects, developers, practitioners, new researchers, and graduate students.",
+                  "locator": "description:0",
+                  "contentHash": "0e56cc00bd90ec76cb0b9af4"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt describes cloud computing technology and applications; it does not teach internet services, web addressing, browsers, web page structure, or producing a basic web page."
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 9,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "b17f86de-06ad-4f34-b93f-ca4633a1617a",
+            "topicField": "content_area",
+            "topicHash": "6942aa6879cce21a76be9c32",
+            "topicText": "<p><strong>Basic Database Concepts</strong></p><ul><li>Tables, records, fields, and keys</li><li>Basic data entry and retrieval</li><li>Databases in organizational operations</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Basic Database Concepts; Tables, records, fields, and keys; Basic data entry and retrieval; Databases in organizational operations",
+                "hash": "6942aa6879cce21a76be9c32",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Basic Database Concepts; Tables, records, fields, and keys; Basic data entry and retrieval; Databases in organizational operations",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Basic Database Concepts; Tables, records, fields, and keys; Basic data entry and retrieval; Databases in organizational operations",
+                "status": "unsupported",
+                "reason": "no_supported_evidence"
+              }
+            ],
+            "status": "unsupported",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "c96a968a80146d551ffea77d",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Basic Database Concepts; Tables, records, fields, and keys; Basic data entry and retrieval; Databases in organizational operations",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Automation made processes more accurate and efficient, making operations smoother and increasing industry productivity. This study explored the integration of Robotic Process Automation (RPA) 1.0 in the academic operational tasks of the College of Computer Studies (CCS), focusing on automating adviser reportorial requirements. The main objective was to understand the existing step-by-step procedures for preparing and generating the adviser’s reportorial requirements such as delinquency, top 10 lists, dean’s and president’s lists, and assessing its automatability. Creating business process mode",
+                  "locator": "description:0+description:1600",
+                  "contentHash": "97771079015e3d0e30f21c5b"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt concerns automating reportorial requirements with RPA; it does not teach tables, records, fields, keys, data entry/retrieval, or databases in organizational operations."
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 10,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "c811c92a-5c62-4e42-a5f5-2b97169c4efd",
+            "topicField": "content_area",
+            "topicHash": "a96025a4e954590f29c40cf6",
+            "topicText": "<p><strong>Information Security and Ethical and Societal Impacts of Computing</strong></p><ul><li>Information security threats and safeguards</li><li>Data privacy and intellectual property</li><li>Professional and ethical responsibilities</li><li>Societal impacts of modern computing</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Information Security and Ethical and Societal Impacts of Computing; Information security threats and safeguards; Data privacy and intellectual property; Professional and ethical responsibilities; Societal impacts of modern computing",
+                "hash": "a96025a4e954590f29c40cf6",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Information Security and Ethical and Societal Impacts of Computing; Information security threats and safeguards; Data privacy and intellectual property; Professional and ethical responsibilities; Societal impacts of modern computing",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Information Security and Ethical and Societal Impacts of Computing; Information security threats and safeguards; Data privacy and intellectual property; Professional and ethical responsibilities; Societal impacts of modern computing",
+                "status": "unsupported",
+                "reason": "no_supported_evidence"
+              }
+            ],
+            "status": "unsupported",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "c96a968a80146d551ffea77d",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Information Security and Ethical and Societal Impacts of Computing; Information security threats and safeguards; Data privacy and intellectual property; Professional and ethical responsibilities; Societal impacts of modern computing",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Automation made processes more accurate and efficient, making operations smoother and increasing industry productivity. This study explored the integration of Robotic Process Automation (RPA) 1.0 in the academic operational tasks of the College of Computer Studies (CCS), focusing on automating adviser reportorial requirements. The main objective was to understand the existing step-by-step procedures for preparing and generating the adviser’s reportorial requirements such as delinquency, top 10 lists, dean’s and president’s lists, and assessing its automatability. Creating business process mode",
+                  "locator": "description:0+description:1600",
+                  "contentHash": "97771079015e3d0e30f21c5b"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt notes security concerns and internet dependency as RPA challenges; it does not teach security threats/safeguards, data privacy, IP, professional ethics, or societal impacts of computing."
+              },
+              {
+                "sourceId": "cmtj18ip20031v08k4dquftlm",
+                "title": "Cloud Computing: Principles And Paradigms",
+                "identityFingerprint": "f785d8cc92d0706804c186c9",
+                "componentId": "t1:c1",
+                "phrase": "Information Security and Ethical and Societal Impacts of Computing; Information security threats and safeguards; Data privacy and intellectual property; Professional and ethical responsibilities; Societal impacts of modern computing",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Capturing the current state of the art in Cloud Computing technology and applications is the main goal of this book. The book’s secondary objective is to chart a course for future studies and technological developments that will pave the way for the establishment of a worldwide marketplace for cloud computing services catering to commercial, government, academic, and consumer needs. The book is designed to be a reference for a wide range of readers, including systems architects, developers, practitioners, new researchers, and graduate students.",
+                  "locator": "description:0",
+                  "contentHash": "0e56cc00bd90ec76cb0b9af4"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt is a cloud computing book description; it does not teach security threats and safeguards, privacy, intellectual property, professional ethics, or societal impacts of computing."
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          },
+          {
+            "rowIndex": 11,
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "5cd4ce7e-fdf6-4139-98f8-fbbb0e10abbf",
+            "topicField": "content_area",
+            "topicHash": "a794281171858606a7edbfce",
+            "topicText": "<p><strong>Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical and Societal Impacts</strong></p><ul><li>Deployment of the basic web page and basic database in a simulated user environment</li><li>Testing evidence and installation checklist</li><li>Evaluation against usability, security, and cost constraints</li><li>Personal learning plan</li></ul>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical and Societal Impacts; Deployment of the basic web page and basic database in a simulated user environment; Testing evidence and installation checklist; Evaluation against usability, security, and cost constraints; Personal learning plan",
+                "hash": "a794281171858606a7edbfce",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical and Societal Impacts; Deployment of the basic web page and basic database in a simulated user environment; Testing evidence and installation checklist; Evaluation against usability, security, and cost constraints; Personal learning plan",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical and Societal Impacts; Deployment of the basic web page and basic database in a simulated user environment; Testing evidence and installation checklist; Evaluation against usability, security, and cost constraints; Personal learning plan",
+                "status": "unsupported",
+                "reason": "no_supported_evidence"
+              }
+            ],
+            "status": "unsupported",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "c96a968a80146d551ffea77d",
+            "retrievalStatus": {
+              "pathsCompleted": 0,
+              "truncated": false,
+              "unavailable": false
+            },
+            "suitableReadings": [
+              {
+                "sourceId": "cmu1ihs1900re9g8k0jteei8n",
+                "title": "Integration of robotic process automation (rpa) 1.0 in the academic operational tasks of the college of computer studies (ccs)",
+                "identityFingerprint": "dd4442f5e30667a714dfe897",
+                "componentId": "t1:c1",
+                "phrase": "Integration of Network Communications, Internet Technologies, Basic Databases, Information Security, and Ethical and Societal Impacts; Deployment of the basic web page and basic database in a simulated user environment; Testing evidence and installation checklist; Evaluation against usability, security, and cost constraints; Personal learning plan",
+                "verdict": "not_suitable",
+                "evidence": {
+                  "basis": "catalog_description",
+                  "text": "Automation made processes more accurate and efficient, making operations smoother and increasing industry productivity. This study explored the integration of Robotic Process Automation (RPA) 1.0 in the academic operational tasks of the College of Computer Studies (CCS), focusing on automating adviser reportorial requirements. The main objective was to understand the existing step-by-step procedures for preparing and generating the adviser’s reportorial requirements such as delinquency, top 10 lists, dean’s and president’s lists, and assessing its automatability. Creating business process mode",
+                  "locator": "description:0+description:1600",
+                  "contentHash": "97771079015e3d0e30f21c5b"
+                },
+                "reason": "reviewed as different instructional meaning: The excerpt is a thesis on RPA automation of adviser reportorial tasks, covering workflow automation and efficiency/accuracy evaluation. It does not teach deploying a web page and database in a simulated environment, testing evidence/installation checklist, usability-security-cost evaluation, or a p"
+              }
+            ],
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": [
+                "suggested_additional_references"
+              ]
+            }
+          }
+        ]
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "e4e883a58e80795b",
+        "dependencyHashes": {
+          "course_title": "6e7dd0c50040e1fa",
+          "semester_academic_year": "0b5b0f5360ea7256",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "7a1d32afba1c59bf",
+          "course_title_2": "a914da614472a18e",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "2365a53fe17815bf",
+          "course_description": "2db01945d8055e08",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "b8b5372be4b28415",
+          "course_outcomes": "966db1f497122c27",
+          "course_outline": "ffdbcc3a27bee461",
+          "course_requirements": "a97c8fe87fa1f884",
+          "grading_system": "04409d5fb3de3f5a",
+          "_courseSdgIds": "61978cf8d5ef3fe4",
+          "alignment_assessment_tasks": "e03e11d70a169c3c"
+        }
+      },
+      "contractVersion": 2
+    },
+    {
+      "id": "group_7",
+      "operation": "REGENERATE",
+      "targetSection": "course_requirements",
+      "authorization": {
+        "mode": "section_rows",
+        "targetSection": "course_requirements",
+        "fields": [
+          "project_tasks"
+        ]
+      },
+      "changes": [
+        {
+          "grading_period": "Midterm",
+          "project_tasks": "<p><strong>Midterm Project: Computing Concepts Portfolio</strong> – A compiled portfolio of laboratory outputs on computer systems, hardware architecture, data representation, software, operating systems, and productivity tools, with a requirements analysis of a small organizational scenario. The portfolio is presented in Week 9 with documented user needs and specifications for the selected system.</p><p>Written Examination: A major written examination covering computer systems, hardware architecture, data representation, software, operating systems, productivity tools, and requirements analysis from Weeks 1 to 8.</p>",
+          "time_frame": "August to October"
+        },
+        {
+          "grading_period": "Final Term",
+          "project_tasks": "<p><strong>Final Project: Integrated Computing Solution</strong> – A working solution that combines a basic web page, a basic database, and security practices, deployed and tested in a simulated user environment with an evaluation against usability, security, and cost constraints. The solution is presented in Week 18 with an installation checklist, testing evidence, and a personal learning plan.</p><p>Written Examination: A major written examination covering network communications, internet technologies, basic database concepts, information security, and ethical and societal impacts from Weeks 11 to 17.</p>",
+          "time_frame": "October to December"
+        }
+      ],
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds",
+          "alignment_assessment_tasks"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "a97c8fe87fa1f884",
+        "dependencyHashes": {
+          "course_title": "6e7dd0c50040e1fa",
+          "semester_academic_year": "0b5b0f5360ea7256",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "7a1d32afba1c59bf",
+          "course_title_2": "a914da614472a18e",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "2365a53fe17815bf",
+          "course_description": "2db01945d8055e08",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "b8b5372be4b28415",
+          "course_outcomes": "966db1f497122c27",
+          "course_outline": "ffdbcc3a27bee461",
+          "grading_system": "04409d5fb3de3f5a",
+          "learning_plan": "e4e883a58e80795b",
+          "_courseSdgIds": "61978cf8d5ef3fe4",
+          "alignment_assessment_tasks": "e03e11d70a169c3c"
+        }
+      },
+      "contractVersion": 2
+    },
+    {
+      "id": "group_8",
+      "operation": "REGENERATE",
+      "targetSection": "grading_system",
+      "authorization": {
+        "mode": "section_rows",
+        "targetSection": "grading_system",
+        "fields": [
+          "criteria"
+        ]
+      },
+      "changes": [
+        {
+          "criteria": "<p><strong>Class Standing</strong> (Quizzes, Laboratory Exercises, Learning Tasks, Activities, Attendance)</p>",
+          "percentage": "<p style=\"text-align:center\">40%</p>"
+        },
+        {
+          "criteria": "<p><strong>Examination</strong> (Midterm Examination covering Weeks 1-8; Final Examination covering Weeks 11-17)</p>",
+          "percentage": "<p style=\"text-align:center\">30%</p>"
+        },
+        {
+          "criteria": "<p><strong>Project</strong> (Midterm Project: Computing Concepts Portfolio; Final Project: Integrated Computing Solution)</p>",
+          "percentage": "<p style=\"text-align:center\">30%</p>"
+        },
+        {
+          "criteria": "<p><strong>TOTAL</strong></p>",
+          "percentage": "<p style=\"text-align:center\">100%</p>"
+        }
+      ],
+      "metadata": {
+        "freshGeneration": true,
+        "contextReadKeys": [
+          "course_title",
+          "semester_academic_year",
+          "degree_program",
+          "course_code",
+          "course_title_2",
+          "credit_units",
+          "contact_hours_lec",
+          "contact_hours_lab",
+          "prerequisites",
+          "course_description",
+          "grading_computation",
+          "program_chair_name",
+          "dean_name",
+          "program_outcomes",
+          "course_outcomes",
+          "course_outline",
+          "course_requirements",
+          "grading_system",
+          "learning_plan",
+          "_courseSdgIds",
+          "course_assessment_measures",
+          "continuous_quality_improvement_measures",
+          "alignment_assessment_tasks"
+        ],
+        "citationRequest": {
+          "allowedSourceTags": [
+            "CSPC_LIBRARY",
+            "OPEN_ALEX",
+            "OAPEN"
+          ],
+          "excludedBookIds": [],
+          "excludedTitles": [],
+          "yearFloor": null,
+          "requestedCount": null,
+          "countMode": null,
+          "generalReadingTitles": []
+        }
+      },
+      "baseline": {
+        "hashVersion": 2,
+        "targetHash": "04409d5fb3de3f5a",
+        "dependencyHashes": {
+          "course_title": "6e7dd0c50040e1fa",
+          "semester_academic_year": "0b5b0f5360ea7256",
+          "degree_program": "d660b02b6629c320",
+          "course_code": "7a1d32afba1c59bf",
+          "course_title_2": "a914da614472a18e",
+          "credit_units": "a4aab3f1f08004e9",
+          "contact_hours_lec": "cc11310c456c3690",
+          "contact_hours_lab": "a4aab3f1f08004e9",
+          "prerequisites": "2365a53fe17815bf",
+          "course_description": "2db01945d8055e08",
+          "grading_computation": "57e5f10c8cae81ec",
+          "program_chair_name": "284905fc988a8e21",
+          "dean_name": "326bb30aeb290326",
+          "program_outcomes": "b8b5372be4b28415",
+          "course_outcomes": "966db1f497122c27",
+          "course_outline": "ffdbcc3a27bee461",
+          "course_requirements": "a97c8fe87fa1f884",
+          "learning_plan": "e4e883a58e80795b",
+          "_courseSdgIds": "61978cf8d5ef3fe4",
+          "course_assessment_measures": "12ae32cb1ec02d01",
+          "continuous_quality_improvement_measures": "12ae32cb1ec02d01",
+          "alignment_assessment_tasks": "e03e11d70a169c3c"
+        }
+      },
+      "contractVersion": 2
+    }
+  ],
+  "expiresAt": "2026-11-18T15:47:20.620Z",
+  "createdAt": "2026-11-18T15:17:20.620Z",
+  "status": "PROPOSED"
+}

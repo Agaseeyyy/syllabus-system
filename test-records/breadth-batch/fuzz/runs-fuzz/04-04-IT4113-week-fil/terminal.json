@@ -1,0 +1,10 @@
+{
+  "http": 200,
+  "status": "failed",
+  "reasonCode": "GENERATION_FAILED",
+  "error": "The request targets course_outline, learning_plan, but the current selection is course_assessment_measures. Select the requested section or widen the selection.",
+  "requiresClarification": true,
+  "clarificationPrompt": "The request targets course_outline, learning_plan, but the current selection is course_assessment_measures. Select the requested section or widen the selection.",
+  "standardsRevision": "09e8055dbd51a5b8c5cf42690e1ff547c84af5d6edb1b0f7ca0dae00de501510",
+  "resultKeys": null
+}

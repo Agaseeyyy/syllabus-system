@@ -1,0 +1,40 @@
+{
+  "idx": 12,
+  "tag": "12-CCCS101-weeks-fil",
+  "syllabusId": "cmwkp160n0008qwse55hqkmna",
+  "syllabusCode": "CCCS101",
+  "syllabusName": "Introduction to Computing (BSCS)",
+  "language": "fil",
+  "scope": "weeks",
+  "scopeText": "Weeks 9-10",
+  "topicHints": [
+    "ACM curricular recommendations"
+  ],
+  "bookSource": "global",
+  "selectedBookIds": [
+    "cmu1j4qlc01cd9g8k2ebjpfo1",
+    "cmw8teutr0094n5seb83dx8ec"
+  ],
+  "selectedBooks": [
+    {
+      "id": "cmu1j4qlc01cd9g8k2ebjpfo1",
+      "title": "Information technology for management",
+      "publishYear": 2024,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    },
+    {
+      "id": "cmw8teutr0094n5seb83dx8ec",
+      "title": "Perceived impact of artificial intelligence chatbots on the competency of Bachelor of Science in Nursing students at Camarines Sur Polytechnic Colleges",
+      "publishYear": 2025,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    }
+  ],
+  "exclusiveBooks": false,
+  "mode": "full",
+  "includeKeys": null,
+  "instruction": "Tanggalin ang mga sanggunian sa Weeks 9-10."
+}

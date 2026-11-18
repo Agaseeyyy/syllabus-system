@@ -1,0 +1,17 @@
+[
+  {
+    "at": "2026-11-18T15:27:16.058Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  {
+    "at": "2026-11-18T15:27:18.445Z",
+    "type": "clarification",
+    "message": "The instruction reads as a suggested_additional_references, learning_plan-only change, but you chose a full-syllabus regeneration. Choose either the suggested_additional_references, learning_plan-only change or a full regeneration."
+  },
+  {
+    "at": "2026-11-18T15:27:18.447Z",
+    "type": "failed",
+    "message": "The instruction reads as a suggested_additional_references, learning_plan-only change, but you chose a full-syllabus regeneration. Choose either the suggested_additional_references, learning_plan-only change or a full regeneration."
+  }
+]

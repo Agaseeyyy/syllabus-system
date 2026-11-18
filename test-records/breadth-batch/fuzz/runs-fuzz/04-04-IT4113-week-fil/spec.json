@@ -1,0 +1,22 @@
+{
+  "idx": 4,
+  "tag": "04-IT4113-week-fil",
+  "syllabusId": "cmwh96yj60001emsefioq8yya",
+  "syllabusCode": "IT4113",
+  "syllabusName": "Capstone Project 2",
+  "language": "fil",
+  "scope": "week",
+  "scopeText": "Week 7",
+  "topicHints": [
+    "project documentation"
+  ],
+  "bookSource": "subject",
+  "selectedBookIds": [],
+  "selectedBooks": [],
+  "exclusiveBooks": true,
+  "mode": "segment",
+  "includeKeys": [
+    "course_assessment_measures"
+  ],
+  "instruction": "I-update ang Week 7 gamit ang project documentation."
+}

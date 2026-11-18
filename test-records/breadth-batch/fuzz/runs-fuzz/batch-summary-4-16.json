@@ -1,0 +1,206 @@
+{
+  "seed": 20261118,
+  "range": [
+    4,
+    16
+  ],
+  "startedAt": "2026-11-18T15:39:49.224Z",
+  "results": [
+    {
+      "idx": 4,
+      "tag": "04-IT4113-week-fil",
+      "outcome": "failed",
+      "seconds": 4.02,
+      "events": 3,
+      "proposalId": null,
+      "reasonCode": "GENERATION_FAILED",
+      "requiresClarification": true,
+      "invariantPass": false,
+      "defectInvariants": [
+        "I3"
+      ],
+      "error": "The request targets course_outline, learning_plan, but the current selection is course_assessment_measures. Select the requested section or widen the selection."
+    },
+    {
+      "idx": 5,
+      "tag": "05-ITEC312-weeks-en",
+      "outcome": "failed",
+      "seconds": 2.99,
+      "events": 3,
+      "proposalId": null,
+      "reasonCode": "GENERATION_FAILED",
+      "requiresClarification": true,
+      "invariantPass": false,
+      "defectInvariants": [
+        "I3"
+      ],
+      "error": "The request targets course_outline, learning_plan, but the current selection is grading_system. Select the requested section or widen the selection."
+    },
+    {
+      "idx": 6,
+      "tag": "06-CCCS101-learning_plan-en",
+      "outcome": "failed",
+      "seconds": 2.923,
+      "events": 3,
+      "proposalId": null,
+      "reasonCode": "GENERATION_FAILED",
+      "requiresClarification": true,
+      "invariantPass": false,
+      "defectInvariants": [
+        "I2",
+        "I3"
+      ],
+      "error": "The instruction reads as a learning_plan-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan-only change or a full regeneration."
+    },
+    {
+      "idx": 7,
+      "tag": "07-LIS3111-learning_plan-en",
+      "outcome": "failed",
+      "seconds": 2.677,
+      "events": 3,
+      "proposalId": null,
+      "reasonCode": "GENERATION_FAILED",
+      "requiresClarification": true,
+      "invariantPass": false,
+      "defectInvariants": [
+        "I3"
+      ],
+      "error": "The instruction reads as a suggested_additional_references, learning_plan-only change, but you chose a full-syllabus regeneration. Choose either the suggested_additional_references, learning_plan-only change or a full regeneration."
+    },
+    {
+      "idx": 8,
+      "tag": "08-LIS3111-learning_plan-en",
+      "outcome": "failed",
+      "seconds": 2.714,
+      "events": 3,
+      "proposalId": null,
+      "reasonCode": "UNSUPPORTED_OPERATION",
+      "requiresClarification": false,
+      "invariantPass": true,
+      "defectInvariants": [],
+      "error": "One of the selected sections is managed or AI editing is disabled. Select editable content."
+    },
+    {
+      "idx": 9,
+      "tag": "09-ITEC312-learning_plan-en",
+      "outcome": "failed",
+      "seconds": 2.82,
+      "events": 3,
+      "proposalId": null,
+      "reasonCode": "GENERATION_FAILED",
+      "requiresClarification": true,
+      "invariantPass": false,
+      "defectInvariants": [
+        "I2",
+        "I3"
+      ],
+      "error": "The instruction reads as a learning_plan-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan-only change or a full regeneration."
+    },
+    {
+      "idx": 10,
+      "tag": "10-LIS3111-whole-en",
+      "outcome": "failed",
+      "seconds": 6.737,
+      "events": 3,
+      "proposalId": null,
+      "reasonCode": "GENERATION_FAILED",
+      "requiresClarification": false,
+      "invariantPass": false,
+      "defectInvariants": [
+        "I2"
+      ],
+      "error": "This instruction is about a different subject than \"Indexing and Abstracting\". Align the instruction with the course subject. Then generate again."
+    },
+    {
+      "idx": 11,
+      "tag": "11-ITA315-learning_plan-en",
+      "outcome": "failed",
+      "seconds": 2.861,
+      "events": 3,
+      "proposalId": null,
+      "reasonCode": "GENERATION_FAILED",
+      "requiresClarification": true,
+      "invariantPass": false,
+      "defectInvariants": [
+        "I2",
+        "I3"
+      ],
+      "error": "The instruction reads as a learning_plan-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan-only change or a full regeneration."
+    },
+    {
+      "idx": 12,
+      "tag": "12-CCCS101-weeks-fil",
+      "outcome": "failed",
+      "seconds": 6.942,
+      "events": 3,
+      "proposalId": null,
+      "reasonCode": "GENERATION_FAILED",
+      "requiresClarification": true,
+      "invariantPass": false,
+      "defectInvariants": [
+        "I2",
+        "I3"
+      ],
+      "error": "The instruction reads as a learning_plan-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan-only change or a full regeneration."
+    },
+    {
+      "idx": 13,
+      "tag": "13-IT4113-section-en",
+      "outcome": "failed",
+      "seconds": 2.878,
+      "events": 3,
+      "proposalId": null,
+      "reasonCode": "GENERATION_FAILED",
+      "requiresClarification": true,
+      "invariantPass": false,
+      "defectInvariants": [
+        "I3"
+      ],
+      "error": "The request targets grading_system, but the current selection is suggested_additional_references, course_requirements. Select the requested section or widen the selection."
+    },
+    {
+      "idx": 14,
+      "tag": "14-CCCS101-week-en",
+      "outcome": "failed",
+      "seconds": 4.839,
+      "events": 3,
+      "proposalId": null,
+      "reasonCode": "GENERATION_FAILED",
+      "requiresClarification": true,
+      "invariantPass": false,
+      "defectInvariants": [
+        "I2",
+        "I3"
+      ],
+      "error": "The instruction reads as a learning_plan-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan-only change or a full regeneration."
+    },
+    {
+      "idx": 15,
+      "tag": "15-LIS3111-section-fil",
+      "outcome": "failed",
+      "seconds": 4.529,
+      "events": 3,
+      "proposalId": null,
+      "reasonCode": "GENERATION_FAILED",
+      "requiresClarification": true,
+      "invariantPass": false,
+      "defectInvariants": [
+        "I3"
+      ],
+      "error": "The instruction reads as a suggested_additional_references-only change, but you chose a full-syllabus regeneration. Choose either the suggested_additional_references-only change or a full regeneration."
+    },
+    {
+      "idx": 16,
+      "tag": "16-ITA315-whole-en",
+      "outcome": "failed",
+      "seconds": 2.834,
+      "events": 3,
+      "proposalId": null,
+      "reasonCode": "UNSUPPORTED_OPERATION",
+      "requiresClarification": false,
+      "invariantPass": true,
+      "defectInvariants": [],
+      "error": "One of the selected sections is managed or AI editing is disabled. Select editable content."
+    }
+  ]
+}

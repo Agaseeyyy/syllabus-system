@@ -1,0 +1,43 @@
+{
+  "flow": "U2 — near-empty IT 101 draft, Learning Plan section scope, no books (real UI, Playwright MCP)",
+  "url": "http://localhost:3000/instructors/syllabi-list/cmweqphg30001u9seyysrzc3i?mode=edit",
+  "noteOnDraftId": "The task text gave cmweqphg30001u9senxnps20m; that ID does not exist in the clone (verified SELECT). The real near-empty IT 101 draft is cmweqphg30001u9seyysrzc3i (1 learning_plan row, 51% complete).",
+  "steps": [
+    "Opened SAM panel (visible 'Review 9' — 9 pre-existing PROPOSED groups from earlier rounds, none applied).",
+    "Panel showed 'Empty cells remain' warning: '16 empty cells across 5 sections.' (1 of 2 warnings).",
+    "Scope dropdown -> selected 'V. LEARNING PLAN' -> control read '1 section selected', button changed to 'Generate selected sections'.",
+    "Books tab not used — no sources attached ('Add source' with no count).",
+    "Typed 'Draft the Learning Plan for an intro to computing course.' -> clicked 'Generate selected sections'.",
+    "Progress narration: 'Your request' + typed instruction; status 'The system reads course details and program outcomes…'; 'Generating 1 section'; 'SAM creates OBE-aligned content from course details and program outcomes.'; '5s elapsed'; same four progress steps; progressbar."
+  ],
+  "networkPayload": {
+    "capturedFrom": "Next.js server-action POST to page URL, request-body saved as U2-submit-action-body.txt",
+    "syllabusId": "cmweqphg30001u9seyysrzc3i",
+    "mode": "segment",
+    "includeKeys": ["learning_plan"],
+    "instruction": "Draft the Learning Plan for an intro to computing course.",
+    "selectedBookIds": "$undefined",
+    "exclusiveBooks": false,
+    "withBookLookup": true,
+    "baseUpdatedAt": "2026-11-13T08:53:50.356Z",
+    "standardsRevision": "5d7ba50524095bfa8f34ad87cb6a61c980bf8d8c0dd412afc521fc7f62b8cc4c",
+    "requestId": "ce800db8-1f6e-4cfc-bfc1-93decf4c79f6"
+  },
+  "terminalUi": {
+    "statusNarration": "1 section generated. Review the suggestions below before you apply them.",
+    "readyBanner": "1 section suggestion ready",
+    "buttons": ["Review sections", "Accept all (1)"],
+    "emptyWarningStillShown": "Empty cells remain — 16 empty cells across 5 sections (1 of 2)",
+    "screenshot": "test-records/breadth-batch/fuzz/U2-learning-plan-generated.png"
+  },
+  "console": "0 errors, 2 warnings (same two pre-existing page-load warnings)",
+  "apiTruth": {
+    "newProposalId": "prop_c949d7175c823699fa937819",
+    "proposalStatus": "PROPOSED",
+    "proposalCreatedAt": "2026-11-18T15:57:42.894Z",
+    "baseUpdatedAtOnProposal": "2026-11-13T08:53:50.356Z",
+    "draftUpdatedAtAfter": "2026-11-13T08:53:50.356Z",
+    "applied": false
+  },
+  "uiVsApiVerdict": "MATCH — the UI's '1 section generated / 1 section suggestion ready' corresponds to exactly one new PROPOSED proposal (no apply) and an unchanged draft updatedAt; the persistent empty-cells warning is honest because the proposal has not been accepted. No raw error or UI-only divergence observed."
+}

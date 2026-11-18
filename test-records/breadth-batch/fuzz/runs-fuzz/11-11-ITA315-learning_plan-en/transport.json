@@ -1,0 +1,13 @@
+{
+  "startedAt": "2026-11-18T15:31:59.625Z",
+  "transport": [
+    {
+      "at": "2026-11-18T15:31:59.625Z",
+      "event": "cookie-refresh-pre",
+      "detail": "refreshed:better-auth.session_token,better-auth.session_data"
+    }
+  ],
+  "pollStatuses": [
+    200
+  ]
+}

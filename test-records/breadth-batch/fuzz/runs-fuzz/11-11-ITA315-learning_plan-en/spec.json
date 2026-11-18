@@ -1,0 +1,32 @@
+{
+  "idx": 11,
+  "tag": "11-ITA315-learning_plan-en",
+  "syllabusId": "cmwh9364l0000emsevbuas6vs",
+  "syllabusCode": "ITA315",
+  "syllabusName": "Methods of Research in Computing",
+  "language": "en",
+  "scope": "learning_plan",
+  "scopeText": "the learning plan",
+  "topicHints": [
+    "data analysis",
+    "survey design"
+  ],
+  "bookSource": "subject",
+  "selectedBookIds": [
+    "cmu1ps9gd0cdif18k2i2rg8b8"
+  ],
+  "selectedBooks": [
+    {
+      "id": "cmu1ps9gd0cdif18k2i2rg8b8",
+      "title": "Statistics for evidence-based practice in nursing",
+      "publishYear": 2022,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    }
+  ],
+  "exclusiveBooks": false,
+  "mode": "full",
+  "includeKeys": null,
+  "instruction": "Rewrite the learning plan to cover survey design."
+}

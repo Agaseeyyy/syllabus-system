@@ -1,0 +1,41 @@
+{
+  "idx": 14,
+  "tag": "14-CCCS101-week-en",
+  "syllabusId": "cmwkp160n0008qwse55hqkmna",
+  "syllabusCode": "CCCS101",
+  "syllabusName": "Introduction to Computing (BSCS)",
+  "language": "en",
+  "scope": "week",
+  "scopeText": "Week 10",
+  "topicHints": [
+    "web technologies",
+    "computing discipline"
+  ],
+  "bookSource": "global",
+  "selectedBookIds": [
+    "cmu1milmh063xf18k362fv1zq",
+    "cmu1p83910bfbf18kz4jlljlu"
+  ],
+  "selectedBooks": [
+    {
+      "id": "cmu1milmh063xf18k362fv1zq",
+      "title": "Portable sugar cane harvester",
+      "publishYear": 2023,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    },
+    {
+      "id": "cmu1p83910bfbf18kz4jlljlu",
+      "title": "Small food service venture.",
+      "publishYear": 2020,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    }
+  ],
+  "exclusiveBooks": false,
+  "mode": "full",
+  "includeKeys": null,
+  "instruction": "Use the selected books for Week 10, emphasizing web technologies."
+}

@@ -1,0 +1,17 @@
+[
+  {
+    "at": "2026-11-18T15:28:26.794Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  {
+    "at": "2026-11-18T15:28:27.039Z",
+    "type": "rejected",
+    "message": "One of the selected sections is managed or AI editing is disabled. Select editable content."
+  },
+  {
+    "at": "2026-11-18T15:28:27.040Z",
+    "type": "failed",
+    "message": "One of the selected sections is managed or AI editing is disabled. Select editable content."
+  }
+]

@@ -1,0 +1,17 @@
+[
+  {
+    "at": "2026-11-18T15:30:47.626Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  {
+    "at": "2026-11-18T15:30:52.354Z",
+    "type": "guard_rejected",
+    "message": "This instruction is about a different subject than \"Indexing and Abstracting\". Align the instruction with the course subject. Then generate again."
+  },
+  {
+    "at": "2026-11-18T15:30:52.356Z",
+    "type": "failed",
+    "message": "This instruction is about a different subject than \"Indexing and Abstracting\". Align the instruction with the course subject. Then generate again."
+  }
+]

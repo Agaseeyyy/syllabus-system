@@ -1,0 +1,10 @@
+{
+  "http": 200,
+  "status": "failed",
+  "reasonCode": "CONSTRAINT_VIOLATION",
+  "error": "The request asks to cite the two selected books (Nursing in today's world; Intermediate accounting) in Week 5 even without supporting evidence. Both records are unrelated to the Week 5 topic (Switch Configuration, VLANs, and Trunking) and to the course (Networking 2), so they cannot be added as topic references. No substitution or unrelated citation will be planned.",
+  "requiresClarification": true,
+  "clarificationPrompt": "The request asks to cite the two selected books (Nursing in today's world; Intermediate accounting) in Week 5 even without supporting evidence. Both records are unrelated to the Week 5 topic (Switch Configuration, VLANs, and Trunking) and to the course (Networking 2), so they cannot be added as topic references. No substitution or unrelated citation will be planned.",
+  "standardsRevision": "236f15756f3ef3a2646f766e934a1737b4386b415e82233a9dd6480b42217bbc",
+  "resultKeys": null
+}

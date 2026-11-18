@@ -1,0 +1,42 @@
+{
+  "idx": 10,
+  "tag": "10-LIS3111-whole-en",
+  "syllabusId": "cmwkp1n7r000aqwsex95gwfzr",
+  "syllabusCode": "LIS3111",
+  "syllabusName": "Indexing and Abstracting",
+  "language": "en",
+  "scope": "whole",
+  "scopeText": "the whole syllabus",
+  "topicHints": [
+    "cataloging"
+  ],
+  "bookSource": "subject",
+  "selectedBookIds": [
+    "cmu1ou2n50apyf18km8yn5wdo",
+    "cmvy7rc9m00mohk8ky5abze36"
+  ],
+  "selectedBooks": [
+    {
+      "id": "cmu1ou2n50apyf18km8yn5wdo",
+      "title": "Library and information science research",
+      "publishYear": 2019,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    },
+    {
+      "id": "cmvy7rc9m00mohk8ky5abze36",
+      "title": "Neal-Schuman library technology companion",
+      "publishYear": 2020,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    }
+  ],
+  "exclusiveBooks": true,
+  "mode": "segment",
+  "includeKeys": [
+    "course_assessment_measures"
+  ],
+  "instruction": "Rewrite the whole syllabus to cover cataloging."
+}

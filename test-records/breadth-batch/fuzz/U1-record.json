@@ -1,0 +1,42 @@
+{
+  "flow": "U1 — Books tab + selected books + full-mode instruction (real UI, Playwright MCP)",
+  "url": "http://localhost:3000/instructors/syllabi-list/cmweqs6rl0002u9senxnps20m?mode=edit",
+  "draft": "cmweqs6rl0002u9senxnps20m (IT 1211 Networking 2)",
+  "steps": [
+    "Opened SAM panel via header button aria-label 'Open SAM' (visible label 'Review 1').",
+    "Books tab -> search term 'routing protocols' -> 8 results.",
+    "Selected two FRESH catalog books (verified against all prior test specs/runs, zero overlap): IP Multicast Routing Protocols (cmufwg21102t6ae8kf40djy8b, James Aweya 2024, OPEN_ALEX); Resilient Routing in Communication Networks: A Systems Perspective (cmvehvwi008dkst8kzvxvw1v5, Jacek Rak 2024, OPEN_ALEX).",
+    "Clicked 'Add sources (2)' -> panel showed 'Sources for this draft (2)' with both titles.",
+    "Back to Assist -> Scope left 'Auto' -> typed 'Suggest readings for Weeks 7-9 from my selected books.' -> clicked 'Generate syllabus update'.",
+    "Progress narration observed: 'Your request' + typed instruction; status 'The system reads course details and program outcomes…'; 'Generating syllabus update'; 'SAM creates OBE-aligned content from course details and program outcomes.'; '5s elapsed'; steps 'Analyzing course scope and outcomes', 'Scanning library references', 'Generating draft sections', 'Preparing review cards'; progressbar present."
+  ],
+  "networkPayload": {
+    "capturedFrom": "Next.js server-action POST to the page URL, request-body saved as U1-submit-action-body.txt",
+    "syllabusId": "cmweqs6rl0002u9senxnps20m",
+    "mode": "full",
+    "includeKeys": "$undefined",
+    "instruction": "Suggest readings for Weeks 7-9 from my selected books.",
+    "selectedBookIds": ["cmufwg21102t6ae8kf40djy8b", "cmvehvwi008dkst8kzvxvw1v5"],
+    "exclusiveBooks": false,
+    "withBookLookup": true,
+    "baseUpdatedAt": "2026-11-17T08:24:51.807Z",
+    "standardsRevision": "236f15756f3ef3a2646f766e934a1737b4386b415e82233a9dd6480b42217bbc",
+    "requestId": "1fa5572a-ab1f-4e5a-924d-cc0c986f0f4e",
+    "isRevision": "$undefined"
+  },
+  "terminalUi": {
+    "kind": "alert (not a structured clarification card; no choice buttons offered)",
+    "verbatim": "Clarification needed: The instruction reads as a learning_plan-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan-only change or a full regeneration.",
+    "afterTerminalButtons": ["Add source (2)", "Generate syllabus update"],
+    "screenshot": "test-records/breadth-batch/fuzz/U1-clarification.png"
+  },
+  "console": "0 errors, 2 warnings (all:true; same two warnings as page load, present before the flow)",
+  "apiTruth": {
+    "draftUpdatedAtBefore": "2026-11-17T08:24:51.807Z",
+    "draftUpdatedAtAfter": "2026-11-17T08:24:51.807Z",
+    "newProposalFromU1": false,
+    "latestProposalsOnDraft": "prop_d40857f4e84c17e191475f20, prop_291d357e0ed31726a3fe924e (both created 15:49 by A3 malformed cases, NOT by U1)",
+    "matchingApiClass": "fuzz runs 03/06/09/12 — full-mode vs learning_plan-only clarification, status failed + requiresClarification true + no proposal"
+  },
+  "uiVsApiVerdict": "MATCH — the UI renders the prompt-only clarification as a clean 'Clarification needed:' alert with verbatim API text; no raw error, no HTML/entities, no proposal, no draft mutation. Limitation: no actionable choice buttons for this clarification class (the API supplies no structured kind); user must change Scope or instruction manually."
+}

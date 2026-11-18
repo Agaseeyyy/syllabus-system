@@ -1,0 +1,17 @@
+[
+  {
+    "at": "2026-11-18T15:49:10.411Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  {
+    "at": "2026-11-18T15:49:10.491Z",
+    "type": "clarification",
+    "message": "Select an existing template section; \"definitely_not_a_template_key\" is not present."
+  },
+  {
+    "at": "2026-11-18T15:49:10.491Z",
+    "type": "failed",
+    "message": "Select an existing template section; \"definitely_not_a_template_key\" is not present."
+  }
+]

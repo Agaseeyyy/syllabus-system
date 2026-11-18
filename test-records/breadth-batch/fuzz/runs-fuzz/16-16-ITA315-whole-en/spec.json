@@ -1,0 +1,69 @@
+{
+  "idx": 16,
+  "tag": "16-ITA315-whole-en",
+  "syllabusId": "cmwh9364l0000emsevbuas6vs",
+  "syllabusCode": "ITA315",
+  "syllabusName": "Methods of Research in Computing",
+  "language": "en",
+  "scope": "whole",
+  "scopeText": "the whole syllabus",
+  "topicHints": [
+    "survey design"
+  ],
+  "bookSource": "global",
+  "selectedBookIds": [
+    "cmu1kosh9020cf18ks2xd7oil",
+    "cmtj8wifl00st5v8ktyc0e01x",
+    "cmvo8zmb100str38kjxn03klj",
+    "cmwa17nnr001nbmselvudrt7z",
+    "cmu1k92or016qf18ks7kemhvo"
+  ],
+  "selectedBooks": [
+    {
+      "id": "cmu1kosh9020cf18ks2xd7oil",
+      "title": "Essentials of investments",
+      "publishYear": 2022,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    },
+    {
+      "id": "cmtj8wifl00st5v8ktyc0e01x",
+      "title": "Fundamentals of electronics engineering",
+      "publishYear": 2023,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    },
+    {
+      "id": "cmvo8zmb100str38kjxn03klj",
+      "title": "Unlocking multilingual learners' potential",
+      "publishYear": 2024,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    },
+    {
+      "id": "cmwa17nnr001nbmselvudrt7z",
+      "title": "Nurse digest",
+      "publishYear": 2024,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    },
+    {
+      "id": "cmu1k92or016qf18ks7kemhvo",
+      "title": "Challenges and professional development of OJT students in their LIS internship program",
+      "publishYear": 2025,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    }
+  ],
+  "exclusiveBooks": false,
+  "mode": "segment",
+  "includeKeys": [
+    "course_description"
+  ],
+  "instruction": "Rewrite the whole syllabus to cover survey design."
+}

@@ -1,0 +1,11 @@
+{
+  "name": "bad-baseUpdatedAt",
+  "status": 409,
+  "ms": 182,
+  "body": {
+    "success": false,
+    "message": "The draft changed since this request was prepared. Reload it before generating an update."
+  },
+  "instructionLength": 26,
+  "draftUnchanged": true
+}

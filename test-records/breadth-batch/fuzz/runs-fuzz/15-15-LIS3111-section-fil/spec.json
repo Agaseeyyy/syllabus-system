@@ -1,0 +1,31 @@
+{
+  "idx": 15,
+  "tag": "15-LIS3111-section-fil",
+  "syllabusId": "cmwkp1n7r000aqwsex95gwfzr",
+  "syllabusCode": "LIS3111",
+  "syllabusName": "Indexing and Abstracting",
+  "language": "fil",
+  "scope": "section",
+  "scopeText": "ang seksyong Suggested Additional References",
+  "topicHints": [
+    "abstracting methods"
+  ],
+  "bookSource": "subject",
+  "selectedBookIds": [
+    "cmu1ow20r0atnf18ksb43tuzl"
+  ],
+  "selectedBooks": [
+    {
+      "id": "cmu1ow20r0atnf18ksb43tuzl",
+      "title": "Future library technology and digital management",
+      "publishYear": 2019,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    }
+  ],
+  "exclusiveBooks": true,
+  "mode": "full",
+  "includeKeys": null,
+  "instruction": "Gamitin ang napiling aklat para sa ang seksyong Suggested Additional References na may abstracting methods."
+}

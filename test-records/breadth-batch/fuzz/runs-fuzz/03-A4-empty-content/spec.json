@@ -1,0 +1,62 @@
+{
+  "idx": 3,
+  "tag": "A4-empty-content",
+  "syllabusId": "cmweqphg30001u9seyysrzc3i",
+  "syllabusCode": "IT101",
+  "instruction": "Generate a complete learning plan with references from my selected books.",
+  "selectedBookIds": [
+    "cmu1orjom0akhf18kmw43yx6g",
+    "cmvy7uj370113hk8ku3pbpf77",
+    "cmu1q4l9z0cxcf18k5g59sj35",
+    "cmu1kuq63028gf18kqkiw3wqv",
+    "cmvo8rycu00lrr38kq2j90hbx"
+  ],
+  "selectedBooks": [
+    {
+      "id": "cmu1orjom0akhf18kmw43yx6g",
+      "title": "Nursing in today's world",
+      "publishYear": 2022,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    },
+    {
+      "id": "cmvy7uj370113hk8ku3pbpf77",
+      "title": "Intermediate accounting",
+      "publishYear": 2020,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    },
+    {
+      "id": "cmu1q4l9z0cxcf18k5g59sj35",
+      "title": "Filmmaking for dummies",
+      "publishYear": 2020,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    },
+    {
+      "id": "cmu1kuq63028gf18kqkiw3wqv",
+      "title": "A visual reference to culinary arts.",
+      "publishYear": 2020,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    },
+    {
+      "id": "cmvo8rycu00lrr38kq2j90hbx",
+      "title": "Stagecraft fundamentals",
+      "publishYear": 2023,
+      "sourceTags": [
+        "CSPC_LIBRARY"
+      ]
+    }
+  ],
+  "exclusiveBooks": false,
+  "mode": "full",
+  "includeKeys": null,
+  "language": "en",
+  "scope": "whole",
+  "acceptance": "honest refusal/clarification allowed; must be clean + specific, no state mutation"
+}

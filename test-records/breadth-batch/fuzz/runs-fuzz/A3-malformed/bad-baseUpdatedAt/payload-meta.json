@@ -1,0 +1,9 @@
+{
+  "name": "bad-baseUpdatedAt",
+  "instructionLength": 26,
+  "includeKeys": [
+    "learning_plan"
+  ],
+  "baseUpdatedAt": "1999-01-01T00:00:00.000Z",
+  "submittedAt": "2026-11-18T15:49:15.667Z"
+}
