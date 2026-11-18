@@ -1,0 +1,11 @@
+{
+  "tag": "C-BLIS-control",
+  "syllabusId": "cmwkp1n7r000aqwsex95gwfzr",
+  "mode": "segment",
+  "instruction": "Fill the empty reference cells with appropriate additional references.",
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "includeKeys": ["suggested_additional_references"],
+  "isRevision": false,
+  "revisionSourceId": null
+}

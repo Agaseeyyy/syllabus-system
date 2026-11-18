@@ -1,0 +1,236 @@
+{
+  "mode": "section",
+  "suggestion": {
+    "suggested_additional_references": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Books</strong></span></p>\n<ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Leedy, P. D., &amp; Ormrod, J. E. (2021). Practical research: Planning and design (12th ed.). Pearson.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Hair, J. F., Black, W. C., Babin, B. J., &amp; Anderson, R. E. (2019). Multivariate data analysis (8th ed.). Cengage Learning.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Sekaran, U., &amp; Bougie, R. (2019). Research methods for business: A skill-building approach (8th ed.). Wiley.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Yin, R. K. (2018). Case study research and applications: Design and methods (6th ed.). SAGE Publications.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Patton, M. Q. (2015). Qualitative research &amp; evaluation methods (4th ed.). SAGE Publications.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Punch, K. F. (2014). Introduction to social research: Quantitative and qualitative approaches (3rd ed.). SAGE Publications.</span></p></li><li>Waring, M., Hedges, L. V., &amp; Ashley, L. D. (2021). <em>Research methods methodologies in education</em>. Sage Publications Ltd.</li></ul>\n<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p>\n<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Professional Organizations and Standards</strong></span></p>\n<ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Commission on Higher Education. (n.d.). Policies, standards, and guidelines. https://ched.gov.ph/</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Committee on Publication Ethics. (n.d.). COPE guidelines. https://publicationethics.org/</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>National Privacy Commission. (n.d.). Data Privacy Act resources. https://privacy.gov.ph/</span></p></li></ul>\n<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p>\n<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Scholarly Databases and Digital Libraries</strong></span></p>\n<ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Directory of Open Access Journals (DOAJ). https://doaj.org/</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>ERIC. https://eric.ed.gov/</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Semantic Scholar. https://www.semanticscholar.org/</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Taylor &amp; Francis Online. https://www.tandfonline.com/</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Wiley Online Library. https://onlinelibrary.wiley.com/</span></p></li></ul>\n<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p>\n<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Research and Academic Writing Tools</strong></span></p>\n<ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>EndNote. https://endnote.com/</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Zotero. https://www.zotero.org/</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Grammarly. https://www.grammarly.com/</span></p></li></ul>"
+  },
+  "contractVersion": 3,
+  "proposal": {
+    "proposalId": "prop_5898608ef8a0d548fa1dda26",
+    "syllabusId": "cmwh9364l0000emsevbuas6vs",
+    "actorId": "usr_qa_instructor",
+    "requestId": "cb3e10ac-d7b9-40c0-97b2-da8ce9941f02",
+    "baseUpdatedAt": "2026-11-15T03:03:54.310Z",
+    "standardsRevision": "5a71dbd9f20ae3359a97e3156d0bec68ae69cc8c02b9677886ffb58c646aec34",
+    "templateHash": "bd32f79fe823cac4",
+    "courseHash": "a6927d496b63a8cf",
+    "contextHash": "0aa25dffd86aff6f",
+    "promptVersion": "2.0",
+    "contractVersion": 3,
+    "requiresClarification": false,
+    "clarificationPrompt": null,
+    "groups": [
+      {
+        "id": "group_1",
+        "operation": "REFINE",
+        "targetSection": "suggested_additional_references",
+        "authorization": {
+          "mode": "document_operations",
+          "targetSection": "suggested_additional_references",
+          "definition": {
+            "name": "suggested_additional_references",
+            "label": "Suggested Additional References",
+            "locked": false,
+            "source": {
+              "blockId": "p_308",
+              "bodyIndex": 19,
+              "endBlockId": "p_330",
+              "endBodyIndex": 43,
+              "regionTables": [],
+              "sectionTitle": "VI. SUGGESTED ADDITIONAL REFERENCES",
+              "replacedParagraphs": [
+                "p_309",
+                "p_310",
+                "p_311",
+                "p_312",
+                "p_313",
+                "p_314",
+                "p_315",
+                "p_316",
+                "p_317",
+                "p_318",
+                "p_319",
+                "p_320",
+                "p_321",
+                "p_322",
+                "p_323",
+                "p_324",
+                "p_325",
+                "p_326",
+                "p_327",
+                "p_328",
+                "p_329",
+                "p_330"
+              ]
+            },
+            "binding": "references",
+            "aiConfig": {
+              "enabled": true
+            },
+            "richText": true,
+            "semantic": {
+              "id": "66a7ffc1-4a46-432c-85f7-68e98bcc7e91",
+              "role": "references",
+              "confirmed": true
+            },
+            "valueSource": "user",
+            "autoNumbered": false,
+            "exampleContent": "Books\n\tMichael T. Kalkbrenne. 2021. A Practical Guide to Instrument Development and Score Validation in the Social Sciences: The MEASURE Approach. Practical Assessment, Research, and Evaluation, Vol. 26 [2021], Art. 1. https://doi.org/10.7275/svg4-e671\n\tGjoko Muratovski. 2022. Research for Designers: A Guide to Methods and Practice. SAGE Publications Ltd\n\tPatrick Biddix. 2018. Research Methods and Applications for Student Affairs. John Wiley and Sons Inc.\n\tWilliam M. Trochim, James P. Donnelly, and Kanika Arora. 2016. Research Methods: The Essential Knowledge Base. Cengage Learning\n\tDuncan J.R. Jackson, et.al. 2016. Principles of Applied Research Methods. SAGE Publications Ltd.\n\tElizabeth Depoy and Laura N. Gitlin. 2016. Introduction to Research: Understanding and Applying Multiple Strategies. Elsevier Inc.\nProfessional Organizations and Standards\n\tCommission on Higher Education. (n.d.). Policies, standards, and guidelines. https://ched.gov.ph/\n\tCommittee on Publication Ethics. (n.d.). COPE guidelines. https://publicationethics.org/\n\tNational Privacy Commission. (n.d.). Data Privacy Act resources. https://privacy.gov.ph/\nScholarly Databases and Digital Libraries\n\tDirectory of Open Access Journals (DOAJ). https://doaj.org/\n\tERIC. https://eric.ed.gov/\n\tSemantic Scholar. https://www.semanticscholar.org/\n\tTaylor & Francis Online. https://www.tandfonline.com/\n\tWiley Online Library. https://onlinelibrary.wiley.com/\nResearch and Academic Writing Tools\n\tEndNote. https://endnote.com/\n\tZotero. https://www.zotero.org/\n\tGrammarly. https://www.grammarly.com/\n\tTurnitin. https://cspc.turnitin.com/",
+            "resourceContent": "references",
+            "referencePurpose": "additional"
+          },
+          "operations": [
+            {
+              "kind": "insert_text",
+              "targetId": "target_b846ca3bb9db80a85a8d23994d291646",
+              "selectionIds": [],
+              "anchorId": null,
+              "position": "after",
+              "findText": null,
+              "mark": null,
+              "listType": null,
+              "count": 1,
+              "instruction": "Insert one new list item in the Books list immediately after the existing Punch, K. F. (2014) entry, as the last item of the Books list. Use the selected CSPC_LIBRARY record: Waring, Michael, Hedges, Larry V., Ashley, Laura Day. 2021. Research methods methodologies in education. Sage Publications Ltd. Render it as a canonical APA-style book reference with the book title italicized. Do not modify, reorder, renumber or restyle any existing entry, heading or other list.",
+              "id": "op_b6252100-282e-4c7c-9771-464b892de63f",
+              "dependsOn": []
+            }
+          ],
+          "constraints": {
+            "termWeeks": 19
+          }
+        },
+        "changes": {
+          "values": [
+            {
+              "operationId": "op_b6252100-282e-4c7c-9771-464b892de63f",
+              "value": {
+                "text": "Waring, M., Hedges, L. V., & Ashley, L. D. (2021). Research methods methodologies in education. Sage Publications Ltd.",
+                "marks": [
+                  {
+                    "findText": "Research methods methodologies in education",
+                    "mark": "italic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "metadata": {
+          "citationRequest": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": 1,
+            "countMode": "add",
+            "generalReadingTitles": []
+          },
+          "referenceEvidence": [
+            {
+              "title": "Research methods methodologies in education",
+              "refId": "B98f4cacc329c918d2b829776738e5dbe795e96a2abcb761494c056ab356fd626",
+              "bookId": "cmtsgctdc00i0cz8k6hv4iech",
+              "sourceTags": [
+                "CSPC_LIBRARY"
+              ],
+              "citation": "Waring, Michael,, Hedges, Larry V.,, Ashley, Laura Day. 2021. Research methods methodologies in education. Sage Publications Ltd. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29373.",
+              "link": "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29373",
+              "isKoha": true,
+              "year": 2021,
+              "operationId": "op_b6252100-282e-4c7c-9771-464b892de63f",
+              "sourceType": "catalog",
+              "renderedCitation": "Waring, M., Hedges, L. V., & Ashley, L. D. (2021). Research methods methodologies in education. Sage Publications Ltd."
+            }
+          ],
+          "contextReadKeys": [
+            "course_title",
+            "semester_academic_year",
+            "degree_program",
+            "course_code",
+            "course_title_2",
+            "credit_units",
+            "contact_hours_lec",
+            "contact_hours_lab",
+            "prerequisites",
+            "course_description",
+            "grading_computation",
+            "program_chair_name",
+            "dean_name",
+            "program_outcomes",
+            "course_outcomes",
+            "course_outline",
+            "course_requirements",
+            "grading_system",
+            "learning_plan",
+            "_courseSdgIds"
+          ],
+          "operations": [
+            {
+              "id": "op_b6252100-282e-4c7c-9771-464b892de63f",
+              "kind": "insert_text",
+              "targetId": "target_b846ca3bb9db80a85a8d23994d291646",
+              "instruction": "Insert one new list item in the Books list immediately after the existing Punch, K. F. (2014) entry, as the last item of the Books list. Use the selected CSPC_LIBRARY record: Waring, Michael, Hedges, Larry V., Ashley, Laura Day. 2021. Research methods methodologies in education. Sage Publications Ltd. Render it as a canonical APA-style book reference with the book title italicized. Do not modify, reorder, renumber or restyle any existing entry, heading or other list.",
+              "dependsOn": [],
+              "location": {
+                "id": "op_b6252100-282e-4c7c-9771-464b892de63f",
+                "before": {
+                  "rowId": null,
+                  "field": null,
+                  "path": [
+                    2,
+                    5
+                  ]
+                },
+                "after": {
+                  "rowId": null,
+                  "field": null,
+                  "path": [
+                    2,
+                    6
+                  ]
+                }
+              }
+            }
+          ],
+          "inputHash": "862a12ca1cd34745",
+          "sdgMappings": []
+        },
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "3a74755669f76ae8",
+          "dependencyHashes": {
+            "course_title": "257ce8adb0d6f112",
+            "semester_academic_year": "0b5b0f5360ea7256",
+            "degree_program": "d660b02b6629c320",
+            "course_code": "b1585114a9a516cc",
+            "course_title_2": "088f24fa7b0390c7",
+            "credit_units": "a4aab3f1f08004e9",
+            "contact_hours_lec": "a4aab3f1f08004e9",
+            "contact_hours_lab": "98089e6d36f78e97",
+            "prerequisites": "c39a86c31f6fdc5f",
+            "course_description": "c37ec208464d7726",
+            "grading_computation": "ea1de38acb2451bf",
+            "program_chair_name": "284905fc988a8e21",
+            "dean_name": "326bb30aeb290326",
+            "program_outcomes": "3f0e40cc0be103db",
+            "course_outcomes": "51b98e38cb51a2ab",
+            "course_outline": "ccbaf2999e3f443e",
+            "course_requirements": "c12789d1920d94c5",
+            "grading_system": "2f602e63cdfafd5f",
+            "learning_plan": "40c80767eed69315",
+            "_courseSdgIds": "082f28849bdd940c"
+          }
+        },
+        "constraints": {
+          "termWeeks": 19
+        },
+        "contractVersion": 3
+      }
+    ],
+    "expiresAt": "2026-11-18T20:01:41.643Z",
+    "createdAt": "2026-11-18T19:31:41.643Z",
+    "status": "PROPOSED",
+    "validationErrors": []
+  }
+}

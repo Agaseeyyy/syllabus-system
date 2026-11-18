@@ -1,0 +1,9 @@
+{
+  "startedAt": "2026-11-18T19:37:24.096Z",
+  "transport": [
+    {
+      "event": "cookie-refresh-pre",
+      "detail": "refreshed:better-auth.session_token,better-auth.session_data"
+    }
+  ]
+}

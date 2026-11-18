@@ -3036,3 +3036,63 @@ NO applies. PROPOSED count **114** (APPLIED 9, REJECTED 25, SUPERSEDED 1); no ne
 
 - `54f0a515` — `feat(ui): choice buttons for terminal-level clarifications` (code + tests).
 - docs commit — `docs: record interactive prompt-only clarifications (§50)`.
+
+---
+
+## 51. Deterministic output formatting — references shape + rubric alignment (2026-11-19, HEAD `44b7f810`)
+
+User's two reports: (1) "Add this book…" additions to **Suggested Additional References** should land in the canonical **Books** list without touching existing entries/category groups; (2) generated **Course Assessment Measures** rubric tables have LEFT-aligned headings/scores while the imported samples center them. Both fixes shipped in ONE gate cycle and ONE deploy.
+
+### 51.1 Ground truth (SELECT-only, DB verified first)
+
+DB: `syllabus_catalog_prod_clone_20261103` (backend `.env`). ITA 315 `cmwh9364l0000emsevbuas6vs`, `suggested_additional_references` = 4316 bytes: `<p style="text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15"><span><strong>Books</strong></span></p>` + `<ul data-list-style="disc" data-list-indent="36" data-list-hanging="18" style="--list-indent:36pt;--list-hanging:18pt">` + `<li><p style="text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1"><span>citation</span></p></li>`… ; **FOUR** `<ul>`s (Books, Professional Organizations and Standards, Scholarly Databases and Digital Libraries, Research and Academic Writing Tools), separated by empty `<p>`, 17 `<li>`s. Books list `</ul>` starts at byte **1504** — the *first* list after the heading, NOT the last. BSCS `cmwkp160n0008qwse55hqkmna` is the messy-HTML twin: multi-span `<li>`s and `margin-bottom:0.25pt;line-height:1.0375`; category groups still follow the Books list.
+
+Rubric baseline: ITA 315 `course_assessment_measures` = 4 tables, **33** `text-align:center` (header row + numeric score bands; prose cells left/justify). IT 4113 = 4 tables, **101** center. Template binding `cmw3bfkv70003d7seat5iemp1`: `course_assessment_measures` has `semantic.role:"rubric"`, `confirmed:true`, pipe-delimited `exampleContent` (4012 chars); `suggested_additional_references` has `resourceContent:"references"`, `exampleContent` **1627 chars** starting `Books\n\t…`. Generated artifact `test-records/retest-r12/baseline.json`: 4 tables, **0** center (bare `<th>/<td>`).
+
+### 51.2 Root causes and fixes (files / lines)
+
+| ID | Root cause | Fix (file, line) |
+|---|---|---|
+| F0 | No single canonical renderer | NEW `backend/src/modules/ai/references/reference-html.js` — pure module: byte-exact `BOOKS_HEADING`/`LIST_OPEN`/`LIST_CLOSE`, `bookItem`, `escapeHtml`, `isFormattedReferencesCell`, parse5 `booksListEndOffset`, `appendBooksToReferences`, `canonicalizeBooksList`, `normalizeRubricTableAlignment` |
+| F2 / RC1 | `hasTemplateExample` only accepted `resourceContent === "mixed"`, so `resourceContent:"references"` took the "ONE PER LINE, never HTML" prompt branch | `llm/prompts.js:203-219` (predicate calibrated to the verified 1627-char Books example so short prose fixtures keep their pinned contract) + appended byte-contract sentence to the HTML branch; mirror `generation/reference-postprocess.js:63-79` (`hasTemplateExampleContent`) |
+| F3 / RC2 | `insert_text` of a plain citation into a formatted cell went through the generic `<p>`/bare-`<li>` path | `generation/operation-text.js:73-93` — checks **`target.owner.root`** (live replay proved the target can be a block *inside* the cell) and server-renders through F0 |
+| F3 / RC3 | `appendReferences` threw "Ambiguous references target" / targeted the wrong `<ul>` | `generation/html-adapters.js:327-350` — empty cell → F0 canonical wrapper; formatted cell → F0 instead of multi-list guessing; non-canonical/legacy cells keep the pinned bare-`<li>` contract |
+| F3 / RC4 | `updateBibliographyText` used last-`<ul>`-wins while `inReferences` | `references/citation-matching.js:57-99` — formatted cells: offset-splice removals (no re-serialize, no nested double-removal) + F0 add into the Books list; legacy path untouched otherwise |
+| F4 | Hash/mapping must follow the final cell | All `citationCellHash` recomputes (`:569`, `:1259`, `:1560` etc.) already derive from the final cell; F0 changes no hash logic. Read path `citationLinesFromReferenceText` untouched |
+| FIX B (a) | prompt never required centered headers/scores | `llm/prompts.js:697` — rubric branch now states headers (first row) and purely numeric/percentage cells MUST carry `style="text-align:center"`; prose descriptors stay left |
+| FIX B (b) | model emits bare `<th>/<td>` | `reference-html.js` `normalizeRubricTableAlignment` (parse5, offset-spliced per table) + `reference-postprocess.js` `normalizeDeterministicOutputFormatting` on `clearUnverifiableReferencesOnOutage` — the shared post-generation choke point in BOTH paths |
+
+**Writer-site audit (nine `\n`-join sites, documented verbatim at `reference-postprocess.js:21-35`):** CHANGED — `html-adapters.js:327` (empty → F0 wrapper), `html-adapters.js:364-382` (formatted → F0 Books target). ROUTED ELSEWHERE — `reference-postprocess.js:280` (operation payload stays plain; `operation-text.js` renders it server-side), `reference-repair.js:867` (outside allowed file set; its single-list HTML output canonicalized in `humanizeReferenceKeys` via `canonicalizeBooksList`). DELIBERATELY SKIPPED — `:322` (human review prose), `:562` (mapping record, hash derived downstream), `:890`/`:1196`/`:1255` (weekly plain-text cells; no formatted baseline; RF05 pins separator style), `html-adapters.js:362` (no Books heading, no baseline shape). FIX B deliberately skips `grading_system`/`grading_computation` (no table example) and every other prose field.
+
+### 51.3 The invariants
+
+1. `<strong>Books</strong>` occurs exactly once; heading byte-equals the canonical constant.
+2. Exactly one Books `<ul>` follows the heading; added entries are `<li><p style="…0pt…line-height:1"><span>citation</span></p></li>` (legacy messy entries keep their own styling).
+3. Every pre-existing canonical citation occurs exactly once, inside `<li>`.
+4. **`after.replace(addedItems, "") === before`** — byte-zero side effects on every untouched byte (category groups included).
+5. `citationLinesFromReferenceText` still yields the lines (20 → 21 on one add); `citationCellHash(after) !== citationCellHash(before)` and removing the added item restores the original hash.
+
+### 51.4 Live evidence (all proposals, NO applies)
+
+Backend restarted on `44b7f810`-tree, cookies refreshed, DB as above. Full artifacts `test-records/fmt-fix/` (+ `/tmp/opencode/breadth/fmt-fix/`).
+
+| Run | Book / syllabus | Terminal | Verbatim invariant results |
+|---|---|---|---|
+| `A-ITA315-v2` | Waring 2021 · ITA 315 · `prop_a056d3b10e98550d4d05a1b3` | `done`, 12.4s | 1 PASS (count=1 heading=true) · 2 PASS (4 lists, 7 items, addedItemCanonical=true) · 3 PASS (6 books, once each) · 4 PASS (`addedLen=306`, equal=true) · 5 PASS (`20→21`, hash restored) · 3/3 category lists byte-identical · D2/D3 clean |
+| `A-BSCS` | Verma 2023 · BSCS · `prop_72e7e6bba22a45f4c86d0494` | `done`, 10.6s | 1 PASS · 2 PASS (2 lists, messy baseline retained, added item canonical) · 3 PASS · 4 PASS (`addedLen=256`, equal=true) · 5 PASS (`5→6`) · 1/1 category byte-identical · D2/D3 clean |
+| `C-BLIS-control` | 24-style spec · BLIS | `failed`, `CONSTRAINT_VIOLATION`, no proposal | Cell SELECTed after run **byte-identical** (4810 chars); verbatim "…already contains seven populated book entries; no empty reference cells exist in the selected scope…" — plain text |
+| `B-RUBRIC-FULL-ITA315` | ITA 315 · `prop_ac9e2bfdc2e8a5bef3879a4f` | `done`, `section_text`, 33.1s | 24 `text-align:center`; first-row cells **2/2**, numeric/score cells **16/16** centered; prose descriptors unchanged |
+| Deterministic normalizer on committed generated artifact | `baseline.json` cam cell | offline | **0 → 24** center, `changed:true` |
+| `B-RUBRIC-ITA315` | explicit "center …" instruction | `failed`, `UNSUPPORTED_OPERATION` | CORRECT GUARD: "…requires paragraph alignment, which is not a supported AI operation… alignment must be applied in the document editor." |
+
+An early replay (`prop_5898608ef8a0d548fa1dda26`) exposed RC2 live: a bare `<li>` was inserted because the target was a block *inside* the cell; fixed by checking `owner.root` (v2 is the post-fix replay). One transport failure ("LLM tool stream did not complete") → one retry; a following content-only instruction succeeded.
+
+### 51.5 What the output now guarantees
+
+A formatted reference cell is changed **only** by splicing canonical `<li>` bytes into the Books list; every other byte — category headings, grouping `<ul>`s, empty `<p>` separators, author `<span>`/`<em>` styling — is preserved. A newly created reference section gets the exact baseline wrapper. Rubric header and numeric/score cells are centered deterministically (prompt + server normalizer); prose descriptors and unformatted fields are left alone. Alignment never becomes a model formatting operation (guard preserved).
+
+### 51.6 Gates
+
+New `backend/tests/ai-reference-html-shape.test.js` = 13/13 (exact ITA 315 fixture, 5 invariants, empty/plain/writer paths, FIX B cases). Focused suites (`ai-citation-selection-refusals`, `ai-topic-citation-contract`, `ai-reference-count`, `ai-operation-references`, new file) **165/165**. Full backend **1688 tests / 1643 pass / 38 known failures (byte-identical to `test-records/retest-r12/final2-failures.txt`, ZERO new) / 7 skip**. eslint touched files: 0 new errors (1 pre-existing `no-useless-assignment` at `reference-postprocess.js:1586`, confirmed present at HEAD as `:1526`). No applies. PROPOSED 117 → 122 (+5); APPLIED 9 / REJECTED 25 / SUPERSEDED 1 unchanged. Transport retries: 1.
+
+Commits: `44b7f810` — `fix(ai): deterministic reference-list rendering and rubric table alignment`; docs — `docs: record deterministic output formatting (§51)`.

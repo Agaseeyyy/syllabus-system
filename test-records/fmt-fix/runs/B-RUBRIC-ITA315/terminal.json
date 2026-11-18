@@ -1,0 +1,11 @@
+{
+  "http": 200,
+  "jobId": "fbe2a625338f2a9b97ac820e",
+  "status": "failed",
+  "reasonCode": "UNSUPPORTED_OPERATION",
+  "error": "The rubric content regeneration is supported, but the requested centering of the header row and every numeric score cell requires paragraph alignment, which is not a supported AI operation (font family, font size, text color and alignment are unsupported). Available styles are bold, italic, underline and strike. The alignment must be applied in the document editor. No partial plan is returned because the request combines content regeneration with an unsupported formatting requirement; confirm whether to proceed with content-only regeneration.",
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "resultKeys": null,
+  "proposalId": null
+}

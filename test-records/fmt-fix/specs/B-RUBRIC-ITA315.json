@@ -1,0 +1,11 @@
+{
+  "tag": "B-RUBRIC-ITA315",
+  "syllabusId": "cmwh9364l0000emsevbuas6vs",
+  "mode": "segment",
+  "instruction": "Regenerate the Course Assessment Measures rubric tables for the major assessment tasks of this course. Keep the same number of rubric groups and rating bands; center the header row and every numeric score cell.",
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "includeKeys": ["course_assessment_measures"],
+  "isRevision": false,
+  "revisionSourceId": null
+}

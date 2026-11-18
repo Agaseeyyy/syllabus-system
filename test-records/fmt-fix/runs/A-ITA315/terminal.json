@@ -1,0 +1,16 @@
+{
+  "http": 200,
+  "jobId": "0d034414246dcb76e67c4359",
+  "status": "done",
+  "reasonCode": null,
+  "error": null,
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "resultKeys": [
+    "mode",
+    "suggestion",
+    "contractVersion",
+    "proposal"
+  ],
+  "proposalId": "prop_5898608ef8a0d548fa1dda26"
+}

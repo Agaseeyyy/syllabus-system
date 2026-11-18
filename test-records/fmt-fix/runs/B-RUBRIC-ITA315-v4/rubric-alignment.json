@@ -1,0 +1,25 @@
+{
+  "tag": "B-RUBRIC-ITA315-v4",
+  "results": [
+    {
+      "check": "proposal replay applied",
+      "pass": true,
+      "detail": "error=null before=29488 after=35051"
+    },
+    {
+      "check": "first-row cells centered",
+      "pass": false,
+      "detail": "0/2"
+    },
+    {
+      "check": "numeric/score cells centered",
+      "pass": false,
+      "detail": "0/20"
+    },
+    {
+      "check": "prose descriptor cells not force-centered",
+      "pass": true,
+      "detail": "cells=184"
+    }
+  ]
+}

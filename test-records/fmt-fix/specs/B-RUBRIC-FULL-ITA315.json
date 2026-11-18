@@ -1,0 +1,11 @@
+{
+  "tag": "B-RUBRIC-FULL-ITA315",
+  "syllabusId": "cmwh9364l0000emsevbuas6vs",
+  "mode": "segment",
+  "instruction": "Replace the entire Course Assessment Measures section with newly written rubric tables for this course's major assessment tasks. Keep the same number of rubric groups and the same rating bands and criterion labels.",
+  "selectedBookIds": [],
+  "exclusiveBooks": false,
+  "includeKeys": ["course_assessment_measures"],
+  "isRevision": false,
+  "revisionSourceId": null
+}
