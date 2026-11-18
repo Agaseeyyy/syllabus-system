@@ -11,12 +11,62 @@ const { repairReferencesFromCatalog, parseCatalogEntries } = require("../referen
 const { resolveRefIdSelection } = require("../references/reference-repair");
 const { humanizeReferenceEntries } = require("../references/reference-humanizer");
 const { KOHA_MIN_CITES, REFERENCE_TOTAL_ENTRIES } = require("../references/constants");
+const {
+  canonicalizeBooksList,
+  normalizeRubricTableAlignment,
+} = require("../references/reference-html");
+
+// FIX A writer-site audit (§51). Of the nine `\n`-join sites in the brief:
+//  - :280 stripUnsupportedOperationLines  -> payload VALUE, not a cell. Kept
+//    plain; operation-text.js owns server-side rendering into the Books list.
+//  - :322 rewritePartialOperationInstructions -> human review PROSE. Not a cell.
+//  - :562 retainDowngradedPriorSources.renderedCell -> mapping record; F4 hash
+//    is recomputed from the final cell downstream, so no cell write here.
+//  - :890 composeCellWithRetained / :1196 / :1255 -> weekly plain-text cells;
+//    no formatted baseline example, so deliberately NOT converted (an existing
+//    RF05 test also pins plain-text sections to their separator style).
+//  - reference-repair.js:867 -> outside the allowed file set; its formatted
+//    output is canonicalized by canonicalizeBooksList below after the repair.
+//  - html-adapters.js:327 -> empty cell: routed through F0 (canonical wrapper).
+//  - html-adapters.js:362 -> non-canonical HTML fallback: left as-is (no Books
+//    heading, so the baseline shape does not apply).
+const RUBRIC_BEARING_FIELD = /rubric|assessment_measures/i;
+
+function isRubricBearingEntry(entry) {
+  const name = String(entry?.name ?? "");
+  const example = entry?.exampleContent;
+  return RUBRIC_BEARING_FIELD.test(name) &&
+    typeof example === "string" && (/<table\b/i.test(example) || /\|/.test(example));
+}
+
+// Shared post-generation choke point. clearUnverifiableReferencesOnOutage is
+// called by BOTH the section and chunked paths after their generation passes;
+// reusing it keeps deterministic formatting in one gate cycle with no new file.
+function normalizeDeterministicOutputFormatting(entries, result) {
+  for (const entry of entries ?? []) {
+    if (!isRubricBearingEntry(entry)) continue;
+    const key = entry.name;
+    if (typeof result?.[key] !== "string") continue;
+    // Deliberately skipped: grading_system / grading_computation (no table
+    // example), weekly reference cells (plain text), all other prose fields.
+    result[key] = normalizeRubricTableAlignment(result[key]);
+  }
+}
 
 // Template-example variables carry institutional content (websites, tools)
 // copied verbatim; grounding passes must not treat them as catalog citations.
 function hasTemplateExampleContent(entry) {
-  if (entry?.resourceContent) return entry.resourceContent === "mixed";
-  return typeof entry?.exampleContent === "string" && entry.exampleContent.trim().length >= 40;
+  // Mirror of prompts.js F2, calibrated to the real 1627-char "Books\n…"
+  // template example. Short prose examples do not authorize the categorized
+  // HTML path (nor an outage exemption) — see resource-content-scope tests.
+  const formattedExample =
+    typeof exampleContent === "string" && exampleContent.trim().length >= 200 &&
+    /^\s*(books|references)\s*[\r\n]/i.test(exampleContent) && /(books|references)/i.test(exampleContent);
+  if (formattedExample) return true;
+  if (entry?.resourceContent === "mixed") return true;
+  if (entry?.resourceContent === "references") return formattedExample;
+  if (entry?.resourceContent) return false;
+  return typeof exampleContent === "string" && exampleContent.trim().length >= 40;
 }
 
 const REFERENCE_ITEM = /<li[^>]*>([\s\S]*?)<\/li>/gi;
@@ -121,6 +171,10 @@ function humanizeReferenceKeys(keys, result) {
   for (const key of keys) {
     if (typeof result[key] === "string") {
       result[key] = humanizeReferenceEntries(result[key]);
+      // F3: a catalog-rebuilt single-list cell is re-rendered into the exact
+      // Books-list shape (reference-repair.js:867 is outside the allowed file
+      // set, so canonicalization lands here, on the same write path).
+      if (/<ul\b/i.test(result[key])) result[key] = canonicalizeBooksList(result[key]);
     }
   }
 }
@@ -384,6 +438,9 @@ function mergeUnsupportedSelectionQuestions(questions) {
  * section. Template-example variables are exempt.
  */
 function clearUnverifiableReferencesOnOutage(referenceEntries, result, { toolTexts, logLabel, onEvent = null }) {
+  // FIX B (b): deterministic rubric table alignment runs on the same shared
+  // post-generation choke point, before the catalog-outage early return.
+  normalizeDeterministicOutputFormatting(referenceEntries, result);
   if (parseCatalogEntries(toolTexts).length > 0) return false;
   let clearedAny = false;
   for (const entry of referenceEntries) {
@@ -1601,4 +1658,5 @@ module.exports = {
   stripUnsupportedOperationLines,
   rewritePartialOperationInstructions,
   syncOperationReviewMetadata,
+  normalizeDeterministicOutputFormatting,
 };

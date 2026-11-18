@@ -2,6 +2,7 @@
 
 const { parse, render, textOf, descendants, escape } = require("./operation-document");
 const { rawTextOffset } = require("./richtext-edit");
+const { isFormattedReferencesCell, appendBooksToReferences } = require("../references/reference-html");
 const { z } = require("zod");
 
 const ReplacementTextSchema = z.union([z.string(), z.object({
@@ -69,6 +70,27 @@ function applyTextOperation(target, operation, value, selected = []) {
   if (find && (currentText.indexOf(find) < 0 || currentText.indexOf(find) !== currentText.lastIndexOf(find))) throw new Error("The selected text range is missing or repeated within its target. Select a smaller unique target.");
   if (operation.kind === "insert_text" && !find) {
     if (typeof value !== "string" || !value.trim()) throw new Error("Inserted text must not be empty.");
+
+    // FIX A (F3/RC2): a plain citation inserted into an already-formatted
+    // references cell is SERVER-RENDERED, never handed to the model's markup
+    // path. appendBooksToReferences splices canonical <li><p><span> bytes into
+    // the Books list and leaves every other byte (including category groups)
+    // untouched. Other fields keep the generic insertion behavior below.
+    const owner = target.owner ?? target;
+    const ownerKey = String(owner.key ?? target.key ?? "");
+    const ownerRoot = owner.root ?? node;
+    if (/reference/i.test(ownerKey) && typeof value === "string" && !/<[a-z]/i.test(value)) {
+      const ownerHtml = render(ownerRoot);
+      if (isFormattedReferencesCell(ownerHtml)) {
+        const citations = value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+        if (citations.length) {
+          setChildren(ownerRoot, appendBooksToReferences(ownerHtml, citations));
+          const addedItem = descendants(ownerRoot, "li").filter(item => citations.some(citation => textOf(item).includes(citation))).at(-1);
+          return addedItem ?? ownerRoot;
+        }
+      }
+    }
+
     const paragraphs = value.split(/\n\s*\n/u).map(paragraph => `<p>${escape(paragraph).replaceAll("\n", "<br>")}</p>`).join("");
     if (target.kind === "block" || target.kind === "list_item") {
       const parent = node.parentNode;

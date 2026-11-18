@@ -54,6 +54,46 @@ function updateBibliographyText(text, { remove = [], add = [] } = {}) {
     return [...value.split("\n").filter(line => !remove.includes(line.trim())), ...add].join("\n").trim();
   }
   if (!remove.length && !add.length) return value;
+
+  // FIX A (F3/RC4): a canonical Books cell carries several category <ul>s.
+  // The legacy path below picked the LAST list while inReferences — the wrong
+  // target. For formatted cells, remove by exact parse5 source offsets (no
+  // re-serialization) and add exclusively through the F0 writer, which splices
+  // canonical <li><p><span> items into the BOOKS list and changes no other byte.
+  const { isFormattedReferencesCell, appendBooksToReferences } = require("./reference-html");
+  if (isFormattedReferencesCell(value)) {
+    const removeSet = new Set(remove);
+    let working = value;
+    if (removeSet.size) {
+      const root = parseFragment(value, { sourceCodeLocationInfo: true });
+      const textOf = node => {
+        const content = node.nodeName === "#text" ? node.value : (node.childNodes ?? []).map(textOf).join("");
+        const href = node.tagName === "a" && node.attrs?.find(attr => attr.name === "href")?.value;
+        return href && !content.includes(href) ? `${content} ${href}` : content;
+      };
+      const ranges = [];
+      const visit = node => {
+        for (const child of [...(node.childNodes ?? [])]) {
+          if (["li", "p"].includes(child.tagName) && removeSet.has(textOf(child).trim())) {
+            const loc = child.sourceCodeLocation;
+            if (typeof loc?.startOffset === "number" && typeof loc.endOffset === "number") {
+              ranges.push([loc.startOffset, loc.endOffset]);
+            }
+            // The nested <p> of a matching <li> matches too — do not collect
+            // an overlapping range or the byte-exact splice corrupts markup.
+            continue;
+          }
+          visit(child);
+        }
+      };
+      visit(root);
+      for (const [start, end] of ranges.sort((a, b) => b[0] - a[0])) {
+        working = working.slice(0, start) + working.slice(end);
+      }
+    }
+    return add.length ? appendBooksToReferences(working, add) : working;
+  }
+
   const { serialize } = require("parse5");
   const root = parseFragment(value);
   const textOf = node => {

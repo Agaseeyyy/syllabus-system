@@ -1,6 +1,10 @@
 "use strict";
 
 const parse5 = require("parse5");
+const {
+  appendBooksToReferences,
+  isFormattedReferencesCell,
+} = require("../references/reference-html");
 
 /**
  * Richtext adapters edit HTML by exact parse5 source offsets spliced into the
@@ -323,10 +327,10 @@ function addRubricLevel(originalHtml, levelName, levelDescriptors = {}) {
  */
 function appendReferences(originalContent, newReferences) {
   if (!originalContent) {
-    if (Array.isArray(newReferences)) {
-      return newReferences.map((r) => escapeText(typeof r === "string" ? r : JSON.stringify(r))).join("\n");
-    }
-    return escapeText(String(newReferences ?? ""));
+    // Empty cell: the canonical wrapper is the baseline shape. F0 escapes the
+    // citations and emits the Books heading + one <ul> of book items.
+    const values = Array.isArray(newReferences) ? newReferences : [newReferences];
+    return appendBooksToReferences("", values);
   }
   if (typeof originalContent !== "string") {
     throw new Error("Unsupported references section: content is not text.");
@@ -334,6 +338,15 @@ function appendReferences(originalContent, newReferences) {
 
   const items = Array.isArray(newReferences) ? newReferences : [newReferences];
   if (items.length === 0) return originalContent;
+
+  // FIX A (F3/RC3): a canonical Books cell has several category <ul>s. Route
+  // it through the single server-owned writer so new citations land as
+  // canonical <li><p><span> items in the BOOKS list (not the last list) and no
+  // other byte changes. Non-canonical cells keep the legacy adapter contract
+  // (bare <li>, separator style) — see the RF01/HA03/HA05 fixtures.
+  if (isFormattedReferencesCell(originalContent)) {
+    return appendBooksToReferences(originalContent, items);
+  }
 
   const isHtml = /<[a-z0-9]+[\s>]/i.test(originalContent);
   if (!isHtml) {
