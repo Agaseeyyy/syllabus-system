@@ -438,7 +438,13 @@ test("the whole-cell fallback is bounded to the anchor error on weekly reference
       return { values: [{ operationId: input.tasks[0].operation.id,
         value: { text: citation, marks: [{ findText: "Graph algorithms", mark: "italic" }] } }] };
     },
-  }), /could not be validated|missing or repeated|exactly once/);
+  }), error => {
+    // Retry exhaustion now reports the REAL cause. The old canned
+    // "No content changed." verdict was false for this non-diff failure.
+    assert.match(error.message, /must not duplicate existing or newly selected citations/);
+    assert.doesNotMatch(error.message, /No content changed/);
+    return true;
+  });
 });
 
 // The model-path feedback must converge too: when a repair IS needed for the
@@ -480,4 +486,165 @@ test("the repair feedback names the whole-cell replacement for an anchor error",
   assert.equal(result.groups.length, 1);
   assert.equal(attempts, 2, "the model was asked to repair once");
   assert.match(repairFeedback, /Use findText null \(whole-cell replacement\)/, "the model repair feedback names the fix");
+});
+
+// ---------------------------------------------------------------------------
+// F2-BSCS value-gate fixes (§47). The retained-verbatim extension unblocked the
+// exactness gate and exposed three independent upstream defects in operation-run.
+// ---------------------------------------------------------------------------
+
+test("F2-BSCS test 1: stale marks after citation normalization are dropped, not a formatting failure", async () => {
+  const { runOperationUpdate } = require("../src/modules/ai/generation/operation-run");
+  const { composeCatalogCitation } = require("../src/modules/ai/references/catalog-format");
+  const { applyOperationGroup } = require("../src/modules/ai/generation/operation-executor");
+  const bookA = { id: "book-a", title: "Alpha title book", publishYear: 2020, publisher: "Press A",
+    authors: [{ name: "Alpha, A." }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
+  const bookB = { id: "book-b", title: "Beta title book", publishYear: 2021, publisher: "Press B",
+    authors: [{ name: "Beta, B." }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
+  const citationA = composeCatalogCitation(bookA);
+  const citationB = composeCatalogCitation(bookB);
+  const structure = { variables: [], loops: [{ name: "learning_plan", semantic: { id: "plan-id", role: "learning_plan", confirmed: true }, fields: [
+    { name: "week", binding: "week_range", semantic: { confirmed: true, role: "week_range" } },
+    { name: "references", binding: "references", semantic: { confirmed: true, role: "references" } },
+  ] }] };
+  const original = [{ _rowId: "r1", week: "Weeks 1-2", references: "Existing line.", _sdgIds: "[]" }];
+  const events = [];
+  let valueCalls = 0;
+  const result = await runOperationUpdate({
+    instruction: "Add the selected books to Weeks 1-2 of the learning plan.",
+    keys: ["learning_plan"], currentContents: { learning_plan: original }, structure,
+    course: { title: "Computing" }, curriculumContext: {}, priorityBooks: [bookA, bookB],
+    onEvent: (type, message) => events.push({ type, message }),
+    callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const cell = input.catalogue[0].rows[0].cells[1];
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [
+          { kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Add the selected citations." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      valueCalls += 1;
+      // One selected citation is repeated. Normalization drops the repeat, so
+      // the "title" mark's findText is no longer unique in the rebuilt text.
+      return { values: [{ operationId: input.tasks[0].operation.id,
+        value: { text: `${citationA}\n${citationB}\n${citationA}`, marks: [{ findText: "title", mark: "italic" }] } }] };
+    },
+  });
+  assert.equal(valueCalls, 1, "the stale mark is repaired server-side, not by re-asking the model");
+  assert.ok(events.some(event => event.type === "repaired"), "the repeated identity was normalized");
+  assert.ok(!events.some(event => /Formatting must select a unique phrase/.test(String(event.message))), "no mark-anchoring error");
+  const group = result.groups[0];
+  assert.deepEqual(group.changes.values[0].value.marks, [], "the non-unique mark was dropped, not fabricated");
+  const candidate = applyOperationGroup(original, group.authorization, group.changes, structure);
+  assert.ok(candidate[0].references.includes(citationA), "the first selected citation is present");
+  assert.ok(candidate[0].references.includes(citationB), "the second selected citation is present");
+});
+
+test("F2-BSCS test 2: partial-satisfaction repair names the missing selected book", async context => {
+  const { runOperationUpdate } = require("../src/modules/ai/generation/operation-run");
+  const { composeCatalogCitation } = require("../src/modules/ai/references/catalog-format");
+  const { applyOperationGroup } = require("../src/modules/ai/generation/operation-executor");
+  const bookLookup = require("../src/modules/book-lookup");
+  context.mock.method(bookLookup, "resolveCatalogCandidates", async () => []);
+  const verma = { id: "verma-id", title: "Introduction to Computing", publishYear: 2023, publisher: "Random Publications LLP",
+    authors: [{ name: "Manoj Verma" }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
+  const patt = { id: "patt-id", title: "Introduction to computing systems", publishYear: 2020, publisher: "McGraw-Hill",
+    authors: [{ name: "Patt, Yale N." }], sourceTags: ["CSPC_LIBRARY"], sourceUrls: [] };
+  const vermaCitation = composeCatalogCitation(verma);
+  const pattCitation = composeCatalogCitation(patt);
+  const retained = `${vermaCitation}\nCampbell human line\nO'Leary human line\nIgnotofsky human line`;
+  const structure = { variables: [], loops: [{ name: "learning_plan", semantic: { id: "plan-id", role: "learning_plan", confirmed: true }, fields: [
+    { name: "week", binding: "week_range", semantic: { confirmed: true, role: "week_range" } },
+    { name: "references", binding: "references", semantic: { confirmed: true, role: "references" } },
+  ] }] };
+  const original = [{ _rowId: "r1", week: "Weeks 1-2", references: retained, _sdgIds: "[]" }];
+  let valueCalls = 0;
+  const feedbackSeen = [];
+  const result = await runOperationUpdate({
+    instruction: "Use the selected books as core readings in the learning plan.",
+    keys: ["learning_plan"], currentContents: { learning_plan: original }, structure,
+    course: { title: "BSCS" }, curriculumContext: {}, priorityBooks: [verma, patt],
+    callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const cell = input.catalogue[0].rows[0].cells[1];
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [
+          { kind: "replace_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null, mark: null,
+            listType: null, count: 1, instruction: "Use the selected books as core readings." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      valueCalls += 1;
+      if (Array.isArray(input.feedback) && input.feedback.length) feedbackSeen.push(input.feedback.join(" "));
+      // Attempt 1 keeps every retained line but omits Patt; attempt 2 adds Patt.
+      return { values: [{ operationId: input.tasks[0].operation.id,
+        value: valueCalls === 1 ? retained : `${retained}\n${pattCitation}` }] };
+    },
+  });
+  assert.equal(valueCalls, 2, "the repair attempt ran");
+  assert.ok(feedbackSeen.length >= 1, "attempt 2 carried repair feedback");
+  assert.match(feedbackSeen[0], /Introduction to computing systems/, "the repair instruction names Patt's title as a required addition");
+  assert.match(feedbackSeen[0], /ADD the missing selected book/, "the repair instruction frames Patt as an addition");
+  const group = result.groups[0];
+  const candidate = applyOperationGroup(original, group.authorization, group.changes, structure);
+  assert.ok(candidate[0].references.includes(pattCitation), "Patt was added");
+  assert.ok(candidate[0].references.includes(vermaCitation), "Verma was retained");
+  for (const line of ["Campbell human line", "O'Leary human line", "Ignotofsky human line"]) {
+    assert.ok(candidate[0].references.includes(line), `retained line kept: ${line}`);
+  }
+});
+
+test("F2-BSCS test 3: retry exhaustion names the real error and week/row context, never a diff verdict", async () => {
+  const { runOperationUpdate } = require("../src/modules/ai/generation/operation-run");
+  const structure = { variables: [], loops: [{ name: "learning_plan", semantic: { id: "plan-id", role: "learning_plan", confirmed: true }, fields: [
+    { name: "week", binding: "week_range", semantic: { confirmed: true, role: "week_range" } },
+    { name: "references", binding: "references", semantic: { confirmed: true, role: "references" } },
+  ] }] };
+  const original = [{ _rowId: "r1", week: "Weeks 1-2", references: "Existing line.", _sdgIds: "[]" }];
+  await assert.rejects(runOperationUpdate({
+    instruction: "Add a source to Weeks 1-2 of the learning plan.",
+    keys: ["learning_plan"], currentContents: { learning_plan: original }, structure,
+    course: { title: "Computing" }, curriculumContext: {},
+    callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const cell = input.catalogue[0].rows[0].cells[1];
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [
+          { kind: "insert_text", targetId: cell.id, selectionIds: [], anchorId: null, position: "end", findText: null,
+            mark: null, listType: null, count: 1, instruction: "Add a source." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      throw new Error("upstream transport failure: 503");
+    },
+  }), error => {
+    assert.match(error.message, /upstream transport failure: 503/, "the real cause is present");
+    assert.match(error.message, /Weeks 1-2 \(row 1\)/, "week/row context is present");
+    assert.doesNotMatch(error.message, /No content changed/, "no fabricated diff verdict");
+    return true;
+  });
+});
+
+test("F2-BSCS test 4: the genuine no-change diff verdict is unchanged", async () => {
+  const { runOperationUpdate } = require("../src/modules/ai/generation/operation-run");
+  const structure = { variables: [{ name: "authored", valueSource: "user" }], loops: [] };
+  const original = "<p>Unchanged line.</p>";
+  await assert.rejects(runOperationUpdate({
+    instruction: "Rewrite this line.", keys: ["authored"],
+    currentContents: { authored: original }, structure, course: {}, curriculumContext: {},
+    callModel: async args => {
+      const input = JSON.parse(args.syllabusPrompt.split("\n\nSHARED SYLLABUS CONTEXT")[0]);
+      if (args.systemPrompt.startsWith("Resolve an instructor")) {
+        const block = input.catalogue[0].targets.find(target => target.kind === "block");
+        return { outcome: "plan", message: null, citationRequest: defaultCitationRequest(), operations: [
+          { kind: "replace_text", targetId: block.id, selectionIds: [], anchorId: null, position: "end", findText: null, mark: null,
+            listType: null, count: 1, instruction: "Rewrite the line." }] };
+      }
+      if (args.systemPrompt.startsWith("Independently verify")) return { approved: true, reason: "valid", message: null };
+      return { values: [{ operationId: input.tasks[0].operation.id, value: "Unchanged line." }] };
+    },
+  }), error => {
+    assert.match(error.message, /No content changed/, "genuine diff keeps the reserved verdict");
+    assert.match(error.message, /did not change the selected content/, "genuine diff keeps the original message");
+    return true;
+  });
 });
