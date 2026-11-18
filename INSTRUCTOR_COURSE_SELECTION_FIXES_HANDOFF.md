@@ -3109,3 +3109,75 @@ User-approved housekeeping on the LOCAL clone DB only (`syllabus_catalog_prod_cl
 - **Per syllabus (PROPOSED before → flipped → after):** `cmweqs6rl…` 62→62→0; `cmweqphg3…` 37→37→0; `cmwh9364l…` 9→6→3; `cmwh96yj6…` 5→5→0; `cmwjqxjlz…` 3→3→0; `cmwkp160n…` 3→2→1; `cmwkp1n7r…` 2→2→0; `cmwhd5bsz…` 1→1→0.
 - **Verification:** all 118 ids re-read as REJECTED with `createdAt`/`expiresAt` equal to before; 3 full-row spot-checks (2 flipped, 1 fresh) compare `groups`/`appliedGroupIds`/`receipt`/hashes/etc. equal — the two flipped rows carry 9 groups each, so content preservation is meaningful.
 - **Redo in future cycles:** from `backend/`, run a one-off CJS requiring `src/shared/lib/db` (Prisma + adapter-pg; `.env` supplies `DATABASE_URL`): (1) assert `current_database()` is the clone; (2) SELECT-only inventory all `status='PROPOSED'` rows incl. `expiresAt`/`appliedGroupIds`, snapshot to JSON; (3) recompute candidates with client `Date.now()` exactly as `isProposalExpired` does and assert the set matches the snapshot; (4) `updateMany({ where:{ id:{ in:ids }, status:'PROPOSED' }, data:{ status:'REJECTED' } })`; (5) re-run the inventory and diff against the snapshot. Scripts + `before.json`/`after.json` live in `/tmp/opencode/cleanup/`.
+
+## 53. Sequential paisa-isa build — multiple orderings, applied between steps (2026-11-19, worktree HEAD `c6483381`)
+
+The user's real workflow question: build ONE section at a time in DIFFERENT orders, accepting between steps. Test-only round: 4 orderings × 3-4 steps + labeled rephrased retries, all on the four authorized test drafts. NO production DB, NO code/config writes, NO other drafts.
+
+**Ground truth verified first.** DB `syllabus_catalog_prod_clone_20261103` (30 public tables, `SELECT current_database()`); backend :5000 = 401 unauthenticated, frontend :3000 = 200. Environment correction: brief said worktree HEAD `0a11be42` = main; the actual `syllabus-system-book-selection` worktree sits at `c6483381` (§52, one commit ahead of main's `0a11be42`). Worked in the real worktree; no branch/HEAD changes.
+
+**Flow used (mirrors the UI's Accept, `frontend/.../apply-ai-update.action.ts:44-85`):** sign-in `POST /api/auth/sign-in/email` → cookie per step; `POST /api/v1/ai/generate-syllabus` (202, `{mode:"segment", includeKeys:[key], contextSections: all OTHER sections, currentContents, instruction, withBookLookup:true, baseUpdatedAt: fresh draft updatedAt, requestId}`) → poll `GET /api/v1/ai/generate-syllabus/:jobId` to terminal → `GET /api/v1/syllabus/:id/ai-updates/pending` → `POST /api/v1/syllabus/:id/ai-updates/:proposalId/apply` body `{groupIds:[target-section groups]}` → reload draft. Apply = 200 + `message:"AI update applied successfully"` + receipt present + `updatedAt` bump every time; next run re-sends that fresh `updatedAt`, **no false 409**. M2 `model` event present on every one of 14 canonical jobs.
+
+### 53.1 The section-hash matrix (headline artifact)
+
+Every cell = SHA-256 of the canonical section value from the reloaded draft AFTER the step's apply. **CHG** = hash changed on that step; `·` = unchanged. A section may change only on its own step. Full per-step request/job/apply/pending/hash/diff files in `test-records/seqbuild/track-{A,B,C,D}/`.
+
+| Track / ordering | Step (target) | LP | CO | CAM | SAR | Outline | Terminal | Apply |
+|---|---|---|---|---|---|---|---|---|
+| **A** IT101, LP first | 1 `learning_plan` | **CHG** | · | · | · | · | proposal | 200 |
+| (near-empty fresh proxy) | 2 `course_outcomes` | · | **CHG** | · | · | · | proposal | 200 |
+| | 3 `course_assessment_measures` | · | · | **CHG** | · | · | proposal | 200 |
+| | 4 `suggested_additional_references` | · | · | · | **CHG** | · | proposal | 200 |
+| **B** BSCS, CO first | 1 `course_outcomes` | · | **CHG** | · | · | · | proposal | 200 |
+| | 2 `learning_plan` | · | · | · | · | · | clarification | none |
+| | 3 `suggested_additional_references` | · | · | · | **CHG** | · | proposal | 200 |
+| | 4 `course_assessment_measures` | · | · | · | · | · | refusal | none |
+| **C** BLIS, refs first | 1 `suggested_additional_references` | · | · | · | **CHG** | · | proposal | 200 |
+| | 2 `learning_plan` | · | · | · | · | · | clarification | none |
+| | 3 `course_assessment_measures` | · | · | **CHG** | · | · | proposal | 200 |
+| **D** ITA315, regenerate-back | 1 `learning_plan` | **CHG** | · | · | · | · | proposal | 200 |
+| | 2 `course_outcomes` | · | **CHG** | · | · | · | proposal | 200 |
+| | 3 `learning_plan` (re-polish) | · | · | · | · | · | clarification | none |
+
+**ZERO cross-contamination cells across all 14 canonical steps.** Whenever a step applied, ONLY its target section hash changed; `course_outline` never changed; LP↔CO↔CAM↔SAR stayed isolated. Apply-after-apply was clean (A 4/4; B CO-step-1 then SAR-step-3 left CO untouched; D LP-step-1 then CO-step-2 left LP untouched).
+
+Verdicts: **A PASS 4/4** · **B 2/4** (2 non-proposal terminals) · **C 2/3** (1) · **D 2/3** (1). M2 14/14. No HTTP 500, no transport retries.
+
+### 53.2 Applied drafts note — what each fixture now carries (test fixtures, not production)
+
+- `cmweqphg30001u9seyysrzc3i` (IT 101) — built fresh in order **LP → CO → CAM → refs**; all four sections now populated (LP weekly topics, CO, a centered-scores rubric, canonical Books list). Final `updatedAt` `2026-11-18T20:31:44.550Z`. No pending proposals.
+- `cmwkp160n0008qwse55hqkmna` (BSCS) — **CO** regenerated (step 1), **refs** regenerated (step 3), then the two labeled retries filled **LP** and **CAM** (list-shaped rubric, individual rows). Verbatim step 2/4 instructions still failed. One **pre-existing** stale PROPOSED (`prop_72e7e6bb…`) remains. Final `updatedAt` `2026-11-18T20:37:52.871Z`.
+- `cmwkp1n7r000aqwsex95gwfzr` (BLIS) — **refs** regenerated (step 1), **CAM** regenerated (step 3), **LP** filled by labeled retry-3. Verbatim step 2 instruction ("referencing those books") failed. Final `updatedAt` `2026-11-18T20:41:12.158Z`. No pending proposals.
+- `cmwh9364l0000emsevbuas6vs` (ITA 315) — **LP** rewritten (step 1), **CO** sharpened (step 2), **LP** re-polished by labeled retry (the regenerate-back case: that second LP apply changed ONLY `learning_plan`, leaving the now-applied `course_outcomes` byte-identical). Three **pre-existing** stale PROPOSED rows remain. Final `updatedAt` `2026-11-18T20:39:06.162Z`.
+
+### 53.3 Defects, ranked (verbatim, unfixed — diagnose-only round)
+
+1. **Scope-classifier over-broad refusals kill otherwise-valid section edits.** 3 of 4 canonical failed steps. B2 verbatim: `This request targets course_outline, course_requirements, but the current selection is learning_plan. Select the requested section or rephrase the request.` D3 verbatim: `The request targets course_outline, but the current selection is learning_plan. Select the requested section or widen the selection.` C2-attempt2 verbatim (naming another section in the prompt is itself enough): `The request targets suggested_additional_references, but the current selection is learning_plan.` Pattern: phrases like "15-week", "the Week 5 entry", or naming a referenced section widen the inferred scope beyond the explicit `includeKeys` and hard-fail (no proposal). Rephrasing to section-neutral wording (B2, D3) PASSed. Same class as §48 defect #1 / §43 scope-conflict, now hitting the paisa-isa builder rather than full mode.
+2. **Rubric whole-list replacement guard fails on imported list-shaped rubrics.** B4 verbatim: `Whole-list text replacement must preserve its item count and nested structure. Edit individual list items instead.` (events: `repair` → `failed`, `INVALID_GENERATION`). Rephrase "edit individual rubric rows only, keeping the list structure intact" PASSed. The guard is correct; the model's first plan was not, and there is no in-band hint to the instructor other than the refusal text.
+3. **J2 — stale PROPOSED rows survive a new generation round (server-side).** `use-draft-syllabus-ai.ts:250-266` clears the in-memory proposal on each run, but nothing demotes an already-PROPOSED DB row when a NEW run starts (demotion only happens for still-running superseded jobs, `proposal-service.js:881-898`). Pre-existing rows created 19:34-19:41 (before this round): BSCS 1 (`prop_72e7e6bb…`, baseUpdatedAt = the old draft version), ITA315 3 (`prop_a056…`, `prop_8880…`, `prop_ac9e…`). The pending endpoint returned 2 proposals after B1/B3 and 4 after D1/D2; a reload recovery (`fetchPendingProposals` → `proposals[0]`, latest-first) shows the newest, but the stale ones remain listed and would 409 if applied against the moved draft. Honest readout: "cleared between steps" is true for the in-session review surface, NOT for the durable pending list.
+4. **J4 — generated rubric omitted the `<table>` wrapper.** Track A step 3 output: `<p><strong>MIDTERM PROJECT RUBRIC…</strong></p><thead><tr><th rowspan="2" style="text-align:center">Criteria</th>…<tbody>…` with **0 `<table>` elements**. Centering itself held (24/24 header cells, 16/16 numeric cells centered), and §51's normalizer correctly ignores the orphan fragment; but the canonical table shape did not fire. ITA315's imported 4-table rubric stayed intact (33 `text-align:center`, 8/8 header, 20/20 numeric centered) across all LP/CO edits.
+5. **C2 retry-1 — honest no-op on ungrounded books (safety, UX friction).** Verbatim: `The request produced no reviewable changes. Nothing was saved.` Events: `Row 5: review scope is unknown`, `campus_minimum_unmet`, `citation_reuse … 0 supported`. Not a fabrication defect (fail-closed held); the builder gets no actionable next step from that message alone.
+
+### 53.4 Invariants / wraps (honest UX readout)
+
+- **J1 apply** — 10/10 canonical applies + 4/4 successful retry applies = 14/14, every one 200 + receipt + `updatedAt` bump; fresh `baseUpdatedAt` on the next run, no false 409. The "apply between steps" protocol works and is required by the design (a new run drops the prior pending proposal from the review surface).
+- **J2 state reset** — in-session honest (one reviewable proposal, never stacked); durable pending list honest-but-noisy (defect 3).
+- **J3 isolation** — perfect 14/14; segment mode + `contextSections` exclusion + group-targeted apply kept every already-applied section byte-identical. The regenerate-back case is PROVEN by the labeled D3 retry: second LP apply changed only `learning_plan`.
+- **J4 formatting** — all four drafts: exactly one `<strong>Books</strong>`, canonical `data-list-style="disc"` list, zero `N/A` cells; rubric centering held where a rubric was generated/edited (defect 4 is the wrapper, not the centering).
+- **J5 coherence (soft, not scored)** — A's fresh build reads end-to-end: LP topics (computing basics, productivity tools) → CO wording → a "MIDTERM PROJECT RUBRIC: Productivity Tools for Organizational Tasks" with 20/15/10/5 bands → an intro-computing Books list. B (after retries) has CO → LP → refs → list-shaped rubric; C (refs → LP → rubric) keeps the Buenrostro/Dar Juan/LCSH references in the LIS plan; D's Week-5 polish sits on top of the sharpened CO without rewriting it. Coherence is descriptive, not guaranteed by the pipeline — ordering is instructor-driven.
+- **J6** — no 500s; all failures are structured `reasonCode` + plain-text, actionable messages; M2 model event on every job (`deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1`).
+
+**What a paisa-isa builder experience is like now:** the good path is genuinely smooth — pick one section, short prompt, Accept, watch ONLY that section change, repeat in any order, and the draft version hand-off between steps just works. The friction is entirely at the prompt/classifier boundary: natural phrasings that mention a week label or another section are read as scope changes and hard-fail with a clarification prompt instead of a proposal, so "accept between steps" occasionally becomes "rephrase, regenerate, then accept." A builder with a populated imported draft also needs to know to say "edit individual rows" for a list-shaped rubric. No stacking of stale suggestions in the active review surface; a reload can still surface old ones.
+
+### 53.5 Labeled rephrased retries (supplementary, not in the canonical matrix)
+
+| Retry | Verbatim instruction | Terminal | Apply | Changed | Verdict |
+|---|---|---|---|---|---|
+| B2 | "Draft the Learning Plan with weekly topics and measurable outcomes aligned to the Course Outcomes." | proposal | 200 | `learning_plan` | PASS |
+| B4 | "Revise the existing Course Assessment Measures by editing individual rubric rows only, keeping the list structure intact, so the scoring rubric is consistent with the learning plan." | proposal | 200 | `course_assessment_measures` | PASS |
+| C2 a1 | catalogue-search phrasing | failed | none | none | no reviewable changes (grounding) |
+| C2 a2 | named "Suggested Additional References" in the prompt | clarification | none | none | scope mismatch |
+| C2 a3 | "Draft the Learning Plan for an Indexing and Abstracting course with weekly topics and outcomes." | proposal | 200 | `learning_plan` | PASS |
+| D3 | "Rewrite the Week 5 row of the learning plan with clearer, measurable outcomes." | proposal | 200 | `learning_plan` | PASS (CO preserved) |
+
+**Artifacts:** `/tmp/opencode/seqbuild/` (driver.mjs, retry.mjs, finalize.mjs, `SEQBUILD-RESULTS.md`, `consolidated.json`, `track-{A,B,C,D}/` + `retries/`) copied to `test-records/seqbuild/`. Commit `test(archive): sequential section-by-section build round (§53)` + `docs: record sequential build round (§53)`.
