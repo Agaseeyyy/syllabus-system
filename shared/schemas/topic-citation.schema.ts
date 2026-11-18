@@ -139,10 +139,13 @@ export type CitationContentPurpose = z.infer<typeof CitationContentPurposeSchema
 export type RowCitationMapping = z.infer<typeof RowCitationMappingSchema>;
 
 // Structured follow-up attached to a proposal whose request was only partly
-// fulfilled (handoff §29). A fixed enum, never free text: the client renders
-// these exact options and sends the answer back as a new, fully re-guarded
-// request. `include_anyway` is deliberately absent (Phase 2, deferred).
-export const ClarificationOptionSchema = z.enum(["exclude", "move_to_additional"]);
+// fulfilled (handoff §29, §49). A fixed enum, never free text: the client
+// renders these exact options and sends the answer back as a new, fully
+// re-guarded request. `include_anyway` is the instructor override: the
+// instructor knowingly keeps books for which the evidence review found no
+// topic support. It is transparent (annotated in metadata/events) and scoped
+// (only the books named by the answered clarification may be overridden).
+export const ClarificationOptionSchema = z.enum(["exclude", "move_to_additional", "include_anyway"]);
 
 export const ClarificationSchema = z.object({
   kind: z.literal("unsupported_selection"),

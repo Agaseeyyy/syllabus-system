@@ -2,6 +2,43 @@ const { AppError } = require("../../shared/utils/AppError");
 const aiService = require("./ai.service");
 const jobStore = require("./jobStore");
 
+/**
+ * `include_anyway` is an instructor override, not a general bypass. The new
+ * generation may lift the evidence gate ONLY for books that are named by the
+ * answered `unsupported_selection` clarification on the CURRENT pending
+ * proposal of this very draft and instructor. Anything else is a structured
+ * 4xx and starts no job (handoff §49, anti-smuggling property).
+ */
+async function validateOverrideEvidenceForBooks({ syllabusId, actorId, requested }) {
+  if (requested === undefined || requested === null) return [];
+  const refuse = (message, data) => {
+    const error = new AppError(message, 400);
+    error.data = { reasonCode: "OVERRIDE_OUT_OF_SCOPE", ...data };
+    throw error;
+  };
+  if (!Array.isArray(requested) || !requested.every(id => typeof id === "string" && id.trim())) {
+    refuse("overrideEvidenceForBookIds must be an array of book ids.");
+  }
+  const ids = [...new Set(requested.map(id => id.trim()).filter(Boolean))];
+  const clarification = await require("./generation/proposal-service")
+    .getPendingClarificationForSyllabus({ syllabusId, actorId });
+  if (!clarification || clarification.resolved !== true || clarification.resolvedOption !== "include_anyway" ||
+      !clarification.options.includes("include_anyway")) {
+    refuse("This draft has no pending clarification answered with include_anyway; the evidence override cannot be used.", {
+      syllabusId,
+    });
+  }
+  const allowed = new Set(clarification.bookIds);
+  const outside = ids.filter(id => !allowed.has(id));
+  if (outside.length) {
+    refuse(`The evidence override names ${outside.length} book(s) that were not flagged by the answered clarification: ${outside.join(", ")}.`, {
+      syllabusId, proposalId: clarification.proposalId, outsideBookIds: outside, flaggedBookIds: clarification.bookIds,
+    });
+  }
+  if (!ids.length) refuse("The evidence override names no books.");
+  return ids;
+}
+
 function runJob(job) {
   const controller = new AbortController();
   // Bound every job, including blank-instruction full generation. The ceiling
@@ -103,6 +140,14 @@ async function generateSyllabusSuggestion(req, res, next) {
       params.baseUpdatedAt = canonicalBase.toISOString();
     }
 
+    // Scoped instructor override: validated BEFORE any job is created, against
+    // the answered clarification on the current pending proposal of this draft.
+    params.overrideEvidenceForBookIds = await validateOverrideEvidenceForBooks({
+      syllabusId: params.syllabusId,
+      actorId: params.actorId,
+      requested: params.overrideEvidenceForBookIds,
+    });
+
     if (!params.syllabusId && !params.courseId) {
       return next(new AppError("syllabusId or courseId is required.", 400));
     }
@@ -160,4 +205,5 @@ async function getSyllabusSuggestionJob(req, res, next) {
 module.exports = {
   generateSyllabusSuggestion,
   getSyllabusSuggestionJob,
+  validateOverrideEvidenceForBooks,
 };

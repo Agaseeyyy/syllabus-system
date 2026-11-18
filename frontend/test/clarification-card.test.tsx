@@ -36,3 +36,22 @@ it("hides a question already answered locally", () => {
   render(<ClarificationCard question={question} resolvedKeys={["unsupported"]} onAnswer={vi.fn()} />);
   expect(screen.queryByRole("button", { name: /Don't include/i })).toBeNull();
 });
+
+it("does not offer the override when the question does not include it", () => {
+  render(<ClarificationCard question={question} onAnswer={vi.fn()} />);
+  expect(screen.queryByRole("button", { name: /Include anyway/i })).toBeNull();
+});
+
+it("renders and sends the third (include_anyway) option only when offered", () => {
+  const overrideQuestion: AiClarification = {
+    ...question,
+    options: ["exclude", "move_to_additional", "include_anyway"],
+  };
+  const onAnswer = vi.fn();
+  render(<ClarificationCard question={overrideQuestion} onAnswer={onAnswer} />);
+  const override = screen.getByRole("button", { name: /Include anyway/i });
+  expect(override).toBeTruthy();
+  expect(screen.getByText(/explicit instructor override/i)).toBeTruthy();
+  fireEvent.click(override);
+  expect(onAnswer).toHaveBeenCalledWith("include_anyway", ["unsupported"]);
+});

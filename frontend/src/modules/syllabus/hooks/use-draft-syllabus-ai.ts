@@ -230,6 +230,8 @@ export function useDraftSyllabusAi({
         ignoreSelection?: boolean;
         /** Follow-up requests may target exactly the books a question names. */
         selectedBookIds?: string[];
+        /** §49: ids the instructor knowingly includes without evidence support. */
+        overrideEvidenceForBookIds?: string[];
       },
     ): Promise<boolean> => {
       if (syllabi.selectedProgramOutcomes.length === 0) {
@@ -330,6 +332,9 @@ export function useDraftSyllabusAi({
         // When the instructor ticks "only these sources", the planner must not
         // consider catalog books they did not select.
         exclusiveBooks: Boolean(exclusiveBooks && (targetBooks ?? []).length > 0),
+        // Only an answered include_anyway card can produce a non-empty list;
+        // the server re-validates it against that pending proposal's bookIds.
+        overrideEvidenceForBookIds: runOptions?.overrideEvidenceForBookIds,
         isRevision: runOptions?.isRevision,
         revisionSourceId: runOptions?.revisionSourceId,
         standardsRevision: syllabi.standardsRevision ?? undefined,
@@ -572,11 +577,32 @@ export function useDraftSyllabusAi({
       return;
     }
     const titles = bookIds.map(id => question.titles?.[id] ?? id);
-    const instruction = `Add ${titles.join(", ")} to the Suggested Additional References section.`;
+    // §49: include_anyway reinstates the ORIGINAL evidence-refused edit, not a
+    // references-only add. Persist the answer first: the server checks the
+    // include_anyway acknowledgement before accepting the override payload.
+    const isIncludeAnyway = option === "include_anyway";
+    const instruction = isIncludeAnyway
+      ? (latestRequest?.trim() || `Add ${titles.join(", ")} to the requested section.`)
+      : `Add ${titles.join(", ")} to the Suggested Additional References section.`;
     setFullDraftInstruction(instruction);
     setResolvedClarificationKeys(prev => prev.includes(key) ? prev : [...prev, key]);
+    if (isIncludeAnyway) {
+      void (async () => {
+        const proposalId = proposalRef.current?.proposalId;
+        if (proposalId) {
+          const result = await resolveClarification({ syllabusId: syllabi.id, proposalId, option });
+          if (!result.ok) {
+            setResolvedClarificationKeys(prev => prev.filter(entry => entry !== key));
+            toast.error(result.error || "Could not save your answer. Please try again.");
+            return;
+          }
+        }
+        void runGenerate(instruction, { selectedBookIds: bookIds, overrideEvidenceForBookIds: bookIds });
+      })();
+      return;
+    }
     void runGenerate(instruction, { selectedBookIds: bookIds });
-  }, [runGenerate, syllabi.id]);
+  }, [runGenerate, syllabi.id, latestRequest]);
 
   const resumeChecked = useRef(false);
   useEffect(() => {

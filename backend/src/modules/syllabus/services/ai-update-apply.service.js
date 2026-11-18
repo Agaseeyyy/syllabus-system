@@ -643,12 +643,13 @@ async function applyAiUpdate({ syllabusId, proposalId, groupIds, rejectedGroupId
   }
 }
 
-async function resolveAiUpdateClarification({ syllabusId, proposalId, user }) {
+async function resolveAiUpdateClarification({ syllabusId, proposalId, user, option }) {
   if (!user || !user.id) throw new AppError("Authentication required.", 401);
   return proposalService.resolveProposalClarification({
     syllabusId,
     proposalId,
     actorId: user.id,
+    option,
   });
 }
 

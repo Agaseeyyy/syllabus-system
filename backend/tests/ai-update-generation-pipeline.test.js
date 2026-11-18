@@ -1638,7 +1638,7 @@ test("PIPE-CLARIFY-02a: empty change set plus an unsupported-selection question 
     assert.equal(result.proposal.requiresClarification, true);
     assert.ok(result.proposal.clarificationPrompt);
     assert.match(result.proposal.clarificationPrompt, /3 selected book\(s\) could not be supported and no reviewable change was produced/);
-    assert.match(result.proposal.clarificationPrompt, /Choose whether to exclude them or move them to Suggested Additional References/);
+    assert.match(result.proposal.clarificationPrompt, /Choose whether to exclude them, move them to Suggested Additional References, or include them anyway under an explicit instructor override/);
     assert.deepEqual(result.proposal.clarification, partialQuestion, "the structured question is still attached");
     assert.equal(result.proposal.groups[0].metadata.clarification.kind, "unsupported_selection");
     assert.equal(result.proposal.status, "PROPOSED");

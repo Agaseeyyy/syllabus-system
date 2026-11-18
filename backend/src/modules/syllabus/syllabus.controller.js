@@ -557,8 +557,17 @@ async function applyAiUpdate(req, res, next) {
 async function resolveAiUpdateClarification(req, res, next) {
   try {
     const { id, proposalId } = req.params;
+    const option = req.body?.option ?? req.body?.resolvedOption ?? "exclude";
+    const { ClarificationOptionSchema } = require("@syllabus-system/shared");
+    const parsed = ClarificationOptionSchema.safeParse(option);
+    if (!parsed.success) {
+      const { AppError } = require("../../shared/utils/AppError");
+      const error = new AppError(`Unknown clarification option "${String(option)}".`, 400);
+      error.data = { reasonCode: "UNKNOWN_CLARIFICATION_OPTION", option };
+      throw error;
+    }
     const { resolveAiUpdateClarification: resolveService } = require("./services/ai-update-apply.service");
-    const result = await resolveService({ syllabusId: id, proposalId, user: req.user });
+    const result = await resolveService({ syllabusId: id, proposalId, user: req.user, option: parsed.data });
     return res.status(200).json(result);
   } catch (err) {
     next(err);

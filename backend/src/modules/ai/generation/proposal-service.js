@@ -899,14 +899,24 @@ async function demoteProposalToSuperseded(proposalId) {
 
 /**
  * Record the instructor's answer to a partial-fulfillment question on the
- * proposal's durable group metadata. Only "exclude" is an answer here: it does
- * not change the delta (the proposal already excludes the book), it only stops
- * the question being re-asked after a reload. "move_to_additional" is a NEW
- * guarded request and never calls this. A new generation creates a new proposal
- * with fresh group metadata, so its question is unanswered by construction.
+ * proposal's durable group metadata. "exclude" needs no new delta (the proposal
+ * already leaves the book out); "move_to_additional" and "include_anyway" are
+ * ALSO persisted here as an acknowledgement before their NEW guarded request
+ * starts (handoff §49). The answer is validated against the shared enum and
+ * against the options actually offered on the question, so a caller cannot
+ * invent an option or answer a question that never offered it. A new generation
+ * creates a new proposal with fresh group metadata, so its question is
+ * unanswered by construction.
  */
-async function resolveProposalClarification({ syllabusId, proposalId, actorId }) {
+async function resolveProposalClarification({ syllabusId, proposalId, actorId, option = "exclude" }) {
   if (!proposalId) throw new AppError("Missing proposal id.", 400);
+  const parsedOption = ClarificationOptionSchema.safeParse(option);
+  if (!parsedOption.success) {
+    const error = new AppError(`Unknown clarification option "${String(option)}".`, 400);
+    error.data = { reasonCode: "UNKNOWN_CLARIFICATION_OPTION", option };
+    throw error;
+  }
+  const resolvedOption = parsedOption.data;
   const where = { id: proposalId };
   if (syllabusId) where.syllabusId = syllabusId;
   const existing = await prisma.syllabusAiUpdate.findUnique({ where: { id: proposalId } });
@@ -922,6 +932,11 @@ async function resolveProposalClarification({ syllabusId, proposalId, actorId })
   const nextGroups = groups.map(group => {
     const question = group?.metadata?.clarification;
     if (!question || question.resolved === true) return group;
+    if (Array.isArray(question.options) && !question.options.includes(resolvedOption)) {
+      const error = new AppError(`That answer was not offered by this question.`, 400);
+      error.data = { reasonCode: "CLARIFICATION_OPTION_NOT_OFFERED", option: resolvedOption, options: question.options };
+      throw error;
+    }
     answered = true;
     return {
       ...group,
@@ -930,7 +945,7 @@ async function resolveProposalClarification({ syllabusId, proposalId, actorId })
         clarification: {
           ...question,
           resolved: true,
-          resolvedOption: "exclude",
+          resolvedOption,
           resolvedAt: new Date().toISOString(),
         },
       },
@@ -951,6 +966,42 @@ async function resolveProposalClarification({ syllabusId, proposalId, actorId })
     proposalsMemoryStore.set(proposalId, memory);
   }
   return { proposalId, resolved: true };
+}
+
+/**
+ * Raw (unfiltered) clarification of the newest PROPOSED proposal of a syllabus.
+ * `fromRecord` deliberately hides answered questions from the UI, so the
+ * `include_anyway` validation must read the persisted group metadata directly:
+ * the override payload is legal ONLY while the answered question is still the
+ * current pending proposal of THIS draft and THIS instructor.
+ *
+ * @returns {{proposalId: string, bookIds: string[], resolved: boolean,
+ *   resolvedOption: string|null, options: string[]}|null}
+ */
+async function getPendingClarificationForSyllabus({ syllabusId, actorId }) {
+  if (!syllabusId) return null;
+  const records = await prisma.syllabusAiUpdate.findMany({
+    where: { syllabusId, status: "PROPOSED", ...(actorId ? { actorId } : {}) },
+    orderBy: { createdAt: "desc" },
+    take: 5,
+  });
+  for (const record of records) {
+    const groups = typeof record.groups === "string" ? JSON.parse(record.groups) : record.groups;
+    if (!Array.isArray(groups)) continue;
+    for (const group of groups) {
+      const question = group?.metadata?.clarification;
+      if (!question || question.kind !== "unsupported_selection" || question.reason !== "requested_addition_count_unmet") continue;
+      if (!Array.isArray(question.bookIds) || !question.bookIds.length || !question.bookIds.every(id => typeof id === "string" && id)) continue;
+      return {
+        proposalId: record.id,
+        bookIds: [...question.bookIds],
+        resolved: question.resolved === true,
+        resolvedOption: question.resolvedOption ?? null,
+        options: Array.isArray(question.options) ? [...question.options] : [],
+      };
+    }
+  }
+  return null;
 }
 
 module.exports = {
@@ -978,4 +1029,5 @@ module.exports = {
   markProposalApplied,
   demoteProposalToSuperseded,
   resolveProposalClarification,
+  getPendingClarificationForSyllabus,
 };

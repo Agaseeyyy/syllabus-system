@@ -34,6 +34,15 @@ export type StartSyllabusGenerationParams = {
   selectedBookIds?: string[];
   /** When true, cite only the selected books and no other catalog records. */
   exclusiveBooks?: boolean;
+  /**
+   * §49 instructor override. Ids of books the instructor knowingly includes
+   * despite the evidence review finding no topic support. The server validates
+   * this as a SUBSET of the answered clarification's flagged bookIds on the
+   * current pending proposal; any other id is a structured 400 and starts no
+   * job. The flag only lifts the evidence gate for these books - the assessor
+   * is unchanged and the override is annotated in metadata/events.
+   */
+  overrideEvidenceForBookIds?: string[];
   // Revision grounding: switches the AI to the revise system prompt and lets
   // it load the approved source contents for diffing (backend fetches the
   // source by id when oldSyllabusContents is omitted).
@@ -56,6 +65,7 @@ export async function startSyllabusGeneration({
   withBookLookup,
   selectedBookIds,
   exclusiveBooks,
+  overrideEvidenceForBookIds,
   isRevision,
   revisionSourceId,
   standardsRevision,
@@ -79,6 +89,7 @@ export async function startSyllabusGeneration({
         withBookLookup,
         selectedBookIds,
         exclusiveBooks,
+        overrideEvidenceForBookIds,
         isRevision,
         revisionSourceId,
         standardsRevision,

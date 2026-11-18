@@ -139,7 +139,7 @@ const plannerPath = require.resolve("../src/modules/ai/references/topic-citation
 // only gate under test is the refusal message or the partial-fulfillment
 // question. Returns the finalize options and groups so a success test can
 // inspect the structured question the finalizer attached.
-async function runWeeklyCell({ row, books, options, catalog, plannerBooks = books, priorRef = "", candidateRefs = null }) {
+async function runWeeklyCell({ row, books, options, catalog, plannerBooks = books, priorRef = "", candidateRefs = null, plannerStatus = "complete" }) {
   const structure = { variables: [{ name: "references", semantic: { role: "references", confirmed: true }, referencePurpose: "additional" }],
     loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
       { name: "week", semantic: { role: "week_range", confirmed: true } },
@@ -178,7 +178,7 @@ async function runWeeklyCell({ row, books, options, catalog, plannerBooks = book
             basis: "catalog_title", method: "direct_phrase", quote: book.title })),
           gaps: plannerBooks.length < books.length
             ? [{ componentId: "t1:c1", phrase: rows[0].topic, status: "unsupported", reason: "no_supported_evidence" }] : [],
-          status: "complete", citationCellHash: citationCellHash(plannedRendered.join("\n")), renderedCitations: plannedRendered,
+          status: plannerStatus, citationCellHash: citationCellHash(plannedRendered.join("\n")), renderedCitations: plannedRendered,
           policyVersion: CITATION_POLICY_VERSION, courseContextHash: null,
           retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false },
         }], summary: {},
@@ -210,7 +210,7 @@ const weeklyOptions = () => ({ course: { title: "IT 1211" }, instruction: "Add t
 // finalizer mutates the authorization (removing an emptied op, rewriting the
 // instruction); the persisted snapshot must follow. Without this the test only
 // ever exercised a shape the live path does not produce.
-async function runWeeklyOperations({ books, catalog, plannerBooks = books, instruction, priorRefs = "", reviewMetadata = false }) {
+async function runWeeklyOperations({ books, catalog, plannerBooks = books, instruction, priorRefs = "", reviewMetadata = false, plannerStatus = "complete" }) {
   const { buildOperationDocument } = require("../src/modules/ai/generation/operation-document");
   const structure = { variables: [{ name: "references", semantic: { role: "references", confirmed: true }, referencePurpose: "additional" }],
     loops: [{ name: "learning_plan", semantic: { role: "learning_plan", confirmed: true }, fields: [
@@ -259,7 +259,7 @@ async function runWeeklyOperations({ books, catalog, plannerBooks = books, instr
             basis: "catalog_title", method: "direct_phrase", quote: book.title })),
           gaps: plannerBooks.length < books.length
             ? [{ componentId: "t1:c1", phrase: rows[0].topic, status: "unsupported", reason: "no_supported_evidence" }] : [],
-          status: "complete", citationCellHash: citationCellHash(plannedRendered.join("\n")), renderedCitations: plannedRendered,
+          status: plannerStatus, citationCellHash: citationCellHash(plannedRendered.join("\n")), renderedCitations: plannedRendered,
           policyVersion: CITATION_POLICY_VERSION, courseContextHash: null,
           retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false },
         }], summary: {},
@@ -289,7 +289,7 @@ test("a partial weekly match succeeds with the supported citations and a structu
   assert.deepEqual(question.bookIds, [unsupported.id], "only the unmatched book is named as unsupported");
   assert.deepEqual(question.supportedBookIds, [matched.id], "the matched book is named as supported");
   assert.equal(question.reason, "requested_addition_count_unmet");
-  assert.deepEqual(question.options, ["exclude", "move_to_additional"]);
+  assert.deepEqual(question.options, ["exclude", "move_to_additional", "include_anyway"]);
   assert.equal(question.titles[unsupported.id], unsupported.title);
   assert.ok(Array.isArray(question.lines), "requested lines are carried as display-only data");
   assert.deepEqual(groups[0].metadata.clarification, question, "the question is attached to the proposal group");
@@ -586,7 +586,7 @@ test("a hydrated proposal exposes the persisted clarification without a new colu
   assert.deepEqual(proposal.clarification, question, "the question survives the DB round-trip on the proposal itself");
   assert.deepEqual(proposal.groups[0].metadata.clarification, question);
   // A malformed stored shape must never reach the renderer as a valid question.
-  record.groups = JSON.stringify([{ metadata: { clarification: { ...question, options: ["include_anyway"] } } }]);
+  record.groups = JSON.stringify([{ metadata: { clarification: { ...question, options: ["bypass_everything"] } } }]);
   assert.equal(fromRecord(record).clarification, undefined);
 });
 
@@ -618,8 +618,9 @@ test("a resolved clarification is hidden from the hydrated proposal", () => {
 test("the clarification options come from the shared schema, not a local copy", () => {
   const shared = require("@syllabus-system/shared");
   const { ClarificationOptionSchema } = shared;
-  assert.deepEqual(ClarificationOptionSchema.options, ["exclude", "move_to_additional"]);
-  assert.equal(ClarificationOptionSchema.safeParse("include_anyway").success, false);
+  assert.deepEqual(ClarificationOptionSchema.options, ["exclude", "move_to_additional", "include_anyway"]);
+  assert.equal(ClarificationOptionSchema.safeParse("include_anyway").success, true);
+  assert.equal(ClarificationOptionSchema.safeParse("bypass_everything").success, false);
   const { fromRecord } = require("../src/modules/ai/generation/proposal-service");
   const question = {
     kind: "unsupported_selection", bookIds: ["b"], supportedBookIds: [], reason: "requested_addition_count_unmet",
@@ -663,18 +664,99 @@ test("resolving a clarification persists the answer on the proposal groups", asy
   assert.equal(stored.resolvedOption, "exclude");
   assert.ok(typeof stored.resolvedAt === "string");
   assert.deepEqual(stored.bookIds, question.bookIds, "the question content is otherwise untouched");
+
+  // §49: include_anyway is accepted as a resolved answer and persisted verbatim.
+  const questionWithOverride = { ...question, options: ["exclude", "move_to_additional", "include_anyway"] };
+  let overrideWrite;
+  prisma.syllabusAiUpdate.findUnique = async () => ({ ...record,
+    groups: [{ id: "g", targetSection: "s", metadata: { clarification: questionWithOverride } }] });
+  prisma.syllabusAiUpdate.update = async (args) => { overrideWrite = args; return { ...record, groups: args.data.groups }; };
+  try {
+    const result = await resolveProposalClarification({ syllabusId: "draft", proposalId: "prop_answer", actorId: "instructor", option: "include_anyway" });
+    assert.deepEqual(result, { proposalId: "prop_answer", resolved: true });
+    const answer = overrideWrite.data.groups[0].metadata.clarification;
+    assert.equal(answer.resolvedOption, "include_anyway");
+    assert.equal(answer.resolved, true);
+  } finally {
+    prisma.syllabusAiUpdate.findUnique = originalFind;
+    prisma.syllabusAiUpdate.update = originalUpdate;
+  }
+
+  // Junk options and options the question never offered are refused.
+  await assert.rejects(
+    resolveProposalClarification({ syllabusId: "draft", proposalId: "prop_answer", actorId: "instructor", option: "bypass_everything" }),
+    /Unknown clarification option/,
+  );
+  prisma.syllabusAiUpdate.findUnique = async () => ({ ...record,
+    groups: [{ id: "g", targetSection: "s", metadata: { clarification: { ...question, options: ["exclude"] } } }] });
+  try {
+    await assert.rejects(
+      resolveProposalClarification({ syllabusId: "draft", proposalId: "prop_answer", actorId: "instructor", option: "move_to_additional" }),
+      /not offered/,
+    );
+  } finally {
+    prisma.syllabusAiUpdate.findUnique = originalFind;
+  }
 });
 
-test("a zero-match weekly count shortfall still refuses with the specific count message", async () => {
+test("a zero-match weekly count shortfall becomes a structured card carrying the verbatim refusal", async () => {
   const unsupported = catalogBook("unsupported", 26271, { title: "Unsupported Networking Book" });
+  const events = [];
+  const options = { ...weeklyOptions(), onEvent: (type, message) => events.push({ type, message }) };
+  // §49: the evidence refusal used to yield a failed job with no proposal,
+  // which made include_anyway unreachable. It now surfaces as a card; the
+  // refusal text is preserved verbatim in the event and clarification prompt.
+  const { options: finalOptions } = await runWeeklyCell({ books: [unsupported], catalog: [unsupported],
+    plannerBooks: [], plannerStatus: "unsupported", options });
+  const question = finalOptions.partialFulfillment?.question;
+  assert.ok(question, "a structured question is attached to the zero-match row");
+  assert.deepEqual(question.bookIds, [unsupported.id], "the evidence-refused book is flagged");
+  assert.deepEqual(question.options, ["exclude", "move_to_additional", "include_anyway"]);
+  const refusal = finalOptions.partialFulfillment.refusalMessage;
+  assert.match(refusal, /^Weeks 5-6 \(row 1\): 1 citation was requested but only 0 could be matched/);
+  assert.match(refusal, /No requested citation could be matched to supported evidence\./);
+  assert.match(refusal, /The evidence review recorded: no supported evidence\./);
+  assert.match(refusal, /Your saved content has not changed\.$/);
+  const gate = events.filter(event => event.type === "evidence_gate");
+  assert.equal(gate.length, 1);
+  assert.equal(gate[0].message, refusal, "the verbatim refusal is preserved as an event");
+});
+
+test("an include_anyway override lifts the evidence gate for a flagged book with an annotation and event", async () => {
+  const flagged = catalogBook("flagged", 26274, { title: "Flagged Networking Book" });
+  const events = [];
+  const options = { ...weeklyOptions(), overrideEvidenceForBookIds: [flagged.id],
+    onEvent: (type, message) => events.push({ type, message }) };
+  // No `row` expectation: the run must COMPLETE, not refuse.
+  const { groups } = await runWeeklyCell({ books: [flagged], catalog: [flagged], plannerBooks: [],
+    plannerStatus: "unsupported", options });
+  const mapping = groups[0].metadata.referenceMapping[0];
+  assert.deepEqual(mapping.sources, [], "the assessor still reports no support - no evidence was fabricated");
+  assert.equal(mapping.status, "unsupported");
+  assert.equal(groups[0].changes[0].refs, composeCatalogCitation(flagged), "the canonical citation is still proposed");
+  assert.equal(groups[0].metadata.evidenceOverride, true);
+  assert.equal(groups[0].metadata.overrideReason, "instructor_include_anyway");
+  assert.deepEqual(groups[0].metadata.overrideBookIds, [flagged.id]);
+  assert.ok(!JSON.stringify(mapping).includes("evidenceOverride"),
+    "the override annotation lives in group metadata, not in the validated row mapping");
+  assert.equal(groups[0].metadata.clarification, undefined, "a fully overridden row carries no lingering question");
+  const overrideEvents = events.filter(event => event.type === "evidence_override");
+  assert.equal(overrideEvents.length, 1);
+  assert.match(overrideEvents[0].message, /Flagged Networking Book/);
+  assert.match(overrideEvents[0].message, /instructor override: evidence review found no topic support; included by instructor decision/);
+});
+
+test("an override does NOT lift the gate for an unflagged unsupported book", async () => {
+  const flagged = catalogBook("flagged-two", 26275, { title: "Flagged Two" });
+  const unflagged = catalogBook("unflagged", 26276, { title: "Unflagged Book" });
+  const options = { ...weeklyOptions(), overrideEvidenceForBookIds: [flagged.id] };
   await runWeeklyCell({ row: error => {
     assert.equal(error.status, 422);
-    assert.match(error.message, /^Weeks 5-6 \(row 1\): 1 citation was requested but only 0 could be matched/);
-    assert.match(error.message, /No requested citation could be matched to supported evidence\./);
+    assert.match(error.message, /2 citations were requested but only 0 could be matched/);
     assert.match(error.message, /The evidence review recorded: no supported evidence\./);
-    assert.match(error.message, /Your saved content has not changed\.$/);
     return true;
-  }, books: [unsupported], catalog: [unsupported], plannerBooks: [], options: weeklyOptions() });
+  }, books: [flagged, unflagged], catalog: [flagged, unflagged], plannerBooks: [],
+    plannerStatus: "unsupported", options });
 });
 
 test("a full weekly match succeeds with no question attached", async () => {

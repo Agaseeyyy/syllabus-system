@@ -8,10 +8,10 @@ import type { ClarificationOption } from "@syllabus-system/shared";
 
 /**
  * Persist the instructor's answer to a partial-fulfillment question (handoff
- * §39). Only "exclude" is durable here: the proposal already leaves the book
- * out, so the answer is acknowledgement, not a new request. It stops the card
- * reappearing after a reload. "move_to_additional" starts a fresh guarded
- * generation instead and never calls this action.
+ * §39, §49). The answer is an acknowledgement, not a new request: "exclude"
+ * leaves the book out, "move_to_additional" and "include_anyway" start a fresh
+ * guarded generation in the caller. Persisting the answer stops the card
+ * reappearing after a reload, and keeps the override trace on the proposal.
  */
 export async function resolveClarification({
   syllabusId,
@@ -23,13 +23,13 @@ export async function resolveClarification({
   option: ClarificationOption;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   await requireUser();
-  if (option !== "exclude") return { ok: true };
   try {
     const res = await fetch(
       `${API_BASE_URL}/v1/syllabus/${encodeURIComponent(syllabusId)}/ai-updates/${encodeURIComponent(proposalId)}/clarification`,
       {
         method: "PATCH",
         headers: await authHeaders(),
+        body: JSON.stringify({ option }),
       },
     );
     if (!res.ok) return { ok: false, error: await readApiError(res) };

@@ -189,8 +189,10 @@ function selectedTitleFor(book) {
 }
 
 // The fixed option set of the partial-fulfillment question. A closed enum, so
-// the client can never drift from the server's own vocabulary.
-const UNSUPPORTED_SELECTION_OPTIONS = Object.freeze(["exclude", "move_to_additional"]);
+// the client can never drift from the server's own vocabulary. `include_anyway`
+// is the §49 instructor override: it is offered ONLY on the evidence-refused
+// (`unsupported_selection`) card, never as a general citation bypass.
+const UNSUPPORTED_SELECTION_OPTIONS = Object.freeze(["exclude", "move_to_additional", "include_anyway"]);
 
 /**
  * Build the structured follow-up for a partial weekly fulfillment: N citations
@@ -1360,6 +1362,32 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         continue; // Administrative rows retain local references.
       }
       const mapping = planned.mappings[0];
+      // §49 instructor override (include_anyway). The request payload was
+      // hard-validated in the controller: these ids are a SUBSET of the books
+      // flagged by the answered clarification on this draft's pending proposal.
+      // The assessor itself is untouched - `mapping` still reports no support
+      // for these books. The override is layered HERE, at the evidence gate:
+      // the book counts as matched, its canonical citation stays in the cell,
+      // and the decision is recorded in an event + group metadata (never as a
+      // fabricated evidence/assignment in the row mapping).
+      const overrideIds = new Set(Array.isArray(options.overrideEvidenceForBookIds) ? options.overrideEvidenceForBookIds : []);
+      const unmatchedBooks = plannerBooks.filter(book => !mapping.sources.some(source => source.bookId === book.id));
+      const overriddenBooks = unmatchedBooks.filter(book => overrideIds.has(book.id));
+      const overriddenBookIds = new Set(overriddenBooks.map(book => book.id));
+      const effectiveMatchedCount = mapping.sources.length + overriddenBooks.length;
+      if (overriddenBooks.length) {
+        for (const book of overriddenBooks) {
+          try {
+            options.onEvent?.("evidence_override", `${describeRefusalRow(columns.weekField, rowIndex, row)}: ${selectedTitleFor(book)} - instructor override: evidence review found no topic support; included by instructor decision.`);
+          } catch (_) {}
+        }
+        group.metadata = {
+          ...group.metadata,
+          evidenceOverride: true,
+          overrideReason: "instructor_include_anyway",
+          overrideBookIds: [...new Set([...(group.metadata?.overrideBookIds ?? []), ...overriddenBookIds])],
+        };
+      }
       // Partial fulfillment (handoff §29): when at least one requested line was
       // matched, the edit is not refused. The supported subset becomes the
       // proposal exactly as a full match would, and the unsupported remainder
@@ -1369,9 +1397,14 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       // `reason` is the planner's own deterministic shortfall code for an
       // addition request (`requested_addition_count_unmet`, topic-citation-
       // planner `policyGaps`), never a new model judgment.
+      // Partial fulfillment still requires a genuinely EVIDENCE-SUPPORTED book:
+      // an override is not allowed to prop up a request that the assessor
+      // refused outright. Overridden books are only excluded from the question;
+      // they never make the shortfall partial.
       const partialQuestion = expectedSourceCount && mapping.sources.length >= 1 && mapping.sources.length < expectedSourceCount
-        ? buildUnsupportedSelectionQuestion({ requestedBooks: plannerBooks, sources: mapping.sources,
-          requestedLines: plannerIndices.filter(index => !mapping.sources.some(source => source.bookId === selectedBooks[index]?.id)).map(index => catalogCitations[index]) })
+        ? buildUnsupportedSelectionQuestion({ requestedBooks: plannerBooks.filter(book => !overriddenBookIds.has(book.id)), sources: mapping.sources,
+          requestedLines: plannerIndices.filter(index => !overriddenBookIds.has(selectedBooks[index]?.id) &&
+            !mapping.sources.some(source => source.bookId === selectedBooks[index]?.id)).map(index => catalogCitations[index]) })
         : null;
       if (partialQuestion) {
         // The cell the planner rendered is the supported NEW subset; the
@@ -1382,7 +1415,7 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
         // edit) the proposed change in step with that merged cell so the reviewed
         // proposal never shows a new citation the planner did not select.
         const supportedCell = composeCellWithRetained(catalogCitations, keptIndices, selectedBooks,
-          new Set((mapping.sources ?? []).map(source => source.bookId)));
+          new Set([...(mapping.sources ?? []).map(source => source.bookId), ...overriddenBookIds]));
         if (plan.rows[rowIndex]) plan.rows[rowIndex][columns.referencesField] = supportedCell;
         if (group.authorization?.mode === "cells" && Object.hasOwn(group.changes ?? {}, rowIndex)) {
           group.changes[rowIndex][columns.referencesField] = supportedCell;
@@ -1403,8 +1436,14 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
           // line was refused leaves `authorization.operations` empty, and a
           // rewrite that ran afterwards would return early and leave the stale
           // prose in the copy the job persists (live re-gate 2026-11-17, 3/3).
-          rewritePartialOperationInstructions(group, mapping.renderedCitations ?? [], priorLines);
-          const emptied = stripUnsupportedOperationLines(group.changes, mapping.renderedCitations ?? [], citations, priorLines);
+          // Overridden books stay in the proposed cell/payload: they are
+          // satisfied-by-override, not unsupported. Their canonical citation is
+          // composed from the catalog record - never a visual marker.
+          const { composeCatalogCitation: composeOverrideCitation } = require("../references/catalog-format");
+          const effectiveRenderedCitations = [...(mapping.renderedCitations ?? []),
+            ...overriddenBooks.map(book => composeOverrideCitation(book))];
+          rewritePartialOperationInstructions(group, effectiveRenderedCitations, priorLines);
+          const emptied = stripUnsupportedOperationLines(group.changes, effectiveRenderedCitations, citations, priorLines);
           // An operation with nothing left to insert is not part of the edit:
           // drop it from the authorization so the group's operation list and
           // payload list stay the same length and the apply path never runs an
@@ -1450,7 +1489,10 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
           options.onEvent?.("partial_fulfillment", `${describeRefusalRow(columns.weekField, rowIndex, row)}: ${expectedSourceCount} citation${expectedSourceCount === 1 ? " was" : "s were"} requested and ${mapping.sources.length} ${mapping.sources.length === 1 ? "was" : "were"} matched to supported evidence. The supported ${mapping.sources.length === 1 ? "citation is" : "citations are"} proposed; the remaining ${partialQuestion.bookIds.length} selected book${partialQuestion.bookIds.length === 1 ? " is" : "s are"} carried as a question.`);
         } catch (_) {}
       }
-      if (!expectedSourceCount || mapping.sources.length !== expectedSourceCount) {
+      // The override lifts the evidence requirement ONLY for the flagged books
+      // named in the payload; `effectiveMatchedCount` counts them alongside the
+      // genuinely supported sources. Everything else faces the unchanged gate.
+      if (!expectedSourceCount || effectiveMatchedCount !== expectedSourceCount) {
         if (!partialQuestion) {
           // The planner dropped every requested line: it found no supported
           // evidence for the component(s) the lines were meant to cover. Name
@@ -1462,7 +1504,43 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
             : "No requested citation could be matched to supported evidence.";
           const gapReasons = [...new Set((mapping.gaps ?? []).map(gap => String(gap.reason ?? "").replace(/_/g, " ")).filter(Boolean))];
           const reasonText = gapReasons.length ? ` The evidence review recorded: ${gapReasons.join("; ")}.` : "";
-          throw new AppError(`${describeRefusalRow(columns.weekField, rowIndex, row)}: ${expectedSourceCount} citation${expectedSourceCount === 1 ? " was" : "s were"} requested but only ${mapping.sources.length} could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. ${matchedText}${reasonText} Regenerate the citation edit or update the bibliography together. Your saved content has not changed.`, 422);
+          const refusalText = `${describeRefusalRow(columns.weekField, rowIndex, row)}: ${expectedSourceCount} citation${expectedSourceCount === 1 ? " was" : "s were"} requested but only ${mapping.sources.length} could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. ${matchedText}${reasonText} Regenerate the citation edit or update the bibliography together. Your saved content has not changed.`;
+          // §49 coherent landing: a pure zero-match evidence refusal used to
+          // end as a failed job with NO proposal, which made the instructor
+          // override unreachable (there was no card to answer). Keep the
+          // assessor and this verbatim refusal text, but surface it as a
+          // structured `unsupported_selection` question on a clarification-only
+          // proposal so the instructor can choose exclude / move / include
+          // anyway. The saved cell is left untouched.
+          // Book-only refusals only. Non-book (web) sources keep their existing
+          // strict snapshot/identity refusal - the override is a book policy.
+          const zeroMatchQuestion = effectiveMatchedCount === 0 && expectedSourceCount > 0 &&
+            plannerBooks.length > 0 && selectedWebSources.length === 0
+            ? buildUnsupportedSelectionQuestion({ requestedBooks: plannerBooks, sources: [], requestedLines: catalogCitations })
+            : null;
+          if (zeroMatchQuestion) {
+            try { options.onEvent?.("evidence_gate", refusalText); } catch (_) {}
+            partialQuestions.push({ rowIndex, question: zeroMatchQuestion });
+            options.partialFulfillment = { ...(options.partialFulfillment ?? {}), question: zeroMatchQuestion, refusalMessage: refusalText };
+            const originalCell = String(previous?.[columns.referencesField] ?? "");
+            cell = originalCell;
+            if (plan.rows[rowIndex]) plan.rows[rowIndex][columns.referencesField] = originalCell;
+            if (group.authorization?.mode === "cells" && Object.hasOwn(group.changes ?? {}, rowIndex)) {
+              group.changes[rowIndex][columns.referencesField] = originalCell;
+            }
+            if (group.authorization?.mode === "document_operations") {
+              rewritePartialOperationInstructions(group, [], priorLines);
+              const emptied = stripUnsupportedOperationLines(group.changes, [], citations, priorLines);
+              if (emptied.length && Array.isArray(group.authorization.operations)) {
+                const removed = new Set(emptied);
+                group.authorization = { ...group.authorization,
+                  operations: group.authorization.operations.filter(operation => !removed.has(operation.id)) };
+              }
+              syncOperationReviewMetadata(group);
+            }
+            continue;
+          }
+          throw new AppError(refusalText, 422);
         }
       }
       // Row IDs already exist in operation documents. For legacy delta rows,
@@ -1489,7 +1567,7 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       // The caller builds the proposal from these groups, so the question is
       // also returned: a proposal-level field must not depend on which group a
       // renderer happens to read.
-      options.partialFulfillment = { question };
+      options.partialFulfillment = { ...(options.partialFulfillment ?? {}), question };
       try {
         options.onEvent?.("clarification", `${question.bookIds.length} selected book${question.bookIds.length === 1 ? " could" : "s could"} not be supported by the evidence review and ${question.bookIds.length === 1 ? "is" : "are"} carried as a question on the proposal. The supported citations are proposed as normal.`);
       } catch (_) {}

@@ -259,6 +259,7 @@ async function runAuthorizedUpdatePath({
   catalogEvidence,
   priorityBooks = [],
   exclusiveBooks = false,
+  overrideEvidenceForBookIds = null,
   // Governs whether selected books may be injected into the update engine.
   // Inert selection stays out of the prompt while the finalize guard below
   // still receives the full requested set.
@@ -357,7 +358,7 @@ async function runAuthorizedUpdatePath({
   // Partial fulfillment (handoff §29): the finalizer reports the supported
   // subset as a normal edit and any unsupported remainder as a structured
   // question, which is carried on the proposal below.
-  const finalizeOptions = { course, instruction, callModel: deps?.callModel ?? generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: effectiveExclusiveBooks };
+  const finalizeOptions = { course, instruction, callModel: deps?.callModel ?? generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: effectiveExclusiveBooks, overrideEvidenceForBookIds };
   await finalizeScopedCitationGroups(groups, currentContents, structure, finalizeOptions);
   const proposal = proposalService.createProposal({
     syllabusId,
@@ -434,9 +435,14 @@ async function runAuthorizedUpdatePath({
   const question = finalizeOptions.partialFulfillment?.question;
   if (question && emptyChangeSet) {
     proposal.requiresClarification = true;
-    proposal.clarificationPrompt =
-      `${question.bookIds.length} selected book(s) could not be supported and no reviewable change was produced. ` +
-      `Choose whether to exclude them or move them to Suggested Additional References.`;
+    // §49: a zero-match evidence refusal now arrives as a structured card so
+    // the instructor can actually answer it. Carry the VERBATIM refusal text
+    // into the prompt and name all three choices, including the override.
+    const refusal = finalizeOptions.partialFulfillment?.refusalMessage;
+    proposal.clarificationPrompt = refusal
+      ? `${refusal} Choose whether to exclude these books, move them to Suggested Additional References, or include them anyway under an explicit instructor override.`
+      : `${question.bookIds.length} selected book(s) could not be supported and no reviewable change was produced. ` +
+        `Choose whether to exclude them, move them to Suggested Additional References, or include them anyway under an explicit instructor override.`;
   }
 
   signal?.throwIfAborted();
@@ -572,6 +578,11 @@ async function runSyllabusSuggestion(params) {
     // When true, the citation planner must consider ONLY those books and ignore
     // every other catalog record. The strict assessor still applies.
     exclusiveBooks = false,
+    // §49 instructor override: book ids whose missing topic-support evidence is
+    // knowingly accepted. Hard-validated in the controller against the answered
+    // clarification; the assessor is untouched and the gate treats ONLY these
+    // books as satisfied by override.
+    overrideEvidenceForBookIds = null,
     onProgress = null,
     onEvent = null,
     onPartial = null,
@@ -1218,6 +1229,7 @@ async function runSyllabusSuggestion(params) {
       catalogEvidence,
       priorityBooks,
       exclusiveBooks,
+      overrideEvidenceForBookIds,
       selectionContext,
       signal,
       intent: {
@@ -1258,6 +1270,7 @@ async function runSyllabusSuggestion(params) {
       catalogEvidence,
       priorityBooks,
       exclusiveBooks,
+      overrideEvidenceForBookIds,
       selectionContext,
       signal,
       intent,
@@ -1715,7 +1728,7 @@ async function runSyllabusSuggestion(params) {
     // a formatting-classified request regenerate citations on this very path
     // with no exclusive validation at all. Injection stays gated above; this
     // only validates what the engines actually produced.
-    const finalizeOptions = { course, instruction, callModel: generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: Boolean(exclusiveBooks) };
+    const finalizeOptions = { course, instruction, callModel: generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: Boolean(exclusiveBooks), overrideEvidenceForBookIds };
     if (requestedBookIds.length && reviewable.length) {
       await finalizeScopedCitationGroups(reviewable, currentContents, structure, finalizeOptions);
     }
