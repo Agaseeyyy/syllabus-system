@@ -1,0 +1,47 @@
+
+=== TRACK C: BLIS - references first (reverse) ===
+draft cmwkp1n7r000aqwsex95gwfzr status=DRAFT updatedAt=2026-11-17T16:35:42.937Z
+
+--- step 1: [suggested_additional_references] "Suggest library-science books as additional references." ---
+  submit HTTP 202 jobId=55ac9f74935dd20db6879fb4
+  terminal=proposal status=done reason=null groups=1 M2=true
+    M2: Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)
+  pending proposals after generate: 1 prop_08eee4688fb164122810ed56
+  APPLY HTTP 200 updatedAt=2026-11-18T20:33:46.406Z msg=AI update applied successfully receipt=true
+  hashes changed: suggested_additional_references 
+
+--- step 2: [learning_plan] "Draft the learning plan referencing those books." ---
+  submit HTTP 202 jobId=cf88a471e71afa17f8985322
+  terminal=clarification status=failed reason=AMBIGUOUS_TARGET groups=0 M2=true
+    M2: Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)
+  pending proposals after generate: 0 
+
+--- step 3: [course_assessment_measures] "Create a rubric for indexing and abstracting skills." ---
+  submit HTTP 202 jobId=69648f8b7414f0ef1836c735
+  terminal=proposal status=done reason=null groups=1 M2=true
+    M2: Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)
+  pending proposals after generate: 1 prop_2fa9919277bb0df78a794ce3
+  APPLY HTTP 200 updatedAt=2026-11-18T20:34:12.600Z msg=AI update applied successfully receipt=true
+  hashes changed: course_assessment_measures 
+
+=== MATRIX (track C) ===
+step | section | changed | terminal | applyHTTP
+1 | learning_plan | same | proposal | 200
+1 | course_outcomes | same | proposal | 200
+1 | course_assessment_measures | same | proposal | 200
+1 | suggested_additional_references | CHANGED | proposal | 200
+1 | course_outline | same | proposal | 200
+2 | learning_plan | same | clarification | -
+2 | course_outcomes | same | clarification | -
+2 | course_assessment_measures | same | clarification | -
+2 | suggested_additional_references | same | clarification | -
+2 | course_outline | same | clarification | -
+3 | learning_plan | same | proposal | 200
+3 | course_outcomes | same | proposal | 200
+3 | course_assessment_measures | CHANGED | proposal | 200
+3 | suggested_additional_references | same | proposal | 200
+3 | course_outline | same | proposal | 200
+
+VERDICT: DEFECTS | defects: 1
+  ! step 2 [learning_plan]: step did not reach APPLY-able proposal (terminal=clarification)
+final changed sections vs baseline: course_assessment_measures, suggested_additional_references

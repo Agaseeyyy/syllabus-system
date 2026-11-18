@@ -1,0 +1,220 @@
+{
+  "proposals": [
+    {
+      "proposalId": "prop_2fa9919277bb0df78a794ce3",
+      "syllabusId": "cmwkp1n7r000aqwsex95gwfzr",
+      "actorId": "usr_qa_instructor",
+      "requestId": "0d9a8e5e-16ce-44c7-8d98-f93be5e2ed1a",
+      "contractVersion": 3,
+      "status": "PROPOSED",
+      "promptVersion": "2.0",
+      "baseUpdatedAt": "2026-11-18T20:33:46.406Z",
+      "standardsRevision": "bea8f7d5709b87b21d05659ddf7068c15d6ff14a8327156f4d053d7b15276478",
+      "templateHash": "bd32f79fe823cac4",
+      "courseHash": "794531d9f206a9a1",
+      "contextHash": "64d05cbd335e6c72",
+      "groups": [
+        {
+          "id": "group_1",
+          "changes": {
+            "values": [
+              {
+                "value": {
+                  "text": "The following rubric is used to rate the Abstract Compendium (midterm project) and the Thematic Indexes with Thesaurus Mapping (final project). Each criterion is rated on a 4-point scale: 4 = Exemplary, 3 = Proficient, 2 = Developing, 1 = Beginning.\n\nRubric for Indexing and Abstracting Skills\n\nCriterion 1: Conceptual Analysis and Subject Identification\n4 (Exemplary): Identifies the aboutness of the source document with complete accuracy, capturing all key concepts, their relative weight, and the full scope of the document.\n3 (Proficient): Identifies the aboutness and most key concepts and scope with only minor omissions that do not affect retrieval.\n2 (Developing): Identifies some key concepts but misses important ones or misreads the scope, limiting retrieval effectiveness.\n1 (Beginning): Fails to identify the aboutness; key concepts and scope are largely absent or incorrect.\n\nCriterion 2: Index Entry Construction and Format\n4 (Exemplary): Constructs book, journal, newspaper, and electronic index entries in correct standard format, with accurate headings, subheadings, and locators throughout.\n3 (Proficient): Constructs entries in correct format with minor inconsistencies in headings, subheadings, or locators.\n2 (Developing): Constructs entries with frequent format errors or missing elements in headings, subheadings, or locators.\n1 (Beginning): Entries do not follow standard format and lack essential headings, subheadings, or locators.\n\nCriterion 3: Controlled Vocabulary and Thesaurus Mapping\n4 (Exemplary): Applies controlled language accurately and maps broader term (BT), narrower term (NT), and related term (RT) relationships correctly, clearly distinguishing thesaurus structure from subject heading lists.\n3 (Proficient): Applies controlled language and BT/NT/RT relationships with minor errors and generally distinguishes thesaurus structure from subject heading lists.\n2 (Developing): Applies controlled language inconsistently, with several incorrect or missing BT/NT/RT relationships and an unclear distinction from subject heading lists.\n1 (Beginning): Does not apply controlled language; BT/NT/RT relationships are absent or incorrect and the thesaurus is not distinguished from subject heading lists.\n\nCriterion 4: Abstract Quality and Type\n4 (Exemplary): Produces concise, accurate, and complete informative, indicative, or structured abstracts with all required parts and correct citation format.\n3 (Proficient): Produces concise and accurate abstracts of the appropriate type with minor gaps in completeness, parts, or citation format.\n2 (Developing): Produces abstracts that are uneven in conciseness or accuracy, with missing parts or citation format errors.\n1 (Beginning): Abstracts are inaccurate, incomplete, or of the wrong type, lacking required parts and proper citation format.\n\nCriterion 5: Standards, Policies, and Guidelines Compliance\n4 (Exemplary): Consistently adheres to indexing and abstracting standards, procedures, and citation conventions.\n3 (Proficient): Adheres to standards, procedures, and citation conventions with minor deviations.\n2 (Developing): Partially adheres to standards, procedures, and citation conventions, with noticeable deviations.\n1 (Beginning): Does not follow indexing and abstracting standards, procedures, or citation conventions.\n\nCriterion 6: Use of Productivity and Indexing Tools\n4 (Exemplary): Uses digital tools effectively and independently to construct properly formatted entries.\n3 (Proficient): Uses digital tools with minor difficulty to construct properly formatted entries.\n2 (Developing): Uses digital tools with limited effectiveness, producing entries with formatting problems.\n1 (Beginning): Makes little or no effective use of digital tools; entries are improperly formatted.\n\nCriterion 7: Organization, Clarity, and Professional Presentation\n4 (Exemplary): Output is logically structured, fully consistent, and highly readable, reflecting professional presentation.\n3 (Proficient): Output is generally well organized and consistent, with minor lapses in clarity or presentation.\n2 (Developing): Output shows inconsistent organization and clarity, requiring substantial improvement in presentation.\n1 (Beginning): Output is disorganized, inconsistent, and difficult to read.",
+                  "marks": [
+                    {
+                      "mark": "bold",
+                      "findText": "Rubric for Indexing and Abstracting Skills"
+                    },
+                    {
+                      "mark": "bold",
+                      "findText": "Criterion 1: Conceptual Analysis and Subject Identification"
+                    },
+                    {
+                      "mark": "bold",
+                      "findText": "Criterion 2: Index Entry Construction and Format"
+                    },
+                    {
+                      "mark": "bold",
+                      "findText": "Criterion 3: Controlled Vocabulary and Thesaurus Mapping"
+                    },
+                    {
+                      "mark": "bold",
+                      "findText": "Criterion 4: Abstract Quality and Type"
+                    },
+                    {
+                      "mark": "bold",
+                      "findText": "Criterion 5: Standards, Policies, and Guidelines Compliance"
+                    },
+                    {
+                      "mark": "bold",
+                      "findText": "Criterion 6: Use of Productivity and Indexing Tools"
+                    },
+                    {
+                      "mark": "bold",
+                      "findText": "Criterion 7: Organization, Clarity, and Professional Presentation"
+                    }
+                  ]
+                },
+                "operationId": "op_00f89238-1131-4bdb-a257-5ad964e5feff"
+              }
+            ]
+          },
+          "baseline": {
+            "targetHash": "86cf751bdf31d8d7",
+            "hashVersion": 2,
+            "dependencyHashes": {
+              "dean_name": "326bb30aeb290326",
+              "course_code": "6a2465b7da44d100",
+              "course_title": "a2041ddcd5b43a6b",
+              "credit_units": "a4aab3f1f08004e9",
+              "_courseSdgIds": "9958189227e3b8ee",
+              "learning_plan": "ae7c8b645ee1174b",
+              "prerequisites": "5f47d13fc5829fce",
+              "course_outline": "b04d7723830f0e88",
+              "course_title_2": "82a686350640b856",
+              "degree_program": "aacb8df60b1f7d15",
+              "grading_system": "f3572e28f44366df",
+              "course_outcomes": "d923a38b3207a4f2",
+              "program_outcomes": "d59e3dcdc5a42b7d",
+              "contact_hours_lab": "98089e6d36f78e97",
+              "contact_hours_lec": "a4aab3f1f08004e9",
+              "course_description": "d3edaeeab9941982",
+              "program_chair_name": "5a3f16e1803f848e",
+              "course_requirements": "5291d09233cc585b",
+              "grading_computation": "ea1de38acb2451bf",
+              "semester_academic_year": "0b5b0f5360ea7256"
+            }
+          },
+          "metadata": {
+            "inputHash": "3ab855708b793a13",
+            "operations": [
+              {
+                "id": "op_00f89238-1131-4bdb-a257-5ad964e5feff",
+                "kind": "insert_text",
+                "location": {
+                  "id": "op_00f89238-1131-4bdb-a257-5ad964e5feff",
+                  "after": {
+                    "path": [],
+                    "field": null,
+                    "rowId": null
+                  },
+                  "before": {
+                    "path": [],
+                    "field": null,
+                    "rowId": null
+                  }
+                },
+                "targetId": "target_cefec9354a5c75cf98e52fa4a505a561",
+                "dependsOn": [],
+                "instruction": "Insert a new paragraph after the existing Direct/Indirect Measures text presenting a rubric for indexing and abstracting skills. Include a brief lead-in sentence stating the rubric is used to rate the Abstract Compendium (midterm) and Thematic Indexes with Thesaurus Mapping (final) projects, then a rubric table with the following criteria, each rated on a 4-point scale (4 = Exemplary, 3 = Proficient, 2 = Developing, 1 = Beginning), with descriptors drafted for every rating level: (1) Conceptual Analysis and Subject Identification — accuracy in identifying aboutness, key concepts, and scope of the source document; (2) Index Entry Construction and Format — correct creation of book, journal, newspaper, and electronic index entries following standard format, headings, subheadings, and locators; (3) Controlled Vocabulary and Thesaurus Mapping — correct use of controlled language, BT/NT/RT relationships, and distinction from subject heading lists; (4) Abstract Quality and Type — conciseness, accuracy, and completeness of informative, indicative, or structured abstracts with proper parts and citation format; (5) Standards, Policies, and Guidelines Compliance — adherence to indexing and abstracting standards, procedures, and citation conventions; (6) Use of Productivity and Indexing Tools — effective use of digital tools to construct properly formatted entries; (7) Organization, Clarity, and Professional Presentation — logical structure, consistency, and readability of the output. Preserve the existing Direct Measures and Indirect Measures text unchanged."
+              }
+            ],
+            "sdgMappings": [],
+            "citationRequest": {
+              "countMode": null,
+              "yearFloor": null,
+              "excludedTitles": [],
+              "requestedCount": null,
+              "excludedBookIds": [],
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "generalReadingTitles": []
+            },
+            "contextReadKeys": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "course_description",
+              "grading_computation",
+              "program_chair_name",
+              "dean_name",
+              "program_outcomes",
+              "course_outcomes",
+              "course_outline",
+              "course_requirements",
+              "grading_system",
+              "learning_plan",
+              "_courseSdgIds",
+              "course_assessment_measures"
+            ]
+          },
+          "operation": "REFINE",
+          "constraints": {
+            "termWeeks": 19
+          },
+          "authorization": {
+            "mode": "document_operations",
+            "definition": {
+              "name": "course_assessment_measures",
+              "label": "IX. COURSE ASSESSMENT MEASURES",
+              "locked": false,
+              "source": {
+                "blockId": "p_354",
+                "bodyIndex": 59,
+                "endBlockId": "p_354",
+                "endBodyIndex": 59,
+                "regionTables": [
+                  "tbl_8",
+                  "tbl_9",
+                  "tbl_10",
+                  "tbl_11"
+                ],
+                "sectionTitle": "IX. COURSE ASSESSMENT MEASURES",
+                "replacedParagraphs": []
+              },
+              "binding": "user_input",
+              "aiConfig": {
+                "enabled": true,
+                "promptHint": "Draft this section's content as semantic HTML. Preserve the section's paragraph, list, and table structure."
+              },
+              "richText": true,
+              "semantic": {
+                "id": "74979898-6441-425d-8678-97c3c2915fe1",
+                "role": "rubric",
+                "confirmed": true
+              },
+              "autoNumbered": false,
+              "exampleContent": "PRE-ORAL DEFENSE RUBRIC\nMANUSCRIPT\nOral Examination/ Presentation | 20 | 15 | 10 | 5 | Score\nAll the team members appeared to be ready and presentable. (5pts) | All the team members appeared to be ready but not all are presentable. (3.75pts) | Only 50 % of the team members appeared to be ready and presentable. (2.5pts) | Less than 50% of the team members appeared to be ready and not presentable. (1.25pts)\nAll the presentation slides were intelligently and strategically used. (5pts) | At least 75% of the presentation slides were intelligently and strategically used. (3.75pts) | Only 50 %of the presentation slides were intelligently and strategically used. (2.5pts) | Less than 50 % of the presentation slides were intelligently and strategically used. (1.25pts)\nDelivery / Command of the English Language was excellent. (5pts) | Delivery / Command of the English Language were very satisfactory. (3.75pts) | Delivery / Command of the English Language were satisfactory. (2.5pts) | Delivery / Command of the English Language needs improvement. (1.25pts)\nAll panel questions and queries were confidently and satisfactorily answered. (5pts) | At least 75 % of the panel questions and queries were confidently and satisfactorily answered. (3.75pts) | Only 50 % of the panel questions and queries were confidently and satisfactorily answered. (2.5pts) | Less than 50 % of the panel questions and queries were confidently and satisfactorily answered. (1.25pts)\nRecommendations, Comments and Suggestions (RSC) | 15 | 10 | 5 | 2 | Score\nRSC from the Title Proposal was precisely implemented in the manuscript (Chapters 1-3). (7.5pts) | At least 75% of the RSC from the Title Proposal was implemented in the manuscript (Chapters 1-3). (5pts) | Only 50% of the RSC from the Title Proposal was implemented in the manuscript (Chapters 1-3). (2.5pts) | Less than 50% of the RSC from the Title Proposal was implemented in the manuscript (Chapters 1-3). (1pts)\nProvided complete, truthful and accurate information in the RSC. (7.5pts) | Provided at least 75 % truthful and accurate information in the RSC. (5pts) | Provided only 50 % truthful and accurate information in the RSC. (2.5pts) | Provided less than 50 % truthful and accurate information in the RSC. (1pts)\nManuscript: Chapter 4 | 25 | 19 | 14 | 8 | Score\nAll specified technologies, tools, and environments from Chapter 3 were implemented and documented. (5pts) | At least 75% of the specified technologies, tools, and environments from Chapter 3 were implemented and documented. (4pts) | At least 50% of the specified technologies, tools, and environments from Chapter 3 were implemented and documented. (2pts) | Less than 50% of the specified technologies, tools, and environments from Chapter 3 were implemented and documented. (1pt)\nProcedure/ Methodology include research design/ project management techniques all are appropriate for the chosen research/capstone project. (4pts) | Procedure/ Methodology include research design/ project management techniques some are appropriate for the chosen TCP. (3pts) | Procedure/ Methodology includes research design/ project management techniques only few are appropriate for the chosen TCP. (2.4pts) | Procedure/ Methodology includes research design/ project management techniques none is appropriate for the chosen TCP. (1.4pt)\nProject Implementation is aligned with all the objectives. (4pts) | Project Implementation is aligned with at least 75% of the objectives. (3pts) | Project Implementation is aligned with at least 50% of the objectives. (2.4pts) | Project Implementation is aligned with less than 50% of the objectives. (1.4pt)\nAll the design tools used are relevant and appropriate which should be based on requirements. (4pts) | At least 75% of the design tools used are relevant and appropriate which should be based on requirements. (3pts) | At least 50% of the design tools used are relevant and appropriate which should be based on requirements. (2.4pts) | Less than 50% of the desi…(truncated)"
+            },
+            "operations": [
+              {
+                "id": "op_00f89238-1131-4bdb-a257-5ad964e5feff",
+                "kind": "insert_text",
+                "mark": null,
+                "count": 1,
+                "anchorId": null,
+                "findText": null,
+                "listType": null,
+                "position": "after",
+                "targetId": "target_cefec9354a5c75cf98e52fa4a505a561",
+                "dependsOn": [],
+                "instruction": "Insert a new paragraph after the existing Direct/Indirect Measures text presenting a rubric for indexing and abstracting skills. Include a brief lead-in sentence stating the rubric is used to rate the Abstract Compendium (midterm) and Thematic Indexes with Thesaurus Mapping (final) projects, then a rubric table with the following criteria, each rated on a 4-point scale (4 = Exemplary, 3 = Proficient, 2 = Developing, 1 = Beginning), with descriptors drafted for every rating level: (1) Conceptual Analysis and Subject Identification — accuracy in identifying aboutness, key concepts, and scope of the source document; (2) Index Entry Construction and Format — correct creation of book, journal, newspaper, and electronic index entries following standard format, headings, subheadings, and locators; (3) Controlled Vocabulary and Thesaurus Mapping — correct use of controlled language, BT/NT/RT relationships, and distinction from subject heading lists; (4) Abstract Quality and Type — conciseness, accuracy, and completeness of informative, indicative, or structured abstracts with proper parts and citation format; (5) Standards, Policies, and Guidelines Compliance — adherence to indexing and abstracting standards, procedures, and citation conventions; (6) Use of Productivity and Indexing Tools — effective use of digital tools to construct properly formatted entries; (7) Organization, Clarity, and Professional Presentation — logical structure, consistency, and readability of the output. Preserve the existing Direct Measures and Indirect Measures text unchanged.",
+                "selectionIds": []
+              }
+            ],
+            "constraints": {
+              "termWeeks": 19
+            },
+            "targetSection": "course_assessment_measures"
+          },
+          "targetSection": "course_assessment_measures",
+          "contractVersion": 3
+        }
+      ],
+      "expiresAt": "2026-11-18T21:04:11.223Z",
+      "createdAt": "2026-11-18T20:34:11.321Z",
+      "requiresClarification": false,
+      "clarificationPrompt": null
+    }
+  ]
+}

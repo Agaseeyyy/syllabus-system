@@ -1,0 +1,696 @@
+{
+  "proposals": [
+    {
+      "proposalId": "prop_ac9e2bfdc2e8a5bef3879a4f",
+      "syllabusId": "cmwh9364l0000emsevbuas6vs",
+      "actorId": "usr_qa_instructor",
+      "requestId": "c301b4c7-b3d3-48c4-a9fa-7fb82847fa52",
+      "contractVersion": 2,
+      "status": "PROPOSED",
+      "promptVersion": "2.0",
+      "baseUpdatedAt": "2026-11-15T03:03:54.310Z",
+      "standardsRevision": "5a71dbd9f20ae3359a97e3156d0bec68ae69cc8c02b9677886ffb58c646aec34",
+      "templateHash": "bd32f79fe823cac4",
+      "courseHash": "a6927d496b63a8cf",
+      "contextHash": "daca43662d895844",
+      "groups": [
+        {
+          "id": "group_1",
+          "changes": "<p><strong>MIDTERM PROJECT RUBRIC (LITERATURE REVIEW)</strong></p><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Scholarly Sources</strong></td><td>Submits ten or more peer-reviewed computing articles from reputable journals, all relevant to the selected research area.</td><td>Submits at least eight peer-reviewed articles, mostly relevant to the selected research area.</td><td>Submits at least five peer-reviewed articles, with limited relevance to the selected area.</td><td>Submits fewer than five peer-reviewed articles or relies on non-scholarly sources.</td></tr><tr><td><strong>Literature Synthesis</strong></td><td>Synthesizes findings across all reviewed studies into coherent themes, showing clear relationships among concepts.</td><td>Synthesizes most findings into themes, with minor gaps in the connections drawn.</td><td>Summarizes studies individually with minimal synthesis across sources.</td><td>Lists studies without synthesis or comparison of findings.</td></tr><tr><td><strong>Research Gap and Title</strong></td><td>Identifies a well-justified research gap and derives a precise research title and specific objectives from it.</td><td>Identifies a defensible research gap with a generally aligned title and objectives.</td><td>States a vague research gap with a loosely aligned title or objectives.</td><td>Does not establish a research gap; title and objectives are unrelated to the review.</td></tr><tr><td><strong>ACM Citation and Referencing</strong></td><td>Applies ACM citation and referencing format accurately to every entry, with complete bibliographic details.</td><td>Applies ACM format with only a few minor formatting errors.</td><td>Applies ACM format inconsistently, with several errors in entries and in-text citations.</td><td>Uses an incorrect citation format or omits references for cited sources.</td></tr><tr><td><strong>Academic Integrity</strong></td><td>Reports a similarity index within the allowable threshold and paraphrases all borrowed ideas with attribution.</td><td>Reports a similarity index within the threshold with isolated unattributed phrasing.</td><td>Reports a similarity index near the threshold with several unattributed passages.</td><td>Exceeds the allowable similarity threshold or contains unattributed borrowed text.</td></tr></tbody><p></p><p><strong>MIDTERM EXAMINATION RUBRIC (RECORDED VIDEO PRESENTATION)</strong></p><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Content of the Review</strong></td><td>Presents the selected topic, reviewed literature, research gap, concept title, and specific objectives completely and accurately.</td><td>Presents all required elements with minor omissions in detail.</td><td>Presents most required elements, with one or two missing or unclear.</td><td>Omits several required elements or presents them inaccurately.</td></tr><tr><td><strong>Justification of Direction</strong></td><td>Justifies the proposed research direction with explicit evidence drawn from the reviewed literature.</td><td>Justifies the direction with adequate but uneven literature evidence.</td><td>Justifies the direction with limited or generalized literature evidence.</td><td>Offers little or no literature-based justification for the direction.</td></tr><tr><td><strong>Organization and Delivery</strong></td><td>Sequences the presentation logically and speaks clearly and confidently throughout the recording.</td><td>Sequences the presentation logically with occasional lapses in clarity or pacing.</td><td>Follows a partly disorganized sequence with noticeable delivery difficulties.</td><td>Lacks clear sequence and is difficult to follow throughout.</td></tr><tr><td><strong>Command of Research Concepts</strong></td><td>Explains research concepts and terminology accurately and uses them appropriately in context.</td><td>Explains most concepts accurately with minor imprecision.</td><td>Explains concepts with several inaccuracies or vague definitions.</td><td>Misuses or misdefines core research concepts.</td></tr><tr><td><strong>Responsible Use of Sources</strong></td><td>Acknowledges all sources used in the presentation and observes academic integrity in every slide.</td><td>Acknowledges sources with isolated missing attributions.</td><td>Acknowledges sources inconsistently across slides.</td><td>Presents borrowed content without acknowledgement.</td></tr></tbody><p></p><p><strong>FINAL PROJECT RUBRIC (CONCEPT PAPER)</strong></p><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Problem and Objectives</strong></td><td>States a clear research problem with specific objectives that follow logically from the identified gap.</td><td>States a clear problem with objectives that are mostly aligned to the gap.</td><td>States a broad problem with partially aligned or imprecise objectives.</td><td>States an unclear problem with objectives unrelated to the gap.</td></tr><tr><td><strong>Methodology and Framework</strong></td><td>Selects a research design, framework, and evaluation metric or statistic that fit the objectives and are fully justified.</td><td>Selects an appropriate design and framework with adequate justification.</td><td>Selects a partly appropriate design or framework with weak justification.</td><td>Selects a design or framework that does not fit the stated objectives.</td></tr><tr><td><strong>Literature Synthesis</strong></td><td>Integrates another ten scholarly works into a synthesis that directly supports the chosen framework and methodology.</td><td>Integrates most of the additional works into a synthesis supporting the framework.</td><td>Integrates some additional works with limited connection to the framework.</td><td>Integrates few additional works or presents them without synthesis.</td></tr><tr><td><strong>Ethical and Inclusive Considerations</strong></td><td>Addresses ethics, data privacy, intellectual property, and inclusive stakeholder considerations throughout the paper.</td><td>Addresses most ethical and inclusive considerations with minor gaps.</td><td>Addresses ethical and inclusive considerations briefly or superficially.</td><td>Omits ethical and inclusive considerations from the paper.</td></tr><tr><td><strong>Documentation and Format</strong></td><td>Prepares the concept paper in complete ACM format with accurate references and consistent structure.</td><td>Prepares the paper in ACM format with few formatting or reference errors.</td><td>Prepares the paper with several formatting and reference errors.</td><td>Prepares the paper without consistent format or complete references.</td></tr></tbody><p></p><p><strong>FINAL EXAMINATION RUBRIC (CONCEPT PAPER DEFENSE)</strong></p><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Presentation of the Proposal</strong></td><td>Presents the problem, objectives, literature synthesis, framework, methodology, and expected contribution completely and clearly.</td><td>Presents all required elements with minor gaps in emphasis or detail.</td><td>Presents most elements, with one or two left unclear.</td><td>Omits several required elements of the proposal.</td></tr><tr><td><strong>Defense of Methodology</strong></td><td>Defends the selected methodology and evaluation procedures with sound, evidence-based reasoning.</td><td>Defends the methodology with adequate reasoning and minor gaps.</td><td>Defends the methodology with limited or generalized reasoning.</td><td>Cannot justify the methodology or evaluation procedures.</td></tr><tr><td><strong>Response to Panel Queries</strong></td><td>Answers all panel questions and recommendations confidently and accurately.</td><td>Answers most panel questions accurately with minor hesitation.</td><td>Answers about half of the panel questions with partial accuracy.</td><td>Answers few panel questions or responds inaccurately.</td></tr><tr><td><strong>Communication and Visual Aids</strong></td><td>Delivers the defense fluently and uses presentation slides strategically to support each claim.</td><td>Delivers the defense clearly and uses most slides effectively.</td><td>Delivers the defense with uneven clarity and limited use of slides.</td><td>Delivers the defense unclearly with ineffective or missing slides.</td></tr><tr><td><strong>Professional and Ethical Conduct</strong></td><td>Observes academic integrity, acknowledges sources, and responds to the panel with professional courtesy.</td><td>Observes academic integrity and professionalism with isolated lapses.</td><td>Shows inconsistent attention to integrity or professional conduct.</td><td>Disregards academic integrity or professional conduct during the defense.</td></tr></tbody>",
+          "baseline": {
+            "targetHash": "e4365c853d219e74",
+            "hashVersion": 2,
+            "dependencyHashes": {
+              "dean_name": "326bb30aeb290326",
+              "course_code": "b1585114a9a516cc",
+              "course_title": "257ce8adb0d6f112",
+              "credit_units": "a4aab3f1f08004e9",
+              "_courseSdgIds": "082f28849bdd940c",
+              "learning_plan": "40c80767eed69315",
+              "prerequisites": "c39a86c31f6fdc5f",
+              "course_outline": "ccbaf2999e3f443e",
+              "course_title_2": "088f24fa7b0390c7",
+              "degree_program": "d660b02b6629c320",
+              "grading_system": "2f602e63cdfafd5f",
+              "course_outcomes": "51b98e38cb51a2ab",
+              "program_outcomes": "3f0e40cc0be103db",
+              "contact_hours_lab": "98089e6d36f78e97",
+              "contact_hours_lec": "a4aab3f1f08004e9",
+              "course_description": "c37ec208464d7726",
+              "program_chair_name": "284905fc988a8e21",
+              "course_requirements": "c12789d1920d94c5",
+              "grading_computation": "ea1de38acb2451bf",
+              "semester_academic_year": "0b5b0f5360ea7256"
+            }
+          },
+          "metadata": {
+            "citationRequest": {
+              "countMode": null,
+              "yearFloor": null,
+              "excludedTitles": [],
+              "requestedCount": null,
+              "excludedBookIds": [],
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "generalReadingTitles": []
+            },
+            "contextReadKeys": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "course_description",
+              "grading_computation",
+              "program_chair_name",
+              "dean_name",
+              "program_outcomes",
+              "course_outcomes",
+              "course_outline",
+              "course_requirements",
+              "grading_system",
+              "learning_plan",
+              "_courseSdgIds"
+            ],
+            "freshGeneration": true
+          },
+          "operation": "REGENERATE",
+          "authorization": {
+            "mode": "section_text",
+            "targetSection": "course_assessment_measures"
+          },
+          "targetSection": "course_assessment_measures",
+          "contractVersion": 2
+        }
+      ],
+      "expiresAt": "2026-11-18T20:11:29.675Z",
+      "createdAt": "2026-11-18T19:41:29.698Z",
+      "requiresClarification": false,
+      "clarificationPrompt": null
+    },
+    {
+      "proposalId": "prop_8880eaa4ae42f035530aae02",
+      "syllabusId": "cmwh9364l0000emsevbuas6vs",
+      "actorId": "usr_qa_instructor",
+      "requestId": "dc631484-b691-4bdf-b481-49e31b54c60c",
+      "contractVersion": 3,
+      "status": "PROPOSED",
+      "promptVersion": "2.0",
+      "baseUpdatedAt": "2026-11-15T03:03:54.310Z",
+      "standardsRevision": "5a71dbd9f20ae3359a97e3156d0bec68ae69cc8c02b9677886ffb58c646aec34",
+      "templateHash": "bd32f79fe823cac4",
+      "courseHash": "a6927d496b63a8cf",
+      "contextHash": "6a610ae59b4d942c",
+      "groups": [
+        {
+          "id": "group_1",
+          "changes": {
+            "values": [
+              {
+                "value": [
+                  [
+                    "Research Ethics & Responsible AI Use",
+                    "Consistently applies ethical research practices, data privacy, and responsible AI use; all consent, attribution, and integrity requirements are fully documented.",
+                    "Applies ethical and responsible AI practices with only 1–2 minor omissions in documentation or attribution.",
+                    "Shows basic awareness of research ethics and responsible AI use, but documentation is incomplete or inconsistently applied.",
+                    "Ethical and responsible AI considerations are largely unaddressed, with several lapses in attribution or data handling.",
+                    "No evidence of ethical or responsible AI practice; serious integrity, privacy, or attribution violations."
+                  ]
+                ],
+                "operationId": "op_a744b1bd-c3c2-4da3-a588-b98b6019c723"
+              },
+              {
+                "value": [
+                  [
+                    "Q&A Responsiveness",
+                    "Answers all panel questions accurately and confidently, citing specific literature and objectives to justify the proposed research direction.",
+                    "Answers most questions clearly and correctly, with minor hesitation or limited supporting detail.",
+                    "Answers basic questions but struggles with deeper or unexpected ones; justification is partial.",
+                    "Struggles to answer questions; responses are vague, inaccurate, or unsupported by the reviewed literature.",
+                    "Unable to respond to questions or provides incorrect and unsupported answers."
+                  ]
+                ],
+                "operationId": "op_71f2ebfc-196c-4e11-b0e8-188acb751cca"
+              },
+              {
+                "value": [
+                  [
+                    "Methodology & Framework Alignment",
+                    "Selected framework, methodology, and metric/stat are fully justified and precisely aligned with every specific objective; evaluation procedures are clearly specified.",
+                    "Framework and methodology align with the objectives, with only minor gaps in justification or metric selection.",
+                    "Framework and methodology are generally appropriate but alignment with some objectives is unclear or weakly justified.",
+                    "Framework or methodology is only loosely connected to the objectives; metrics are poorly chosen or unexplained.",
+                    "No coherent framework or methodology; evaluation procedures are missing or unrelated to the objectives."
+                  ]
+                ],
+                "operationId": "op_50abc45c-63f6-4617-bfaa-2300df80b4d5"
+              },
+              {
+                "value": [
+                  [
+                    "Defense & Justification",
+                    "Defends the concept paper convincingly, clearly justifying the problem, objectives, literature synthesis, framework, methodology, and expected contribution.",
+                    "Defends the proposal well with minor weaknesses in justifying one or two components.",
+                    "Provides a basic defense; several components are justified only superficially or with limited evidence.",
+                    "Defense is weak; key components such as methodology or contribution are poorly justified.",
+                    "Unable to justify the proposed research; defense is incoherent or unsupported."
+                  ]
+                ],
+                "operationId": "op_ae8534f8-b6e5-4312-97d1-08dbc36e1538"
+              }
+            ]
+          },
+          "baseline": {
+            "targetHash": "e4365c853d219e74",
+            "hashVersion": 2,
+            "dependencyHashes": {
+              "dean_name": "326bb30aeb290326",
+              "course_code": "b1585114a9a516cc",
+              "course_title": "257ce8adb0d6f112",
+              "credit_units": "a4aab3f1f08004e9",
+              "_courseSdgIds": "082f28849bdd940c",
+              "learning_plan": "40c80767eed69315",
+              "prerequisites": "c39a86c31f6fdc5f",
+              "course_outline": "ccbaf2999e3f443e",
+              "course_title_2": "088f24fa7b0390c7",
+              "degree_program": "d660b02b6629c320",
+              "grading_system": "2f602e63cdfafd5f",
+              "course_outcomes": "51b98e38cb51a2ab",
+              "program_outcomes": "3f0e40cc0be103db",
+              "contact_hours_lab": "98089e6d36f78e97",
+              "contact_hours_lec": "a4aab3f1f08004e9",
+              "course_description": "c37ec208464d7726",
+              "program_chair_name": "284905fc988a8e21",
+              "course_requirements": "c12789d1920d94c5",
+              "grading_computation": "ea1de38acb2451bf",
+              "semester_academic_year": "0b5b0f5360ea7256"
+            }
+          },
+          "metadata": {
+            "inputHash": "4724c995383e1a9c",
+            "operations": [
+              {
+                "id": "op_a744b1bd-c3c2-4da3-a588-b98b6019c723",
+                "kind": "insert_rows",
+                "location": {
+                  "id": "op_a744b1bd-c3c2-4da3-a588-b98b6019c723",
+                  "after": {
+                    "path": [
+                      2,
+                      2,
+                      14,
+                      0
+                    ],
+                    "field": null,
+                    "rowId": null
+                  },
+                  "before": {
+                    "path": [
+                      2,
+                      2,
+                      0,
+                      0
+                    ],
+                    "field": null,
+                    "rowId": null
+                  }
+                },
+                "targetId": "target_79a149c5eee17fb882a43306d2b2fdd5",
+                "dependsOn": [],
+                "instruction": "Insert one new criterion row after the existing 'ICT Citation Mechanics & Ethics' row and before the 'TOTAL: 25' footer row. Fill the CRITERIA cell with 'Research Ethics & Responsible AI Use' and provide descriptors for each existing rating band: 5 = 'Consistently applies ethical research practices, data privacy, and responsible AI use; all consent, attribution, and integrity requirements are fully documented.'; 4 = 'Applies ethical and responsible AI practices with only 1–2 minor omissions in documentation or attribution.'; 3 = 'Shows basic awareness of research ethics and responsible AI use, but documentation is incomplete or inconsistently applied.'; 2 = 'Ethical and responsible AI considerations are largely unaddressed, with several lapses in attribution or data handling.'; 1 = 'No evidence of ethical or responsible AI practice; serious integrity, privacy, or attribution violations.' Leave all existing rows, headers, and the TOTAL footer unchanged."
+              },
+              {
+                "id": "op_71f2ebfc-196c-4e11-b0e8-188acb751cca",
+                "kind": "insert_rows",
+                "location": {
+                  "id": "op_71f2ebfc-196c-4e11-b0e8-188acb751cca",
+                  "after": {
+                    "path": [
+                      8,
+                      2,
+                      12,
+                      0
+                    ],
+                    "field": null,
+                    "rowId": null
+                  },
+                  "before": {
+                    "path": [
+                      8,
+                      2,
+                      0,
+                      0
+                    ],
+                    "field": null,
+                    "rowId": null
+                  }
+                },
+                "targetId": "target_ee681454cbdba1ada1aa164dc4537511",
+                "dependsOn": [],
+                "instruction": "Insert one new criterion row after the existing 'Member Contribution' row and before the 'TOTAL: 20' footer row. Fill the CRITERIA cell with 'Q&A Responsiveness' and provide descriptors for each existing rating band: 5 = 'Answers all panel questions accurately and confidently, citing specific literature and objectives to justify the proposed research direction.'; 4 = 'Answers most questions clearly and correctly, with minor hesitation or limited supporting detail.'; 3 = 'Answers basic questions but struggles with deeper or unexpected ones; justification is partial.'; 2 = 'Struggles to answer questions; responses are vague, inaccurate, or unsupported by the reviewed literature.'; 1 = 'Unable to respond to questions or provides incorrect and unsupported answers.' Leave all existing rows, headers, and the TOTAL footer unchanged."
+              },
+              {
+                "id": "op_50abc45c-63f6-4617-bfaa-2300df80b4d5",
+                "kind": "insert_rows",
+                "location": {
+                  "id": "op_50abc45c-63f6-4617-bfaa-2300df80b4d5",
+                  "after": {
+                    "path": [
+                      14,
+                      2,
+                      14,
+                      0
+                    ],
+                    "field": null,
+                    "rowId": null
+                  },
+                  "before": {
+                    "path": [
+                      14,
+                      2,
+                      0,
+                      0
+                    ],
+                    "field": null,
+                    "rowId": null
+                  }
+                },
+                "targetId": "target_b6327acffc03c7c30025a6aabc83f9d1",
+                "dependsOn": [],
+                "instruction": "Insert one new criterion row after the existing 'Academic Writing & Referencing Integrity' row and before the 'TOTAL: 25' footer row. Fill the CRITERIA cell with 'Methodology & Framework Alignment' and provide descriptors for each existing rating band: 5 = 'Selected framework, methodology, and metric/stat are fully justified and precisely aligned with every specific objective; evaluation procedures are clearly specified.'; 4 = 'Framework and methodology align with the objectives, with only minor gaps in justification or metric selection.'; 3 = 'Framework and methodology are generally appropriate but alignment with some objectives is unclear or weakly justified.'; 2 = 'Framework or methodology is only loosely connected to the objectives; metrics are poorly chosen or unexplained.'; 1 = 'No coherent framework or methodology; evaluation procedures are missing or unrelated to the objectives.' Leave all existing rows, headers, and the TOTAL footer unchanged."
+              },
+              {
+                "id": "op_ae8534f8-b6e5-4312-97d1-08dbc36e1538",
+                "kind": "insert_rows",
+                "location": {
+                  "id": "op_ae8534f8-b6e5-4312-97d1-08dbc36e1538",
+                  "after": {
+                    "path": [
+                      20,
+                      2,
+                      12,
+                      0
+                    ],
+                    "field": null,
+                    "rowId": null
+                  },
+                  "before": {
+                    "path": [
+                      20,
+                      2,
+                      0,
+                      0
+                    ],
+                    "field": null,
+                    "rowId": null
+                  }
+                },
+                "targetId": "target_101f37f578187066ab8157d7fa2ad25a",
+                "dependsOn": [],
+                "instruction": "Insert one new criterion row after the existing 'Member Contribution' row and before the 'TOTAL: 50' footer row. Fill the CRITERIA cell with 'Defense & Justification' and provide descriptors for each existing rating band: 5 = 'Defends the concept paper convincingly, clearly justifying the problem, objectives, literature synthesis, framework, methodology, and expected contribution.'; 4 = 'Defends the proposal well with minor weaknesses in justifying one or two components.'; 3 = 'Provides a basic defense; several components are justified only superficially or with limited evidence.'; 2 = 'Defense is weak; key components such as methodology or contribution are poorly justified.'; 1 = 'Unable to justify the proposed research; defense is incoherent or unsupported.' Leave all existing rows, headers, and the TOTAL footer unchanged."
+              }
+            ],
+            "sdgMappings": [],
+            "citationRequest": {
+              "countMode": null,
+              "yearFloor": null,
+              "excludedTitles": [],
+              "requestedCount": null,
+              "excludedBookIds": [],
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "generalReadingTitles": []
+            },
+            "contextReadKeys": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "course_description",
+              "grading_computation",
+              "program_chair_name",
+              "dean_name",
+              "program_outcomes",
+              "course_outcomes",
+              "course_outline",
+              "course_requirements",
+              "grading_system",
+              "learning_plan",
+              "_courseSdgIds"
+            ]
+          },
+          "operation": "REFINE",
+          "constraints": {
+            "termWeeks": 19
+          },
+          "authorization": {
+            "mode": "document_operations",
+            "definition": {
+              "name": "course_assessment_measures",
+              "label": "IX. COURSE ASSESSMENT MEASURES",
+              "locked": false,
+              "source": {
+                "blockId": "p_354",
+                "bodyIndex": 59,
+                "endBlockId": "p_354",
+                "endBodyIndex": 59,
+                "regionTables": [
+                  "tbl_8",
+                  "tbl_9",
+                  "tbl_10",
+                  "tbl_11"
+                ],
+                "sectionTitle": "IX. COURSE ASSESSMENT MEASURES",
+                "replacedParagraphs": []
+              },
+              "binding": "user_input",
+              "aiConfig": {
+                "enabled": true,
+                "promptHint": "Draft this section's content as semantic HTML. Preserve the section's paragraph, list, and table structure."
+              },
+              "richText": true,
+              "semantic": {
+                "id": "74979898-6441-425d-8678-97c3c2915fe1",
+                "role": "rubric",
+                "confirmed": true
+              },
+              "autoNumbered": false,
+              "exampleContent": "PRE-ORAL DEFENSE RUBRIC\nMANUSCRIPT\nOral Examination/ Presentation | 20 | 15 | 10 | 5 | Score\nAll the team members appeared to be ready and presentable. (5pts) | All the team members appeared to be ready but not all are presentable. (3.75pts) | Only 50 % of the team members appeared to be ready and presentable. (2.5pts) | Less than 50% of the team members appeared to be ready and not presentable. (1.25pts)\nAll the presentation slides were intelligently and strategically used. (5pts) | At least 75% of the presentation slides were intelligently and strategically used. (3.75pts) | Only 50 %of the presentation slides were intelligently and strategically used. (2.5pts) | Less than 50 % of the presentation slides were intelligently and strategically used. (1.25pts)\nDelivery / Command of the English Language was excellent. (5pts) | Delivery / Command of the English Language were very satisfactory. (3.75pts) | Delivery / Command of the English Language were satisfactory. (2.5pts) | Delivery / Command of the English Language needs improvement. (1.25pts)\nAll panel questions and queries were confidently and satisfactorily answered. (5pts) | At least 75 % of the panel questions and queries were confidently and satisfactorily answered. (3.75pts) | Only 50 % of the panel questions and queries were confidently and satisfactorily answered. (2.5pts) | Less than 50 % of the panel questions and queries were confidently and satisfactorily answered. (1.25pts)\nRecommendations, Comments and Suggestions (RSC) | 15 | 10 | 5 | 2 | Score\nRSC from the Title Proposal was precisely implemented in the manuscript (Chapters 1-3). (7.5pts) | At least 75% of the RSC from the Title Proposal was implemented in the manuscript (Chapters 1-3). (5pts) | Only 50% of the RSC from the Title Proposal was implemented in the manuscript (Chapters 1-3). (2.5pts) | Less than 50% of the RSC from the Title Proposal was implemented in the manuscript (Chapters 1-3). (1pts)\nProvided complete, truthful and accurate information in the RSC. (7.5pts) | Provided at least 75 % truthful and accurate information in the RSC. (5pts) | Provided only 50 % truthful and accurate information in the RSC. (2.5pts) | Provided less than 50 % truthful and accurate information in the RSC. (1pts)\nManuscript: Chapter 4 | 25 | 19 | 14 | 8 | Score\nAll specified technologies, tools, and environments from Chapter 3 were implemented and documented. (5pts) | At least 75% of the specified technologies, tools, and environments from Chapter 3 were implemented and documented. (4pts) | At least 50% of the specified technologies, tools, and environments from Chapter 3 were implemented and documented. (2pts) | Less than 50% of the specified technologies, tools, and environments from Chapter 3 were implemented and documented. (1pt)\nProcedure/ Methodology include research design/ project management techniques all are appropriate for the chosen research/capstone project. (4pts) | Procedure/ Methodology include research design/ project management techniques some are appropriate for the chosen TCP. (3pts) | Procedure/ Methodology includes research design/ project management techniques only few are appropriate for the chosen TCP. (2.4pts) | Procedure/ Methodology includes research design/ project management techniques none is appropriate for the chosen TCP. (1.4pt)\nProject Implementation is aligned with all the objectives. (4pts) | Project Implementation is aligned with at least 75% of the objectives. (3pts) | Project Implementation is aligned with at least 50% of the objectives. (2.4pts) | Project Implementation is aligned with less than 50% of the objectives. (1.4pt)\nAll the design tools used are relevant and appropriate which should be based on requirements. (4pts) | At least 75% of the design tools used are relevant and appropriate which should be based on requirements. (3pts) | At least 50% of the design tools used are relevant and appropriate which should be based on requirements. (2.4pts) | Less than 50% of the desi…(truncated)"
+            },
+            "operations": [
+              {
+                "id": "op_a744b1bd-c3c2-4da3-a588-b98b6019c723",
+                "kind": "insert_rows",
+                "mark": null,
+                "count": 1,
+                "anchorId": "target_011baec735461e56fe284d6eab45f936",
+                "findText": null,
+                "listType": null,
+                "position": "after",
+                "targetId": "target_79a149c5eee17fb882a43306d2b2fdd5",
+                "dependsOn": [],
+                "instruction": "Insert one new criterion row after the existing 'ICT Citation Mechanics & Ethics' row and before the 'TOTAL: 25' footer row. Fill the CRITERIA cell with 'Research Ethics & Responsible AI Use' and provide descriptors for each existing rating band: 5 = 'Consistently applies ethical research practices, data privacy, and responsible AI use; all consent, attribution, and integrity requirements are fully documented.'; 4 = 'Applies ethical and responsible AI practices with only 1–2 minor omissions in documentation or attribution.'; 3 = 'Shows basic awareness of research ethics and responsible AI use, but documentation is incomplete or inconsistently applied.'; 2 = 'Ethical and responsible AI considerations are largely unaddressed, with several lapses in attribution or data handling.'; 1 = 'No evidence of ethical or responsible AI practice; serious integrity, privacy, or attribution violations.' Leave all existing rows, headers, and the TOTAL footer unchanged.",
+                "selectionIds": []
+              },
+              {
+                "id": "op_71f2ebfc-196c-4e11-b0e8-188acb751cca",
+                "kind": "insert_rows",
+                "mark": null,
+                "count": 1,
+                "anchorId": "target_b49497da11cda0b3ed147619cc0bbdcf",
+                "findText": null,
+                "listType": null,
+                "position": "after",
+                "targetId": "target_ee681454cbdba1ada1aa164dc4537511",
+                "dependsOn": [],
+                "instruction": "Insert one new criterion row after the existing 'Member Contribution' row and before the 'TOTAL: 20' footer row. Fill the CRITERIA cell with 'Q&A Responsiveness' and provide descriptors for each existing rating band: 5 = 'Answers all panel questions accurately and confidently, citing specific literature and objectives to justify the proposed research direction.'; 4 = 'Answers most questions clearly and correctly, with minor hesitation or limited supporting detail.'; 3 = 'Answers basic questions but struggles with deeper or unexpected ones; justification is partial.'; 2 = 'Struggles to answer questions; responses are vague, inaccurate, or unsupported by the reviewed literature.'; 1 = 'Unable to respond to questions or provides incorrect and unsupported answers.' Leave all existing rows, headers, and the TOTAL footer unchanged.",
+                "selectionIds": []
+              },
+              {
+                "id": "op_50abc45c-63f6-4617-bfaa-2300df80b4d5",
+                "kind": "insert_rows",
+                "mark": null,
+                "count": 1,
+                "anchorId": "target_6a8afa2f3ad082767e4b2a4100d56c5a",
+                "findText": null,
+                "listType": null,
+                "position": "after",
+                "targetId": "target_b6327acffc03c7c30025a6aabc83f9d1",
+                "dependsOn": [],
+                "instruction": "Insert one new criterion row after the existing 'Academic Writing & Referencing Integrity' row and before the 'TOTAL: 25' footer row. Fill the CRITERIA cell with 'Methodology & Framework Alignment' and provide descriptors for each existing rating band: 5 = 'Selected framework, methodology, and metric/stat are fully justified and precisely aligned with every specific objective; evaluation procedures are clearly specified.'; 4 = 'Framework and methodology align with the objectives, with only minor gaps in justification or metric selection.'; 3 = 'Framework and methodology are generally appropriate but alignment with some objectives is unclear or weakly justified.'; 2 = 'Framework or methodology is only loosely connected to the objectives; metrics are poorly chosen or unexplained.'; 1 = 'No coherent framework or methodology; evaluation procedures are missing or unrelated to the objectives.' Leave all existing rows, headers, and the TOTAL footer unchanged.",
+                "selectionIds": []
+              },
+              {
+                "id": "op_ae8534f8-b6e5-4312-97d1-08dbc36e1538",
+                "kind": "insert_rows",
+                "mark": null,
+                "count": 1,
+                "anchorId": "target_174d692ca64138f834202b0f63a177c8",
+                "findText": null,
+                "listType": null,
+                "position": "after",
+                "targetId": "target_101f37f578187066ab8157d7fa2ad25a",
+                "dependsOn": [],
+                "instruction": "Insert one new criterion row after the existing 'Member Contribution' row and before the 'TOTAL: 50' footer row. Fill the CRITERIA cell with 'Defense & Justification' and provide descriptors for each existing rating band: 5 = 'Defends the concept paper convincingly, clearly justifying the problem, objectives, literature synthesis, framework, methodology, and expected contribution.'; 4 = 'Defends the proposal well with minor weaknesses in justifying one or two components.'; 3 = 'Provides a basic defense; several components are justified only superficially or with limited evidence.'; 2 = 'Defense is weak; key components such as methodology or contribution are poorly justified.'; 1 = 'Unable to justify the proposed research; defense is incoherent or unsupported.' Leave all existing rows, headers, and the TOTAL footer unchanged.",
+                "selectionIds": []
+              }
+            ],
+            "constraints": {
+              "termWeeks": 19
+            },
+            "targetSection": "course_assessment_measures"
+          },
+          "targetSection": "course_assessment_measures",
+          "contractVersion": 3
+        }
+      ],
+      "expiresAt": "2026-11-18T20:09:47.099Z",
+      "createdAt": "2026-11-18T19:39:47.195Z",
+      "requiresClarification": false,
+      "clarificationPrompt": null
+    },
+    {
+      "proposalId": "prop_a056d3b10e98550d4d05a1b3",
+      "syllabusId": "cmwh9364l0000emsevbuas6vs",
+      "actorId": "usr_qa_instructor",
+      "requestId": "90ade0bc-1612-468c-91df-25c2f8bc56d3",
+      "contractVersion": 3,
+      "status": "PROPOSED",
+      "promptVersion": "2.0",
+      "baseUpdatedAt": "2026-11-15T03:03:54.310Z",
+      "standardsRevision": "5a71dbd9f20ae3359a97e3156d0bec68ae69cc8c02b9677886ffb58c646aec34",
+      "templateHash": "bd32f79fe823cac4",
+      "courseHash": "a6927d496b63a8cf",
+      "contextHash": "2b5a7ff6ec2055f6",
+      "groups": [
+        {
+          "id": "group_1",
+          "changes": {
+            "values": [
+              {
+                "value": {
+                  "text": "Waring, M., Hedges, L. V., & Ashley, L. D. (2021). Research methods methodologies in education. Sage Publications Ltd. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29373",
+                  "marks": [
+                    {
+                      "mark": "italic",
+                      "findText": "Research methods methodologies in education"
+                    }
+                  ]
+                },
+                "operationId": "op_1142f3f3-3d46-481d-9b3b-73048573b1c4"
+              }
+            ]
+          },
+          "baseline": {
+            "targetHash": "3a74755669f76ae8",
+            "hashVersion": 2,
+            "dependencyHashes": {
+              "dean_name": "326bb30aeb290326",
+              "course_code": "b1585114a9a516cc",
+              "course_title": "257ce8adb0d6f112",
+              "credit_units": "a4aab3f1f08004e9",
+              "_courseSdgIds": "082f28849bdd940c",
+              "learning_plan": "40c80767eed69315",
+              "prerequisites": "c39a86c31f6fdc5f",
+              "course_outline": "ccbaf2999e3f443e",
+              "course_title_2": "088f24fa7b0390c7",
+              "degree_program": "d660b02b6629c320",
+              "grading_system": "2f602e63cdfafd5f",
+              "course_outcomes": "51b98e38cb51a2ab",
+              "program_outcomes": "3f0e40cc0be103db",
+              "contact_hours_lab": "98089e6d36f78e97",
+              "contact_hours_lec": "a4aab3f1f08004e9",
+              "course_description": "c37ec208464d7726",
+              "program_chair_name": "284905fc988a8e21",
+              "course_requirements": "c12789d1920d94c5",
+              "grading_computation": "ea1de38acb2451bf",
+              "semester_academic_year": "0b5b0f5360ea7256"
+            }
+          },
+          "metadata": {
+            "inputHash": "862a12ca1cd34745",
+            "operations": [
+              {
+                "id": "op_1142f3f3-3d46-481d-9b3b-73048573b1c4",
+                "kind": "insert_text",
+                "location": {
+                  "id": "op_1142f3f3-3d46-481d-9b3b-73048573b1c4",
+                  "after": {
+                    "path": [
+                      2,
+                      6
+                    ],
+                    "field": null,
+                    "rowId": null
+                  },
+                  "before": {
+                    "path": [
+                      2,
+                      5
+                    ],
+                    "field": null,
+                    "rowId": null
+                  }
+                },
+                "targetId": "target_b846ca3bb9db80a85a8d23994d291646",
+                "dependsOn": [],
+                "instruction": "Insert one new book entry into the Books list immediately after the Punch, K. F. (2014) entry, as the last item of the Books list. Use the selected CSPC_LIBRARY record: Waring, Michael, Hedges, Larry V., Ashley, Laura Day. 2021. Research methods methodologies in education. Sage Publications Ltd. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29373. Render the citation canonically in the existing reference style with the book title italicized; do not add any other marks. Keep every existing entry and all other headings and lists unchanged."
+              }
+            ],
+            "sdgMappings": [],
+            "citationRequest": {
+              "countMode": "add",
+              "yearFloor": null,
+              "excludedTitles": [],
+              "requestedCount": 1,
+              "excludedBookIds": [],
+              "allowedSourceTags": [
+                "CSPC_LIBRARY"
+              ],
+              "generalReadingTitles": []
+            },
+            "contextReadKeys": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "course_description",
+              "grading_computation",
+              "program_chair_name",
+              "dean_name",
+              "program_outcomes",
+              "course_outcomes",
+              "course_outline",
+              "course_requirements",
+              "grading_system",
+              "learning_plan",
+              "_courseSdgIds"
+            ],
+            "referenceEvidence": [
+              {
+                "link": "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29373",
+                "year": 2021,
+                "refId": "B98f4cacc329c918d2b829776738e5dbe795e96a2abcb761494c056ab356fd626",
+                "title": "Research methods methodologies in education",
+                "bookId": "cmtsgctdc00i0cz8k6hv4iech",
+                "isKoha": true,
+                "citation": "Waring, Michael,, Hedges, Larry V.,, Ashley, Laura Day. 2021. Research methods methodologies in education. Sage Publications Ltd. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29373.",
+                "sourceTags": [
+                  "CSPC_LIBRARY"
+                ],
+                "sourceType": "catalog",
+                "operationId": "op_1142f3f3-3d46-481d-9b3b-73048573b1c4",
+                "renderedCitation": "Waring, M., Hedges, L. V., & Ashley, L. D. (2021). Research methods methodologies in education. Sage Publications Ltd. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29373"
+              }
+            ]
+          },
+          "operation": "REFINE",
+          "constraints": {
+            "termWeeks": 19
+          },
+          "authorization": {
+            "mode": "document_operations",
+            "definition": {
+              "name": "suggested_additional_references",
+              "label": "Suggested Additional References",
+              "locked": false,
+              "source": {
+                "blockId": "p_308",
+                "bodyIndex": 19,
+                "endBlockId": "p_330",
+                "endBodyIndex": 43,
+                "regionTables": [],
+                "sectionTitle": "VI. SUGGESTED ADDITIONAL REFERENCES",
+                "replacedParagraphs": [
+                  "p_309",
+                  "p_310",
+                  "p_311",
+                  "p_312",
+                  "p_313",
+                  "p_314",
+                  "p_315",
+                  "p_316",
+                  "p_317",
+                  "p_318",
+                  "p_319",
+                  "p_320",
+                  "p_321",
+                  "p_322",
+                  "p_323",
+                  "p_324",
+                  "p_325",
+                  "p_326",
+                  "p_327",
+                  "p_328",
+                  "p_329",
+                  "p_330"
+                ]
+              },
+              "binding": "references",
+              "aiConfig": {
+                "enabled": true
+              },
+              "richText": true,
+              "semantic": {
+                "id": "66a7ffc1-4a46-432c-85f7-68e98bcc7e91",
+                "role": "references",
+                "confirmed": true
+              },
+              "valueSource": "user",
+              "autoNumbered": false,
+              "exampleContent": "Books\n\tMichael T. Kalkbrenne. 2021. A Practical Guide to Instrument Development and Score Validation in the Social Sciences: The MEASURE Approach. Practical Assessment, Research, and Evaluation, Vol. 26 [2021], Art. 1. https://doi.org/10.7275/svg4-e671\n\tGjoko Muratovski. 2022. Research for Designers: A Guide to Methods and Practice. SAGE Publications Ltd\n\tPatrick Biddix. 2018. Research Methods and Applications for Student Affairs. John Wiley and Sons Inc.\n\tWilliam M. Trochim, James P. Donnelly, and Kanika Arora. 2016. Research Methods: The Essential Knowledge Base. Cengage Learning\n\tDuncan J.R. Jackson, et.al. 2016. Principles of Applied Research Methods. SAGE Publications Ltd.\n\tElizabeth Depoy and Laura N. Gitlin. 2016. Introduction to Research: Understanding and Applying Multiple Strategies. Elsevier Inc.\nProfessional Organizations and Standards\n\tCommission on Higher Education. (n.d.). Policies, standards, and guidelines. https://ched.gov.ph/\n\tCommittee on Publication Ethics. (n.d.). COPE guidelines. https://publicationethics.org/\n\tNational Privacy Commission. (n.d.). Data Privacy Act resources. https://privacy.gov.ph/\nScholarly Databases and Digital Libraries\n\tDirectory of Open Access Journals (DOAJ). https://doaj.org/\n\tERIC. https://eric.ed.gov/\n\tSemantic Scholar. https://www.semanticscholar.org/\n\tTaylor & Francis Online. https://www.tandfonline.com/\n\tWiley Online Library. https://onlinelibrary.wiley.com/\nResearch and Academic Writing Tools\n\tEndNote. https://endnote.com/\n\tZotero. https://www.zotero.org/\n\tGrammarly. https://www.grammarly.com/\n\tTurnitin. https://cspc.turnitin.com/",
+              "resourceContent": "references",
+              "referencePurpose": "additional"
+            },
+            "operations": [
+              {
+                "id": "op_1142f3f3-3d46-481d-9b3b-73048573b1c4",
+                "kind": "insert_text",
+                "mark": null,
+                "count": 1,
+                "anchorId": null,
+                "findText": null,
+                "listType": null,
+                "position": "after",
+                "targetId": "target_b846ca3bb9db80a85a8d23994d291646",
+                "dependsOn": [],
+                "instruction": "Insert one new book entry into the Books list immediately after the Punch, K. F. (2014) entry, as the last item of the Books list. Use the selected CSPC_LIBRARY record: Waring, Michael, Hedges, Larry V., Ashley, Laura Day. 2021. Research methods methodologies in education. Sage Publications Ltd. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29373. Render the citation canonically in the existing reference style with the book title italicized; do not add any other marks. Keep every existing entry and all other headings and lists unchanged.",
+                "selectionIds": []
+              }
+            ],
+            "constraints": {
+              "termWeeks": 19
+            },
+            "targetSection": "suggested_additional_references"
+          },
+          "targetSection": "suggested_additional_references",
+          "contractVersion": 3
+        }
+      ],
+      "expiresAt": "2026-11-18T20:04:20.742Z",
+      "createdAt": "2026-11-18T19:34:20.808Z",
+      "requiresClarification": false,
+      "clarificationPrompt": null
+    }
+  ]
+}

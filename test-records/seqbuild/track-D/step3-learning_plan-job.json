@@ -1,0 +1,39 @@
+{
+  "id": "fef49253aaa7f7a606769e61",
+  "status": "failed",
+  "standardsRevision": "5a71dbd9f20ae3359a97e3156d0bec68ae69cc8c02b9677886ffb58c646aec34",
+  "contractVersion": 2,
+  "events": [
+    {
+      "at": "2026-11-18T20:35:03.001Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "at": "2026-11-18T20:35:04.144Z",
+      "type": "clarification",
+      "message": "The request targets course_outline, but the current selection is learning_plan. Select the requested section or widen the selection."
+    },
+    {
+      "at": "2026-11-18T20:35:04.145Z",
+      "type": "failed",
+      "message": "The request targets course_outline, but the current selection is learning_plan. Select the requested section or widen the selection."
+    }
+  ],
+  "error": "The request targets course_outline, but the current selection is learning_plan. Select the requested section or widen the selection.",
+  "reasonCode": "GENERATION_FAILED",
+  "requiresClarification": true,
+  "clarificationPrompt": "The request targets course_outline, but the current selection is learning_plan. Select the requested section or widen the selection.",
+  "clarificationKind": "scope_conflict",
+  "clarificationAction": {
+    "type": "scope_conflict",
+    "requestedKeys": [
+      "course_outline"
+    ],
+    "currentSelection": [
+      "learning_plan"
+    ]
+  },
+  "retryable": false,
+  "resetAt": null
+}

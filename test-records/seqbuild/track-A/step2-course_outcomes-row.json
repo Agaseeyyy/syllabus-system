@@ -1,0 +1,198 @@
+{
+  "step": 2,
+  "track": "A",
+  "key": "course_outcomes",
+  "instruction": "Generate the Course Outcomes aligned with the learning plan.",
+  "preUpdatedAt": "2026-11-18T20:30:41.580Z",
+  "hashes": {
+    "learning_plan": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+    "course_outcomes": "1dab756abdbf91a3393d59ada23c6576a36362a76b42f1d186d80feb1b15fcfc",
+    "course_assessment_measures": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "suggested_additional_references": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "course_outline": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061"
+  },
+  "changes": [
+    "course_outcomes"
+  ],
+  "terminal": "proposal",
+  "defects": [],
+  "generateRequest": {
+    "syllabusId": "cmweqphg30001u9seyysrzc3i",
+    "mode": "segment",
+    "includeKeys": [
+      "course_outcomes"
+    ],
+    "contextSections": "28 keys",
+    "currentContents": "29 keys",
+    "instruction": "Generate the Course Outcomes aligned with the learning plan.",
+    "withBookLookup": true,
+    "standardsRevision": "5d7ba50524095bfa8f34ad87cb6a61c980bf8d8c0dd412afc521fc7f62b8cc4c",
+    "baseUpdatedAt": "2026-11-18T20:30:41.580Z",
+    "requestId": "b134c81b-a7ff-4265-a8ce-b0fa6bf7c606"
+  },
+  "submitHttp": 202,
+  "jobId": "429e733f45d18197244e4dbd",
+  "jobStatus": "done",
+  "events": [
+    {
+      "type": "model",
+      "at": "2026-11-18T20:30:42.758Z",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "type": "done",
+      "at": "2026-11-18T20:30:50.699Z",
+      "message": "Draft completed."
+    }
+  ],
+  "m2Event": {
+    "type": "model",
+    "at": "2026-11-18T20:30:42.758Z",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  "reasonCode": null,
+  "error": null,
+  "proposalId": "prop_db99cd400451c803f7dc3036",
+  "groups": [
+    {
+      "id": "group_1",
+      "targetSection": "course_outcomes",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    }
+  ],
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "pendingAfterGenerate": [
+    {
+      "proposalId": "prop_db99cd400451c803f7dc3036",
+      "status": "PROPOSED",
+      "baseUpdatedAt": "2026-11-18T20:30:41.580Z",
+      "targetSections": [
+        "course_outcomes"
+      ]
+    }
+  ],
+  "pendingCountAfterGenerate": 1,
+  "fingerprintProposed": {
+    "learning_plan": {
+      "hash": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+      "len": 60966,
+      "excerpt": "[{\"_rowId\":\"b85fa022-ad15-416d-bff1-cec7949be8ff\",\"_sdgIds\":\"[\\\"SDG4\\\",\\\"SDG9\\\"]\",\"referen…"
+    },
+    "course_outcomes": {
+      "hash": "54656004c75f60be40a133000fab8557e0bee5977c123336295c03661d00b45e",
+      "len": 45,
+      "excerpt": "[{\"course_outcome\":\"\",\"course_indicator\":\"\"}]"
+    },
+    "course_assessment_measures": {
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "len": 0,
+      "excerpt": ""
+    },
+    "suggested_additional_references": {
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "len": 0,
+      "excerpt": ""
+    },
+    "course_outline": {
+      "hash": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061",
+      "len": 41,
+      "excerpt": "[{\"week_range\":\"\",\"learning_content\":\"\"}]"
+    }
+  },
+  "proposedChangedVsPre": [],
+  "otherSectionGroups": [],
+  "apply": {
+    "ok": true,
+    "httpStatus": 200,
+    "updatedAt": "2026-11-18T20:30:52.329Z",
+    "message": "AI update applied successfully",
+    "receipt": {
+      "proposalId": "prop_db99cd400451c803f7dc3036",
+      "appliedGroupIds": [
+        "group_1"
+      ],
+      "rejectedGroupIds": [],
+      "appliedAt": "2026-11-18T20:30:52.152Z",
+      "appliedBy": "QA Instructor",
+      "diffSummary": {
+        "appliedGroupsCount": 1,
+        "sections": {
+          "course_outcomes": {
+            "targetSection": "course_outcomes",
+            "operation": "REGENERATE",
+            "addedCount": 0,
+            "modifiedCount": 1,
+            "deletedCount": 0
+          }
+        }
+      },
+      "receipts": [
+        {
+          "appliedGroupIds": [
+            "group_1"
+          ],
+          "rejectedGroupIds": [],
+          "fieldDecisions": [],
+          "appliedAt": "2026-11-18T20:30:52.152Z",
+          "appliedBy": "QA Instructor",
+          "diffSummary": {
+            "appliedGroupsCount": 1,
+            "sections": {
+              "course_outcomes": {
+                "targetSection": "course_outcomes",
+                "operation": "REGENERATE",
+                "addedCount": 0,
+                "modifiedCount": 1,
+                "deletedCount": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "diffSummary": "{\"appliedGroupsCount\":1,\"sections\":{\"course_outcomes\":{\"targetSection\":\"course_outcomes\",\"operation\":\"REGENERATE\",\"addedCount\":0,\"modifiedCount\":1,\"deletedCount\":0}}}",
+    "returnedSectionHashes": {
+      "learning_plan": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+      "course_outcomes": "1dab756abdbf91a3393d59ada23c6576a36362a76b42f1d186d80feb1b15fcfc",
+      "course_assessment_measures": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "suggested_additional_references": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "course_outline": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061"
+    }
+  },
+  "postUpdatedAt": "2026-11-18T20:30:52.329Z",
+  "updatedAtBumped": true,
+  "fingerprintApplied": {
+    "learning_plan": {
+      "hash": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+      "len": 60966,
+      "excerpt": "[{\"_rowId\":\"b85fa022-ad15-416d-bff1-cec7949be8ff\",\"_sdgIds\":\"[\\\"SDG4\\\",\\\"SDG9\\\"]\",\"referen…"
+    },
+    "course_outcomes": {
+      "hash": "1dab756abdbf91a3393d59ada23c6576a36362a76b42f1d186d80feb1b15fcfc",
+      "len": 2644,
+      "excerpt": "[{\"course_outcome\":\"<p><strong>CO1:</strong> Explain the structure and functions of comput…"
+    },
+    "course_assessment_measures": {
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "len": 0,
+      "excerpt": ""
+    },
+    "suggested_additional_references": {
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "len": 0,
+      "excerpt": ""
+    },
+    "course_outline": {
+      "hash": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061",
+      "len": 41,
+      "excerpt": "[{\"week_range\":\"\",\"learning_content\":\"\"}]"
+    }
+  },
+  "expectedChange": [
+    "course_outcomes"
+  ],
+  "pendingCountAfterApply": 0,
+  "pendingAfterApply": []
+}

@@ -1,0 +1,136 @@
+{
+  "mode": "RETRY (rephrased, labeled)",
+  "track": "D",
+  "step": 3,
+  "key": "learning_plan",
+  "originalInstruction": "Re-polish the Week 5 entry.",
+  "retryInstruction": "Rewrite the Week 5 row of the learning plan with clearer, measurable outcomes.",
+  "preUpdatedAt": "2026-11-18T20:35:02.455Z",
+  "preHashes": {
+    "learning_plan": "a3da6bffec7c1240cc41871d3d636120280a104ffaba11d84b5e36bbfefe161f",
+    "course_outcomes": "f400f45bfc5e242842656df3d069a7ec9736fad2dd17fb757f2f01fcf6733711",
+    "course_assessment_measures": "b6a778799ed9262e693ffbe3fabc0827df439987aaa2a04bd94c27647ba42ae5",
+    "suggested_additional_references": "70dd60a21f527c9965ccba3181e72553a2f43343c03ee554214c8e278f23d547",
+    "course_outline": "1f6f6898df15e85dac8142c7d96d879f77f5211012ba838592c02d35b91ba6ae"
+  },
+  "jobId": "318ad6a2b59a59e32f54d949",
+  "submitHttp": 202,
+  "events": [
+    {
+      "type": "model",
+      "at": "2026-11-18T20:38:49.606Z",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "type": "authorized",
+      "at": "2026-11-18T20:38:54.940Z",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+    },
+    {
+      "type": "operation_ready",
+      "at": "2026-11-18T20:39:02.255Z",
+      "message": "1 operation(s) validated in Learning Plan."
+    },
+    {
+      "type": "done",
+      "at": "2026-11-18T20:39:04.358Z",
+      "message": "Draft completed."
+    }
+  ],
+  "m2Event": {
+    "type": "model",
+    "at": "2026-11-18T20:38:49.606Z",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  "jobStatus": "done",
+  "reasonCode": null,
+  "error": null,
+  "clarificationPrompt": null,
+  "proposalId": "prop_a62d5ad5cdd2402c970f29dc",
+  "groups": [
+    {
+      "id": "group_1",
+      "targetSection": "learning_plan",
+      "operation": "REFINE"
+    }
+  ],
+  "terminal": "proposal",
+  "otherSectionGroups": [],
+  "apply": {
+    "ok": true,
+    "httpStatus": 200,
+    "updatedAt": "2026-11-18T20:39:06.162Z",
+    "message": "AI update applied successfully",
+    "receipt": {
+      "proposalId": "prop_a62d5ad5cdd2402c970f29dc",
+      "appliedGroupIds": [
+        "group_1"
+      ],
+      "rejectedGroupIds": [],
+      "appliedAt": "2026-11-18T20:39:05.593Z",
+      "appliedBy": "QA Instructor",
+      "diffSummary": {
+        "appliedGroupsCount": 1,
+        "sections": {
+          "learning_plan": {
+            "targetSection": "learning_plan",
+            "operation": "REFINE",
+            "addedCount": 0,
+            "modifiedCount": 1,
+            "deletedCount": 0
+          }
+        }
+      },
+      "receipts": [
+        {
+          "appliedGroupIds": [
+            "group_1"
+          ],
+          "rejectedGroupIds": [],
+          "fieldDecisions": [],
+          "appliedAt": "2026-11-18T20:39:05.593Z",
+          "appliedBy": "QA Instructor",
+          "diffSummary": {
+            "appliedGroupsCount": 1,
+            "sections": {
+              "learning_plan": {
+                "targetSection": "learning_plan",
+                "operation": "REFINE",
+                "addedCount": 0,
+                "modifiedCount": 1,
+                "deletedCount": 0
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "postUpdatedAt": "2026-11-18T20:39:06.162Z",
+  "updatedAtBumped": true,
+  "hashes": {
+    "learning_plan": "3b17aedf7d47a395f1f88b1561324ecca1966a4daeceeba73e4872039e5c6e0a",
+    "course_outcomes": "f400f45bfc5e242842656df3d069a7ec9736fad2dd17fb757f2f01fcf6733711",
+    "course_assessment_measures": "b6a778799ed9262e693ffbe3fabc0827df439987aaa2a04bd94c27647ba42ae5",
+    "suggested_additional_references": "70dd60a21f527c9965ccba3181e72553a2f43343c03ee554214c8e278f23d547",
+    "course_outline": "1f6f6898df15e85dac8142c7d96d879f77f5211012ba838592c02d35b91ba6ae"
+  },
+  "changes": [
+    "learning_plan"
+  ],
+  "crossContamination": [],
+  "pendingAfter": [
+    {
+      "proposalId": "prop_ac9e2bfdc2e8a5bef3879a4f",
+      "status": "PROPOSED"
+    },
+    {
+      "proposalId": "prop_8880eaa4ae42f035530aae02",
+      "status": "PROPOSED"
+    },
+    {
+      "proposalId": "prop_a056d3b10e98550d4d05a1b3",
+      "status": "PROPOSED"
+    }
+  ]
+}

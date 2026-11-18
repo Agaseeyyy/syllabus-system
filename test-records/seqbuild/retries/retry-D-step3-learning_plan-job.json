@@ -1,0 +1,900 @@
+{
+  "id": "318ad6a2b59a59e32f54d949",
+  "status": "done",
+  "standardsRevision": "5a71dbd9f20ae3359a97e3156d0bec68ae69cc8c02b9677886ffb58c646aec34",
+  "result": {
+    "mode": "section",
+    "suggestion": {
+      "learning_plan": [
+        {
+          "_rowId": "5e6fd40d-43f5-4373-bd8b-ec6013e26231",
+          "_sdgIds": "[\"SDG4\"]",
+          "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Omorog</span><span>, C. D. (2020). </span><span><em>Thesis and capstone project guidebook for the computing programs</em></span><span>. Camarines Sur Polytechnic Colleges.</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Philippine Commission on Women. 2025. PCW-DepEd-CHED-TESDA JMC 2025-03: Guidelines on the Use of Gender-Responsive Assessment Tools for Evaluating Instructional Materials in Basic, Higher, and Technical-Vocational Education.</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Commission on Higher Education. 2015. CHED Memorandum Order (CMO) No. 01, Series of 2015: Establishing the Policies and Guidelines on Gender and Development in </span><span>CHED and Higher Education Institutions (HEIs).</span></p>",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 1</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>3 Hours</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Vision, Mission, Goals, and Objectives (VMGO) of the Institution</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Course Overview and Requirements</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Grading System and Classroom Policies</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Responsible use of AI</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Introduction to Research in Computing</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Vision, Mission, Goals, and Objectives (VMGO) of the Institution</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Course Overview and Requirements</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Grading System and Classroom Policies</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Responsible use of AI</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Introduction to Research in Computing</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Attendance, participation, diagnostic activity</span></p>",
+          "resources_materials": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Course Syllabus, PowerPoint Presentation, Learning Management System (LMS)</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>GAD Policy</span></p>",
+          "desired_learning_outcomes": "<ol start=\"1\" data-list-style=\"decimal\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Analyze the role and importance of computing research in addressing technological, organizational, and societal problems.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Evaluate ethical, inclusive, and gender-responsive practices in conducting computing research.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Evaluate the appropriate and responsible use of Artificial </span><span>Intelligence in academic and computing research.</span><span> </span></p></li></ol>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive lecture, orientation, class discussion, question-and-answer, reflective activity</span></p>"
+        },
+        {
+          "_rowId": "bced7f6e-eb0c-4d22-a0df-444f6e6353bf",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Creswell, J. W. (2023). </span><span><em>Research design: Qualitative, quantitative, and mixed methods approaches</em></span><span> (6th ed.). SAGE Publications.</span><span><br></span><span><br>Trochim, W. M., Donnelly, J. P., &amp; Arora, K. (2016). </span><span><em>Research methods: The essential knowledge base</em></span><span> (2nd ed.). Cengage Learning.</span></p>",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Weeks 2</span><span> - </span><span>3</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>6 Hours</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span><strong>Overview on Research</strong></span></p><ul data-list-style=\\\"disc\\\" data-list-indent=\\\"36\\\" data-list-hanging=\\\"18\\\" style=\\\"--list-indent:36pt;--list-hanging:18pt\\\"><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Introduction to Research</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Nature and Importance of Research in Computing</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Types of Research</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>The Research Process</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Research Ethics and Ethical Standards in Computing Research</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Scholarly Databases and Digital Libraries</span></p></li></ul><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Overview on Research</strong></span></p><ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Introduction to Research</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Nature and Importance of Research in Computing</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Types of Research</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>The Research Process</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Research Ethics and Ethical Standards in Computing Research</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Scholarly Databases and Digital Libraries</span></p></li></ul><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Quiz, database searching activity</span></p>",
+          "resources_materials": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>PowerPoint Presentation, Google Scholar, IEEE Xplore, ACM Digital Library, Scopus</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Turnitin</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Grammarly</span></p>",
+          "desired_learning_outcomes": "<ol start=\"1\" data-list-style=\"decimal\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Analyze the nature, types, and processes of research in relation to computing research problems.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Evaluate ethical standards and responsible practices in conducting computing research with diverse stakeholders</span><span>.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Apply scholarly databases and AI-assisted research tools to locate and verify relevant computing literature.</span></p></li></ol>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Lecture, guided discussion, database demonstration, hands-on searching, collaborative activity</span></p>"
+        },
+        {
+          "_rowId": "6f6f63b2-2a17-451a-820a-8bf9b8bc212a",
+          "_sdgIds": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+          "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Muratovski, G. (2022). </span><span><em>Research for designers: A guide to methods and practice</em></span><span> (3rd ed.). SAGE Publications.</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Omorog</span><span>, C. D. (2020). </span><span><em>Thesis and capstone project guidebook for the computing </em></span><span><em>programs</em></span><span>. Camarines Sur Polytechnic Colleges.</span></p>",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Weeks 4</span><span> - </span><span>5</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>6 Hours</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:0.9875\\\"><span><strong>Deciding What</strong></span><span><strong> to </strong></span><span><strong>  </strong></span><span><strong>Research</strong></span></p><ul data-list-style=\\\"disc\\\" data-list-indent=\\\"36\\\" data-list-hanging=\\\"18\\\" style=\\\"--list-indent:36pt;--list-hanging:18pt\\\"><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Research Agendas in Information Technology</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Identifying Research Problems and Research Gaps</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Formulating SMART Research Objectives</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Research Questions and Hypotheses</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Research Title Writing Techniques</span></p></li></ul><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Cities and Communities</p>\",\"ids\":[\"SDG4\",\"SDG9\",\"SDG11\"]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:0.9875\"><span><strong>Deciding What</strong></span><span><strong> to </strong></span><span><strong>  </strong></span><span><strong>Research</strong></span></p><ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Research Agendas in Information Technology</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Identifying Research Problems and Research Gaps</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Formulating SMART Research Objectives</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Research Questions and Hypotheses</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Research Title Writing Techniques</span></p></li></ul><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Cities and Communities</p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Research title proposal, learning exercises</span></p>",
+          "resources_materials": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Sample Journal Articles, PowerPoint Presentation, Whiteboard</span></p>",
+          "desired_learning_outcomes": "<p>1. Identify at least three research gaps from current IT research agendas and existing literature, and justify each gap with cited evidence.</p><p>2. Formulate a set of SMART research objectives, corresponding research questions or hypotheses, and a research title, and demonstrate one-to-one traceability between each objective and the identified research gap.</p><p>3. Assess the proposed research problem and objectives against gender responsiveness, diversity, inclusion, societal needs, and at least one applicable Sustainable Development Goal, and document the assessment in a short written justification.</p>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Lecture, workshop, brainstorming, peer review</span></p>"
+        },
+        {
+          "_rowId": "a4195d3f-8a67-4103-a337-1465202d3a10",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Booth, W. C., Colomb, G. G., Williams, J. M., </span><span>Bizup</span><span>, J., &amp; Fitzgerald, W. T. (2024). </span><span><em>The craft of research</em></span><span> (5th ed.). University of Chicago Press.</span><span><br></span><span><br>American Psychological Association. (2020). </span><span><em>Publication manual of the American Psychological Association</em></span><span> (7th ed.). American Psychological </span><span>Association.</span><span><br></span><span><br>Association for Computing Machinery. (2019). </span><span><em>ACM reference format</em></span><span>.</span></p>",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Weeks 6</span><span> - </span><span>8</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>9 Hours</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.05pt\\\"><span><strong>The Literature</strong></span><span><strong> </strong></span><span><strong>Review</strong></span></p><ul data-list-style=\\\"disc\\\" data-list-indent=\\\"36\\\" data-list-hanging=\\\"18\\\" style=\\\"--list-indent:36pt;--list-hanging:18pt\\\"><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Review of Related Literature and Studies</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Literature Review Techniques and Synthesis</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Evaluating Scholarly Sources</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Citation Styles and Referencing Formats (ACM)</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Reference Management Tools</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Academic Integrity and Plagiarism Prevention</span></p></li></ul><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.05pt\"><span><strong>The Literature</strong></span><span><strong> </strong></span><span><strong>Review</strong></span></p><ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Review of Related Literature and Studies</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Literature Review Techniques and Synthesis</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Evaluating Scholarly Sources</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Citation Styles and Referencing Formats (ACM)</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Reference Management Tools</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Academic Integrity and Plagiarism Prevention</span></p></li></ul><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Midterm Project (Literature Review)</span></p>",
+          "resources_materials": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>ACM Citation Guide, Journal Articles, Mendeley, </span><span>Turnitin</span></p>",
+          "desired_learning_outcomes": "<ol start=\"1\" data-list-style=\"decimal\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Analyze scholarly literature to identify relevant concepts, findings, methodologies, limitations, and research gaps.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Evaluate the credibility, </span><span>relevance, and potential bias of scholarly sources and AI-assisted research information.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Synthesize relevant literature using appropriate ACM citation, reference-management, and academic integrity practices.</span></p></li></ol>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Demonstration, literature critique, citation workshop, guided practice</span></p>"
+        },
+        {
+          "_rowId": "650a2b3c-c110-4f75-90fd-90340c719e84",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "references": "",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 9</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>3 Hours</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Midterm Examination</span><span> - Project Completion</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Midterm Examination</span><span> - Project Completion</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Midterm Examination</span><span>/</span><span> </span><span>Project</span></p>",
+          "resources_materials": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Examination Materials</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Turnitin</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Grammarly</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span> Mendeley</span></p>",
+          "desired_learning_outcomes": "<ol start=\"1\" data-list-style=\"decimal\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Analyze fundamental concepts, processes, and ethical principles of computing research in addressing research-related situations.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Evaluate the alignment among the research problem, research gap, objectives, questions, and </span><span>supporting literature.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Evaluate the academic integrity, ethical considerations, and responsible use of AI in the</span><span> </span><span>research output.</span></p></li></ol>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Written examination</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Project</span></p>"
+        },
+        {
+          "_rowId": "5e0e972c-d187-4642-8314-97869682cce9",
+          "_sdgIds": "[]",
+          "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>N/A</span></p>",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 10</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span><strong>CARE WEEK</strong></span></p>\",\"ids\":[]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CARE WEEK</strong></span></p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>N/A</span></p>",
+          "resources_materials": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>N/A</span></p>",
+          "desired_learning_outcomes": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>N/A</span></p>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>N/A</span></p>"
+        },
+        {
+          "_rowId": "fd51bcb5-a8d1-482a-ae71-6e7bf3844e9b",
+          "_sdgIds": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+          "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Creswell, J. W. (2023). </span><span><em>Research design: Qualitative, quantitative, and mixed methods approaches</em></span><span> (6th ed.). SAGE Publications.</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Biddix, J. P. (2018). </span><span><em>Research methods and applications for student affairs</em></span><span>. Jossey-Bass.</span></p>",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Weeks 1</span><span>1 – </span><span>12</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>6</span><span> Hours</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span><strong>Quantitative Research and Computing Methodologies</strong></span></p><ul data-list-style=\\\"disc\\\" data-list-indent=\\\"36\\\" data-list-hanging=\\\"18\\\" style=\\\"--list-indent:36pt;--list-hanging:18pt\\\"><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>The Role of Software Development Methodologies (SDM), Theories, and Frameworks in Computing Research</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Introduction to Quantitative Research</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Quantitative Research Designs and Methods</span></p><ul data-list-style=\\\"disc\\\" data-list-indent=\\\"36.45\\\" data-list-hanging=\\\"18\\\" style=\\\"--list-indent:36.45pt;--list-hanging:18pt\\\"><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Sampling and Data Gathering Procedures</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Statistical Tools for Quantitative Data Analysis</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Analysis, Interpretation, and Presentation of Quantitative Data</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>ICT Tools for Quantitative Research and Data Analysis</span></p></li></ul></li></ul><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Cities and Communities</p>\",\"ids\":[\"SDG4\",\"SDG9\",\"SDG11\"]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Quantitative Research and Computing Methodologies</strong></span></p><ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>The Role of Software Development Methodologies (SDM), Theories, and Frameworks in Computing Research</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Introduction to Quantitative Research</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Quantitative Research Designs and Methods</span></p><ul data-list-style=\"disc\" data-list-indent=\"36.45\" data-list-hanging=\"18\" style=\"--list-indent:36.45pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Sampling and Data Gathering Procedures</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Statistical Tools for Quantitative Data Analysis</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Analysis, Interpretation, and Presentation of Quantitative Data</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>ICT Tools for Quantitative Research and Data Analysis</span></p></li></ul></li></ul><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Cities and Communities</p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Methodology exercise</span></p>",
+          "resources_materials": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Statistical Software (e.g., SPSS/JASP/R), PowerPoint Presentation, Sample Datasets</span></p>",
+          "desired_learning_outcomes": "<ol start=\"1\" data-list-style=\"decimal\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Analyze quantitative research problems to determine appropriate research designs and methodological approaches.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Evaluate sampling techniques, data-gathering procedures, and statistical tools based on the research objectives and data requirements.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Apply appropriate statistical and ICT tools to analyze, interpret, and present </span><span>quantitative research data.</span></p></li></ol>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Lecture, demonstration, case analysis, laboratory activity</span></p>"
+        },
+        {
+          "_rowId": "7e25d11d-551a-41ce-a8e2-fbdd7b8a23a7",
+          "_sdgIds": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+          "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Creswell, J. W. (2023). </span><span><em>Research design: Qualitative, quantitative, and mixed methods approaches</em></span><span> (6th ed.). SAGE Publications.</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>DePoy, E., &amp; Gitlin, L. N. (2016). </span><span><em>Introduction to research: Understanding and applying multiple strategies</em></span><span> (5th ed.). Elsevier.</span></p>",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Weeks 13</span><span> – </span><span>14</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>6 Hours</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.65pt\\\"><span><strong>The</strong></span><span><strong> </strong></span><span><strong>Qualitative</strong></span><span><strong> </strong></span><span><strong>Research</strong></span></p><ul data-list-style=\\\"disc\\\" data-list-indent=\\\"36\\\" data-list-hanging=\\\"18\\\" style=\\\"--list-indent:36pt;--list-hanging:18pt\\\"><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Qualitative Research in Computing</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Qualitative Research Designs and Methods</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Data Gathering Techniques for Qualitative Research</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Qualitative Data Analysis and Interpretation</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Presentation of Qualitative Findings</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>ICT Tools for Qualitative Research</span></p></li></ul><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Cities and Communities</p>\",\"ids\":[\"SDG4\",\"SDG9\",\"SDG11\"]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.65pt\"><span><strong>The</strong></span><span><strong> </strong></span><span><strong>Qualitative</strong></span><span><strong> </strong></span><span><strong>Research</strong></span></p><ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Qualitative Research in Computing</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Qualitative Research Designs and Methods</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Data Gathering Techniques for Qualitative Research</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Qualitative Data Analysis and Interpretation</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Presentation of Qualitative Findings</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>ICT Tools for Qualitative Research</span></p></li></ul><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Cities and Communities</p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Qualitative research activity</span></p>",
+          "resources_materials": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Sample Qualitative Studies, Interview Guide, Presentation Slides</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Turnitin</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Grammarly</span></p>",
+          "desired_learning_outcomes": "<ol start=\"1\" data-list-style=\"decimal\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Analyze qualitative research problems to determine appropriate research designs and data-gathering approaches.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Evaluate qualitative data-gathering and analysis procedures based on methodological, ethical, gender-responsive, and inclusive considerations.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Analyze and interpret qualitative data using appropriate ICT and AI-assisted research tools while maintaining </span><span>ethical research practices.</span></p></li></ol>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Lecture, workshop, demonstration, group discussion</span></p>"
+        },
+        {
+          "_rowId": "aad5d2ab-4815-4f05-a0dd-b39fdedbe06d",
+          "_sdgIds": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+          "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Creswell, J. W., &amp; Plano Clark, V. L. (2018). </span><span><em>Designing and conducting mixed methods research</em></span><span> (3rd ed.). SAGE Publications.</span></p>",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Weeks 15</span><span> – </span><span>16</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>6 Hours</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.6pt\\\"><span><strong>The</strong></span><span><strong> </strong></span><span><strong>Mixed-Method</strong></span><span><strong> </strong></span><span><strong>Research</strong></span></p><ul data-list-style=\\\"disc\\\" data-list-indent=\\\"36\\\" data-list-hanging=\\\"18\\\" style=\\\"--list-indent:36pt;--list-hanging:18pt\\\"><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Nature and Applications of Mixed-Method Research</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Mixed-Method Research Designs and Approaches</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Integration of Quantitative and Qualitative Data</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Statistical and Analytical Techniques in Mixed-Method Research</span></p></li><li><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\\\"><span>Development of a Research Methodology Framework</span></p></li></ul><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Cities and Communities</p>\",\"ids\":[\"SDG4\",\"SDG9\",\"SDG11\"]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.6pt\"><span><strong>The</strong></span><span><strong> </strong></span><span><strong>Mixed-Method</strong></span><span><strong> </strong></span><span><strong>Research</strong></span></p><ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Nature and Applications of Mixed-Method Research</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Mixed-Method Research Designs and Approaches</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Integration of Quantitative and Qualitative Data</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Statistical and Analytical Techniques in Mixed-Method Research</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Development of a Research Methodology Framework</span></p></li></ul><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Cities and Communities</p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Final Project (Concept Paper)</span></p>",
+          "resources_materials": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>PowerPoint Presentation, Sample Mixed Method Studies</span></p>",
+          "desired_learning_outcomes": "<ol start=\"1\" data-list-style=\"decimal\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Analyze computing research problems to determine the appropriateness of quantitative, qualitative, or mixed-method approaches.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Evaluate mixed-method research designs based on the research problem, objectives, questions, and required evidence.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Design an integrated mixed-method research framework that addresses ethical, inclusive, and relevant SDG considerations.</span></p></li></ol>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Lecture, workshop, consultation, collaborative learning</span></p>"
+        },
+        {
+          "_rowId": "85eecede-2dad-4317-8f26-afe51b23ea59",
+          "_sdgIds": "[\"SDG4\",\"SDG9\",\"SDG11\"]",
+          "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>American Psychological Association. (2020). </span><span><em>Publication manual of the American Psychological Association</em></span><span> (7th ed.). American Psychological Association.</span><span><br></span><span><br>Association for Computing Machinery. (2019). </span><span><em>ACM reference format</em></span><span>.</span></p>",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Weeks 17</span><span> – </span><span>18</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>6 Hours</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Concept Paper Presentation and Defense</span></p><p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"></p><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Cities and Communities</p>\",\"ids\":[\"SDG4\",\"SDG9\",\"SDG11\"]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Concept Paper Presentation and Defense</span></p><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"></p><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure; (11) Sustainable Cities and Communities</p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Final Examination (Concept Paper Defense)</span></p>",
+          "resources_materials": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Concept Paper, Presentation Slides, Multimedia Equipment</span></p>",
+          "desired_learning_outcomes": "<ol start=\"1\" data-list-style=\"decimal\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Design a feasible computing research concept paper supported by </span><span>relevant literature, framework, methodology, and evaluation procedures.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Evaluate the proposed research in terms of methodological appropriateness, ethical compliance, inclusivity, responsible AI use, and societal relevance.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Defend the proposed computing research by clearly justifying its problem, objectives, literature, framework, methodology, and expected contribution.</span></p></li></ol>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Oral presentation, panel defense, feedback session</span></p>"
+        },
+        {
+          "_rowId": "9a72c35d-ce28-44c7-973f-f30a54fa17c3",
+          "_sdgIds": "[]",
+          "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>N/A</span></p>",
+          "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Week 19</span></p>",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span><strong>CARE WEEK</strong></span></p>\",\"ids\":[]}",
+          "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>CARE WEEK</strong></span></p>",
+          "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>N/A</span></p>",
+          "resources_materials": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>N/A</span></p>",
+          "desired_learning_outcomes": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>N/A</span></p>",
+          "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>N/A</span></p>"
+        }
+      ]
+    },
+    "contractVersion": 3,
+    "proposal": {
+      "proposalId": "prop_a62d5ad5cdd2402c970f29dc",
+      "syllabusId": "cmwh9364l0000emsevbuas6vs",
+      "actorId": "usr_qa_instructor",
+      "requestId": "d64f248e-b4f3-49bf-be58-ec1218414b06",
+      "baseUpdatedAt": "2026-11-18T20:35:02.455Z",
+      "standardsRevision": "5a71dbd9f20ae3359a97e3156d0bec68ae69cc8c02b9677886ffb58c646aec34",
+      "templateHash": "bd32f79fe823cac4",
+      "courseHash": "a6927d496b63a8cf",
+      "contextHash": "e5e1c4c616c5e7fb",
+      "promptVersion": "2.0",
+      "contractVersion": 3,
+      "requiresClarification": false,
+      "clarificationPrompt": null,
+      "groups": [
+        {
+          "id": "group_1",
+          "operation": "REFINE",
+          "targetSection": "learning_plan",
+          "authorization": {
+            "mode": "document_operations",
+            "targetSection": "learning_plan",
+            "definition": {
+              "name": "learning_plan",
+              "label": "Learning Plan",
+              "fields": [
+                {
+                  "name": "desired_learning_outcomes",
+                  "label": "Desired Learning Outcomes",
+                  "locked": false,
+                  "binding": "learning_outcome",
+                  "semantic": {
+                    "id": "0264f90f-22e6-4253-9873-f8b78afeb547",
+                    "role": "learning_outcome",
+                    "confirmed": true
+                  },
+                  "cellIndex": 0,
+                  "valueSource": "user"
+                },
+                {
+                  "name": "content_area",
+                  "label": "Content Area",
+                  "locked": false,
+                  "binding": "learning_content",
+                  "semantic": {
+                    "id": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22",
+                    "role": "learning_content",
+                    "confirmed": true
+                  },
+                  "cellIndex": 1,
+                  "valueSource": "user"
+                },
+                {
+                  "name": "resources_materials",
+                  "label": "Resources/Materials",
+                  "locked": false,
+                  "binding": "resources",
+                  "semantic": {
+                    "id": "b330fe5b-5328-4c14-bc0f-25a745003a6b",
+                    "role": "resources",
+                    "confirmed": true
+                  },
+                  "cellIndex": 2,
+                  "valueSource": "user"
+                },
+                {
+                  "name": "teaching_learning_activities",
+                  "label": "Teaching And Learning Activities",
+                  "locked": false,
+                  "binding": "learning_activity",
+                  "semantic": {
+                    "id": "bce44e4d-e6fb-4dc5-9ab1-6d2ee62510a6",
+                    "role": "learning_activity",
+                    "confirmed": true
+                  },
+                  "cellIndex": 3,
+                  "valueSource": "user"
+                },
+                {
+                  "name": "assessment_tasks",
+                  "label": "Assessment Tasks",
+                  "locked": false,
+                  "binding": "assessment",
+                  "semantic": {
+                    "id": "6c5239cc-ffbc-4532-a7fd-60e74a9697bd",
+                    "role": "assessment",
+                    "confirmed": true
+                  },
+                  "cellIndex": 4,
+                  "valueSource": "user"
+                },
+                {
+                  "name": "references",
+                  "label": "References",
+                  "locked": false,
+                  "binding": "references",
+                  "semantic": {
+                    "id": "216465e6-1061-4f9d-83d6-a0b78f321e7f",
+                    "role": "references",
+                    "confirmed": true
+                  },
+                  "cellIndex": 5,
+                  "valueSource": "user"
+                },
+                {
+                  "name": "time_frame",
+                  "label": "Time Frame And Contact Hours",
+                  "locked": false,
+                  "binding": "week_range",
+                  "semantic": {
+                    "id": "3d1d87af-0f2e-4a90-beee-79de4068d0a1",
+                    "role": "week_range",
+                    "confirmed": true
+                  },
+                  "cellIndex": 6,
+                  "valueSource": "user"
+                }
+              ],
+              "source": {
+                "sectionTitle": "V. LEARNING PLAN",
+                "tableBlockId": "tbl_5",
+                "templateRowIndex": 1
+              },
+              "binding": "learning_plan",
+              "maxRows": 40,
+              "minRows": 1,
+              "aiConfig": {
+                "enabled": true
+              },
+              "semantic": {
+                "id": "c462176b-84da-4c39-8071-95514d394576",
+                "role": "learning_plan",
+                "confirmed": true
+              },
+              "removable": false,
+              "rendering": {
+                "rowMode": "repeat",
+                "styleRowIndices": [
+                  1,
+                  2
+                ]
+              },
+              "exampleRows": [
+                {
+                  "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                  "time_frame": "Week 1",
+                  "content_area": "Course OrientationCapstone Project 2 Guidelines and Deliverables",
+                  "assessment_tasks": "Attendance",
+                  "resources_materials": "Course SyllabusPowerPoint PresentationLearning Management System (LeOnS)",
+                  "desired_learning_outcomes": "Be re-oriented with the VMGO of the institution.Be oriented with Capstone Project 2 Guidelines and deliverables. ",
+                  "teaching_learning_activities": "Interactive discussion"
+                },
+                {
+                  "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                  "time_frame": "Week 2-4",
+                  "content_area": "Chapter 4 Content and Formatting80% System/Software Prototype with Data Process Model (Logical Diagram)",
+                  "assessment_tasks": "Deliverables, Participation, Attendance",
+                  "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                  "desired_learning_outcomes": "Solve the computing problem following the phases of the Software Development Methodology (SDM). Construct a data and process modelling diagrams that will serve as blueprint of the system. Present the system prototype in second loop: 80% with a logical diagram.Compose a comprehensive discussion on evaluation and testing result, while implementing the PIIILS structure.Perform data gathering procedure and apply appropriate data analyses for the collected data.Adopt the standard chapter formatting as per guidelines.",
+                  "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+                },
+                {
+                  "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  Erich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                  "time_frame": "Week 5-6",
+                  "content_area": "Chapter 5 Content and Formatting100% System/ Software Prototype with Data Process Model (Logical Diagram)",
+                  "assessment_tasks": "Deliverables, Participation, Attendance",
+                  "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                  "desired_learning_outcomes": "Compose recommendations for the further improvement of the developed software solution.  Adopt the standard chapter formatting as per guidelines.Present the system prototype in second loop: 100% with a logical diagram.",
+                  "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+                },
+                {
+                  "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                  "time_frame": "Week 7",
+                  "content_area": "Finalizing Chapter 1 – 5 and System OutputPre-Oral Defense Preparation",
+                  "assessment_tasks": "Deliverables, Participation, Attendance",
+                  "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                  "desired_learning_outcomes": "\tObserve adherence to the guidelines of oral presentation. Prepare all the required deliverables for Pre-Oral Defense.",
+                  "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+                },
+                {
+                  "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                  "time_frame": "Week 8-9",
+                  "content_area": "Pre-Oral Defense",
+                  "assessment_tasks": "Oral Examination (Pre-Oral Defense )",
+                  "resources_materials": "Pre-Oral Defense Rubric",
+                  "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators to qualify for FOD.",
+                  "teaching_learning_activities": "Oral Examination"
+                },
+                {
+                  "references": "N/A",
+                  "time_frame": "Week 10",
+                  "content_area": "CARE WEEK",
+                  "assessment_tasks": "N/A",
+                  "resources_materials": "N/A",
+                  "desired_learning_outcomes": "N/A",
+                  "teaching_learning_activities": "N/A"
+                },
+                {
+                  "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                  "time_frame": "Week 11-12",
+                  "content_area": "Content and Formatting of the Preliminary Pages, Bibliography and Appendices100% Final System Prototype with Data Process ModelIntellectual Property RightsFinal Oral Defense Preparation",
+                  "assessment_tasks": "Deliverables, Participation, Attendance",
+                  "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                  "desired_learning_outcomes": "Prepare the content of preliminary pages.Adopt the standard chapter formatting as per guidelines. Present the system prototype in final loop: 100% with a logical diagram.Discuss the concepts intellectual property right.Prepare all deliverables for the Final Oral Defense. ",
+                  "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+                },
+                {
+                  "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                  "time_frame": "Week 13-15",
+                  "content_area": "Final Oral Defense",
+                  "assessment_tasks": "Oral Examination (Final-Oral Defense )",
+                  "resources_materials": "Final Oral Defense Rubric",
+                  "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators for final verdict.",
+                  "teaching_learning_activities": "Oral Examination"
+                },
+                {
+                  "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                  "time_frame": "Week 16-18",
+                  "content_area": "Paper Publication Preparation (ACM Format of the Manuscript)Bluebook Preparation",
+                  "assessment_tasks": "Deliverables, Participation, Attendance",
+                  "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)",
+                  "desired_learning_outcomes": "1. Prepare and submit the final hard bounded copy of the full-blown manuscript.",
+                  "teaching_learning_activities": "Interactive discussionReal Time Consultations"
+                },
+                {
+                  "references": "N/A",
+                  "time_frame": "Week 19",
+                  "content_area": "CARE WEEK",
+                  "assessment_tasks": "N/A",
+                  "resources_materials": "N/A",
+                  "desired_learning_outcomes": "N/A",
+                  "teaching_learning_activities": "N/A"
+                }
+              ],
+              "topicSdgFieldId": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22"
+            },
+            "operations": [
+              {
+                "kind": "replace_text",
+                "targetId": "target_2b215d33d83b950009eb747c4d3f62d5",
+                "selectionIds": [],
+                "anchorId": null,
+                "position": "end",
+                "findText": null,
+                "mark": null,
+                "listType": null,
+                "count": 1,
+                "instruction": "Replace the Desired Learning Outcomes for the Weeks 4–5 row with three clearer, measurable outcomes, each beginning with an observable action verb and stating a concrete, verifiable deliverable, while preserving the existing subject matter (IT research agendas, research problems and gaps, SMART objectives, research questions and hypotheses, research title writing) and the gender/diversity/inclusion and SDG relevance: 1) Identify at least three research gaps from current IT research agendas and existing literature, and justify each gap with cited evidence. 2) Formulate a set of SMART research objectives, corresponding research questions or hypotheses, and a research title, and demonstrate one-to-one traceability between each objective and the identified research gap. 3) Assess the proposed research problem and objectives against gender responsiveness, diversity, inclusion, societal needs, and at least one applicable Sustainable Development Goal, and document the assessment in a short written justification. Keep the outcomes as a numbered list.",
+                "id": "op_f61d259d-1809-4e83-9153-287c9d154069",
+                "dependsOn": []
+              }
+            ],
+            "constraints": {
+              "termWeeks": 19
+            }
+          },
+          "changes": {
+            "values": [
+              {
+                "operationId": "op_f61d259d-1809-4e83-9153-287c9d154069",
+                "value": "1. Identify at least three research gaps from current IT research agendas and existing literature, and justify each gap with cited evidence.\n\n2. Formulate a set of SMART research objectives, corresponding research questions or hypotheses, and a research title, and demonstrate one-to-one traceability between each objective and the identified research gap.\n\n3. Assess the proposed research problem and objectives against gender responsiveness, diversity, inclusion, societal needs, and at least one applicable Sustainable Development Goal, and document the assessment in a short written justification."
+              }
+            ]
+          },
+          "metadata": {
+            "citationRequest": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": []
+            },
+            "contextReadKeys": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "course_description",
+              "grading_computation",
+              "program_chair_name",
+              "dean_name",
+              "program_outcomes",
+              "course_outcomes",
+              "course_outline",
+              "course_requirements",
+              "grading_system",
+              "learning_plan",
+              "_courseSdgIds"
+            ],
+            "operations": [
+              {
+                "id": "op_f61d259d-1809-4e83-9153-287c9d154069",
+                "kind": "replace_text",
+                "targetId": "target_2b215d33d83b950009eb747c4d3f62d5",
+                "instruction": "Replace the Desired Learning Outcomes for the Weeks 4–5 row with three clearer, measurable outcomes, each beginning with an observable action verb and stating a concrete, verifiable deliverable, while preserving the existing subject matter (IT research agendas, research problems and gaps, SMART objectives, research questions and hypotheses, research title writing) and the gender/diversity/inclusion and SDG relevance: 1) Identify at least three research gaps from current IT research agendas and existing literature, and justify each gap with cited evidence. 2) Formulate a set of SMART research objectives, corresponding research questions or hypotheses, and a research title, and demonstrate one-to-one traceability between each objective and the identified research gap. 3) Assess the proposed research problem and objectives against gender responsiveness, diversity, inclusion, societal needs, and at least one applicable Sustainable Development Goal, and document the assessment in a short written justification. Keep the outcomes as a numbered list.",
+                "dependsOn": [],
+                "location": {
+                  "id": "op_f61d259d-1809-4e83-9153-287c9d154069",
+                  "before": {
+                    "rowId": "6f6f63b2-2a17-451a-820a-8bf9b8bc212a",
+                    "field": "desired_learning_outcomes",
+                    "path": []
+                  },
+                  "after": {
+                    "rowId": "6f6f63b2-2a17-451a-820a-8bf9b8bc212a",
+                    "field": "desired_learning_outcomes",
+                    "path": []
+                  }
+                }
+              }
+            ],
+            "inputHash": "5542e07260a2c444",
+            "sdgMappings": []
+          },
+          "baseline": {
+            "hashVersion": 2,
+            "targetHash": "f78ee450779dd6d7",
+            "dependencyHashes": {
+              "course_title": "257ce8adb0d6f112",
+              "semester_academic_year": "0b5b0f5360ea7256",
+              "degree_program": "d660b02b6629c320",
+              "course_code": "b1585114a9a516cc",
+              "course_title_2": "088f24fa7b0390c7",
+              "credit_units": "a4aab3f1f08004e9",
+              "contact_hours_lec": "a4aab3f1f08004e9",
+              "contact_hours_lab": "98089e6d36f78e97",
+              "prerequisites": "c39a86c31f6fdc5f",
+              "course_description": "c37ec208464d7726",
+              "grading_computation": "ea1de38acb2451bf",
+              "program_chair_name": "284905fc988a8e21",
+              "dean_name": "326bb30aeb290326",
+              "program_outcomes": "3f0e40cc0be103db",
+              "course_outcomes": "56cf37eb18f70270",
+              "course_outline": "ccbaf2999e3f443e",
+              "course_requirements": "c12789d1920d94c5",
+              "grading_system": "2f602e63cdfafd5f",
+              "_courseSdgIds": "082f28849bdd940c"
+            }
+          },
+          "constraints": {
+            "termWeeks": 19
+          },
+          "contractVersion": 3
+        }
+      ],
+      "expiresAt": "2026-11-18T21:09:02.403Z",
+      "createdAt": "2026-11-18T20:39:02.403Z",
+      "status": "PROPOSED",
+      "validationErrors": []
+    }
+  },
+  "proposal": {
+    "proposalId": "prop_a62d5ad5cdd2402c970f29dc",
+    "syllabusId": "cmwh9364l0000emsevbuas6vs",
+    "actorId": "usr_qa_instructor",
+    "requestId": "d64f248e-b4f3-49bf-be58-ec1218414b06",
+    "baseUpdatedAt": "2026-11-18T20:35:02.455Z",
+    "standardsRevision": "5a71dbd9f20ae3359a97e3156d0bec68ae69cc8c02b9677886ffb58c646aec34",
+    "templateHash": "bd32f79fe823cac4",
+    "courseHash": "a6927d496b63a8cf",
+    "contextHash": "e5e1c4c616c5e7fb",
+    "promptVersion": "2.0",
+    "contractVersion": 3,
+    "requiresClarification": false,
+    "clarificationPrompt": null,
+    "groups": [
+      {
+        "id": "group_1",
+        "operation": "REFINE",
+        "targetSection": "learning_plan",
+        "authorization": {
+          "mode": "document_operations",
+          "targetSection": "learning_plan",
+          "definition": {
+            "name": "learning_plan",
+            "label": "Learning Plan",
+            "fields": [
+              {
+                "name": "desired_learning_outcomes",
+                "label": "Desired Learning Outcomes",
+                "locked": false,
+                "binding": "learning_outcome",
+                "semantic": {
+                  "id": "0264f90f-22e6-4253-9873-f8b78afeb547",
+                  "role": "learning_outcome",
+                  "confirmed": true
+                },
+                "cellIndex": 0,
+                "valueSource": "user"
+              },
+              {
+                "name": "content_area",
+                "label": "Content Area",
+                "locked": false,
+                "binding": "learning_content",
+                "semantic": {
+                  "id": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22",
+                  "role": "learning_content",
+                  "confirmed": true
+                },
+                "cellIndex": 1,
+                "valueSource": "user"
+              },
+              {
+                "name": "resources_materials",
+                "label": "Resources/Materials",
+                "locked": false,
+                "binding": "resources",
+                "semantic": {
+                  "id": "b330fe5b-5328-4c14-bc0f-25a745003a6b",
+                  "role": "resources",
+                  "confirmed": true
+                },
+                "cellIndex": 2,
+                "valueSource": "user"
+              },
+              {
+                "name": "teaching_learning_activities",
+                "label": "Teaching And Learning Activities",
+                "locked": false,
+                "binding": "learning_activity",
+                "semantic": {
+                  "id": "bce44e4d-e6fb-4dc5-9ab1-6d2ee62510a6",
+                  "role": "learning_activity",
+                  "confirmed": true
+                },
+                "cellIndex": 3,
+                "valueSource": "user"
+              },
+              {
+                "name": "assessment_tasks",
+                "label": "Assessment Tasks",
+                "locked": false,
+                "binding": "assessment",
+                "semantic": {
+                  "id": "6c5239cc-ffbc-4532-a7fd-60e74a9697bd",
+                  "role": "assessment",
+                  "confirmed": true
+                },
+                "cellIndex": 4,
+                "valueSource": "user"
+              },
+              {
+                "name": "references",
+                "label": "References",
+                "locked": false,
+                "binding": "references",
+                "semantic": {
+                  "id": "216465e6-1061-4f9d-83d6-a0b78f321e7f",
+                  "role": "references",
+                  "confirmed": true
+                },
+                "cellIndex": 5,
+                "valueSource": "user"
+              },
+              {
+                "name": "time_frame",
+                "label": "Time Frame And Contact Hours",
+                "locked": false,
+                "binding": "week_range",
+                "semantic": {
+                  "id": "3d1d87af-0f2e-4a90-beee-79de4068d0a1",
+                  "role": "week_range",
+                  "confirmed": true
+                },
+                "cellIndex": 6,
+                "valueSource": "user"
+              }
+            ],
+            "source": {
+              "sectionTitle": "V. LEARNING PLAN",
+              "tableBlockId": "tbl_5",
+              "templateRowIndex": 1
+            },
+            "binding": "learning_plan",
+            "maxRows": 40,
+            "minRows": 1,
+            "aiConfig": {
+              "enabled": true
+            },
+            "semantic": {
+              "id": "c462176b-84da-4c39-8071-95514d394576",
+              "role": "learning_plan",
+              "confirmed": true
+            },
+            "removable": false,
+            "rendering": {
+              "rowMode": "repeat",
+              "styleRowIndices": [
+                1,
+                2
+              ]
+            },
+            "exampleRows": [
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 1",
+                "content_area": "Course OrientationCapstone Project 2 Guidelines and Deliverables",
+                "assessment_tasks": "Attendance",
+                "resources_materials": "Course SyllabusPowerPoint PresentationLearning Management System (LeOnS)",
+                "desired_learning_outcomes": "Be re-oriented with the VMGO of the institution.Be oriented with Capstone Project 2 Guidelines and deliverables. ",
+                "teaching_learning_activities": "Interactive discussion"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 2-4",
+                "content_area": "Chapter 4 Content and Formatting80% System/Software Prototype with Data Process Model (Logical Diagram)",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Solve the computing problem following the phases of the Software Development Methodology (SDM). Construct a data and process modelling diagrams that will serve as blueprint of the system. Present the system prototype in second loop: 80% with a logical diagram.Compose a comprehensive discussion on evaluation and testing result, while implementing the PIIILS structure.Perform data gathering procedure and apply appropriate data analyses for the collected data.Adopt the standard chapter formatting as per guidelines.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  Erich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 5-6",
+                "content_area": "Chapter 5 Content and Formatting100% System/ Software Prototype with Data Process Model (Logical Diagram)",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Compose recommendations for the further improvement of the developed software solution.  Adopt the standard chapter formatting as per guidelines.Present the system prototype in second loop: 100% with a logical diagram.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 7",
+                "content_area": "Finalizing Chapter 1 – 5 and System OutputPre-Oral Defense Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "\tObserve adherence to the guidelines of oral presentation. Prepare all the required deliverables for Pre-Oral Defense.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 8-9",
+                "content_area": "Pre-Oral Defense",
+                "assessment_tasks": "Oral Examination (Pre-Oral Defense )",
+                "resources_materials": "Pre-Oral Defense Rubric",
+                "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators to qualify for FOD.",
+                "teaching_learning_activities": "Oral Examination"
+              },
+              {
+                "references": "N/A",
+                "time_frame": "Week 10",
+                "content_area": "CARE WEEK",
+                "assessment_tasks": "N/A",
+                "resources_materials": "N/A",
+                "desired_learning_outcomes": "N/A",
+                "teaching_learning_activities": "N/A"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                "time_frame": "Week 11-12",
+                "content_area": "Content and Formatting of the Preliminary Pages, Bibliography and Appendices100% Final System Prototype with Data Process ModelIntellectual Property RightsFinal Oral Defense Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Prepare the content of preliminary pages.Adopt the standard chapter formatting as per guidelines. Present the system prototype in final loop: 100% with a logical diagram.Discuss the concepts intellectual property right.Prepare all deliverables for the Final Oral Defense. ",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 13-15",
+                "content_area": "Final Oral Defense",
+                "assessment_tasks": "Oral Examination (Final-Oral Defense )",
+                "resources_materials": "Final Oral Defense Rubric",
+                "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators for final verdict.",
+                "teaching_learning_activities": "Oral Examination"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                "time_frame": "Week 16-18",
+                "content_area": "Paper Publication Preparation (ACM Format of the Manuscript)Bluebook Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)",
+                "desired_learning_outcomes": "1. Prepare and submit the final hard bounded copy of the full-blown manuscript.",
+                "teaching_learning_activities": "Interactive discussionReal Time Consultations"
+              },
+              {
+                "references": "N/A",
+                "time_frame": "Week 19",
+                "content_area": "CARE WEEK",
+                "assessment_tasks": "N/A",
+                "resources_materials": "N/A",
+                "desired_learning_outcomes": "N/A",
+                "teaching_learning_activities": "N/A"
+              }
+            ],
+            "topicSdgFieldId": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22"
+          },
+          "operations": [
+            {
+              "kind": "replace_text",
+              "targetId": "target_2b215d33d83b950009eb747c4d3f62d5",
+              "selectionIds": [],
+              "anchorId": null,
+              "position": "end",
+              "findText": null,
+              "mark": null,
+              "listType": null,
+              "count": 1,
+              "instruction": "Replace the Desired Learning Outcomes for the Weeks 4–5 row with three clearer, measurable outcomes, each beginning with an observable action verb and stating a concrete, verifiable deliverable, while preserving the existing subject matter (IT research agendas, research problems and gaps, SMART objectives, research questions and hypotheses, research title writing) and the gender/diversity/inclusion and SDG relevance: 1) Identify at least three research gaps from current IT research agendas and existing literature, and justify each gap with cited evidence. 2) Formulate a set of SMART research objectives, corresponding research questions or hypotheses, and a research title, and demonstrate one-to-one traceability between each objective and the identified research gap. 3) Assess the proposed research problem and objectives against gender responsiveness, diversity, inclusion, societal needs, and at least one applicable Sustainable Development Goal, and document the assessment in a short written justification. Keep the outcomes as a numbered list.",
+              "id": "op_f61d259d-1809-4e83-9153-287c9d154069",
+              "dependsOn": []
+            }
+          ],
+          "constraints": {
+            "termWeeks": 19
+          }
+        },
+        "changes": {
+          "values": [
+            {
+              "operationId": "op_f61d259d-1809-4e83-9153-287c9d154069",
+              "value": "1. Identify at least three research gaps from current IT research agendas and existing literature, and justify each gap with cited evidence.\n\n2. Formulate a set of SMART research objectives, corresponding research questions or hypotheses, and a research title, and demonstrate one-to-one traceability between each objective and the identified research gap.\n\n3. Assess the proposed research problem and objectives against gender responsiveness, diversity, inclusion, societal needs, and at least one applicable Sustainable Development Goal, and document the assessment in a short written justification."
+            }
+          ]
+        },
+        "metadata": {
+          "citationRequest": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": []
+          },
+          "contextReadKeys": [
+            "course_title",
+            "semester_academic_year",
+            "degree_program",
+            "course_code",
+            "course_title_2",
+            "credit_units",
+            "contact_hours_lec",
+            "contact_hours_lab",
+            "prerequisites",
+            "course_description",
+            "grading_computation",
+            "program_chair_name",
+            "dean_name",
+            "program_outcomes",
+            "course_outcomes",
+            "course_outline",
+            "course_requirements",
+            "grading_system",
+            "learning_plan",
+            "_courseSdgIds"
+          ],
+          "operations": [
+            {
+              "id": "op_f61d259d-1809-4e83-9153-287c9d154069",
+              "kind": "replace_text",
+              "targetId": "target_2b215d33d83b950009eb747c4d3f62d5",
+              "instruction": "Replace the Desired Learning Outcomes for the Weeks 4–5 row with three clearer, measurable outcomes, each beginning with an observable action verb and stating a concrete, verifiable deliverable, while preserving the existing subject matter (IT research agendas, research problems and gaps, SMART objectives, research questions and hypotheses, research title writing) and the gender/diversity/inclusion and SDG relevance: 1) Identify at least three research gaps from current IT research agendas and existing literature, and justify each gap with cited evidence. 2) Formulate a set of SMART research objectives, corresponding research questions or hypotheses, and a research title, and demonstrate one-to-one traceability between each objective and the identified research gap. 3) Assess the proposed research problem and objectives against gender responsiveness, diversity, inclusion, societal needs, and at least one applicable Sustainable Development Goal, and document the assessment in a short written justification. Keep the outcomes as a numbered list.",
+              "dependsOn": [],
+              "location": {
+                "id": "op_f61d259d-1809-4e83-9153-287c9d154069",
+                "before": {
+                  "rowId": "6f6f63b2-2a17-451a-820a-8bf9b8bc212a",
+                  "field": "desired_learning_outcomes",
+                  "path": []
+                },
+                "after": {
+                  "rowId": "6f6f63b2-2a17-451a-820a-8bf9b8bc212a",
+                  "field": "desired_learning_outcomes",
+                  "path": []
+                }
+              }
+            }
+          ],
+          "inputHash": "5542e07260a2c444",
+          "sdgMappings": []
+        },
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "f78ee450779dd6d7",
+          "dependencyHashes": {
+            "course_title": "257ce8adb0d6f112",
+            "semester_academic_year": "0b5b0f5360ea7256",
+            "degree_program": "d660b02b6629c320",
+            "course_code": "b1585114a9a516cc",
+            "course_title_2": "088f24fa7b0390c7",
+            "credit_units": "a4aab3f1f08004e9",
+            "contact_hours_lec": "a4aab3f1f08004e9",
+            "contact_hours_lab": "98089e6d36f78e97",
+            "prerequisites": "c39a86c31f6fdc5f",
+            "course_description": "c37ec208464d7726",
+            "grading_computation": "ea1de38acb2451bf",
+            "program_chair_name": "284905fc988a8e21",
+            "dean_name": "326bb30aeb290326",
+            "program_outcomes": "3f0e40cc0be103db",
+            "course_outcomes": "56cf37eb18f70270",
+            "course_outline": "ccbaf2999e3f443e",
+            "course_requirements": "c12789d1920d94c5",
+            "grading_system": "2f602e63cdfafd5f",
+            "_courseSdgIds": "082f28849bdd940c"
+          }
+        },
+        "constraints": {
+          "termWeeks": 19
+        },
+        "contractVersion": 3
+      }
+    ],
+    "expiresAt": "2026-11-18T21:09:02.403Z",
+    "createdAt": "2026-11-18T20:39:02.403Z",
+    "status": "PROPOSED",
+    "validationErrors": []
+  },
+  "contractVersion": 3,
+  "progress": {
+    "steps": [
+      "update"
+    ],
+    "done": [
+      "update"
+    ],
+    "current": null,
+    "total": 1
+  },
+  "events": [
+    {
+      "at": "2026-11-18T20:38:49.606Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "at": "2026-11-18T20:38:54.940Z",
+      "type": "authorized",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+    },
+    {
+      "at": "2026-11-18T20:39:02.255Z",
+      "type": "operation_ready",
+      "message": "1 operation(s) validated in Learning Plan."
+    },
+    {
+      "at": "2026-11-18T20:39:04.358Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ]
+}

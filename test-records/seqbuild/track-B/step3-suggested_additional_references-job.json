@@ -1,0 +1,515 @@
+{
+  "id": "146115d40b197cc1eee72c1b",
+  "status": "done",
+  "standardsRevision": "fd45a70d201dfd767efdd158d56ebd5a48a52b184345c65d728af90774d48653",
+  "result": {
+    "mode": "section",
+    "suggestion": {
+      "suggested_additional_references": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Books</strong></span></p>\n<ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0.25pt;line-height:1.0375\"><span>Martin Campbell-Kelly, William F. </span><span>Aspray</span><span>, Jeffrey R. Yost, </span><span>Honghong</span><span> </span><span>Tinn</span><span>, and Gerardo Con Díaz. 2023. </span><span><em>Computer: A History of the Information Machine</em></span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Yale N. Patt. 2020. <em>Introduction to computing systems</em>. McGraw Hill Educations. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11294</span></p></li></ul>\n<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0.25pt;line-height:1.0375\"><span>(4th ed.). Routledge. </span></p>\n<ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0.25pt;line-height:1.0375\"><span>Chuck </span><span>Easttom</span><span>. 2023. </span><span><em>Computer Security Fundamentals</em></span><span> (4th ed.). Pearson Education. </span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0.25pt;line-height:1.0375\"><span>MDN Web Docs. 2024. </span><span><em>Your first website - Learn web development</em></span><span>. Retrieved August 3, 2026 from MDN Web Docs. </span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0.25pt;line-height:1.0375\"><span>Jürgen Wolf. 2023. </span><span><em>HTML and CSS: The Comprehensive Guide</em></span><span> (1st ed.). </span><span>Rheinwerk</span><span> Publishing Inc. </span></p></li></ul>\n<ol start=\"1\" data-list-style=\"decimal\" data-list-indent=\"21.25\" data-list-hanging=\"0\" style=\"--list-indent:21.25pt;--list-hanging:0pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0.25pt;line-height:1.0375\"><span>W3Schools. 2024. </span><span><em>HTML Tutorial</em></span><span>. Retrieved August 3, 2026 from W3Schools. </span></p></li></ol>"
+    },
+    "contractVersion": 3,
+    "proposal": {
+      "proposalId": "prop_b43a814bcf6d4afdae7534ec",
+      "syllabusId": "cmwkp160n0008qwse55hqkmna",
+      "actorId": "usr_qa_instructor",
+      "requestId": "7ac2ce81-cc88-4013-8c14-763d554c471f",
+      "baseUpdatedAt": "2026-11-18T20:32:07.461Z",
+      "standardsRevision": "fd45a70d201dfd767efdd158d56ebd5a48a52b184345c65d728af90774d48653",
+      "templateHash": "bd32f79fe823cac4",
+      "courseHash": "0c2dd1191341fd6d",
+      "contextHash": "81081c91ab915ef9",
+      "promptVersion": "2.0",
+      "contractVersion": 3,
+      "requiresClarification": false,
+      "clarificationPrompt": null,
+      "groups": [
+        {
+          "id": "group_1",
+          "operation": "REFINE",
+          "targetSection": "suggested_additional_references",
+          "authorization": {
+            "mode": "document_operations",
+            "targetSection": "suggested_additional_references",
+            "definition": {
+              "name": "suggested_additional_references",
+              "label": "Suggested Additional References",
+              "locked": false,
+              "source": {
+                "blockId": "p_308",
+                "bodyIndex": 19,
+                "endBlockId": "p_330",
+                "endBodyIndex": 43,
+                "regionTables": [],
+                "sectionTitle": "VI. SUGGESTED ADDITIONAL REFERENCES",
+                "replacedParagraphs": [
+                  "p_309",
+                  "p_310",
+                  "p_311",
+                  "p_312",
+                  "p_313",
+                  "p_314",
+                  "p_315",
+                  "p_316",
+                  "p_317",
+                  "p_318",
+                  "p_319",
+                  "p_320",
+                  "p_321",
+                  "p_322",
+                  "p_323",
+                  "p_324",
+                  "p_325",
+                  "p_326",
+                  "p_327",
+                  "p_328",
+                  "p_329",
+                  "p_330"
+                ]
+              },
+              "binding": "references",
+              "aiConfig": {
+                "enabled": true
+              },
+              "richText": true,
+              "semantic": {
+                "id": "66a7ffc1-4a46-432c-85f7-68e98bcc7e91",
+                "role": "references",
+                "confirmed": true
+              },
+              "valueSource": "user",
+              "autoNumbered": false,
+              "exampleContent": "Books\n\tMichael T. Kalkbrenne. 2021. A Practical Guide to Instrument Development and Score Validation in the Social Sciences: The MEASURE Approach. Practical Assessment, Research, and Evaluation, Vol. 26 [2021], Art. 1. https://doi.org/10.7275/svg4-e671\n\tGjoko Muratovski. 2022. Research for Designers: A Guide to Methods and Practice. SAGE Publications Ltd\n\tPatrick Biddix. 2018. Research Methods and Applications for Student Affairs. John Wiley and Sons Inc.\n\tWilliam M. Trochim, James P. Donnelly, and Kanika Arora. 2016. Research Methods: The Essential Knowledge Base. Cengage Learning\n\tDuncan J.R. Jackson, et.al. 2016. Principles of Applied Research Methods. SAGE Publications Ltd.\n\tElizabeth Depoy and Laura N. Gitlin. 2016. Introduction to Research: Understanding and Applying Multiple Strategies. Elsevier Inc.\nProfessional Organizations and Standards\n\tCommission on Higher Education. (n.d.). Policies, standards, and guidelines. https://ched.gov.ph/\n\tCommittee on Publication Ethics. (n.d.). COPE guidelines. https://publicationethics.org/\n\tNational Privacy Commission. (n.d.). Data Privacy Act resources. https://privacy.gov.ph/\nScholarly Databases and Digital Libraries\n\tDirectory of Open Access Journals (DOAJ). https://doaj.org/\n\tERIC. https://eric.ed.gov/\n\tSemantic Scholar. https://www.semanticscholar.org/\n\tTaylor & Francis Online. https://www.tandfonline.com/\n\tWiley Online Library. https://onlinelibrary.wiley.com/\nResearch and Academic Writing Tools\n\tEndNote. https://endnote.com/\n\tZotero. https://www.zotero.org/\n\tGrammarly. https://www.grammarly.com/\n\tTurnitin. https://cspc.turnitin.com/",
+              "resourceContent": "references",
+              "referencePurpose": "additional"
+            },
+            "operations": [
+              {
+                "kind": "insert_text",
+                "targetId": "target_c9afa8edec85645f19fd07f6352456c3",
+                "selectionIds": [],
+                "anchorId": null,
+                "position": "after",
+                "findText": null,
+                "mark": null,
+                "listType": null,
+                "count": 1,
+                "instruction": "Add one supporting book reference to the Suggested Additional References list, as a new entry after the existing W3Schools entry. Select one verified available book record whose topic supports the course's computing foundations coverage (computing discipline and history, computer systems and data representation, operating systems, networking and cybersecurity, computational thinking, or HTML5/CSS web development). Render it in APA style with the book title italicized. Do not alter, reorder, or restyle any existing entries or the 'Books' heading.",
+                "id": "op_b327aecd-92ec-4462-a48a-4abc1935ce1d",
+                "dependsOn": []
+              }
+            ],
+            "constraints": {
+              "termWeeks": 19
+            }
+          },
+          "changes": {
+            "values": [
+              {
+                "operationId": "op_b327aecd-92ec-4462-a48a-4abc1935ce1d",
+                "value": {
+                  "text": "Yale N. Patt. 2020. Introduction to computing systems. McGraw Hill Educations. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11294",
+                  "marks": [
+                    {
+                      "findText": "Introduction to computing systems",
+                      "mark": "italic"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "metadata": {
+            "citationRequest": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": []
+            },
+            "referenceEvidence": [
+              {
+                "title": "Introduction to computing systems",
+                "refId": "B9d09f3e0412514927adc6d60effab0f7398a00c869f3fef6cd7b99c7370a24d3",
+                "bookId": "cmtsgcryz0062cz8ky1ao6x74",
+                "sourceTags": [
+                  "CSPC_LIBRARY"
+                ],
+                "citation": "Patt, Yale N. 2020. Introduction to computing systems. McGraw Hill Educations. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11294.",
+                "link": "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11294",
+                "isKoha": true,
+                "year": 2020,
+                "operationId": "op_b327aecd-92ec-4462-a48a-4abc1935ce1d",
+                "sourceType": "catalog",
+                "renderedCitation": "Yale N. Patt. 2020. Introduction to computing systems. McGraw Hill Educations. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11294"
+              }
+            ],
+            "contextReadKeys": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "course_description",
+              "grading_computation",
+              "program_chair_name",
+              "dean_name",
+              "program_outcomes",
+              "course_outcomes",
+              "course_outline",
+              "course_requirements",
+              "grading_system",
+              "learning_plan",
+              "_courseSdgIds"
+            ],
+            "operations": [
+              {
+                "id": "op_b327aecd-92ec-4462-a48a-4abc1935ce1d",
+                "kind": "insert_text",
+                "targetId": "target_c9afa8edec85645f19fd07f6352456c3",
+                "instruction": "Add one supporting book reference to the Suggested Additional References list, as a new entry after the existing W3Schools entry. Select one verified available book record whose topic supports the course's computing foundations coverage (computing discipline and history, computer systems and data representation, operating systems, networking and cybersecurity, computational thinking, or HTML5/CSS web development). Render it in APA style with the book title italicized. Do not alter, reorder, or restyle any existing entries or the 'Books' heading.",
+                "dependsOn": [],
+                "location": {
+                  "id": "op_b327aecd-92ec-4462-a48a-4abc1935ce1d",
+                  "before": {
+                    "rowId": null,
+                    "field": null,
+                    "path": [
+                      8
+                    ]
+                  },
+                  "after": {
+                    "rowId": null,
+                    "field": null,
+                    "path": [
+                      2,
+                      1
+                    ]
+                  }
+                }
+              }
+            ],
+            "inputHash": "4b396292971987a9",
+            "sdgMappings": []
+          },
+          "baseline": {
+            "hashVersion": 2,
+            "targetHash": "3279c45eda51b479",
+            "dependencyHashes": {
+              "course_title": "6e7dd0c50040e1fa",
+              "semester_academic_year": "0b5b0f5360ea7256",
+              "degree_program": "21c927715c6b2735",
+              "course_code": "a7352c67ea5537b4",
+              "course_title_2": "a914da614472a18e",
+              "credit_units": "a4aab3f1f08004e9",
+              "contact_hours_lec": "a4aab3f1f08004e9",
+              "contact_hours_lab": "98089e6d36f78e97",
+              "prerequisites": "c44e6dd700593104",
+              "course_description": "1502a0cca32b0ca9",
+              "grading_computation": "ea1de38acb2451bf",
+              "program_chair_name": "066c08e194180e8a",
+              "dean_name": "326bb30aeb290326",
+              "program_outcomes": "99b8add2a6d2e591",
+              "course_outcomes": "aae7300da2afbe6a",
+              "course_outline": "86bda70854ab5f78",
+              "course_requirements": "53c6d08070ac99e2",
+              "grading_system": "5ee52a70dc672941",
+              "learning_plan": "61753c3e14052cac",
+              "_courseSdgIds": "afee6685d7f36b47"
+            }
+          },
+          "constraints": {
+            "termWeeks": 19
+          },
+          "contractVersion": 3
+        }
+      ],
+      "expiresAt": "2026-11-18T21:02:30.142Z",
+      "createdAt": "2026-11-18T20:32:30.142Z",
+      "status": "PROPOSED",
+      "validationErrors": []
+    }
+  },
+  "proposal": {
+    "proposalId": "prop_b43a814bcf6d4afdae7534ec",
+    "syllabusId": "cmwkp160n0008qwse55hqkmna",
+    "actorId": "usr_qa_instructor",
+    "requestId": "7ac2ce81-cc88-4013-8c14-763d554c471f",
+    "baseUpdatedAt": "2026-11-18T20:32:07.461Z",
+    "standardsRevision": "fd45a70d201dfd767efdd158d56ebd5a48a52b184345c65d728af90774d48653",
+    "templateHash": "bd32f79fe823cac4",
+    "courseHash": "0c2dd1191341fd6d",
+    "contextHash": "81081c91ab915ef9",
+    "promptVersion": "2.0",
+    "contractVersion": 3,
+    "requiresClarification": false,
+    "clarificationPrompt": null,
+    "groups": [
+      {
+        "id": "group_1",
+        "operation": "REFINE",
+        "targetSection": "suggested_additional_references",
+        "authorization": {
+          "mode": "document_operations",
+          "targetSection": "suggested_additional_references",
+          "definition": {
+            "name": "suggested_additional_references",
+            "label": "Suggested Additional References",
+            "locked": false,
+            "source": {
+              "blockId": "p_308",
+              "bodyIndex": 19,
+              "endBlockId": "p_330",
+              "endBodyIndex": 43,
+              "regionTables": [],
+              "sectionTitle": "VI. SUGGESTED ADDITIONAL REFERENCES",
+              "replacedParagraphs": [
+                "p_309",
+                "p_310",
+                "p_311",
+                "p_312",
+                "p_313",
+                "p_314",
+                "p_315",
+                "p_316",
+                "p_317",
+                "p_318",
+                "p_319",
+                "p_320",
+                "p_321",
+                "p_322",
+                "p_323",
+                "p_324",
+                "p_325",
+                "p_326",
+                "p_327",
+                "p_328",
+                "p_329",
+                "p_330"
+              ]
+            },
+            "binding": "references",
+            "aiConfig": {
+              "enabled": true
+            },
+            "richText": true,
+            "semantic": {
+              "id": "66a7ffc1-4a46-432c-85f7-68e98bcc7e91",
+              "role": "references",
+              "confirmed": true
+            },
+            "valueSource": "user",
+            "autoNumbered": false,
+            "exampleContent": "Books\n\tMichael T. Kalkbrenne. 2021. A Practical Guide to Instrument Development and Score Validation in the Social Sciences: The MEASURE Approach. Practical Assessment, Research, and Evaluation, Vol. 26 [2021], Art. 1. https://doi.org/10.7275/svg4-e671\n\tGjoko Muratovski. 2022. Research for Designers: A Guide to Methods and Practice. SAGE Publications Ltd\n\tPatrick Biddix. 2018. Research Methods and Applications for Student Affairs. John Wiley and Sons Inc.\n\tWilliam M. Trochim, James P. Donnelly, and Kanika Arora. 2016. Research Methods: The Essential Knowledge Base. Cengage Learning\n\tDuncan J.R. Jackson, et.al. 2016. Principles of Applied Research Methods. SAGE Publications Ltd.\n\tElizabeth Depoy and Laura N. Gitlin. 2016. Introduction to Research: Understanding and Applying Multiple Strategies. Elsevier Inc.\nProfessional Organizations and Standards\n\tCommission on Higher Education. (n.d.). Policies, standards, and guidelines. https://ched.gov.ph/\n\tCommittee on Publication Ethics. (n.d.). COPE guidelines. https://publicationethics.org/\n\tNational Privacy Commission. (n.d.). Data Privacy Act resources. https://privacy.gov.ph/\nScholarly Databases and Digital Libraries\n\tDirectory of Open Access Journals (DOAJ). https://doaj.org/\n\tERIC. https://eric.ed.gov/\n\tSemantic Scholar. https://www.semanticscholar.org/\n\tTaylor & Francis Online. https://www.tandfonline.com/\n\tWiley Online Library. https://onlinelibrary.wiley.com/\nResearch and Academic Writing Tools\n\tEndNote. https://endnote.com/\n\tZotero. https://www.zotero.org/\n\tGrammarly. https://www.grammarly.com/\n\tTurnitin. https://cspc.turnitin.com/",
+            "resourceContent": "references",
+            "referencePurpose": "additional"
+          },
+          "operations": [
+            {
+              "kind": "insert_text",
+              "targetId": "target_c9afa8edec85645f19fd07f6352456c3",
+              "selectionIds": [],
+              "anchorId": null,
+              "position": "after",
+              "findText": null,
+              "mark": null,
+              "listType": null,
+              "count": 1,
+              "instruction": "Add one supporting book reference to the Suggested Additional References list, as a new entry after the existing W3Schools entry. Select one verified available book record whose topic supports the course's computing foundations coverage (computing discipline and history, computer systems and data representation, operating systems, networking and cybersecurity, computational thinking, or HTML5/CSS web development). Render it in APA style with the book title italicized. Do not alter, reorder, or restyle any existing entries or the 'Books' heading.",
+              "id": "op_b327aecd-92ec-4462-a48a-4abc1935ce1d",
+              "dependsOn": []
+            }
+          ],
+          "constraints": {
+            "termWeeks": 19
+          }
+        },
+        "changes": {
+          "values": [
+            {
+              "operationId": "op_b327aecd-92ec-4462-a48a-4abc1935ce1d",
+              "value": {
+                "text": "Yale N. Patt. 2020. Introduction to computing systems. McGraw Hill Educations. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11294",
+                "marks": [
+                  {
+                    "findText": "Introduction to computing systems",
+                    "mark": "italic"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "metadata": {
+          "citationRequest": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": []
+          },
+          "referenceEvidence": [
+            {
+              "title": "Introduction to computing systems",
+              "refId": "B9d09f3e0412514927adc6d60effab0f7398a00c869f3fef6cd7b99c7370a24d3",
+              "bookId": "cmtsgcryz0062cz8ky1ao6x74",
+              "sourceTags": [
+                "CSPC_LIBRARY"
+              ],
+              "citation": "Patt, Yale N. 2020. Introduction to computing systems. McGraw Hill Educations. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11294.",
+              "link": "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11294",
+              "isKoha": true,
+              "year": 2020,
+              "operationId": "op_b327aecd-92ec-4462-a48a-4abc1935ce1d",
+              "sourceType": "catalog",
+              "renderedCitation": "Yale N. Patt. 2020. Introduction to computing systems. McGraw Hill Educations. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11294"
+            }
+          ],
+          "contextReadKeys": [
+            "course_title",
+            "semester_academic_year",
+            "degree_program",
+            "course_code",
+            "course_title_2",
+            "credit_units",
+            "contact_hours_lec",
+            "contact_hours_lab",
+            "prerequisites",
+            "course_description",
+            "grading_computation",
+            "program_chair_name",
+            "dean_name",
+            "program_outcomes",
+            "course_outcomes",
+            "course_outline",
+            "course_requirements",
+            "grading_system",
+            "learning_plan",
+            "_courseSdgIds"
+          ],
+          "operations": [
+            {
+              "id": "op_b327aecd-92ec-4462-a48a-4abc1935ce1d",
+              "kind": "insert_text",
+              "targetId": "target_c9afa8edec85645f19fd07f6352456c3",
+              "instruction": "Add one supporting book reference to the Suggested Additional References list, as a new entry after the existing W3Schools entry. Select one verified available book record whose topic supports the course's computing foundations coverage (computing discipline and history, computer systems and data representation, operating systems, networking and cybersecurity, computational thinking, or HTML5/CSS web development). Render it in APA style with the book title italicized. Do not alter, reorder, or restyle any existing entries or the 'Books' heading.",
+              "dependsOn": [],
+              "location": {
+                "id": "op_b327aecd-92ec-4462-a48a-4abc1935ce1d",
+                "before": {
+                  "rowId": null,
+                  "field": null,
+                  "path": [
+                    8
+                  ]
+                },
+                "after": {
+                  "rowId": null,
+                  "field": null,
+                  "path": [
+                    2,
+                    1
+                  ]
+                }
+              }
+            }
+          ],
+          "inputHash": "4b396292971987a9",
+          "sdgMappings": []
+        },
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "3279c45eda51b479",
+          "dependencyHashes": {
+            "course_title": "6e7dd0c50040e1fa",
+            "semester_academic_year": "0b5b0f5360ea7256",
+            "degree_program": "21c927715c6b2735",
+            "course_code": "a7352c67ea5537b4",
+            "course_title_2": "a914da614472a18e",
+            "credit_units": "a4aab3f1f08004e9",
+            "contact_hours_lec": "a4aab3f1f08004e9",
+            "contact_hours_lab": "98089e6d36f78e97",
+            "prerequisites": "c44e6dd700593104",
+            "course_description": "1502a0cca32b0ca9",
+            "grading_computation": "ea1de38acb2451bf",
+            "program_chair_name": "066c08e194180e8a",
+            "dean_name": "326bb30aeb290326",
+            "program_outcomes": "99b8add2a6d2e591",
+            "course_outcomes": "aae7300da2afbe6a",
+            "course_outline": "86bda70854ab5f78",
+            "course_requirements": "53c6d08070ac99e2",
+            "grading_system": "5ee52a70dc672941",
+            "learning_plan": "61753c3e14052cac",
+            "_courseSdgIds": "afee6685d7f36b47"
+          }
+        },
+        "constraints": {
+          "termWeeks": 19
+        },
+        "contractVersion": 3
+      }
+    ],
+    "expiresAt": "2026-11-18T21:02:30.142Z",
+    "createdAt": "2026-11-18T20:32:30.142Z",
+    "status": "PROPOSED",
+    "validationErrors": []
+  },
+  "contractVersion": 3,
+  "progress": {
+    "steps": [
+      "update"
+    ],
+    "done": [
+      "update"
+    ],
+    "current": null,
+    "total": 1
+  },
+  "events": [
+    {
+      "at": "2026-11-18T20:32:11.186Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "at": "2026-11-18T20:32:17.104Z",
+      "type": "authorized",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within suggested_additional_references; preserve unrelated content and managed values."
+    },
+    {
+      "at": "2026-11-18T20:32:27.710Z",
+      "type": "catalog_search",
+      "message": "Searched all stored sources for \"introduction to computing computer systems data representation operating systems networking\"; 18 verified candidate(s). CATALOG SEARCH — CSPC_LIBRARY: 13 matching records; OPEN_ALEX: 20 matching records; OAPEN: 12 matching records; search truncated. 18 course-relevan"
+    },
+    {
+      "at": "2026-11-18T20:32:28.800Z",
+      "type": "catalog_search",
+      "message": "Searched all stored sources for \"computational thinking problem solving algorithms pseudocode\"; 4 verified candidate(s). CATALOG SEARCH — CSPC_LIBRARY: 16 matching records; OPEN_ALEX: 16 matching records; OAPEN: 11 matching records; search truncated. 4 course-relevant candidates. Prioritize CSPC_LIB"
+    },
+    {
+      "at": "2026-11-18T20:32:30.120Z",
+      "type": "operation_ready",
+      "message": "1 operation(s) validated in Suggested Additional References."
+    },
+    {
+      "at": "2026-11-18T20:32:30.215Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ]
+}

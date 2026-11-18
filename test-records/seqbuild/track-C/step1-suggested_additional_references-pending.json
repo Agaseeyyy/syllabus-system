@@ -1,0 +1,234 @@
+{
+  "proposals": [
+    {
+      "proposalId": "prop_08eee4688fb164122810ed56",
+      "syllabusId": "cmwkp1n7r000aqwsex95gwfzr",
+      "actorId": "usr_qa_instructor",
+      "requestId": "d5df39aa-fe1e-426c-8ddd-a0ecde30006f",
+      "contractVersion": 3,
+      "status": "PROPOSED",
+      "promptVersion": "2.0",
+      "baseUpdatedAt": "2026-11-17T16:35:42.937Z",
+      "standardsRevision": "bea8f7d5709b87b21d05659ddf7068c15d6ff14a8327156f4d053d7b15276478",
+      "templateHash": "bd32f79fe823cac4",
+      "courseHash": "794531d9f206a9a1",
+      "contextHash": "017fde48a7e707b1",
+      "groups": [
+        {
+          "id": "group_1",
+          "changes": {
+            "values": [
+              {
+                "value": {
+                  "text": "Sujit Kumar Pandey. 2024. Introduction to library cataloging. Willford Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31955.",
+                  "marks": [
+                    {
+                      "mark": "italic",
+                      "findText": "Introduction to library cataloging"
+                    }
+                  ]
+                },
+                "operationId": "op_91117362-9ef2-44d7-9270-3fb55e66c161"
+              }
+            ]
+          },
+          "baseline": {
+            "targetHash": "f24b3fbb35e2a3ef",
+            "hashVersion": 2,
+            "dependencyHashes": {
+              "dean_name": "326bb30aeb290326",
+              "course_code": "6a2465b7da44d100",
+              "course_title": "a2041ddcd5b43a6b",
+              "credit_units": "a4aab3f1f08004e9",
+              "_courseSdgIds": "9958189227e3b8ee",
+              "learning_plan": "ae7c8b645ee1174b",
+              "prerequisites": "5f47d13fc5829fce",
+              "course_outline": "b04d7723830f0e88",
+              "course_title_2": "82a686350640b856",
+              "degree_program": "aacb8df60b1f7d15",
+              "grading_system": "f3572e28f44366df",
+              "course_outcomes": "d923a38b3207a4f2",
+              "program_outcomes": "d59e3dcdc5a42b7d",
+              "contact_hours_lab": "98089e6d36f78e97",
+              "contact_hours_lec": "a4aab3f1f08004e9",
+              "course_description": "d3edaeeab9941982",
+              "program_chair_name": "5a3f16e1803f848e",
+              "course_requirements": "5291d09233cc585b",
+              "grading_computation": "ea1de38acb2451bf",
+              "semester_academic_year": "0b5b0f5360ea7256"
+            }
+          },
+          "metadata": {
+            "inputHash": "15d3a44a18541ca1",
+            "operations": [
+              {
+                "id": "op_91117362-9ef2-44d7-9270-3fb55e66c161",
+                "kind": "insert_text",
+                "location": {
+                  "id": "op_91117362-9ef2-44d7-9270-3fb55e66c161",
+                  "after": {
+                    "path": [
+                      2,
+                      7
+                    ],
+                    "field": null,
+                    "rowId": null
+                  },
+                  "before": {
+                    "path": [
+                      2,
+                      6
+                    ],
+                    "field": null,
+                    "rowId": null
+                  }
+                },
+                "targetId": "target_9b1c7ecb72dbc56fa20b3e46f1c150b1",
+                "dependsOn": [],
+                "instruction": "Insert one new list item after this existing entry: a verified library-science book on indexing and abstracting (or thesaurus construction/controlled vocabulary) selected from available catalogue records. Preserve all existing entries and the 'Books' heading unchanged; do not duplicate an existing title."
+              }
+            ],
+            "sdgMappings": [],
+            "citationRequest": {
+              "countMode": null,
+              "yearFloor": null,
+              "excludedTitles": [],
+              "requestedCount": null,
+              "excludedBookIds": [],
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "generalReadingTitles": []
+            },
+            "contextReadKeys": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "course_description",
+              "grading_computation",
+              "program_chair_name",
+              "dean_name",
+              "program_outcomes",
+              "course_outcomes",
+              "course_outline",
+              "course_requirements",
+              "grading_system",
+              "learning_plan",
+              "_courseSdgIds"
+            ],
+            "referenceEvidence": [
+              {
+                "link": "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31955",
+                "year": 2024,
+                "refId": "B50618a3b1eb3860de5467059699589a5947f36dbdba7a096ea30d62fbdadfcba",
+                "title": "Introduction to library cataloging",
+                "bookId": "cmu1j2fkf01a99g8k4gsolfsg",
+                "isKoha": true,
+                "citation": "Pandey, Sujit Kumar. 2024. Introduction to library cataloging. Willford Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31955.",
+                "sourceTags": [
+                  "CSPC_LIBRARY"
+                ],
+                "sourceType": "catalog",
+                "operationId": "op_91117362-9ef2-44d7-9270-3fb55e66c161",
+                "renderedCitation": "Sujit Kumar Pandey. 2024. Introduction to library cataloging. Willford Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31955."
+              }
+            ]
+          },
+          "operation": "REFINE",
+          "constraints": {
+            "termWeeks": 19
+          },
+          "authorization": {
+            "mode": "document_operations",
+            "definition": {
+              "name": "suggested_additional_references",
+              "label": "Suggested Additional References",
+              "locked": false,
+              "source": {
+                "blockId": "p_308",
+                "bodyIndex": 19,
+                "endBlockId": "p_330",
+                "endBodyIndex": 43,
+                "regionTables": [],
+                "sectionTitle": "VI. SUGGESTED ADDITIONAL REFERENCES",
+                "replacedParagraphs": [
+                  "p_309",
+                  "p_310",
+                  "p_311",
+                  "p_312",
+                  "p_313",
+                  "p_314",
+                  "p_315",
+                  "p_316",
+                  "p_317",
+                  "p_318",
+                  "p_319",
+                  "p_320",
+                  "p_321",
+                  "p_322",
+                  "p_323",
+                  "p_324",
+                  "p_325",
+                  "p_326",
+                  "p_327",
+                  "p_328",
+                  "p_329",
+                  "p_330"
+                ]
+              },
+              "binding": "references",
+              "aiConfig": {
+                "enabled": true
+              },
+              "richText": true,
+              "semantic": {
+                "id": "66a7ffc1-4a46-432c-85f7-68e98bcc7e91",
+                "role": "references",
+                "confirmed": true
+              },
+              "valueSource": "user",
+              "autoNumbered": false,
+              "exampleContent": "Books\n\tMichael T. Kalkbrenne. 2021. A Practical Guide to Instrument Development and Score Validation in the Social Sciences: The MEASURE Approach. Practical Assessment, Research, and Evaluation, Vol. 26 [2021], Art. 1. https://doi.org/10.7275/svg4-e671\n\tGjoko Muratovski. 2022. Research for Designers: A Guide to Methods and Practice. SAGE Publications Ltd\n\tPatrick Biddix. 2018. Research Methods and Applications for Student Affairs. John Wiley and Sons Inc.\n\tWilliam M. Trochim, James P. Donnelly, and Kanika Arora. 2016. Research Methods: The Essential Knowledge Base. Cengage Learning\n\tDuncan J.R. Jackson, et.al. 2016. Principles of Applied Research Methods. SAGE Publications Ltd.\n\tElizabeth Depoy and Laura N. Gitlin. 2016. Introduction to Research: Understanding and Applying Multiple Strategies. Elsevier Inc.\nProfessional Organizations and Standards\n\tCommission on Higher Education. (n.d.). Policies, standards, and guidelines. https://ched.gov.ph/\n\tCommittee on Publication Ethics. (n.d.). COPE guidelines. https://publicationethics.org/\n\tNational Privacy Commission. (n.d.). Data Privacy Act resources. https://privacy.gov.ph/\nScholarly Databases and Digital Libraries\n\tDirectory of Open Access Journals (DOAJ). https://doaj.org/\n\tERIC. https://eric.ed.gov/\n\tSemantic Scholar. https://www.semanticscholar.org/\n\tTaylor & Francis Online. https://www.tandfonline.com/\n\tWiley Online Library. https://onlinelibrary.wiley.com/\nResearch and Academic Writing Tools\n\tEndNote. https://endnote.com/\n\tZotero. https://www.zotero.org/\n\tGrammarly. https://www.grammarly.com/\n\tTurnitin. https://cspc.turnitin.com/",
+              "resourceContent": "references",
+              "referencePurpose": "additional"
+            },
+            "operations": [
+              {
+                "id": "op_91117362-9ef2-44d7-9270-3fb55e66c161",
+                "kind": "insert_text",
+                "mark": null,
+                "count": 1,
+                "anchorId": null,
+                "findText": null,
+                "listType": null,
+                "position": "after",
+                "targetId": "target_9b1c7ecb72dbc56fa20b3e46f1c150b1",
+                "dependsOn": [],
+                "instruction": "Insert one new list item after this existing entry: a verified library-science book on indexing and abstracting (or thesaurus construction/controlled vocabulary) selected from available catalogue records. Preserve all existing entries and the 'Books' heading unchanged; do not duplicate an existing title.",
+                "selectionIds": []
+              }
+            ],
+            "constraints": {
+              "termWeeks": 19
+            },
+            "targetSection": "suggested_additional_references"
+          },
+          "targetSection": "suggested_additional_references",
+          "contractVersion": 3
+        }
+      ],
+      "expiresAt": "2026-11-18T21:03:43.608Z",
+      "createdAt": "2026-11-18T20:33:43.705Z",
+      "requiresClarification": false,
+      "clarificationPrompt": null
+    }
+  ]
+}

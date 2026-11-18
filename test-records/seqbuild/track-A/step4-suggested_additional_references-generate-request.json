@@ -1,0 +1,2485 @@
+{
+  "syllabusId": "cmweqphg30001u9seyysrzc3i",
+  "mode": "segment",
+  "includeKeys": [
+    "suggested_additional_references"
+  ],
+  "contextSections": {
+    "dean_name": "<p><strong>ROSEL O. ONESA, PhD.</strong></p><p>Dean, CCS</p>",
+    "sdg_focus": "(9) Industry, Innovation and Infrastructure; (4) Quality Education",
+    "course_code": "IT 101",
+    "prepared_by": "<p><strong>AGASSI BUSTARGA</strong></p><p><strong>QA INSTRUCTOR</strong></p><p><strong>QA ADMIN</strong></p>",
+    "course_title": "<p><strong>INTRODUCTION TO COMPUTING</strong></p>",
+    "credit_units": "3",
+    "_courseSdgIds": "[\"SDG9\",\"SDG4\"]",
+    "learning_plan": [
+      {
+        "_rowId": "b85fa022-ad15-416d-bff1-cec7949be8ff",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "",
+        "time_frame": "Week 1",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Course Orientation and Overview of the Computing Industry</strong></p><ul><li>Grading system, classroom policies, and VMG</li><li>Computing industry and the IT profession</li><li>Computer systems and hardware architecture</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Course Orientation and Overview of the Computing Industry</strong></p><ul><li>Grading system, classroom policies, and VMG</li><li>Computing industry and the IT profession</li><li>Computer systems and hardware architecture</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Attendance\nDiagnostic Quiz",
+        "_referenceMapping": {
+          "gaps": [
+            {
+              "phrase": "Course Orientation and Overview of the Computing Industry; Computing industry and the IT profession; Computer systems and hardware architecture",
+              "reason": "search_truncated",
+              "status": "unavailable",
+              "componentId": "t1:c1"
+            }
+          ],
+          "rowId": "b85fa022-ad15-416d-bff1-cec7949be8ff",
+          "status": "unavailable",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "3b8428885575264ff1b17c5d",
+              "text": "Course Orientation and Overview of the Computing Industry; Computing industry and the IT profession; Computer systems and hardware architecture",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Course Orientation and Overview of the Computing Industry; Computing industry and the IT profession; Computer systems and hardware architecture",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [],
+          "evidence": [],
+          "rowIndex": 0,
+          "topicHash": "3b8428885575264ff1b17c5d",
+          "topicText": "<p><strong>Course Orientation and Overview of the Computing Industry</strong></p><ul><li>Grading system, classroom policies, and VMG</li><li>Computing industry and the IT profession</li><li>Computer systems and hardware architecture</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "topicField": "content_area",
+          "assignments": [],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": true,
+            "unavailable": false,
+            "pathsCompleted": 8
+          },
+          "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": []
+        },
+        "resources_materials": "Course Syllabus\nPowerPoint Presentation\nLearning Management System (LeOnS)",
+        "desired_learning_outcomes": "<p><strong>CO1:</strong> Explain the structure and functions of computer systems and hardware architecture.</p><p><strong>CO2:</strong> Describe the role of the computing industry and the IT profession in organizations.</p><p>Recognize institutional VMG and course policies.</p>",
+        "teaching_learning_activities": "Interactive discussion\nGuided laboratory tour\nThink-pair-share"
+      },
+      {
+        "_rowId": "d37964ef-4298-4726-aa24-c465d121823e",
+        "_sdgIds": "[\"SDG9\"]",
+        "references": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+        "time_frame": "Weeks 2-3",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Computer Systems and Hardware Architecture</strong></p><ul><li>Input, processing, storage, and output components</li><li>CPU, memory, and storage devices</li><li>System unit assembly and peripheral identification</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+        "content_area": "<p><strong>Computer Systems and Hardware Architecture</strong></p><ul><li>Input, processing, storage, and output components</li><li>CPU, memory, and storage devices</li><li>System unit assembly and peripheral identification</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Laboratory Exercise\nQuiz",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "d37964ef-4298-4726-aa24-c465d121823e",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "426ec6f29825070400a4a69d",
+              "text": "Computer Systems and Hardware Architecture; Input, processing, storage, and output components; CPU, memory, and storage devices; System unit assembly and peripheral identification",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Computer Systems and Hardware Architecture; Input, processing, storage, and output components; CPU, memory, and storage devices; System unit assembly and peripheral identification",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Computer fundamentals",
+              "bookId": "cmtj8llq300bc5v8kvzsut52z",
+              "campus": true,
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "citationId": "b:11288",
+              "inBibliography": false,
+              "identityFingerprint": "77a378d21e55f13e74111f5c"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of computer security and graphics. Authored by Kumar, an experienced academic with a background in artificial intelligence and network security, the book aims to equip readers with the necessary knowledge to navigate and leverage the computing technology integral to modern life\"-- Worldcat. Table of Contents: 1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection n",
+              "basis": "catalog_description",
+              "locator": "description:0",
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+              "contentHash": "b0ca5a6779cbb5f961566bf3"
+            }
+          ],
+          "rowIndex": 1,
+          "topicHash": "426ec6f29825070400a4a69d",
+          "topicText": "<p><strong>Computer Systems and Hardware Architecture</strong></p><ul><li>Input, processing, storage, and output components</li><li>CPU, memory, and storage devices</li><li>System unit assembly and peripheral identification</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_description",
+              "quote": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks",
+              "method": "semantic_judgment",
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "1c60355f9ccb6a45857e2dbb",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": [
+            "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory workstations",
+        "desired_learning_outcomes": "<p><strong>CO1:</strong> Explain the structure and functions of computer systems and hardware architecture.</p><p>Identify input, processing, storage, and output components.</p><p>Examine the function of the CPU, memory, and storage devices.</p>",
+        "teaching_learning_activities": "Interactive discussion\nLaboratory work\nPeer demonstration"
+      },
+      {
+        "_rowId": "edbde372-a173-4062-9c4a-aca37c977f57",
+        "_sdgIds": "[\"SDG4\"]",
+        "references": "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835.",
+        "time_frame": "Weeks 4-5",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Software and Data Representation</strong></p><ul><li>System software and application software</li><li>Number systems and data representation</li><li>Units of data and character encoding</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+        "content_area": "<p><strong>Software and Data Representation</strong></p><ul><li>System software and application software</li><li>Number systems and data representation</li><li>Units of data and character encoding</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+        "assessment_tasks": "Laboratory Exercise\nQuiz",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "edbde372-a173-4062-9c4a-aca37c977f57",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "ec36b63e8871e887e82e8072",
+              "text": "Software and Data Representation; System software and application software; Number systems and data representation; Units of data and character encoding",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Software and Data Representation; System software and application software; Number systems and data representation; Units of data and character encoding",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Computer fundamentals",
+              "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "campus": true,
+              "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "citationId": "b:30835",
+              "inBibliography": false,
+              "identityFingerprint": "5483a3c3b03d5855a5ebb7a0"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection networks -- 4.1 Questions about interconnection networks -- 4.2 Uses of interconnection networks -- 4.3 Networks basics -- 5 Security for communication systems -- 5. Security for communication systems -- 5.1 Security objectives -- 5.2 Third-party protection -- 5.3 Types of attacks -- 5.4 Security in communication protocols and networks -- 6. Introduction to the computer graphics -- 6.1 Graphics areas -- 6.2 Major applications -- 6.3 Graphics APIS -- 6.4 Graphics pipeline -- 6.5 Numerical issues -- 6.6 Efficiency -- 6.7 Designing and coding -- 6.8 Painting and drawing -- 6.9 Components of three-dimensional -- 7. Introduction to 3-D computer graphics -- 7.1 Transformations in 3D -- 7.2 Lighting and material -- 7.3 Textures -- 8. Computer animations -- 8.1 Principles of animation -- 8.2 Keyframing -- 8.3 Deformations -- 8.4 Character animation.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]",
+              "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "evidenceId": "c_cmw8g5w5z00wjjmseoq01l0tu_0",
+              "contentHash": "cc2aa41b7d7ba776d8cc32d8"
+            }
+          ],
+          "rowIndex": 2,
+          "topicHash": "ec36b63e8871e887e82e8072",
+          "topicText": "<p><strong>Software and Data Representation</strong></p><ul><li>System software and application software</li><li>Number systems and data representation</li><li>Units of data and character encoding</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions",
+              "method": "semantic_judgment",
+              "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "evidenceId": "c_cmw8g5w5z00wjjmseoq01l0tu_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "dc53874a182da029c3769e24",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": [
+            "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nConversion worksheets",
+        "desired_learning_outcomes": "<p><strong>CO1:</strong> Explain the structure and functions of computer systems and hardware architecture.</p><p>Describe the categories and functions of system and application software.</p><p>Apply number systems and data representation in computing tasks.</p>",
+        "teaching_learning_activities": "Interactive discussion\nProblem-solving drill\nLaboratory work"
+      },
+      {
+        "_rowId": "2f674f75-bfe0-4274-a219-25d6b25ac9d4",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835.",
+        "time_frame": "Weeks 6-7",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Operating System Environments and Productivity Tools</strong></p><ul><li>Operating system functions and file management</li><li>Word processing and spreadsheet tasks</li><li>Presentation and collaboration tools</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Operating System Environments and Productivity Tools</strong></p><ul><li>Operating system functions and file management</li><li>Word processing and spreadsheet tasks</li><li>Presentation and collaboration tools</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Laboratory Exercise\nDeliverables",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "2f674f75-bfe0-4274-a219-25d6b25ac9d4",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "a85d63111415f18f8b47af55",
+              "text": "Operating System Environments and Productivity Tools; Operating system functions and file management; Word processing and spreadsheet tasks; Presentation and collaboration tools",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Operating System Environments and Productivity Tools; Operating system functions and file management; Word processing and spreadsheet tasks; Presentation and collaboration tools",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Computer fundamentals",
+              "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "campus": true,
+              "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "citationId": "b:30835",
+              "inBibliography": false,
+              "identityFingerprint": "5483a3c3b03d5855a5ebb7a0"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection networks -- 4.1 Questions about interconnection networks -- 4.2 Uses of interconnection networks -- 4.3 Networks basics -- 5 Security for communication systems -- 5. Security for communication systems -- 5.1 Security objectives -- 5.2 Third-party protection -- 5.3 Types of attacks -- 5.4 Security in communication protocols and networks -- 6. Introduction to the computer graphics -- 6.1 Graphics areas -- 6.2 Major applications -- 6.3 Graphics APIS -- 6.4 Graphics pipeline -- 6.5 Numerical issues -- 6.6 Efficiency -- 6.7 Designing and coding -- 6.8 Painting and drawing -- 6.9 Components of three-dimensional -- 7. Introduction to 3-D computer graphics -- 7.1 Transformations in 3D -- 7.2 Lighting and material -- 7.3 Textures -- 8. Computer animations -- 8.1 Principles of animation -- 8.2 Keyframing -- 8.3 Deformations -- 8.4 Character animation.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]",
+              "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "evidenceId": "c_cmw8g5w5z00wjjmseoq01l0tu_0",
+              "contentHash": "cc2aa41b7d7ba776d8cc32d8"
+            }
+          ],
+          "rowIndex": 3,
+          "topicHash": "a85d63111415f18f8b47af55",
+          "topicText": "<p><strong>Operating System Environments and Productivity Tools</strong></p><ul><li>Operating system functions and file management</li><li>Word processing and spreadsheet tasks</li><li>Presentation and collaboration tools</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions",
+              "method": "semantic_judgment",
+              "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "evidenceId": "c_cmw8g5w5z00wjjmseoq01l0tu_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "dc53874a182da029c3769e24",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": [
+            "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory workstations\nProductivity software",
+        "desired_learning_outcomes": "<p><strong>CO5:</strong> Apply productivity tools to accomplish organizational tasks.</p><p>Perform file and folder management in an operating system environment.</p><p>Demonstrate proficiency in word processing, spreadsheet, and presentation tasks.</p>",
+        "teaching_learning_activities": "Interactive discussion\nGuided laboratory work\nHands-on practice"
+      },
+      {
+        "_rowId": "7781d8a6-156b-4334-89a0-734d1162ea1d",
+        "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+        "references": "",
+        "time_frame": "Week 8",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Midterm Project Integration: Productivity Tools for Organizational Tasks</strong></p><ul><li>Organizational task analysis</li><li>Productivity tool outputs for a business scenario</li><li>Project consultation and presentation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+        "content_area": "<p><strong>Midterm Project Integration: Productivity Tools for Organizational Tasks</strong></p><ul><li>Organizational task analysis</li><li>Productivity tool outputs for a business scenario</li><li>Project consultation and presentation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+        "assessment_tasks": "Midterm Project\nDeliverables",
+        "_referenceMapping": {
+          "gaps": [
+            {
+              "phrase": "Midterm Project Integration: Productivity Tools for Organizational Tasks; Organizational task analysis; Productivity tool outputs for a business scenario; Project consultation and presentation",
+              "reason": "search_truncated",
+              "status": "unavailable",
+              "componentId": "t1:c1"
+            }
+          ],
+          "rowId": "7781d8a6-156b-4334-89a0-734d1162ea1d",
+          "status": "unavailable",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "62c5044913cfd21d1e1362ed",
+              "text": "Midterm Project Integration: Productivity Tools for Organizational Tasks; Organizational task analysis; Productivity tool outputs for a business scenario; Project consultation and presentation",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Midterm Project Integration: Productivity Tools for Organizational Tasks; Organizational task analysis; Productivity tool outputs for a business scenario; Project consultation and presentation",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [],
+          "evidence": [],
+          "rowIndex": 4,
+          "topicHash": "62c5044913cfd21d1e1362ed",
+          "topicText": "<p><strong>Midterm Project Integration: Productivity Tools for Organizational Tasks</strong></p><ul><li>Organizational task analysis</li><li>Productivity tool outputs for a business scenario</li><li>Project consultation and presentation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+          "topicField": "content_area",
+          "assignments": [],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": true,
+            "unavailable": false,
+            "pathsCompleted": 8
+          },
+          "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": []
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nProject rubric",
+        "desired_learning_outcomes": "<p><strong>CO2:</strong> Describe the role of the computing industry and the IT profession in organizations.</p><p><strong>CO5:</strong> Apply productivity tools to accomplish organizational tasks.</p><p>Examine organizational tasks that can be supported by computing solutions.</p>",
+        "teaching_learning_activities": "Project consultation\nGroup dynamics\nPeer review"
+      },
+      {
+        "_rowId": "5b03cc82-1245-492a-8854-be5fb19994c6",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Victor Benevent Raj A., S. Kevin Andrews. 2023. Computer System Architecture. http://magesticts.com/Books/14.pdf.",
+        "time_frame": "Week 9",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Computer Systems, Software, Data Representation, and Productivity Tools</strong></p><ul><li>Computer systems and hardware architecture</li><li>Software and data representation</li><li>Operating system environments and productivity tools</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Integration of Computer Systems, Software, Data Representation, and Productivity Tools</strong></p><ul><li>Computer systems and hardware architecture</li><li>Software and data representation</li><li>Operating system environments and productivity tools</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Midterm Examination",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "5b03cc82-1245-492a-8854-be5fb19994c6",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "834eaec44667f1c6cbb89510",
+              "text": "Integration of Computer Systems, Software, Data Representation, and Productivity Tools; Computer systems and hardware architecture; Software and data representation; Operating system environments and productivity tools",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Integration of Computer Systems, Software, Data Representation, and Productivity Tools; Computer systems and hardware architecture; Software and data representation; Operating system environments and productivity tools",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Computer System Architecture",
+              "bookId": "cmtj18j5c006xv08kik5fo5k7",
+              "campus": false,
+              "sourceId": "cmtj18j5c006xv08kik5fo5k7",
+              "citationId": "d:10.47716/978-93-92090-10-3",
+              "inBibliography": false,
+              "identityFingerprint": "3c4a43b0837773df979eae5e"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "System Architecture is a comprehensive book that provides a detailed understanding of computer systems and their organization. The book is divided into five units, each of which deals with a specific topic related to computer architecture. In Unit I, the book covers Data Representation, which includes topics like data types, complements, register transfer language, register transfer bus, and memory transfers. Additionally, it explains Arithmetic, Logic, and Shift unit along with the introduction of basic computer organization and design, which covers instruction codes, computer registers, computer instructions, timing and control, and instruction cycle. Unit II focuses on Memory Reference Instructions, Input-Output, and Interrupt. Furthermore, the book introduces programming the basic computer, machine language, assembly language, the assembler, program loops, programming arithmetic, and logic operations and subroutines. Unit III covers Central Processing Unit, including General Register Organization, Stack Organization, Instruction Formats, addressing modes, data transfer, and manipulation, and Reduced Instruction Set Computer (RISC). In Unit IV, the book explains computer arithmetic, such as addition and subtraction, multiplication algorithms, division algorithms, input-output interface, priority interrupt-direct memory access, and input-output processor. Finally, Unit V concentrates on Memory Organization, including memory hierarchy, main memory, auxiliary memory, associative memory, cache memory, virtual memory, and the characteristics of multiprocessors. In conclusion,",
+              "basis": "catalog_description",
+              "locator": "description:0",
+              "sourceId": "cmtj18j5c006xv08kik5fo5k7",
+              "evidenceId": "d_cmtj18j5c006xv08kik5fo5k7_0",
+              "contentHash": "04c1f9240d3f5d4c6eea5e59"
+            }
+          ],
+          "rowIndex": 5,
+          "topicHash": "834eaec44667f1c6cbb89510",
+          "topicText": "<p><strong>Integration of Computer Systems, Software, Data Representation, and Productivity Tools</strong></p><ul><li>Computer systems and hardware architecture</li><li>Software and data representation</li><li>Operating system environments and productivity tools</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_description",
+              "quote": "In Unit I, the book covers Data Representation, which includes topics like data types, complements, register transfer language",
+              "method": "semantic_judgment",
+              "sourceId": "cmtj18j5c006xv08kik5fo5k7",
+              "evidenceId": "d_cmtj18j5c006xv08kik5fo5k7_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": true,
+            "unavailable": false,
+            "pathsCompleted": 8
+          },
+          "citationCellHash": "3ed6d63192cfd9c02c5c6bd0",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": [
+            "Victor Benevent Raj A., S. Kevin Andrews. 2023. Computer System Architecture. http://magesticts.com/Books/14.pdf."
+          ]
+        },
+        "resources_materials": "Examination booklet\nLearning Management System (LeOnS)",
+        "desired_learning_outcomes": "<p><strong>CO1:</strong> Explain the structure and functions of computer systems and hardware architecture.</p><p><strong>CO2:</strong> Describe the role of the computing industry and the IT profession in organizations.</p><p><strong>CO5:</strong> Apply productivity tools to accomplish organizational tasks.</p>",
+        "teaching_learning_activities": "Written examination"
+      },
+      {
+        "_rowId": "014bb7e8-fa14-4d5b-aaa2-c05ec571842a",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "Week 10",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}",
+        "content_area": "CARE WEEK",
+        "assessment_tasks": "N/A",
+        "resources_materials": "N/A",
+        "desired_learning_outcomes": "N/A",
+        "teaching_learning_activities": "N/A"
+      },
+      {
+        "_rowId": "69d96494-6bcf-45fe-86e2-b5ac9b096bc0",
+        "_sdgIds": "[\"SDG9\"]",
+        "references": "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835.",
+        "time_frame": "Weeks 11-12",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Network Communications and Internet Technologies</strong></p><ul><li>Network types, topologies, and media</li><li>Internet protocols and addressing</li><li>Internet services and connectivity</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+        "content_area": "<p><strong>Network Communications and Internet Technologies</strong></p><ul><li>Network types, topologies, and media</li><li>Internet protocols and addressing</li><li>Internet services and connectivity</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Laboratory Exercise\nQuiz",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "69d96494-6bcf-45fe-86e2-b5ac9b096bc0",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "440c74655d61ae074f4deca9",
+              "text": "Network Communications and Internet Technologies; Network types, topologies, and media; Internet protocols and addressing; Internet services and connectivity",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Network Communications and Internet Technologies; Network types, topologies, and media; Internet protocols and addressing; Internet services and connectivity",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Computer fundamentals",
+              "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "campus": true,
+              "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "citationId": "b:30835",
+              "inBibliography": false,
+              "identityFingerprint": "5483a3c3b03d5855a5ebb7a0"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection networks -- 4.1 Questions about interconnection networks -- 4.2 Uses of interconnection networks -- 4.3 Networks basics -- 5 Security for communication systems -- 5. Security for communication systems -- 5.1 Security objectives -- 5.2 Third-party protection -- 5.3 Types of attacks -- 5.4 Security in communication protocols and networks -- 6. Introduction to the computer graphics -- 6.1 Graphics areas -- 6.2 Major applications -- 6.3 Graphics APIS -- 6.4 Graphics pipeline -- 6.5 Numerical issues -- 6.6 Efficiency -- 6.7 Designing and coding -- 6.8 Painting and drawing -- 6.9 Components of three-dimensional -- 7. Introduction to 3-D computer graphics -- 7.1 Transformations in 3D -- 7.2 Lighting and material -- 7.3 Textures -- 8. Computer animations -- 8.1 Principles of animation -- 8.2 Keyframing -- 8.3 Deformations -- 8.4 Character animation.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]",
+              "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "evidenceId": "c_cmw8g5w5z00wjjmseoq01l0tu_0",
+              "contentHash": "cc2aa41b7d7ba776d8cc32d8"
+            }
+          ],
+          "rowIndex": 7,
+          "topicHash": "440c74655d61ae074f4deca9",
+          "topicText": "<p><strong>Network Communications and Internet Technologies</strong></p><ul><li>Network types, topologies, and media</li><li>Internet protocols and addressing</li><li>Internet services and connectivity</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology",
+              "method": "semantic_judgment",
+              "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "evidenceId": "c_cmw8g5w5z00wjjmseoq01l0tu_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "dc53874a182da029c3769e24",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": [
+            "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nNetwork simulation tools",
+        "desired_learning_outcomes": "<p><strong>CO3:</strong> Explain network communications and internet technologies.</p><p>Identify network types, topologies, and transmission media.</p><p>Examine the functions of internet protocols and services.</p>",
+        "teaching_learning_activities": "Interactive discussion\nLaboratory work\nCase analysis"
+      },
+      {
+        "_rowId": "82c0a638-c088-4fa2-ac22-afdbbdd645bc",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Saxena, Preeti. 2024. Information technology. S.K. Kataria & Sons. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30853.",
+        "time_frame": "Week 13",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Basic Database Concepts</strong></p><ul><li>Tables, records, fields, and keys</li><li>Relationships and data integrity</li><li>Basic query operations</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Basic Database Concepts</strong></p><ul><li>Tables, records, fields, and keys</li><li>Relationships and data integrity</li><li>Basic query operations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Laboratory Exercise\nQuiz",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "82c0a638-c088-4fa2-ac22-afdbbdd645bc",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "715084f4910fbd611da12b86",
+              "text": "Basic Database Concepts; Tables, records, fields, and keys; Relationships and data integrity; Basic query operations",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Basic Database Concepts; Tables, records, fields, and keys; Relationships and data integrity; Basic query operations",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Information technology",
+              "bookId": "cmuz90jhl013wuj8ktpiuhflv",
+              "campus": true,
+              "sourceId": "cmuz90jhl013wuj8ktpiuhflv",
+              "citationId": "b:30853",
+              "inBibliography": false,
+              "identityFingerprint": "7835187f82c84afa9c08cd27"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "Part A: Employability skills -- Unit 1. Communication skills-II -- Methods of communication skills -- Verbal communication -- Non-verbal communication -- Communication cycle and importance of feedback -- Barriers to effective communication -- Writing skills-Parts of speech -- Writing skills-sentences -- Unit 2. Self-management skills-II -- Stress management -- Self-awareness-strength and weakness analysis -- Self-motivation -- Self-regulation-goal setting -- Self-regulation-time management -- Unit 3. Information and communication technology skills-II -- Basic computer operation -- Different types of operating system and basic file operations -- Computer care and maintenance -- Computer security and privacy -- Unit 4. Entrepreneurial skills-II -- Entrepreneurship and society -- Qualities and functions of an entrepreneur -- Myths about -- Entrepreneurship as a career option -- Unit 5. Green Skills-II -- Sustainable development -- Our role in sustainable development -- Part B: Subject specific skills -- Unit 1. Digital documentation (advanced) -- Styles in a document -- Insert and use image in the document -- Create and use template -- Create and customize table of content -- Implementing mail merge -- Unit 2. Electronic spreadsheet (Advanced) -- Analyze data using scenarios and goal seek -- Link data and spreadsheet -- Share and review a spreadsheet -- Create and use macros in spreadsheet -- Unit 3. Database Management System -- Introducing databases -- Creating database and tables -- Queries in LibreOffice Base -- Form wizard -- Report wizard -- Unit 4. Web Applications and Security -- Accessibility options on computer -- Networking fundamentals -- Online transaction -- Internet security -- Maintain workplace safety -- Prevent accidents and emergencies -- Protect health and safety at work.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]",
+              "sourceId": "cmuz90jhl013wuj8ktpiuhflv",
+              "evidenceId": "c_cmuz90jhl013wuj8ktpiuhflv_0",
+              "contentHash": "b788b2c6575484b1af419ad7"
+            }
+          ],
+          "rowIndex": 8,
+          "topicHash": "715084f4910fbd611da12b86",
+          "topicText": "<p><strong>Basic Database Concepts</strong></p><ul><li>Tables, records, fields, and keys</li><li>Relationships and data integrity</li><li>Basic query operations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "Unit 3. Database Management System -- Introducing databases -- Creating database and tables -- Queries in LibreOffice Base -- Form wizard -- Report wizard",
+              "method": "semantic_judgment",
+              "sourceId": "cmuz90jhl013wuj8ktpiuhflv",
+              "evidenceId": "c_cmuz90jhl013wuj8ktpiuhflv_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "6eea0cbc9f3ec6bfd4edef5d",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": [
+            "Saxena, Preeti. 2024. Information technology. S.K. Kataria & Sons. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30853."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nSample database files",
+        "desired_learning_outcomes": "<p><strong>CO4:</strong> Describe basic database concepts and their role in information systems.</p><p>Identify tables, records, fields, and relationships.</p><p>Apply basic query operations on a sample database.</p>",
+        "teaching_learning_activities": "Interactive discussion\nGuided laboratory work\nProblem-solving drill"
+      },
+      {
+        "_rowId": "79bedde0-d6c6-4fd2-972e-882bf06b167b",
+        "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+        "references": "Donahoe, Lee. 2022. Learn enough HTML, CSS and layout to be dangerous. Pearson/Addison-Wesley. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30397.",
+        "time_frame": "Weeks 14-15",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Basic Web Development</strong></p><ul><li>Web page structure and elements</li><li>Formatting and linking content</li><li>Publishing a simple web page</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+        "content_area": "<p><strong>Basic Web Development</strong></p><ul><li>Web page structure and elements</li><li>Formatting and linking content</li><li>Publishing a simple web page</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+        "assessment_tasks": "Laboratory Exercise\nDeliverables",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "79bedde0-d6c6-4fd2-972e-882bf06b167b",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "0a2271e6bc107e29eba6cb28",
+              "text": "Basic Web Development; Web page structure and elements; Formatting and linking content; Publishing a simple web page",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Basic Web Development; Web page structure and elements; Formatting and linking content; Publishing a simple web page",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Learn enough HTML, CSS and layout to be dangerous",
+              "bookId": "cmtsgcrzn0068cz8kiufu3fdu",
+              "campus": true,
+              "sourceId": "cmtsgcrzn0068cz8kiufu3fdu",
+              "citationId": "b:30397",
+              "inBibliography": false,
+              "identityFingerprint": "e0c8c2bffeec8b3f5012c27f"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "Part I. Hypertext markup language -- Basic HTML -- Filling in the index page -- More pages, more tags -- Inline styling -- Part II. Cascading style sheets and page layout -- Introduction to CSS -- The style of style -- CSS values: color and sizing -- The box model -- Laying it all out -- Page templates and frontmatter -- Specialty page layouts with flexbox -- Adding a blog -- Mobile media queries -- Adding more little touches -- CSS grid -- Part III. Custom domains -- A name of our own -- Custom email.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]",
+              "sourceId": "cmtsgcrzn0068cz8kiufu3fdu",
+              "evidenceId": "c_cmtsgcrzn0068cz8kiufu3fdu_0",
+              "contentHash": "6e5c11a2d86aa0b278dc8963"
+            }
+          ],
+          "rowIndex": 9,
+          "topicHash": "0a2271e6bc107e29eba6cb28",
+          "topicText": "<p><strong>Basic Web Development</strong></p><ul><li>Web page structure and elements</li><li>Formatting and linking content</li><li>Publishing a simple web page</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "Part I. Hypertext markup language -- Basic HTML -- Filling in the index page -- More pages, more tags -- Inline styling",
+              "method": "semantic_judgment",
+              "sourceId": "cmtsgcrzn0068cz8kiufu3fdu",
+              "evidenceId": "c_cmtsgcrzn0068cz8kiufu3fdu_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": true,
+            "unavailable": false,
+            "pathsCompleted": 4
+          },
+          "citationCellHash": "61de71b20b7ec961d5546dd7",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": [
+            "Donahoe, Lee. 2022. Learn enough HTML, CSS and layout to be dangerous. Pearson/Addison-Wesley. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30397."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory workstations\nWeb authoring tools",
+        "desired_learning_outcomes": "<p><strong>CO6:</strong> Apply basic web development techniques to present information.</p><p>Identify the structure and elements of a web page.</p><p>Demonstrate the creation of a simple web page for an organizational need.</p>",
+        "teaching_learning_activities": "Interactive discussion\nHands-on practice\nPeer review"
+      },
+      {
+        "_rowId": "80ea3453-0171-4d74-a572-cd0926ee8fa7",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Shekhar, Shashi. 2023. Information assistance and security. Venus Books. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29209.",
+        "time_frame": "Week 16",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Information Security and Ethical and Societal Impacts of Computing</strong></p><ul><li>Security threats and protective measures</li><li>Ethical, legal, and social responsibilities</li><li>Societal impacts of modern computing</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Information Security and Ethical and Societal Impacts of Computing</strong></p><ul><li>Security threats and protective measures</li><li>Ethical, legal, and social responsibilities</li><li>Societal impacts of modern computing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Quiz\nDeliverables",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "80ea3453-0171-4d74-a572-cd0926ee8fa7",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "88eb018ad5269eaa659cb6b8",
+              "text": "Information Security and Ethical and Societal Impacts of Computing; Security threats and protective measures; Ethical, legal, and social responsibilities; Societal impacts of modern computing",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Information Security and Ethical and Societal Impacts of Computing; Security threats and protective measures; Ethical, legal, and social responsibilities; Societal impacts of modern computing",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Information assistance and security",
+              "bookId": "cmtsgcs3v0077cz8kjc95c0gg",
+              "campus": true,
+              "sourceId": "cmtsgcs3v0077cz8kjc95c0gg",
+              "citationId": "b:29209",
+              "inBibliography": false,
+              "identityFingerprint": "91b3b0f31009934b68f754aa"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "Special focus on computer security model and cyber security standards -- Computer security and insecurity: an introductory overview -- Database management system, data security. model and object database: an overview -- Role of antivirus softwares in computer security -- Secure coding, access control, capability-based and cloud computing security -- Special focus on computer data hierarchy, store, database design and theory -- Special focus on internet privacy, network security, cyber defense and security architecture -- Focus on computer database storage, transaction, replication and security -- Security in IT.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]",
+              "sourceId": "cmtsgcs3v0077cz8kjc95c0gg",
+              "evidenceId": "c_cmtsgcs3v0077cz8kjc95c0gg_0",
+              "contentHash": "4b909b180d9bec2c98c2b283"
+            }
+          ],
+          "rowIndex": 10,
+          "topicHash": "88eb018ad5269eaa659cb6b8",
+          "topicText": "<p><strong>Information Security and Ethical and Societal Impacts of Computing</strong></p><ul><li>Security threats and protective measures</li><li>Ethical, legal, and social responsibilities</li><li>Societal impacts of modern computing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "Special focus on computer security model and cyber security standards -- Computer security and insecurity: an introductory overview",
+              "method": "semantic_judgment",
+              "sourceId": "cmtsgcs3v0077cz8kjc95c0gg",
+              "evidenceId": "c_cmtsgcs3v0077cz8kjc95c0gg_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "3d598d965e2c8f24fa38287d",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": [
+            "Shekhar, Shashi. 2023. Information assistance and security. Venus Books. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29209."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nCase studies",
+        "desired_learning_outcomes": "<p><strong>CO7:</strong> Examine information security concepts and practices.</p><p><strong>CO8:</strong> Analyze the ethical and societal impacts of modern computing.</p><p>Identify security threats and protective measures.</p><p>Examine ethical, legal, and social responsibilities in computing.</p>",
+        "teaching_learning_activities": "Interactive discussion\nCase analysis\nDebate"
+      },
+      {
+        "_rowId": "9726299a-295f-410c-8a88-976a34557232",
+        "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+        "references": "",
+        "time_frame": "Week 17",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Final Project Integration: Web-Based Information Solution for an Organizational Problem</strong></p><ul><li>Web page development for an organizational need</li><li>Security and ethical considerations in the solution</li><li>Project presentation and consultation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+        "content_area": "<p><strong>Final Project Integration: Web-Based Information Solution for an Organizational Problem</strong></p><ul><li>Web page development for an organizational need</li><li>Security and ethical considerations in the solution</li><li>Project presentation and consultation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+        "assessment_tasks": "Final Project\nDeliverables",
+        "_referenceMapping": {
+          "gaps": [
+            {
+              "phrase": "Final Project Integration: Web-Based Information Solution for an Organizational Problem; Web page development for an organizational need; Security and ethical considerations in the solution; Project presentation",
+              "reason": "search_truncated",
+              "status": "unavailable",
+              "componentId": "t1:c1"
+            }
+          ],
+          "rowId": "9726299a-295f-410c-8a88-976a34557232",
+          "status": "unavailable",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "1bfc88839893178da407611a",
+              "text": "Final Project Integration: Web-Based Information Solution for an Organizational Problem; Web page development for an organizational need; Security and ethical considerations in the solution; Project presentation",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Final Project Integration: Web-Based Information Solution for an Organizational Problem; Web page development for an organizational need; Security and ethical considerations in the solution; Project presentation",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [],
+          "evidence": [],
+          "rowIndex": 11,
+          "topicHash": "1bfc88839893178da407611a",
+          "topicText": "<p><strong>Final Project Integration: Web-Based Information Solution for an Organizational Problem</strong></p><ul><li>Web page development for an organizational need</li><li>Security and ethical considerations in the solution</li><li>Project presentation and consultation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+          "topicField": "content_area",
+          "assignments": [],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": true,
+            "unavailable": false,
+            "pathsCompleted": 8
+          },
+          "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": []
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nProject rubric",
+        "desired_learning_outcomes": "<p><strong>CO6:</strong> Apply basic web development techniques to present information.</p><p><strong>CO7:</strong> Examine information security concepts and practices.</p><p><strong>CO9:</strong> Demonstrate the integration of computing concepts in a solution for an organizational problem.</p>",
+        "teaching_learning_activities": "Project consultation\nGroup dynamics\nPeer review"
+      },
+      {
+        "_rowId": "d0fe9c32-a452-43b1-9b4e-666f01f63f7a",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Saxena, Preeti. 2024. Information technology. S.K. Kataria & Sons. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30853.",
+        "time_frame": "Week 18",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Networks, Databases, Web Development, Security, and Ethical Impacts</strong></p><ul><li>Network communications and internet technologies</li><li>Basic database concepts</li><li>Basic web development</li><li>Information security and ethical and societal impacts</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Integration of Networks, Databases, Web Development, Security, and Ethical Impacts</strong></p><ul><li>Network communications and internet technologies</li><li>Basic database concepts</li><li>Basic web development</li><li>Information security and ethical and societal impacts</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Final Examination",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "d0fe9c32-a452-43b1-9b4e-666f01f63f7a",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "c31232c0e19d3f222ab4f8e0",
+              "text": "Integration of Networks, Databases, Web Development, Security, and Ethical Impacts; Network communications and internet technologies; Basic database concepts; Basic web development; Information security and ethical and societal impacts",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Integration of Networks, Databases, Web Development, Security, and Ethical Impacts; Network communications and internet technologies; Basic database concepts; Basic web development; Information security and ethical and societal impacts",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Information technology",
+              "bookId": "cmuz90jhl013wuj8ktpiuhflv",
+              "campus": true,
+              "sourceId": "cmuz90jhl013wuj8ktpiuhflv",
+              "citationId": "b:30853",
+              "inBibliography": false,
+              "identityFingerprint": "7835187f82c84afa9c08cd27"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "Part A: Employability skills -- Unit 1. Communication skills-II -- Methods of communication skills -- Verbal communication -- Non-verbal communication -- Communication cycle and importance of feedback -- Barriers to effective communication -- Writing skills-Parts of speech -- Writing skills-sentences -- Unit 2. Self-management skills-II -- Stress management -- Self-awareness-strength and weakness analysis -- Self-motivation -- Self-regulation-goal setting -- Self-regulation-time management -- Unit 3. Information and communication technology skills-II -- Basic computer operation -- Different types of operating system and basic file operations -- Computer care and maintenance -- Computer security and privacy -- Unit 4. Entrepreneurial skills-II -- Entrepreneurship and society -- Qualities and functions of an entrepreneur -- Myths about -- Entrepreneurship as a career option -- Unit 5. Green Skills-II -- Sustainable development -- Our role in sustainable development -- Part B: Subject specific skills -- Unit 1. Digital documentation (advanced) -- Styles in a document -- Insert and use image in the document -- Create and use template -- Create and customize table of content -- Implementing mail merge -- Unit 2. Electronic spreadsheet (Advanced) -- Analyze data using scenarios and goal seek -- Link data and spreadsheet -- Share and review a spreadsheet -- Create and use macros in spreadsheet -- Unit 3. Database Management System -- Introducing databases -- Creating database and tables -- Queries in LibreOffice Base -- Form wizard -- Report wizard -- Unit 4. Web Applications and Security -- Accessibility options on computer -- Networking fundamentals -- Online transaction -- Internet security -- Maintain workplace safety -- Prevent accidents and emergencies -- Protect health and safety at work.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]",
+              "sourceId": "cmuz90jhl013wuj8ktpiuhflv",
+              "evidenceId": "c_cmuz90jhl013wuj8ktpiuhflv_0",
+              "contentHash": "b788b2c6575484b1af419ad7"
+            }
+          ],
+          "rowIndex": 12,
+          "topicHash": "c31232c0e19d3f222ab4f8e0",
+          "topicText": "<p><strong>Integration of Networks, Databases, Web Development, Security, and Ethical Impacts</strong></p><ul><li>Network communications and internet technologies</li><li>Basic database concepts</li><li>Basic web development</li><li>Information security and ethical and societal impacts</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "Networking fundamentals -- Online transaction -- Internet security",
+              "method": "semantic_judgment",
+              "sourceId": "cmuz90jhl013wuj8ktpiuhflv",
+              "evidenceId": "c_cmuz90jhl013wuj8ktpiuhflv_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "6eea0cbc9f3ec6bfd4edef5d",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": [
+            "Saxena, Preeti. 2024. Information technology. S.K. Kataria & Sons. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30853."
+          ]
+        },
+        "resources_materials": "Examination booklet\nLearning Management System (LeOnS)",
+        "desired_learning_outcomes": "<p><strong>CO3:</strong> Explain network communications and internet technologies.</p><p><strong>CO4:</strong> Describe basic database concepts and their role in information systems.</p><p><strong>CO6:</strong> Apply basic web development techniques to present information.</p><p><strong>CO7:</strong> Examine information security concepts and practices.</p><p><strong>CO8:</strong> Analyze the ethical and societal impacts of modern computing.</p>",
+        "teaching_learning_activities": "Written examination"
+      },
+      {
+        "_rowId": "5a649e13-c0cd-4a52-acb9-514011184d98",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "Week 19",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}",
+        "content_area": "CARE WEEK",
+        "assessment_tasks": "N/A",
+        "resources_materials": "N/A",
+        "desired_learning_outcomes": "N/A",
+        "teaching_learning_activities": "N/A"
+      }
+    ],
+    "prerequisites": "CS 101, ITEC 321/W29 QA101s",
+    "course_outline": [
+      {
+        "week_range": "",
+        "learning_content": ""
+      }
+    ],
+    "course_title_2": "Introduction to Computing",
+    "degree_program": "Bachelor of Science in Information Technology",
+    "grading_system": [
+      {
+        "criteria": "<strong>Class Standing</strong>",
+        "percentage": "<p style=\"text-align:center\">40%</p>"
+      },
+      {
+        "criteria": "<strong>Examination</strong>",
+        "percentage": "<p style=\"text-align:center\">30%</p>"
+      },
+      {
+        "criteria": "<strong>Project</strong>",
+        "percentage": "<p style=\"text-align:center\">30%</p>"
+      },
+      {
+        "criteria": "<strong>TOTAL</strong>",
+        "percentage": "<p style=\"text-align:center\">100%</p>"
+      }
+    ],
+    "course_outcomes": [
+      {
+        "course_outcome": "<p><strong>CO1:</strong> Explain the structure and functions of computer systems and hardware architecture.</p>",
+        "course_indicator": "<p><strong>CI1:</strong> Describes input, processing, storage, and output components and the functions of the CPU, memory, and storage devices in a labeled system diagram.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO2:</strong> Describe the role of the computing industry and the IT profession in organizations.</p>",
+        "course_indicator": "<p><strong>CI2:</strong> Presents a short report identifying computing industry sectors and the tasks IT professionals perform in an organizational setting.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO3:</strong> Explain network communications and internet technologies.</p>",
+        "course_indicator": "<p><strong>CI3:</strong> Illustrates network types, topologies, media, and internet protocols with correct terminology in a laboratory output.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO4:</strong> Describe basic database concepts and their role in information systems.</p>",
+        "course_indicator": "<p><strong>CI4:</strong> Builds a sample table set with defined fields, keys, and relationships and explains how it supports an information system.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO5:</strong> Apply productivity tools to accomplish organizational tasks.</p>",
+        "course_indicator": "<p><strong>CI5:</strong> Produces word-processed, spreadsheet, and presentation outputs that meet stated task requirements and formatting criteria.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO6:</strong> Apply basic web development techniques to present information.</p>",
+        "course_indicator": "<p><strong>CI6:</strong> Publishes a simple, correctly structured web page that presents organizational information with working links.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO7:</strong> Examine information security concepts and practices.</p>",
+        "course_indicator": "<p><strong>CI7:</strong> Identifies security threats and matches each with an appropriate protective measure in a written case analysis.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO8:</strong> Analyze the ethical and societal impacts of modern computing.</p>",
+        "course_indicator": "<p><strong>CI8:</strong> Analyzes a computing issue and states its ethical, legal, and social implications with supporting evidence.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO9:</strong> Demonstrate the integration of computing concepts in a solution for an organizational problem.</p>",
+        "course_indicator": "<p><strong>CI9:</strong> Presents a working solution that combines system, software, data, network, and security concepts to address a stated organizational need.</p>"
+      }
+    ],
+    "instructor_email": "agbustarga@my.cspc.edu.ph, qa-instructor@cspc.edu.ph, qa-admin@cspc.edu.ph",
+    "program_outcomes": [
+      {
+        "program_outcome": "<p><strong>PO1:</strong> Apply knowledge of computing, science and mathematics appropriate to the discipline.</p>",
+        "program_indicator": "<p><strong>PI1:</strong> Applies mathematical principles, scientific concepts, and core computing theories to formulate, analyze, and solve domain-specific problems.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO2:</strong> Understand best practices and standards and their applications.</p>",
+        "program_indicator": "<p><strong>PI2:</strong> Demonstrates adherence to industry-recognized standards, architectural patterns, and coding best practices in the design and evaluation of IT solutions.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO3:</strong> Analyze complex problems, and identify and define the computing requirements appropriate to its solution.</p>",
+        "program_indicator": "<p><strong>PI3:</strong> Deconstructs complex domain problems to formulate accurate functional and non-functional computing requirements for a proposed system.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO4:</strong> Identify and analyze user needs and take them into account in the selection, creation, evaluation, and administration of computer-based systems.</p>",
+        "program_indicator": "<p><strong>PI4:</strong> Translates user requirement assessments into concrete specifications to guide the selection, configuration, and administration of computer-based systems.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO5:</strong> Apply knowledge through the use of current techniques, skills, tools, and practices necessary for the IT profession.</p>",
+        "program_indicator": "<p><strong>PI5:</strong> Utilizes contemporary IT frameworks, development environments, version control systems, and testing platforms to implement computing solutions.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO6:</strong> Integrate IT-based solutions into the user environment effectively.</p>",
+        "program_indicator": "<p><strong>PI6:</strong> Executes deployment and integration plans that seamlessly incorporate new IT solutions into an existing operational or business environment.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO7:</strong> Design, implement, and evaluate computer-based systems, processes, components, or programs to meet desired needs and requirements under various constraints.</p>",
+        "program_indicator": "<p><strong>PI7:</strong> Builds and evaluates a computer-based system that satisfies technical requirements while adhering to operational, financial, security, or usability constraints.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO8:</strong> Recognize the need for and engage in planning selflearning and improving performance as a foundation for continuing professional development.</p>",
+        "program_indicator": "<p><strong>PI8:</strong> Identifies personal knowledge gaps and independently acquires proficiency in emerging tools or concepts to adapt to shifting technology demands.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO9:</strong> Understand professional, ethical, legal, security and social issues and responsibilities in the utilization of information technology.</p>",
+        "program_indicator": "<p><strong>PI9:</strong> Applies relevant data privacy regulations, intellectual property laws, ethical standards, and genderresponsive and inclusive practices to IT system design, research, and technology deployment.</p>"
+      }
+    ],
+    "_courseSdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"(9) Industry, Innovation and Infrastructure; (4) Quality Education\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+    "contact_hours_lab": "3",
+    "contact_hours_lec": "2",
+    "consultation_hours": "",
+    "course_description": "This course provides an overview of the computing industry and the Information Technology profession, covering fundamental concepts of computer systems, hardware architecture, software, data representation, and operating systems. Students will explore network communications, internet technologies, basic database concepts, and information security, while examining the ethical and societal impacts of modern computing. Through hands-on laboratory exercises, learners will develop practical proficiency in operating system environments, productivity tools, and basic web development to solve real-world business and organizational problems.",
+    "program_chair_name": "<p><strong>FREDDIE B. PRIANNES, MIT</strong></p><p>Program Chair, BSIT</p>",
+    "course_requirements": [
+      {
+        "grading_period": "Midterm",
+        "project_tasks": "",
+        "time_frame": "August to October"
+      },
+      {
+        "grading_period": "Final Term",
+        "project_tasks": "",
+        "time_frame": "October to December"
+      }
+    ],
+    "grading_computation": "<p><strong>COMPUTATION FOR FINAL MIDTERM GRADE</strong></p><p>Midterm Grade (MG) = Class Standing (0.40) + Midterm Exam (0.30) + Project (0.30)</p><p><strong>COMPUTATION FOR TENTATIVE FINAL GRADE</strong></p><p>Tentative Final Grade (TFG) = Class Standing (0.40) + Final Exam (0.30) + Project (0.30)</p><p><strong>COMPUTATION FOR FINAL GRADE</strong></p><p>Final Grade (FG) = (Midterm Grade + Tentative Final Grade) / 2</p><p>Note: In order to pass the subject, the student must obtain at least 75% as equivalent grade</p>",
+    "semester_academic_year": "1<sup>st</sup> Semester, S/Y 2027-2028",
+    "alignment_assessment_tasks": [
+      {
+        "details": "",
+        "course_objective": "",
+        "summative_assessment_task": ""
+      }
+    ],
+    "course_assessment_measures": "<p><strong>MIDTERM PROJECT RUBRIC: Productivity Tools for Organizational Tasks</strong></p><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Organizational Task Analysis</strong></td><td>Identifies all organizational tasks in the business scenario and states the computing support required for each task.</td><td>Identifies most organizational tasks and states the computing support required for at least three quarters of them.</td><td>Identifies only half of the organizational tasks and states partial computing support for each.</td><td>Identifies fewer than half of the organizational tasks with no stated computing support.</td></tr><tr><td><strong>Word-Processed Output</strong></td><td>Produces a complete document with correct structure, formatting, and tables that meet all stated task requirements.</td><td>Produces a document meeting most requirements with minor formatting inconsistencies in one or two sections.</td><td>Produces a document meeting half of the requirements with noticeable formatting and structure errors.</td><td>Produces an incomplete document with unformatted or unstructured content.</td></tr><tr><td><strong>Spreadsheet Output</strong></td><td>Builds a working spreadsheet with accurate formulas, organized data, and correct computed results for all cases.</td><td>Builds a spreadsheet with accurate formulas and correct results for at least three quarters of the cases.</td><td>Builds a spreadsheet with correct results for only half of the cases and some formula errors.</td><td>Builds a spreadsheet with incorrect formulas and results for most cases.</td></tr><tr><td><strong>Presentation Output</strong></td><td>Delivers a clear presentation with complete slides, consistent formatting, and accurate content for the scenario.</td><td>Delivers a presentation with complete slides and accurate content, with minor formatting lapses.</td><td>Delivers a presentation with half of the required slides and some inaccurate content.</td><td>Delivers an incomplete presentation with unclear or inaccurate content.</td></tr><tr><td><strong>Consultation and Peer Review</strong></td><td>Attends all consultations, applies every recommendation received, and gives specific peer feedback.</td><td>Attends most consultations, applies most recommendations, and gives general peer feedback.</td><td>Attends half of the consultations and applies only some recommendations.</td><td>Attends few consultations and applies no recommendations.</td></tr></tbody><p></p><p><strong>MIDTERM EXAMINATION RUBRIC: Computer Systems, Software, Data Representation, and Productivity Tools</strong></p><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Computer Systems and Hardware Architecture</strong></td><td>Explains all input, processing, storage, and output components and the functions of CPU, memory, and storage devices accurately.</td><td>Explains most components and functions accurately with one or two omissions.</td><td>Explains only half of the components and functions with some inaccuracies.</td><td>Explains fewer than half of the components with major inaccuracies.</td></tr><tr><td><strong>Software and Data Representation</strong></td><td>Distinguishes system and application software and performs all number system and data representation conversions correctly.</td><td>Distinguishes software categories and performs most conversions correctly with minor errors.</td><td>Distinguishes software categories partially and performs only half of the conversions correctly.</td><td>Shows limited understanding of software categories and incorrect conversions.</td></tr><tr><td><strong>Operating Systems and Productivity Tools</strong></td><td>Describes operating system functions and file management and applies productivity tool operations correctly in all items.</td><td>Describes operating system functions and applies productivity operations correctly in most items.</td><td>Describes operating system functions partially and applies productivity operations in half of the items.</td><td>Shows limited knowledge of operating system functions and productivity operations.</td></tr><tr><td><strong>Computing Industry and IT Profession</strong></td><td>Describes computing industry sectors and IT professional roles in organizations with accurate examples.</td><td>Describes industry sectors and IT roles with mostly accurate examples.</td><td>Describes only some industry sectors and IT roles with limited examples.</td><td>Describes industry sectors and IT roles inaccurately or without examples.</td></tr></tbody><p></p><p><strong>FINAL PROJECT RUBRIC: Web-Based Information Solution for an Organizational Problem</strong></p><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Web Page Structure and Elements</strong></td><td>Publishes a correctly structured web page with all required elements, headings, and content sections present.</td><td>Publishes a structured web page with most required elements and minor structural lapses.</td><td>Publishes a web page with only half of the required elements and visible structural errors.</td><td>Publishes an incomplete web page with missing elements and broken structure.</td></tr><tr><td><strong>Formatting and Linking</strong></td><td>Formats all content consistently and provides working links to every required page and resource.</td><td>Formats most content consistently and provides working links for at least three quarters of the items.</td><td>Formats half of the content consistently and provides working links for only half of the items.</td><td>Formats content inconsistently and provides broken or missing links.</td></tr><tr><td><strong>Database Support</strong></td><td>Defines tables, fields, keys, and relationships correctly and explains how the data supports the organizational need.</td><td>Defines most tables, fields, keys, and relationships correctly with a brief explanation of data support.</td><td>Defines only half of the tables and relationships correctly with a limited explanation.</td><td>Defines tables and relationships incorrectly with no explanation of data support.</td></tr><tr><td><strong>Security and Ethical Considerations</strong></td><td>Identifies relevant security threats and ethical, legal, and social responsibilities and applies protective measures to the solution.</td><td>Identifies most security threats and responsibilities and applies protective measures to most of the solution.</td><td>Identifies only some security threats and responsibilities with partial protective measures.</td><td>Identifies few security threats or responsibilities and applies no protective measures.</td></tr><tr><td><strong>Project Presentation and Consultation</strong></td><td>Presents the solution clearly, answers all panel questions, and applies every consultation recommendation.</td><td>Presents the solution clearly, answers most panel questions, and applies most recommendations.</td><td>Presents the solution with some clarity, answers half of the panel questions, and applies some recommendations.</td><td>Presents the solution unclearly, answers few panel questions, and applies no recommendations.</td></tr></tbody><p></p><p><strong>FINAL EXAMINATION RUBRIC: Networks, Databases, Web Development, Security, and Ethical Impacts</strong></p><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Network Communications and Internet Technologies</strong></td><td>Explains network types, topologies, media, protocols, and internet services accurately in all items.</td><td>Explains network types, topologies, media, and protocols accurately in most items.</td><td>Explains network concepts accurately in only half of the items.</td><td>Explains network concepts inaccurately in most items.</td></tr><tr><td><strong>Basic Database Concepts</strong></td><td>Describes tables, records, fields, keys, relationships, and query operations correctly with accurate examples.</td><td>Describes database concepts correctly with mostly accurate examples.</td><td>Describes database concepts partially with limited examples.</td><td>Describes database concepts inaccurately without examples.</td></tr><tr><td><strong>Basic Web Development</strong></td><td>Explains web page structure, elements, formatting, and linking correctly and applies them to all given cases.</td><td>Explains web page structure and linking correctly and applies them to most given cases.</td><td>Explains web page structure partially and applies it to only half of the cases.</td><td>Explains web page structure inaccurately and applies it to few cases.</td></tr><tr><td><strong>Information Security</strong></td><td>Identifies security threats and matches each with an appropriate protective measure in all items.</td><td>Identifies security threats and matches most with appropriate protective measures.</td><td>Identifies only half of the security threats with partial protective measures.</td><td>Identifies few security threats and matches no protective measures.</td></tr><tr><td><strong>Ethical and Societal Impacts</strong></td><td>Analyzes computing issues and states ethical, legal, and social implications with supporting evidence in all items.</td><td>Analyzes computing issues and states implications with evidence in most items.</td><td>Analyzes computing issues with limited evidence in only half of the items.</td><td>States implications without analysis or supporting evidence.</td></tr></tbody>",
+    "continuous_quality_improvement_measures": ""
+  },
+  "currentContents": {
+    "dean_name": "<p><strong>ROSEL O. ONESA, PhD.</strong></p><p>Dean, CCS</p>",
+    "sdg_focus": "(9) Industry, Innovation and Infrastructure; (4) Quality Education",
+    "course_code": "IT 101",
+    "prepared_by": "<p><strong>AGASSI BUSTARGA</strong></p><p><strong>QA INSTRUCTOR</strong></p><p><strong>QA ADMIN</strong></p>",
+    "course_title": "<p><strong>INTRODUCTION TO COMPUTING</strong></p>",
+    "credit_units": "3",
+    "_courseSdgIds": "[\"SDG9\",\"SDG4\"]",
+    "learning_plan": [
+      {
+        "_rowId": "b85fa022-ad15-416d-bff1-cec7949be8ff",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "",
+        "time_frame": "Week 1",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Course Orientation and Overview of the Computing Industry</strong></p><ul><li>Grading system, classroom policies, and VMG</li><li>Computing industry and the IT profession</li><li>Computer systems and hardware architecture</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Course Orientation and Overview of the Computing Industry</strong></p><ul><li>Grading system, classroom policies, and VMG</li><li>Computing industry and the IT profession</li><li>Computer systems and hardware architecture</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Attendance\nDiagnostic Quiz",
+        "_referenceMapping": {
+          "gaps": [
+            {
+              "phrase": "Course Orientation and Overview of the Computing Industry; Computing industry and the IT profession; Computer systems and hardware architecture",
+              "reason": "search_truncated",
+              "status": "unavailable",
+              "componentId": "t1:c1"
+            }
+          ],
+          "rowId": "b85fa022-ad15-416d-bff1-cec7949be8ff",
+          "status": "unavailable",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "3b8428885575264ff1b17c5d",
+              "text": "Course Orientation and Overview of the Computing Industry; Computing industry and the IT profession; Computer systems and hardware architecture",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Course Orientation and Overview of the Computing Industry; Computing industry and the IT profession; Computer systems and hardware architecture",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [],
+          "evidence": [],
+          "rowIndex": 0,
+          "topicHash": "3b8428885575264ff1b17c5d",
+          "topicText": "<p><strong>Course Orientation and Overview of the Computing Industry</strong></p><ul><li>Grading system, classroom policies, and VMG</li><li>Computing industry and the IT profession</li><li>Computer systems and hardware architecture</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "topicField": "content_area",
+          "assignments": [],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": true,
+            "unavailable": false,
+            "pathsCompleted": 8
+          },
+          "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": []
+        },
+        "resources_materials": "Course Syllabus\nPowerPoint Presentation\nLearning Management System (LeOnS)",
+        "desired_learning_outcomes": "<p><strong>CO1:</strong> Explain the structure and functions of computer systems and hardware architecture.</p><p><strong>CO2:</strong> Describe the role of the computing industry and the IT profession in organizations.</p><p>Recognize institutional VMG and course policies.</p>",
+        "teaching_learning_activities": "Interactive discussion\nGuided laboratory tour\nThink-pair-share"
+      },
+      {
+        "_rowId": "d37964ef-4298-4726-aa24-c465d121823e",
+        "_sdgIds": "[\"SDG9\"]",
+        "references": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+        "time_frame": "Weeks 2-3",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Computer Systems and Hardware Architecture</strong></p><ul><li>Input, processing, storage, and output components</li><li>CPU, memory, and storage devices</li><li>System unit assembly and peripheral identification</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+        "content_area": "<p><strong>Computer Systems and Hardware Architecture</strong></p><ul><li>Input, processing, storage, and output components</li><li>CPU, memory, and storage devices</li><li>System unit assembly and peripheral identification</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Laboratory Exercise\nQuiz",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "d37964ef-4298-4726-aa24-c465d121823e",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "426ec6f29825070400a4a69d",
+              "text": "Computer Systems and Hardware Architecture; Input, processing, storage, and output components; CPU, memory, and storage devices; System unit assembly and peripheral identification",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Computer Systems and Hardware Architecture; Input, processing, storage, and output components; CPU, memory, and storage devices; System unit assembly and peripheral identification",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Computer fundamentals",
+              "bookId": "cmtj8llq300bc5v8kvzsut52z",
+              "campus": true,
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "citationId": "b:11288",
+              "inBibliography": false,
+              "identityFingerprint": "77a378d21e55f13e74111f5c"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "\"This book, 'Computer Fundamentals', serves as a comprehensive guide to understanding the essential aspects of computers and their technologies. It is designed for students and professionals seeking a foundational knowledge of computer systems. The text covers a wide range of topics including computer components, operating systems, software and hardware interactions, computer networks, security measures, computer graphics, and animations. Each chapter delves into specific subjects, such as the types and functions of operating systems, network topologies and protocols, and the basics of computer security and graphics. Authored by Kumar, an experienced academic with a background in artificial intelligence and network security, the book aims to equip readers with the necessary knowledge to navigate and leverage the computing technology integral to modern life\"-- Worldcat. Table of Contents: 1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection n",
+              "basis": "catalog_description",
+              "locator": "description:0",
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+              "contentHash": "b0ca5a6779cbb5f961566bf3"
+            }
+          ],
+          "rowIndex": 1,
+          "topicHash": "426ec6f29825070400a4a69d",
+          "topicText": "<p><strong>Computer Systems and Hardware Architecture</strong></p><ul><li>Input, processing, storage, and output components</li><li>CPU, memory, and storage devices</li><li>System unit assembly and peripheral identification</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_description",
+              "quote": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks",
+              "method": "semantic_judgment",
+              "sourceId": "cmtj8llq300bc5v8kvzsut52z",
+              "evidenceId": "d_cmtj8llq300bc5v8kvzsut52z_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "1c60355f9ccb6a45857e2dbb",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": [
+            "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory workstations",
+        "desired_learning_outcomes": "<p><strong>CO1:</strong> Explain the structure and functions of computer systems and hardware architecture.</p><p>Identify input, processing, storage, and output components.</p><p>Examine the function of the CPU, memory, and storage devices.</p>",
+        "teaching_learning_activities": "Interactive discussion\nLaboratory work\nPeer demonstration"
+      },
+      {
+        "_rowId": "edbde372-a173-4062-9c4a-aca37c977f57",
+        "_sdgIds": "[\"SDG4\"]",
+        "references": "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835.",
+        "time_frame": "Weeks 4-5",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Software and Data Representation</strong></p><ul><li>System software and application software</li><li>Number systems and data representation</li><li>Units of data and character encoding</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+        "content_area": "<p><strong>Software and Data Representation</strong></p><ul><li>System software and application software</li><li>Number systems and data representation</li><li>Units of data and character encoding</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+        "assessment_tasks": "Laboratory Exercise\nQuiz",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "edbde372-a173-4062-9c4a-aca37c977f57",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "ec36b63e8871e887e82e8072",
+              "text": "Software and Data Representation; System software and application software; Number systems and data representation; Units of data and character encoding",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Software and Data Representation; System software and application software; Number systems and data representation; Units of data and character encoding",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Computer fundamentals",
+              "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "campus": true,
+              "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "citationId": "b:30835",
+              "inBibliography": false,
+              "identityFingerprint": "5483a3c3b03d5855a5ebb7a0"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection networks -- 4.1 Questions about interconnection networks -- 4.2 Uses of interconnection networks -- 4.3 Networks basics -- 5 Security for communication systems -- 5. Security for communication systems -- 5.1 Security objectives -- 5.2 Third-party protection -- 5.3 Types of attacks -- 5.4 Security in communication protocols and networks -- 6. Introduction to the computer graphics -- 6.1 Graphics areas -- 6.2 Major applications -- 6.3 Graphics APIS -- 6.4 Graphics pipeline -- 6.5 Numerical issues -- 6.6 Efficiency -- 6.7 Designing and coding -- 6.8 Painting and drawing -- 6.9 Components of three-dimensional -- 7. Introduction to 3-D computer graphics -- 7.1 Transformations in 3D -- 7.2 Lighting and material -- 7.3 Textures -- 8. Computer animations -- 8.1 Principles of animation -- 8.2 Keyframing -- 8.3 Deformations -- 8.4 Character animation.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]",
+              "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "evidenceId": "c_cmw8g5w5z00wjjmseoq01l0tu_0",
+              "contentHash": "cc2aa41b7d7ba776d8cc32d8"
+            }
+          ],
+          "rowIndex": 2,
+          "topicHash": "ec36b63e8871e887e82e8072",
+          "topicText": "<p><strong>Software and Data Representation</strong></p><ul><li>System software and application software</li><li>Number systems and data representation</li><li>Units of data and character encoding</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions",
+              "method": "semantic_judgment",
+              "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "evidenceId": "c_cmw8g5w5z00wjjmseoq01l0tu_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "dc53874a182da029c3769e24",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": [
+            "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nConversion worksheets",
+        "desired_learning_outcomes": "<p><strong>CO1:</strong> Explain the structure and functions of computer systems and hardware architecture.</p><p>Describe the categories and functions of system and application software.</p><p>Apply number systems and data representation in computing tasks.</p>",
+        "teaching_learning_activities": "Interactive discussion\nProblem-solving drill\nLaboratory work"
+      },
+      {
+        "_rowId": "2f674f75-bfe0-4274-a219-25d6b25ac9d4",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835.",
+        "time_frame": "Weeks 6-7",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Operating System Environments and Productivity Tools</strong></p><ul><li>Operating system functions and file management</li><li>Word processing and spreadsheet tasks</li><li>Presentation and collaboration tools</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Operating System Environments and Productivity Tools</strong></p><ul><li>Operating system functions and file management</li><li>Word processing and spreadsheet tasks</li><li>Presentation and collaboration tools</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Laboratory Exercise\nDeliverables",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "2f674f75-bfe0-4274-a219-25d6b25ac9d4",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "a85d63111415f18f8b47af55",
+              "text": "Operating System Environments and Productivity Tools; Operating system functions and file management; Word processing and spreadsheet tasks; Presentation and collaboration tools",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Operating System Environments and Productivity Tools; Operating system functions and file management; Word processing and spreadsheet tasks; Presentation and collaboration tools",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Computer fundamentals",
+              "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "campus": true,
+              "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "citationId": "b:30835",
+              "inBibliography": false,
+              "identityFingerprint": "5483a3c3b03d5855a5ebb7a0"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection networks -- 4.1 Questions about interconnection networks -- 4.2 Uses of interconnection networks -- 4.3 Networks basics -- 5 Security for communication systems -- 5. Security for communication systems -- 5.1 Security objectives -- 5.2 Third-party protection -- 5.3 Types of attacks -- 5.4 Security in communication protocols and networks -- 6. Introduction to the computer graphics -- 6.1 Graphics areas -- 6.2 Major applications -- 6.3 Graphics APIS -- 6.4 Graphics pipeline -- 6.5 Numerical issues -- 6.6 Efficiency -- 6.7 Designing and coding -- 6.8 Painting and drawing -- 6.9 Components of three-dimensional -- 7. Introduction to 3-D computer graphics -- 7.1 Transformations in 3D -- 7.2 Lighting and material -- 7.3 Textures -- 8. Computer animations -- 8.1 Principles of animation -- 8.2 Keyframing -- 8.3 Deformations -- 8.4 Character animation.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]",
+              "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "evidenceId": "c_cmw8g5w5z00wjjmseoq01l0tu_0",
+              "contentHash": "cc2aa41b7d7ba776d8cc32d8"
+            }
+          ],
+          "rowIndex": 3,
+          "topicHash": "a85d63111415f18f8b47af55",
+          "topicText": "<p><strong>Operating System Environments and Productivity Tools</strong></p><ul><li>Operating system functions and file management</li><li>Word processing and spreadsheet tasks</li><li>Presentation and collaboration tools</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions",
+              "method": "semantic_judgment",
+              "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "evidenceId": "c_cmw8g5w5z00wjjmseoq01l0tu_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "dc53874a182da029c3769e24",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": [
+            "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory workstations\nProductivity software",
+        "desired_learning_outcomes": "<p><strong>CO5:</strong> Apply productivity tools to accomplish organizational tasks.</p><p>Perform file and folder management in an operating system environment.</p><p>Demonstrate proficiency in word processing, spreadsheet, and presentation tasks.</p>",
+        "teaching_learning_activities": "Interactive discussion\nGuided laboratory work\nHands-on practice"
+      },
+      {
+        "_rowId": "7781d8a6-156b-4334-89a0-734d1162ea1d",
+        "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+        "references": "",
+        "time_frame": "Week 8",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Midterm Project Integration: Productivity Tools for Organizational Tasks</strong></p><ul><li>Organizational task analysis</li><li>Productivity tool outputs for a business scenario</li><li>Project consultation and presentation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+        "content_area": "<p><strong>Midterm Project Integration: Productivity Tools for Organizational Tasks</strong></p><ul><li>Organizational task analysis</li><li>Productivity tool outputs for a business scenario</li><li>Project consultation and presentation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+        "assessment_tasks": "Midterm Project\nDeliverables",
+        "_referenceMapping": {
+          "gaps": [
+            {
+              "phrase": "Midterm Project Integration: Productivity Tools for Organizational Tasks; Organizational task analysis; Productivity tool outputs for a business scenario; Project consultation and presentation",
+              "reason": "search_truncated",
+              "status": "unavailable",
+              "componentId": "t1:c1"
+            }
+          ],
+          "rowId": "7781d8a6-156b-4334-89a0-734d1162ea1d",
+          "status": "unavailable",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "62c5044913cfd21d1e1362ed",
+              "text": "Midterm Project Integration: Productivity Tools for Organizational Tasks; Organizational task analysis; Productivity tool outputs for a business scenario; Project consultation and presentation",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Midterm Project Integration: Productivity Tools for Organizational Tasks; Organizational task analysis; Productivity tool outputs for a business scenario; Project consultation and presentation",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [],
+          "evidence": [],
+          "rowIndex": 4,
+          "topicHash": "62c5044913cfd21d1e1362ed",
+          "topicText": "<p><strong>Midterm Project Integration: Productivity Tools for Organizational Tasks</strong></p><ul><li>Organizational task analysis</li><li>Productivity tool outputs for a business scenario</li><li>Project consultation and presentation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+          "topicField": "content_area",
+          "assignments": [],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": true,
+            "unavailable": false,
+            "pathsCompleted": 8
+          },
+          "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": []
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nProject rubric",
+        "desired_learning_outcomes": "<p><strong>CO2:</strong> Describe the role of the computing industry and the IT profession in organizations.</p><p><strong>CO5:</strong> Apply productivity tools to accomplish organizational tasks.</p><p>Examine organizational tasks that can be supported by computing solutions.</p>",
+        "teaching_learning_activities": "Project consultation\nGroup dynamics\nPeer review"
+      },
+      {
+        "_rowId": "5b03cc82-1245-492a-8854-be5fb19994c6",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Victor Benevent Raj A., S. Kevin Andrews. 2023. Computer System Architecture. http://magesticts.com/Books/14.pdf.",
+        "time_frame": "Week 9",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Computer Systems, Software, Data Representation, and Productivity Tools</strong></p><ul><li>Computer systems and hardware architecture</li><li>Software and data representation</li><li>Operating system environments and productivity tools</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Integration of Computer Systems, Software, Data Representation, and Productivity Tools</strong></p><ul><li>Computer systems and hardware architecture</li><li>Software and data representation</li><li>Operating system environments and productivity tools</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Midterm Examination",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "5b03cc82-1245-492a-8854-be5fb19994c6",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "834eaec44667f1c6cbb89510",
+              "text": "Integration of Computer Systems, Software, Data Representation, and Productivity Tools; Computer systems and hardware architecture; Software and data representation; Operating system environments and productivity tools",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Integration of Computer Systems, Software, Data Representation, and Productivity Tools; Computer systems and hardware architecture; Software and data representation; Operating system environments and productivity tools",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Computer System Architecture",
+              "bookId": "cmtj18j5c006xv08kik5fo5k7",
+              "campus": false,
+              "sourceId": "cmtj18j5c006xv08kik5fo5k7",
+              "citationId": "d:10.47716/978-93-92090-10-3",
+              "inBibliography": false,
+              "identityFingerprint": "3c4a43b0837773df979eae5e"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "System Architecture is a comprehensive book that provides a detailed understanding of computer systems and their organization. The book is divided into five units, each of which deals with a specific topic related to computer architecture. In Unit I, the book covers Data Representation, which includes topics like data types, complements, register transfer language, register transfer bus, and memory transfers. Additionally, it explains Arithmetic, Logic, and Shift unit along with the introduction of basic computer organization and design, which covers instruction codes, computer registers, computer instructions, timing and control, and instruction cycle. Unit II focuses on Memory Reference Instructions, Input-Output, and Interrupt. Furthermore, the book introduces programming the basic computer, machine language, assembly language, the assembler, program loops, programming arithmetic, and logic operations and subroutines. Unit III covers Central Processing Unit, including General Register Organization, Stack Organization, Instruction Formats, addressing modes, data transfer, and manipulation, and Reduced Instruction Set Computer (RISC). In Unit IV, the book explains computer arithmetic, such as addition and subtraction, multiplication algorithms, division algorithms, input-output interface, priority interrupt-direct memory access, and input-output processor. Finally, Unit V concentrates on Memory Organization, including memory hierarchy, main memory, auxiliary memory, associative memory, cache memory, virtual memory, and the characteristics of multiprocessors. In conclusion,",
+              "basis": "catalog_description",
+              "locator": "description:0",
+              "sourceId": "cmtj18j5c006xv08kik5fo5k7",
+              "evidenceId": "d_cmtj18j5c006xv08kik5fo5k7_0",
+              "contentHash": "04c1f9240d3f5d4c6eea5e59"
+            }
+          ],
+          "rowIndex": 5,
+          "topicHash": "834eaec44667f1c6cbb89510",
+          "topicText": "<p><strong>Integration of Computer Systems, Software, Data Representation, and Productivity Tools</strong></p><ul><li>Computer systems and hardware architecture</li><li>Software and data representation</li><li>Operating system environments and productivity tools</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_description",
+              "quote": "In Unit I, the book covers Data Representation, which includes topics like data types, complements, register transfer language",
+              "method": "semantic_judgment",
+              "sourceId": "cmtj18j5c006xv08kik5fo5k7",
+              "evidenceId": "d_cmtj18j5c006xv08kik5fo5k7_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": true,
+            "unavailable": false,
+            "pathsCompleted": 8
+          },
+          "citationCellHash": "3ed6d63192cfd9c02c5c6bd0",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": [
+            "Victor Benevent Raj A., S. Kevin Andrews. 2023. Computer System Architecture. http://magesticts.com/Books/14.pdf."
+          ]
+        },
+        "resources_materials": "Examination booklet\nLearning Management System (LeOnS)",
+        "desired_learning_outcomes": "<p><strong>CO1:</strong> Explain the structure and functions of computer systems and hardware architecture.</p><p><strong>CO2:</strong> Describe the role of the computing industry and the IT profession in organizations.</p><p><strong>CO5:</strong> Apply productivity tools to accomplish organizational tasks.</p>",
+        "teaching_learning_activities": "Written examination"
+      },
+      {
+        "_rowId": "014bb7e8-fa14-4d5b-aaa2-c05ec571842a",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "Week 10",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}",
+        "content_area": "CARE WEEK",
+        "assessment_tasks": "N/A",
+        "resources_materials": "N/A",
+        "desired_learning_outcomes": "N/A",
+        "teaching_learning_activities": "N/A"
+      },
+      {
+        "_rowId": "69d96494-6bcf-45fe-86e2-b5ac9b096bc0",
+        "_sdgIds": "[\"SDG9\"]",
+        "references": "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835.",
+        "time_frame": "Weeks 11-12",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Network Communications and Internet Technologies</strong></p><ul><li>Network types, topologies, and media</li><li>Internet protocols and addressing</li><li>Internet services and connectivity</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG9\"]}",
+        "content_area": "<p><strong>Network Communications and Internet Technologies</strong></p><ul><li>Network types, topologies, and media</li><li>Internet protocols and addressing</li><li>Internet services and connectivity</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Laboratory Exercise\nQuiz",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "69d96494-6bcf-45fe-86e2-b5ac9b096bc0",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "440c74655d61ae074f4deca9",
+              "text": "Network Communications and Internet Technologies; Network types, topologies, and media; Internet protocols and addressing; Internet services and connectivity",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Network Communications and Internet Technologies; Network types, topologies, and media; Internet protocols and addressing; Internet services and connectivity",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Computer fundamentals",
+              "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "campus": true,
+              "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "citationId": "b:30835",
+              "inBibliography": false,
+              "identityFingerprint": "5483a3c3b03d5855a5ebb7a0"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "1. Computer and operating systems -- Unit introduction -- 1.1 Understanding the Importance of computers -- 1.2 Types of software -- 1.3 Types of operating systems -- 1.4 Operating system tasks -- 2. Software and hardware interactions -- Unit introduction -- 2.1 Recognizing hardware working in a computer -- 2.2 Understanding system requests -- 2.3 Updating software -- 3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology -- 3.5 Network connectivity and procedures -- 3.6 Network services -- 3.7 Devices for network connecting -- 3.8 Network technologies -- 4. Interconnection networks -- 4.1 Questions about interconnection networks -- 4.2 Uses of interconnection networks -- 4.3 Networks basics -- 5 Security for communication systems -- 5. Security for communication systems -- 5.1 Security objectives -- 5.2 Third-party protection -- 5.3 Types of attacks -- 5.4 Security in communication protocols and networks -- 6. Introduction to the computer graphics -- 6.1 Graphics areas -- 6.2 Major applications -- 6.3 Graphics APIS -- 6.4 Graphics pipeline -- 6.5 Numerical issues -- 6.6 Efficiency -- 6.7 Designing and coding -- 6.8 Painting and drawing -- 6.9 Components of three-dimensional -- 7. Introduction to 3-D computer graphics -- 7.1 Transformations in 3D -- 7.2 Lighting and material -- 7.3 Textures -- 8. Computer animations -- 8.1 Principles of animation -- 8.2 Keyframing -- 8.3 Deformations -- 8.4 Character animation.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]",
+              "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "evidenceId": "c_cmw8g5w5z00wjjmseoq01l0tu_0",
+              "contentHash": "cc2aa41b7d7ba776d8cc32d8"
+            }
+          ],
+          "rowIndex": 7,
+          "topicHash": "440c74655d61ae074f4deca9",
+          "topicText": "<p><strong>Network Communications and Internet Technologies</strong></p><ul><li>Network types, topologies, and media</li><li>Internet protocols and addressing</li><li>Internet services and connectivity</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure</p>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "3. Fundamentals of computer networks -- 3.1 Models of computer networks -- 3.2 Types of computer network -- 3.3 Data communication media technology -- 3.4 Network topology",
+              "method": "semantic_judgment",
+              "sourceId": "cmw8g5w5z00wjjmseoq01l0tu",
+              "evidenceId": "c_cmw8g5w5z00wjjmseoq01l0tu_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "dc53874a182da029c3769e24",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": [
+            "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nNetwork simulation tools",
+        "desired_learning_outcomes": "<p><strong>CO3:</strong> Explain network communications and internet technologies.</p><p>Identify network types, topologies, and transmission media.</p><p>Examine the functions of internet protocols and services.</p>",
+        "teaching_learning_activities": "Interactive discussion\nLaboratory work\nCase analysis"
+      },
+      {
+        "_rowId": "82c0a638-c088-4fa2-ac22-afdbbdd645bc",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Saxena, Preeti. 2024. Information technology. S.K. Kataria & Sons. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30853.",
+        "time_frame": "Week 13",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Basic Database Concepts</strong></p><ul><li>Tables, records, fields, and keys</li><li>Relationships and data integrity</li><li>Basic query operations</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Basic Database Concepts</strong></p><ul><li>Tables, records, fields, and keys</li><li>Relationships and data integrity</li><li>Basic query operations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Laboratory Exercise\nQuiz",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "82c0a638-c088-4fa2-ac22-afdbbdd645bc",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "715084f4910fbd611da12b86",
+              "text": "Basic Database Concepts; Tables, records, fields, and keys; Relationships and data integrity; Basic query operations",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Basic Database Concepts; Tables, records, fields, and keys; Relationships and data integrity; Basic query operations",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Information technology",
+              "bookId": "cmuz90jhl013wuj8ktpiuhflv",
+              "campus": true,
+              "sourceId": "cmuz90jhl013wuj8ktpiuhflv",
+              "citationId": "b:30853",
+              "inBibliography": false,
+              "identityFingerprint": "7835187f82c84afa9c08cd27"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "Part A: Employability skills -- Unit 1. Communication skills-II -- Methods of communication skills -- Verbal communication -- Non-verbal communication -- Communication cycle and importance of feedback -- Barriers to effective communication -- Writing skills-Parts of speech -- Writing skills-sentences -- Unit 2. Self-management skills-II -- Stress management -- Self-awareness-strength and weakness analysis -- Self-motivation -- Self-regulation-goal setting -- Self-regulation-time management -- Unit 3. Information and communication technology skills-II -- Basic computer operation -- Different types of operating system and basic file operations -- Computer care and maintenance -- Computer security and privacy -- Unit 4. Entrepreneurial skills-II -- Entrepreneurship and society -- Qualities and functions of an entrepreneur -- Myths about -- Entrepreneurship as a career option -- Unit 5. Green Skills-II -- Sustainable development -- Our role in sustainable development -- Part B: Subject specific skills -- Unit 1. Digital documentation (advanced) -- Styles in a document -- Insert and use image in the document -- Create and use template -- Create and customize table of content -- Implementing mail merge -- Unit 2. Electronic spreadsheet (Advanced) -- Analyze data using scenarios and goal seek -- Link data and spreadsheet -- Share and review a spreadsheet -- Create and use macros in spreadsheet -- Unit 3. Database Management System -- Introducing databases -- Creating database and tables -- Queries in LibreOffice Base -- Form wizard -- Report wizard -- Unit 4. Web Applications and Security -- Accessibility options on computer -- Networking fundamentals -- Online transaction -- Internet security -- Maintain workplace safety -- Prevent accidents and emergencies -- Protect health and safety at work.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]",
+              "sourceId": "cmuz90jhl013wuj8ktpiuhflv",
+              "evidenceId": "c_cmuz90jhl013wuj8ktpiuhflv_0",
+              "contentHash": "b788b2c6575484b1af419ad7"
+            }
+          ],
+          "rowIndex": 8,
+          "topicHash": "715084f4910fbd611da12b86",
+          "topicText": "<p><strong>Basic Database Concepts</strong></p><ul><li>Tables, records, fields, and keys</li><li>Relationships and data integrity</li><li>Basic query operations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "Unit 3. Database Management System -- Introducing databases -- Creating database and tables -- Queries in LibreOffice Base -- Form wizard -- Report wizard",
+              "method": "semantic_judgment",
+              "sourceId": "cmuz90jhl013wuj8ktpiuhflv",
+              "evidenceId": "c_cmuz90jhl013wuj8ktpiuhflv_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "6eea0cbc9f3ec6bfd4edef5d",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": [
+            "Saxena, Preeti. 2024. Information technology. S.K. Kataria & Sons. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30853."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nSample database files",
+        "desired_learning_outcomes": "<p><strong>CO4:</strong> Describe basic database concepts and their role in information systems.</p><p>Identify tables, records, fields, and relationships.</p><p>Apply basic query operations on a sample database.</p>",
+        "teaching_learning_activities": "Interactive discussion\nGuided laboratory work\nProblem-solving drill"
+      },
+      {
+        "_rowId": "79bedde0-d6c6-4fd2-972e-882bf06b167b",
+        "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+        "references": "Donahoe, Lee. 2022. Learn enough HTML, CSS and layout to be dangerous. Pearson/Addison-Wesley. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30397.",
+        "time_frame": "Weeks 14-15",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Basic Web Development</strong></p><ul><li>Web page structure and elements</li><li>Formatting and linking content</li><li>Publishing a simple web page</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+        "content_area": "<p><strong>Basic Web Development</strong></p><ul><li>Web page structure and elements</li><li>Formatting and linking content</li><li>Publishing a simple web page</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+        "assessment_tasks": "Laboratory Exercise\nDeliverables",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "79bedde0-d6c6-4fd2-972e-882bf06b167b",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "0a2271e6bc107e29eba6cb28",
+              "text": "Basic Web Development; Web page structure and elements; Formatting and linking content; Publishing a simple web page",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Basic Web Development; Web page structure and elements; Formatting and linking content; Publishing a simple web page",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Learn enough HTML, CSS and layout to be dangerous",
+              "bookId": "cmtsgcrzn0068cz8kiufu3fdu",
+              "campus": true,
+              "sourceId": "cmtsgcrzn0068cz8kiufu3fdu",
+              "citationId": "b:30397",
+              "inBibliography": false,
+              "identityFingerprint": "e0c8c2bffeec8b3f5012c27f"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "Part I. Hypertext markup language -- Basic HTML -- Filling in the index page -- More pages, more tags -- Inline styling -- Part II. Cascading style sheets and page layout -- Introduction to CSS -- The style of style -- CSS values: color and sizing -- The box model -- Laying it all out -- Page templates and frontmatter -- Specialty page layouts with flexbox -- Adding a blog -- Mobile media queries -- Adding more little touches -- CSS grid -- Part III. Custom domains -- A name of our own -- Custom email.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]",
+              "sourceId": "cmtsgcrzn0068cz8kiufu3fdu",
+              "evidenceId": "c_cmtsgcrzn0068cz8kiufu3fdu_0",
+              "contentHash": "6e5c11a2d86aa0b278dc8963"
+            }
+          ],
+          "rowIndex": 9,
+          "topicHash": "0a2271e6bc107e29eba6cb28",
+          "topicText": "<p><strong>Basic Web Development</strong></p><ul><li>Web page structure and elements</li><li>Formatting and linking content</li><li>Publishing a simple web page</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "Part I. Hypertext markup language -- Basic HTML -- Filling in the index page -- More pages, more tags -- Inline styling",
+              "method": "semantic_judgment",
+              "sourceId": "cmtsgcrzn0068cz8kiufu3fdu",
+              "evidenceId": "c_cmtsgcrzn0068cz8kiufu3fdu_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": true,
+            "unavailable": false,
+            "pathsCompleted": 4
+          },
+          "citationCellHash": "61de71b20b7ec961d5546dd7",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": [
+            "Donahoe, Lee. 2022. Learn enough HTML, CSS and layout to be dangerous. Pearson/Addison-Wesley. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30397."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nLaboratory workstations\nWeb authoring tools",
+        "desired_learning_outcomes": "<p><strong>CO6:</strong> Apply basic web development techniques to present information.</p><p>Identify the structure and elements of a web page.</p><p>Demonstrate the creation of a simple web page for an organizational need.</p>",
+        "teaching_learning_activities": "Interactive discussion\nHands-on practice\nPeer review"
+      },
+      {
+        "_rowId": "80ea3453-0171-4d74-a572-cd0926ee8fa7",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Shekhar, Shashi. 2023. Information assistance and security. Venus Books. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29209.",
+        "time_frame": "Week 16",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Information Security and Ethical and Societal Impacts of Computing</strong></p><ul><li>Security threats and protective measures</li><li>Ethical, legal, and social responsibilities</li><li>Societal impacts of modern computing</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Information Security and Ethical and Societal Impacts of Computing</strong></p><ul><li>Security threats and protective measures</li><li>Ethical, legal, and social responsibilities</li><li>Societal impacts of modern computing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Quiz\nDeliverables",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "80ea3453-0171-4d74-a572-cd0926ee8fa7",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "88eb018ad5269eaa659cb6b8",
+              "text": "Information Security and Ethical and Societal Impacts of Computing; Security threats and protective measures; Ethical, legal, and social responsibilities; Societal impacts of modern computing",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Information Security and Ethical and Societal Impacts of Computing; Security threats and protective measures; Ethical, legal, and social responsibilities; Societal impacts of modern computing",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Information assistance and security",
+              "bookId": "cmtsgcs3v0077cz8kjc95c0gg",
+              "campus": true,
+              "sourceId": "cmtsgcs3v0077cz8kjc95c0gg",
+              "citationId": "b:29209",
+              "inBibliography": false,
+              "identityFingerprint": "91b3b0f31009934b68f754aa"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "Special focus on computer security model and cyber security standards -- Computer security and insecurity: an introductory overview -- Database management system, data security. model and object database: an overview -- Role of antivirus softwares in computer security -- Secure coding, access control, capability-based and cloud computing security -- Special focus on computer data hierarchy, store, database design and theory -- Special focus on internet privacy, network security, cyber defense and security architecture -- Focus on computer database storage, transaction, replication and security -- Security in IT.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]",
+              "sourceId": "cmtsgcs3v0077cz8kjc95c0gg",
+              "evidenceId": "c_cmtsgcs3v0077cz8kjc95c0gg_0",
+              "contentHash": "4b909b180d9bec2c98c2b283"
+            }
+          ],
+          "rowIndex": 10,
+          "topicHash": "88eb018ad5269eaa659cb6b8",
+          "topicText": "<p><strong>Information Security and Ethical and Societal Impacts of Computing</strong></p><ul><li>Security threats and protective measures</li><li>Ethical, legal, and social responsibilities</li><li>Societal impacts of modern computing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "Special focus on computer security model and cyber security standards -- Computer security and insecurity: an introductory overview",
+              "method": "semantic_judgment",
+              "sourceId": "cmtsgcs3v0077cz8kjc95c0gg",
+              "evidenceId": "c_cmtsgcs3v0077cz8kjc95c0gg_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "3d598d965e2c8f24fa38287d",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": [
+            "Shekhar, Shashi. 2023. Information assistance and security. Venus Books. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29209."
+          ]
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nCase studies",
+        "desired_learning_outcomes": "<p><strong>CO7:</strong> Examine information security concepts and practices.</p><p><strong>CO8:</strong> Analyze the ethical and societal impacts of modern computing.</p><p>Identify security threats and protective measures.</p><p>Examine ethical, legal, and social responsibilities in computing.</p>",
+        "teaching_learning_activities": "Interactive discussion\nCase analysis\nDebate"
+      },
+      {
+        "_rowId": "9726299a-295f-410c-8a88-976a34557232",
+        "_sdgIds": "[\"SDG9\",\"SDG4\"]",
+        "references": "",
+        "time_frame": "Week 17",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Final Project Integration: Web-Based Information Solution for an Organizational Problem</strong></p><ul><li>Web page development for an organizational need</li><li>Security and ethical considerations in the solution</li><li>Project presentation and consultation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+        "content_area": "<p><strong>Final Project Integration: Web-Based Information Solution for an Organizational Problem</strong></p><ul><li>Web page development for an organizational need</li><li>Security and ethical considerations in the solution</li><li>Project presentation and consultation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+        "assessment_tasks": "Final Project\nDeliverables",
+        "_referenceMapping": {
+          "gaps": [
+            {
+              "phrase": "Final Project Integration: Web-Based Information Solution for an Organizational Problem; Web page development for an organizational need; Security and ethical considerations in the solution; Project presentation",
+              "reason": "search_truncated",
+              "status": "unavailable",
+              "componentId": "t1:c1"
+            }
+          ],
+          "rowId": "9726299a-295f-410c-8a88-976a34557232",
+          "status": "unavailable",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "1bfc88839893178da407611a",
+              "text": "Final Project Integration: Web-Based Information Solution for an Organizational Problem; Web page development for an organizational need; Security and ethical considerations in the solution; Project presentation",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Final Project Integration: Web-Based Information Solution for an Organizational Problem; Web page development for an organizational need; Security and ethical considerations in the solution; Project presentation",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [],
+          "evidence": [],
+          "rowIndex": 11,
+          "topicHash": "1bfc88839893178da407611a",
+          "topicText": "<p><strong>Final Project Integration: Web-Based Information Solution for an Organizational Problem</strong></p><ul><li>Web page development for an organizational need</li><li>Security and ethical considerations in the solution</li><li>Project presentation and consultation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(9) Industry, Innovation and Infrastructure; (4) Quality Education</p>",
+          "topicField": "content_area",
+          "assignments": [],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": true,
+            "unavailable": false,
+            "pathsCompleted": 8
+          },
+          "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": []
+        },
+        "resources_materials": "PowerPoint Presentation\nLearning Management System (LeOnS)\nProject rubric",
+        "desired_learning_outcomes": "<p><strong>CO6:</strong> Apply basic web development techniques to present information.</p><p><strong>CO7:</strong> Examine information security concepts and practices.</p><p><strong>CO9:</strong> Demonstrate the integration of computing concepts in a solution for an organizational problem.</p>",
+        "teaching_learning_activities": "Project consultation\nGroup dynamics\nPeer review"
+      },
+      {
+        "_rowId": "d0fe9c32-a452-43b1-9b4e-666f01f63f7a",
+        "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+        "references": "Saxena, Preeti. 2024. Information technology. S.K. Kataria & Sons. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30853.",
+        "time_frame": "Week 18",
+        "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Networks, Databases, Web Development, Security, and Ethical Impacts</strong></p><ul><li>Network communications and internet technologies</li><li>Basic database concepts</li><li>Basic web development</li><li>Information security and ethical and societal impacts</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}",
+        "content_area": "<p><strong>Integration of Networks, Databases, Web Development, Security, and Ethical Impacts</strong></p><ul><li>Network communications and internet technologies</li><li>Basic database concepts</li><li>Basic web development</li><li>Information security and ethical and societal impacts</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+        "assessment_tasks": "Final Examination",
+        "_referenceMapping": {
+          "gaps": [],
+          "rowId": "d0fe9c32-a452-43b1-9b4e-666f01f63f7a",
+          "status": "complete",
+          "topics": [
+            {
+              "id": "t1",
+              "hash": "c31232c0e19d3f222ab4f8e0",
+              "text": "Integration of Networks, Databases, Web Development, Security, and Ethical Impacts; Network communications and internet technologies; Basic database concepts; Basic web development; Information security and ethical and societal impacts",
+              "components": [
+                {
+                  "id": "t1:c1",
+                  "phrase": "Integration of Networks, Databases, Web Development, Security, and Ethical Impacts; Network communications and internet technologies; Basic database concepts; Basic web development; Information security and ethical and societal impacts",
+                  "inherited": false
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "role": "credited",
+              "title": "Information technology",
+              "bookId": "cmuz90jhl013wuj8ktpiuhflv",
+              "campus": true,
+              "sourceId": "cmuz90jhl013wuj8ktpiuhflv",
+              "citationId": "b:30853",
+              "inBibliography": false,
+              "identityFingerprint": "7835187f82c84afa9c08cd27"
+            }
+          ],
+          "evidence": [
+            {
+              "text": "Part A: Employability skills -- Unit 1. Communication skills-II -- Methods of communication skills -- Verbal communication -- Non-verbal communication -- Communication cycle and importance of feedback -- Barriers to effective communication -- Writing skills-Parts of speech -- Writing skills-sentences -- Unit 2. Self-management skills-II -- Stress management -- Self-awareness-strength and weakness analysis -- Self-motivation -- Self-regulation-goal setting -- Self-regulation-time management -- Unit 3. Information and communication technology skills-II -- Basic computer operation -- Different types of operating system and basic file operations -- Computer care and maintenance -- Computer security and privacy -- Unit 4. Entrepreneurial skills-II -- Entrepreneurship and society -- Qualities and functions of an entrepreneur -- Myths about -- Entrepreneurship as a career option -- Unit 5. Green Skills-II -- Sustainable development -- Our role in sustainable development -- Part B: Subject specific skills -- Unit 1. Digital documentation (advanced) -- Styles in a document -- Insert and use image in the document -- Create and use template -- Create and customize table of content -- Implementing mail merge -- Unit 2. Electronic spreadsheet (Advanced) -- Analyze data using scenarios and goal seek -- Link data and spreadsheet -- Share and review a spreadsheet -- Create and use macros in spreadsheet -- Unit 3. Database Management System -- Introducing databases -- Creating database and tables -- Queries in LibreOffice Base -- Form wizard -- Report wizard -- Unit 4. Web Applications and Security -- Accessibility options on computer -- Networking fundamentals -- Online transaction -- Internet security -- Maintain workplace safety -- Prevent accidents and emergencies -- Protect health and safety at work.",
+              "basis": "catalog_contents",
+              "locator": "tableOfContents[0]",
+              "sourceId": "cmuz90jhl013wuj8ktpiuhflv",
+              "evidenceId": "c_cmuz90jhl013wuj8ktpiuhflv_0",
+              "contentHash": "b788b2c6575484b1af419ad7"
+            }
+          ],
+          "rowIndex": 12,
+          "topicHash": "c31232c0e19d3f222ab4f8e0",
+          "topicText": "<p><strong>Integration of Networks, Databases, Web Development, Security, and Ethical Impacts</strong></p><ul><li>Network communications and internet technologies</li><li>Basic database concepts</li><li>Basic web development</li><li>Information security and ethical and societal impacts</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "topicField": "content_area",
+          "assignments": [
+            {
+              "basis": "catalog_contents",
+              "quote": "Networking fundamentals -- Online transaction -- Internet security",
+              "method": "semantic_judgment",
+              "sourceId": "cmuz90jhl013wuj8ktpiuhflv",
+              "evidenceId": "c_cmuz90jhl013wuj8ktpiuhflv_0",
+              "componentId": "t1:c1"
+            }
+          ],
+          "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+          "citationPolicy": {
+            "countMode": null,
+            "yearFloor": null,
+            "excludedTitles": [],
+            "requestedCount": null,
+            "excludedBookIds": [],
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "generalReadingTitles": [],
+            "writableBibliographyKeys": []
+          },
+          "classification": "instructional",
+          "contractVersion": 5,
+          "retrievalStatus": {
+            "truncated": false,
+            "unavailable": false,
+            "pathsCompleted": 0
+          },
+          "citationCellHash": "6eea0cbc9f3ec6bfd4edef5d",
+          "sourceMembership": "weekly",
+          "courseContextHash": "c96a968a80146d551ffea77d",
+          "renderedCitations": [
+            "Saxena, Preeti. 2024. Information technology. S.K. Kataria & Sons. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30853."
+          ]
+        },
+        "resources_materials": "Examination booklet\nLearning Management System (LeOnS)",
+        "desired_learning_outcomes": "<p><strong>CO3:</strong> Explain network communications and internet technologies.</p><p><strong>CO4:</strong> Describe basic database concepts and their role in information systems.</p><p><strong>CO6:</strong> Apply basic web development techniques to present information.</p><p><strong>CO7:</strong> Examine information security concepts and practices.</p><p><strong>CO8:</strong> Analyze the ethical and societal impacts of modern computing.</p>",
+        "teaching_learning_activities": "Written examination"
+      },
+      {
+        "_rowId": "5a649e13-c0cd-4a52-acb9-514011184d98",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "Week 19",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"CARE WEEK\",\"ids\":[]}",
+        "content_area": "CARE WEEK",
+        "assessment_tasks": "N/A",
+        "resources_materials": "N/A",
+        "desired_learning_outcomes": "N/A",
+        "teaching_learning_activities": "N/A"
+      }
+    ],
+    "prerequisites": "CS 101, ITEC 321/W29 QA101s",
+    "course_outline": [
+      {
+        "week_range": "",
+        "learning_content": ""
+      }
+    ],
+    "course_title_2": "Introduction to Computing",
+    "degree_program": "Bachelor of Science in Information Technology",
+    "grading_system": [
+      {
+        "criteria": "<strong>Class Standing</strong>",
+        "percentage": "<p style=\"text-align:center\">40%</p>"
+      },
+      {
+        "criteria": "<strong>Examination</strong>",
+        "percentage": "<p style=\"text-align:center\">30%</p>"
+      },
+      {
+        "criteria": "<strong>Project</strong>",
+        "percentage": "<p style=\"text-align:center\">30%</p>"
+      },
+      {
+        "criteria": "<strong>TOTAL</strong>",
+        "percentage": "<p style=\"text-align:center\">100%</p>"
+      }
+    ],
+    "course_outcomes": [
+      {
+        "course_outcome": "<p><strong>CO1:</strong> Explain the structure and functions of computer systems and hardware architecture.</p>",
+        "course_indicator": "<p><strong>CI1:</strong> Describes input, processing, storage, and output components and the functions of the CPU, memory, and storage devices in a labeled system diagram.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO2:</strong> Describe the role of the computing industry and the IT profession in organizations.</p>",
+        "course_indicator": "<p><strong>CI2:</strong> Presents a short report identifying computing industry sectors and the tasks IT professionals perform in an organizational setting.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO3:</strong> Explain network communications and internet technologies.</p>",
+        "course_indicator": "<p><strong>CI3:</strong> Illustrates network types, topologies, media, and internet protocols with correct terminology in a laboratory output.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO4:</strong> Describe basic database concepts and their role in information systems.</p>",
+        "course_indicator": "<p><strong>CI4:</strong> Builds a sample table set with defined fields, keys, and relationships and explains how it supports an information system.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO5:</strong> Apply productivity tools to accomplish organizational tasks.</p>",
+        "course_indicator": "<p><strong>CI5:</strong> Produces word-processed, spreadsheet, and presentation outputs that meet stated task requirements and formatting criteria.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO6:</strong> Apply basic web development techniques to present information.</p>",
+        "course_indicator": "<p><strong>CI6:</strong> Publishes a simple, correctly structured web page that presents organizational information with working links.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO7:</strong> Examine information security concepts and practices.</p>",
+        "course_indicator": "<p><strong>CI7:</strong> Identifies security threats and matches each with an appropriate protective measure in a written case analysis.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO8:</strong> Analyze the ethical and societal impacts of modern computing.</p>",
+        "course_indicator": "<p><strong>CI8:</strong> Analyzes a computing issue and states its ethical, legal, and social implications with supporting evidence.</p>"
+      },
+      {
+        "course_outcome": "<p><strong>CO9:</strong> Demonstrate the integration of computing concepts in a solution for an organizational problem.</p>",
+        "course_indicator": "<p><strong>CI9:</strong> Presents a working solution that combines system, software, data, network, and security concepts to address a stated organizational need.</p>"
+      }
+    ],
+    "instructor_email": "agbustarga@my.cspc.edu.ph, qa-instructor@cspc.edu.ph, qa-admin@cspc.edu.ph",
+    "program_outcomes": [
+      {
+        "program_outcome": "<p><strong>PO1:</strong> Apply knowledge of computing, science and mathematics appropriate to the discipline.</p>",
+        "program_indicator": "<p><strong>PI1:</strong> Applies mathematical principles, scientific concepts, and core computing theories to formulate, analyze, and solve domain-specific problems.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO2:</strong> Understand best practices and standards and their applications.</p>",
+        "program_indicator": "<p><strong>PI2:</strong> Demonstrates adherence to industry-recognized standards, architectural patterns, and coding best practices in the design and evaluation of IT solutions.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO3:</strong> Analyze complex problems, and identify and define the computing requirements appropriate to its solution.</p>",
+        "program_indicator": "<p><strong>PI3:</strong> Deconstructs complex domain problems to formulate accurate functional and non-functional computing requirements for a proposed system.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO4:</strong> Identify and analyze user needs and take them into account in the selection, creation, evaluation, and administration of computer-based systems.</p>",
+        "program_indicator": "<p><strong>PI4:</strong> Translates user requirement assessments into concrete specifications to guide the selection, configuration, and administration of computer-based systems.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO5:</strong> Apply knowledge through the use of current techniques, skills, tools, and practices necessary for the IT profession.</p>",
+        "program_indicator": "<p><strong>PI5:</strong> Utilizes contemporary IT frameworks, development environments, version control systems, and testing platforms to implement computing solutions.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO6:</strong> Integrate IT-based solutions into the user environment effectively.</p>",
+        "program_indicator": "<p><strong>PI6:</strong> Executes deployment and integration plans that seamlessly incorporate new IT solutions into an existing operational or business environment.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO7:</strong> Design, implement, and evaluate computer-based systems, processes, components, or programs to meet desired needs and requirements under various constraints.</p>",
+        "program_indicator": "<p><strong>PI7:</strong> Builds and evaluates a computer-based system that satisfies technical requirements while adhering to operational, financial, security, or usability constraints.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO8:</strong> Recognize the need for and engage in planning selflearning and improving performance as a foundation for continuing professional development.</p>",
+        "program_indicator": "<p><strong>PI8:</strong> Identifies personal knowledge gaps and independently acquires proficiency in emerging tools or concepts to adapt to shifting technology demands.</p>"
+      },
+      {
+        "program_outcome": "<p><strong>PO9:</strong> Understand professional, ethical, legal, security and social issues and responsibilities in the utilization of information technology.</p>",
+        "program_indicator": "<p><strong>PI9:</strong> Applies relevant data privacy regulations, intellectual property laws, ethical standards, and genderresponsive and inclusive practices to IT system design, research, and technology deployment.</p>"
+      }
+    ],
+    "_courseSdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"(9) Industry, Innovation and Infrastructure; (4) Quality Education\",\"ids\":[\"SDG9\",\"SDG4\"]}",
+    "contact_hours_lab": "3",
+    "contact_hours_lec": "2",
+    "consultation_hours": "",
+    "course_description": "This course provides an overview of the computing industry and the Information Technology profession, covering fundamental concepts of computer systems, hardware architecture, software, data representation, and operating systems. Students will explore network communications, internet technologies, basic database concepts, and information security, while examining the ethical and societal impacts of modern computing. Through hands-on laboratory exercises, learners will develop practical proficiency in operating system environments, productivity tools, and basic web development to solve real-world business and organizational problems.",
+    "program_chair_name": "<p><strong>FREDDIE B. PRIANNES, MIT</strong></p><p>Program Chair, BSIT</p>",
+    "course_requirements": [
+      {
+        "grading_period": "Midterm",
+        "project_tasks": "",
+        "time_frame": "August to October"
+      },
+      {
+        "grading_period": "Final Term",
+        "project_tasks": "",
+        "time_frame": "October to December"
+      }
+    ],
+    "grading_computation": "<p><strong>COMPUTATION FOR FINAL MIDTERM GRADE</strong></p><p>Midterm Grade (MG) = Class Standing (0.40) + Midterm Exam (0.30) + Project (0.30)</p><p><strong>COMPUTATION FOR TENTATIVE FINAL GRADE</strong></p><p>Tentative Final Grade (TFG) = Class Standing (0.40) + Final Exam (0.30) + Project (0.30)</p><p><strong>COMPUTATION FOR FINAL GRADE</strong></p><p>Final Grade (FG) = (Midterm Grade + Tentative Final Grade) / 2</p><p>Note: In order to pass the subject, the student must obtain at least 75% as equivalent grade</p>",
+    "semester_academic_year": "1<sup>st</sup> Semester, S/Y 2027-2028",
+    "alignment_assessment_tasks": [
+      {
+        "details": "",
+        "course_objective": "",
+        "summative_assessment_task": ""
+      }
+    ],
+    "course_assessment_measures": "<p><strong>MIDTERM PROJECT RUBRIC: Productivity Tools for Organizational Tasks</strong></p><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Organizational Task Analysis</strong></td><td>Identifies all organizational tasks in the business scenario and states the computing support required for each task.</td><td>Identifies most organizational tasks and states the computing support required for at least three quarters of them.</td><td>Identifies only half of the organizational tasks and states partial computing support for each.</td><td>Identifies fewer than half of the organizational tasks with no stated computing support.</td></tr><tr><td><strong>Word-Processed Output</strong></td><td>Produces a complete document with correct structure, formatting, and tables that meet all stated task requirements.</td><td>Produces a document meeting most requirements with minor formatting inconsistencies in one or two sections.</td><td>Produces a document meeting half of the requirements with noticeable formatting and structure errors.</td><td>Produces an incomplete document with unformatted or unstructured content.</td></tr><tr><td><strong>Spreadsheet Output</strong></td><td>Builds a working spreadsheet with accurate formulas, organized data, and correct computed results for all cases.</td><td>Builds a spreadsheet with accurate formulas and correct results for at least three quarters of the cases.</td><td>Builds a spreadsheet with correct results for only half of the cases and some formula errors.</td><td>Builds a spreadsheet with incorrect formulas and results for most cases.</td></tr><tr><td><strong>Presentation Output</strong></td><td>Delivers a clear presentation with complete slides, consistent formatting, and accurate content for the scenario.</td><td>Delivers a presentation with complete slides and accurate content, with minor formatting lapses.</td><td>Delivers a presentation with half of the required slides and some inaccurate content.</td><td>Delivers an incomplete presentation with unclear or inaccurate content.</td></tr><tr><td><strong>Consultation and Peer Review</strong></td><td>Attends all consultations, applies every recommendation received, and gives specific peer feedback.</td><td>Attends most consultations, applies most recommendations, and gives general peer feedback.</td><td>Attends half of the consultations and applies only some recommendations.</td><td>Attends few consultations and applies no recommendations.</td></tr></tbody><p></p><p><strong>MIDTERM EXAMINATION RUBRIC: Computer Systems, Software, Data Representation, and Productivity Tools</strong></p><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Computer Systems and Hardware Architecture</strong></td><td>Explains all input, processing, storage, and output components and the functions of CPU, memory, and storage devices accurately.</td><td>Explains most components and functions accurately with one or two omissions.</td><td>Explains only half of the components and functions with some inaccuracies.</td><td>Explains fewer than half of the components with major inaccuracies.</td></tr><tr><td><strong>Software and Data Representation</strong></td><td>Distinguishes system and application software and performs all number system and data representation conversions correctly.</td><td>Distinguishes software categories and performs most conversions correctly with minor errors.</td><td>Distinguishes software categories partially and performs only half of the conversions correctly.</td><td>Shows limited understanding of software categories and incorrect conversions.</td></tr><tr><td><strong>Operating Systems and Productivity Tools</strong></td><td>Describes operating system functions and file management and applies productivity tool operations correctly in all items.</td><td>Describes operating system functions and applies productivity operations correctly in most items.</td><td>Describes operating system functions partially and applies productivity operations in half of the items.</td><td>Shows limited knowledge of operating system functions and productivity operations.</td></tr><tr><td><strong>Computing Industry and IT Profession</strong></td><td>Describes computing industry sectors and IT professional roles in organizations with accurate examples.</td><td>Describes industry sectors and IT roles with mostly accurate examples.</td><td>Describes only some industry sectors and IT roles with limited examples.</td><td>Describes industry sectors and IT roles inaccurately or without examples.</td></tr></tbody><p></p><p><strong>FINAL PROJECT RUBRIC: Web-Based Information Solution for an Organizational Problem</strong></p><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Web Page Structure and Elements</strong></td><td>Publishes a correctly structured web page with all required elements, headings, and content sections present.</td><td>Publishes a structured web page with most required elements and minor structural lapses.</td><td>Publishes a web page with only half of the required elements and visible structural errors.</td><td>Publishes an incomplete web page with missing elements and broken structure.</td></tr><tr><td><strong>Formatting and Linking</strong></td><td>Formats all content consistently and provides working links to every required page and resource.</td><td>Formats most content consistently and provides working links for at least three quarters of the items.</td><td>Formats half of the content consistently and provides working links for only half of the items.</td><td>Formats content inconsistently and provides broken or missing links.</td></tr><tr><td><strong>Database Support</strong></td><td>Defines tables, fields, keys, and relationships correctly and explains how the data supports the organizational need.</td><td>Defines most tables, fields, keys, and relationships correctly with a brief explanation of data support.</td><td>Defines only half of the tables and relationships correctly with a limited explanation.</td><td>Defines tables and relationships incorrectly with no explanation of data support.</td></tr><tr><td><strong>Security and Ethical Considerations</strong></td><td>Identifies relevant security threats and ethical, legal, and social responsibilities and applies protective measures to the solution.</td><td>Identifies most security threats and responsibilities and applies protective measures to most of the solution.</td><td>Identifies only some security threats and responsibilities with partial protective measures.</td><td>Identifies few security threats or responsibilities and applies no protective measures.</td></tr><tr><td><strong>Project Presentation and Consultation</strong></td><td>Presents the solution clearly, answers all panel questions, and applies every consultation recommendation.</td><td>Presents the solution clearly, answers most panel questions, and applies most recommendations.</td><td>Presents the solution with some clarity, answers half of the panel questions, and applies some recommendations.</td><td>Presents the solution unclearly, answers few panel questions, and applies no recommendations.</td></tr></tbody><p></p><p><strong>FINAL EXAMINATION RUBRIC: Networks, Databases, Web Development, Security, and Ethical Impacts</strong></p><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Network Communications and Internet Technologies</strong></td><td>Explains network types, topologies, media, protocols, and internet services accurately in all items.</td><td>Explains network types, topologies, media, and protocols accurately in most items.</td><td>Explains network concepts accurately in only half of the items.</td><td>Explains network concepts inaccurately in most items.</td></tr><tr><td><strong>Basic Database Concepts</strong></td><td>Describes tables, records, fields, keys, relationships, and query operations correctly with accurate examples.</td><td>Describes database concepts correctly with mostly accurate examples.</td><td>Describes database concepts partially with limited examples.</td><td>Describes database concepts inaccurately without examples.</td></tr><tr><td><strong>Basic Web Development</strong></td><td>Explains web page structure, elements, formatting, and linking correctly and applies them to all given cases.</td><td>Explains web page structure and linking correctly and applies them to most given cases.</td><td>Explains web page structure partially and applies it to only half of the cases.</td><td>Explains web page structure inaccurately and applies it to few cases.</td></tr><tr><td><strong>Information Security</strong></td><td>Identifies security threats and matches each with an appropriate protective measure in all items.</td><td>Identifies security threats and matches most with appropriate protective measures.</td><td>Identifies only half of the security threats with partial protective measures.</td><td>Identifies few security threats and matches no protective measures.</td></tr><tr><td><strong>Ethical and Societal Impacts</strong></td><td>Analyzes computing issues and states ethical, legal, and social implications with supporting evidence in all items.</td><td>Analyzes computing issues and states implications with evidence in most items.</td><td>Analyzes computing issues with limited evidence in only half of the items.</td><td>States implications without analysis or supporting evidence.</td></tr></tbody>",
+    "suggested_additional_references": "",
+    "continuous_quality_improvement_measures": ""
+  },
+  "instruction": "Suggest books for this course as additional references.",
+  "withBookLookup": true,
+  "standardsRevision": "5d7ba50524095bfa8f34ad87cb6a61c980bf8d8c0dd412afc521fc7f62b8cc4c",
+  "baseUpdatedAt": "2026-11-18T20:31:05.986Z",
+  "requestId": "ebc5254c-6a50-4e67-b894-fb4f995dfa77"
+}

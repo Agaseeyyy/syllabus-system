@@ -1,0 +1,100 @@
+{
+  "proposals": [
+    {
+      "proposalId": "prop_014618a47ad77ce841e631d6",
+      "syllabusId": "cmweqphg30001u9seyysrzc3i",
+      "actorId": "usr_qa_instructor",
+      "requestId": "8305e6a2-3dca-4fc4-9efd-09f4252891d4",
+      "contractVersion": 2,
+      "status": "PROPOSED",
+      "promptVersion": "2.0",
+      "baseUpdatedAt": "2026-11-18T20:30:52.329Z",
+      "standardsRevision": "5d7ba50524095bfa8f34ad87cb6a61c980bf8d8c0dd412afc521fc7f62b8cc4c",
+      "templateHash": "bd32f79fe823cac4",
+      "courseHash": "0ff3ceee50e3c48c",
+      "contextHash": "afb5d507c28dc683",
+      "groups": [
+        {
+          "id": "group_1",
+          "changes": "<p><strong>MIDTERM PROJECT RUBRIC: Productivity Tools for Organizational Tasks</strong></p><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Organizational Task Analysis</strong></td><td>Identifies all organizational tasks in the business scenario and states the computing support required for each task.</td><td>Identifies most organizational tasks and states the computing support required for at least three quarters of them.</td><td>Identifies only half of the organizational tasks and states partial computing support for each.</td><td>Identifies fewer than half of the organizational tasks with no stated computing support.</td></tr><tr><td><strong>Word-Processed Output</strong></td><td>Produces a complete document with correct structure, formatting, and tables that meet all stated task requirements.</td><td>Produces a document meeting most requirements with minor formatting inconsistencies in one or two sections.</td><td>Produces a document meeting half of the requirements with noticeable formatting and structure errors.</td><td>Produces an incomplete document with unformatted or unstructured content.</td></tr><tr><td><strong>Spreadsheet Output</strong></td><td>Builds a working spreadsheet with accurate formulas, organized data, and correct computed results for all cases.</td><td>Builds a spreadsheet with accurate formulas and correct results for at least three quarters of the cases.</td><td>Builds a spreadsheet with correct results for only half of the cases and some formula errors.</td><td>Builds a spreadsheet with incorrect formulas and results for most cases.</td></tr><tr><td><strong>Presentation Output</strong></td><td>Delivers a clear presentation with complete slides, consistent formatting, and accurate content for the scenario.</td><td>Delivers a presentation with complete slides and accurate content, with minor formatting lapses.</td><td>Delivers a presentation with half of the required slides and some inaccurate content.</td><td>Delivers an incomplete presentation with unclear or inaccurate content.</td></tr><tr><td><strong>Consultation and Peer Review</strong></td><td>Attends all consultations, applies every recommendation received, and gives specific peer feedback.</td><td>Attends most consultations, applies most recommendations, and gives general peer feedback.</td><td>Attends half of the consultations and applies only some recommendations.</td><td>Attends few consultations and applies no recommendations.</td></tr></tbody><p></p><p><strong>MIDTERM EXAMINATION RUBRIC: Computer Systems, Software, Data Representation, and Productivity Tools</strong></p><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Computer Systems and Hardware Architecture</strong></td><td>Explains all input, processing, storage, and output components and the functions of CPU, memory, and storage devices accurately.</td><td>Explains most components and functions accurately with one or two omissions.</td><td>Explains only half of the components and functions with some inaccuracies.</td><td>Explains fewer than half of the components with major inaccuracies.</td></tr><tr><td><strong>Software and Data Representation</strong></td><td>Distinguishes system and application software and performs all number system and data representation conversions correctly.</td><td>Distinguishes software categories and performs most conversions correctly with minor errors.</td><td>Distinguishes software categories partially and performs only half of the conversions correctly.</td><td>Shows limited understanding of software categories and incorrect conversions.</td></tr><tr><td><strong>Operating Systems and Productivity Tools</strong></td><td>Describes operating system functions and file management and applies productivity tool operations correctly in all items.</td><td>Describes operating system functions and applies productivity operations correctly in most items.</td><td>Describes operating system functions partially and applies productivity operations in half of the items.</td><td>Shows limited knowledge of operating system functions and productivity operations.</td></tr><tr><td><strong>Computing Industry and IT Profession</strong></td><td>Describes computing industry sectors and IT professional roles in organizations with accurate examples.</td><td>Describes industry sectors and IT roles with mostly accurate examples.</td><td>Describes only some industry sectors and IT roles with limited examples.</td><td>Describes industry sectors and IT roles inaccurately or without examples.</td></tr></tbody><p></p><p><strong>FINAL PROJECT RUBRIC: Web-Based Information Solution for an Organizational Problem</strong></p><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Web Page Structure and Elements</strong></td><td>Publishes a correctly structured web page with all required elements, headings, and content sections present.</td><td>Publishes a structured web page with most required elements and minor structural lapses.</td><td>Publishes a web page with only half of the required elements and visible structural errors.</td><td>Publishes an incomplete web page with missing elements and broken structure.</td></tr><tr><td><strong>Formatting and Linking</strong></td><td>Formats all content consistently and provides working links to every required page and resource.</td><td>Formats most content consistently and provides working links for at least three quarters of the items.</td><td>Formats half of the content consistently and provides working links for only half of the items.</td><td>Formats content inconsistently and provides broken or missing links.</td></tr><tr><td><strong>Database Support</strong></td><td>Defines tables, fields, keys, and relationships correctly and explains how the data supports the organizational need.</td><td>Defines most tables, fields, keys, and relationships correctly with a brief explanation of data support.</td><td>Defines only half of the tables and relationships correctly with a limited explanation.</td><td>Defines tables and relationships incorrectly with no explanation of data support.</td></tr><tr><td><strong>Security and Ethical Considerations</strong></td><td>Identifies relevant security threats and ethical, legal, and social responsibilities and applies protective measures to the solution.</td><td>Identifies most security threats and responsibilities and applies protective measures to most of the solution.</td><td>Identifies only some security threats and responsibilities with partial protective measures.</td><td>Identifies few security threats or responsibilities and applies no protective measures.</td></tr><tr><td><strong>Project Presentation and Consultation</strong></td><td>Presents the solution clearly, answers all panel questions, and applies every consultation recommendation.</td><td>Presents the solution clearly, answers most panel questions, and applies most recommendations.</td><td>Presents the solution with some clarity, answers half of the panel questions, and applies some recommendations.</td><td>Presents the solution unclearly, answers few panel questions, and applies no recommendations.</td></tr></tbody><p></p><p><strong>FINAL EXAMINATION RUBRIC: Networks, Databases, Web Development, Security, and Ethical Impacts</strong></p><thead><tr><th rowspan=\"2\" style=\"text-align:center\">Criteria</th><th colspan=\"4\" style=\"text-align:center\">Rating</th></tr><tr><th style=\"text-align:center\">20</th><th style=\"text-align:center\">15</th><th style=\"text-align:center\">10</th><th style=\"text-align:center\">5</th></tr></thead><tbody><tr><td><strong>Network Communications and Internet Technologies</strong></td><td>Explains network types, topologies, media, protocols, and internet services accurately in all items.</td><td>Explains network types, topologies, media, and protocols accurately in most items.</td><td>Explains network concepts accurately in only half of the items.</td><td>Explains network concepts inaccurately in most items.</td></tr><tr><td><strong>Basic Database Concepts</strong></td><td>Describes tables, records, fields, keys, relationships, and query operations correctly with accurate examples.</td><td>Describes database concepts correctly with mostly accurate examples.</td><td>Describes database concepts partially with limited examples.</td><td>Describes database concepts inaccurately without examples.</td></tr><tr><td><strong>Basic Web Development</strong></td><td>Explains web page structure, elements, formatting, and linking correctly and applies them to all given cases.</td><td>Explains web page structure and linking correctly and applies them to most given cases.</td><td>Explains web page structure partially and applies it to only half of the cases.</td><td>Explains web page structure inaccurately and applies it to few cases.</td></tr><tr><td><strong>Information Security</strong></td><td>Identifies security threats and matches each with an appropriate protective measure in all items.</td><td>Identifies security threats and matches most with appropriate protective measures.</td><td>Identifies only half of the security threats with partial protective measures.</td><td>Identifies few security threats and matches no protective measures.</td></tr><tr><td><strong>Ethical and Societal Impacts</strong></td><td>Analyzes computing issues and states ethical, legal, and social implications with supporting evidence in all items.</td><td>Analyzes computing issues and states implications with evidence in most items.</td><td>Analyzes computing issues with limited evidence in only half of the items.</td><td>States implications without analysis or supporting evidence.</td></tr></tbody>",
+          "baseline": {
+            "targetHash": "12ae32cb1ec02d01",
+            "hashVersion": 2,
+            "dependencyHashes": {
+              "dean_name": "326bb30aeb290326",
+              "course_code": "7a1d32afba1c59bf",
+              "course_title": "6e7dd0c50040e1fa",
+              "credit_units": "a4aab3f1f08004e9",
+              "_courseSdgIds": "61978cf8d5ef3fe4",
+              "learning_plan": "053034b53f5216dc",
+              "prerequisites": "2365a53fe17815bf",
+              "course_outline": "ffdbcc3a27bee461",
+              "course_title_2": "a914da614472a18e",
+              "degree_program": "d660b02b6629c320",
+              "grading_system": "04409d5fb3de3f5a",
+              "course_outcomes": "36189bf872c06606",
+              "program_outcomes": "b8b5372be4b28415",
+              "contact_hours_lab": "a4aab3f1f08004e9",
+              "contact_hours_lec": "cc11310c456c3690",
+              "course_description": "2db01945d8055e08",
+              "program_chair_name": "284905fc988a8e21",
+              "course_requirements": "a97c8fe87fa1f884",
+              "grading_computation": "57e5f10c8cae81ec",
+              "semester_academic_year": "0b5b0f5360ea7256"
+            }
+          },
+          "metadata": {
+            "citationRequest": {
+              "countMode": null,
+              "yearFloor": null,
+              "excludedTitles": [],
+              "requestedCount": null,
+              "excludedBookIds": [],
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "generalReadingTitles": []
+            },
+            "contextReadKeys": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "course_description",
+              "grading_computation",
+              "program_chair_name",
+              "dean_name",
+              "program_outcomes",
+              "course_outcomes",
+              "course_outline",
+              "course_requirements",
+              "grading_system",
+              "learning_plan",
+              "_courseSdgIds",
+              "course_assessment_measures"
+            ],
+            "freshGeneration": true
+          },
+          "operation": "REGENERATE",
+          "authorization": {
+            "mode": "section_text",
+            "targetSection": "course_assessment_measures"
+          },
+          "targetSection": "course_assessment_measures",
+          "contractVersion": 2
+        }
+      ],
+      "expiresAt": "2026-11-18T21:01:05.197Z",
+      "createdAt": "2026-11-18T20:31:05.215Z",
+      "requiresClarification": false,
+      "clarificationPrompt": null
+    }
+  ]
+}

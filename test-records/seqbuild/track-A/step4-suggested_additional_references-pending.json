@@ -1,0 +1,241 @@
+{
+  "proposals": [
+    {
+      "proposalId": "prop_614b4e7c4996a6fbdf24e390",
+      "syllabusId": "cmweqphg30001u9seyysrzc3i",
+      "actorId": "usr_qa_instructor",
+      "requestId": "ebc5254c-6a50-4e67-b894-fb4f995dfa77",
+      "contractVersion": 2,
+      "status": "PROPOSED",
+      "promptVersion": "2.0",
+      "baseUpdatedAt": "2026-11-18T20:31:05.986Z",
+      "standardsRevision": "5d7ba50524095bfa8f34ad87cb6a61c980bf8d8c0dd412afc521fc7f62b8cc4c",
+      "templateHash": "bd32f79fe823cac4",
+      "courseHash": "0ff3ceee50e3c48c",
+      "contextHash": "1c241997f5eafd56",
+      "groups": [
+        {
+          "id": "group_1",
+          "changes": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><strong>Books</strong></span></p>\n<ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Mr. Dumpa Sreepal et al. 2026. Operating Systems: Concepts and Design. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.21862761.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>S.V. Divya et al. 2024. Introduction To Operating Systems. http://dx.doi.org/10.59646/os/102.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>José Antonio Álvarez Bermejo. 2026. Peripherals and Interfaces. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.23036808.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Chitra Ravi, S. Mohan Kumar. 2023. Computer Architecture. https://doi.org/10.47716/mts.b.978-93-92090-17-2.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Victor Benevent Raj A., S. Kevin Andrews. 2023. Computer System Architecture. http://magesticts.com/Books/14.pdf.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Holcombe, Jane. 2023. Survey of operating systems. McGraw Hill LLC. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31951.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>3G E.-Learning. 2022. Computer systems &amp; architecture. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28074.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Englander, Irv. 2021. The architecture of computer hardware, systems software, &amp; networking. John Wiley &amp; Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Murray, Benjamin. 2022. Computer networking. Larsen &amp; Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28249.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>3G E.-Learning. 2022. Computer networks and security. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=13227.</span></p></li><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Abante, Marmelo V. 2023. Living in the information technology era. Unlimited Books Library Services &amp; Publishing Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31408.</span></p></li></ul>",
+          "baseline": {
+            "targetHash": "12ae32cb1ec02d01",
+            "hashVersion": 2,
+            "dependencyHashes": {
+              "dean_name": "326bb30aeb290326",
+              "course_code": "7a1d32afba1c59bf",
+              "course_title": "6e7dd0c50040e1fa",
+              "credit_units": "a4aab3f1f08004e9",
+              "_courseSdgIds": "61978cf8d5ef3fe4",
+              "learning_plan": "053034b53f5216dc",
+              "prerequisites": "2365a53fe17815bf",
+              "course_outline": "ffdbcc3a27bee461",
+              "course_title_2": "a914da614472a18e",
+              "degree_program": "d660b02b6629c320",
+              "grading_system": "04409d5fb3de3f5a",
+              "course_outcomes": "36189bf872c06606",
+              "program_outcomes": "b8b5372be4b28415",
+              "contact_hours_lab": "a4aab3f1f08004e9",
+              "contact_hours_lec": "cc11310c456c3690",
+              "course_description": "2db01945d8055e08",
+              "program_chair_name": "284905fc988a8e21",
+              "course_requirements": "a97c8fe87fa1f884",
+              "grading_computation": "57e5f10c8cae81ec",
+              "semester_academic_year": "0b5b0f5360ea7256"
+            }
+          },
+          "metadata": {
+            "citationRequest": {
+              "countMode": null,
+              "yearFloor": null,
+              "excludedTitles": [],
+              "requestedCount": null,
+              "excludedBookIds": [],
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "generalReadingTitles": []
+            },
+            "contextReadKeys": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "course_description",
+              "grading_computation",
+              "program_chair_name",
+              "dean_name",
+              "program_outcomes",
+              "course_outcomes",
+              "course_outline",
+              "course_requirements",
+              "grading_system",
+              "learning_plan",
+              "_courseSdgIds"
+            ],
+            "freshGeneration": true,
+            "referenceEvidence": [
+              {
+                "bookId": "cmu1j2mdi01af9g8k50w6jnbf",
+                "renderedCitation": "Holcombe, Jane. 2023. Survey of operating systems. McGraw Hill LLC. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31951."
+              },
+              {
+                "bookId": "cmtsgcs8e008bcz8kreagjch0",
+                "renderedCitation": "3G E.-Learning. 2022. Computer systems & architecture. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28074."
+              },
+              {
+                "bookId": "cmu1n9c9007dof18kerh8ef83",
+                "renderedCitation": "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405."
+              },
+              {
+                "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+                "renderedCitation": "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835."
+              },
+              {
+                "bookId": "cmw8g5k7l00lfjmsec8n3ysbn",
+                "renderedCitation": "Murray, Benjamin. 2022. Computer networking. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28249."
+              },
+              {
+                "bookId": "cmtsgcsfy00a0cz8kri5geuoh",
+                "renderedCitation": "3G E.-Learning. 2022. Computer networks and security. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=13227."
+              },
+              {
+                "bookId": "cmu1i1rvl00g09g8k7os68xq1",
+                "renderedCitation": "Abante, Marmelo V. 2023. Living in the information technology era. Unlimited Books Library Services & Publishing Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31408."
+              },
+              {
+                "bookId": "cmu1j2mdi01af9g8k50w6jnbf",
+                "renderedCitation": "Holcombe, Jane. 2023. Survey of operating systems. McGraw Hill LLC. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31951."
+              },
+              {
+                "bookId": "cmtsgcs8e008bcz8kreagjch0",
+                "renderedCitation": "3G E.-Learning. 2022. Computer systems & architecture. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28074."
+              },
+              {
+                "bookId": "cmu1n9c9007dof18kerh8ef83",
+                "renderedCitation": "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405."
+              },
+              {
+                "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+                "renderedCitation": "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835."
+              },
+              {
+                "bookId": "cmw8g5k7l00lfjmsec8n3ysbn",
+                "renderedCitation": "Murray, Benjamin. 2022. Computer networking. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28249."
+              },
+              {
+                "bookId": "cmtsgcsfy00a0cz8kri5geuoh",
+                "renderedCitation": "3G E.-Learning. 2022. Computer networks and security. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=13227."
+              },
+              {
+                "bookId": "cmu1i1rvl00g09g8k7os68xq1",
+                "renderedCitation": "Abante, Marmelo V. 2023. Living in the information technology era. Unlimited Books Library Services & Publishing Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31408."
+              },
+              {
+                "bookId": "cmu1j2mdi01af9g8k50w6jnbf",
+                "renderedCitation": "Holcombe, Jane. 2023. Survey of operating systems. McGraw Hill LLC. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31951."
+              },
+              {
+                "bookId": "cmtsgcs8e008bcz8kreagjch0",
+                "renderedCitation": "3G E.-Learning. 2022. Computer systems & architecture. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28074."
+              },
+              {
+                "bookId": "cmu1n9c9007dof18kerh8ef83",
+                "renderedCitation": "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405."
+              },
+              {
+                "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+                "renderedCitation": "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835."
+              },
+              {
+                "bookId": "cmw8g5k7l00lfjmsec8n3ysbn",
+                "renderedCitation": "Murray, Benjamin. 2022. Computer networking. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28249."
+              },
+              {
+                "bookId": "cmtsgcsfy00a0cz8kri5geuoh",
+                "renderedCitation": "3G E.-Learning. 2022. Computer networks and security. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=13227."
+              },
+              {
+                "bookId": "cmu1i1rvl00g09g8k7os68xq1",
+                "renderedCitation": "Abante, Marmelo V. 2023. Living in the information technology era. Unlimited Books Library Services & Publishing Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31408."
+              },
+              {
+                "bookId": "cmuvx2q440dpjpy8kwf0ufa0o",
+                "renderedCitation": "Chitra Ravi, S. Mohan Kumar. 2023. Computer Architecture. https://doi.org/10.47716/mts.b.978-93-92090-17-2."
+              },
+              {
+                "bookId": "cmtj18j5c006xv08kik5fo5k7",
+                "renderedCitation": "Victor Benevent Raj A., S. Kevin Andrews. 2023. Computer System Architecture. http://magesticts.com/Books/14.pdf."
+              },
+              {
+                "bookId": "cmuvx2q440dpjpy8kwf0ufa0o",
+                "renderedCitation": "Chitra Ravi, S. Mohan Kumar. 2023. Computer Architecture. https://doi.org/10.47716/mts.b.978-93-92090-17-2."
+              },
+              {
+                "bookId": "cmtj18j5c006xv08kik5fo5k7",
+                "renderedCitation": "Victor Benevent Raj A., S. Kevin Andrews. 2023. Computer System Architecture. http://magesticts.com/Books/14.pdf."
+              },
+              {
+                "bookId": "cmu1j2mdi01af9g8k50w6jnbf",
+                "renderedCitation": "Holcombe, Jane. 2023. Survey of operating systems. McGraw Hill LLC. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31951."
+              },
+              {
+                "bookId": "cmtsgcs8e008bcz8kreagjch0",
+                "renderedCitation": "3G E.-Learning. 2022. Computer systems & architecture. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28074."
+              },
+              {
+                "bookId": "cmu1n9c9007dof18kerh8ef83",
+                "renderedCitation": "Englander, Irv. 2021. The architecture of computer hardware, systems software, & networking. John Wiley & Sons, Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28405."
+              },
+              {
+                "bookId": "cmw8g5w5z00wjjmseoq01l0tu",
+                "renderedCitation": "Revano et al. 2024. Computer fundamentals. Toronto Academic Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30835."
+              },
+              {
+                "bookId": "cmw8g5k7l00lfjmsec8n3ysbn",
+                "renderedCitation": "Murray, Benjamin. 2022. Computer networking. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28249."
+              },
+              {
+                "bookId": "cmtsgcsfy00a0cz8kri5geuoh",
+                "renderedCitation": "3G E.-Learning. 2022. Computer networks and security. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=13227."
+              },
+              {
+                "bookId": "cmu1i1rvl00g09g8k7os68xq1",
+                "renderedCitation": "Abante, Marmelo V. 2023. Living in the information technology era. Unlimited Books Library Services & Publishing Inc. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31408."
+              },
+              {
+                "bookId": "cmuxcmphy03g1d18kogm4vk9g",
+                "renderedCitation": "Mr. Dumpa Sreepal et al. 2026. Operating Systems: Concepts and Design. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.21862761."
+              },
+              {
+                "bookId": "cmuxcmopn039xd18kynepgiyw",
+                "renderedCitation": "S.V. Divya et al. 2024. Introduction To Operating Systems. http://dx.doi.org/10.59646/os/102."
+              },
+              {
+                "bookId": "cmuvx2qcd0drqpy8krbnfqwia",
+                "renderedCitation": "José Antonio Álvarez Bermejo. 2026. Peripherals and Interfaces. Zenodo (CERN European Organization for Nuclear Research). https://doi.org/10.5281/zenodo.23036808."
+              }
+            ]
+          },
+          "operation": "REGENERATE",
+          "authorization": {
+            "mode": "section_text",
+            "targetSection": "suggested_additional_references"
+          },
+          "targetSection": "suggested_additional_references",
+          "contractVersion": 2
+        }
+      ],
+      "expiresAt": "2026-11-18T21:01:39.303Z",
+      "createdAt": "2026-11-18T20:31:39.323Z",
+      "requiresClarification": false,
+      "clarificationPrompt": null
+    }
+  ]
+}

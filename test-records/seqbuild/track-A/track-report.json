@@ -1,0 +1,895 @@
+{
+  "track": "A",
+  "label": "IT101 fresh-build proxy - learning_plan first",
+  "draft": "cmweqphg30001u9seyysrzc3i",
+  "startedAt": "2026-11-18T20:29:49.187Z",
+  "rows": [
+    {
+      "step": 1,
+      "track": "A",
+      "key": "learning_plan",
+      "instruction": "Draft the Learning Plan for an introduction to computing course with weekly topics and outcomes.",
+      "preUpdatedAt": "2026-11-13T08:53:50.356Z",
+      "hashes": {
+        "learning_plan": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+        "course_outcomes": "54656004c75f60be40a133000fab8557e0bee5977c123336295c03661d00b45e",
+        "course_assessment_measures": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "suggested_additional_references": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "course_outline": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061"
+      },
+      "changes": [
+        "learning_plan"
+      ],
+      "terminal": "proposal",
+      "defects": [],
+      "generateRequest": {
+        "syllabusId": "cmweqphg30001u9seyysrzc3i",
+        "mode": "segment",
+        "includeKeys": [
+          "learning_plan"
+        ],
+        "contextSections": "28 keys",
+        "currentContents": "29 keys",
+        "instruction": "Draft the Learning Plan for an introduction to computing course with weekly topics and outcomes.",
+        "withBookLookup": true,
+        "standardsRevision": "5d7ba50524095bfa8f34ad87cb6a61c980bf8d8c0dd412afc521fc7f62b8cc4c",
+        "baseUpdatedAt": "2026-11-13T08:53:50.356Z",
+        "requestId": "55add604-c4c8-4960-b885-b31b6f553f6b"
+      },
+      "submitHttp": 202,
+      "jobId": "276145cf3e854a9ce139a561",
+      "jobStatus": "done",
+      "events": [
+        {
+          "type": "model",
+          "at": "2026-11-18T20:29:50.717Z",
+          "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+        },
+        {
+          "type": "grounding_gap",
+          "at": "2026-11-18T20:30:38.223Z",
+          "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+        },
+        {
+          "type": "citation_reuse",
+          "at": "2026-11-18T20:30:38.223Z",
+          "message": "Tried 16 retained and 15 post-block shared candidate/component pair(s); 1 and 6 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+        },
+        {
+          "type": "citation_timing",
+          "at": "2026-11-18T20:30:38.224Z",
+          "message": "Discovery batches: 9241ms wall time; assessment model calls: 15543ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery…"
+        },
+        {
+          "type": "citation_plan",
+          "at": "2026-11-18T20:30:38.224Z",
+          "message": "Component-level citation planning: 9 complete, 0 partial, 0 without support, 3 uncovered component(s). Searches: 5 campus, 4 backup; 40 evidence pair(s). Assessment calls: 10/32; elapsed 24s/240s."
+        },
+        {
+          "type": "done",
+          "at": "2026-11-18T20:30:39.030Z",
+          "message": "Draft completed."
+        }
+      ],
+      "m2Event": {
+        "type": "model",
+        "at": "2026-11-18T20:29:50.717Z",
+        "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+      },
+      "reasonCode": null,
+      "error": null,
+      "proposalId": "prop_3b20b9b8777d258131b72df4",
+      "groups": [
+        {
+          "id": "group_1",
+          "targetSection": "learning_plan",
+          "operation": "REGENERATE",
+          "contractVersion": 2
+        }
+      ],
+      "requiresClarification": false,
+      "clarificationPrompt": null,
+      "pendingAfterGenerate": [
+        {
+          "proposalId": "prop_3b20b9b8777d258131b72df4",
+          "status": "PROPOSED",
+          "baseUpdatedAt": "2026-11-13T08:53:50.356Z",
+          "targetSections": [
+            "learning_plan"
+          ]
+        }
+      ],
+      "pendingCountAfterGenerate": 1,
+      "fingerprintProposed": {
+        "learning_plan": {
+          "hash": "29229e92409d30637b4e57b2a08258b4567a709b16364fbf0c4dbcfe40ffd48a",
+          "len": 228,
+          "excerpt": "[{\"_rowId\":\"164a18d6-ecc9-4559-9bd5-a33478666a42\",\"_sdgIds\":\"[]\",\"references\":\"\",\"time_fra…"
+        },
+        "course_outcomes": {
+          "hash": "54656004c75f60be40a133000fab8557e0bee5977c123336295c03661d00b45e",
+          "len": 45,
+          "excerpt": "[{\"course_outcome\":\"\",\"course_indicator\":\"\"}]"
+        },
+        "course_assessment_measures": {
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "len": 0,
+          "excerpt": ""
+        },
+        "suggested_additional_references": {
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "len": 0,
+          "excerpt": ""
+        },
+        "course_outline": {
+          "hash": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061",
+          "len": 41,
+          "excerpt": "[{\"week_range\":\"\",\"learning_content\":\"\"}]"
+        }
+      },
+      "proposedChangedVsPre": [],
+      "otherSectionGroups": [],
+      "apply": {
+        "ok": true,
+        "httpStatus": 200,
+        "updatedAt": "2026-11-18T20:30:41.580Z",
+        "message": "AI update applied successfully",
+        "receipt": {
+          "proposalId": "prop_3b20b9b8777d258131b72df4",
+          "appliedGroupIds": [
+            "group_1"
+          ],
+          "rejectedGroupIds": [],
+          "appliedAt": "2026-11-18T20:30:41.307Z",
+          "appliedBy": "QA Instructor",
+          "diffSummary": {
+            "appliedGroupsCount": 1,
+            "sections": {
+              "learning_plan": {
+                "targetSection": "learning_plan",
+                "operation": "REGENERATE",
+                "addedCount": 0,
+                "modifiedCount": 1,
+                "deletedCount": 0
+              }
+            }
+          },
+          "receipts": [
+            {
+              "appliedGroupIds": [
+                "group_1"
+              ],
+              "rejectedGroupIds": [],
+              "fieldDecisions": [],
+              "appliedAt": "2026-11-18T20:30:41.307Z",
+              "appliedBy": "QA Instructor",
+              "diffSummary": {
+                "appliedGroupsCount": 1,
+                "sections": {
+                  "learning_plan": {
+                    "targetSection": "learning_plan",
+                    "operation": "REGENERATE",
+                    "addedCount": 0,
+                    "modifiedCount": 1,
+                    "deletedCount": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "diffSummary": "{\"appliedGroupsCount\":1,\"sections\":{\"learning_plan\":{\"targetSection\":\"learning_plan\",\"operation\":\"REGENERATE\",\"addedCount\":0,\"modifiedCount\":1,\"deletedCount\":0}}}",
+        "returnedSectionHashes": {
+          "learning_plan": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+          "course_outcomes": "54656004c75f60be40a133000fab8557e0bee5977c123336295c03661d00b45e",
+          "course_assessment_measures": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "suggested_additional_references": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "course_outline": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061"
+        }
+      },
+      "postUpdatedAt": "2026-11-18T20:30:41.580Z",
+      "updatedAtBumped": true,
+      "fingerprintApplied": {
+        "learning_plan": {
+          "hash": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+          "len": 60966,
+          "excerpt": "[{\"_rowId\":\"b85fa022-ad15-416d-bff1-cec7949be8ff\",\"_sdgIds\":\"[\\\"SDG4\\\",\\\"SDG9\\\"]\",\"referen…"
+        },
+        "course_outcomes": {
+          "hash": "54656004c75f60be40a133000fab8557e0bee5977c123336295c03661d00b45e",
+          "len": 45,
+          "excerpt": "[{\"course_outcome\":\"\",\"course_indicator\":\"\"}]"
+        },
+        "course_assessment_measures": {
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "len": 0,
+          "excerpt": ""
+        },
+        "suggested_additional_references": {
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "len": 0,
+          "excerpt": ""
+        },
+        "course_outline": {
+          "hash": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061",
+          "len": 41,
+          "excerpt": "[{\"week_range\":\"\",\"learning_content\":\"\"}]"
+        }
+      },
+      "expectedChange": [
+        "learning_plan"
+      ],
+      "pendingCountAfterApply": 0,
+      "pendingAfterApply": []
+    },
+    {
+      "step": 2,
+      "track": "A",
+      "key": "course_outcomes",
+      "instruction": "Generate the Course Outcomes aligned with the learning plan.",
+      "preUpdatedAt": "2026-11-18T20:30:41.580Z",
+      "hashes": {
+        "learning_plan": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+        "course_outcomes": "1dab756abdbf91a3393d59ada23c6576a36362a76b42f1d186d80feb1b15fcfc",
+        "course_assessment_measures": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "suggested_additional_references": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "course_outline": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061"
+      },
+      "changes": [
+        "course_outcomes"
+      ],
+      "terminal": "proposal",
+      "defects": [],
+      "generateRequest": {
+        "syllabusId": "cmweqphg30001u9seyysrzc3i",
+        "mode": "segment",
+        "includeKeys": [
+          "course_outcomes"
+        ],
+        "contextSections": "28 keys",
+        "currentContents": "29 keys",
+        "instruction": "Generate the Course Outcomes aligned with the learning plan.",
+        "withBookLookup": true,
+        "standardsRevision": "5d7ba50524095bfa8f34ad87cb6a61c980bf8d8c0dd412afc521fc7f62b8cc4c",
+        "baseUpdatedAt": "2026-11-18T20:30:41.580Z",
+        "requestId": "b134c81b-a7ff-4265-a8ce-b0fa6bf7c606"
+      },
+      "submitHttp": 202,
+      "jobId": "429e733f45d18197244e4dbd",
+      "jobStatus": "done",
+      "events": [
+        {
+          "type": "model",
+          "at": "2026-11-18T20:30:42.758Z",
+          "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+        },
+        {
+          "type": "done",
+          "at": "2026-11-18T20:30:50.699Z",
+          "message": "Draft completed."
+        }
+      ],
+      "m2Event": {
+        "type": "model",
+        "at": "2026-11-18T20:30:42.758Z",
+        "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+      },
+      "reasonCode": null,
+      "error": null,
+      "proposalId": "prop_db99cd400451c803f7dc3036",
+      "groups": [
+        {
+          "id": "group_1",
+          "targetSection": "course_outcomes",
+          "operation": "REGENERATE",
+          "contractVersion": 2
+        }
+      ],
+      "requiresClarification": false,
+      "clarificationPrompt": null,
+      "pendingAfterGenerate": [
+        {
+          "proposalId": "prop_db99cd400451c803f7dc3036",
+          "status": "PROPOSED",
+          "baseUpdatedAt": "2026-11-18T20:30:41.580Z",
+          "targetSections": [
+            "course_outcomes"
+          ]
+        }
+      ],
+      "pendingCountAfterGenerate": 1,
+      "fingerprintProposed": {
+        "learning_plan": {
+          "hash": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+          "len": 60966,
+          "excerpt": "[{\"_rowId\":\"b85fa022-ad15-416d-bff1-cec7949be8ff\",\"_sdgIds\":\"[\\\"SDG4\\\",\\\"SDG9\\\"]\",\"referen…"
+        },
+        "course_outcomes": {
+          "hash": "54656004c75f60be40a133000fab8557e0bee5977c123336295c03661d00b45e",
+          "len": 45,
+          "excerpt": "[{\"course_outcome\":\"\",\"course_indicator\":\"\"}]"
+        },
+        "course_assessment_measures": {
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "len": 0,
+          "excerpt": ""
+        },
+        "suggested_additional_references": {
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "len": 0,
+          "excerpt": ""
+        },
+        "course_outline": {
+          "hash": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061",
+          "len": 41,
+          "excerpt": "[{\"week_range\":\"\",\"learning_content\":\"\"}]"
+        }
+      },
+      "proposedChangedVsPre": [],
+      "otherSectionGroups": [],
+      "apply": {
+        "ok": true,
+        "httpStatus": 200,
+        "updatedAt": "2026-11-18T20:30:52.329Z",
+        "message": "AI update applied successfully",
+        "receipt": {
+          "proposalId": "prop_db99cd400451c803f7dc3036",
+          "appliedGroupIds": [
+            "group_1"
+          ],
+          "rejectedGroupIds": [],
+          "appliedAt": "2026-11-18T20:30:52.152Z",
+          "appliedBy": "QA Instructor",
+          "diffSummary": {
+            "appliedGroupsCount": 1,
+            "sections": {
+              "course_outcomes": {
+                "targetSection": "course_outcomes",
+                "operation": "REGENERATE",
+                "addedCount": 0,
+                "modifiedCount": 1,
+                "deletedCount": 0
+              }
+            }
+          },
+          "receipts": [
+            {
+              "appliedGroupIds": [
+                "group_1"
+              ],
+              "rejectedGroupIds": [],
+              "fieldDecisions": [],
+              "appliedAt": "2026-11-18T20:30:52.152Z",
+              "appliedBy": "QA Instructor",
+              "diffSummary": {
+                "appliedGroupsCount": 1,
+                "sections": {
+                  "course_outcomes": {
+                    "targetSection": "course_outcomes",
+                    "operation": "REGENERATE",
+                    "addedCount": 0,
+                    "modifiedCount": 1,
+                    "deletedCount": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "diffSummary": "{\"appliedGroupsCount\":1,\"sections\":{\"course_outcomes\":{\"targetSection\":\"course_outcomes\",\"operation\":\"REGENERATE\",\"addedCount\":0,\"modifiedCount\":1,\"deletedCount\":0}}}",
+        "returnedSectionHashes": {
+          "learning_plan": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+          "course_outcomes": "1dab756abdbf91a3393d59ada23c6576a36362a76b42f1d186d80feb1b15fcfc",
+          "course_assessment_measures": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "suggested_additional_references": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "course_outline": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061"
+        }
+      },
+      "postUpdatedAt": "2026-11-18T20:30:52.329Z",
+      "updatedAtBumped": true,
+      "fingerprintApplied": {
+        "learning_plan": {
+          "hash": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+          "len": 60966,
+          "excerpt": "[{\"_rowId\":\"b85fa022-ad15-416d-bff1-cec7949be8ff\",\"_sdgIds\":\"[\\\"SDG4\\\",\\\"SDG9\\\"]\",\"referen…"
+        },
+        "course_outcomes": {
+          "hash": "1dab756abdbf91a3393d59ada23c6576a36362a76b42f1d186d80feb1b15fcfc",
+          "len": 2644,
+          "excerpt": "[{\"course_outcome\":\"<p><strong>CO1:</strong> Explain the structure and functions of comput…"
+        },
+        "course_assessment_measures": {
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "len": 0,
+          "excerpt": ""
+        },
+        "suggested_additional_references": {
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "len": 0,
+          "excerpt": ""
+        },
+        "course_outline": {
+          "hash": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061",
+          "len": 41,
+          "excerpt": "[{\"week_range\":\"\",\"learning_content\":\"\"}]"
+        }
+      },
+      "expectedChange": [
+        "course_outcomes"
+      ],
+      "pendingCountAfterApply": 0,
+      "pendingAfterApply": []
+    },
+    {
+      "step": 3,
+      "track": "A",
+      "key": "course_assessment_measures",
+      "instruction": "Generate the Course Assessment Measures with a scoring rubric aligned to the course outcomes.",
+      "preUpdatedAt": "2026-11-18T20:30:52.329Z",
+      "hashes": {
+        "learning_plan": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+        "course_outcomes": "1dab756abdbf91a3393d59ada23c6576a36362a76b42f1d186d80feb1b15fcfc",
+        "course_assessment_measures": "e034f27a77d20764801ecb45fd0458fa6b608e443b69e2e41f52ab22b4aa0794",
+        "suggested_additional_references": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "course_outline": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061"
+      },
+      "changes": [
+        "course_assessment_measures"
+      ],
+      "terminal": "proposal",
+      "defects": [],
+      "generateRequest": {
+        "syllabusId": "cmweqphg30001u9seyysrzc3i",
+        "mode": "segment",
+        "includeKeys": [
+          "course_assessment_measures"
+        ],
+        "contextSections": "28 keys",
+        "currentContents": "29 keys",
+        "instruction": "Generate the Course Assessment Measures with a scoring rubric aligned to the course outcomes.",
+        "withBookLookup": true,
+        "standardsRevision": "5d7ba50524095bfa8f34ad87cb6a61c980bf8d8c0dd412afc521fc7f62b8cc4c",
+        "baseUpdatedAt": "2026-11-18T20:30:52.329Z",
+        "requestId": "8305e6a2-3dca-4fc4-9efd-09f4252891d4"
+      },
+      "submitHttp": 202,
+      "jobId": "124cca77e0b70e453e80d203",
+      "jobStatus": "done",
+      "events": [
+        {
+          "type": "model",
+          "at": "2026-11-18T20:30:52.924Z",
+          "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+        },
+        {
+          "type": "done",
+          "at": "2026-11-18T20:31:05.230Z",
+          "message": "Draft completed."
+        }
+      ],
+      "m2Event": {
+        "type": "model",
+        "at": "2026-11-18T20:30:52.924Z",
+        "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+      },
+      "reasonCode": null,
+      "error": null,
+      "proposalId": "prop_014618a47ad77ce841e631d6",
+      "groups": [
+        {
+          "id": "group_1",
+          "targetSection": "course_assessment_measures",
+          "operation": "REGENERATE",
+          "contractVersion": 2
+        }
+      ],
+      "requiresClarification": false,
+      "clarificationPrompt": null,
+      "pendingAfterGenerate": [
+        {
+          "proposalId": "prop_014618a47ad77ce841e631d6",
+          "status": "PROPOSED",
+          "baseUpdatedAt": "2026-11-18T20:30:52.329Z",
+          "targetSections": [
+            "course_assessment_measures"
+          ]
+        }
+      ],
+      "pendingCountAfterGenerate": 1,
+      "fingerprintProposed": {
+        "learning_plan": {
+          "hash": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+          "len": 60966,
+          "excerpt": "[{\"_rowId\":\"b85fa022-ad15-416d-bff1-cec7949be8ff\",\"_sdgIds\":\"[\\\"SDG4\\\",\\\"SDG9\\\"]\",\"referen…"
+        },
+        "course_outcomes": {
+          "hash": "1dab756abdbf91a3393d59ada23c6576a36362a76b42f1d186d80feb1b15fcfc",
+          "len": 2644,
+          "excerpt": "[{\"course_outcome\":\"<p><strong>CO1:</strong> Explain the structure and functions of comput…"
+        },
+        "course_assessment_measures": {
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "len": 0,
+          "excerpt": ""
+        },
+        "suggested_additional_references": {
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "len": 0,
+          "excerpt": ""
+        },
+        "course_outline": {
+          "hash": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061",
+          "len": 41,
+          "excerpt": "[{\"week_range\":\"\",\"learning_content\":\"\"}]"
+        }
+      },
+      "proposedChangedVsPre": [],
+      "otherSectionGroups": [],
+      "apply": {
+        "ok": true,
+        "httpStatus": 200,
+        "updatedAt": "2026-11-18T20:31:05.986Z",
+        "message": "AI update applied successfully",
+        "receipt": {
+          "proposalId": "prop_014618a47ad77ce841e631d6",
+          "appliedGroupIds": [
+            "group_1"
+          ],
+          "rejectedGroupIds": [],
+          "appliedAt": "2026-11-18T20:31:05.753Z",
+          "appliedBy": "QA Instructor",
+          "diffSummary": {
+            "appliedGroupsCount": 1,
+            "sections": {
+              "course_assessment_measures": {
+                "targetSection": "course_assessment_measures",
+                "operation": "REGENERATE",
+                "addedCount": 0,
+                "modifiedCount": 1,
+                "deletedCount": 0
+              }
+            }
+          },
+          "receipts": [
+            {
+              "appliedGroupIds": [
+                "group_1"
+              ],
+              "rejectedGroupIds": [],
+              "fieldDecisions": [],
+              "appliedAt": "2026-11-18T20:31:05.753Z",
+              "appliedBy": "QA Instructor",
+              "diffSummary": {
+                "appliedGroupsCount": 1,
+                "sections": {
+                  "course_assessment_measures": {
+                    "targetSection": "course_assessment_measures",
+                    "operation": "REGENERATE",
+                    "addedCount": 0,
+                    "modifiedCount": 1,
+                    "deletedCount": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "diffSummary": "{\"appliedGroupsCount\":1,\"sections\":{\"course_assessment_measures\":{\"targetSection\":\"course_assessment_measures\",\"operation\":\"REGENERATE\",\"addedCount\":0,\"modifiedCount\":1,\"deletedCount\":0}}}",
+        "returnedSectionHashes": {
+          "learning_plan": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+          "course_outcomes": "1dab756abdbf91a3393d59ada23c6576a36362a76b42f1d186d80feb1b15fcfc",
+          "course_assessment_measures": "e034f27a77d20764801ecb45fd0458fa6b608e443b69e2e41f52ab22b4aa0794",
+          "suggested_additional_references": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "course_outline": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061"
+        }
+      },
+      "postUpdatedAt": "2026-11-18T20:31:05.986Z",
+      "updatedAtBumped": true,
+      "fingerprintApplied": {
+        "learning_plan": {
+          "hash": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+          "len": 60966,
+          "excerpt": "[{\"_rowId\":\"b85fa022-ad15-416d-bff1-cec7949be8ff\",\"_sdgIds\":\"[\\\"SDG4\\\",\\\"SDG9\\\"]\",\"referen…"
+        },
+        "course_outcomes": {
+          "hash": "1dab756abdbf91a3393d59ada23c6576a36362a76b42f1d186d80feb1b15fcfc",
+          "len": 2644,
+          "excerpt": "[{\"course_outcome\":\"<p><strong>CO1:</strong> Explain the structure and functions of comput…"
+        },
+        "course_assessment_measures": {
+          "hash": "e034f27a77d20764801ecb45fd0458fa6b608e443b69e2e41f52ab22b4aa0794",
+          "len": 10424,
+          "excerpt": "<p><strong>MIDTERM PROJECT RUBRIC: Productivity Tools for Organizational Tasks</strong></p…"
+        },
+        "suggested_additional_references": {
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "len": 0,
+          "excerpt": ""
+        },
+        "course_outline": {
+          "hash": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061",
+          "len": 41,
+          "excerpt": "[{\"week_range\":\"\",\"learning_content\":\"\"}]"
+        }
+      },
+      "expectedChange": [
+        "course_assessment_measures"
+      ],
+      "pendingCountAfterApply": 0,
+      "pendingAfterApply": []
+    },
+    {
+      "step": 4,
+      "track": "A",
+      "key": "suggested_additional_references",
+      "instruction": "Suggest books for this course as additional references.",
+      "preUpdatedAt": "2026-11-18T20:31:05.986Z",
+      "hashes": {
+        "learning_plan": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+        "course_outcomes": "1dab756abdbf91a3393d59ada23c6576a36362a76b42f1d186d80feb1b15fcfc",
+        "course_assessment_measures": "e034f27a77d20764801ecb45fd0458fa6b608e443b69e2e41f52ab22b4aa0794",
+        "suggested_additional_references": "a520a14d8abc39deefd49ff40bf2e37066451cab42a89da076ce630d9fec6519",
+        "course_outline": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061"
+      },
+      "changes": [
+        "suggested_additional_references"
+      ],
+      "terminal": "proposal",
+      "defects": [],
+      "generateRequest": {
+        "syllabusId": "cmweqphg30001u9seyysrzc3i",
+        "mode": "segment",
+        "includeKeys": [
+          "suggested_additional_references"
+        ],
+        "contextSections": "28 keys",
+        "currentContents": "29 keys",
+        "instruction": "Suggest books for this course as additional references.",
+        "withBookLookup": true,
+        "standardsRevision": "5d7ba50524095bfa8f34ad87cb6a61c980bf8d8c0dd412afc521fc7f62b8cc4c",
+        "baseUpdatedAt": "2026-11-18T20:31:05.986Z",
+        "requestId": "ebc5254c-6a50-4e67-b894-fb4f995dfa77"
+      },
+      "submitHttp": 202,
+      "jobId": "dac824fa58754aaa8ccb8e1f",
+      "jobStatus": "done",
+      "events": [
+        {
+          "type": "model",
+          "at": "2026-11-18T20:31:06.770Z",
+          "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+        },
+        {
+          "type": "repaired",
+          "at": "2026-11-18T20:31:36.597Z",
+          "message": "Restored 6 verified library books to the reference list."
+        },
+        {
+          "type": "repaired",
+          "at": "2026-11-18T20:31:38.059Z",
+          "message": "Normalized references to verified library records."
+        },
+        {
+          "type": "done",
+          "at": "2026-11-18T20:31:39.335Z",
+          "message": "Draft completed."
+        }
+      ],
+      "m2Event": {
+        "type": "model",
+        "at": "2026-11-18T20:31:06.770Z",
+        "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+      },
+      "reasonCode": null,
+      "error": null,
+      "proposalId": "prop_614b4e7c4996a6fbdf24e390",
+      "groups": [
+        {
+          "id": "group_1",
+          "targetSection": "suggested_additional_references",
+          "operation": "REGENERATE",
+          "contractVersion": 2
+        }
+      ],
+      "requiresClarification": false,
+      "clarificationPrompt": null,
+      "pendingAfterGenerate": [
+        {
+          "proposalId": "prop_614b4e7c4996a6fbdf24e390",
+          "status": "PROPOSED",
+          "baseUpdatedAt": "2026-11-18T20:31:05.986Z",
+          "targetSections": [
+            "suggested_additional_references"
+          ]
+        }
+      ],
+      "pendingCountAfterGenerate": 1,
+      "fingerprintProposed": {
+        "learning_plan": {
+          "hash": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+          "len": 60966,
+          "excerpt": "[{\"_rowId\":\"b85fa022-ad15-416d-bff1-cec7949be8ff\",\"_sdgIds\":\"[\\\"SDG4\\\",\\\"SDG9\\\"]\",\"referen…"
+        },
+        "course_outcomes": {
+          "hash": "1dab756abdbf91a3393d59ada23c6576a36362a76b42f1d186d80feb1b15fcfc",
+          "len": 2644,
+          "excerpt": "[{\"course_outcome\":\"<p><strong>CO1:</strong> Explain the structure and functions of comput…"
+        },
+        "course_assessment_measures": {
+          "hash": "e034f27a77d20764801ecb45fd0458fa6b608e443b69e2e41f52ab22b4aa0794",
+          "len": 10424,
+          "excerpt": "<p><strong>MIDTERM PROJECT RUBRIC: Productivity Tools for Organizational Tasks</strong></p…"
+        },
+        "suggested_additional_references": {
+          "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "len": 0,
+          "excerpt": ""
+        },
+        "course_outline": {
+          "hash": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061",
+          "len": 41,
+          "excerpt": "[{\"week_range\":\"\",\"learning_content\":\"\"}]"
+        }
+      },
+      "proposedChangedVsPre": [],
+      "otherSectionGroups": [],
+      "apply": {
+        "ok": true,
+        "httpStatus": 200,
+        "updatedAt": "2026-11-18T20:31:44.550Z",
+        "message": "AI update applied successfully",
+        "receipt": {
+          "proposalId": "prop_614b4e7c4996a6fbdf24e390",
+          "appliedGroupIds": [
+            "group_1"
+          ],
+          "rejectedGroupIds": [],
+          "appliedAt": "2026-11-18T20:31:41.337Z",
+          "appliedBy": "QA Instructor",
+          "diffSummary": {
+            "appliedGroupsCount": 1,
+            "sections": {
+              "suggested_additional_references": {
+                "targetSection": "suggested_additional_references",
+                "operation": "REGENERATE",
+                "addedCount": 0,
+                "modifiedCount": 1,
+                "deletedCount": 0
+              }
+            }
+          },
+          "receipts": [
+            {
+              "appliedGroupIds": [
+                "group_1"
+              ],
+              "rejectedGroupIds": [],
+              "fieldDecisions": [],
+              "appliedAt": "2026-11-18T20:31:41.337Z",
+              "appliedBy": "QA Instructor",
+              "diffSummary": {
+                "appliedGroupsCount": 1,
+                "sections": {
+                  "suggested_additional_references": {
+                    "targetSection": "suggested_additional_references",
+                    "operation": "REGENERATE",
+                    "addedCount": 0,
+                    "modifiedCount": 1,
+                    "deletedCount": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "diffSummary": "{\"appliedGroupsCount\":1,\"sections\":{\"suggested_additional_references\":{\"targetSection\":\"suggested_additional_references\",\"operation\":\"REGENERATE\",\"addedCount\":0,\"modifiedCount\":1,\"deletedCount\":0}}}",
+        "returnedSectionHashes": {
+          "learning_plan": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+          "course_outcomes": "1dab756abdbf91a3393d59ada23c6576a36362a76b42f1d186d80feb1b15fcfc",
+          "course_assessment_measures": "e034f27a77d20764801ecb45fd0458fa6b608e443b69e2e41f52ab22b4aa0794",
+          "suggested_additional_references": "a520a14d8abc39deefd49ff40bf2e37066451cab42a89da076ce630d9fec6519",
+          "course_outline": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061"
+        }
+      },
+      "postUpdatedAt": "2026-11-18T20:31:44.550Z",
+      "updatedAtBumped": true,
+      "fingerprintApplied": {
+        "learning_plan": {
+          "hash": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+          "len": 60966,
+          "excerpt": "[{\"_rowId\":\"b85fa022-ad15-416d-bff1-cec7949be8ff\",\"_sdgIds\":\"[\\\"SDG4\\\",\\\"SDG9\\\"]\",\"referen…"
+        },
+        "course_outcomes": {
+          "hash": "1dab756abdbf91a3393d59ada23c6576a36362a76b42f1d186d80feb1b15fcfc",
+          "len": 2644,
+          "excerpt": "[{\"course_outcome\":\"<p><strong>CO1:</strong> Explain the structure and functions of comput…"
+        },
+        "course_assessment_measures": {
+          "hash": "e034f27a77d20764801ecb45fd0458fa6b608e443b69e2e41f52ab22b4aa0794",
+          "len": 10424,
+          "excerpt": "<p><strong>MIDTERM PROJECT RUBRIC: Productivity Tools for Organizational Tasks</strong></p…"
+        },
+        "suggested_additional_references": {
+          "hash": "a520a14d8abc39deefd49ff40bf2e37066451cab42a89da076ce630d9fec6519",
+          "len": 3204,
+          "excerpt": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><str…"
+        },
+        "course_outline": {
+          "hash": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061",
+          "len": 41,
+          "excerpt": "[{\"week_range\":\"\",\"learning_content\":\"\"}]"
+        }
+      },
+      "expectedChange": [
+        "suggested_additional_references"
+      ],
+      "pendingCountAfterApply": 0,
+      "pendingAfterApply": []
+    }
+  ],
+  "verdict": "PASS",
+  "finalPending": [],
+  "finalUpdatedAt": "2026-11-18T20:31:44.550Z",
+  "finalFingerprint": {
+    "learning_plan": {
+      "hash": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+      "len": 60966,
+      "excerpt": "[{\"_rowId\":\"b85fa022-ad15-416d-bff1-cec7949be8ff\",\"_sdgIds\":\"[\\\"SDG4\\\",\\\"SDG9\\\"]\",\"referen…"
+    },
+    "course_outcomes": {
+      "hash": "1dab756abdbf91a3393d59ada23c6576a36362a76b42f1d186d80feb1b15fcfc",
+      "len": 2644,
+      "excerpt": "[{\"course_outcome\":\"<p><strong>CO1:</strong> Explain the structure and functions of comput…"
+    },
+    "course_assessment_measures": {
+      "hash": "e034f27a77d20764801ecb45fd0458fa6b608e443b69e2e41f52ab22b4aa0794",
+      "len": 10424,
+      "excerpt": "<p><strong>MIDTERM PROJECT RUBRIC: Productivity Tools for Organizational Tasks</strong></p…"
+    },
+    "suggested_additional_references": {
+      "hash": "a520a14d8abc39deefd49ff40bf2e37066451cab42a89da076ce630d9fec6519",
+      "len": 3204,
+      "excerpt": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><str…"
+    },
+    "course_outline": {
+      "hash": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061",
+      "len": 41,
+      "excerpt": "[{\"week_range\":\"\",\"learning_content\":\"\"}]"
+    }
+  },
+  "baselineFingerprint": {
+    "learning_plan": {
+      "hash": "29229e92409d30637b4e57b2a08258b4567a709b16364fbf0c4dbcfe40ffd48a",
+      "len": 228,
+      "excerpt": "[{\"_rowId\":\"164a18d6-ecc9-4559-9bd5-a33478666a42\",\"_sdgIds\":\"[]\",\"references\":\"\",\"time_fra…"
+    },
+    "course_outcomes": {
+      "hash": "54656004c75f60be40a133000fab8557e0bee5977c123336295c03661d00b45e",
+      "len": 45,
+      "excerpt": "[{\"course_outcome\":\"\",\"course_indicator\":\"\"}]"
+    },
+    "course_assessment_measures": {
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "len": 0,
+      "excerpt": ""
+    },
+    "suggested_additional_references": {
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "len": 0,
+      "excerpt": ""
+    },
+    "course_outline": {
+      "hash": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061",
+      "len": 41,
+      "excerpt": "[{\"week_range\":\"\",\"learning_content\":\"\"}]"
+    }
+  },
+  "finalChangedSections": [
+    "learning_plan",
+    "course_outcomes",
+    "course_assessment_measures",
+    "suggested_additional_references"
+  ],
+  "defects": [],
+  "completedAt": "2026-11-18T20:31:45.034Z"
+}

@@ -1,0 +1,208 @@
+{
+  "step": 3,
+  "track": "C",
+  "key": "course_assessment_measures",
+  "instruction": "Create a rubric for indexing and abstracting skills.",
+  "preUpdatedAt": "2026-11-18T20:33:46.406Z",
+  "hashes": {
+    "learning_plan": "82aa697651cae13ed7ba19745cea987ce4c20d3404368de1731ef85e60acbe10",
+    "course_outcomes": "78b0175062e01e838a3d40d56bc6f31b2847e2ac5696572605d3810fb6caab7e",
+    "course_assessment_measures": "62f5bf76d98e120d44a075a40f9911466cee14266274e41174f6980b7e131e87",
+    "suggested_additional_references": "181c7f929222b1fe1ca08e5319a6a57777fd5c4fb6d03905a7a12976de0c841a",
+    "course_outline": "1b5207b7ec6e3ba1cc78db2bc3401109abc956e56f17e89af885dc4e473cd9ce"
+  },
+  "changes": [
+    "course_assessment_measures"
+  ],
+  "terminal": "proposal",
+  "defects": [],
+  "generateRequest": {
+    "syllabusId": "cmwkp1n7r000aqwsex95gwfzr",
+    "mode": "segment",
+    "includeKeys": [
+      "course_assessment_measures"
+    ],
+    "contextSections": "30 keys",
+    "currentContents": "31 keys",
+    "instruction": "Create a rubric for indexing and abstracting skills.",
+    "withBookLookup": true,
+    "standardsRevision": "bea8f7d5709b87b21d05659ddf7068c15d6ff14a8327156f4d053d7b15276478",
+    "baseUpdatedAt": "2026-11-18T20:33:46.406Z",
+    "requestId": "0d9a8e5e-16ce-44c7-8d98-f93be5e2ed1a"
+  },
+  "submitHttp": 202,
+  "jobId": "69648f8b7414f0ef1836c735",
+  "jobStatus": "done",
+  "events": [
+    {
+      "type": "model",
+      "at": "2026-11-18T20:33:58.036Z",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "type": "authorized",
+      "at": "2026-11-18T20:34:02.159Z",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within course_assessment_measures; preserve unrelated content and managed values."
+    },
+    {
+      "type": "operation_ready",
+      "at": "2026-11-18T20:34:11.179Z",
+      "message": "1 operation(s) validated in IX. COURSE ASSESSMENT MEASURES."
+    },
+    {
+      "type": "done",
+      "at": "2026-11-18T20:34:11.338Z",
+      "message": "Draft completed."
+    }
+  ],
+  "m2Event": {
+    "type": "model",
+    "at": "2026-11-18T20:33:58.036Z",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  "reasonCode": null,
+  "error": null,
+  "proposalId": "prop_2fa9919277bb0df78a794ce3",
+  "groups": [
+    {
+      "id": "group_1",
+      "targetSection": "course_assessment_measures",
+      "operation": "REFINE",
+      "contractVersion": 3
+    }
+  ],
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "pendingAfterGenerate": [
+    {
+      "proposalId": "prop_2fa9919277bb0df78a794ce3",
+      "status": "PROPOSED",
+      "baseUpdatedAt": "2026-11-18T20:33:46.406Z",
+      "targetSections": [
+        "course_assessment_measures"
+      ]
+    }
+  ],
+  "pendingCountAfterGenerate": 1,
+  "fingerprintProposed": {
+    "learning_plan": {
+      "hash": "82aa697651cae13ed7ba19745cea987ce4c20d3404368de1731ef85e60acbe10",
+      "len": 27105,
+      "excerpt": "[{\"_rowId\":\"85a5567e-c254-4619-99a3-39995a9b1e4b\",\"_sdgIds\":\"[]\",\"references\":\"<p style=\\\"…"
+    },
+    "course_outcomes": {
+      "hash": "78b0175062e01e838a3d40d56bc6f31b2847e2ac5696572605d3810fb6caab7e",
+      "len": 5772,
+      "excerpt": "[{\"course_outcome\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-heigh…"
+    },
+    "course_assessment_measures": {
+      "hash": "2181643933ca4ecf83b9b8ee132a43dfd76f43968f2861703def7bb62e1339c6",
+      "len": 1403,
+      "excerpt": "<ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-inde…"
+    },
+    "suggested_additional_references": {
+      "hash": "181c7f929222b1fe1ca08e5319a6a57777fd5c4fb6d03905a7a12976de0c841a",
+      "len": 5072,
+      "excerpt": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><str…"
+    },
+    "course_outline": {
+      "hash": "1b5207b7ec6e3ba1cc78db2bc3401109abc956e56f17e89af885dc4e473cd9ce",
+      "len": 11951,
+      "excerpt": "[{\"week_range\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.…"
+    }
+  },
+  "proposedChangedVsPre": [],
+  "otherSectionGroups": [],
+  "apply": {
+    "ok": true,
+    "httpStatus": 200,
+    "updatedAt": "2026-11-18T20:34:12.600Z",
+    "message": "AI update applied successfully",
+    "receipt": {
+      "proposalId": "prop_2fa9919277bb0df78a794ce3",
+      "appliedGroupIds": [
+        "group_1"
+      ],
+      "rejectedGroupIds": [],
+      "appliedAt": "2026-11-18T20:34:12.275Z",
+      "appliedBy": "QA Instructor",
+      "diffSummary": {
+        "appliedGroupsCount": 1,
+        "sections": {
+          "course_assessment_measures": {
+            "targetSection": "course_assessment_measures",
+            "operation": "REFINE",
+            "addedCount": 0,
+            "modifiedCount": 1,
+            "deletedCount": 0
+          }
+        }
+      },
+      "receipts": [
+        {
+          "appliedGroupIds": [
+            "group_1"
+          ],
+          "rejectedGroupIds": [],
+          "fieldDecisions": [],
+          "appliedAt": "2026-11-18T20:34:12.275Z",
+          "appliedBy": "QA Instructor",
+          "diffSummary": {
+            "appliedGroupsCount": 1,
+            "sections": {
+              "course_assessment_measures": {
+                "targetSection": "course_assessment_measures",
+                "operation": "REFINE",
+                "addedCount": 0,
+                "modifiedCount": 1,
+                "deletedCount": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "diffSummary": "{\"appliedGroupsCount\":1,\"sections\":{\"course_assessment_measures\":{\"targetSection\":\"course_assessment_measures\",\"operation\":\"REFINE\",\"addedCount\":0,\"modifiedCount\":1,\"deletedCount\":0}}}",
+    "returnedSectionHashes": {
+      "learning_plan": "82aa697651cae13ed7ba19745cea987ce4c20d3404368de1731ef85e60acbe10",
+      "course_outcomes": "78b0175062e01e838a3d40d56bc6f31b2847e2ac5696572605d3810fb6caab7e",
+      "course_assessment_measures": "62f5bf76d98e120d44a075a40f9911466cee14266274e41174f6980b7e131e87",
+      "suggested_additional_references": "181c7f929222b1fe1ca08e5319a6a57777fd5c4fb6d03905a7a12976de0c841a",
+      "course_outline": "1b5207b7ec6e3ba1cc78db2bc3401109abc956e56f17e89af885dc4e473cd9ce"
+    }
+  },
+  "postUpdatedAt": "2026-11-18T20:34:12.600Z",
+  "updatedAtBumped": true,
+  "fingerprintApplied": {
+    "learning_plan": {
+      "hash": "82aa697651cae13ed7ba19745cea987ce4c20d3404368de1731ef85e60acbe10",
+      "len": 27105,
+      "excerpt": "[{\"_rowId\":\"85a5567e-c254-4619-99a3-39995a9b1e4b\",\"_sdgIds\":\"[]\",\"references\":\"<p style=\\\"…"
+    },
+    "course_outcomes": {
+      "hash": "78b0175062e01e838a3d40d56bc6f31b2847e2ac5696572605d3810fb6caab7e",
+      "len": 5772,
+      "excerpt": "[{\"course_outcome\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-heigh…"
+    },
+    "course_assessment_measures": {
+      "hash": "62f5bf76d98e120d44a075a40f9911466cee14266274e41174f6980b7e131e87",
+      "len": 5950,
+      "excerpt": "<ul data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-inde…"
+    },
+    "suggested_additional_references": {
+      "hash": "181c7f929222b1fe1ca08e5319a6a57777fd5c4fb6d03905a7a12976de0c841a",
+      "len": 5072,
+      "excerpt": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><str…"
+    },
+    "course_outline": {
+      "hash": "1b5207b7ec6e3ba1cc78db2bc3401109abc956e56f17e89af885dc4e473cd9ce",
+      "len": 11951,
+      "excerpt": "[{\"week_range\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.…"
+    }
+  },
+  "expectedChange": [
+    "course_assessment_measures"
+  ],
+  "pendingCountAfterApply": 0,
+  "pendingAfterApply": []
+}

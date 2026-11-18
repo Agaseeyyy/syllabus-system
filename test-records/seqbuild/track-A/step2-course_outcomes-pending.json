@@ -1,0 +1,139 @@
+{
+  "proposals": [
+    {
+      "proposalId": "prop_db99cd400451c803f7dc3036",
+      "syllabusId": "cmweqphg30001u9seyysrzc3i",
+      "actorId": "usr_qa_instructor",
+      "requestId": "b134c81b-a7ff-4265-a8ce-b0fa6bf7c606",
+      "contractVersion": 2,
+      "status": "PROPOSED",
+      "promptVersion": "2.0",
+      "baseUpdatedAt": "2026-11-18T20:30:41.580Z",
+      "standardsRevision": "5d7ba50524095bfa8f34ad87cb6a61c980bf8d8c0dd412afc521fc7f62b8cc4c",
+      "templateHash": "bd32f79fe823cac4",
+      "courseHash": "0ff3ceee50e3c48c",
+      "contextHash": "434a2384fe9cde72",
+      "groups": [
+        {
+          "id": "group_1",
+          "changes": [
+            {
+              "course_outcome": "<p><strong>CO1:</strong> Explain the structure and functions of computer systems and hardware architecture.</p>",
+              "course_indicator": "<p><strong>CI1:</strong> Describes input, processing, storage, and output components and the functions of the CPU, memory, and storage devices in a labeled system diagram.</p>"
+            },
+            {
+              "course_outcome": "<p><strong>CO2:</strong> Describe the role of the computing industry and the IT profession in organizations.</p>",
+              "course_indicator": "<p><strong>CI2:</strong> Presents a short report identifying computing industry sectors and the tasks IT professionals perform in an organizational setting.</p>"
+            },
+            {
+              "course_outcome": "<p><strong>CO3:</strong> Explain network communications and internet technologies.</p>",
+              "course_indicator": "<p><strong>CI3:</strong> Illustrates network types, topologies, media, and internet protocols with correct terminology in a laboratory output.</p>"
+            },
+            {
+              "course_outcome": "<p><strong>CO4:</strong> Describe basic database concepts and their role in information systems.</p>",
+              "course_indicator": "<p><strong>CI4:</strong> Builds a sample table set with defined fields, keys, and relationships and explains how it supports an information system.</p>"
+            },
+            {
+              "course_outcome": "<p><strong>CO5:</strong> Apply productivity tools to accomplish organizational tasks.</p>",
+              "course_indicator": "<p><strong>CI5:</strong> Produces word-processed, spreadsheet, and presentation outputs that meet stated task requirements and formatting criteria.</p>"
+            },
+            {
+              "course_outcome": "<p><strong>CO6:</strong> Apply basic web development techniques to present information.</p>",
+              "course_indicator": "<p><strong>CI6:</strong> Publishes a simple, correctly structured web page that presents organizational information with working links.</p>"
+            },
+            {
+              "course_outcome": "<p><strong>CO7:</strong> Examine information security concepts and practices.</p>",
+              "course_indicator": "<p><strong>CI7:</strong> Identifies security threats and matches each with an appropriate protective measure in a written case analysis.</p>"
+            },
+            {
+              "course_outcome": "<p><strong>CO8:</strong> Analyze the ethical and societal impacts of modern computing.</p>",
+              "course_indicator": "<p><strong>CI8:</strong> Analyzes a computing issue and states its ethical, legal, and social implications with supporting evidence.</p>"
+            },
+            {
+              "course_outcome": "<p><strong>CO9:</strong> Demonstrate the integration of computing concepts in a solution for an organizational problem.</p>",
+              "course_indicator": "<p><strong>CI9:</strong> Presents a working solution that combines system, software, data, network, and security concepts to address a stated organizational need.</p>"
+            }
+          ],
+          "baseline": {
+            "targetHash": "966db1f497122c27",
+            "hashVersion": 2,
+            "dependencyHashes": {
+              "dean_name": "326bb30aeb290326",
+              "course_code": "7a1d32afba1c59bf",
+              "course_title": "6e7dd0c50040e1fa",
+              "credit_units": "a4aab3f1f08004e9",
+              "_courseSdgIds": "61978cf8d5ef3fe4",
+              "learning_plan": "053034b53f5216dc",
+              "prerequisites": "2365a53fe17815bf",
+              "course_outline": "ffdbcc3a27bee461",
+              "course_title_2": "a914da614472a18e",
+              "degree_program": "d660b02b6629c320",
+              "grading_system": "04409d5fb3de3f5a",
+              "program_outcomes": "b8b5372be4b28415",
+              "contact_hours_lab": "a4aab3f1f08004e9",
+              "contact_hours_lec": "cc11310c456c3690",
+              "course_description": "2db01945d8055e08",
+              "program_chair_name": "284905fc988a8e21",
+              "course_requirements": "a97c8fe87fa1f884",
+              "grading_computation": "57e5f10c8cae81ec",
+              "semester_academic_year": "0b5b0f5360ea7256"
+            }
+          },
+          "metadata": {
+            "citationRequest": {
+              "countMode": null,
+              "yearFloor": null,
+              "excludedTitles": [],
+              "requestedCount": null,
+              "excludedBookIds": [],
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "generalReadingTitles": []
+            },
+            "contextReadKeys": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "course_description",
+              "grading_computation",
+              "program_chair_name",
+              "dean_name",
+              "program_outcomes",
+              "course_outcomes",
+              "course_outline",
+              "course_requirements",
+              "grading_system",
+              "learning_plan",
+              "_courseSdgIds"
+            ],
+            "freshGeneration": true
+          },
+          "operation": "REGENERATE",
+          "authorization": {
+            "mode": "section_rows",
+            "fields": [
+              "course_outcome",
+              "course_indicator"
+            ],
+            "targetSection": "course_outcomes"
+          },
+          "targetSection": "course_outcomes",
+          "contractVersion": 2
+        }
+      ],
+      "expiresAt": "2026-11-18T21:00:50.632Z",
+      "createdAt": "2026-11-18T20:30:50.669Z",
+      "requiresClarification": false,
+      "clarificationPrompt": null
+    }
+  ]
+}

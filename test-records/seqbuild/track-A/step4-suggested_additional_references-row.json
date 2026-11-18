@@ -1,0 +1,208 @@
+{
+  "step": 4,
+  "track": "A",
+  "key": "suggested_additional_references",
+  "instruction": "Suggest books for this course as additional references.",
+  "preUpdatedAt": "2026-11-18T20:31:05.986Z",
+  "hashes": {
+    "learning_plan": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+    "course_outcomes": "1dab756abdbf91a3393d59ada23c6576a36362a76b42f1d186d80feb1b15fcfc",
+    "course_assessment_measures": "e034f27a77d20764801ecb45fd0458fa6b608e443b69e2e41f52ab22b4aa0794",
+    "suggested_additional_references": "a520a14d8abc39deefd49ff40bf2e37066451cab42a89da076ce630d9fec6519",
+    "course_outline": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061"
+  },
+  "changes": [
+    "suggested_additional_references"
+  ],
+  "terminal": "proposal",
+  "defects": [],
+  "generateRequest": {
+    "syllabusId": "cmweqphg30001u9seyysrzc3i",
+    "mode": "segment",
+    "includeKeys": [
+      "suggested_additional_references"
+    ],
+    "contextSections": "28 keys",
+    "currentContents": "29 keys",
+    "instruction": "Suggest books for this course as additional references.",
+    "withBookLookup": true,
+    "standardsRevision": "5d7ba50524095bfa8f34ad87cb6a61c980bf8d8c0dd412afc521fc7f62b8cc4c",
+    "baseUpdatedAt": "2026-11-18T20:31:05.986Z",
+    "requestId": "ebc5254c-6a50-4e67-b894-fb4f995dfa77"
+  },
+  "submitHttp": 202,
+  "jobId": "dac824fa58754aaa8ccb8e1f",
+  "jobStatus": "done",
+  "events": [
+    {
+      "type": "model",
+      "at": "2026-11-18T20:31:06.770Z",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "type": "repaired",
+      "at": "2026-11-18T20:31:36.597Z",
+      "message": "Restored 6 verified library books to the reference list."
+    },
+    {
+      "type": "repaired",
+      "at": "2026-11-18T20:31:38.059Z",
+      "message": "Normalized references to verified library records."
+    },
+    {
+      "type": "done",
+      "at": "2026-11-18T20:31:39.335Z",
+      "message": "Draft completed."
+    }
+  ],
+  "m2Event": {
+    "type": "model",
+    "at": "2026-11-18T20:31:06.770Z",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  "reasonCode": null,
+  "error": null,
+  "proposalId": "prop_614b4e7c4996a6fbdf24e390",
+  "groups": [
+    {
+      "id": "group_1",
+      "targetSection": "suggested_additional_references",
+      "operation": "REGENERATE",
+      "contractVersion": 2
+    }
+  ],
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "pendingAfterGenerate": [
+    {
+      "proposalId": "prop_614b4e7c4996a6fbdf24e390",
+      "status": "PROPOSED",
+      "baseUpdatedAt": "2026-11-18T20:31:05.986Z",
+      "targetSections": [
+        "suggested_additional_references"
+      ]
+    }
+  ],
+  "pendingCountAfterGenerate": 1,
+  "fingerprintProposed": {
+    "learning_plan": {
+      "hash": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+      "len": 60966,
+      "excerpt": "[{\"_rowId\":\"b85fa022-ad15-416d-bff1-cec7949be8ff\",\"_sdgIds\":\"[\\\"SDG4\\\",\\\"SDG9\\\"]\",\"referen…"
+    },
+    "course_outcomes": {
+      "hash": "1dab756abdbf91a3393d59ada23c6576a36362a76b42f1d186d80feb1b15fcfc",
+      "len": 2644,
+      "excerpt": "[{\"course_outcome\":\"<p><strong>CO1:</strong> Explain the structure and functions of comput…"
+    },
+    "course_assessment_measures": {
+      "hash": "e034f27a77d20764801ecb45fd0458fa6b608e443b69e2e41f52ab22b4aa0794",
+      "len": 10424,
+      "excerpt": "<p><strong>MIDTERM PROJECT RUBRIC: Productivity Tools for Organizational Tasks</strong></p…"
+    },
+    "suggested_additional_references": {
+      "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "len": 0,
+      "excerpt": ""
+    },
+    "course_outline": {
+      "hash": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061",
+      "len": 41,
+      "excerpt": "[{\"week_range\":\"\",\"learning_content\":\"\"}]"
+    }
+  },
+  "proposedChangedVsPre": [],
+  "otherSectionGroups": [],
+  "apply": {
+    "ok": true,
+    "httpStatus": 200,
+    "updatedAt": "2026-11-18T20:31:44.550Z",
+    "message": "AI update applied successfully",
+    "receipt": {
+      "proposalId": "prop_614b4e7c4996a6fbdf24e390",
+      "appliedGroupIds": [
+        "group_1"
+      ],
+      "rejectedGroupIds": [],
+      "appliedAt": "2026-11-18T20:31:41.337Z",
+      "appliedBy": "QA Instructor",
+      "diffSummary": {
+        "appliedGroupsCount": 1,
+        "sections": {
+          "suggested_additional_references": {
+            "targetSection": "suggested_additional_references",
+            "operation": "REGENERATE",
+            "addedCount": 0,
+            "modifiedCount": 1,
+            "deletedCount": 0
+          }
+        }
+      },
+      "receipts": [
+        {
+          "appliedGroupIds": [
+            "group_1"
+          ],
+          "rejectedGroupIds": [],
+          "fieldDecisions": [],
+          "appliedAt": "2026-11-18T20:31:41.337Z",
+          "appliedBy": "QA Instructor",
+          "diffSummary": {
+            "appliedGroupsCount": 1,
+            "sections": {
+              "suggested_additional_references": {
+                "targetSection": "suggested_additional_references",
+                "operation": "REGENERATE",
+                "addedCount": 0,
+                "modifiedCount": 1,
+                "deletedCount": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "diffSummary": "{\"appliedGroupsCount\":1,\"sections\":{\"suggested_additional_references\":{\"targetSection\":\"suggested_additional_references\",\"operation\":\"REGENERATE\",\"addedCount\":0,\"modifiedCount\":1,\"deletedCount\":0}}}",
+    "returnedSectionHashes": {
+      "learning_plan": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+      "course_outcomes": "1dab756abdbf91a3393d59ada23c6576a36362a76b42f1d186d80feb1b15fcfc",
+      "course_assessment_measures": "e034f27a77d20764801ecb45fd0458fa6b608e443b69e2e41f52ab22b4aa0794",
+      "suggested_additional_references": "a520a14d8abc39deefd49ff40bf2e37066451cab42a89da076ce630d9fec6519",
+      "course_outline": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061"
+    }
+  },
+  "postUpdatedAt": "2026-11-18T20:31:44.550Z",
+  "updatedAtBumped": true,
+  "fingerprintApplied": {
+    "learning_plan": {
+      "hash": "a0637e839021f4ad49f89a1fa2f9299fff5b22b65d8ed28afbd032cbb32e43b3",
+      "len": 60966,
+      "excerpt": "[{\"_rowId\":\"b85fa022-ad15-416d-bff1-cec7949be8ff\",\"_sdgIds\":\"[\\\"SDG4\\\",\\\"SDG9\\\"]\",\"referen…"
+    },
+    "course_outcomes": {
+      "hash": "1dab756abdbf91a3393d59ada23c6576a36362a76b42f1d186d80feb1b15fcfc",
+      "len": 2644,
+      "excerpt": "[{\"course_outcome\":\"<p><strong>CO1:</strong> Explain the structure and functions of comput…"
+    },
+    "course_assessment_measures": {
+      "hash": "e034f27a77d20764801ecb45fd0458fa6b608e443b69e2e41f52ab22b4aa0794",
+      "len": 10424,
+      "excerpt": "<p><strong>MIDTERM PROJECT RUBRIC: Productivity Tools for Organizational Tasks</strong></p…"
+    },
+    "suggested_additional_references": {
+      "hash": "a520a14d8abc39deefd49ff40bf2e37066451cab42a89da076ce630d9fec6519",
+      "len": 3204,
+      "excerpt": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span><str…"
+    },
+    "course_outline": {
+      "hash": "ecc4b1b57098adb8d301d573b5aa28d67a363884eeb7b8124666049e79ae5061",
+      "len": 41,
+      "excerpt": "[{\"week_range\":\"\",\"learning_content\":\"\"}]"
+    }
+  },
+  "expectedChange": [
+    "suggested_additional_references"
+  ],
+  "pendingCountAfterApply": 0,
+  "pendingAfterApply": []
+}

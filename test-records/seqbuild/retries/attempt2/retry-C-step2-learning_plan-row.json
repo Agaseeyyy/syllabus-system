@@ -1,0 +1,48 @@
+{
+  "mode": "RETRY (rephrased, labeled)",
+  "track": "C",
+  "step": 2,
+  "key": "learning_plan",
+  "originalInstruction": "Draft the learning plan referencing those books.",
+  "retryInstruction": "Draft the learning plan for Indexing and Abstracting. Use only the books already listed in the Suggested Additional References section as weekly references; add them to the References cells of the relevant rows without replacing existing entries.",
+  "preUpdatedAt": "2026-11-18T20:34:12.600Z",
+  "preHashes": {
+    "learning_plan": "82aa697651cae13ed7ba19745cea987ce4c20d3404368de1731ef85e60acbe10",
+    "course_outcomes": "78b0175062e01e838a3d40d56bc6f31b2847e2ac5696572605d3810fb6caab7e",
+    "course_assessment_measures": "62f5bf76d98e120d44a075a40f9911466cee14266274e41174f6980b7e131e87",
+    "suggested_additional_references": "181c7f929222b1fe1ca08e5319a6a57777fd5c4fb6d03905a7a12976de0c841a",
+    "course_outline": "1b5207b7ec6e3ba1cc78db2bc3401109abc956e56f17e89af885dc4e473cd9ce"
+  },
+  "jobId": "07ee17f8f50708af17bbc82a",
+  "submitHttp": 202,
+  "events": [
+    {
+      "type": "model",
+      "at": "2026-11-18T20:39:24.446Z",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "type": "clarification",
+      "at": "2026-11-18T20:39:26.082Z",
+      "message": "The request targets suggested_additional_references, but the current selection is learning_plan. Select the requested section or widen the selection."
+    },
+    {
+      "type": "failed",
+      "at": "2026-11-18T20:39:26.084Z",
+      "message": "The request targets suggested_additional_references, but the current selection is learning_plan. Select the requested section or widen the selection."
+    }
+  ],
+  "m2Event": {
+    "type": "model",
+    "at": "2026-11-18T20:39:24.446Z",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  "jobStatus": "failed",
+  "reasonCode": "GENERATION_FAILED",
+  "error": "The request targets suggested_additional_references, but the current selection is learning_plan. Select the requested section or widen the selection.",
+  "clarificationPrompt": "The request targets suggested_additional_references, but the current selection is learning_plan. Select the requested section or widen the selection.",
+  "proposalId": null,
+  "groups": [],
+  "terminal": "clarification",
+  "pendingAfter": []
+}

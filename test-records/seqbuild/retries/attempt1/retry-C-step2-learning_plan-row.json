@@ -1,0 +1,68 @@
+{
+  "mode": "RETRY (rephrased, labeled)",
+  "track": "C",
+  "step": 2,
+  "key": "learning_plan",
+  "originalInstruction": "Draft the learning plan referencing those books.",
+  "retryInstruction": "Draft the learning plan for Indexing and Abstracting. Search the catalogue for books on indexing and abstracting and add their citations to the References cells of the weekly rows; add to the existing references rather than replacing them.",
+  "preUpdatedAt": "2026-11-18T20:34:12.600Z",
+  "preHashes": {
+    "learning_plan": "82aa697651cae13ed7ba19745cea987ce4c20d3404368de1731ef85e60acbe10",
+    "course_outcomes": "78b0175062e01e838a3d40d56bc6f31b2847e2ac5696572605d3810fb6caab7e",
+    "course_assessment_measures": "62f5bf76d98e120d44a075a40f9911466cee14266274e41174f6980b7e131e87",
+    "suggested_additional_references": "181c7f929222b1fe1ca08e5319a6a57777fd5c4fb6d03905a7a12976de0c841a",
+    "course_outline": "1b5207b7ec6e3ba1cc78db2bc3401109abc956e56f17e89af885dc4e473cd9ce"
+  },
+  "jobId": "256d4dec36fbf7736b49e4e0",
+  "submitHttp": 202,
+  "events": [
+    {
+      "type": "model",
+      "at": "2026-11-18T20:38:01.025Z",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "type": "grounding_gap",
+      "at": "2026-11-18T20:38:28.774Z",
+      "message": "Row 5: review scope is unknown. Specify earlier weeks before inheriting readings."
+    },
+    {
+      "type": "grounding_gap",
+      "at": "2026-11-18T20:38:38.275Z",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved, recent_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "type": "citation_reuse",
+      "at": "2026-11-18T20:38:38.275Z",
+      "message": "Tried 2 retained and 2 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "type": "citation_timing",
+      "at": "2026-11-18T20:38:38.276Z",
+      "message": "Discovery batches: 3546ms wall time; assessment model calls: 5202ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 2 summing …"
+    },
+    {
+      "type": "citation_plan",
+      "at": "2026-11-18T20:38:38.276Z",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 0 without support, 1 uncovered component(s). Searches: 1 campus, 1 backup; 6 evidence pair(s). Assessment calls: 6/32; elapsed 9s/240s."
+    },
+    {
+      "type": "failed",
+      "at": "2026-11-18T20:38:38.312Z",
+      "message": "The request produced no reviewable changes. Nothing was saved."
+    }
+  ],
+  "m2Event": {
+    "type": "model",
+    "at": "2026-11-18T20:38:01.025Z",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  "jobStatus": "failed",
+  "reasonCode": "GENERATION_FAILED",
+  "error": "The request produced no reviewable changes. Nothing was saved.",
+  "clarificationPrompt": null,
+  "proposalId": null,
+  "groups": [],
+  "terminal": "refusal",
+  "pendingAfter": []
+}

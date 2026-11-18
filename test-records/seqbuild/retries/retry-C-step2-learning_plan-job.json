@@ -1,0 +1,3164 @@
+{
+  "id": "2d88b3292cb9fe6ce3970087",
+  "status": "done",
+  "standardsRevision": "bea8f7d5709b87b21d05659ddf7068c15d6ff14a8327156f4d053d7b15276478",
+  "result": {
+    "mode": "segment",
+    "suggestion": {
+      "learning_plan": [
+        {
+          "desired_learning_outcomes": "",
+          "content_area": "<p><strong>Course Orientation and Overview of Indexing and Abstracting</strong></p><ul><li>VMGO, grading system, subject requirements, school and classroom policies</li><li>Course overview: principles, theories, and development of abstracting and indexing</li><li>Midterm and final project expectations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>Course syllabus</p><p>Presentation slides</p><p>Learning management system</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Orientation briefing</p><p>Question and answer</p>",
+          "assessment_tasks": "<p>Attendance</p><p>Participation</p>",
+          "references": "",
+          "time_frame": "<p>Week 1 (3 contact hours)</p>",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Course Orientation and Overview of Indexing and Abstracting</strong></p><ul><li>VMGO, grading system, subject requirements, school and classroom policies</li><li>Course overview: principles, theories, and development of abstracting and indexing</li><li>Midterm and final project expectations</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "9c9c5191-146d-4606-b8a0-df2d25ce797e",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "9c9c5191-146d-4606-b8a0-df2d25ce797e",
+            "rowIndex": 0,
+            "topicField": "content_area",
+            "topicHash": "f34738651f84ba71d0dfc913",
+            "topicText": "<p><strong>Course Orientation and Overview of Indexing and Abstracting</strong></p><ul><li>VMGO, grading system, subject requirements, school and classroom policies</li><li>Course overview: principles, theories, and development of abstracting and indexing</li><li>Midterm and final project expectations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Course Orientation and Overview of Indexing and Abstracting; subject requirements, school and classroom policies; Course overview: principles, theories, and development of abstracting and indexing; Midterm and final project expectations",
+                "hash": "f34738651f84ba71d0dfc913",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Course Orientation and Overview of Indexing and Abstracting; subject requirements, school and classroom policies; Course overview: principles, theories, and development of abstracting and indexing; Midterm and final project expectations",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Course Orientation and Overview of Indexing and Abstracting; subject requirements, school and classroom policies; Course overview: principles, theories, and development of abstracting and indexing; Midterm and final project expectations",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "551a7096843c73b4c8aed8af",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "",
+          "content_area": "<p><strong>Introduction to Information, Language, and Communication</strong></p><ul><li>Nature of information</li><li>History of indexing and abstracting</li><li>Human language and communication of information</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>Presentation slides</p><p>Handouts</p><p>Library readings</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Lecture</p><p>Brainstorming</p><p>Oral recitation</p>",
+          "assessment_tasks": "<p>Recitation</p><p>Quiz</p>",
+          "references": "",
+          "time_frame": "<p>Week 2 (3 contact hours)</p>",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Introduction to Information, Language, and Communication</strong></p><ul><li>Nature of information</li><li>History of indexing and abstracting</li><li>Human language and communication of information</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "a992c1dd-733b-4019-b80a-153e752d0e5c",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "a992c1dd-733b-4019-b80a-153e752d0e5c",
+            "rowIndex": 1,
+            "topicField": "content_area",
+            "topicHash": "5f6c5c4d1cd01e3f406352e5",
+            "topicText": "<p><strong>Introduction to Information, Language, and Communication</strong></p><ul><li>Nature of information</li><li>History of indexing and abstracting</li><li>Human language and communication of information</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Introduction to Information, Language, and Communication; Nature of information; History of indexing and abstracting; Human language and communication of information",
+                "hash": "5f6c5c4d1cd01e3f406352e5",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Introduction to Information, Language, and Communication; Nature of information; History of indexing and abstracting; Human language and communication of information",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Introduction to Information, Language, and Communication; Nature of information; History of indexing and abstracting; Human language and communication of information",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "551a7096843c73b4c8aed8af",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "",
+          "content_area": "<p><strong>Abstracting: Concepts, Types, and Structure</strong></p><ul><li>Definitions and development of abstracting</li><li>Document surrogates and uses of abstracts</li><li>Types of abstracts</li><li>Principles and concepts of abstracting</li><li>Parts of an abstract and citation formats</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>Sample abstracts</p><p>Presentation slides</p><p>Citation style guides</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Lecture</p><p>Document analysis</p><p>Board work</p>",
+          "assessment_tasks": "<p>Activity</p><p>Quiz</p>",
+          "references": "",
+          "time_frame": "<p>Weeks 3-4 (6 contact hours)</p>",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Abstracting: Concepts, Types, and Structure</strong></p><ul><li>Definitions and development of abstracting</li><li>Document surrogates and uses of abstracts</li><li>Types of abstracts</li><li>Principles and concepts of abstracting</li><li>Parts of an abstract and citation formats</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "36918823-9d9e-4b37-b4c8-5c1f441b4d2b",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "36918823-9d9e-4b37-b4c8-5c1f441b4d2b",
+            "rowIndex": 2,
+            "topicField": "content_area",
+            "topicHash": "3b87503cfaa98fccc6f65b0d",
+            "topicText": "<p><strong>Abstracting: Concepts, Types, and Structure</strong></p><ul><li>Definitions and development of abstracting</li><li>Document surrogates and uses of abstracts</li><li>Types of abstracts</li><li>Principles and concepts of abstracting</li><li>Parts of an abstract and citation formats</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Abstracting: Concepts, Types, and Structure; Definitions and development of abstracting; Document surrogates and uses of abstracts; Types of abstracts; Principles and concepts of abstracting; Parts of an abstract and citation formats",
+                "hash": "3b87503cfaa98fccc6f65b0d",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Abstracting: Concepts, Types, and Structure; Definitions and development of abstracting; Document surrogates and uses of abstracts; Types of abstracts; Principles and concepts of abstracting; Parts of an abstract and citation formats",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Abstracting: Concepts, Types, and Structure; Definitions and development of abstracting; Document surrogates and uses of abstracts; Types of abstracts; Principles and concepts of abstracting; Parts of an abstract and citation formats",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "551a7096843c73b4c8aed8af",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "",
+          "content_area": "<p><strong>The Abstracting Process and Production of Abstracts</strong></p><ul><li>Abstracting process and workflow</li><li>Standards, policies, procedures, and guidelines</li><li>Production of abstracts</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>Abstracting guidelines</p><p>Sample documents</p><p>Presentation slides</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Guided practice</p><p>Peer review</p>",
+          "assessment_tasks": "<p>Activity</p><p>Quiz</p>",
+          "references": "",
+          "time_frame": "<p>Week 5 (3 contact hours)</p>",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>The Abstracting Process and Production of Abstracts</strong></p><ul><li>Abstracting process and workflow</li><li>Standards, policies, procedures, and guidelines</li><li>Production of abstracts</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "f7e85588-ae93-4218-ab11-3677ca79a15b",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "f7e85588-ae93-4218-ab11-3677ca79a15b",
+            "rowIndex": 3,
+            "topicField": "content_area",
+            "topicHash": "08ebe0c1da667bf7dd55afec",
+            "topicText": "<p><strong>The Abstracting Process and Production of Abstracts</strong></p><ul><li>Abstracting process and workflow</li><li>Standards, policies, procedures, and guidelines</li><li>Production of abstracts</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "The Abstracting Process and Production of Abstracts; Abstracting process and workflow; Standards, policies, procedures, and guidelines; Production of abstracts",
+                "hash": "08ebe0c1da667bf7dd55afec",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "The Abstracting Process and Production of Abstracts; Abstracting process and workflow; Standards, policies, procedures, and guidelines; Production of abstracts",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "The Abstracting Process and Production of Abstracts; Abstracting process and workflow; Standards, policies, procedures, and guidelines; Production of abstracts",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "551a7096843c73b4c8aed8af",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "",
+          "content_area": "<p><strong>Indexing: Concepts and Types of Indexes</strong></p><ul><li>Definitions, development, purpose, and uses of indexing</li><li>Roles of indexing in information retrieval</li><li>Types of indexes: book, newspaper, periodical</li><li>Principles and concepts of indexing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>Sample book and periodical indexes</p><p>Presentation slides</p><p>Handouts</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Lecture</p><p>Index examination</p><p>Oral recitation</p>",
+          "assessment_tasks": "<p>Recitation</p><p>Long quiz</p>",
+          "references": "",
+          "time_frame": "<p>Weeks 6-7 (6 contact hours)</p>",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Indexing: Concepts and Types of Indexes</strong></p><ul><li>Definitions, development, purpose, and uses of indexing</li><li>Roles of indexing in information retrieval</li><li>Types of indexes: book, newspaper, periodical</li><li>Principles and concepts of indexing</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "cebddd1a-5897-4672-9915-c6c32c666d55",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "cebddd1a-5897-4672-9915-c6c32c666d55",
+            "rowIndex": 4,
+            "topicField": "content_area",
+            "topicHash": "ef1c1ffb591c1916a58a4e04",
+            "topicText": "<p><strong>Indexing: Concepts and Types of Indexes</strong></p><ul><li>Definitions, development, purpose, and uses of indexing</li><li>Roles of indexing in information retrieval</li><li>Types of indexes: book, newspaper, periodical</li><li>Principles and concepts of indexing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Indexing: Concepts and Types of Indexes; Definitions, development, purpose, and uses of indexing; Roles of indexing in information retrieval; Types of indexes: book, newspaper, periodical; Principles and concepts of indexing",
+                "hash": "ef1c1ffb591c1916a58a4e04",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Indexing: Concepts and Types of Indexes; Definitions, development, purpose, and uses of indexing; Roles of indexing in information retrieval; Types of indexes: book, newspaper, periodical; Principles and concepts of indexing",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Indexing: Concepts and Types of Indexes; Definitions, development, purpose, and uses of indexing; Roles of indexing in information retrieval; Types of indexes: book, newspaper, periodical; Principles and concepts of indexing",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "551a7096843c73b4c8aed8af",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "",
+          "content_area": "<p><strong>Indexing Languages and Indexing Systems</strong></p><ul><li>Indexing languages</li><li>Indexing systems</li><li>Natural language and controlled vocabulary</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>Presentation slides</p><p>Indexing language examples</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Lecture</p><p>Comparative analysis</p>",
+          "assessment_tasks": "<p>Activity</p><p>Quiz</p>",
+          "references": "",
+          "time_frame": "<p>Week 8 (3 contact hours)</p>",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Indexing Languages and Indexing Systems</strong></p><ul><li>Indexing languages</li><li>Indexing systems</li><li>Natural language and controlled vocabulary</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "75f0f1dd-f507-448a-9f59-243cc2515597",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "75f0f1dd-f507-448a-9f59-243cc2515597",
+            "rowIndex": 5,
+            "topicField": "content_area",
+            "topicHash": "01bd70411fcdef6c91f91e92",
+            "topicText": "<p><strong>Indexing Languages and Indexing Systems</strong></p><ul><li>Indexing languages</li><li>Indexing systems</li><li>Natural language and controlled vocabulary</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Indexing Languages and Indexing Systems; Indexing languages; Indexing systems; Natural language and controlled vocabulary",
+                "hash": "01bd70411fcdef6c91f91e92",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Indexing Languages and Indexing Systems; Indexing languages; Indexing systems; Natural language and controlled vocabulary",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Indexing Languages and Indexing Systems; Indexing languages; Indexing systems; Natural language and controlled vocabulary",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "551a7096843c73b4c8aed8af",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "",
+          "content_area": "<p><strong>Integration of Abstracting and Indexing Fundamentals</strong></p><ul><li>Nature of information and communication of information</li><li>Abstracting concepts, types, parts, and citation formats</li><li>Abstracting process, standards, and production</li><li>Indexing concepts, types of indexes, and indexing languages</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>Printed examination</p><p>Project output guidelines</p><p>Assessment rubric</p>",
+          "teaching_learning_activities": "<p>In-person printed examination</p><p>Project submission</p>",
+          "assessment_tasks": "<p>Midterm Examination</p><p>Midterm Project</p>",
+          "references": "",
+          "time_frame": "<p>Week 9 (3 contact hours)</p>",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Abstracting and Indexing Fundamentals</strong></p><ul><li>Nature of information and communication of information</li><li>Abstracting concepts, types, parts, and citation formats</li><li>Abstracting process, standards, and production</li><li>Indexing concepts, types of indexes, and indexing languages</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "d5528e66-3c85-4dd2-b2eb-e5afaaba79ab",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "d5528e66-3c85-4dd2-b2eb-e5afaaba79ab",
+            "rowIndex": 6,
+            "topicField": "content_area",
+            "topicHash": "e7b165edcc50306a5e33514f",
+            "topicText": "<p><strong>Integration of Abstracting and Indexing Fundamentals</strong></p><ul><li>Nature of information and communication of information</li><li>Abstracting concepts, types, parts, and citation formats</li><li>Abstracting process, standards, and production</li><li>Indexing concepts, types of indexes, and indexing languages</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Integration of Abstracting and Indexing Fundamentals; Nature of information and communication of information; Abstracting concepts, types, parts, and citation formats; Abstracting process, standards, and production; Indexing concepts, types of indexes, and indexing languages",
+                "hash": "e7b165edcc50306a5e33514f",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Integration of Abstracting and Indexing Fundamentals; Nature of information and communication of information; Abstracting concepts, types, parts, and citation formats; Abstracting process, standards, and production; Indexing concepts, types of indexes, and indexing languages",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Integration of Abstracting and Indexing Fundamentals; Nature of information and communication of information; Abstracting concepts, types, parts, and citation formats; Abstracting process, standards, and production; Indexing concepts, types of indexes, and indexing languages",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "551a7096843c73b4c8aed8af",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "<p>N/A</p>",
+          "content_area": "<p>CARE WEEK</p>",
+          "resources_materials": "<p>N/A</p>",
+          "teaching_learning_activities": "<p>N/A</p>",
+          "assessment_tasks": "<p>N/A</p>",
+          "references": "<ul data-list-style=\"disc\" data-list-indent=\"23.2\" data-list-hanging=\"18.05\" style=\"--list-indent:23.2pt;--list-hanging:18.05pt\"><li><p style=\"text-align:left;margin-top:5.85pt;margin-bottom:0pt;line-height:1\"><span>Juan</span><span> </span><span>C.</span><span> </span><span>Buenrostro.</span><span> </span><span>2018. </span><span><em>Abstracting and indexing made easy</em></span><span>. Great Books Trading, Quezon City</span></p></li><li><p style=\"text-align:left;margin-top:6pt;margin-bottom:0pt;line-height:1\"><span>Elijah John F. Dar Juan. </span><span>2024. Lecture Notes. Embarking on a Journey through Library and Information Science (Lecture Series). Camarines Sur Polytechnic</span><span> </span><span>Colleges,</span><span> </span><span>Nabua,</span><span> </span><span>Camarines</span><span> </span><span>Sur,</span><span> </span><span>Philippines.</span></p></li></ul>",
+          "time_frame": "<p>Week 10</p>",
+          "_sdgIds": "[]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p>CARE WEEK</p>\",\"ids\":[]}",
+          "_rowId": "b60d85ec-8d0b-41f8-8cc7-782c2b109dbc"
+        },
+        {
+          "desired_learning_outcomes": "",
+          "content_area": "<p><strong>Subject Indexing, Controlled Vocabulary, and Thesaurus Construction</strong></p><ul><li>Subject indexing process</li><li>Recording bibliographic data and conceptual analysis</li><li>Translation to controlled vocabulary</li><li>Thesaurus construction and term relationships</li><li>Basic features and differences from subject heading lists</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>Thesaurus samples</p><p>Subject heading lists</p><p>Presentation slides</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Lecture</p><p>Vocabulary mapping exercise</p><p>Peer review</p>",
+          "assessment_tasks": "<p>Activity</p><p>Quiz</p>",
+          "references": "",
+          "time_frame": "<p>Weeks 11-12 (6 contact hours)</p>",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Subject Indexing, Controlled Vocabulary, and Thesaurus Construction</strong></p><ul><li>Subject indexing process</li><li>Recording bibliographic data and conceptual analysis</li><li>Translation to controlled vocabulary</li><li>Thesaurus construction and term relationships</li><li>Basic features and differences from subject heading lists</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "43a4b4e3-f23b-46be-8d64-b5af178c22c0",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "43a4b4e3-f23b-46be-8d64-b5af178c22c0",
+            "rowIndex": 8,
+            "topicField": "content_area",
+            "topicHash": "33346224a63a133c5b89c961",
+            "topicText": "<p><strong>Subject Indexing, Controlled Vocabulary, and Thesaurus Construction</strong></p><ul><li>Subject indexing process</li><li>Recording bibliographic data and conceptual analysis</li><li>Translation to controlled vocabulary</li><li>Thesaurus construction and term relationships</li><li>Basic features and differences from subject heading lists</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Subject Indexing, Controlled Vocabulary, and Thesaurus Construction; Subject indexing process; Recording bibliographic data and conceptual analysis; Translation to controlled vocabulary; Thesaurus construction and term relationships; Basic features and differences from subject heading lists",
+                "hash": "33346224a63a133c5b89c961",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Subject Indexing, Controlled Vocabulary, and Thesaurus Construction; Subject indexing process; Recording bibliographic data and conceptual analysis; Translation to controlled vocabulary; Thesaurus construction and term relationships; Basic features and differences from subject heading lists",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Subject Indexing, Controlled Vocabulary, and Thesaurus Construction; Subject indexing process; Recording bibliographic data and conceptual analysis; Translation to controlled vocabulary; Thesaurus construction and term relationships; Basic features and differences from subject heading lists",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "551a7096843c73b4c8aed8af",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "",
+          "content_area": "<p><strong>Indexing Standards and Production of Indexes</strong></p><ul><li>Indexing standards, policies, procedures, and guidelines</li><li>Journal indexing</li><li>Book indexing with examples</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>Indexing standards</p><p>Sample journals and books</p><p>Indexing templates</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Guided practice</p><p>Board work</p><p>Peer review</p>",
+          "assessment_tasks": "<p>Activity</p><p>Long quiz</p>",
+          "references": "",
+          "time_frame": "<p>Weeks 13-14 (6 contact hours)</p>",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Indexing Standards and Production of Indexes</strong></p><ul><li>Indexing standards, policies, procedures, and guidelines</li><li>Journal indexing</li><li>Book indexing with examples</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "2616c281-812a-4b81-8a75-2cd5a892327b",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "2616c281-812a-4b81-8a75-2cd5a892327b",
+            "rowIndex": 9,
+            "topicField": "content_area",
+            "topicHash": "5a048d15c27a306a6ecedba8",
+            "topicText": "<p><strong>Indexing Standards and Production of Indexes</strong></p><ul><li>Indexing standards, policies, procedures, and guidelines</li><li>Journal indexing</li><li>Book indexing with examples</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Indexing Standards and Production of Indexes; Indexing standards, policies, procedures, and guidelines; Journal indexing; Book indexing with examples",
+                "hash": "5a048d15c27a306a6ecedba8",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Indexing Standards and Production of Indexes; Indexing standards, policies, procedures, and guidelines; Journal indexing; Book indexing with examples",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Indexing Standards and Production of Indexes; Indexing standards, policies, procedures, and guidelines; Journal indexing; Book indexing with examples",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "551a7096843c73b4c8aed8af",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "",
+          "content_area": "<p><strong>Specific Areas and Applications of Abstracting and Indexing</strong></p><ul><li>Image indexing</li><li>Indexing on the Internet</li><li>Primary publications and database products</li><li>Online searching and automatic indexing</li><li>Trends in abstracting and indexing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>Online databases</p><p>Image collections</p><p>Presentation slides</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Lecture</p><p>Database demonstration</p><p>Oral recitation</p>",
+          "assessment_tasks": "<p>Activity</p><p>Quiz</p>",
+          "references": "",
+          "time_frame": "<p>Weeks 15-16 (6 contact hours)</p>",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Specific Areas and Applications of Abstracting and Indexing</strong></p><ul><li>Image indexing</li><li>Indexing on the Internet</li><li>Primary publications and database products</li><li>Online searching and automatic indexing</li><li>Trends in abstracting and indexing</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "ce23a0c1-4481-43f4-9199-68531ee2cd16",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "ce23a0c1-4481-43f4-9199-68531ee2cd16",
+            "rowIndex": 10,
+            "topicField": "content_area",
+            "topicHash": "b588bcc7dd7557c62bf00ee2",
+            "topicText": "<p><strong>Specific Areas and Applications of Abstracting and Indexing</strong></p><ul><li>Image indexing</li><li>Indexing on the Internet</li><li>Primary publications and database products</li><li>Online searching and automatic indexing</li><li>Trends in abstracting and indexing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Specific Areas and Applications of Abstracting and Indexing; Image indexing; Indexing on the Internet; Primary publications and database products; Online searching and automatic indexing; Trends in abstracting and indexing",
+                "hash": "b588bcc7dd7557c62bf00ee2",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Specific Areas and Applications of Abstracting and Indexing; Image indexing; Indexing on the Internet; Primary publications and database products; Online searching and automatic indexing; Trends in abstracting and indexing",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Specific Areas and Applications of Abstracting and Indexing; Image indexing; Indexing on the Internet; Primary publications and database products; Online searching and automatic indexing; Trends in abstracting and indexing",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "551a7096843c73b4c8aed8af",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "",
+          "content_area": "<p><strong>Synthesis of Indexing and Abstracting Applications</strong></p><ul><li>Evaluation of abstracts for resource discovery and selection</li><li>Synthesis of indexing and abstracting applications</li><li>Preparation for final evaluation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>Project output guidelines</p><p>Assessment rubric</p><p>Consultation logs</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Project consultation</p><p>Peer review</p>",
+          "assessment_tasks": "<p>Deliverables</p><p>Participation</p>",
+          "references": "",
+          "time_frame": "<p>Week 17 (3 contact hours)</p>",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Synthesis of Indexing and Abstracting Applications</strong></p><ul><li>Evaluation of abstracts for resource discovery and selection</li><li>Synthesis of indexing and abstracting applications</li><li>Preparation for final evaluation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "af3a572d-211a-4029-9a97-6b3384bfe006",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "af3a572d-211a-4029-9a97-6b3384bfe006",
+            "rowIndex": 11,
+            "topicField": "content_area",
+            "topicHash": "15a9bbf53089cd6594067fcd",
+            "topicText": "<p><strong>Synthesis of Indexing and Abstracting Applications</strong></p><ul><li>Evaluation of abstracts for resource discovery and selection</li><li>Synthesis of indexing and abstracting applications</li><li>Preparation for final evaluation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Synthesis of Indexing and Abstracting Applications; Evaluation of abstracts for resource discovery and selection; Synthesis of indexing and abstracting applications; Preparation for final evaluation",
+                "hash": "15a9bbf53089cd6594067fcd",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Synthesis of Indexing and Abstracting Applications; Evaluation of abstracts for resource discovery and selection; Synthesis of indexing and abstracting applications; Preparation for final evaluation",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Synthesis of Indexing and Abstracting Applications; Evaluation of abstracts for resource discovery and selection; Synthesis of indexing and abstracting applications; Preparation for final evaluation",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "551a7096843c73b4c8aed8af",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "",
+          "content_area": "<p><strong>Integration of Subject Indexing, Thesaurus Construction, and Index Production</strong></p><ul><li>Subject indexing process and controlled vocabulary</li><li>Thesaurus construction and term relationships</li><li>Indexing standards and production of indexes</li><li>Specific areas and applications of abstracting and indexing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+          "resources_materials": "<p>Printed examination</p><p>Project output guidelines</p><p>Assessment rubric</p>",
+          "teaching_learning_activities": "<p>In-person printed examination</p><p>Project submission</p>",
+          "assessment_tasks": "<p>Final Examination</p><p>Final Project</p>",
+          "references": "",
+          "time_frame": "<p>Week 18 (3 contact hours)</p>",
+          "_sdgIds": "[\"SDG4\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Subject Indexing, Thesaurus Construction, and Index Production</strong></p><ul><li>Subject indexing process and controlled vocabulary</li><li>Thesaurus construction and term relationships</li><li>Indexing standards and production of indexes</li><li>Specific areas and applications of abstracting and indexing</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+          "_rowId": "20a7c665-c7ff-42ec-9c67-378368fda884",
+          "referenceMapping": {
+            "contractVersion": 5,
+            "sourceMembership": "weekly",
+            "rowId": "20a7c665-c7ff-42ec-9c67-378368fda884",
+            "rowIndex": 12,
+            "topicField": "content_area",
+            "topicHash": "524bb578a9cac825a872c429",
+            "topicText": "<p><strong>Integration of Subject Indexing, Thesaurus Construction, and Index Production</strong></p><ul><li>Subject indexing process and controlled vocabulary</li><li>Thesaurus construction and term relationships</li><li>Indexing standards and production of indexes</li><li>Specific areas and applications of abstracting and indexing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "classification": "instructional",
+            "topics": [
+              {
+                "id": "t1",
+                "text": "Integration of Subject Indexing, Thesaurus Construction, and Index Production; Subject indexing process and controlled vocabulary; Thesaurus construction and term relationships; Indexing standards and production of indexes; Specific areas and applications of abstracting and indexing",
+                "hash": "524bb578a9cac825a872c429",
+                "components": [
+                  {
+                    "id": "t1:c1",
+                    "phrase": "Integration of Subject Indexing, Thesaurus Construction, and Index Production; Subject indexing process and controlled vocabulary; Thesaurus construction and term relationships; Indexing standards and production of indexes; Specific areas and applications of abstracting and indexing",
+                    "inherited": false
+                  }
+                ]
+              }
+            ],
+            "sources": [],
+            "evidence": [],
+            "assignments": [],
+            "gaps": [
+              {
+                "componentId": "t1:c1",
+                "phrase": "Integration of Subject Indexing, Thesaurus Construction, and Index Production; Subject indexing process and controlled vocabulary; Thesaurus construction and term relationships; Indexing standards and production of indexes; Specific areas and applications of abstracting and indexing",
+                "status": "unavailable",
+                "reason": "search_truncated"
+              }
+            ],
+            "status": "unavailable",
+            "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+            "renderedCitations": [],
+            "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+            "courseContextHash": "551a7096843c73b4c8aed8af",
+            "retrievalStatus": {
+              "pathsCompleted": 8,
+              "truncated": true,
+              "unavailable": false
+            },
+            "citationPolicy": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": [],
+              "writableBibliographyKeys": []
+            }
+          }
+        },
+        {
+          "desired_learning_outcomes": "<p>N/A</p>",
+          "content_area": "<p>CARE WEEK</p>",
+          "resources_materials": "<p>N/A</p>",
+          "teaching_learning_activities": "<p>N/A</p>",
+          "assessment_tasks": "<p>N/A</p>",
+          "references": "",
+          "time_frame": "<p>Week 19</p>",
+          "_sdgIds": "[]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p>CARE WEEK</p>\",\"ids\":[]}",
+          "_rowId": "8a6f2636-65ce-4d1b-bc56-13bcfdf4ad4f"
+        }
+      ]
+    },
+    "contractVersion": 2,
+    "proposal": {
+      "proposalId": "prop_cd90951ea919cc15dcaf7a7f",
+      "syllabusId": "cmwkp1n7r000aqwsex95gwfzr",
+      "actorId": "usr_qa_instructor",
+      "requestId": "4d8e29fd-07bd-4561-8192-f8da394ad0a3",
+      "baseUpdatedAt": "2026-11-18T20:34:12.600Z",
+      "standardsRevision": "bea8f7d5709b87b21d05659ddf7068c15d6ff14a8327156f4d053d7b15276478",
+      "templateHash": "bd32f79fe823cac4",
+      "courseHash": "794531d9f206a9a1",
+      "contextHash": "818c6459a077e9c3",
+      "promptVersion": "2.0",
+      "contractVersion": 2,
+      "requiresClarification": false,
+      "clarificationPrompt": null,
+      "groups": [
+        {
+          "id": "group_1",
+          "operation": "REGENERATE",
+          "targetSection": "learning_plan",
+          "authorization": {
+            "mode": "section_rows",
+            "targetSection": "learning_plan",
+            "fields": [
+              "desired_learning_outcomes",
+              "content_area",
+              "resources_materials",
+              "teaching_learning_activities",
+              "assessment_tasks",
+              "references",
+              "time_frame"
+            ]
+          },
+          "changes": [
+            {
+              "_rowId": "9c9c5191-146d-4606-b8a0-df2d25ce797e",
+              "_sdgIds": "[\"SDG4\"]",
+              "references": "",
+              "time_frame": "<p>Week 1 (3 contact hours)</p>",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Course Orientation and Overview of Indexing and Abstracting</strong></p><ul><li>VMGO, grading system, subject requirements, school and classroom policies</li><li>Course overview: principles, theories, and development of abstracting and indexing</li><li>Midterm and final project expectations</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "content_area": "<p><strong>Course Orientation and Overview of Indexing and Abstracting</strong></p><ul><li>VMGO, grading system, subject requirements, school and classroom policies</li><li>Course overview: principles, theories, and development of abstracting and indexing</li><li>Midterm and final project expectations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "assessment_tasks": "<p>Attendance</p><p>Participation</p>",
+              "resources_materials": "<p>Course syllabus</p><p>Presentation slides</p><p>Learning management system</p>",
+              "desired_learning_outcomes": "",
+              "teaching_learning_activities": "<p>Interactive discussion</p><p>Orientation briefing</p><p>Question and answer</p>"
+            },
+            {
+              "_rowId": "a992c1dd-733b-4019-b80a-153e752d0e5c",
+              "_sdgIds": "[\"SDG4\"]",
+              "references": "",
+              "time_frame": "<p>Week 2 (3 contact hours)</p>",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Introduction to Information, Language, and Communication</strong></p><ul><li>Nature of information</li><li>History of indexing and abstracting</li><li>Human language and communication of information</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "content_area": "<p><strong>Introduction to Information, Language, and Communication</strong></p><ul><li>Nature of information</li><li>History of indexing and abstracting</li><li>Human language and communication of information</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "assessment_tasks": "<p>Recitation</p><p>Quiz</p>",
+              "resources_materials": "<p>Presentation slides</p><p>Handouts</p><p>Library readings</p>",
+              "desired_learning_outcomes": "",
+              "teaching_learning_activities": "<p>Interactive discussion</p><p>Lecture</p><p>Brainstorming</p><p>Oral recitation</p>"
+            },
+            {
+              "_rowId": "36918823-9d9e-4b37-b4c8-5c1f441b4d2b",
+              "_sdgIds": "[\"SDG4\"]",
+              "references": "",
+              "time_frame": "<p>Weeks 3-4 (6 contact hours)</p>",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Abstracting: Concepts, Types, and Structure</strong></p><ul><li>Definitions and development of abstracting</li><li>Document surrogates and uses of abstracts</li><li>Types of abstracts</li><li>Principles and concepts of abstracting</li><li>Parts of an abstract and citation formats</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "content_area": "<p><strong>Abstracting: Concepts, Types, and Structure</strong></p><ul><li>Definitions and development of abstracting</li><li>Document surrogates and uses of abstracts</li><li>Types of abstracts</li><li>Principles and concepts of abstracting</li><li>Parts of an abstract and citation formats</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "assessment_tasks": "<p>Activity</p><p>Quiz</p>",
+              "resources_materials": "<p>Sample abstracts</p><p>Presentation slides</p><p>Citation style guides</p>",
+              "desired_learning_outcomes": "",
+              "teaching_learning_activities": "<p>Interactive discussion</p><p>Lecture</p><p>Document analysis</p><p>Board work</p>"
+            },
+            {
+              "_rowId": "f7e85588-ae93-4218-ab11-3677ca79a15b",
+              "_sdgIds": "[\"SDG4\"]",
+              "references": "",
+              "time_frame": "<p>Week 5 (3 contact hours)</p>",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>The Abstracting Process and Production of Abstracts</strong></p><ul><li>Abstracting process and workflow</li><li>Standards, policies, procedures, and guidelines</li><li>Production of abstracts</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "content_area": "<p><strong>The Abstracting Process and Production of Abstracts</strong></p><ul><li>Abstracting process and workflow</li><li>Standards, policies, procedures, and guidelines</li><li>Production of abstracts</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "assessment_tasks": "<p>Activity</p><p>Quiz</p>",
+              "resources_materials": "<p>Abstracting guidelines</p><p>Sample documents</p><p>Presentation slides</p>",
+              "desired_learning_outcomes": "",
+              "teaching_learning_activities": "<p>Interactive discussion</p><p>Guided practice</p><p>Peer review</p>"
+            },
+            {
+              "_rowId": "cebddd1a-5897-4672-9915-c6c32c666d55",
+              "_sdgIds": "[\"SDG4\"]",
+              "references": "",
+              "time_frame": "<p>Weeks 6-7 (6 contact hours)</p>",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Indexing: Concepts and Types of Indexes</strong></p><ul><li>Definitions, development, purpose, and uses of indexing</li><li>Roles of indexing in information retrieval</li><li>Types of indexes: book, newspaper, periodical</li><li>Principles and concepts of indexing</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "content_area": "<p><strong>Indexing: Concepts and Types of Indexes</strong></p><ul><li>Definitions, development, purpose, and uses of indexing</li><li>Roles of indexing in information retrieval</li><li>Types of indexes: book, newspaper, periodical</li><li>Principles and concepts of indexing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "assessment_tasks": "<p>Recitation</p><p>Long quiz</p>",
+              "resources_materials": "<p>Sample book and periodical indexes</p><p>Presentation slides</p><p>Handouts</p>",
+              "desired_learning_outcomes": "",
+              "teaching_learning_activities": "<p>Interactive discussion</p><p>Lecture</p><p>Index examination</p><p>Oral recitation</p>"
+            },
+            {
+              "_rowId": "75f0f1dd-f507-448a-9f59-243cc2515597",
+              "_sdgIds": "[\"SDG4\"]",
+              "references": "",
+              "time_frame": "<p>Week 8 (3 contact hours)</p>",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Indexing Languages and Indexing Systems</strong></p><ul><li>Indexing languages</li><li>Indexing systems</li><li>Natural language and controlled vocabulary</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "content_area": "<p><strong>Indexing Languages and Indexing Systems</strong></p><ul><li>Indexing languages</li><li>Indexing systems</li><li>Natural language and controlled vocabulary</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "assessment_tasks": "<p>Activity</p><p>Quiz</p>",
+              "resources_materials": "<p>Presentation slides</p><p>Indexing language examples</p>",
+              "desired_learning_outcomes": "",
+              "teaching_learning_activities": "<p>Interactive discussion</p><p>Lecture</p><p>Comparative analysis</p>"
+            },
+            {
+              "_rowId": "d5528e66-3c85-4dd2-b2eb-e5afaaba79ab",
+              "_sdgIds": "[\"SDG4\"]",
+              "references": "",
+              "time_frame": "<p>Week 9 (3 contact hours)</p>",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Abstracting and Indexing Fundamentals</strong></p><ul><li>Nature of information and communication of information</li><li>Abstracting concepts, types, parts, and citation formats</li><li>Abstracting process, standards, and production</li><li>Indexing concepts, types of indexes, and indexing languages</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "content_area": "<p><strong>Integration of Abstracting and Indexing Fundamentals</strong></p><ul><li>Nature of information and communication of information</li><li>Abstracting concepts, types, parts, and citation formats</li><li>Abstracting process, standards, and production</li><li>Indexing concepts, types of indexes, and indexing languages</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "assessment_tasks": "<p>Midterm Examination</p><p>Midterm Project</p>",
+              "resources_materials": "<p>Printed examination</p><p>Project output guidelines</p><p>Assessment rubric</p>",
+              "desired_learning_outcomes": "",
+              "teaching_learning_activities": "<p>In-person printed examination</p><p>Project submission</p>"
+            },
+            {
+              "_rowId": "b60d85ec-8d0b-41f8-8cc7-782c2b109dbc",
+              "_sdgIds": "[]",
+              "references": "<ul data-list-style=\"disc\" data-list-indent=\"23.2\" data-list-hanging=\"18.05\" style=\"--list-indent:23.2pt;--list-hanging:18.05pt\"><li><p style=\"text-align:left;margin-top:5.85pt;margin-bottom:0pt;line-height:1\"><span>Juan</span><span> </span><span>C.</span><span> </span><span>Buenrostro.</span><span> </span><span>2018. </span><span><em>Abstracting and indexing made easy</em></span><span>. Great Books Trading, Quezon City</span></p></li><li><p style=\"text-align:left;margin-top:6pt;margin-bottom:0pt;line-height:1\"><span>Elijah John F. Dar Juan. </span><span>2024. Lecture Notes. Embarking on a Journey through Library and Information Science (Lecture Series). Camarines Sur Polytechnic</span><span> </span><span>Colleges,</span><span> </span><span>Nabua,</span><span> </span><span>Camarines</span><span> </span><span>Sur,</span><span> </span><span>Philippines.</span></p></li></ul>",
+              "time_frame": "<p>Week 10</p>",
+              "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p>CARE WEEK</p>\",\"ids\":[]}",
+              "content_area": "<p>CARE WEEK</p>",
+              "assessment_tasks": "<p>N/A</p>",
+              "resources_materials": "<p>N/A</p>",
+              "desired_learning_outcomes": "<p>N/A</p>",
+              "teaching_learning_activities": "<p>N/A</p>"
+            },
+            {
+              "_rowId": "43a4b4e3-f23b-46be-8d64-b5af178c22c0",
+              "_sdgIds": "[\"SDG4\"]",
+              "references": "",
+              "time_frame": "<p>Weeks 11-12 (6 contact hours)</p>",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Subject Indexing, Controlled Vocabulary, and Thesaurus Construction</strong></p><ul><li>Subject indexing process</li><li>Recording bibliographic data and conceptual analysis</li><li>Translation to controlled vocabulary</li><li>Thesaurus construction and term relationships</li><li>Basic features and differences from subject heading lists</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "content_area": "<p><strong>Subject Indexing, Controlled Vocabulary, and Thesaurus Construction</strong></p><ul><li>Subject indexing process</li><li>Recording bibliographic data and conceptual analysis</li><li>Translation to controlled vocabulary</li><li>Thesaurus construction and term relationships</li><li>Basic features and differences from subject heading lists</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "assessment_tasks": "<p>Activity</p><p>Quiz</p>",
+              "resources_materials": "<p>Thesaurus samples</p><p>Subject heading lists</p><p>Presentation slides</p>",
+              "desired_learning_outcomes": "",
+              "teaching_learning_activities": "<p>Interactive discussion</p><p>Lecture</p><p>Vocabulary mapping exercise</p><p>Peer review</p>"
+            },
+            {
+              "_rowId": "2616c281-812a-4b81-8a75-2cd5a892327b",
+              "_sdgIds": "[\"SDG4\"]",
+              "references": "",
+              "time_frame": "<p>Weeks 13-14 (6 contact hours)</p>",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Indexing Standards and Production of Indexes</strong></p><ul><li>Indexing standards, policies, procedures, and guidelines</li><li>Journal indexing</li><li>Book indexing with examples</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "content_area": "<p><strong>Indexing Standards and Production of Indexes</strong></p><ul><li>Indexing standards, policies, procedures, and guidelines</li><li>Journal indexing</li><li>Book indexing with examples</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "assessment_tasks": "<p>Activity</p><p>Long quiz</p>",
+              "resources_materials": "<p>Indexing standards</p><p>Sample journals and books</p><p>Indexing templates</p>",
+              "desired_learning_outcomes": "",
+              "teaching_learning_activities": "<p>Interactive discussion</p><p>Guided practice</p><p>Board work</p><p>Peer review</p>"
+            },
+            {
+              "_rowId": "ce23a0c1-4481-43f4-9199-68531ee2cd16",
+              "_sdgIds": "[\"SDG4\"]",
+              "references": "",
+              "time_frame": "<p>Weeks 15-16 (6 contact hours)</p>",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Specific Areas and Applications of Abstracting and Indexing</strong></p><ul><li>Image indexing</li><li>Indexing on the Internet</li><li>Primary publications and database products</li><li>Online searching and automatic indexing</li><li>Trends in abstracting and indexing</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "content_area": "<p><strong>Specific Areas and Applications of Abstracting and Indexing</strong></p><ul><li>Image indexing</li><li>Indexing on the Internet</li><li>Primary publications and database products</li><li>Online searching and automatic indexing</li><li>Trends in abstracting and indexing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "assessment_tasks": "<p>Activity</p><p>Quiz</p>",
+              "resources_materials": "<p>Online databases</p><p>Image collections</p><p>Presentation slides</p>",
+              "desired_learning_outcomes": "",
+              "teaching_learning_activities": "<p>Interactive discussion</p><p>Lecture</p><p>Database demonstration</p><p>Oral recitation</p>"
+            },
+            {
+              "desired_learning_outcomes": "",
+              "content_area": "<p><strong>Synthesis of Indexing and Abstracting Applications</strong></p><ul><li>Evaluation of abstracts for resource discovery and selection</li><li>Synthesis of indexing and abstracting applications</li><li>Preparation for final evaluation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "resources_materials": "<p>Project output guidelines</p><p>Assessment rubric</p><p>Consultation logs</p>",
+              "teaching_learning_activities": "<p>Interactive discussion</p><p>Project consultation</p><p>Peer review</p>",
+              "assessment_tasks": "<p>Deliverables</p><p>Participation</p>",
+              "references": "",
+              "time_frame": "<p>Week 17 (3 contact hours)</p>",
+              "_sdgIds": "[\"SDG4\"]",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Synthesis of Indexing and Abstracting Applications</strong></p><ul><li>Evaluation of abstracts for resource discovery and selection</li><li>Synthesis of indexing and abstracting applications</li><li>Preparation for final evaluation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "_rowId": "af3a572d-211a-4029-9a97-6b3384bfe006"
+            },
+            {
+              "desired_learning_outcomes": "",
+              "content_area": "<p><strong>Integration of Subject Indexing, Thesaurus Construction, and Index Production</strong></p><ul><li>Subject indexing process and controlled vocabulary</li><li>Thesaurus construction and term relationships</li><li>Indexing standards and production of indexes</li><li>Specific areas and applications of abstracting and indexing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "resources_materials": "<p>Printed examination</p><p>Project output guidelines</p><p>Assessment rubric</p>",
+              "teaching_learning_activities": "<p>In-person printed examination</p><p>Project submission</p>",
+              "assessment_tasks": "<p>Final Examination</p><p>Final Project</p>",
+              "references": "",
+              "time_frame": "<p>Week 18 (3 contact hours)</p>",
+              "_sdgIds": "[\"SDG4\"]",
+              "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Subject Indexing, Thesaurus Construction, and Index Production</strong></p><ul><li>Subject indexing process and controlled vocabulary</li><li>Thesaurus construction and term relationships</li><li>Indexing standards and production of indexes</li><li>Specific areas and applications of abstracting and indexing</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+              "_rowId": "20a7c665-c7ff-42ec-9c67-378368fda884"
+            },
+            {
+              "desired_learning_outcomes": "<p>N/A</p>",
+              "content_area": "<p>CARE WEEK</p>",
+              "resources_materials": "<p>N/A</p>",
+              "teaching_learning_activities": "<p>N/A</p>",
+              "assessment_tasks": "<p>N/A</p>",
+              "references": "",
+              "time_frame": "<p>Week 19</p>",
+              "_sdgIds": "[]",
+              "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p>CARE WEEK</p>\",\"ids\":[]}",
+              "_rowId": "8a6f2636-65ce-4d1b-bc56-13bcfdf4ad4f"
+            }
+          ],
+          "metadata": {
+            "freshGeneration": true,
+            "contextReadKeys": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "course_description",
+              "grading_computation",
+              "program_chair_name",
+              "dean_name",
+              "program_outcomes",
+              "course_outcomes",
+              "course_outline",
+              "course_requirements",
+              "grading_system",
+              "learning_plan",
+              "_courseSdgIds"
+            ],
+            "citationRequest": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY",
+                "OPEN_ALEX",
+                "OAPEN"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": []
+            },
+            "referenceReview": [
+              {
+                "rowIndex": 0,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "Course Orientation and Overview of Indexing and Abstracting; subject requirements, school and classroom policies; Course overview: principles, theories, and development of abstracting and indexing; Midterm and final project expectations"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              },
+              {
+                "rowIndex": 1,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "Introduction to Information, Language, and Communication; Nature of information; History of indexing and abstracting; Human language and communication of information"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              },
+              {
+                "rowIndex": 2,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "Abstracting: Concepts, Types, and Structure; Definitions and development of abstracting; Document surrogates and uses of abstracts; Types of abstracts; Principles and concepts of abstracting; Parts of an abstract and citation formats"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              },
+              {
+                "rowIndex": 3,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "The Abstracting Process and Production of Abstracts; Abstracting process and workflow; Standards, policies, procedures, and guidelines; Production of abstracts"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              },
+              {
+                "rowIndex": 4,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "Indexing: Concepts and Types of Indexes; Definitions, development, purpose, and uses of indexing; Roles of indexing in information retrieval; Types of indexes: book, newspaper, periodical; Principles and concepts of indexing"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              },
+              {
+                "rowIndex": 5,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "Indexing Languages and Indexing Systems; Indexing languages; Indexing systems; Natural language and controlled vocabulary"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              },
+              {
+                "rowIndex": 6,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "Integration of Abstracting and Indexing Fundamentals; Nature of information and communication of information; Abstracting concepts, types, parts, and citation formats; Abstracting process, standards, and production; Indexing concepts, types of indexes, and indexing languages"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              },
+              {
+                "rowIndex": 8,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "Subject Indexing, Controlled Vocabulary, and Thesaurus Construction; Subject indexing process; Recording bibliographic data and conceptual analysis; Translation to controlled vocabulary; Thesaurus construction and term relationships; Basic features and differences from subject heading lists"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              },
+              {
+                "rowIndex": 9,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "Indexing Standards and Production of Indexes; Indexing standards, policies, procedures, and guidelines; Journal indexing; Book indexing with examples"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              },
+              {
+                "rowIndex": 10,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "Specific Areas and Applications of Abstracting and Indexing; Image indexing; Indexing on the Internet; Primary publications and database products; Online searching and automatic indexing; Trends in abstracting and indexing"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              },
+              {
+                "rowIndex": 11,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "Synthesis of Indexing and Abstracting Applications; Evaluation of abstracts for resource discovery and selection; Synthesis of indexing and abstracting applications; Preparation for final evaluation"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              },
+              {
+                "rowIndex": 12,
+                "status": "needs_review",
+                "evidenceStatus": "unavailable",
+                "advisoryVerdict": "unsupported",
+                "uncoveredSubtopics": [
+                  "Integration of Subject Indexing, Thesaurus Construction, and Index Production; Subject indexing process and controlled vocabulary; Thesaurus construction and term relationships; Indexing standards and production of indexes; Specific areas and applications of abstracting and indexing"
+                ],
+                "citationMappingVersion": 5,
+                "rowStatus": "unavailable"
+              }
+            ],
+            "referenceMapping": [
+              {
+                "rowIndex": 0,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "9c9c5191-146d-4606-b8a0-df2d25ce797e",
+                "topicField": "content_area",
+                "topicHash": "f34738651f84ba71d0dfc913",
+                "topicText": "<p><strong>Course Orientation and Overview of Indexing and Abstracting</strong></p><ul><li>VMGO, grading system, subject requirements, school and classroom policies</li><li>Course overview: principles, theories, and development of abstracting and indexing</li><li>Midterm and final project expectations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Course Orientation and Overview of Indexing and Abstracting; subject requirements, school and classroom policies; Course overview: principles, theories, and development of abstracting and indexing; Midterm and final project expectations",
+                    "hash": "f34738651f84ba71d0dfc913",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Course Orientation and Overview of Indexing and Abstracting; subject requirements, school and classroom policies; Course overview: principles, theories, and development of abstracting and indexing; Midterm and final project expectations",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "Course Orientation and Overview of Indexing and Abstracting; subject requirements, school and classroom policies; Course overview: principles, theories, and development of abstracting and indexing; Midterm and final project expectations",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "551a7096843c73b4c8aed8af",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              },
+              {
+                "rowIndex": 1,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "a992c1dd-733b-4019-b80a-153e752d0e5c",
+                "topicField": "content_area",
+                "topicHash": "5f6c5c4d1cd01e3f406352e5",
+                "topicText": "<p><strong>Introduction to Information, Language, and Communication</strong></p><ul><li>Nature of information</li><li>History of indexing and abstracting</li><li>Human language and communication of information</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Introduction to Information, Language, and Communication; Nature of information; History of indexing and abstracting; Human language and communication of information",
+                    "hash": "5f6c5c4d1cd01e3f406352e5",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Introduction to Information, Language, and Communication; Nature of information; History of indexing and abstracting; Human language and communication of information",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "Introduction to Information, Language, and Communication; Nature of information; History of indexing and abstracting; Human language and communication of information",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "551a7096843c73b4c8aed8af",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              },
+              {
+                "rowIndex": 2,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "36918823-9d9e-4b37-b4c8-5c1f441b4d2b",
+                "topicField": "content_area",
+                "topicHash": "3b87503cfaa98fccc6f65b0d",
+                "topicText": "<p><strong>Abstracting: Concepts, Types, and Structure</strong></p><ul><li>Definitions and development of abstracting</li><li>Document surrogates and uses of abstracts</li><li>Types of abstracts</li><li>Principles and concepts of abstracting</li><li>Parts of an abstract and citation formats</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Abstracting: Concepts, Types, and Structure; Definitions and development of abstracting; Document surrogates and uses of abstracts; Types of abstracts; Principles and concepts of abstracting; Parts of an abstract and citation formats",
+                    "hash": "3b87503cfaa98fccc6f65b0d",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Abstracting: Concepts, Types, and Structure; Definitions and development of abstracting; Document surrogates and uses of abstracts; Types of abstracts; Principles and concepts of abstracting; Parts of an abstract and citation formats",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "Abstracting: Concepts, Types, and Structure; Definitions and development of abstracting; Document surrogates and uses of abstracts; Types of abstracts; Principles and concepts of abstracting; Parts of an abstract and citation formats",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "551a7096843c73b4c8aed8af",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              },
+              {
+                "rowIndex": 3,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "f7e85588-ae93-4218-ab11-3677ca79a15b",
+                "topicField": "content_area",
+                "topicHash": "08ebe0c1da667bf7dd55afec",
+                "topicText": "<p><strong>The Abstracting Process and Production of Abstracts</strong></p><ul><li>Abstracting process and workflow</li><li>Standards, policies, procedures, and guidelines</li><li>Production of abstracts</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "The Abstracting Process and Production of Abstracts; Abstracting process and workflow; Standards, policies, procedures, and guidelines; Production of abstracts",
+                    "hash": "08ebe0c1da667bf7dd55afec",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "The Abstracting Process and Production of Abstracts; Abstracting process and workflow; Standards, policies, procedures, and guidelines; Production of abstracts",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "The Abstracting Process and Production of Abstracts; Abstracting process and workflow; Standards, policies, procedures, and guidelines; Production of abstracts",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "551a7096843c73b4c8aed8af",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              },
+              {
+                "rowIndex": 4,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "cebddd1a-5897-4672-9915-c6c32c666d55",
+                "topicField": "content_area",
+                "topicHash": "ef1c1ffb591c1916a58a4e04",
+                "topicText": "<p><strong>Indexing: Concepts and Types of Indexes</strong></p><ul><li>Definitions, development, purpose, and uses of indexing</li><li>Roles of indexing in information retrieval</li><li>Types of indexes: book, newspaper, periodical</li><li>Principles and concepts of indexing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Indexing: Concepts and Types of Indexes; Definitions, development, purpose, and uses of indexing; Roles of indexing in information retrieval; Types of indexes: book, newspaper, periodical; Principles and concepts of indexing",
+                    "hash": "ef1c1ffb591c1916a58a4e04",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Indexing: Concepts and Types of Indexes; Definitions, development, purpose, and uses of indexing; Roles of indexing in information retrieval; Types of indexes: book, newspaper, periodical; Principles and concepts of indexing",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "Indexing: Concepts and Types of Indexes; Definitions, development, purpose, and uses of indexing; Roles of indexing in information retrieval; Types of indexes: book, newspaper, periodical; Principles and concepts of indexing",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "551a7096843c73b4c8aed8af",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              },
+              {
+                "rowIndex": 5,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "75f0f1dd-f507-448a-9f59-243cc2515597",
+                "topicField": "content_area",
+                "topicHash": "01bd70411fcdef6c91f91e92",
+                "topicText": "<p><strong>Indexing Languages and Indexing Systems</strong></p><ul><li>Indexing languages</li><li>Indexing systems</li><li>Natural language and controlled vocabulary</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Indexing Languages and Indexing Systems; Indexing languages; Indexing systems; Natural language and controlled vocabulary",
+                    "hash": "01bd70411fcdef6c91f91e92",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Indexing Languages and Indexing Systems; Indexing languages; Indexing systems; Natural language and controlled vocabulary",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "Indexing Languages and Indexing Systems; Indexing languages; Indexing systems; Natural language and controlled vocabulary",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "551a7096843c73b4c8aed8af",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              },
+              {
+                "rowIndex": 6,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "d5528e66-3c85-4dd2-b2eb-e5afaaba79ab",
+                "topicField": "content_area",
+                "topicHash": "e7b165edcc50306a5e33514f",
+                "topicText": "<p><strong>Integration of Abstracting and Indexing Fundamentals</strong></p><ul><li>Nature of information and communication of information</li><li>Abstracting concepts, types, parts, and citation formats</li><li>Abstracting process, standards, and production</li><li>Indexing concepts, types of indexes, and indexing languages</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Integration of Abstracting and Indexing Fundamentals; Nature of information and communication of information; Abstracting concepts, types, parts, and citation formats; Abstracting process, standards, and production; Indexing concepts, types of indexes, and indexing languages",
+                    "hash": "e7b165edcc50306a5e33514f",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Integration of Abstracting and Indexing Fundamentals; Nature of information and communication of information; Abstracting concepts, types, parts, and citation formats; Abstracting process, standards, and production; Indexing concepts, types of indexes, and indexing languages",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "Integration of Abstracting and Indexing Fundamentals; Nature of information and communication of information; Abstracting concepts, types, parts, and citation formats; Abstracting process, standards, and production; Indexing concepts, types of indexes, and indexing languages",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "551a7096843c73b4c8aed8af",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              },
+              {
+                "rowIndex": 8,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "43a4b4e3-f23b-46be-8d64-b5af178c22c0",
+                "topicField": "content_area",
+                "topicHash": "33346224a63a133c5b89c961",
+                "topicText": "<p><strong>Subject Indexing, Controlled Vocabulary, and Thesaurus Construction</strong></p><ul><li>Subject indexing process</li><li>Recording bibliographic data and conceptual analysis</li><li>Translation to controlled vocabulary</li><li>Thesaurus construction and term relationships</li><li>Basic features and differences from subject heading lists</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Subject Indexing, Controlled Vocabulary, and Thesaurus Construction; Subject indexing process; Recording bibliographic data and conceptual analysis; Translation to controlled vocabulary; Thesaurus construction and term relationships; Basic features and differences from subject heading lists",
+                    "hash": "33346224a63a133c5b89c961",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Subject Indexing, Controlled Vocabulary, and Thesaurus Construction; Subject indexing process; Recording bibliographic data and conceptual analysis; Translation to controlled vocabulary; Thesaurus construction and term relationships; Basic features and differences from subject heading lists",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "Subject Indexing, Controlled Vocabulary, and Thesaurus Construction; Subject indexing process; Recording bibliographic data and conceptual analysis; Translation to controlled vocabulary; Thesaurus construction and term relationships; Basic features and differences from subject heading lists",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "551a7096843c73b4c8aed8af",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              },
+              {
+                "rowIndex": 9,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "2616c281-812a-4b81-8a75-2cd5a892327b",
+                "topicField": "content_area",
+                "topicHash": "5a048d15c27a306a6ecedba8",
+                "topicText": "<p><strong>Indexing Standards and Production of Indexes</strong></p><ul><li>Indexing standards, policies, procedures, and guidelines</li><li>Journal indexing</li><li>Book indexing with examples</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Indexing Standards and Production of Indexes; Indexing standards, policies, procedures, and guidelines; Journal indexing; Book indexing with examples",
+                    "hash": "5a048d15c27a306a6ecedba8",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Indexing Standards and Production of Indexes; Indexing standards, policies, procedures, and guidelines; Journal indexing; Book indexing with examples",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "Indexing Standards and Production of Indexes; Indexing standards, policies, procedures, and guidelines; Journal indexing; Book indexing with examples",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "551a7096843c73b4c8aed8af",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              },
+              {
+                "rowIndex": 10,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "ce23a0c1-4481-43f4-9199-68531ee2cd16",
+                "topicField": "content_area",
+                "topicHash": "b588bcc7dd7557c62bf00ee2",
+                "topicText": "<p><strong>Specific Areas and Applications of Abstracting and Indexing</strong></p><ul><li>Image indexing</li><li>Indexing on the Internet</li><li>Primary publications and database products</li><li>Online searching and automatic indexing</li><li>Trends in abstracting and indexing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Specific Areas and Applications of Abstracting and Indexing; Image indexing; Indexing on the Internet; Primary publications and database products; Online searching and automatic indexing; Trends in abstracting and indexing",
+                    "hash": "b588bcc7dd7557c62bf00ee2",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Specific Areas and Applications of Abstracting and Indexing; Image indexing; Indexing on the Internet; Primary publications and database products; Online searching and automatic indexing; Trends in abstracting and indexing",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "Specific Areas and Applications of Abstracting and Indexing; Image indexing; Indexing on the Internet; Primary publications and database products; Online searching and automatic indexing; Trends in abstracting and indexing",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "551a7096843c73b4c8aed8af",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              },
+              {
+                "rowIndex": 11,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "af3a572d-211a-4029-9a97-6b3384bfe006",
+                "topicField": "content_area",
+                "topicHash": "15a9bbf53089cd6594067fcd",
+                "topicText": "<p><strong>Synthesis of Indexing and Abstracting Applications</strong></p><ul><li>Evaluation of abstracts for resource discovery and selection</li><li>Synthesis of indexing and abstracting applications</li><li>Preparation for final evaluation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Synthesis of Indexing and Abstracting Applications; Evaluation of abstracts for resource discovery and selection; Synthesis of indexing and abstracting applications; Preparation for final evaluation",
+                    "hash": "15a9bbf53089cd6594067fcd",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Synthesis of Indexing and Abstracting Applications; Evaluation of abstracts for resource discovery and selection; Synthesis of indexing and abstracting applications; Preparation for final evaluation",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "Synthesis of Indexing and Abstracting Applications; Evaluation of abstracts for resource discovery and selection; Synthesis of indexing and abstracting applications; Preparation for final evaluation",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "551a7096843c73b4c8aed8af",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              },
+              {
+                "rowIndex": 12,
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "20a7c665-c7ff-42ec-9c67-378368fda884",
+                "topicField": "content_area",
+                "topicHash": "524bb578a9cac825a872c429",
+                "topicText": "<p><strong>Integration of Subject Indexing, Thesaurus Construction, and Index Production</strong></p><ul><li>Subject indexing process and controlled vocabulary</li><li>Thesaurus construction and term relationships</li><li>Indexing standards and production of indexes</li><li>Specific areas and applications of abstracting and indexing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Integration of Subject Indexing, Thesaurus Construction, and Index Production; Subject indexing process and controlled vocabulary; Thesaurus construction and term relationships; Indexing standards and production of indexes; Specific areas and applications of abstracting and indexing",
+                    "hash": "524bb578a9cac825a872c429",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Integration of Subject Indexing, Thesaurus Construction, and Index Production; Subject indexing process and controlled vocabulary; Thesaurus construction and term relationships; Indexing standards and production of indexes; Specific areas and applications of abstracting and indexing",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [],
+                "evidence": [],
+                "assignments": [],
+                "gaps": [
+                  {
+                    "componentId": "t1:c1",
+                    "phrase": "Integration of Subject Indexing, Thesaurus Construction, and Index Production; Subject indexing process and controlled vocabulary; Thesaurus construction and term relationships; Indexing standards and production of indexes; Specific areas and applications of abstracting and indexing",
+                    "status": "unavailable",
+                    "reason": "search_truncated"
+                  }
+                ],
+                "status": "unavailable",
+                "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+                "renderedCitations": [],
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "551a7096843c73b4c8aed8af",
+                "retrievalStatus": {
+                  "pathsCompleted": 8,
+                  "truncated": true,
+                  "unavailable": false
+                },
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY",
+                    "OPEN_ALEX",
+                    "OAPEN"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                }
+              }
+            ]
+          },
+          "baseline": {
+            "hashVersion": 2,
+            "targetHash": "ae7c8b645ee1174b",
+            "dependencyHashes": {
+              "course_title": "a2041ddcd5b43a6b",
+              "semester_academic_year": "0b5b0f5360ea7256",
+              "degree_program": "aacb8df60b1f7d15",
+              "course_code": "6a2465b7da44d100",
+              "course_title_2": "82a686350640b856",
+              "credit_units": "a4aab3f1f08004e9",
+              "contact_hours_lec": "a4aab3f1f08004e9",
+              "contact_hours_lab": "98089e6d36f78e97",
+              "prerequisites": "5f47d13fc5829fce",
+              "course_description": "d3edaeeab9941982",
+              "grading_computation": "ea1de38acb2451bf",
+              "program_chair_name": "5a3f16e1803f848e",
+              "dean_name": "326bb30aeb290326",
+              "program_outcomes": "d59e3dcdc5a42b7d",
+              "course_outcomes": "d923a38b3207a4f2",
+              "course_outline": "b04d7723830f0e88",
+              "course_requirements": "5291d09233cc585b",
+              "grading_system": "f3572e28f44366df",
+              "_courseSdgIds": "9958189227e3b8ee"
+            }
+          },
+          "contractVersion": 2
+        }
+      ],
+      "expiresAt": "2026-11-18T21:11:08.177Z",
+      "createdAt": "2026-11-18T20:41:08.177Z",
+      "status": "PROPOSED"
+    }
+  },
+  "proposal": {
+    "proposalId": "prop_cd90951ea919cc15dcaf7a7f",
+    "syllabusId": "cmwkp1n7r000aqwsex95gwfzr",
+    "actorId": "usr_qa_instructor",
+    "requestId": "4d8e29fd-07bd-4561-8192-f8da394ad0a3",
+    "baseUpdatedAt": "2026-11-18T20:34:12.600Z",
+    "standardsRevision": "bea8f7d5709b87b21d05659ddf7068c15d6ff14a8327156f4d053d7b15276478",
+    "templateHash": "bd32f79fe823cac4",
+    "courseHash": "794531d9f206a9a1",
+    "contextHash": "818c6459a077e9c3",
+    "promptVersion": "2.0",
+    "contractVersion": 2,
+    "requiresClarification": false,
+    "clarificationPrompt": null,
+    "groups": [
+      {
+        "id": "group_1",
+        "operation": "REGENERATE",
+        "targetSection": "learning_plan",
+        "authorization": {
+          "mode": "section_rows",
+          "targetSection": "learning_plan",
+          "fields": [
+            "desired_learning_outcomes",
+            "content_area",
+            "resources_materials",
+            "teaching_learning_activities",
+            "assessment_tasks",
+            "references",
+            "time_frame"
+          ]
+        },
+        "changes": [
+          {
+            "_rowId": "9c9c5191-146d-4606-b8a0-df2d25ce797e",
+            "_sdgIds": "[\"SDG4\"]",
+            "references": "",
+            "time_frame": "<p>Week 1 (3 contact hours)</p>",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Course Orientation and Overview of Indexing and Abstracting</strong></p><ul><li>VMGO, grading system, subject requirements, school and classroom policies</li><li>Course overview: principles, theories, and development of abstracting and indexing</li><li>Midterm and final project expectations</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "content_area": "<p><strong>Course Orientation and Overview of Indexing and Abstracting</strong></p><ul><li>VMGO, grading system, subject requirements, school and classroom policies</li><li>Course overview: principles, theories, and development of abstracting and indexing</li><li>Midterm and final project expectations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "assessment_tasks": "<p>Attendance</p><p>Participation</p>",
+            "resources_materials": "<p>Course syllabus</p><p>Presentation slides</p><p>Learning management system</p>",
+            "desired_learning_outcomes": "",
+            "teaching_learning_activities": "<p>Interactive discussion</p><p>Orientation briefing</p><p>Question and answer</p>"
+          },
+          {
+            "_rowId": "a992c1dd-733b-4019-b80a-153e752d0e5c",
+            "_sdgIds": "[\"SDG4\"]",
+            "references": "",
+            "time_frame": "<p>Week 2 (3 contact hours)</p>",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Introduction to Information, Language, and Communication</strong></p><ul><li>Nature of information</li><li>History of indexing and abstracting</li><li>Human language and communication of information</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "content_area": "<p><strong>Introduction to Information, Language, and Communication</strong></p><ul><li>Nature of information</li><li>History of indexing and abstracting</li><li>Human language and communication of information</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "assessment_tasks": "<p>Recitation</p><p>Quiz</p>",
+            "resources_materials": "<p>Presentation slides</p><p>Handouts</p><p>Library readings</p>",
+            "desired_learning_outcomes": "",
+            "teaching_learning_activities": "<p>Interactive discussion</p><p>Lecture</p><p>Brainstorming</p><p>Oral recitation</p>"
+          },
+          {
+            "_rowId": "36918823-9d9e-4b37-b4c8-5c1f441b4d2b",
+            "_sdgIds": "[\"SDG4\"]",
+            "references": "",
+            "time_frame": "<p>Weeks 3-4 (6 contact hours)</p>",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Abstracting: Concepts, Types, and Structure</strong></p><ul><li>Definitions and development of abstracting</li><li>Document surrogates and uses of abstracts</li><li>Types of abstracts</li><li>Principles and concepts of abstracting</li><li>Parts of an abstract and citation formats</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "content_area": "<p><strong>Abstracting: Concepts, Types, and Structure</strong></p><ul><li>Definitions and development of abstracting</li><li>Document surrogates and uses of abstracts</li><li>Types of abstracts</li><li>Principles and concepts of abstracting</li><li>Parts of an abstract and citation formats</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "assessment_tasks": "<p>Activity</p><p>Quiz</p>",
+            "resources_materials": "<p>Sample abstracts</p><p>Presentation slides</p><p>Citation style guides</p>",
+            "desired_learning_outcomes": "",
+            "teaching_learning_activities": "<p>Interactive discussion</p><p>Lecture</p><p>Document analysis</p><p>Board work</p>"
+          },
+          {
+            "_rowId": "f7e85588-ae93-4218-ab11-3677ca79a15b",
+            "_sdgIds": "[\"SDG4\"]",
+            "references": "",
+            "time_frame": "<p>Week 5 (3 contact hours)</p>",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>The Abstracting Process and Production of Abstracts</strong></p><ul><li>Abstracting process and workflow</li><li>Standards, policies, procedures, and guidelines</li><li>Production of abstracts</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "content_area": "<p><strong>The Abstracting Process and Production of Abstracts</strong></p><ul><li>Abstracting process and workflow</li><li>Standards, policies, procedures, and guidelines</li><li>Production of abstracts</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "assessment_tasks": "<p>Activity</p><p>Quiz</p>",
+            "resources_materials": "<p>Abstracting guidelines</p><p>Sample documents</p><p>Presentation slides</p>",
+            "desired_learning_outcomes": "",
+            "teaching_learning_activities": "<p>Interactive discussion</p><p>Guided practice</p><p>Peer review</p>"
+          },
+          {
+            "_rowId": "cebddd1a-5897-4672-9915-c6c32c666d55",
+            "_sdgIds": "[\"SDG4\"]",
+            "references": "",
+            "time_frame": "<p>Weeks 6-7 (6 contact hours)</p>",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Indexing: Concepts and Types of Indexes</strong></p><ul><li>Definitions, development, purpose, and uses of indexing</li><li>Roles of indexing in information retrieval</li><li>Types of indexes: book, newspaper, periodical</li><li>Principles and concepts of indexing</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "content_area": "<p><strong>Indexing: Concepts and Types of Indexes</strong></p><ul><li>Definitions, development, purpose, and uses of indexing</li><li>Roles of indexing in information retrieval</li><li>Types of indexes: book, newspaper, periodical</li><li>Principles and concepts of indexing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "assessment_tasks": "<p>Recitation</p><p>Long quiz</p>",
+            "resources_materials": "<p>Sample book and periodical indexes</p><p>Presentation slides</p><p>Handouts</p>",
+            "desired_learning_outcomes": "",
+            "teaching_learning_activities": "<p>Interactive discussion</p><p>Lecture</p><p>Index examination</p><p>Oral recitation</p>"
+          },
+          {
+            "_rowId": "75f0f1dd-f507-448a-9f59-243cc2515597",
+            "_sdgIds": "[\"SDG4\"]",
+            "references": "",
+            "time_frame": "<p>Week 8 (3 contact hours)</p>",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Indexing Languages and Indexing Systems</strong></p><ul><li>Indexing languages</li><li>Indexing systems</li><li>Natural language and controlled vocabulary</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "content_area": "<p><strong>Indexing Languages and Indexing Systems</strong></p><ul><li>Indexing languages</li><li>Indexing systems</li><li>Natural language and controlled vocabulary</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "assessment_tasks": "<p>Activity</p><p>Quiz</p>",
+            "resources_materials": "<p>Presentation slides</p><p>Indexing language examples</p>",
+            "desired_learning_outcomes": "",
+            "teaching_learning_activities": "<p>Interactive discussion</p><p>Lecture</p><p>Comparative analysis</p>"
+          },
+          {
+            "_rowId": "d5528e66-3c85-4dd2-b2eb-e5afaaba79ab",
+            "_sdgIds": "[\"SDG4\"]",
+            "references": "",
+            "time_frame": "<p>Week 9 (3 contact hours)</p>",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Abstracting and Indexing Fundamentals</strong></p><ul><li>Nature of information and communication of information</li><li>Abstracting concepts, types, parts, and citation formats</li><li>Abstracting process, standards, and production</li><li>Indexing concepts, types of indexes, and indexing languages</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "content_area": "<p><strong>Integration of Abstracting and Indexing Fundamentals</strong></p><ul><li>Nature of information and communication of information</li><li>Abstracting concepts, types, parts, and citation formats</li><li>Abstracting process, standards, and production</li><li>Indexing concepts, types of indexes, and indexing languages</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "assessment_tasks": "<p>Midterm Examination</p><p>Midterm Project</p>",
+            "resources_materials": "<p>Printed examination</p><p>Project output guidelines</p><p>Assessment rubric</p>",
+            "desired_learning_outcomes": "",
+            "teaching_learning_activities": "<p>In-person printed examination</p><p>Project submission</p>"
+          },
+          {
+            "_rowId": "b60d85ec-8d0b-41f8-8cc7-782c2b109dbc",
+            "_sdgIds": "[]",
+            "references": "<ul data-list-style=\"disc\" data-list-indent=\"23.2\" data-list-hanging=\"18.05\" style=\"--list-indent:23.2pt;--list-hanging:18.05pt\"><li><p style=\"text-align:left;margin-top:5.85pt;margin-bottom:0pt;line-height:1\"><span>Juan</span><span> </span><span>C.</span><span> </span><span>Buenrostro.</span><span> </span><span>2018. </span><span><em>Abstracting and indexing made easy</em></span><span>. Great Books Trading, Quezon City</span></p></li><li><p style=\"text-align:left;margin-top:6pt;margin-bottom:0pt;line-height:1\"><span>Elijah John F. Dar Juan. </span><span>2024. Lecture Notes. Embarking on a Journey through Library and Information Science (Lecture Series). Camarines Sur Polytechnic</span><span> </span><span>Colleges,</span><span> </span><span>Nabua,</span><span> </span><span>Camarines</span><span> </span><span>Sur,</span><span> </span><span>Philippines.</span></p></li></ul>",
+            "time_frame": "<p>Week 10</p>",
+            "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p>CARE WEEK</p>\",\"ids\":[]}",
+            "content_area": "<p>CARE WEEK</p>",
+            "assessment_tasks": "<p>N/A</p>",
+            "resources_materials": "<p>N/A</p>",
+            "desired_learning_outcomes": "<p>N/A</p>",
+            "teaching_learning_activities": "<p>N/A</p>"
+          },
+          {
+            "_rowId": "43a4b4e3-f23b-46be-8d64-b5af178c22c0",
+            "_sdgIds": "[\"SDG4\"]",
+            "references": "",
+            "time_frame": "<p>Weeks 11-12 (6 contact hours)</p>",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Subject Indexing, Controlled Vocabulary, and Thesaurus Construction</strong></p><ul><li>Subject indexing process</li><li>Recording bibliographic data and conceptual analysis</li><li>Translation to controlled vocabulary</li><li>Thesaurus construction and term relationships</li><li>Basic features and differences from subject heading lists</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "content_area": "<p><strong>Subject Indexing, Controlled Vocabulary, and Thesaurus Construction</strong></p><ul><li>Subject indexing process</li><li>Recording bibliographic data and conceptual analysis</li><li>Translation to controlled vocabulary</li><li>Thesaurus construction and term relationships</li><li>Basic features and differences from subject heading lists</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "assessment_tasks": "<p>Activity</p><p>Quiz</p>",
+            "resources_materials": "<p>Thesaurus samples</p><p>Subject heading lists</p><p>Presentation slides</p>",
+            "desired_learning_outcomes": "",
+            "teaching_learning_activities": "<p>Interactive discussion</p><p>Lecture</p><p>Vocabulary mapping exercise</p><p>Peer review</p>"
+          },
+          {
+            "_rowId": "2616c281-812a-4b81-8a75-2cd5a892327b",
+            "_sdgIds": "[\"SDG4\"]",
+            "references": "",
+            "time_frame": "<p>Weeks 13-14 (6 contact hours)</p>",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Indexing Standards and Production of Indexes</strong></p><ul><li>Indexing standards, policies, procedures, and guidelines</li><li>Journal indexing</li><li>Book indexing with examples</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "content_area": "<p><strong>Indexing Standards and Production of Indexes</strong></p><ul><li>Indexing standards, policies, procedures, and guidelines</li><li>Journal indexing</li><li>Book indexing with examples</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "assessment_tasks": "<p>Activity</p><p>Long quiz</p>",
+            "resources_materials": "<p>Indexing standards</p><p>Sample journals and books</p><p>Indexing templates</p>",
+            "desired_learning_outcomes": "",
+            "teaching_learning_activities": "<p>Interactive discussion</p><p>Guided practice</p><p>Board work</p><p>Peer review</p>"
+          },
+          {
+            "_rowId": "ce23a0c1-4481-43f4-9199-68531ee2cd16",
+            "_sdgIds": "[\"SDG4\"]",
+            "references": "",
+            "time_frame": "<p>Weeks 15-16 (6 contact hours)</p>",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Specific Areas and Applications of Abstracting and Indexing</strong></p><ul><li>Image indexing</li><li>Indexing on the Internet</li><li>Primary publications and database products</li><li>Online searching and automatic indexing</li><li>Trends in abstracting and indexing</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "content_area": "<p><strong>Specific Areas and Applications of Abstracting and Indexing</strong></p><ul><li>Image indexing</li><li>Indexing on the Internet</li><li>Primary publications and database products</li><li>Online searching and automatic indexing</li><li>Trends in abstracting and indexing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "assessment_tasks": "<p>Activity</p><p>Quiz</p>",
+            "resources_materials": "<p>Online databases</p><p>Image collections</p><p>Presentation slides</p>",
+            "desired_learning_outcomes": "",
+            "teaching_learning_activities": "<p>Interactive discussion</p><p>Lecture</p><p>Database demonstration</p><p>Oral recitation</p>"
+          },
+          {
+            "desired_learning_outcomes": "",
+            "content_area": "<p><strong>Synthesis of Indexing and Abstracting Applications</strong></p><ul><li>Evaluation of abstracts for resource discovery and selection</li><li>Synthesis of indexing and abstracting applications</li><li>Preparation for final evaluation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "resources_materials": "<p>Project output guidelines</p><p>Assessment rubric</p><p>Consultation logs</p>",
+            "teaching_learning_activities": "<p>Interactive discussion</p><p>Project consultation</p><p>Peer review</p>",
+            "assessment_tasks": "<p>Deliverables</p><p>Participation</p>",
+            "references": "",
+            "time_frame": "<p>Week 17 (3 contact hours)</p>",
+            "_sdgIds": "[\"SDG4\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Synthesis of Indexing and Abstracting Applications</strong></p><ul><li>Evaluation of abstracts for resource discovery and selection</li><li>Synthesis of indexing and abstracting applications</li><li>Preparation for final evaluation</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "_rowId": "af3a572d-211a-4029-9a97-6b3384bfe006"
+          },
+          {
+            "desired_learning_outcomes": "",
+            "content_area": "<p><strong>Integration of Subject Indexing, Thesaurus Construction, and Index Production</strong></p><ul><li>Subject indexing process and controlled vocabulary</li><li>Thesaurus construction and term relationships</li><li>Indexing standards and production of indexes</li><li>Specific areas and applications of abstracting and indexing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+            "resources_materials": "<p>Printed examination</p><p>Project output guidelines</p><p>Assessment rubric</p>",
+            "teaching_learning_activities": "<p>In-person printed examination</p><p>Project submission</p>",
+            "assessment_tasks": "<p>Final Examination</p><p>Final Project</p>",
+            "references": "",
+            "time_frame": "<p>Week 18 (3 contact hours)</p>",
+            "_sdgIds": "[\"SDG4\"]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Subject Indexing, Thesaurus Construction, and Index Production</strong></p><ul><li>Subject indexing process and controlled vocabulary</li><li>Thesaurus construction and term relationships</li><li>Indexing standards and production of indexes</li><li>Specific areas and applications of abstracting and indexing</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>\",\"ids\":[\"SDG4\"]}",
+            "_rowId": "20a7c665-c7ff-42ec-9c67-378368fda884"
+          },
+          {
+            "desired_learning_outcomes": "<p>N/A</p>",
+            "content_area": "<p>CARE WEEK</p>",
+            "resources_materials": "<p>N/A</p>",
+            "teaching_learning_activities": "<p>N/A</p>",
+            "assessment_tasks": "<p>N/A</p>",
+            "references": "",
+            "time_frame": "<p>Week 19</p>",
+            "_sdgIds": "[]",
+            "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p>CARE WEEK</p>\",\"ids\":[]}",
+            "_rowId": "8a6f2636-65ce-4d1b-bc56-13bcfdf4ad4f"
+          }
+        ],
+        "metadata": {
+          "freshGeneration": true,
+          "contextReadKeys": [
+            "course_title",
+            "semester_academic_year",
+            "degree_program",
+            "course_code",
+            "course_title_2",
+            "credit_units",
+            "contact_hours_lec",
+            "contact_hours_lab",
+            "prerequisites",
+            "course_description",
+            "grading_computation",
+            "program_chair_name",
+            "dean_name",
+            "program_outcomes",
+            "course_outcomes",
+            "course_outline",
+            "course_requirements",
+            "grading_system",
+            "learning_plan",
+            "_courseSdgIds"
+          ],
+          "citationRequest": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": []
+          },
+          "referenceReview": [
+            {
+              "rowIndex": 0,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Course Orientation and Overview of Indexing and Abstracting; subject requirements, school and classroom policies; Course overview: principles, theories, and development of abstracting and indexing; Midterm and final project expectations"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            },
+            {
+              "rowIndex": 1,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Introduction to Information, Language, and Communication; Nature of information; History of indexing and abstracting; Human language and communication of information"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            },
+            {
+              "rowIndex": 2,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Abstracting: Concepts, Types, and Structure; Definitions and development of abstracting; Document surrogates and uses of abstracts; Types of abstracts; Principles and concepts of abstracting; Parts of an abstract and citation formats"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            },
+            {
+              "rowIndex": 3,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "The Abstracting Process and Production of Abstracts; Abstracting process and workflow; Standards, policies, procedures, and guidelines; Production of abstracts"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            },
+            {
+              "rowIndex": 4,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Indexing: Concepts and Types of Indexes; Definitions, development, purpose, and uses of indexing; Roles of indexing in information retrieval; Types of indexes: book, newspaper, periodical; Principles and concepts of indexing"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            },
+            {
+              "rowIndex": 5,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Indexing Languages and Indexing Systems; Indexing languages; Indexing systems; Natural language and controlled vocabulary"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            },
+            {
+              "rowIndex": 6,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Integration of Abstracting and Indexing Fundamentals; Nature of information and communication of information; Abstracting concepts, types, parts, and citation formats; Abstracting process, standards, and production; Indexing concepts, types of indexes, and indexing languages"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            },
+            {
+              "rowIndex": 8,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Subject Indexing, Controlled Vocabulary, and Thesaurus Construction; Subject indexing process; Recording bibliographic data and conceptual analysis; Translation to controlled vocabulary; Thesaurus construction and term relationships; Basic features and differences from subject heading lists"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            },
+            {
+              "rowIndex": 9,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Indexing Standards and Production of Indexes; Indexing standards, policies, procedures, and guidelines; Journal indexing; Book indexing with examples"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            },
+            {
+              "rowIndex": 10,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Specific Areas and Applications of Abstracting and Indexing; Image indexing; Indexing on the Internet; Primary publications and database products; Online searching and automatic indexing; Trends in abstracting and indexing"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            },
+            {
+              "rowIndex": 11,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Synthesis of Indexing and Abstracting Applications; Evaluation of abstracts for resource discovery and selection; Synthesis of indexing and abstracting applications; Preparation for final evaluation"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            },
+            {
+              "rowIndex": 12,
+              "status": "needs_review",
+              "evidenceStatus": "unavailable",
+              "advisoryVerdict": "unsupported",
+              "uncoveredSubtopics": [
+                "Integration of Subject Indexing, Thesaurus Construction, and Index Production; Subject indexing process and controlled vocabulary; Thesaurus construction and term relationships; Indexing standards and production of indexes; Specific areas and applications of abstracting and indexing"
+              ],
+              "citationMappingVersion": 5,
+              "rowStatus": "unavailable"
+            }
+          ],
+          "referenceMapping": [
+            {
+              "rowIndex": 0,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "9c9c5191-146d-4606-b8a0-df2d25ce797e",
+              "topicField": "content_area",
+              "topicHash": "f34738651f84ba71d0dfc913",
+              "topicText": "<p><strong>Course Orientation and Overview of Indexing and Abstracting</strong></p><ul><li>VMGO, grading system, subject requirements, school and classroom policies</li><li>Course overview: principles, theories, and development of abstracting and indexing</li><li>Midterm and final project expectations</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Course Orientation and Overview of Indexing and Abstracting; subject requirements, school and classroom policies; Course overview: principles, theories, and development of abstracting and indexing; Midterm and final project expectations",
+                  "hash": "f34738651f84ba71d0dfc913",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Course Orientation and Overview of Indexing and Abstracting; subject requirements, school and classroom policies; Course overview: principles, theories, and development of abstracting and indexing; Midterm and final project expectations",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Course Orientation and Overview of Indexing and Abstracting; subject requirements, school and classroom policies; Course overview: principles, theories, and development of abstracting and indexing; Midterm and final project expectations",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "551a7096843c73b4c8aed8af",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 1,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "a992c1dd-733b-4019-b80a-153e752d0e5c",
+              "topicField": "content_area",
+              "topicHash": "5f6c5c4d1cd01e3f406352e5",
+              "topicText": "<p><strong>Introduction to Information, Language, and Communication</strong></p><ul><li>Nature of information</li><li>History of indexing and abstracting</li><li>Human language and communication of information</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Introduction to Information, Language, and Communication; Nature of information; History of indexing and abstracting; Human language and communication of information",
+                  "hash": "5f6c5c4d1cd01e3f406352e5",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Introduction to Information, Language, and Communication; Nature of information; History of indexing and abstracting; Human language and communication of information",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Introduction to Information, Language, and Communication; Nature of information; History of indexing and abstracting; Human language and communication of information",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "551a7096843c73b4c8aed8af",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 2,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "36918823-9d9e-4b37-b4c8-5c1f441b4d2b",
+              "topicField": "content_area",
+              "topicHash": "3b87503cfaa98fccc6f65b0d",
+              "topicText": "<p><strong>Abstracting: Concepts, Types, and Structure</strong></p><ul><li>Definitions and development of abstracting</li><li>Document surrogates and uses of abstracts</li><li>Types of abstracts</li><li>Principles and concepts of abstracting</li><li>Parts of an abstract and citation formats</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Abstracting: Concepts, Types, and Structure; Definitions and development of abstracting; Document surrogates and uses of abstracts; Types of abstracts; Principles and concepts of abstracting; Parts of an abstract and citation formats",
+                  "hash": "3b87503cfaa98fccc6f65b0d",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Abstracting: Concepts, Types, and Structure; Definitions and development of abstracting; Document surrogates and uses of abstracts; Types of abstracts; Principles and concepts of abstracting; Parts of an abstract and citation formats",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Abstracting: Concepts, Types, and Structure; Definitions and development of abstracting; Document surrogates and uses of abstracts; Types of abstracts; Principles and concepts of abstracting; Parts of an abstract and citation formats",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "551a7096843c73b4c8aed8af",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 3,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "f7e85588-ae93-4218-ab11-3677ca79a15b",
+              "topicField": "content_area",
+              "topicHash": "08ebe0c1da667bf7dd55afec",
+              "topicText": "<p><strong>The Abstracting Process and Production of Abstracts</strong></p><ul><li>Abstracting process and workflow</li><li>Standards, policies, procedures, and guidelines</li><li>Production of abstracts</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "The Abstracting Process and Production of Abstracts; Abstracting process and workflow; Standards, policies, procedures, and guidelines; Production of abstracts",
+                  "hash": "08ebe0c1da667bf7dd55afec",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "The Abstracting Process and Production of Abstracts; Abstracting process and workflow; Standards, policies, procedures, and guidelines; Production of abstracts",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "The Abstracting Process and Production of Abstracts; Abstracting process and workflow; Standards, policies, procedures, and guidelines; Production of abstracts",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "551a7096843c73b4c8aed8af",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 4,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "cebddd1a-5897-4672-9915-c6c32c666d55",
+              "topicField": "content_area",
+              "topicHash": "ef1c1ffb591c1916a58a4e04",
+              "topicText": "<p><strong>Indexing: Concepts and Types of Indexes</strong></p><ul><li>Definitions, development, purpose, and uses of indexing</li><li>Roles of indexing in information retrieval</li><li>Types of indexes: book, newspaper, periodical</li><li>Principles and concepts of indexing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Indexing: Concepts and Types of Indexes; Definitions, development, purpose, and uses of indexing; Roles of indexing in information retrieval; Types of indexes: book, newspaper, periodical; Principles and concepts of indexing",
+                  "hash": "ef1c1ffb591c1916a58a4e04",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Indexing: Concepts and Types of Indexes; Definitions, development, purpose, and uses of indexing; Roles of indexing in information retrieval; Types of indexes: book, newspaper, periodical; Principles and concepts of indexing",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Indexing: Concepts and Types of Indexes; Definitions, development, purpose, and uses of indexing; Roles of indexing in information retrieval; Types of indexes: book, newspaper, periodical; Principles and concepts of indexing",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "551a7096843c73b4c8aed8af",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 5,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "75f0f1dd-f507-448a-9f59-243cc2515597",
+              "topicField": "content_area",
+              "topicHash": "01bd70411fcdef6c91f91e92",
+              "topicText": "<p><strong>Indexing Languages and Indexing Systems</strong></p><ul><li>Indexing languages</li><li>Indexing systems</li><li>Natural language and controlled vocabulary</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Indexing Languages and Indexing Systems; Indexing languages; Indexing systems; Natural language and controlled vocabulary",
+                  "hash": "01bd70411fcdef6c91f91e92",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Indexing Languages and Indexing Systems; Indexing languages; Indexing systems; Natural language and controlled vocabulary",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Indexing Languages and Indexing Systems; Indexing languages; Indexing systems; Natural language and controlled vocabulary",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "551a7096843c73b4c8aed8af",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 6,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "d5528e66-3c85-4dd2-b2eb-e5afaaba79ab",
+              "topicField": "content_area",
+              "topicHash": "e7b165edcc50306a5e33514f",
+              "topicText": "<p><strong>Integration of Abstracting and Indexing Fundamentals</strong></p><ul><li>Nature of information and communication of information</li><li>Abstracting concepts, types, parts, and citation formats</li><li>Abstracting process, standards, and production</li><li>Indexing concepts, types of indexes, and indexing languages</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Integration of Abstracting and Indexing Fundamentals; Nature of information and communication of information; Abstracting concepts, types, parts, and citation formats; Abstracting process, standards, and production; Indexing concepts, types of indexes, and indexing languages",
+                  "hash": "e7b165edcc50306a5e33514f",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Integration of Abstracting and Indexing Fundamentals; Nature of information and communication of information; Abstracting concepts, types, parts, and citation formats; Abstracting process, standards, and production; Indexing concepts, types of indexes, and indexing languages",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Integration of Abstracting and Indexing Fundamentals; Nature of information and communication of information; Abstracting concepts, types, parts, and citation formats; Abstracting process, standards, and production; Indexing concepts, types of indexes, and indexing languages",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "551a7096843c73b4c8aed8af",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 8,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "43a4b4e3-f23b-46be-8d64-b5af178c22c0",
+              "topicField": "content_area",
+              "topicHash": "33346224a63a133c5b89c961",
+              "topicText": "<p><strong>Subject Indexing, Controlled Vocabulary, and Thesaurus Construction</strong></p><ul><li>Subject indexing process</li><li>Recording bibliographic data and conceptual analysis</li><li>Translation to controlled vocabulary</li><li>Thesaurus construction and term relationships</li><li>Basic features and differences from subject heading lists</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Subject Indexing, Controlled Vocabulary, and Thesaurus Construction; Subject indexing process; Recording bibliographic data and conceptual analysis; Translation to controlled vocabulary; Thesaurus construction and term relationships; Basic features and differences from subject heading lists",
+                  "hash": "33346224a63a133c5b89c961",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Subject Indexing, Controlled Vocabulary, and Thesaurus Construction; Subject indexing process; Recording bibliographic data and conceptual analysis; Translation to controlled vocabulary; Thesaurus construction and term relationships; Basic features and differences from subject heading lists",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Subject Indexing, Controlled Vocabulary, and Thesaurus Construction; Subject indexing process; Recording bibliographic data and conceptual analysis; Translation to controlled vocabulary; Thesaurus construction and term relationships; Basic features and differences from subject heading lists",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "551a7096843c73b4c8aed8af",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 9,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "2616c281-812a-4b81-8a75-2cd5a892327b",
+              "topicField": "content_area",
+              "topicHash": "5a048d15c27a306a6ecedba8",
+              "topicText": "<p><strong>Indexing Standards and Production of Indexes</strong></p><ul><li>Indexing standards, policies, procedures, and guidelines</li><li>Journal indexing</li><li>Book indexing with examples</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Indexing Standards and Production of Indexes; Indexing standards, policies, procedures, and guidelines; Journal indexing; Book indexing with examples",
+                  "hash": "5a048d15c27a306a6ecedba8",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Indexing Standards and Production of Indexes; Indexing standards, policies, procedures, and guidelines; Journal indexing; Book indexing with examples",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Indexing Standards and Production of Indexes; Indexing standards, policies, procedures, and guidelines; Journal indexing; Book indexing with examples",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "551a7096843c73b4c8aed8af",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 10,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "ce23a0c1-4481-43f4-9199-68531ee2cd16",
+              "topicField": "content_area",
+              "topicHash": "b588bcc7dd7557c62bf00ee2",
+              "topicText": "<p><strong>Specific Areas and Applications of Abstracting and Indexing</strong></p><ul><li>Image indexing</li><li>Indexing on the Internet</li><li>Primary publications and database products</li><li>Online searching and automatic indexing</li><li>Trends in abstracting and indexing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Specific Areas and Applications of Abstracting and Indexing; Image indexing; Indexing on the Internet; Primary publications and database products; Online searching and automatic indexing; Trends in abstracting and indexing",
+                  "hash": "b588bcc7dd7557c62bf00ee2",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Specific Areas and Applications of Abstracting and Indexing; Image indexing; Indexing on the Internet; Primary publications and database products; Online searching and automatic indexing; Trends in abstracting and indexing",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Specific Areas and Applications of Abstracting and Indexing; Image indexing; Indexing on the Internet; Primary publications and database products; Online searching and automatic indexing; Trends in abstracting and indexing",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "551a7096843c73b4c8aed8af",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 11,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "af3a572d-211a-4029-9a97-6b3384bfe006",
+              "topicField": "content_area",
+              "topicHash": "15a9bbf53089cd6594067fcd",
+              "topicText": "<p><strong>Synthesis of Indexing and Abstracting Applications</strong></p><ul><li>Evaluation of abstracts for resource discovery and selection</li><li>Synthesis of indexing and abstracting applications</li><li>Preparation for final evaluation</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Synthesis of Indexing and Abstracting Applications; Evaluation of abstracts for resource discovery and selection; Synthesis of indexing and abstracting applications; Preparation for final evaluation",
+                  "hash": "15a9bbf53089cd6594067fcd",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Synthesis of Indexing and Abstracting Applications; Evaluation of abstracts for resource discovery and selection; Synthesis of indexing and abstracting applications; Preparation for final evaluation",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Synthesis of Indexing and Abstracting Applications; Evaluation of abstracts for resource discovery and selection; Synthesis of indexing and abstracting applications; Preparation for final evaluation",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "551a7096843c73b4c8aed8af",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            },
+            {
+              "rowIndex": 12,
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "20a7c665-c7ff-42ec-9c67-378368fda884",
+              "topicField": "content_area",
+              "topicHash": "524bb578a9cac825a872c429",
+              "topicText": "<p><strong>Integration of Subject Indexing, Thesaurus Construction, and Index Production</strong></p><ul><li>Subject indexing process and controlled vocabulary</li><li>Thesaurus construction and term relationships</li><li>Indexing standards and production of indexes</li><li>Specific areas and applications of abstracting and indexing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Integration of Subject Indexing, Thesaurus Construction, and Index Production; Subject indexing process and controlled vocabulary; Thesaurus construction and term relationships; Indexing standards and production of indexes; Specific areas and applications of abstracting and indexing",
+                  "hash": "524bb578a9cac825a872c429",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Integration of Subject Indexing, Thesaurus Construction, and Index Production; Subject indexing process and controlled vocabulary; Thesaurus construction and term relationships; Indexing standards and production of indexes; Specific areas and applications of abstracting and indexing",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [],
+              "evidence": [],
+              "assignments": [],
+              "gaps": [
+                {
+                  "componentId": "t1:c1",
+                  "phrase": "Integration of Subject Indexing, Thesaurus Construction, and Index Production; Subject indexing process and controlled vocabulary; Thesaurus construction and term relationships; Indexing standards and production of indexes; Specific areas and applications of abstracting and indexing",
+                  "status": "unavailable",
+                  "reason": "search_truncated"
+                }
+              ],
+              "status": "unavailable",
+              "citationCellHash": "e3b0c44298fc1c149afbf4c8",
+              "renderedCitations": [],
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "551a7096843c73b4c8aed8af",
+              "retrievalStatus": {
+                "pathsCompleted": 8,
+                "truncated": true,
+                "unavailable": false
+              },
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY",
+                  "OPEN_ALEX",
+                  "OAPEN"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              }
+            }
+          ]
+        },
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "ae7c8b645ee1174b",
+          "dependencyHashes": {
+            "course_title": "a2041ddcd5b43a6b",
+            "semester_academic_year": "0b5b0f5360ea7256",
+            "degree_program": "aacb8df60b1f7d15",
+            "course_code": "6a2465b7da44d100",
+            "course_title_2": "82a686350640b856",
+            "credit_units": "a4aab3f1f08004e9",
+            "contact_hours_lec": "a4aab3f1f08004e9",
+            "contact_hours_lab": "98089e6d36f78e97",
+            "prerequisites": "5f47d13fc5829fce",
+            "course_description": "d3edaeeab9941982",
+            "grading_computation": "ea1de38acb2451bf",
+            "program_chair_name": "5a3f16e1803f848e",
+            "dean_name": "326bb30aeb290326",
+            "program_outcomes": "d59e3dcdc5a42b7d",
+            "course_outcomes": "d923a38b3207a4f2",
+            "course_outline": "b04d7723830f0e88",
+            "course_requirements": "5291d09233cc585b",
+            "grading_system": "f3572e28f44366df",
+            "_courseSdgIds": "9958189227e3b8ee"
+          }
+        },
+        "contractVersion": 2
+      }
+    ],
+    "expiresAt": "2026-11-18T21:11:08.177Z",
+    "createdAt": "2026-11-18T20:41:08.177Z",
+    "status": "PROPOSED"
+  },
+  "contractVersion": 2,
+  "progress": {
+    "steps": [
+      "section"
+    ],
+    "done": [
+      "section"
+    ],
+    "current": null,
+    "total": 1
+  },
+  "events": [
+    {
+      "at": "2026-11-18T20:39:56.385Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "at": "2026-11-18T20:41:08.043Z",
+      "type": "grounding_gap",
+      "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved, recent_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+    },
+    {
+      "at": "2026-11-18T20:41:08.044Z",
+      "type": "citation_reuse",
+      "message": "Tried 24 retained and 24 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-18T20:41:08.044Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 21845ms wall time; assessment model calls: 22226ms cumulative request time, peak 2 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 24 summing 82712ms path time (title 26857ms, vector 49480ms, descrip"
+    },
+    {
+      "at": "2026-11-18T20:41:08.044Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 0 complete, 0 partial, 0 without support, 12 uncovered component(s). Searches: 12 campus, 12 backup; 71 evidence pair(s). Assessment calls: 12/32; elapsed 41s/240s."
+    },
+    {
+      "at": "2026-11-18T20:41:09.963Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ]
+}

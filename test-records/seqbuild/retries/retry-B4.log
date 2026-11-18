@@ -1,0 +1,8 @@
+
+=== RETRY B step 4 [course_assessment_measures] ===
+instruction: "Revise the existing Course Assessment Measures by editing individual rubric rows only, keeping the list structure intact, so the scoring rubric is consistent with the learning plan."
+submit 202 jobId 9fd035f814e10752aa0b6d73
+terminal proposal reason null groups 1 M2 true
+APPLY 200 updatedAt 2026-11-18T20:37:52.871Z receipt true
+changed: course_assessment_measures 
+VERDICT: PASS
