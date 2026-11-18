@@ -2793,3 +2793,50 @@ Backend restarted on the new code (`kill` old `node server.js` → `nohup node s
 Backend exactness log (verbatim, 5 emitted lines / 3 unresolved): `UNRESOLVED ← "Martin Campbell Kelly, … (4th ed.). Routledge." | cmtu1j2t6… ← "Manoj Verma. 2023. Introduction to Computing. Random Publications LLP." | UNRESOLVED ← "Timothy J. O'Leary, … (29th ed.). McGraw-Hill Education." | UNRESOLVED ← "Rachel Ignotofsky. 2022. The History of the Computer: …" | cmtsgcryz… ← "Patt, Yale N. 2020. Introduction to computing systems. …"`. The gate now correctly exempts the one retained line it can resolve, but the three retained lines with no matching catalog record still fail closed — the planner requires a resolved book for every catalog line in the cell, and no catalog pool is available for those retained records at this point.
 
 **Per the authorized rule** ("if a live replay behaves unexpectedly — e.g. F2-BSCS still refuses — STOP the deploy, report verbatim, and wait"), **the deploy was stopped**: no parent-repo merge, no `git push Agaseeyyy main`, no VPS/pm2 action. PROPOSED count before the replay: `107`; no new proposal was created (no applies). Transport retries: 0 (no 429/5xx/in-flight 401). Runs 22/26, the exclusive-refusal replay and the PROPOSED after-count were not executed because the F2-BSCS STOP condition short-circuits the sequence. Awaiting a parent decision on how retained lines with no catalog record should be represented to the planner.
+
+## 47. Value-gate retained exemption + the verified end of the F2-BSCS chase (2026-11-18, HEAD `bc9ab5d3`)
+
+Parent decision: **ACCEPTED** — the replay outcome below is the pipeline's designed end-state, not a defect. The §46 STOP is lifted; the authorized deploy flow proceeds with the full stacked set. No code change beyond the five stacked commits; no config/ai_config/DB/schema change.
+
+### 47.1 Acceptance decision (recorded exactly)
+
+- The F2-BSCS live replay ending at the evidence gate ("2 citations were requested but only 0 could be matched to supported catalog or verified non-book evidence… The evidence review recorded: no supported evidence.") is **the pipeline's designed fail-closed behavior, NOT a defect** — the assessor genuinely found no topic-support evidence for the selected books (they exist in the catalog; their chunks did not support the week topics under the strict assessor). **The same class as the two BLIS runs.**
+- The 5-attempt chase fixed every FALSE failure: (1) stale-mark false formatting errors, (2) the canned false "No content changed.", (3) value-gate identity over-reach on retained human lines, (4) exactness-gate over-reach on retained lines — all now verbatim-kept; every remaining failure is an honest assessment verdict with clean, actionable messages (D2/D3 text verified live again).
+
+### 47.2 The four fixes (all code, offline gates green)
+
+| Commit | FALSE failure removed |
+|---|---|
+| `b8ebe503` | Mechanism A retained-line exactness exemption + Mechanism B verified-citation passthrough (§46): a retained line that resolves to a catalog record is no longer re-verified as if new; a model line confidently bound to an instructor-selected catalog book is substituted with the canonical catalog citation. |
+| `f1c74ebb` | Retained non-catalog reference lines (DOCX-imported human text with no catalog record) are exempt from identity/planning and re-appended verbatim through weekly finalization; only new lines face the full gate chain. |
+| `ed9353e1` | (a) normalization left stale `marks[].findText`, causing false formatting / `INVALID_GENERATION` errors — marks are re-anchored after normalization; (b) retry exhaustion prepended a canned false "No content changed." — the real error is now surfaced with an instructor-meaningful week/row prefix; (c) partial-satisfaction repairs now explicitly name the missing selected book. No gate bypass. |
+| `bc9ab5d3` | Value-gate identity over-reach: a reference line literally present in the pre-edit cell is retained content, exempt from the `verifiedCitations` requirement; new lines still face the full identity/exact-match gate. Retained lines are not claimed or recorded as verified evidence. |
+
+`ff8dce81` = docs §46; `8e162b18` = docs §45; `3f533458` = docs §44 — all carried in the deploy stack.
+
+### 47.3 Corrected failure anatomy vs §45
+
+§45 attributed the F2-BSCS refusal to a dropped hyphen ("Martin Campbell Kelly" vs catalog "Martin Campbell-Kelly"). §46/§47 correction: `matchesFormattedCitation` / `normalizeTitle` already fold hyphens (`Campbell-Kelly` → `campbell kelly`), and the matcher passes with a canonical form that includes `(4th ed.)` but fails when that token is absent. The refused line is pre-existing retained content (`runs2/F2-BSCS/payload.json:106,154`), not an instructor-selected book. The true cause was the exactness gate — and then, once that was fixed, the value gate — re-verifying retained lines as if they were new; a latent evidence-gate failure that the earlier false failures masked. After all four fixes the pipeline reaches and fails honestly at the evidence gate. No false failure remains.
+
+### 47.4 Live replay (`/tmp/opencode/breadth/valuegate-replay/`, 2026-11-18)
+
+Backend on the stacked code; clone DB `syllabus_catalog_prod_clone_20261103`. All three: HTTP 200, `status:"failed"`, `reasonCode:"GENERATION_FAILED"`, `requiresClarification:false`, no proposal, no 500s, transport retries 0 (no 429/5xx/in-flight 401).
+
+| spec | verdict | verbatim evidence |
+|---|---|---|
+| F2-BSCS | FAIL — evidence gate (assessor verdict), **designed end-state** | `error`: "Weeks 1-2 (10 hrs : 4 Lec , 6 Lab) (row 1): 2 citations were requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: no supported evidence. Regenerate the citation edit or update the bibliography together. Your saved content has not changed." · 28.32s, 11 events, no proposal · events: `operation_ready` "2 operation(s) validated in Learning Plan." (value gate passes), `retained_citation_kept` "4 retained citation line(s) kept verbatim (1 resolvable, 3 without catalog records).", `citation_plan` "0 complete, 0 partial, 1 without support, 1 uncovered component(s)", `grounding_gap`, `failed` |
+| F2-BLIS | FAIL — evidence gate, same class | `error`: "Weeks 6-8 (15 Contact Hrs.: 6 Lec , 9 Lab) (row 4): 2 citations were requested but only 0 could be matched to supported catalog or verified non-book evidence … The evidence review recorded: no supported evidence. … Your saved content has not changed." · 18.65s, 9 events, no proposal · `operation_ready` + `retained_citation_kept` "2 retained citation line(s) kept verbatim (0 resolvable, 2 without catalog records)." **Row-variance note:** the §45 baseline localized to row 2 ("Week 2 (5 Contact Hrs.: 2 Lec , 3 Lab) (row 2)"); the replay localizes to row 4 — the model chose a different row, same failure class. |
+| FIL-BLIS | FAIL — evidence gate; Filipino parsing PASS | `error`: "Week 2 (5 Contact Hrs.: 2 Lec , 3 Lab) (row 2): 1 citation was requested but only 0 could be matched … The evidence review recorded: no supported evidence. … Your saved content has not changed." · 14.965s, 8 events, no proposal · **byte-identical to the §45 refusal** (same row, same count, same text). |
+
+Human-facing text across all three is clean (D2/D3 re-verified live): 0 HTML tags, 0 `&amp;` / `&#…;` entities in `terminal.error` and every event message; messages are actionable (name the week/row, state that no evidence was supported, give the next step). "Your saved content has not changed." is now a true statement — the draft is genuinely untouched because the request failed closed before any apply.
+
+### 47.5 Pending product decision — `include_anyway` (Phase 2), NOT a defect
+
+- This is exactly the deferred Phase-2 `include_anyway` case: selected books without evidence support. Recorded as a **PENDING PRODUCT DECISION** — not a defect. The natural landing: a **third clarification-card option** ("Include anyway", with a clear warning), revisiting the §29 `include_anyway` deferral (which rejected "selected ⇒ evidence-trusted" as an unsupported policy change).
+- **The user explicitly chose to accept the evidence refusals for now.** No evidence-bypass / trust-tier change was made in this stack; `include_anyway` stays deferred until an explicit decision.
+
+### 47.6 Gates / counts
+
+- Focused: 150/150 across 4 suites (3 new) on the final fix; eslint clean. Full backend suite reruns: exactly the 38 known baseline failures, 7 skipped, **ZERO new** (1,657 → 1,661 tests as new cases were added; baseline comparison empty). No applies; all artifacts remain PROPOSED.
+- Breadth totals: 33+ live runs; PROPOSED ~107; APPLIED 9, REJECTED 25, SUPERSEDED 1 unchanged — the 38 baseline unchanged, zero new failures.
+- Artifacts: `/tmp/opencode/breadth/valuegate-replay/` (per-spec `payload/submit/terminal/events/proposal/timings/transport.json` + `batch-summary.json`) and `valuegate-replay-run.log`; earlier chase stages in `fixverify3/`, `fixverify4/`, `/tmp/opencode/full-suite-fixverify.log`.
