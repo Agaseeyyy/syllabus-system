@@ -1,0 +1,87 @@
+[
+  {
+    "at": "2026-11-18T17:06:27.486Z",
+    "type": "model",
+    "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+  },
+  {
+    "at": "2026-11-18T17:06:31.873Z",
+    "type": "authorized",
+    "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+  },
+  {
+    "at": "2026-11-18T17:06:43.122Z",
+    "type": "repaired",
+    "message": "Replaced a non-unique text anchor with a complete-cell replacement for the weekly references."
+  },
+  {
+    "at": "2026-11-18T17:06:43.317Z",
+    "type": "operation_ready",
+    "message": "2 operation(s) validated in Learning Plan."
+  },
+  {
+    "at": "2026-11-18T17:06:45.546Z",
+    "type": "grounding_gap",
+    "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+  },
+  {
+    "at": "2026-11-18T17:06:45.547Z",
+    "type": "citation_reuse",
+    "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+  },
+  {
+    "at": "2026-11-18T17:06:45.547Z",
+    "type": "citation_timing",
+    "message": "Discovery batches: 0ms wall time; assessment model calls: 0ms cumulative request time, peak 0 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks only "
+  },
+  {
+    "at": "2026-11-18T17:06:45.547Z",
+    "type": "citation_plan",
+    "message": "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 0 evidence pair(s). Assessment calls: 0/32; elapsed 0s/240s."
+  },
+  {
+    "at": "2026-11-18T17:06:45.548Z",
+    "type": "evidence_gate",
+    "message": "Week 2 (5 Contact Hrs.: 2 Lec , 3 Lab) (row 2): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recor"
+  },
+  {
+    "at": "2026-11-18T17:06:46.395Z",
+    "type": "retained_citation_kept",
+    "message": "Weeks 3-5 (15 Contact Hrs.: 6 Lec , 9 Lab) (row 3): 2 retained citation line(s) kept verbatim (0 resolvable, 2 without catalog records)."
+  },
+  {
+    "at": "2026-11-18T17:06:46.421Z",
+    "type": "grounding_gap",
+    "message": "Bibliography constraints need review: campus_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota."
+  },
+  {
+    "at": "2026-11-18T17:06:46.421Z",
+    "type": "citation_reuse",
+    "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+  },
+  {
+    "at": "2026-11-18T17:06:46.421Z",
+    "type": "citation_timing",
+    "message": "Discovery batches: 0ms wall time; assessment model calls: 0ms cumulative request time, peak 0 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks only "
+  },
+  {
+    "at": "2026-11-18T17:06:46.421Z",
+    "type": "citation_plan",
+    "message": "Component-level citation planning: 0 complete, 0 partial, 1 without support, 1 uncovered component(s). Searches: 0 campus, 0 backup; 0 evidence pair(s). Assessment calls: 0/32; elapsed 0s/240s."
+  },
+  {
+    "at": "2026-11-18T17:06:46.422Z",
+    "type": "evidence_gate",
+    "message": "Weeks 3-5 (15 Contact Hrs.: 6 Lec , 9 Lab) (row 3): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review r"
+  },
+  {
+    "at": "2026-11-18T17:06:46.425Z",
+    "type": "clarification",
+    "message": "1 selected book could not be supported by the evidence review and is carried as a question on the proposal. The supported citations are proposed as normal."
+  },
+  {
+    "at": "2026-11-18T17:06:46.714Z",
+    "type": "done",
+    "message": "Draft completed."
+  }
+]

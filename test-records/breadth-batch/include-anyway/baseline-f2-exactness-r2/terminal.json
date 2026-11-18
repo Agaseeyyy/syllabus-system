@@ -1,0 +1,10 @@
+{
+  "http": 200,
+  "status": "failed",
+  "reasonCode": "INVALID_GENERATION",
+  "error": "Week 2 (5 Contact Hrs.: 2 Lec , 3 Lab) (row 2); Weeks 6-8 (15 Contact Hrs.: 6 Lec , 9 Lab) (row 4); Weeks 14-15 (10 Contact Hrs : 4 Lec , 6 Lab) (row 8): Reference additions must preserve verified catalog titles, years and bibliographic facts. Citation formatting and author initials may change; do not invent publication details. Replace these unverified entries using only the supplied verifiedCitations, omitting unsupported editions and coauthors: Juan C. Buenrostro. 2018. Abstracting and indexing made easy. Great Books Trading, Quezon City",
+  "requiresClarification": false,
+  "clarificationPrompt": null,
+  "resultKeys": null,
+  "proposalId": null
+}

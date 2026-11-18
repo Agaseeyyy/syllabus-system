@@ -1,0 +1,532 @@
+{
+  "mode": "section",
+  "suggestion": {
+    "learning_plan": [
+      {
+        "_rowId": "85a5567e-c254-4619-99a3-39995a9b1e4b",
+        "_sdgIds": "[]",
+        "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>CSPC</span><span> </span><span>Student</span><span> </span><span>Handbook </span><span>Syllabus</span></p>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Week</span><span> </span><span>1</span><span> </span><span>(5</span><span> </span><span>Contact</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Hrs.:</span><span> </span><span>2</span><span> </span><span>Lec</span><span>,</span><span> </span><span>3</span><span> </span><span>Lab)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Course Orientation, Grading</span><span> </span><span>system,</span><span> </span><span>Policies, </span><span>Rationale</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Course Orientation, Grading</span><span> </span><span>system,</span><span> </span><span>Policies, </span><span>Rationale</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>PPT,</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Handouts, Syllabus</span></p>",
+        "desired_learning_outcomes": "<ol start=\"1\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Conduct course orientation</span><span> </span><span>and</span><span> </span><span>introduce course </span><span>policies and </span><span>structure.</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Discussion,</span><span> </span><span>Lecture</span></p>"
+      },
+      {
+        "_rowId": "1c69104c-3f4e-4d56-8c81-e6bf52001988",
+        "_sdgIds": "[]",
+        "references": "",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.45pt\"><span>Week</span><span> </span><span>2</span><span> </span><span>(5</span><span> </span><span>Contact</span><span> </span><span>Hrs.:</span><span> </span><span>2</span><span> </span><span>Lec</span><span>,</span><span> </span><span>3</span><span> </span><span>Lab)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Nature of Info, History of A&amp;I,</span><span> </span><span>Human</span><span> </span><span>Language</span><span> </span><span>&amp; </span><span>Communication</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Nature of Info, History of A&amp;I,</span><span> </span><span>Human</span><span> </span><span>Language</span><span> </span><span>&amp; </span><span>Communication</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation, </span><span>Recitation,</span><span> </span><span>Activity, </span><span>Quiz</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.45pt\"><span>PPT,</span></p>\n<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Handouts</span></p>",
+        "desired_learning_outcomes": "<ol start=\"2\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Discover nature, history, and the significance of indexing and abstracting in LIS</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Interactive </span><span>Discussion,</span><span> </span><span>Lecture, Brainstorming, Oral</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Recitation</span></p>"
+      },
+      {
+        "_rowId": "3af7ac5b-d549-4be8-b7f8-cd89527bda9b",
+        "_sdgIds": "[]",
+        "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.5pt\"><span>Juan</span><span> </span><span>C.</span><span> </span><span>Buenrostro.</span><span> </span><span>2018</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.0291666666666666\"><span><em>Abstracting</em></span><span><em> </em></span><span><em>and</em></span><span><em> </em></span><span><em>indexing</em></span><span><em> </em></span><span><em>made</em></span><span><em> </em></span><span><em>easy</em></span><span>.</span><span> </span><span>Great</span><span> </span><span>Books</span><span> </span><span>Trading, Quezon City</span><span> </span><span>Elijah John F. Dar Juan. 2024. Lecture</span><span> </span><span>Notes.</span><span> </span><span>Embarking</span><span> </span><span>on</span><span> </span><span>a Journey through Library and Information Science (Lecture Series). Camarines Sur Polytechnic Colleges, Nabua, Camarines</span><span> </span><span>Sur,</span><span> </span><span>Philippines</span></p>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.6pt\"><span>Weeks</span><span> </span><span>3–5</span><span> </span><span>(15</span><span> Contact</span><span> </span><span>Hrs.:</span><span> </span><span>6</span><span> </span><span>Lec</span><span>,</span><span> </span><span>9 </span><span>Lab)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Development of Abstracts,</span><span> </span><span>Document Surrogates</span><span>,</span><span> </span><span>Types,</span><span> </span><span>Parts, Citations, Policies</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Development of Abstracts,</span><span> </span><span>Document Surrogates</span><span>,</span><span> </span><span>Types,</span><span> </span><span>Parts, Citations, Policies</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation, </span><span>Recitation,</span><span> </span><span>Activity, </span><span>Quiz</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Sample Abstracts, Standard</span><span> </span><span>Guidelines, </span><span>PPT</span></p>",
+        "desired_learning_outcomes": "<ol start=\"3\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Explain components, types,</span><span> </span><span>formats,</span><span> </span><span>standards, and processes of abstracting;</span><span> </span><span>produce sample abstracts.</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive </span><span>Discussion,</span><span> </span><span>Lecture, </span><span>Brainstorming,</span><span> </span><span>Board</span><span> </span><span>Work,</span><span> </span><span>Oral </span><span>Recitation</span></p>"
+      },
+      {
+        "_rowId": "8b992dfe-452f-4f79-b338-f627630a2606",
+        "_sdgIds": "[]",
+        "references": "<ul data-list-style=\"disc\" data-list-indent=\"23.2\" data-list-hanging=\"18.05\" style=\"--list-indent:23.2pt;--list-hanging:18.05pt\"><li><p style=\"text-align:left;margin-top:5.8pt;margin-bottom:0pt;line-height:1\"><span>Juan</span><span> </span><span>C.</span><span> </span><span>Buenrostro.</span><span> </span><span>2018. </span><span><em>Abstracting and indexing made easy</em></span><span>. Great Books Trading, Quezon City</span></p></li><li><p style=\"text-align:left;margin-top:6pt;margin-bottom:0pt;line-height:1\"><span>Elijah John F. Dar Juan. 2024. Lecture Notes. Embarking on a Journey through Library and Information Science </span><span>(Lecture Series). Camarines Sur Polytechnic</span><span> </span><span>Colleges,</span><span> </span><span>Nabua,</span><span> </span><span>Camarines</span><span> </span><span>Sur,</span><span> </span><span>Philippines.</span></p></li></ul>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.45pt\"><span>Weeks</span><span> </span><span>6–8</span><span> </span><span>(15</span><span> </span><span>Contact</span><span> </span><span>Hrs.:</span><span> </span><span>6</span><span> </span><span>Lec</span><span>,</span><span> </span><span>9 </span><span>Lab)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Indexing</span><span> </span><span>Definitions, Roles</span><span> </span><span>in</span><span> </span><span>Information Retrieval, Types of Indexes, Systems</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Indexing</span><span> </span><span>Definitions, Roles</span><span> </span><span>in</span><span> </span><span>Information Retrieval, Types of Indexes, Systems</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation, </span><span>Recitation,</span><span> </span><span>Activity, Long Quiz</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>PPT,</span><span> </span><span>Index </span><span>Examples</span></p>",
+        "desired_learning_outcomes": "<ol start=\"4\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Determine significance, types, principles, and retrieval roles of </span><span>book/newspa</span><span>per/periodica</span><span>l indexes.</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive </span><span>Discussion,</span><span> </span><span>Lecture, </span><span>Brainstorming, </span><span>Board Work, Oral </span><span>Recitation</span></p>"
+      },
+      {
+        "_rowId": "2c86beef-4ca5-4bc3-a3e5-a9913d597726",
+        "_sdgIds": "[]",
+        "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Course</span><span> </span><span>References</span><span> </span><span>1–</span><span>7</span></p>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.45pt\"><span>Week</span><span> </span><span>9</span><span> </span><span>(5</span><span> </span><span>Contact</span></p>\n<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Hrs</span><span>:</span><span> </span><span>2</span><span> </span><span>Lec</span><span>,</span><span> </span><span>3</span><span> </span><span>Lab)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Midterm</span><span> </span><span>Examination</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Midterm</span><span> </span><span>Examination</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Midterm Exam, Midterm</span><span> </span><span>Abstract</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Compendium Project</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Printed Exams,</span></p>\n<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Output Guidelines</span></p>",
+        "desired_learning_outcomes": "<ol start=\"5\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Demonstrate cumulative learning</span><span> </span><span>from</span><span> </span><span>Weeks</span><span> </span><span>2–8.</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>In-person Printed Examination,</span><span> </span><span>Offline Project Execution</span></p>"
+      },
+      {
+        "_rowId": "a2b4ef66-d9e9-4696-a278-59aca65cf5c9",
+        "_sdgIds": "[]",
+        "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Academic</span><span> </span><span>Guidelines</span></p>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Week 10 (5 Contact</span><span> </span><span>Hrs.)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>CARE Week </span><span>Consultations</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>CARE Week </span><span>Consultations</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Consultation Attendance</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Grade Records</span></p>",
+        "desired_learning_outcomes": "<ol start=\"6\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Address academic standing</span><span> </span><span>concerns</span><span> </span><span>and missed requirements</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Individual Consultations, Remediation</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Sessions</span></p>"
+      },
+      {
+        "_rowId": "4006663f-0940-451f-a6c0-ad81f44dbcf5",
+        "_sdgIds": "[]",
+        "references": "<ul data-list-style=\"disc\" data-list-indent=\"23.2\" data-list-hanging=\"18.05\" style=\"--list-indent:23.2pt;--list-hanging:18.05pt\"><li><p style=\"text-align:left;margin-top:5.8pt;margin-bottom:0pt;line-height:1\"><span>Library of Congress. 2026. Library</span><span> </span><span>of Congress</span><span> </span><span>Subject Headings</span><span> </span><span>PDF</span><span> </span><span>Files.</span><span> </span><span>Library of</span><span> </span><span>Congress</span><span> </span><span>Cataloging</span><span> </span><span>and Acquisitions. Retrieved August 8, 2026 from</span><span> </span><span><u>https://www.loc.gov/aba/publications/FreeLCSH/freelcsh.ht</u></span><span>ml</span></p></li></ul>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.45pt\"><span>Weeks</span><span> </span><span>11–13</span><span> </span><span>(15</span><span> </span><span>Contact</span><span> </span><span>Hrs</span><span>:</span><span> </span><span>6</span><span> </span><span>Lec</span><span>,</span><span> </span><span>9 </span><span>Lab)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Subject Indexing, Conceptual Analysis, Controlled Vocab, Thesaurus</span><span> </span><span>vs</span><span> </span><span>Subject </span><span>Headings</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Subject Indexing, Conceptual Analysis, Controlled Vocab, Thesaurus</span><span> </span><span>vs</span><span> </span><span>Subject </span><span>Headings</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation, </span><span>Recitation,</span><span> </span><span>Activity, </span><span>Quiz</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Thesaurus Schemes, </span><span>PPT</span></p>",
+        "desired_learning_outcomes": "<ol start=\"7\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Analyze</span><span> </span><span>subject</span><span> </span><span>indexing process, controlled vocabulary, and thesaurus construction </span><span>principles.</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive </span><span>Discussion,</span><span> </span><span>Lecture, Brainstorming, Oral </span><span>Recitation</span></p>"
+      },
+      {
+        "_rowId": "54ba2955-bdf2-44ac-a980-83f1c3b63026",
+        "_sdgIds": "[]",
+        "references": "<ul data-list-style=\"disc\" data-list-indent=\"23.2\" data-list-hanging=\"18.05\" style=\"--list-indent:23.2pt;--list-hanging:18.05pt\"><li><p style=\"text-align:left;margin-top:5.85pt;margin-bottom:0pt;line-height:1\"><span>Juan</span><span> </span><span>C.</span><span> </span><span>Buenrostro.</span><span> </span><span>2018. </span><span><em>Abstracting and indexing made easy</em></span><span>. Great Books Trading, Quezon City</span></p></li><li><p style=\"text-align:left;margin-top:6pt;margin-bottom:0pt;line-height:1\"><span>Elijah John F. Dar Juan. </span><span>2024. Lecture Notes. Embarking on a Journey through Library and Information Science (Lecture Series). Camarines Sur Polytechnic</span><span> </span><span>Colleges,</span><span> </span><span>Nabua,</span><span> </span><span>Camarines</span><span> </span><span>Sur,</span><span> </span><span>Philippines.</span></p></li></ul>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.5pt\"><span>Weeks</span><span> </span><span>14–15</span><span> </span><span>(10</span><span> </span><span>Contact</span><span> </span><span>Hrs</span><span>:</span><span> </span><span>4</span><span> </span><span>Lec</span><span>,</span><span> </span><span>6 </span><span>Lab)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Production of Indexes, Journal/Book Indexing, Image</span><span> </span><span>Indexing,</span><span> </span><span>Internet </span><span>Indexing</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Production of Indexes, Journal/Book Indexing, Image</span><span> </span><span>Indexing,</span><span> </span><span>Internet </span><span>Indexing</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation, </span><span>Recitation,</span><span> </span><span>Activity, </span><span>Quiz</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Indexing Tools, Sample Media</span></p>",
+        "desired_learning_outcomes": "<ol start=\"8\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Create specialized indexes</span><span> </span><span>(journals,</span><span> </span><span>books, images, web </span><span>resources) based on standard </span><span>formats.</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive </span><span>Discussion,</span><span> </span><span>Lecture, Brainstorming, Oral Recitation, Board </span><span>Work</span></p>"
+      },
+      {
+        "_rowId": "af8cb344-008e-4faf-94c2-e242dec41242",
+        "_sdgIds": "[]",
+        "references": "<ul data-list-style=\"disc\" data-list-indent=\"23.2\" data-list-hanging=\"18.05\" style=\"--list-indent:23.2pt;--list-hanging:18.05pt\"><li><p style=\"text-align:left;margin-top:5.85pt;margin-bottom:0pt;line-height:1\"><span>Elijah John F. Dar Juan. 2024. Lecture Notes. Embarking on a Journey through Library and Information Science (Lecture Series). Camarines Sur</span><span> </span><span>Polytechnic</span><span> </span><span>Colleges,</span><span> </span><span>Nabua, Camarines Sur, Philippines.</span></p></li></ul>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.5pt\"><span>Week</span><span> </span><span>16 </span><span>(5</span><span> </span><span>Contact</span><span> </span><span>Hrs</span><span>:</span><span> </span><span>2</span></p>\n<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Lec</span><span>,</span><span> </span><span>3 </span><span>Lab)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Primary</span><span> </span><span>Publications,</span><span> </span><span>A&amp;I Services, Database Products, Automatic Indexing, Trends</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Primary</span><span> </span><span>Publications,</span><span> </span><span>A&amp;I Services, Database Products, Automatic Indexing, Trends</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Participation, </span><span>Recitation,</span><span> </span><span>Activity, Long Quiz</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Online Databases, </span><span>PPT</span></p>",
+        "desired_learning_outcomes": "<ol start=\"9\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Relate</span><span> </span><span>A&amp;I</span><span> </span><span>applications</span><span> </span><span>to databases, automatic indexing, current awareness, and future </span><span>trends.</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Interactive </span><span>Discussion,</span><span> </span><span>Lecture, Brainstorming, Oral </span><span>Recitation</span></p>"
+      },
+      {
+        "_rowId": "c11060ac-6ad5-4503-9bb1-2b457028148e",
+        "_sdgIds": "[]",
+        "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Course</span><span> </span><span>References</span><span> </span><span>1–</span><span>7</span></p>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:12.6pt\"><span>Weeks</span><span> </span><span>17–18</span><span> </span><span>(10</span><span> </span><span>Contact</span><span> </span><span>Hrs.:</span><span> </span><span>4</span><span> </span><span>Lec</span><span>,</span><span> </span><span>6 </span><span>Lab)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>Final</span><span> </span><span>Examinations</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Final</span><span> </span><span>Examinations</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Final</span><span> </span><span>Exam,</span><span> </span><span>Final </span><span>Project</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Printed Exams, Output Guidelines</span></p>",
+        "desired_learning_outcomes": "<ol start=\"10\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Demonstrate cumulative learning</span><span> </span><span>from</span><span> </span><span>Weeks</span><span> </span><span>10–</span><span>16</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>In-person Printed Examination,</span><span> </span><span>Offline Project Execution</span></p>"
+      },
+      {
+        "_rowId": "709974f6-2221-45ac-8f19-afd3072cef50",
+        "_sdgIds": "[]",
+        "references": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Academic</span><span> </span><span>Guidelines</span></p>",
+        "time_frame": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Week 19 (5 Contact</span><span> </span><span>Hrs.)</span></p>",
+        "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p style=\\\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\\\"><span>CARE Week </span><span>Consultations</span></p>\",\"ids\":[]}",
+        "content_area": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>CARE Week </span><span>Consultations</span></p>",
+        "assessment_tasks": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Consultation Attendance</span></p>",
+        "resources_materials": "<p style=\"text-align:left;margin-top:0.05pt;margin-bottom:0pt;line-height:12.6pt\"><span>Grade Records</span></p>",
+        "desired_learning_outcomes": "<ol start=\"11\" data-list-style=\"decimal\" data-list-indent=\"12.6\" data-list-hanging=\"13.5\" style=\"--list-indent:12.6pt;--list-hanging:13.5pt\"><li><p style=\"text-align:left;margin-top:0pt;margin-bottom:10pt;line-height:1.15\"><span>Address final academic standing and course completion</span><span> </span><span>requirements</span></p></li></ol>",
+        "teaching_learning_activities": "<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1\"><span>Individual Consultations, Remediation</span></p>\n<p style=\"text-align:left;margin-top:0pt;margin-bottom:0pt;line-height:1.15\"><span>Sessions</span></p>"
+      }
+    ]
+  },
+  "contractVersion": 3,
+  "proposal": {
+    "proposalId": "prop_14f5a6a74f4f550347f8af74",
+    "syllabusId": "cmwkp1n7r000aqwsex95gwfzr",
+    "actorId": "usr_qa_instructor",
+    "requestId": "b60aaf9a-d2f1-4ea3-8bee-fd99746d325a",
+    "baseUpdatedAt": "2026-11-17T16:35:42.937Z",
+    "standardsRevision": "bea8f7d5709b87b21d05659ddf7068c15d6ff14a8327156f4d053d7b15276478",
+    "templateHash": "bd32f79fe823cac4",
+    "courseHash": "794531d9f206a9a1",
+    "contextHash": "53025d808a804402",
+    "promptVersion": "2.0",
+    "clarification": {
+      "kind": "unsupported_selection",
+      "bookIds": [
+        "cmu1j2fkf01a99g8k4gsolfsg"
+      ],
+      "supportedBookIds": [],
+      "reason": "requested_addition_count_unmet",
+      "options": [
+        "exclude",
+        "move_to_additional",
+        "include_anyway"
+      ],
+      "titles": {
+        "cmu1j2fkf01a99g8k4gsolfsg": "Introduction to library cataloging"
+      },
+      "lines": [
+        "Pandey, Sujit Kumar. 2024. Introduction to library cataloging. Willford Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31955.",
+        "Abstracting and indexing made easy. Great Books Trading, Quezon City Elijah John F. Dar Juan. 2024. Lecture Notes. Embarking on a Journey through Library and Information Science (Lecture Series). Camarines Sur Polytechnic Colleges, Nabua, C"
+      ]
+    },
+    "contractVersion": 3,
+    "requiresClarification": true,
+    "clarificationPrompt": "Weeks 3-5 (15 Contact Hrs.: 6 Lec , 9 Lab) (row 3): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: no supported evidence. Regenerate the citation edit or update the bibliography together. Your saved content has not changed. Choose whether to exclude these books, move them to Suggested Additional References, or include them anyway under an explicit instructor override.",
+    "groups": [
+      {
+        "id": "group_1",
+        "operation": "REFINE",
+        "targetSection": "learning_plan",
+        "authorization": {
+          "mode": "document_operations",
+          "targetSection": "learning_plan",
+          "definition": {
+            "name": "learning_plan",
+            "label": "Learning Plan",
+            "fields": [
+              {
+                "name": "desired_learning_outcomes",
+                "label": "Desired Learning Outcomes",
+                "locked": false,
+                "binding": "learning_outcome",
+                "semantic": {
+                  "id": "0264f90f-22e6-4253-9873-f8b78afeb547",
+                  "role": "learning_outcome",
+                  "confirmed": true
+                },
+                "cellIndex": 0,
+                "valueSource": "user"
+              },
+              {
+                "name": "content_area",
+                "label": "Content Area",
+                "locked": false,
+                "binding": "learning_content",
+                "semantic": {
+                  "id": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22",
+                  "role": "learning_content",
+                  "confirmed": true
+                },
+                "cellIndex": 1,
+                "valueSource": "user"
+              },
+              {
+                "name": "resources_materials",
+                "label": "Resources/Materials",
+                "locked": false,
+                "binding": "resources",
+                "semantic": {
+                  "id": "b330fe5b-5328-4c14-bc0f-25a745003a6b",
+                  "role": "resources",
+                  "confirmed": true
+                },
+                "cellIndex": 2,
+                "valueSource": "user"
+              },
+              {
+                "name": "teaching_learning_activities",
+                "label": "Teaching And Learning Activities",
+                "locked": false,
+                "binding": "learning_activity",
+                "semantic": {
+                  "id": "bce44e4d-e6fb-4dc5-9ab1-6d2ee62510a6",
+                  "role": "learning_activity",
+                  "confirmed": true
+                },
+                "cellIndex": 3,
+                "valueSource": "user"
+              },
+              {
+                "name": "assessment_tasks",
+                "label": "Assessment Tasks",
+                "locked": false,
+                "binding": "assessment",
+                "semantic": {
+                  "id": "6c5239cc-ffbc-4532-a7fd-60e74a9697bd",
+                  "role": "assessment",
+                  "confirmed": true
+                },
+                "cellIndex": 4,
+                "valueSource": "user"
+              },
+              {
+                "name": "references",
+                "label": "References",
+                "locked": false,
+                "binding": "references",
+                "semantic": {
+                  "id": "216465e6-1061-4f9d-83d6-a0b78f321e7f",
+                  "role": "references",
+                  "confirmed": true
+                },
+                "cellIndex": 5,
+                "valueSource": "user"
+              },
+              {
+                "name": "time_frame",
+                "label": "Time Frame And Contact Hours",
+                "locked": false,
+                "binding": "week_range",
+                "semantic": {
+                  "id": "3d1d87af-0f2e-4a90-beee-79de4068d0a1",
+                  "role": "week_range",
+                  "confirmed": true
+                },
+                "cellIndex": 6,
+                "valueSource": "user"
+              }
+            ],
+            "source": {
+              "sectionTitle": "V. LEARNING PLAN",
+              "tableBlockId": "tbl_5",
+              "templateRowIndex": 1
+            },
+            "binding": "learning_plan",
+            "maxRows": 40,
+            "minRows": 1,
+            "aiConfig": {
+              "enabled": true
+            },
+            "semantic": {
+              "id": "c462176b-84da-4c39-8071-95514d394576",
+              "role": "learning_plan",
+              "confirmed": true
+            },
+            "removable": false,
+            "rendering": {
+              "rowMode": "repeat",
+              "styleRowIndices": [
+                1,
+                2
+              ]
+            },
+            "exampleRows": [
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 1",
+                "content_area": "Course OrientationCapstone Project 2 Guidelines and Deliverables",
+                "assessment_tasks": "Attendance",
+                "resources_materials": "Course SyllabusPowerPoint PresentationLearning Management System (LeOnS)",
+                "desired_learning_outcomes": "Be re-oriented with the VMGO of the institution.Be oriented with Capstone Project 2 Guidelines and deliverables. ",
+                "teaching_learning_activities": "Interactive discussion"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 2-4",
+                "content_area": "Chapter 4 Content and Formatting80% System/Software Prototype with Data Process Model (Logical Diagram)",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Solve the computing problem following the phases of the Software Development Methodology (SDM). Construct a data and process modelling diagrams that will serve as blueprint of the system. Present the system prototype in second loop: 80% with a logical diagram.Compose a comprehensive discussion on evaluation and testing result, while implementing the PIIILS structure.Perform data gathering procedure and apply appropriate data analyses for the collected data.Adopt the standard chapter formatting as per guidelines.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  Erich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 5-6",
+                "content_area": "Chapter 5 Content and Formatting100% System/ Software Prototype with Data Process Model (Logical Diagram)",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Compose recommendations for the further improvement of the developed software solution.  Adopt the standard chapter formatting as per guidelines.Present the system prototype in second loop: 100% with a logical diagram.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 7",
+                "content_area": "Finalizing Chapter 1 – 5 and System OutputPre-Oral Defense Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "\tObserve adherence to the guidelines of oral presentation. Prepare all the required deliverables for Pre-Oral Defense.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 8-9",
+                "content_area": "Pre-Oral Defense",
+                "assessment_tasks": "Oral Examination (Pre-Oral Defense )",
+                "resources_materials": "Pre-Oral Defense Rubric",
+                "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators to qualify for FOD.",
+                "teaching_learning_activities": "Oral Examination"
+              },
+              {
+                "references": "N/A",
+                "time_frame": "Week 10",
+                "content_area": "CARE WEEK",
+                "assessment_tasks": "N/A",
+                "resources_materials": "N/A",
+                "desired_learning_outcomes": "N/A",
+                "teaching_learning_activities": "N/A"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                "time_frame": "Week 11-12",
+                "content_area": "Content and Formatting of the Preliminary Pages, Bibliography and Appendices100% Final System Prototype with Data Process ModelIntellectual Property RightsFinal Oral Defense Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Prepare the content of preliminary pages.Adopt the standard chapter formatting as per guidelines. Present the system prototype in final loop: 100% with a logical diagram.Discuss the concepts intellectual property right.Prepare all deliverables for the Final Oral Defense. ",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 13-15",
+                "content_area": "Final Oral Defense",
+                "assessment_tasks": "Oral Examination (Final-Oral Defense )",
+                "resources_materials": "Final Oral Defense Rubric",
+                "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators for final verdict.",
+                "teaching_learning_activities": "Oral Examination"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                "time_frame": "Week 16-18",
+                "content_area": "Paper Publication Preparation (ACM Format of the Manuscript)Bluebook Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)",
+                "desired_learning_outcomes": "1. Prepare and submit the final hard bounded copy of the full-blown manuscript.",
+                "teaching_learning_activities": "Interactive discussionReal Time Consultations"
+              },
+              {
+                "references": "N/A",
+                "time_frame": "Week 19",
+                "content_area": "CARE WEEK",
+                "assessment_tasks": "N/A",
+                "resources_materials": "N/A",
+                "desired_learning_outcomes": "N/A",
+                "teaching_learning_activities": "N/A"
+              }
+            ],
+            "topicSdgFieldId": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22"
+          },
+          "operations": [],
+          "constraints": {
+            "termWeeks": 19
+          }
+        },
+        "changes": {
+          "values": []
+        },
+        "metadata": {
+          "citationRequest": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY",
+              "OPEN_ALEX",
+              "OAPEN"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": []
+          },
+          "referenceEvidence": [
+            {
+              "title": "Introduction to library cataloging",
+              "refId": "B50618a3b1eb3860de5467059699589a5947f36dbdba7a096ea30d62fbdadfcba",
+              "bookId": "cmu1j2fkf01a99g8k4gsolfsg",
+              "sourceTags": [
+                "CSPC_LIBRARY"
+              ],
+              "citation": "Pandey, Sujit Kumar. 2024. Introduction to library cataloging. Willford Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31955.",
+              "link": "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31955",
+              "isKoha": true,
+              "year": 2024,
+              "operationId": "op_ef54f009-af59-4b8d-bc70-ecce98768a57",
+              "sourceType": "catalog",
+              "renderedCitation": "Pandey, Sujit Kumar. 2024. Introduction to library cataloging. Willford Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31955."
+            },
+            {
+              "title": "Introduction to library cataloging",
+              "refId": "B50618a3b1eb3860de5467059699589a5947f36dbdba7a096ea30d62fbdadfcba",
+              "bookId": "cmu1j2fkf01a99g8k4gsolfsg",
+              "sourceTags": [
+                "CSPC_LIBRARY"
+              ],
+              "citation": "Pandey, Sujit Kumar. 2024. Introduction to library cataloging. Willford Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31955.",
+              "link": "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31955",
+              "isKoha": true,
+              "year": 2024,
+              "operationId": "op_9261440c-eb0c-474d-ad6e-af9d967f0699",
+              "sourceType": "catalog",
+              "renderedCitation": "Pandey, Sujit Kumar. 2024. Introduction to library cataloging. Willford Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31955."
+            }
+          ],
+          "contextReadKeys": [
+            "course_title",
+            "semester_academic_year",
+            "degree_program",
+            "course_code",
+            "course_title_2",
+            "credit_units",
+            "contact_hours_lec",
+            "contact_hours_lab",
+            "prerequisites",
+            "course_description",
+            "grading_computation",
+            "program_chair_name",
+            "dean_name",
+            "program_outcomes",
+            "course_outcomes",
+            "course_outline",
+            "course_requirements",
+            "grading_system",
+            "learning_plan",
+            "_courseSdgIds"
+          ],
+          "operations": [],
+          "clarification": {
+            "kind": "unsupported_selection",
+            "bookIds": [
+              "cmu1j2fkf01a99g8k4gsolfsg"
+            ],
+            "supportedBookIds": [],
+            "reason": "requested_addition_count_unmet",
+            "options": [
+              "exclude",
+              "move_to_additional",
+              "include_anyway"
+            ],
+            "titles": {
+              "cmu1j2fkf01a99g8k4gsolfsg": "Introduction to library cataloging"
+            },
+            "lines": [
+              "Pandey, Sujit Kumar. 2024. Introduction to library cataloging. Willford Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31955.",
+              "Abstracting and indexing made easy. Great Books Trading, Quezon City Elijah John F. Dar Juan. 2024. Lecture Notes. Embarking on a Journey through Library and Information Science (Lecture Series). Camarines Sur Polytechnic Colleges, Nabua, C"
+            ]
+          },
+          "inputHash": "f217ded0fd11764a",
+          "sdgMappings": []
+        },
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "ae7c8b645ee1174b",
+          "dependencyHashes": {
+            "course_title": "a2041ddcd5b43a6b",
+            "semester_academic_year": "0b5b0f5360ea7256",
+            "degree_program": "aacb8df60b1f7d15",
+            "course_code": "6a2465b7da44d100",
+            "course_title_2": "82a686350640b856",
+            "credit_units": "a4aab3f1f08004e9",
+            "contact_hours_lec": "a4aab3f1f08004e9",
+            "contact_hours_lab": "98089e6d36f78e97",
+            "prerequisites": "5f47d13fc5829fce",
+            "course_description": "d3edaeeab9941982",
+            "grading_computation": "ea1de38acb2451bf",
+            "program_chair_name": "5a3f16e1803f848e",
+            "dean_name": "326bb30aeb290326",
+            "program_outcomes": "d59e3dcdc5a42b7d",
+            "course_outcomes": "d923a38b3207a4f2",
+            "course_outline": "b04d7723830f0e88",
+            "course_requirements": "5291d09233cc585b",
+            "grading_system": "f3572e28f44366df",
+            "_courseSdgIds": "9958189227e3b8ee"
+          }
+        },
+        "constraints": {
+          "termWeeks": 19
+        },
+        "contractVersion": 3
+      }
+    ],
+    "expiresAt": "2026-11-18T17:36:46.426Z",
+    "createdAt": "2026-11-18T17:06:46.426Z",
+    "status": "PROPOSED",
+    "validationErrors": []
+  }
+}

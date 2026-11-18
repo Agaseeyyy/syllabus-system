@@ -2908,3 +2908,54 @@ Harness refinements during the round (checker false positives, not product defec
 
 - PROPOSED **107 → 112 (+5)**: fuzz case 1, A4, two A3 "done" payloads, U2. APPLIED 9, REJECTED 25, SUPERSEDED 1 unchanged. No applies this round.
 - Transport retries 0; no 500s; no content loss; no stuck jobs (max 80.3 s).
+
+---
+
+## 49. INCLUDE_ANYWAY INSTRUCTOR OVERRIDE (Phase 2 — code commit a598804f, 2026-11-19)
+
+### 49.1 Policy (approved decision)
+
+The evidence-first pipeline refuses instructor-selected books when the strict assessor finds no topic-support evidence (BSCS/BLIS class: "…only 0 could be matched to supported catalog or verified non-book evidence…"). `include_anyway` is an **instructor override**, not a general bypass:
+
+- **Transparent**: the override is annotated on the proposal group (`evidenceOverride:true`, `overrideReason:"instructor_include_anyway"`, `overrideBookIds:[…]`) and emitted as `evidence_override` events. The rendered citation cell stays the canonical catalog citation: no visual marker, no fabricated evidence/assignment in the row mapping.
+- **Scoped**: only books flagged in the answered `unsupported_selection` clarification can be overridden. The generate payload `overrideEvidenceForBookIds: string[]` is hard-validated as a **subset** of that question's `bookIds` on the **current pending proposal of that syllabus and instructor**. Anything else is a structured 400 (`reasonCode:"OVERRIDE_OUT_OF_SCOPE"`) and starts no job.
+- **Boundaries held**: books not in the flag list keep the existing gates; exclusive mode is unchanged (overridden books remain instructor-selected); the assessor is not altered (it still reports no support; `mapping.sources` stays empty); C2 persistence and reset-on-new-generation semantics are unchanged; no applies, no migrations, no ai_config changes.
+
+### 49.2 Schema (C3 single source of truth)
+
+`shared/schemas/topic-citation.schema.ts`: `ClarificationOptionSchema` enum is now `["exclude", "move_to_additional", "include_anyway"]`. Rebuilt (`pnpm --filter shared build`). Verified both consumers: backend CJS `require("@syllabus-system/shared")` returns all three (includes `true` for the new value, `false` for junk); frontend `dist/schemas/schema.d.ts` carries the new literal type. Environment note: this worktree's `backend/node_modules` is a symlink to the parent repo's `node_modules`, so backend resolves shared from the PARENT `shared/dist`; the freshly built dist was copied there (gitignored build artifact) for local verification. Drift test updated to assert all three + reject unknowns.
+
+### 49.3 Flow
+
+Card: `clarification-card.tsx` renders the third button **only** when `question.options` includes `include_anyway` ("Include anyway (no evidence)", warning style + explicit no-apply copy). Answer path (`use-draft-syllabus-ai.ts`): PATCH the answer first (so the server sees `resolvedOption:"include_anyway"`), then a new authorized generation reusing the **original instruction verbatim** with `selectedBookIds` + `overrideEvidenceForBookIds` (both exactly the flagged ids). The PATCH accepts and persists all three options (`resolveProposalClarification` validates against the shared enum and the offered options; previously hard-coded `"exclude"`).
+
+Pipeline: `finalizeScopedCitationGroups` computes `effectiveMatchedCount = real supported sources + overridden flagged books`; the gate is lifted only for that subset. Overridden books are kept in the rendered cell/operation payload (canonical citations, composed from catalog records) and excluded from any remaining `unsupported_selection` question. No evidence/assignment is fabricated; the row mapping stays the assessor's own verdict.
+
+**Design choice forced by the live path (documented per the brief):** a pure zero-match evidence refusal used to end as `status:"failed"`, `GENERATION_FAILED`, **no proposal** — so no card existed to answer and the override was unreachable. The smallest coherent landing: a book-only zero-match shortfall (no web sources) now produces a **clarification-only PROPOSED proposal** with a structured `unsupported_selection` card (3 options), `requiresClarification:true`, and the **verbatim refusal text** preserved in an `evidence_gate` event and in `clarificationPrompt`. The draft cell is left untouched. Mixed web-source / non-book refusals keep the original strict throw. The assessor itself is unchanged.
+
+### 49.4 Live E2E evidence (local, FIL-BLIS spec 26, clone DB verified)
+
+| Phase | Result | Verbatim evidence |
+|---|---|---|
+| Baseline (no override) | `done`, PROPOSED `prop_14f5a6a74f4f550347f8af74`, `requiresClarification:true`, card options 3 | `evidence_gate`: "Week 2 (5 Contact Hrs.: 2 Lec , 3 Lab) (row 2): 1 citation was requested but only 0 could be matched to supported catalog or verified non-book evidence or an explicitly designated course-suitable general reading. No requested citation could be matched to supported evidence. The evidence review recorded: no supported evidence. Regenerate the citation edit or update the bibliography together. Your saved content has not changed." Card `bookIds:["cmu1j2fkf01a99g8k4gsolfsg"]`, `titles` "Introduction to library cataloging". |
+| Answer + override run | PATCH 200 `{"proposalId":"prop_14f5a6a74f4f550347f8af74","resolved":true}`; follow-up `done`, new PROPOSED `prop_1812d37170cb7d83c1733c06`, `requiresClarification:false` | Payload `overrideEvidenceForBookIds:["cmu1j2fkf01a99g8k4gsolfsg"]` == flagged ids exactly. `evidence_override`: "Week 2 (5 Contact Hrs.: 2 Lec , 3 Lab) (row 2): \"Introduction to library cataloging\" - instructor override: evidence review found no topic support; included by instructor decision." (same for row 3). Group metadata `evidenceOverride:true`, `overrideReason:"instructor_include_anyway"`, `overrideBookIds:[…]`. Canonical "Pandey, Sujit Kumar. 2024. Introduction to library cataloging. Willford Press. …biblionumber=31955." present in the proposed cell; no override marker in rendered text; no lingering question; `mapping.sources:[]` (assessor unchanged). |
+| Boundary (smuggled id) | **HTTP 400**, no job/generation | `{"success":false,"message":"The evidence override names 1 book(s) that were not flagged by the answered clarification: SMUGGLED_BOOK_ID_NOT_FLAGGED.","data":{"reasonCode":"OVERRIDE_OUT_OF_SCOPE","syllabusId":"cmwkp1n7r000aqwsex95gwfzr","proposalId":"prop_14f5a6a74f4f550347f8af74","outsideBookIds":["SMUGGLED_BOOK_ID_NOT_FLAGGED"],"flaggedBookIds":["cmu1j2fkf01a99g8k4gsolfsg"]}}` |
+
+Two earlier F2-BLIS replays hit a *different, legitimate* exactness refusal ("Reference additions must preserve verified catalog titles, years and bibliographic facts … Juan C. Buenrostro. 2018. Abstracting and indexing made easy. Great Books Trading, Quezon City") — model output variance, not a regression; switched to the permitted FIL-BLIS scenario. No applies. PROPOSED **112 → 114 (+2)**; APPLIED 9, REJECTED 25, SUPERSEDED 1 unchanged. Transport retries 0 (F2 model-variance retries noted above). Artifacts: `test-records/breadth-batch/include-anyway/` (38 files; cookies excluded).
+
+### 49.5 Gates
+
+| Gate | Result |
+|---|---|
+| Focused backend (refusals + override-scope + topic-citation-contract + update-pipeline) | 45/45, 126/126, 35/35 (2 known baseline in update-pipeline) |
+| Full backend suite | 1670 tests / 1625 pass / **38 fail (byte-identical baseline, zero new via `comm`)** / 7 skip |
+| Frontend vitest | 229 pass / 3 fail on first run; two `waitFor` timeouts passed on retry; only known pre-existing `topic-sdgs` failure remains |
+| `tsc --noEmit` | clean (exit 0) |
+| eslint touched files | 0 errors (2 pre-existing `syllabi.standardsRevision` warnings in `use-draft-syllabus-ai.ts`; 1 pre-existing cross-module boundary error at `syllabus.controller.js:584` in `listPendingAiUpdates`) |
+
+### 49.6 Choices taken
+
+- Override annotation lives in group metadata + events, **not** in the row mapping (shared schema is strict and apply validates mappings) — no evidence fabrication.
+- Zero-match refusals become a structured card so the option is reachable (§49.3); the verbatim refusal text is preserved.
+- The follow-up reuses the original instruction verbatim rather than a new "add to references" template, so the classifier re-derives the same weekly citation edit.
+- Confirm dialog omitted (the card copy is explicit; proposals are never auto-applied).
