@@ -1,4 +1,4 @@
-import { createElement, type ReactNode } from "react";
+import { createElement, type CSSProperties, type ReactNode } from "react";
 import { parseFragment, serialize, serializeOuter, type DefaultTreeAdapterMap } from "parse5";
 import { comparableAiFieldContent } from "@/modules/syllabus/utils/ai-field-content";
 import { AiFieldDiff, FieldText } from "./section-ai-diff-parts";
@@ -11,12 +11,18 @@ export function richTextTableAttributes(node: DefaultTreeAdapterMap["element"]) 
   const style = node.attrs.find(attr => attr.name === "style")?.value ?? "";
   const width = style.match(/(?:^|;)\s*width\s*:\s*([^;]+)/i)?.[1]?.trim();
   const minWidth = style.match(/(?:^|;)\s*min-width\s*:\s*([^;]+)/i)?.[1]?.trim();
+  const textAlign = style.match(/(?:^|;)\s*text-align\s*:\s*([^;]+)/i)?.[1]?.trim();
   return {
     className: node.attrs.find(attr => attr.name === "class")?.value,
     colSpan: Number(node.attrs.find(attr => attr.name === "colspan")?.value) || undefined,
     rowSpan: Number(node.attrs.find(attr => attr.name === "rowspan")?.value) || undefined,
     span: Number(node.attrs.find(attr => attr.name === "span")?.value) || undefined,
-    style: width || minWidth ? { width, minWidth } : undefined,
+    // The nested FieldText <p class="rich-text-content"> re-applies
+    // text-align from --field-text-align, so propagate the cell's stored
+    // alignment there too; otherwise the preview renders it left-aligned.
+    style: width || minWidth || textAlign
+      ? { width, minWidth, textAlign, ...(textAlign ? { "--field-text-align": textAlign } : {}) } as CSSProperties
+      : undefined,
   };
 }
 

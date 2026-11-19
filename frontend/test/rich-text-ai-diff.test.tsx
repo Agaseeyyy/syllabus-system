@@ -17,6 +17,17 @@ describe("embedded table AI review", () => {
     expect(document.querySelector("table > caption")?.textContent).toBe("Rubric");
     expect(screen.getAllByText("Current")).toHaveLength(1);
   });
+  it("preserves text-align from a cell's inline style in the suggestion preview", () => {
+    const current = '<table><thead><tr><th style="text-align:center">Criteria</th><th colspan="2" style="text-align: center">Rating</th></tr><tr><th style="text-align:center">20</th><th style="text-align:center">15</th></tr></thead><tbody><tr><td>Accuracy</td><td style="width: 20px; text-align:center">Original</td><td>Keep</td></tr></tbody></table>';
+    const suggested = current.replace("Original", "Revised");
+    render(<RichTextAiDiff current={current} suggested={suggested} />);
+    const styledCells = [...document.querySelectorAll("th[style], td[style]")] as HTMLElement[];
+    expect(styledCells.length).toBeGreaterThan(0);
+    expect(styledCells.every(cell => cell.style.textAlign === "center")).toBe(true);
+    const widthCell = [...document.querySelectorAll("td[style]")].find(cell => cell.textContent?.includes("Revised")) as HTMLElement | undefined;
+    expect(widthCell?.style.width).toBe("20px");
+    expect(widthCell?.style.textAlign).toBe("center");
+  });
   it("shows only the changed cell as a diff and submits its authorized node IDs", () => {
     const unit = richTextReviewUnits(html).find(unit => unit.html.includes("Original A"))!;
     const review = vi.fn();
