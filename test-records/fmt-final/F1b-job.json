@@ -1,0 +1,43 @@
+{
+  "tag": "F1b",
+  "startedAt": "2026-11-19T18:03:12.843Z",
+  "finishedAt": "2026-11-19T18:03:16.266Z",
+  "polls": 1,
+  "jobId": "e105278e4c88367cc89335dc",
+  "submit": {
+    "jobId": "e105278e4c88367cc89335dc",
+    "status": "pending",
+    "standardsRevision": "fd45a70d201dfd767efdd158d56ebd5a48a52b184345c65d728af90774d48653"
+  },
+  "final": {
+    "id": "e105278e4c88367cc89335dc",
+    "status": "failed",
+    "standardsRevision": "fd45a70d201dfd767efdd158d56ebd5a48a52b184345c65d728af90774d48653",
+    "contractVersion": 2,
+    "events": [
+      {
+        "at": "2026-11-19T18:03:13.109Z",
+        "type": "model",
+        "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+      },
+      {
+        "at": "2026-11-19T18:03:14.337Z",
+        "type": "guard_rejected",
+        "message": "This instruction is about a different subject than \"Introduction to Computing\". Align the instruction with the course subject. Then generate again."
+      },
+      {
+        "at": "2026-11-19T18:03:14.337Z",
+        "type": "failed",
+        "message": "This instruction is about a different subject than \"Introduction to Computing\". Align the instruction with the course subject. Then generate again."
+      }
+    ],
+    "error": "This instruction is about a different subject than \"Introduction to Computing\". Align the instruction with the course subject. Then generate again.",
+    "reasonCode": "GENERATION_FAILED",
+    "requiresClarification": false,
+    "clarificationPrompt": null,
+    "clarificationKind": null,
+    "clarificationAction": null,
+    "retryable": false,
+    "resetAt": null
+  }
+}

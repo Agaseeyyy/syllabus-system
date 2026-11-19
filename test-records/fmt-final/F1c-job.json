@@ -1,0 +1,46 @@
+{
+  "tag": "F1c",
+  "startedAt": "2026-11-19T18:04:23.292Z",
+  "finishedAt": "2026-11-19T18:04:35.854Z",
+  "polls": 4,
+  "jobId": "252fb84f50a0ce17180a21c0",
+  "submit": {
+    "jobId": "252fb84f50a0ce17180a21c0",
+    "status": "pending",
+    "standardsRevision": "fd45a70d201dfd767efdd158d56ebd5a48a52b184345c65d728af90774d48653"
+  },
+  "final": {
+    "id": "252fb84f50a0ce17180a21c0",
+    "status": "failed",
+    "standardsRevision": "fd45a70d201dfd767efdd158d56ebd5a48a52b184345c65d728af90774d48653",
+    "contractVersion": 2,
+    "progress": {
+      "steps": [
+        "section"
+      ],
+      "done": [],
+      "current": "section",
+      "total": 1
+    },
+    "events": [
+      {
+        "at": "2026-11-19T18:04:23.477Z",
+        "type": "model",
+        "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+      },
+      {
+        "at": "2026-11-19T18:04:33.894Z",
+        "type": "failed",
+        "message": "The new reference \"[RefId:Baee6a96f64519b4face9d6ebdf16a2c48747ffd3b27c3fad07d06e937b1df89a]\" in \"suggested_additional_references\" was refused because its identity could not be resolved to an instructor-selected catalog record. The instructor-selected books are \"Introduction to computer programming "
+      }
+    ],
+    "error": "The new reference \"[RefId:Baee6a96f64519b4face9d6ebdf16a2c48747ffd3b27c3fad07d06e937b1df89a]\" in \"suggested_additional_references\" was refused because its identity could not be resolved to an instructor-selected catalog record. The instructor-selected books are \"Introduction to computer programming and numerical methods\", \"Introduction to Computers and Programming using Python: A Project-based Approach\" and \"Computer fundamentals\". No content was changed.",
+    "reasonCode": "GENERATION_FAILED",
+    "requiresClarification": false,
+    "clarificationPrompt": null,
+    "clarificationKind": null,
+    "clarificationAction": null,
+    "retryable": false,
+    "resetAt": null
+  }
+}

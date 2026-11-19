@@ -1,0 +1,3916 @@
+[
+  {
+    "runs": [
+      {
+        "text": "Switched Network Build Project Rubric (Midterm)",
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strikeout": false,
+        "superscript": false,
+        "subscript": false
+      }
+    ],
+    "indentLeft": 0,
+    "spacing": {},
+    "jc": "center"
+  },
+  {
+    "type": "table",
+    "rows": [
+      [
+        [
+          {
+            "text": "Criteria",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Rating",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": ""
+          }
+        ],
+        [
+          {
+            "text": ""
+          }
+        ],
+        [
+          {
+            "text": ""
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": ""
+          }
+        ],
+        [
+          {
+            "text": "20",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "15",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "10",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "5",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "Addressing and Subnetting Accuracy",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Computes all subnets, masks, and host ranges correctly and applies them to every device interface.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Computes nearly all subnet and host-range values correctly, with one minor addressing slip on a single segment.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Makes several addressing errors and misapplies at least one subnet or mask.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Addressing is largely incorrect and does not support the segmentation plan.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "VLAN and Trunk Configuration",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Configures all VLANs, access ports, and trunk links with correct tagging on every switch.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Configures VLANs and trunk links mostly correctly, with one access port on the wrong VLAN.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Assigns VLANs partly correctly, but trunk links carry only one VLAN across switches.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "VLAN and trunk configuration is absent or does not isolate broadcast domains.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "Inter-VLAN Connectivity Verification",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Verifies every inter-VLAN path with test output showing reachability between all segments.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Verifies most inter-VLAN paths and identifies one faulty path in the test log.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Achieves some inter-VLAN reachability, but tests are incomplete or unrecorded.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Inter-VLAN connectivity fails and no verification evidence is submitted.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "Configuration Documentation",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Submits configuration files and a report that fully follow naming, addressing, and hardening conventions.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Submits complete documentation that departs from naming or addressing conventions in a few places.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Submits partial documentation that omits key interface or VLAN records.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Documentation is missing or unusable for configuration handover.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "Team Role Performance",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Submits task logs and peer ratings confirming equitable contribution and on-time milestones.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Shows evident contribution, with one late milestone logged and resolved by the team.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Submits incomplete task logs and shows uneven contribution among members.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Submits no task log or peer rating evidencing individual contribution.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ]
+    ],
+    "spans": [
+      [
+        {
+          "colspan": 1,
+          "rowspan": 2,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Criteria",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        {
+          "colspan": 4,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Rating",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "20",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "15",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "10",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "5",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        }
+      ],
+      [
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Addressing and Subnetting Accuracy",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Computes all subnets, masks, and host ranges correctly and applies them to every device interface.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Computes nearly all subnet and host-range values correctly, with one minor addressing slip on a single segment.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Makes several addressing errors and misapplies at least one subnet or mask.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Addressing is largely incorrect and does not support the segmentation plan.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "VLAN and Trunk Configuration",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Configures all VLANs, access ports, and trunk links with correct tagging on every switch.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Configures VLANs and trunk links mostly correctly, with one access port on the wrong VLAN.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Assigns VLANs partly correctly, but trunk links carry only one VLAN across switches.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "VLAN and trunk configuration is absent or does not isolate broadcast domains.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Inter-VLAN Connectivity Verification",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Verifies every inter-VLAN path with test output showing reachability between all segments.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Verifies most inter-VLAN paths and identifies one faulty path in the test log.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Achieves some inter-VLAN reachability, but tests are incomplete or unrecorded.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Inter-VLAN connectivity fails and no verification evidence is submitted.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Configuration Documentation",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Submits configuration files and a report that fully follow naming, addressing, and hardening conventions.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Submits complete documentation that departs from naming or addressing conventions in a few places.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Submits partial documentation that omits key interface or VLAN records.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Documentation is missing or unusable for configuration handover.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Team Role Performance",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Submits task logs and peer ratings confirming equitable contribution and on-time milestones.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Shows evident contribution, with one late milestone logged and resolved by the team.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Submits incomplete task logs and shows uneven contribution among members.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Submits no task log or peer rating evidencing individual contribution.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        }
+      ]
+    ],
+    "colPercentages": [
+      20,
+      20,
+      20,
+      20,
+      20
+    ]
+  },
+  {
+    "runs": [
+      {
+        "text": " "
+      }
+    ],
+    "indentLeft": 0,
+    "spacing": {}
+  },
+  {
+    "runs": [
+      {
+        "text": "Integrated Routed and Wireless Network Project Rubric (Finals)",
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strikeout": false,
+        "superscript": false,
+        "subscript": false
+      }
+    ],
+    "indentLeft": 0,
+    "spacing": {},
+    "jc": "center"
+  },
+  {
+    "type": "table",
+    "rows": [
+      [
+        [
+          {
+            "text": "Criteria",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Rating",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": ""
+          }
+        ],
+        [
+          {
+            "text": ""
+          }
+        ],
+        [
+          {
+            "text": ""
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": ""
+          }
+        ],
+        [
+          {
+            "text": "20",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "15",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "10",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "5",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "Routing Configuration",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Configures static and dynamic routes correctly, and the routing table shows the intended active path to each destination.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Routing works end to end, with one suboptimal or redundant route configured.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Routing is partly functional and some destinations remain unreachable from hosts.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Routing is unconfigured or incorrect, so hosts cannot reach remote networks.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "Wireless Integration and Security Settings",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Configures access points with correct authentication and encryption, and all clients associate reliably.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Wireless access works, with minor weaknesses in authentication strength or channel selection.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Wireless clients associate only partially, or security settings leave the WLAN weakly protected.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Wireless access is not configured or admits no client into the network.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "Access Controls and Device Hardening",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Applies access lists, port security, and credential practices correctly on every device.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Applies controls mostly, with one device lacking proper hardening or credential handling.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Applies controls partially, and some traffic or ports remain unrestricted.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Access controls and hardening measures are absent from the network.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "End-to-End Validation and Test Logs",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Documents successful end-to-end connectivity for every host group in structured test logs.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Logs cover most host groups, with a few untested paths noted for follow-up.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Test logs are sparse and validation covers only a few hosts in one segment.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Submits no validation evidence beyond a bare topology capture.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "Final Technical Report",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Explains topology, security, and troubleshooting decisions clearly and accurately.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Writes a clear report that omits some rationale for routing or security decisions.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Writes an incomplete report that lists configurations without explaining the decisions.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Report is missing or does not describe the deployed network at all.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ]
+    ],
+    "spans": [
+      [
+        {
+          "colspan": 1,
+          "rowspan": 2,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Criteria",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        {
+          "colspan": 4,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Rating",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "20",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "15",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "10",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "5",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        }
+      ],
+      [
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Routing Configuration",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Configures static and dynamic routes correctly, and the routing table shows the intended active path to each destination.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Routing works end to end, with one suboptimal or redundant route configured.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Routing is partly functional and some destinations remain unreachable from hosts.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Routing is unconfigured or incorrect, so hosts cannot reach remote networks.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Wireless Integration and Security Settings",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Configures access points with correct authentication and encryption, and all clients associate reliably.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Wireless access works, with minor weaknesses in authentication strength or channel selection.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Wireless clients associate only partially, or security settings leave the WLAN weakly protected.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Wireless access is not configured or admits no client into the network.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Access Controls and Device Hardening",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Applies access lists, port security, and credential practices correctly on every device.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Applies controls mostly, with one device lacking proper hardening or credential handling.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Applies controls partially, and some traffic or ports remain unrestricted.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Access controls and hardening measures are absent from the network.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "End-to-End Validation and Test Logs",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Documents successful end-to-end connectivity for every host group in structured test logs.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Logs cover most host groups, with a few untested paths noted for follow-up.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Test logs are sparse and validation covers only a few hosts in one segment.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Submits no validation evidence beyond a bare topology capture.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Final Technical Report",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Explains topology, security, and troubleshooting decisions clearly and accurately.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Writes a clear report that omits some rationale for routing or security decisions.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Writes an incomplete report that lists configurations without explaining the decisions.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Report is missing or does not describe the deployed network at all.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        }
+      ]
+    ],
+    "colPercentages": [
+      20,
+      20,
+      20,
+      20,
+      20
+    ]
+  },
+  {
+    "runs": [
+      {
+        "text": " "
+      }
+    ],
+    "indentLeft": 0,
+    "spacing": {}
+  },
+  {
+    "runs": [
+      {
+        "text": "Midterm Examination Rubric",
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strikeout": false,
+        "superscript": false,
+        "subscript": false
+      }
+    ],
+    "indentLeft": 0,
+    "spacing": {},
+    "jc": "center"
+  },
+  {
+    "type": "table",
+    "rows": [
+      [
+        [
+          {
+            "text": "Criteria",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Rating",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": ""
+          }
+        ],
+        [
+          {
+            "text": ""
+          }
+        ],
+        [
+          {
+            "text": ""
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": ""
+          }
+        ],
+        [
+          {
+            "text": "20",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "15",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "10",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "5",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "Network Models and Addressing",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Explains encapsulation and IPv4 addressing accurately on all items and applies masks correctly.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Answers are mostly accurate, with one conceptual or computational error.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Answers show partial understanding, and several addressing items are incorrect.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Answers are largely incorrect on network models, encapsulation, and IPv4 addressing.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "Subnetting Computations",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Derives network, broadcast, and host-range values for every item without error.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Computations are correct for most items, with minor arithmetic slips on one or two.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Computations are correct for about half of the items.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Computations are mostly incorrect, or items are left unanswered.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "Switching and VLAN Reasoning",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Justifies VLAN segmentation and trunking choices with correct reasoning on every item.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Reasoning is sound, but one detail on trunk operation or tagging is missed.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Reasoning is superficial and partly misunderstands broadcast domain isolation.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Reasons unsupported or incorrectly about VLAN behavior and trunk links.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "Practical Connectivity Demonstration",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Configures and verifies host, switch, and router connectivity meeting all requirements unaided.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Demonstrates connectivity with one requirement met only after examiner prompting.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Demonstrates partial connectivity and needs guidance to verify working links.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Fails to establish the required connectivity within the examination time.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ]
+    ],
+    "spans": [
+      [
+        {
+          "colspan": 1,
+          "rowspan": 2,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Criteria",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        {
+          "colspan": 4,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Rating",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "20",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "15",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "10",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "5",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        }
+      ],
+      [
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Network Models and Addressing",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Explains encapsulation and IPv4 addressing accurately on all items and applies masks correctly.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Answers are mostly accurate, with one conceptual or computational error.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Answers show partial understanding, and several addressing items are incorrect.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Answers are largely incorrect on network models, encapsulation, and IPv4 addressing.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Subnetting Computations",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Derives network, broadcast, and host-range values for every item without error.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Computations are correct for most items, with minor arithmetic slips on one or two.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Computations are correct for about half of the items.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Computations are mostly incorrect, or items are left unanswered.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Switching and VLAN Reasoning",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Justifies VLAN segmentation and trunking choices with correct reasoning on every item.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Reasoning is sound, but one detail on trunk operation or tagging is missed.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Reasoning is superficial and partly misunderstands broadcast domain isolation.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Reasons unsupported or incorrectly about VLAN behavior and trunk links.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Practical Connectivity Demonstration",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Configures and verifies host, switch, and router connectivity meeting all requirements unaided.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Demonstrates connectivity with one requirement met only after examiner prompting.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Demonstrates partial connectivity and needs guidance to verify working links.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Fails to establish the required connectivity within the examination time.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        }
+      ]
+    ],
+    "colPercentages": [
+      20,
+      20,
+      20,
+      20,
+      20
+    ]
+  },
+  {
+    "runs": [
+      {
+        "text": " "
+      }
+    ],
+    "indentLeft": 0,
+    "spacing": {}
+  },
+  {
+    "runs": [
+      {
+        "text": "Final Examination Rubric",
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strikeout": false,
+        "superscript": false,
+        "subscript": false
+      }
+    ],
+    "indentLeft": 0,
+    "spacing": {},
+    "jc": "center"
+  },
+  {
+    "type": "table",
+    "rows": [
+      [
+        [
+          {
+            "text": "Criteria",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Rating",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": ""
+          }
+        ],
+        [
+          {
+            "text": ""
+          }
+        ],
+        [
+          {
+            "text": ""
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": ""
+          }
+        ],
+        [
+          {
+            "text": "20",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "15",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "10",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "5",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "Routing Analysis",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Interprets routing tables and protocol behavior accurately across all static and dynamic scenarios.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Interpretation is accurate for most scenarios, with one misread route entry or metric.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Interpretation is partial and confuses metric values or neighbor adjacency.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Interpretation of routing behavior and routing table output is largely incorrect.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "Wireless and Security Controls",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Selects and justifies authentication, encryption, and access controls appropriate to the scenario.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Justification is adequate, but one control choice is weakly supported by the scenario.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Justification is thin, and some chosen controls do not match the stated threat.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Controls chosen are inappropriate to the scenario or left unjustified.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "Professional and Ethical Responsibilities",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Applies privacy, ethics, and the legal limits of traffic monitoring correctly to every case.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Applies obligations correctly in most cases, with one oversight in ethical reasoning.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Applies obligations inconsistently across cases and omits privacy considerations.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Ignores or misapplies professional and ethical obligations in the cases.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ],
+      [
+        [
+          {
+            "text": "Troubleshooting Documentation",
+            "bold": true,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Presents a structured troubleshooting sequence supported by command output and clear resolution steps.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Sequence is logical, but one diagnostic step is undocumented.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Sequence is disorganized, and command output evidence is incomplete.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ],
+        [
+          {
+            "text": "Presents no structured troubleshooting evidence or resolution steps.",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strikeout": false,
+            "superscript": false,
+            "subscript": false
+          }
+        ]
+      ]
+    ],
+    "spans": [
+      [
+        {
+          "colspan": 1,
+          "rowspan": 2,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Criteria",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        {
+          "colspan": 4,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Rating",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        null,
+        null,
+        null
+      ],
+      [
+        null,
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "20",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "15",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "10",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "5",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ],
+          "align": "center"
+        }
+      ],
+      [
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Routing Analysis",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Interprets routing tables and protocol behavior accurately across all static and dynamic scenarios.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Interpretation is accurate for most scenarios, with one misread route entry or metric.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Interpretation is partial and confuses metric values or neighbor adjacency.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Interpretation of routing behavior and routing table output is largely incorrect.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Wireless and Security Controls",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Selects and justifies authentication, encryption, and access controls appropriate to the scenario.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Justification is adequate, but one control choice is weakly supported by the scenario.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Justification is thin, and some chosen controls do not match the stated threat.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Controls chosen are inappropriate to the scenario or left unjustified.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Professional and Ethical Responsibilities",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Applies privacy, ethics, and the legal limits of traffic monitoring correctly to every case.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Applies obligations correctly in most cases, with one oversight in ethical reasoning.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Applies obligations inconsistently across cases and omits privacy considerations.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Ignores or misapplies professional and ethical obligations in the cases.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Troubleshooting Documentation",
+                  "bold": true,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Presents a structured troubleshooting sequence supported by command output and clear resolution steps.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Sequence is logical, but one diagnostic step is undocumented.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Sequence is disorganized, and command output evidence is incomplete.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        },
+        {
+          "colspan": 1,
+          "rowspan": 1,
+          "paragraphs": [
+            {
+              "runs": [
+                {
+                  "text": "Presents no structured troubleshooting evidence or resolution steps.",
+                  "bold": false,
+                  "italic": false,
+                  "underline": false,
+                  "strikeout": false,
+                  "superscript": false,
+                  "subscript": false
+                }
+              ],
+              "indentLeft": 0
+            }
+          ]
+        }
+      ]
+    ],
+    "colPercentages": [
+      20,
+      20,
+      20,
+      20,
+      20
+    ]
+  },
+  {
+    "runs": [
+      {
+        "text": " "
+      }
+    ],
+    "indentLeft": 0,
+    "spacing": {}
+  }
+]
