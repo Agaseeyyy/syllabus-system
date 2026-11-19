@@ -3377,3 +3377,117 @@ One **full-mode** replay (blank instruction, Scope defaults, references among ta
 
 Commits: `fix(ai): canonicalize references in full-mode generation output`, `fix(ui): preserve list envelopes in rich-text suggestion preview`, `docs: record full-path books canonicalization (§58)`. Artifacts: `/tmp/opencode/books-fix/` copied to `test-records/books-fix/`. Replays used: **1**.
 
+
+---
+
+## 59. Mode-sweep consistency matrix — HALTED at R6b (2026-11-19, worktree HEAD `8862de77a8b57409e9e5553805204b1ee98eb948`)
+
+Charters: prove every generation mode stores the canonical Books/rubric shapes. DB `syllabus_catalog_prod_clone_20261103`; backend :5000 / frontend :3000; cookies refreshed with the `refresh-login.mjs` pattern (`Cookie:` header, never `-b`). Raw artifacts `test-records/mode-sweep/`.
+
+### 59.1 Halted matrix (verbatim from `test-records/mode-sweep/RESULTS.md`)
+
+| # | Path | Terminal | Verdict |
+|---|------|----------|---------|
+| R1 | Full chunked, empty refs | done | PASS — `prop_00fd3603…` len3074 / ul1 / li11 / data-list-style1 / Books1 / newlines1; 4 rubric tables / 24 th / 28 center; preview PASS |
+| R2 | Auto + single-section instruction | failed / `GENERATION_FAILED` / `full_mode_conflict` | RUN-PASSED-WITH-DESIGNED-CLARIFICATION |
+| R3 | Dropdown 1 section (assessment) | done | PASS — rubric 4 tables / 24 th / 28 center; preview PASS |
+| R4 | Dropdown 3 sections | done | PASS — rubric contracts; **apply #1 HTTP 200**; export 4 tables centered |
+| R5 | Auto + 3 sections named | failed / `full_mode_conflict` | RUN-PASSED-WITH-DESIGNED-CLARIFICATION |
+| R6 | Segment refs + selected books (1st) | failed / `INVALID_GENERATION` (duplicate gate) | RUN-PASSED-WITH-DESIGNED-CLARIFICATION |
+| R6b | R6 rerun, non-duplicate books | done | **FAILED — contract #1** |
+| R7 | Full + books | — | ANALYZED-NOT-RUN (halted) |
+| R8 | Revision-style edit (ops mode) | — | ANALYZED-NOT-RUN (same gap as R6b) |
+| R9 | Multisection dropdown + books | — | ANALYZED-NOT-RUN (halted) |
+
+Runs used: 8/10. STOP rule fired; no fixes, no commits, no deploy in that round.
+
+### 59.2 FAILURE EVIDENCE — R6b, contract #1 (verbatim)
+
+Job `35ed5f922ab19594060ed83e`, proposal `prop_3111c2d60b74c87ad6899a8e`, group
+`targetSection=suggested_additional_references`, `operation=REFINE`. Persisted
+`groups[0].changes.values[0].value.text`: the three Sharma/Rangisetti/Shin citations as newline-joined PLAIN text —
+`len=499, newlines=4, <ul>=0, data-list-style=0, <li>=0, <strong>Books</strong>=0`.
+Byte-for-byte the §58 defect shape. Preview: `strongBooksCount=0`; no canonical `<ul data-list-style>`.
+Root cause (analysis only): the bounded operations engine (`ai.service.js:1238-1275`,
+`runAuthorizedUpdatePath`/`runBoundedPhase`) returns before both existing normalization gates and writes
+`changes.values[].value.text` verbatim.
+
+### 59.3 Attempted fix (reverted) — contract 4 regression
+
+`test-records/sweep-fix/STOP-REPORT.md` / `attempted-fix.patch`: a first adapter
+(`normalizeOperationGroupsFormatting`) made GENERATION canonical (V1 proposal `prop_3c16f32e…`:
+ul1/li3/Books1) but **apply failed HTTP 409**:
+`"A new bibliography entry violates the selected catalog policy or cannot be resolved. Select verified sources within the request constraints."`
+Root cause (offline A/B, real Prisma client): the value had INSERT/APPEND semantics — canonical HTML appended
+onto a 13-reference plain cell → MIXED cell → `citationLinesFromReferenceText` collapsed the whole `<ul>` into
+ONE unresolvable line. R1's whole-canonical cell PASSES the same policy (11 clean lines) — canonical storage per se
+is policy-compatible; the mixed cell is not. Fix reverted; patch preserved as evidence.
+
+---
+
+## 60. Consolidation — "one approach": whole-cell ops canonicalization + dual-format extraction (2026-11-20, deployed)
+
+User directive: "make ALL generation paths store the same canonical HTML for books/references, and make the
+save-time citation checker read canonical HTML." Implemented as a single normalizer plus a single consumer rule.
+
+### 60.1 Implementation (file:line and why)
+
+- `backend/src/modules/ai/references/citation-matching.js:11-71` — `citationLinesFromReferenceText` is now the ONE
+  dual-format extractor: canonical HTML → one line per `<li>/<p>` (author/title/year/URL preserved); plain cells →
+  byte-identical pre-§58 split; mixed/escaped cells → both legacy and canonical lines. All ~50 existing call sites
+  (apply-time policy `citation-policy.js:72-86`, planners, binders, dedup/reuse) inherit the contract with no edits.
+- `backend/src/modules/ai/references/reference-html.js:181-198` — `canonicalizeWholeReferenceCell(text)`:
+  canonicalizes a whole cell from ANY shape (plain / canonical / mixed) through the §51 F0 writer
+  `appendBooksToReferences("", lines)`; an already-canonical cell is byte-identical (idempotent); each citation
+  line becomes one `<li>` with URL/year/title bytes preserved inside the item text.
+- `backend/src/modules/ai/generation/reference-postprocess.js:86-146` — `normalizeOperationGroupsFormatting(groups,
+  currentContents, structure)`: the third call site of the SAME gate, for the bounded path whose values live in
+  `groups[].changes[].values[].value.text`. Mutually-exclusive detectors: rubric → §54/§57 wrap+center; Books-shaped
+  reference → merge existing field content + additions into ONE canonical whole cell; all other fields byte-identical.
+  Rich-text marks untouched; idempotent.
+- `backend/src/modules/ai/ai.service.js:37,365-372` — imports and calls the adapter after
+  `finalizeScopedCitationGroups` and before `createProposal` (symmetric with full `generate-chunked.js:1088` and
+  segment `section-reference-postprocess.js:234`).
+- `backend/src/modules/ai/generation/operation-text.js:74-92` — apply-side counterpart: an `insert_text` payload that
+  is a canonical whole cell is written VERBATIM into the owner cell (`setChildren`), never escaped/appended as plain
+  text (that produced the §59 mixed cell and the 409). Plain legacy payloads keep the existing append behavior.
+- `backend/tests/ai-rubric-wrapper-fixes.test.js` — 12 new §60 tests (whole-cell merge, dual-format extraction,
+  exact V1 409 scenario + R1 control, idempotency, prose/byte-id guard, rubric co-existence, apply verbatim write,
+  export-parser sees the list). No pre-existing test asserted plain-text ops storage, so no existing assertion changed.
+
+### 60.2 Compatibility (legacy note)
+
+Read-time normalization (`syllabus.service.findSyllabusById`, `templates/builder/html-parse`) is unchanged — legacy
+defense for pre-§58 data only. No retroactive DB rewrite. Stored PLAIN-TEXT ops proposals (including the user's
+pending suggestions on `cmwndkqd80001x5sed52z5jsp`) still apply: they take the legacy plain append branch, and the
+dual-format extractor reads them byte-identically. Offline real-client proof: plain value → policy PASS; V1
+canonical whole cell → policy PASS (3 clean additions, not one collapsed line).
+
+### 60.3 Gates
+
+- Focused 4 suites: 125 tests / 123 pass / 2 known (`Real Learning Plan fields…`, `RF01/RF02…`) — zero new.
+- Full backend: 1723 tests / 1678 pass / 38 fail / 7 skip; failure-name diff vs
+  `test-records/retest-r12/final2-failures.txt` = ZERO new / ZERO missing.
+- eslint changed files: 5 pre-existing errors at HEAD — zero new. Frontend untouched; preview renders canonical ops reference cell.
+
+---
+
+## 61. Sweep final matrix and deploy (2026-11-20, worktree HEAD `8862de77…` base)
+
+Fresh generation budget 4/4 used. Full evidence `test-records/consolidate/RESULTS.md`; raw `/tmp/opencode/consolidate/`.
+
+| Run | Mirror | Proposal | Verdict |
+|-----|--------|----------|---------|
+| V1 | R6b (segment ops + 3 books, TEST fixture `cmwhd5bsz0000nysekudhr3ec`) | `prop_c5a95be3f4b56d3e594c8aae` | **PASS** — canonical proposal (len4100/ul1/li17/Books1/ds1), **APPLY HTTP 200**, post-apply cell len4127/ul1/li17, export 17 list paragraphs incl. all 3 new books |
+| V2 | R8 (full + revision instruction) | none | PASS — designed `GENERATION_FAILED/full_mode_conflict`; verbatim refusal captured |
+| V3 | R7 (full + books, populated TEST fixture) | `prop_1ca4a51cf5c008a1ce302dd7` (5 groups) | done; loop-only changes (no books/rubric field changed) |
+| V4 | R7-style combined proof (full + books, empty-refs TEST fixture `cmwnl711f00054wses1ui6xc1`) | `prop_501d1405bb86d1795e866c26` (9 groups) | **PASS** — canonical Books (ul1/li3/Books1/ds1) + rubric (4 tables/24 th/28 center) in ONE proposal |
+
+R1–R6/R6b final resolution: R1 PASS; R2/R5/R6 designed clarifications; R3/R4 PASS + apply verified;
+**R6b → RESOLVED by V1**; R7 PASS via V4; R8 PASS via V2; R9 ANALYZED-NOT-RUN (budget exhausted — the shared gate
+covers all three cell shapes and all three paths, so R9 shares V4's multi-field contract argument).
+
+Cleanup: TEST fixtures restored (populated → `archived=true`; empty-refs left as found); user draft
+`cmwndkqd80001x5sed52z5jsp` untouched (`updatedAt` still `2026-11-19T13:18:33.765Z`, PROPOSED 2, archived `f`);
+no user-draft generation, click, or apply. Playwright previews non-mutating (V4 `strongBooksCount=1`, one canonical
+`<ul>` envelope; no Accept/Reject/Apply/dismiss click). STOP rule never fired (no run failed).
