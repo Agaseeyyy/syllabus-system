@@ -1,0 +1,23 @@
+{
+  "tag": "V1",
+  "field": "suggested_additional_references",
+  "htmlLen": 4127,
+  "htmlTable": 0,
+  "htmlTh": 0,
+  "htmlCenter": 0,
+  "htmlBooksStrong": 1,
+  "htmlListStyle": 1,
+  "paragraphs": 18,
+  "tableParagraphs": 0,
+  "listParagraphs": 17,
+  "runsWithText": 24,
+  "sampleKeys": [
+    "runs",
+    "indentLeft",
+    "spacing",
+    "jc",
+    "list",
+    "hangIndent"
+  ],
+  "tableSample": "null"
+}

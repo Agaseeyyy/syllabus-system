@@ -1,0 +1,62 @@
+{
+  "tag": "V4",
+  "draft": "cmwnl711f00054wses1ui6xc1",
+  "section": "suggested|additional|references",
+  "steps": [
+    "URL http://localhost:3000/instructors/syllabi-list/cmwnl711f00054wses1ui6xc1?mode=edit",
+    "review wait failed: locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name:",
+    "reviewButtons=0",
+    "reviewSections wait failed: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name:",
+    "reviewSectionsCount=0",
+    "URL_AFTER=http://localhost:3000/instructors/syllabi-list/cmwnl711f00054wses1ui6xc1?mode=edit",
+    "sectionButtons=1",
+    "URL_SECTION=http://localhost:3000/instructors/syllabi-list/cmwnl711f00054wses1ui6xc1?mode=edit&section=sec-vars-vi-suggested-additional-references"
+  ],
+  "dom": {
+    "url": "http://localhost:3000/instructors/syllabi-list/cmwnl711f00054wses1ui6xc1?mode=edit&section=sec-vars-vi-suggested-additional-references",
+    "strongBooksCount": 1,
+    "listEnvelopes": [
+      {
+        "tag": "UL",
+        "attrs": "data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"",
+        "li": 3,
+        "text": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=1128"
+      }
+    ],
+    "tables": [],
+    "centeredBoldTitles": [],
+    "reviewPanels": [
+      {
+        "cls": "rich-text-content overflow-x-auto [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-border [&_td]:p-2 [&_th]:border [&_th]:border-border [&_th]:p-2",
+        "tag": "DIV",
+        "books": true,
+        "ul": 1,
+        "table": 0,
+        "text": "SuggestedBooksAccept fieldReject field\nSuggestedBhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.Sharma, Ri"
+      },
+      {
+        "cls": "rich-text-content text-xs [&_p]:m-0 [&_p]:leading-relaxed keep-empty-line [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline overflow-x-auto max-w-full [&_table]:w-full [&_table]:border-collapse [&_table]:my-1.5 [&_th]:border [&_th]:border-current [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:font-semibold [&_th]:bg-current/5 [&_td]:border [&_td]:border-current [&_td]:px-2.5 [&_td]:py-1.5",
+        "tag": "DIV",
+        "books": true,
+        "ul": 0,
+        "table": 0,
+        "text": "Books"
+      },
+      {
+        "cls": "rich-text-content text-xs [&_p]:m-0 [&_p]:leading-relaxed keep-empty-line [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline overflow-x-auto max-w-full [&_table]:w-full [&_table]:border-collapse [&_table]:my-1.5 [&_th]:border [&_th]:border-current [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:font-semibold [&_th]:bg-current/5 [&_td]:border [&_td]:border-current [&_td]:px-2.5 [&_td]:py-1.5",
+        "tag": "DIV",
+        "books": false,
+        "ul": 1,
+        "table": 0,
+        "text": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.Sharma, Ritika. 2024. Internet and web technologies. Wisdo"
+      }
+    ],
+    "acceptButtonsPresent": [
+      "Accept field",
+      "Reject field",
+      "Accept field",
+      "Reject field"
+    ],
+    "bodyTail": " TIMEFRAME\n1 table\nAI\n0/2\nIV. ALIGNMENT OF COURSE OUTCOMES WITH SUMMARY ASSESSMENT TASKS\n1 table\nAI\n0/3\nV. LEARNING PLAN\n1 table\nAI\n0/7\nVI. SUGGESTED ADDITIONAL REFERENCES\n1 field\nAI\n0/1\nVII. COURSE REQUIREMENTS\n1 table\nAI\n0/2\nVIII. GRADING SYSTEM\n1 field · 1 table\nAI\n5/5\nIX. COURSE ASSESSMENT MEASURES\n1 field\nAI\n0/1\nX. CONTINUOUS QUALITY IMPROVEMENT MEASURES\n1 field\nAI\n0/1\nSignatures\n3 fields\n3/3\nArial, Arial, sans-serif\nClear\nClick any field to format text\nVI. SUGGESTED ADDITIONAL REFERENCES\n\nEnter course details for this section. The exported syllabus will use these details.\n\n1 field\nSuggested Additional References\nAccept\nSUGGESTED\nBooks\nAccept field\nReject field\nSUGGESTED\n\nBhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.\n\nSharma, Ritika. 2024. Internet and web technologies. Wisdom Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31032.\n\n3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069.\n\nAccept field\nReject field\nPrevious\nNext\nSave Draft\nSubmit for Review"
+  }
+}

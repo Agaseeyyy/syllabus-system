@@ -1,0 +1,8 @@
+LEGACY plain: cell len 4219 additions 3
+LEGACY plain policy: PASS
+V1 canonical: cell len 4127 li 17 additions 3
+  addition 0 "Sharma, Sanjay. 2020. A text book of computer networks. S.K. Kataria & Sons. https://library.cspc.ed"
+  addition 1 "Rangisetti, Anil Kumar. 2023. Advanced network simulations simplified. Packt Publishing. https://lib"
+  addition 2 "Shin, Bongsik. 2022. A practical introduction to enterprise network and security management. CRC Pre"
+V1 canonical policy: PASS
+FAIL: The selected target does not exist in this document version.

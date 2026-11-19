@@ -1,0 +1,52 @@
+{
+  "tag": "V2",
+  "startedAt": "2026-11-19T17:01:02.213Z",
+  "finishedAt": "2026-11-19T17:01:05.419Z",
+  "polls": 1,
+  "jobId": "5392ebf8e2eff588f4cc31c8",
+  "submit": {
+    "jobId": "5392ebf8e2eff588f4cc31c8",
+    "status": "pending",
+    "standardsRevision": "236f15756f3ef3a2646f766e934a1737b4386b415e82233a9dd6480b42217bbc"
+  },
+  "final": {
+    "id": "5392ebf8e2eff588f4cc31c8",
+    "status": "failed",
+    "standardsRevision": "236f15756f3ef3a2646f766e934a1737b4386b415e82233a9dd6480b42217bbc",
+    "contractVersion": 2,
+    "events": [
+      {
+        "at": "2026-11-19T17:01:02.335Z",
+        "type": "model",
+        "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+      },
+      {
+        "at": "2026-11-19T17:01:04.333Z",
+        "type": "clarification",
+        "message": "The instruction reads as a course_assessment_measures, alignment_assessment_tasks, learning_plan, course_requirements-only change, but you chose a full-syllabus regeneration. Choose either the course_assessment_measures, alignment_assessment_tasks, learning_plan, course_requirements-only change or a"
+      },
+      {
+        "at": "2026-11-19T17:01:04.334Z",
+        "type": "failed",
+        "message": "The instruction reads as a course_assessment_measures, alignment_assessment_tasks, learning_plan, course_requirements-only change, but you chose a full-syllabus regeneration. Choose either the course_assessment_measures, alignment_assessment_tasks, learning_plan, course_requirements-only change or a"
+      }
+    ],
+    "error": "The instruction reads as a course_assessment_measures, alignment_assessment_tasks, learning_plan, course_requirements-only change, but you chose a full-syllabus regeneration. Choose either the course_assessment_measures, alignment_assessment_tasks, learning_plan, course_requirements-only change or a full regeneration.",
+    "reasonCode": "GENERATION_FAILED",
+    "requiresClarification": true,
+    "clarificationPrompt": "The instruction reads as a course_assessment_measures, alignment_assessment_tasks, learning_plan, course_requirements-only change, but you chose a full-syllabus regeneration. Choose either the course_assessment_measures, alignment_assessment_tasks, learning_plan, course_requirements-only change or a full regeneration.",
+    "clarificationKind": "full_mode_conflict",
+    "clarificationAction": {
+      "type": "full_mode_conflict",
+      "routedKeys": [
+        "course_assessment_measures",
+        "alignment_assessment_tasks",
+        "learning_plan",
+        "course_requirements"
+      ],
+      "instruction": "Improve the academic tone of the assessment tasks."
+    },
+    "retryable": false,
+    "resetAt": null
+  }
+}
