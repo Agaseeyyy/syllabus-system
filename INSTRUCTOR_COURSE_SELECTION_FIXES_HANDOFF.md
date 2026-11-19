@@ -3181,3 +3181,48 @@ Verdicts: **A PASS 4/4** · **B 2/4** (2 non-proposal terminals) · **C 2/3** (1
 | D3 | "Rewrite the Week 5 row of the learning plan with clearer, measurable outcomes." | proposal | 200 | `learning_plan` | PASS (CO preserved) |
 
 **Artifacts:** `/tmp/opencode/seqbuild/` (driver.mjs, retry.mjs, finalize.mjs, `SEQBUILD-RESULTS.md`, `consolidated.json`, `track-{A,B,C,D}/` + `retries/`) copied to `test-records/seqbuild/`. Commit `test(archive): sequential section-by-section build round (§53)` + `docs: record sequential build round (§53)`.
+
+## 54. Rubric table wrapper + dead-end message + pending filter fixes (2026-11-19, worktree HEAD `e5d43571`)
+
+Three low/medium defects from §53 (J4, C2 retry-1, J2) fixed in ONE gate cycle, live-verified, then deployed. All on the same clone DB `syllabus_catalog_prod_clone_20261103` (guarded with `SELECT current_database()` first). NO data migration, NO config/ai_config change, NO applies, NO frontend change.
+
+### 54.1 Root causes
+
+- **#3 (HIGH) J4 orphan table fragments.** Generated `course_assessment_measures` (IT 101 `cmweqphg30001u9seyysrzc3i`) stores **0 `<table>` but 4 `<thead>` + 4 `<tbody>` + 24 `<th>` + 95 `<td>`**. The browser HTML parser drops table fragments outside `<table>` → one dense run-on paragraph (§51 centering dies with the tags); the export builder (`template-export.service.js` → `templates/builder/html-parse.js` `parseHtmlToParagraphs`) pre-extracts only `<table…>…</table>` → **0 table blocks** while the imported ITA 315 baseline yields 4.
+  - **§51 corrigendum (latent second cause):** `normalizeRubricTableAlignment` used `parse5.serialize(tableNode)`, which serializes a node's **children, not the node** — for a `<table>` it returned only `<thead>/<tbody>`, silently stripping the wrapper. The §51 tests asserted centered cells but never asserted `<table>` survived, so this stayed hidden. Fixed by re-attaching the original opening tag (attributes preserved) and `</table>`.
+- **#5 (low-medium) no-op dead-end.** Job `256d4dec36fbf7736b49e4e0` failed with the generic `The request produced no reviewable changes. Nothing was saved.` while the real reasons (`Row 5: review scope is unknown…`, `campus_minimum_unmet_or_unresolved`, `0 … supported`) lived only in job events. The UI's failed-alert renders `job.error` only, so the instructor had no next step. Fail-closed was correct; the message was not actionable.
+- **#4 (low) expired proposals offered.** `listPendingAiUpdates` (`syllabus.controller.js`) returned the latest five `PROPOSED` rows regardless of `expiresAt`; clicking one 410s (guarded, but noise). The apply path already defines expiry via `proposal-service.js:516-525` `isProposalExpired` (30-min TTL, carve-outs for `APPLIED` / non-empty `appliedGroupIds`).
+
+### 54.2 Implementation and normalization-layer choices
+
+- **Shared pure util, re-exported at the §51 home.** `ensureTableWrappers(html)` lives in NEW `backend/src/shared/utils/table-wrappers.js` — a byte-preserving scanner that wraps each orphan `<thead>` (with following `<tbody>`/`<tfoot>`/bare `<tr>` run) not already inside a `<table>`. It inserts only `<table>`/`</table>` (rowspan/colspan/styles untouched), handles MULTIPLE blocks per cell, and is idempotent. Placement decision (documented in the file): this repo's `eslint-plugin-boundaries` only permits cross-module imports to another module's `index.js`; the read-time consumers are in `templates` and `syllabus`, so a shared util avoids a barrel cycle / new boundary edge. `references/reference-html.js` re-exports it as the §51-facing canonical home.
+  - **Write-side (§51 choke point):** `reference-postprocess.js` `normalizeDeterministicOutputFormatting` now runs `normalizeRubricTableAlignment(ensureTableWrappers(result[key]))` — wrap FIRST, then center — for rubric-bearing fields only (`isRubricBearingEntry` gate unchanged). Both generation paths already funnel through `clearUnverifiableReferencesOnOutage`.
+  - **Read-time, no migration:** (a) `syllabus.service.js` `findSyllabusById` returns `normalizeContentsTableWrappers(standards.contents)` — recursive over string leaves with a cheap `/<(thead|tbody|tfoot|tr)\b/i` prefilter, non-mutating; (b) `html-parse.js` `parseHtmlToParagraphs` wraps string input before table pre-extraction, so the FINAL DOCX/PDF gets real tables. `citationLinesFromReferenceText`/hash read paths untouched.
+- **#5:** NEW pure `backend/src/modules/ai/generation/failure-reasons.js` `withGroundingReasons(message, events)`; wired into the job failure construction in `ai.controller.js` `.catch()`. Only the exact generic no-op message is enriched; verbatim reason-event text (`grounding_gap`, `guard_rejected`, `citation_reuse`) is appended, capped at 3 events / 600 chars; `model`/`citation_timing`/`failed` noise excluded; no new `clarificationKind`, no frontend change. Jobs with no reason events stay byte-identical.
+- **#4:** NEW pure `unexpiredProposals(records)` in `proposal-service.js` = `records.map(fromRecord).filter(p => !isProposalExpired(p))` (same predicate as apply, incl. carve-outs). Controller fetches a bounded 50, filters, then `slice(0,5)` — client shape and five-item limit unchanged.
+
+### 54.3 Live evidence (backend restarted on the new tree; cookies refreshed; no applies)
+
+| Probe | Verbatim result |
+|---|---|
+| DB guard | `[{"db":"syllabus_catalog_prod_clone_20261103"}]` |
+| IT 101 stored `course_assessment_measures` | `RAW_STORED {"len":10424,"table":0,"thead":4,"tbody":4,"th":24,"td":95,"center":24}` → `AFTER_WRAP {"len":10484,"table":4,…}` · `IDEMPOTENT true` |
+| Export probe (IT 101 stored cell) | `EXPORT_BLOCKS total=11 table_blocks=4` (was 0) · shapes `7r/6r/7r/7r` · `CRITERIA_TEXT_PRESENT true` |
+| ITA 315 imported baseline (control) | `RAW_STORED {"table":4,"thead":0,"tbody":4,"th":0,"td":160,"center":33}` → `AFTER_WRAP` byte-identical · `table_blocks=4` · `IDEMPOTENT true` |
+| Playwright editor DOM (IT 101 §51 section) | `tableCount: 4`; rows `7/6/7/7`; headers first-row `["Criteria","Rating"]` with `firstRowAlign ["center","center"]`; `centeredTh 6/6` per table; `thBorders/tdBorders ["1px solid" × 4]`; `borderCollapse: collapse`; editor HTML `…<div class="tableWrapper"><table style="min-width:125px;">…`. Screenshot `it101-rubric-editor.png` — bordered grid, centered headers/scores, visually matching ITA 315 screenshot `ita315-rubric-baseline.png` (4 tables, 33 centered cells). |
+| Generation replay A — rubric (no apply) | job `cfd535f4520484a4c3598295`, `done`, proposal `prop_33de129b26dd6532325a6695`; proposal CAM `{"len":10456,"table":4,"thead":4,"tbody":4,"th":24,"td":95,"center":24}` — proper `<table>` wrappers in the PROPOSAL content; head `<p><strong>MIDTERM PROJECT RUBRIC…</strong></p><table><thead><tr><th rowspan="2" style="text-align:center">Criteria</th>…` |
+| Generation replay B — ungrounded no-op (no apply) | job `4f995f8dc5c5657c848bc0e6`, `failed`, `GENERATION_FAILED`, no proposal; new terminal `error` = `The request produced no reviewable changes. Nothing was saved. Bibliography constraints need review: campus_minimum_unmet_or_unresolved, recent_minimum_unmet_or_unresolved. No unrelated sources were added to fill a quota. Tried 24 retained and 24 post-block shared candidate/component pair(s); 0 and 1 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends.` (grounding reasons now in the instructor-facing message; verbatim event text) |
+| Pending list (HTTP `GET /v1/syllabus/:id/ai-updates/pending`) | BSCS `cmwkp160n…` (1 stale) → `returned=0`; ITA 315 `cmwh9364l…` (3 stale) → `returned=0`; IT 101 → `returned=1` (fresh replay `prop_33de…`, `expiresAt 2026-11-19T05:41:26.608Z`) — expired absent, valid included |
+
+Artifacts: `/tmp/opencode/rubric-fix/` copied to `test-records/rubric-fix/` (probe + replay scripts/JSON/logs, screenshots, pending check, full-suite log, failure diff). PROPOSED +1 from replay A; no APPLIED/REJECTED/SUPERSEDED changes. Transport retries: 0.
+
+### 54.4 Gates
+
+- New `backend/tests/ai-rubric-wrapper-fixes.test.js` = **14/14** (single + 4-block orphan wrap, idempotency, already-wrapped untouched, attribute preservation, bare `<tr>`, export-parser ≥4 table blocks, choke-point wrap-then-center, non-rubric byte-identical, #5 recorded case + no-events control, #4 expired/valid/carve-out).
+- §51 `ai-reference-html-shape` = **13/13** (all invariants still pass, including the corrigendum on real tables).
+- Focused suites (`ai-update-generation-pipeline`, `ai-citation-selection-refusals`, `ai-topic-citation-contract`, `ai-reference-count`, `ai-reference-html-shape`, new file) = **193/195** — the only 2 failures are the documented pre-existing `Real Learning Plan fields…` and `RF01/RF02…`.
+- Full backend `node --test "tests/*.test.js"` = **1702 tests / 1657 pass / 38 fail / 7 skip**; exact failure-name diff vs `test-records/retest-r12/final2-failures.txt` is **empty (ZERO new, ZERO missing)**.
+- ESLint: **0 new errors**. Six errors on touched files are byte-identical at HEAD (verified by linting `git show HEAD:` via `--stdin`): 4 pre-existing `no-undef` in `reference-postprocess.js` `hasTemplateExampleContent` + 1 pre-existing `no-useless-assignment`, and 1 pre-existing `boundaries/dependencies` deep-require in `syllabus.controller.js`. Not touched (out of scope, pre-existing).
+- Frontend vitest/tsc **skipped** (no frontend file changed; `frontend/next.config.ts` is pre-existing user-dirty and untouched).
+
+Commits: `fix(ai): wrap orphan rubric tables, expose grounding reasons, filter expired proposals` (code + tests) and `docs: record rubric table wrapper fixes (§54)`.

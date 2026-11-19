@@ -1,0 +1,168 @@
+◇ injected env (19) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+Backend running on 0.0.0.0:5000
+[book-sync] schedule registered: "0 5 * * 0" (Asia/Manila) [db]
+[0mGET /api/v1/ai/generate-syllabus [33m401 [0m1754.121 ms - 24[0m
+[0mGET /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/comments [32m200 [0m133.679 ms - 60[0m
+[0mGET /api/v1/settings [32m200 [0m153.297 ms - 647[0m
+[0mGET /api/v1/syllabus/cmweqphg30001u9seyysrzc3i [32m200 [0m498.706 ms - 182498[0m
+[0mGET /api/v1/syllabus [32m200 [0m298.955 ms - 4886[0m
+[0mGET /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/comments [32m200 [0m92.345 ms - 60[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/preview-pdf [32m200 [0m18735.888 ms - -[0m
+[0mGET /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/comments [32m200 [0m41.291 ms - 60[0m
+[0mGET /api/v1/settings [32m200 [0m40.865 ms - 647[0m
+[0mGET /api/v1/syllabus [32m200 [0m45.699 ms - 4886[0m
+[0mGET /api/v1/syllabus/cmweqphg30001u9seyysrzc3i [32m200 [0m150.545 ms - 182498[0m
+[0mGET /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/comments [32m200 [0m18.770 ms - 60[0m
+[0mDELETE /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m14.579 ms - 17[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m22.624 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m11.739 ms - 43[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m35.453 ms - 22[0m
+[0mGET /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/ai-updates/pending [32m200 [0m14.857 ms - 16[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m22.243 ms - 22[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m32.433 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m14.362 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m12.881 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m14.453 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m16.733 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m14.223 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m13.327 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m10.506 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m15.576 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m14.242 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m13.530 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m14.307 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m16.904 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m14.015 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m14.493 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m17.549 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m21.155 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m18.472 ms - 43[0m
+[0mDELETE /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/field-lock [32m200 [0m18.597 ms - 17[0m
+[0mGET /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/events [32m200 [0m15.615 ms - -[0m
+[0mGET /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/comments [32m200 [0m94.111 ms - 60[0m
+[0mGET /api/v1/syllabus/cmwh9364l0000emsevbuas6vs [32m200 [0m158.281 ms - 230045[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m12.640 ms - 43[0m
+[0mDELETE /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m9.036 ms - 17[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m17.912 ms - 43[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m14.778 ms - 22[0m
+[0mGET /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/ai-updates/pending [32m200 [0m11.626 ms - 16[0m
+[0mGET /api/v1/templates/cmw3bfkv70003d7seat5iemp1/font [32m200 [0m15.045 ms - 22[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m8.346 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m12.195 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m23.992 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m19.895 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m19.372 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m20.501 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m31.671 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m14.060 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m9.150 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m19.083 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m14.169 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m13.144 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m9.113 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m12.670 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m15.696 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m15.831 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m28.852 ms - 43[0m
+[0mGET /api/v1/syllabus/cmweqphg30001u9seyysrzc3i [32m200 [0m60.966 ms - 182498[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m88.476 ms - 142[0m
+[0mGET /api/v1/ai/generate-syllabus/cfd535f4520484a4c3598295 [32m202 [0m9.467 ms - 316[0m
+[llm-client] ttfb=1242ms
+[0mGET /api/v1/ai/generate-syllabus/cfd535f4520484a4c3598295 [32m202 [0m23.967 ms - 316[0m
+[ai.service] plan scope {"strategy":"regenerate_sections","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["course_assessment_measures"],"fillFieldKeys":{},"scopeKeys":[]}
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: CARE WEEK
+[0mGET /api/v1/ai/generate-syllabus/cfd535f4520484a4c3598295 [32m202 [0m9.599 ms - 316[0m
+[llm-client] ttfb=854ms
+[0mGET /api/v1/ai/generate-syllabus/cfd535f4520484a4c3598295 [32m202 [0m19.050 ms - 316[0m
+[llm-client] ttfb=1604ms
+[ai/references] dropped 1 outline topic(s) not anchored to the course subject: CARE WEEK
+[0mGET /api/v1/ai/generate-syllabus/cfd535f4520484a4c3598295 [32m202 [0m22.071 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/cfd535f4520484a4c3598295 [32m202 [0m17.230 ms - 389[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m8.972 ms - 43[0m
+[0mGET /api/v1/ai/generate-syllabus/cfd535f4520484a4c3598295 [32m202 [0m8.208 ms - 389[0m
+[llm-client] ttfb=7323ms
+[0mGET /api/v1/ai/generate-syllabus/cfd535f4520484a4c3598295 [32m202 [0m17.308 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/cfd535f4520484a4c3598295 [32m202 [0m6.676 ms - 389[0m
+[llm-client] ttfb=3196ms
+[0mGET /api/v1/ai/generate-syllabus/cfd535f4520484a4c3598295 [32m202 [0m16.672 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/cfd535f4520484a4c3598295 [32m202 [0m16.831 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/cfd535f4520484a4c3598295 [32m200 [0m18.259 ms - 36700[0m
+[0mGET /api/v1/syllabus/cmwkp1n7r000aqwsex95gwfzr [32m200 [0m86.248 ms - 170964[0m
+[0mPOST /api/v1/ai/generate-syllabus [32m202 [0m82.813 ms - 142[0m
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m8.246 ms - 316[0m
+[llm-client] ttfb=1437ms
+[ai.service] plan scope {"strategy":"regenerate_sections","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["learning_plan"],"regenerateKeys":[],"fillMissingKeys":["learning_plan"],"fillFieldKeys":{"learning_plan":["references"]},"scopeKeys":[]}
+[ai.service] ownership drift ["learning_plan:bounded_ops->routed_bulk"]
+[ai.service] grade formula: no unlocked host key in scope — skipping formula placement
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m180.550 ms - 316[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m22.412 ms - 43[0m
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m17.158 ms - 316[0m
+[llm-client] ttfb=3699ms
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m7.322 ms - 316[0m
+[llm-client] ttfb=1358ms
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m19.821 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m18.035 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m18.686 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m14.182 ms - 389[0m
+[llm-client] ttfb=6853ms
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m609.285 ms - 389[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m21.449 ms - 43[0m
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m6.921 ms - 389[0m
+[llm-client] ttfb=1997ms
+[ai/references] course relevance excluded 33/37 catalog candidates
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m11.946 ms - 389[0m
+[llm-client] ttfb=3360ms
+[ai/references] course relevance excluded 37/41 catalog candidates
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m32.537 ms - 389[0m
+[llm-client] ttfb=516ms
+[ai/references] course relevance excluded 31/35 catalog candidates
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m14.442 ms - 389[0m
+[llm-client] ttfb=1869ms
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m9.512 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m9.463 ms - 389[0m
+[ai.service (section path)] instruction-bleed scrub: removed 6 sub-bullet(s) with instruction-only vocabulary from learning_plan
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m17.069 ms - 389[0m
+[llm-client] ttfb=976ms
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m11.327 ms - 43[0m
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m15.785 ms - 389[0m
+[llm-client] ttfb=2012ms
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m72.710 ms - 389[0m
+[llm-client] ttfb=888ms
+[llm-client] ttfb=1403ms
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m16.683 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m15.128 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m7.460 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m16.524 ms - 389[0m
+[llm-client] ttfb=1004ms
+[llm-client] ttfb=1607ms
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m17.886 ms - 389[0m
+[llm-client] ttfb=615ms
+[llm-client] ttfb=925ms
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m11.887 ms - 389[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m25.125 ms - 43[0m
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m8.884 ms - 389[0m
+[llm-client] ttfb=1282ms
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m18.130 ms - 389[0m
+[llm-client] ttfb=3336ms
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m15.472 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m14.586 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m15.470 ms - 389[0m
+[llm-client] ttfb=3260ms
+[ai/references] 1 supported verdict(s) re-anchored after one bounded re-quote; 0 stayed quote_unverified
+[ai/references] 1 supported verdict(s) had a missing, trivial, or non-contained quote; downgraded to unsupported
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m295.119 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m12.983 ms - 389[0m
+[llm-client] ttfb=1580ms
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m10.191 ms - 43[0m
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m202 [0m13.418 ms - 389[0m
+[0mGET /api/v1/ai/generate-syllabus/4f995f8dc5c5657c848bc0e6 [32m200 [0m15.103 ms - 2529[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m15.950 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m13.193 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m17.240 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m16.209 ms - 43[0m
+[0mGET /api/v1/syllabus/cmwkp160n0008qwse55hqkmna/ai-updates/pending [32m200 [0m15.248 ms - 16[0m
+[0mGET /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/ai-updates/pending [32m200 [0m10.967 ms - 16[0m
+[0mGET /api/v1/syllabus/cmweqphg30001u9seyysrzc3i/ai-updates/pending [32m200 [0m7.085 ms - 12813[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m9.737 ms - 43[0m
+[0mPOST /api/v1/syllabus/cmwh9364l0000emsevbuas6vs/field-lock [32m200 [0m10.718 ms - 43[0m
