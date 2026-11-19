@@ -78,4 +78,18 @@ describe("embedded table AI review", () => {
     expect(screen.getAllByText("Keep B")).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Accept field" })).toHaveLength(1);
   });
+  it("§57 keeps a bold rubric title's text-align through the review-unit and preview path", () => {
+    const table = '<table><thead><tr><th style="text-align:center">Criteria</th></tr></thead><tbody><tr><td>Describes the topic.</td></tr></tbody></table>';
+    const current = [1, 2, 3, 4].map(n => `<p><strong>RUBRIC ${n}</strong></p>${table}`).join("");
+    const suggested = current.replace(/<p><strong>/g, '<p style="text-align:center"><strong>');
+    // serialize(node) alone drops the <p> wrapper (and its style); centered bold
+    // titles must keep serializeOuter so the preview renders them centered.
+    const units = richTextReviewUnits(suggested).filter(unit => unit.html.includes("RUBRIC"));
+    expect(units).toHaveLength(4);
+    expect(units.every(unit => unit.html.startsWith('<p style="text-align:center"><strong>RUBRIC'))).toBe(true);
+    render(<RichTextAiDiff current={current} suggested={suggested} />);
+    const titles = [...document.querySelectorAll("p")].filter(p => /RUBRIC \d/.test(p.textContent ?? "")) as HTMLElement[];
+    expect(titles).toHaveLength(4);
+    expect(titles.every(p => p.style.textAlign === "center")).toBe(true);
+  });
 });

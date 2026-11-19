@@ -21,7 +21,20 @@ export function richTextReviewUnits(html: string) {
       !owner && !["table", "thead", "tbody", "tfoot", "tr", "colgroup", "col"].includes(node.tagName) && !containsTable(node))) {
       const location = node.sourceCodeLocation;
       if (location) {
-        unit = { key: JSON.stringify(path), html: serialize(node), nodeIds: [], start: location.startOffset, end: location.endOffset };
+        // §57: `serialize(node)` emits only a node's CHILDREN, so a stored
+        // `<p style="text-align:center"><strong>TITLE</strong></p>` would be
+        // reduced to `<strong>TITLE</strong>` and its centering lost in the
+        // preview (same class of bug as §56's cell re-emission). For that one
+        // narrow shape, keep the wrapper with serializeOuter. Every other unit
+        // stays byte-identical; comparableAiFieldContent ignores style attrs
+        // so review/apply keys and change detection are unaffected.
+        const style = "tagName" in node
+          ? node.attrs.find(attr => attr.name === "style")?.value ?? "" : "";
+        const centeredBoldTitle = "tagName" in node && node.tagName === "p" &&
+          /\btext-align\s*:\s*center\b/i.test(style) &&
+          (node.childNodes ?? []).some(child => "tagName" in child && (child.tagName === "strong" || child.tagName === "b"));
+        const html = centeredBoldTitle ? serializeOuter(node) : serialize(node);
+        unit = { key: JSON.stringify(path), html, nodeIds: [], start: location.startOffset, end: location.endOffset };
         units.push(unit);
       }
     }
