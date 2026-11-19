@@ -1,6 +1,8 @@
 const { AppError } = require("../../shared/utils/AppError");
 const aiService = require("./ai.service");
 const jobStore = require("./jobStore");
+// §54 FIX #5: surface the real grounding reason on the generic no-op terminal.
+const { withGroundingReasons } = require("./generation/failure-reasons");
 
 /**
  * `include_anyway` is an instructor override, not a general bypass. The new
@@ -85,13 +87,20 @@ function runJob(job) {
     })
     .catch((error) => {
       if (job.status === "failed") return;
-      jobStore.addJobEvent(job.id, "failed", error?.message || "Generation failed.");
+      // §54 FIX #5: for the generic no-op, append the verbatim grounding/event
+      // reasons already recorded on this job so the failed-alert explains WHY.
+      // All other failures, and jobs with no reason events, stay byte-identical.
+      const terminalMessage = withGroundingReasons(
+        error?.message || "Generation failed. Please try again.",
+        job.events,
+      );
+      jobStore.addJobEvent(job.id, "failed", terminalMessage);
       jobStore.updateJob(job.id, {
         status: "failed",
-        error: error?.message || "Generation failed. Please try again.",
+        error: terminalMessage,
         reasonCode: error?.reasonCode ?? "GENERATION_FAILED",
         requiresClarification: Boolean(error?.requiresClarification),
-        clarificationPrompt: error?.requiresClarification ? error.message : null,
+        clarificationPrompt: error?.requiresClarification ? terminalMessage : null,
         // PROMPT-ONLY terminal clarification descriptor (handoff §50). Plain
         // failures carry null here; only the two pre-proposal conflict guards
         // populate them. jobStore.publicView mirrors these into the poll JSON.

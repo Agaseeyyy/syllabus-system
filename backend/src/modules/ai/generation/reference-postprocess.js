@@ -14,6 +14,7 @@ const { KOHA_MIN_CITES, REFERENCE_TOTAL_ENTRIES } = require("../references/const
 const {
   canonicalizeBooksList,
   normalizeRubricTableAlignment,
+  ensureTableWrappers,
 } = require("../references/reference-html");
 
 // FIX A writer-site audit (§51). Of the nine `\n`-join sites in the brief:
@@ -49,7 +50,11 @@ function normalizeDeterministicOutputFormatting(entries, result) {
     if (typeof result?.[key] !== "string") continue;
     // Deliberately skipped: grading_system / grading_computation (no table
     // example), weekly reference cells (plain text), all other prose fields.
-    result[key] = normalizeRubricTableAlignment(result[key]);
+    // §54: wrap orphan table sections FIRST (the model often emits <thead>/
+    // <tbody> without a <table> parent); the alignment pass then sees real
+    // tables and centers headers/scores. Any field that already carries a
+    // table is untouched by the wrapper (idempotent), so §51 is preserved.
+    result[key] = normalizeRubricTableAlignment(ensureTableWrappers(result[key]));
   }
 }
 

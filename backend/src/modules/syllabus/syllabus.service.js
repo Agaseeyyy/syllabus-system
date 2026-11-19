@@ -1,4 +1,7 @@
 const { AppError } = require("../../shared/utils/AppError");
+// §54 read-time normalization: serve wrapper-less stored rubric contents as
+// real tables (editor + export) without a data migration. Pure shared util.
+const { ensureTableWrappers } = require("../../shared/utils/table-wrappers");
 const { prisma } = require("../../shared/lib/db");
 const { ROLES } = require("../../shared/constants/roles");
 const settingsService = require("../settings");
@@ -33,6 +36,27 @@ const {
   parseOrderBy,
   sortSemesters,
 } = require("./syllabus.query");
+
+// §54: normalize only rich-text leaves that actually carry orphan table
+// sections. The cheap regex prefilter keeps this a no-op for the vast majority
+// of cells; ensureTableWrappers is itself idempotent and byte-preserving for
+// every other value. Applied on the GET path only (no stored-data migration).
+function normalizeContentsTableWrappers(contents) {
+  if (!contents || typeof contents !== "object") return contents;
+  const visit = (value) => {
+    if (typeof value === "string") {
+      return /<(thead|tbody|tfoot|tr)\b/i.test(value) ? ensureTableWrappers(value) : value;
+    }
+    if (Array.isArray(value)) return value.map(visit);
+    if (value && typeof value === "object") {
+      const copy = { ...value };
+      for (const key of Object.keys(copy)) copy[key] = visit(copy[key]);
+      return copy;
+    }
+    return value;
+  };
+  return visit(contents);
+}
 
 async function listSyllabus({
   actor,
@@ -678,7 +702,7 @@ async function findSyllabusById(id, user) {
     },
     creator: syllabus.creator,
     instructors: syllabus.instructors,
-    contents: standards.contents,
+    contents: normalizeContentsTableWrappers(standards.contents),
     programs: syllabus.curriculum?.program
       ? [syllabus.curriculum.program]
       : [],

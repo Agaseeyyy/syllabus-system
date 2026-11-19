@@ -581,13 +581,16 @@ async function listPendingAiUpdates(req, res, next) {
   try {
     const { id } = req.params;
     const { prisma } = require("../../shared/lib/db");
-    const { fromRecord } = require("../ai/generation/proposal-service");
+    // §54 FIX #4: filter by the apply-path expiry rule so stale PROPOSED rows
+    // are never offered (they would 410 on click). Fetch a bounded window,
+    // filter, then keep the latest five — client shape and limit unchanged.
+    const { unexpiredProposals } = require("../ai/generation/proposal-service");
     const records = await prisma.syllabusAiUpdate.findMany({
       where: { syllabusId: id, status: "PROPOSED" },
       orderBy: { createdAt: "desc" },
-      take: 5,
+      take: 50,
     });
-    return res.status(200).json({ proposals: records.map(fromRecord) });
+    return res.status(200).json({ proposals: unexpiredProposals(records).slice(0, 5) });
   } catch (err) {
     next(err);
   }

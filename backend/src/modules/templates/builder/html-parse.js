@@ -5,6 +5,12 @@
 // HTML values (variables, table cells) and semantic blockIds into the block
 // and run lists that buildDocbuilderScript embeds into the generated script.
 
+// §54 read-time normalization: wrap orphan rubric table sections before the
+// table pre-extraction below. The builder only emits table blocks for real
+// <table>…</table> pairs, so stored wrapper-less drafts otherwise export with
+// zero tables. Pure shared util (no cross-module barrel edge).
+const { ensureTableWrappers } = require("../../../shared/utils/table-wrappers");
+
 const ENTITIES = {
   "&amp;": "&",
   "&lt;": "<",
@@ -286,7 +292,7 @@ function parseHtmlToParagraphs(html) {
   if (!html || typeof html !== "string") return [{ runs: [{ text: "" }], indentLeft: 0 }];
   // Deliberately NOT decodeEntities: decoding &lt;/&gt; pre-tokenize would
   // let escaped markup in the source text become real structure.
-  const clean = String(html).replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
+  const clean = ensureTableWrappers(String(html)).replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
 
   // Synthetic manual numbering ("1. Item", "2.1 Item" typed as text) mirrors the
   // template's native numbering (numId 101): level 0 = left 1440, hanging 360,

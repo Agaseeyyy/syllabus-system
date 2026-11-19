@@ -524,6 +524,17 @@ function isProposalExpired(proposal) {
   return new Date(proposal.expiresAt).getTime() < Date.now();
 }
 
+// §54 FIX #4 — the pending list must not surface PROPOSED rows that would 410
+// on click. Same expired predicate as the apply-path guard (isProposalExpired,
+// above): expiresAt <= now is expired unless the proposal was applied or is
+// partially applied. Records are converted with fromRecord first so the carve-
+// outs and ISO-date handling are shared, not reimplemented.
+function unexpiredProposals(records) {
+  return (Array.isArray(records) ? records : [])
+    .map((record) => fromRecord(record))
+    .filter((proposal) => proposal && !isProposalExpired(proposal));
+}
+
 function validateProposal(proposal, currentContents, options = {}) {
   const errors = [];
   if (!proposal) return { valid: false, errors: ["Missing proposal."], candidateContents: currentContents };
@@ -1012,6 +1023,7 @@ module.exports = {
   getProposal,
   saveProposal,
   isProposalExpired,
+  unexpiredProposals,
   validateProposal,
   authorizationMismatches,
   deriveSectionConstraints,

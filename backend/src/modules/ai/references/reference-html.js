@@ -14,6 +14,10 @@
 //   after.replace(addedItems, "") === before
 
 const parse5 = require("parse5");
+// §54: canonical home of the rubric wrapper pass. The implementation lives in
+// a pure shared util so the `templates` and `syllabus` read-time consumers can
+// import it without a cross-module barrel edge (eslint-plugin-boundaries).
+const { ensureTableWrappers } = require("../../../shared/utils/table-wrappers");
 
 const BOOKS_HEADING =
   '<p style="text-align:justify;margin-top:0pt;margin-bottom:0pt;line-height:1.15"><span><strong>Books</strong></span></p>';
@@ -216,7 +220,12 @@ function normalizeRubricTableAlignment(html) {
     const targets = new Set([...firstRowCells, ...numericCells]);
     if (!targets.size) continue;
     for (const cell of targets) setCellCenter(cell);
-    const after = parse5.serialize(tableNode);
+    // §54 corrigendum: parse5.serialize(node) serializes a node's CHILDREN,
+    // not the node itself — for a <table> it returns only <thead>/<tbody>,
+    // silently dropping the wrapper (the exact J4 symptom). Re-attach the
+    // original opening tag (attributes preserved) and the closing tag.
+    const openTag = before.match(/^<table\b[^>]*>/i)?.[0] ?? "<table>";
+    const after = openTag + parse5.serialize(tableNode) + "</table>";
     if (after !== before) output = output.slice(0, loc.startOffset) + after + output.slice(loc.endOffset);
   }
   return output;
@@ -235,4 +244,5 @@ module.exports = {
   appendBooksToReferences,
   canonicalizeBooksList,
   normalizeRubricTableAlignment,
+  ensureTableWrappers,
 };
