@@ -33,7 +33,12 @@ export function richTextReviewUnits(html: string) {
         const centeredBoldTitle = "tagName" in node && node.tagName === "p" &&
           /\btext-align\s*:\s*center\b/i.test(style) &&
           (node.childNodes ?? []).some(child => "tagName" in child && (child.tagName === "strong" || child.tagName === "b"));
-        const html = centeredBoldTitle ? serializeOuter(node) : serialize(node);
+        // §58: a canonical reference list `<ul data-list-style="disc" …>` has
+        // the same problem — children-only serialization drops the stored list
+        // envelope (and its data-list-style) from the suggestion preview. Keep
+        // the wrapper for list units too; nothing else changes.
+        const listUnit = "tagName" in node && (node.tagName === "ul" || node.tagName === "ol");
+        const html = centeredBoldTitle || listUnit ? serializeOuter(node) : serialize(node);
         unit = { key: JSON.stringify(path), html, nodeIds: [], start: location.startOffset, end: location.endOffset };
         units.push(unit);
       }

@@ -92,4 +92,20 @@ describe("embedded table AI review", () => {
     expect(titles).toHaveLength(4);
     expect(titles.every(p => p.style.textAlign === "center")).toBe(true);
   });
+  it("§58 keeps a canonical <ul data-list-style> envelope through the review-unit and preview path", () => {
+    const heading = '<p style="text-align:justify"><span><strong>Books</strong></span></p>';
+    const list = '<ul data-list-style="disc" data-list-indent="36" data-list-hanging="18" style="--list-indent:36pt;--list-hanging:18pt"><li><p><span>Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications.</span></p></li><li><p><span>Sharma, Ritika. 2024. Internet and web technologies. Wisdom Press.</span></p></li></ul>';
+    const suggested = heading + list;
+    // serialize(node) alone drops the <ul> wrapper (and its data-list-style);
+    // list units must keep serializeOuter so the preview renders the envelope.
+    const units = richTextReviewUnits(suggested);
+    const listUnit = units.find(unit => unit.html.includes("data-list-style"));
+    expect(listUnit).toBeDefined();
+    expect(listUnit!.html.startsWith('<ul data-list-style="disc"')).toBe(true);
+    render(<RichTextAiDiff current="" suggested={suggested} reviewGenerated wholeFieldKey="suggested_additional_references" />);
+    const ul = document.querySelector("ul[data-list-style]") as HTMLElement | null;
+    expect(ul).not.toBeNull();
+    expect(ul!.getAttribute("data-list-style")).toBe("disc");
+    expect(document.querySelectorAll("li").length).toBe(2);
+  });
 });
