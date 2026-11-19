@@ -3226,3 +3226,16 @@ Artifacts: `/tmp/opencode/rubric-fix/` copied to `test-records/rubric-fix/` (pro
 - Frontend vitest/tsc **skipped** (no frontend file changed; `frontend/next.config.ts` is pre-existing user-dirty and untouched).
 
 Commits: `fix(ai): wrap orphan rubric tables, expose grounding reasons, filter expired proposals` (code + tests) and `docs: record rubric table wrapper fixes (§54)`.
+
+## 55. Bibliography mode disposition — DROPPED by user decision (2026-11-19, worktree HEAD `c8083749`)
+
+Docs-only section: no code, tests, deploy, or VPS access. The pre-existing dirty `frontend/next.config.ts` and all other untracked files are untouched.
+
+- **User verdict (verbatim):** "if importing old syllabus template to new one i dont see that a problem at all" — bibliography-mode live testing **DROPPED**; old-style (standalone-bibliography) template support is **NOT a product concern**. The branch stays dormant, unit-covered, never live-tested; test only if a real template ever routes there.
+- **Corrected framing:** the earlier TODO "bibliography test blocked on importing an old DOCX" was a mis-framing — the import flow always worked; nothing needed fixing there.
+- **Key code facts documented (read-only investigation, no changes made):**
+  1. `referencePurpose` is LLM-emitted from the prompt rule at `backend/src/modules/templates/analysis/prompt.js:20` (bibliography = complete course bibliography; additional = explicitly supplementary; omitted when uncertain → legacy bibliography contract).
+  2. Routing flip = `allowsIndependentWeeklySources` (`backend/src/modules/templates/structure/semantic-mappings.js:188-192`): weekly only if EVERY reference-bearing entry has `semantic.confirmed === true` AND `referencePurpose === "additional"`; otherwise `sourceMembership = "bibliography"` (`reference-postprocess.js:698`). No runtime toggle exists.
+  3. The old-DOCX route is dead for live testing: IT-316 and Web-System-3-old learning-plan tables have no references column → `planLoops.length === 0` (`reference-postprocess.js:694`) → citation planning no-ops even when routing flips; Web-System-3-old.docx also fails the app extractor ("Cannot set property 'id' of null").
+  4. True old-style end-to-end support (standalone bibliography, no per-week column) = unimplemented product gap — confirmed NOT needed by user.
+  5. If ever tested: clone the structure JSON into a NEW template row + flip one entry to "bibliography" + bind ONE new draft (never flip the shared template — all 8 clone drafts bind it); test: routing assert, exhaustiveness negative/positive (`topic-citation-state.js:74`), rebuildBibliography, apply dependency, and the C1 identity-blind section guard (`section/reference-postprocess.js:166-184`).
