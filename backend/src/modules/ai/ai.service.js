@@ -34,7 +34,7 @@ const { applyGroupToContents } = require("./generation/delta-merger");
 const { ensureTableSeparationInContents } = require("./generation/table-spacing");
 const { enforceEditRunStructure } = require("./generation/enforce-edit-structure");
 const { postProcessSectionReferences } = require("./generation/section-reference-postprocess");
-const { planSectionReferenceCitations, liftReferenceMetadata, stripRowReferenceMetadata, finalizeScopedCitationGroups } = require("./generation/reference-postprocess");
+const { planSectionReferenceCitations, liftReferenceMetadata, stripRowReferenceMetadata, finalizeScopedCitationGroups, normalizeOperationGroupsFormatting } = require("./generation/reference-postprocess");
 const { runGenerationGuards } = require("./guard/generation-guards");
 // context loading moved to generation/generation-context-gate.js
 const { loadGenerationContext } = require("./generation/generation-context-gate");
@@ -360,6 +360,12 @@ async function runAuthorizedUpdatePath({
   // question, which is carried on the proposal below.
   const finalizeOptions = { course, instruction, callModel: deps?.callModel ?? generateOnce, onEvent, signal, assessmentRun, catalogEvidence, priorityBooks, exclusiveBooks: effectiveExclusiveBooks, overrideEvidenceForBookIds };
   await finalizeScopedCitationGroups(groups, currentContents, structure, finalizeOptions);
+  // §60: canonicalize the WHOLE reference cell on the bounded path (existing
+  // content + additions merged into one Books/ul/li blob) through the same
+  // shared gate the full/segment paths use. The apply executor writes this blob
+  // verbatim, so the save-time policy check sees one resolvable line per <li>.
+  // Prose fields are byte-identical; see adapter for the dual-format contract.
+  normalizeOperationGroupsFormatting(groups, currentContents, structure);
   const proposal = proposalService.createProposal({
     syllabusId,
     actorId,

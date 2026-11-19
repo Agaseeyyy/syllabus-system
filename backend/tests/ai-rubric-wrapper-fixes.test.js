@@ -8,7 +8,11 @@ const assert = require("node:assert/strict");
 
 const { ensureTableWrappers } = require("../src/modules/ai/references/reference-html");
 const { normalizeRubricTableAlignment } = require("../src/modules/ai/references/reference-html");
-const { normalizeDeterministicOutputFormatting } = require("../src/modules/ai/generation/reference-postprocess");
+const { normalizeDeterministicOutputFormatting, normalizeOperationGroupsFormatting } = require("../src/modules/ai/generation/reference-postprocess");
+const { canonicalizeWholeReferenceCell } = require("../src/modules/ai/references/reference-html");
+const { citationLinesFromReferenceText } = require("../src/modules/ai/references/citation-matching");
+const { buildOperationDocument } = require("../src/modules/ai/generation/operation-document");
+const { applyOperationGroup } = require("../src/modules/ai/generation/operation-executor");
 const { parseHtmlToParagraphs } = require("../src/modules/templates/builder/html-parse");
 const { withGroundingReasons, GENERIC_NOOP } = require("../src/modules/ai/generation/failure-reasons");
 const { unexpiredProposals } = require("../src/modules/ai/generation/proposal-service");
@@ -286,3 +290,133 @@ test("§57 choke point centers titles in rubric fields only; non-rubric fields s
   assert.equal(result.other_section, rubricHtml);
 });
 
+
+// --- §60: consolidated canonical storage — bounded path + dual-format consumers ---
+
+// "Books\n…" template example (≥200 chars) — the §58 detector for canonical
+// reference fields. Kept identical across all three paths by design.
+const BOOKS_EXAMPLE = "Books\n" +
+  "Michael T. Kalkbrenne. 2021. A Practical Guide to Instrument Development and Validation. CSPC Press. https://doi.org/10.7275/svg4-e671\n".repeat(3);
+
+// 13 legacy pre-§58 citation lines (the shape stored on the bounded path),
+// each >25 chars with author / year / title / publisher / URL.
+const LEGACY_13 = Array.from({ length: 13 }, (_, index) =>
+  `Legacy, Author ${index + 1}. ${2000 + index}. A legacy networking citation number ${index + 1}. Example Publisher. https://example.org/legacy/${index + 1}.`);
+
+// The exact three additions persisted by R6b / V1 (biblionumbers verbatim).
+const NEW_3 = [
+  "Sharma, Sanjay. 2020. A text book of computer networks. S.K. Kataria & Sons. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11275.",
+  "Rangisetti, Anil Kumar. 2023. Advanced network simulations simplified. Packt Publishing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30246.",
+  "Shin, Bongsik. 2022. A practical introduction to enterprise network and security management. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28535.",
+];
+
+const refEntry = (name) => ({ name, exampleContent: BOOKS_EXAMPLE, resourceContent: "references" });
+const refStructure = (name = "suggested_additional_references") => ({ variables: [refEntry(name)], loops: [] });
+const count = (text, re) => (String(text ?? "").match(re) ?? []).length;
+
+test("§60 ops-path whole-cell: 13 legacy lines + 3 additions -> one canonical Books/ul/16 li", () => {
+  const existingCell = LEGACY_13.join("\n");
+  const group = {
+    targetSection: "suggested_additional_references",
+    changes: { values: [{ operationId: "op-1", value: { text: NEW_3.join("\n"), marks: [] } }] },
+  };
+  normalizeOperationGroupsFormatting([group], { suggested_additional_references: existingCell }, refStructure());
+  const text = group.changes.values[0].value.text;
+  assert.equal(count(text, /<ul\b/g), 1);
+  assert.equal(count(text, /<li>/g), 16);
+  assert.equal(count(text, /<strong>Books<\/strong>/g), 1);
+  assert.equal(count(text, /data-list-style="disc"/g), 1);
+  // Every legacy line keeps its exact identity inside its own <li>.
+  for (const line of LEGACY_13) assert.equal(citationLinesFromReferenceText(text).includes(line), true, line);
+  for (const n of ["11275", "30246", "28535"]) assert.equal(text.includes(`biblionumber=${n}`), true);
+});
+
+test("§60 dual-format extraction: canonical / plain / mixed cells all yield per-citation lines", () => {
+  const canonical = canonicalizeWholeReferenceCell(NEW_3.join("\n"));
+  const canonLines = citationLinesFromReferenceText(canonical);
+  assert.deepEqual(canonLines, NEW_3); // author, title, year, URL all preserved, one per <li>
+  // Plain legacy cell — byte-identical to the pre-§60 split.
+  assert.deepEqual(citationLinesFromReferenceText(NEW_3.join("\n")), NEW_3);
+  // Mixed cell: a legacy plain line beside a canonical list.
+  const mixed = `${LEGACY_13[0]}\n\n${canonical}`;
+  assert.deepEqual(citationLinesFromReferenceText(mixed), [LEGACY_13[0], ...NEW_3]);
+  // Escaped canonical HTML (the old V1 mixed-cell defect shape) is decoded.
+  const escaped = `${NEW_3[0]}\n\n${canonical.replace(/</g, "&lt;").replace(/>/g, "&gt;")}`;
+  assert.equal(citationLinesFromReferenceText(escaped).length, 4);
+});
+
+test("§60 the exact V1 409 scenario: canonical whole cell resolves 3 lines; R1 control 11 lines", () => {
+  // V1 root cause: the mixed cell collapsed the whole <ul> into ONE line.
+  // The canonical whole cell must instead yield one resolvable line per <li>.
+  const group = { targetSection: "suggested_additional_references", changes: { values: [{ operationId: "op-1", value: { text: NEW_3.join("\n") } }] } };
+  normalizeOperationGroupsFormatting([group], { suggested_additional_references: LEGACY_13.join("\n") }, refStructure());
+  const canonicalCell = group.changes.values[0].value.text;
+  const lines = citationLinesFromReferenceText(canonicalCell);
+  assert.equal(lines.length, 16);
+  const additions = lines.filter(line => !LEGACY_13.includes(line));
+  assert.equal(additions.length, 3); // NOT 1 — this is the invariant the 409 broke
+  for (const line of additions) {
+    assert.match(line, /\b(?:19|20)\d{2}\b/); // year survived
+    assert.match(line, /biblionumber=\d+|doi\.org|https?:\/\//); // URL survived
+  }
+  // R1 control: a full-path canonical cell replacing an empty field.
+  const r1Cell = canonicalizeWholeReferenceCell(NEW_3.concat(LEGACY_13.slice(0, 8)).join("\n"));
+  assert.equal(count(r1Cell, /<li>/g), 11);
+  assert.equal(citationLinesFromReferenceText(r1Cell).length, 11);
+});
+
+test("§60 idempotency and full/segment paths unchanged", () => {
+  const once = canonicalizeWholeReferenceCell(NEW_3.join("\n"));
+  assert.equal(canonicalizeWholeReferenceCell(once), once);
+  assert.equal(canonicalizeWholeReferenceCell(""), "");
+  // Full path's plain helper still canonicalizes; canonical cell is a no-op.
+  assert.equal(count(canonicalizeWholeReferenceCell(NEW_3.join("\n")), /<li>/g), 3);
+});
+
+test("§60 ordinary prose/history fields stay byte-identical; rubric co-exists in one batch", () => {
+  const prose = "<p>This is a plain history field. Keep it exactly as authored.</p>";
+  const rubric = orphanBlock("MIDTERM PROJECT RUBRIC");
+  const groups = [
+    { targetSection: "course_history", changes: { values: [{ value: prose }] } },
+    { targetSection: "course_assessment_measures", changes: { values: [{ value: rubric }] } },
+  ];
+  const structure = { variables: [
+    { name: "course_history", exampleContent: null },
+    { name: "course_assessment_measures", exampleContent: "Criteria | Rating" },
+  ], loops: [] };
+  normalizeOperationGroupsFormatting(groups, {}, structure);
+  assert.equal(groups[0].changes.values[0].value, prose);
+  const rubricOut = groups[1].changes.values[0].value;
+  assert.equal(count(rubricOut, /<table>/g), 1);
+  assert.match(rubricOut, /text-align:\s*center/);
+  assert.match(rubricOut, /<p style="text-align:center"><strong>MIDTERM PROJECT RUBRIC<\/strong><\/p><table><thead>/);
+});
+
+test("§60 apply writes a canonical whole cell verbatim (no escaping); legacy plain value still appends", () => {
+  const def = { name: "suggested_additional_references", semantic: { id: "ref-uuid", role: "references", confirmed: true }, binding: "references" };
+  const structure = { variables: [{ ...def, ...refEntry("suggested_additional_references") }], loops: [] };
+  const baselineCell = LEGACY_13.join("\n"); // legacy plain cell (pre-§58 shape)
+  const doc = buildOperationDocument({ contents: { suggested_additional_references: baselineCell }, structure, keys: ["suggested_additional_references"] });
+  const target = [...doc.targets.values()].find(t => t.kind === "text");
+  const op = { id: "op-1", kind: "insert_text", targetId: target.id, selectionIds: [], anchorId: null, findText: null, mark: null, listType: null, count: 3, position: "after", instruction: "Insert selected books", dependsOn: [] };
+  const auth = { targetSection: "suggested_additional_references", definition: def, operations: [op] };
+  // Canonical whole-cell payload -> written verbatim.
+  const canonical = canonicalizeWholeReferenceCell(LEGACY_13.concat(NEW_3).join("\n"));
+  const applied = applyOperationGroup(baselineCell, auth, { values: [{ operationId: op.id, value: { text: canonical, marks: [] } }] }, structure);
+  assert.equal(count(applied, /<li>/g), 16);
+  assert.equal(count(applied, /&lt;ul/g), 0); // never escaped into text
+  assert.equal(count(applied, /<strong>Books<\/strong>/g), 1);
+  // Legacy plain payload -> unchanged plain append behavior.
+  const legacyApplied = applyOperationGroup(baselineCell, auth, { values: [{ operationId: op.id, value: NEW_3.join("\n") }] }, structure);
+  assert.equal(citationLinesFromReferenceText(legacyApplied).length, 16);
+  assert.equal(count(legacyApplied, /&lt;ul/g), 0);
+});
+
+test("§60 export parser sees the canonical books list written by the bounded path", () => {
+  const canonical = canonicalizeWholeReferenceCell(NEW_3.join("\n"));
+  const paragraphs = parseHtmlToParagraphs(canonical);
+  // The export parser renders each <li> as a bulleted run ("• …"), not a list node.
+  const bulletRuns = paragraphs.flatMap(paragraph => (paragraph.runs ?? []).map(run => run.text ?? ""));
+  assert.ok(bulletRuns.some(text => text.includes("•") && text.includes("Sharma")), JSON.stringify(paragraphs).slice(0, 400));
+  assert.ok(JSON.stringify(paragraphs).includes("biblionumber=11275"));
+});

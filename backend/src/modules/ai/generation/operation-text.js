@@ -71,14 +71,24 @@ function applyTextOperation(target, operation, value, selected = []) {
   if (operation.kind === "insert_text" && !find) {
     if (typeof value !== "string" || !value.trim()) throw new Error("Inserted text must not be empty.");
 
+    const owner = target.owner ?? target;
+    const ownerKey = String(owner.key ?? target.key ?? "");
+    const ownerRoot = owner.root ?? node;
+    // §60: the bounded path now stores a WHOLE canonical reference cell in the
+    // payload (existing content + additions merged by the shared normalizer).
+    // Write it verbatim as the field cell — never escape/append it as plain
+    // text, which produced the mixed cell behind the apply-time 409. Plain
+    // legacy payloads (no canonical envelope) keep the behavior below, so
+    // pre-§58 stored proposals still apply unchanged.
+    if (/reference/i.test(ownerKey) && typeof value === "string" && isFormattedReferencesCell(value)) {
+      setChildren(ownerRoot, value);
+      return descendants(ownerRoot, "li").at(-1) ?? ownerRoot;
+    }
     // FIX A (F3/RC2): a plain citation inserted into an already-formatted
     // references cell is SERVER-RENDERED, never handed to the model's markup
     // path. appendBooksToReferences splices canonical <li><p><span> bytes into
     // the Books list and leaves every other byte (including category groups)
     // untouched. Other fields keep the generic insertion behavior below.
-    const owner = target.owner ?? target;
-    const ownerKey = String(owner.key ?? target.key ?? "");
-    const ownerRoot = owner.root ?? node;
     if (/reference/i.test(ownerKey) && typeof value === "string" && !/<[a-z]/i.test(value)) {
       const ownerHtml = render(ownerRoot);
       if (isFormattedReferencesCell(ownerHtml)) {

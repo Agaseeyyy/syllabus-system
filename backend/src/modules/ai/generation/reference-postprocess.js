@@ -83,6 +83,68 @@ function normalizeDeterministicOutputFormatting(entries, result) {
   }
 }
 
+// §60 — third call site of the SAME normalization gate. The bounded operations
+// path (ai.service.js runAuthorizedUpdatePath) returns before both existing
+// gates (full: generate-chunked.js:1088; segment: section-reference-postprocess.js:234)
+// and writes generated values into `groups[].changes[].values[].value.text`
+// rather than a keyed result object. This adapter maps each payload under its
+// group's targetSection into the identical mutually-exclusive rubric/reference
+// detectors. For a Books-shaped reference field it canonicalizes the WHOLE cell
+// (existing field content + the operation's additions) into one Books/ul/li blob
+// via the §51 F0 writer; the apply-time executor then writes that blob verbatim,
+// so no mixed cell can reach the bibliography policy check. Prose/history fields
+// are byte-identical, rich-text marks are left untouched, and every transform
+// is idempotent. Invoked after finalizeScopedCitationGroups and before
+// createProposal — the symmetric finalization point of the other two paths.
+function normalizeOperationGroupsFormatting(groups, currentContents, structure) {
+  const { citationLinesFromReferenceText } = require("../references/citation-matching");
+  const { canonicalizeWholeReferenceCell } = require("../references/reference-html");
+  const entries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])].map((entry) => ({
+    name: entry?.name,
+    exampleContent: entry?.exampleContent,
+    resourceContent: entry?.resourceContent,
+  }));
+  for (const group of groups ?? []) {
+    const key = group?.targetSection;
+    const values = group?.changes?.values;
+    if (typeof key !== "string" || !Array.isArray(values)) continue;
+    const entry = entries.find(candidate => candidate.name === key);
+    if (!entry) continue;
+    const withValue = values.map(payload => {
+      const rich = Boolean(payload?.value && typeof payload.value === "object" && typeof payload.value.text === "string");
+      const text = rich ? payload.value.text : typeof payload?.value === "string" ? payload.value : null;
+      return { payload, rich, text };
+    }).filter(item => typeof item.text === "string");
+    if (!withValue.length) continue;
+    if (isRubricBearingEntry(entry)) {
+      // Same §54/§57 wrapping + centering as the full/segment paths.
+      for (const { payload, rich, text } of withValue) {
+        const result = { [key]: text };
+        normalizeDeterministicOutputFormatting(entries, result);
+        if (result[key] === text) continue;
+        if (rich) payload.value = { ...payload.value, text: result[key] };
+        else payload.value = result[key];
+      }
+      continue;
+    }
+    if (!isBooksShapedReferenceEntry(entry)) continue; // ordinary prose/history: byte-identical
+    // Merge the existing field's citation lines with every authorized addition,
+    // then canonicalize the merged whole cell once through the shared F0 writer.
+    const addedLines = withValue.flatMap(({ text }) => citationLinesFromReferenceText(text));
+    if (!addedLines.length) continue;
+    const existing = typeof currentContents?.[key] === "string" ? currentContents[key] : "";
+    const merged = citationLinesFromReferenceText(existing);
+    for (const line of addedLines) if (!merged.includes(line)) merged.push(line);
+    if (!merged.length) continue;
+    const wholeCell = canonicalizeWholeReferenceCell(merged.join("\n"));
+    if (!wholeCell || wholeCell === existing) continue;
+    for (const { payload, rich } of withValue) {
+      if (rich) payload.value = { ...payload.value, text: wholeCell };
+      else payload.value = wholeCell;
+    }
+  }
+}
+
 // Template-example variables carry institutional content (websites, tools)
 // copied verbatim; grounding passes must not treat them as catalog citations.
 function hasTemplateExampleContent(entry) {
@@ -1689,4 +1751,5 @@ module.exports = {
   rewritePartialOperationInstructions,
   syncOperationReviewMetadata,
   normalizeDeterministicOutputFormatting,
+  normalizeOperationGroupsFormatting,
 };

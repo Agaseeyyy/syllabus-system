@@ -178,6 +178,24 @@ function canonicalizePlainTextReferences(text) {
   return appendBooksToReferences("", lines);
 }
 
+/**
+ * §60 — canonicalize a WHOLE reference cell regardless of its current shape:
+ * plain newline-joined lines, canonical Books HTML, or a mixed/escaped cell.
+ * Every citation becomes exactly one canonical <li>; author/title/year/URL
+ * bytes inside the line are preserved (HTML entities are decoded by the shared
+ * extractor at read time, so catalog-policy resolution sees the same identity).
+ * Idempotent: an already-canonical cell is returned byte-identical. Reuses the
+ * §51 F0 writer (appendBooksToReferences) as the single renderer.
+ */
+function canonicalizeWholeReferenceCell(text) {
+  if (typeof text !== "string" || !text.trim()) return text;
+  if (isFormattedReferencesCell(text)) return text;
+  const { citationLinesFromReferenceText } = require("./citation-matching");
+  const lines = citationLinesFromReferenceText(text);
+  if (!lines.length) return text;
+  return appendBooksToReferences("", lines);
+}
+
 // ---------------------------------------------------------------------------
 // FIX B — deterministic rubric table alignment.
 //
@@ -363,6 +381,7 @@ module.exports = {
   appendBooksToReferences,
   canonicalizeBooksList,
   canonicalizePlainTextReferences,
+  canonicalizeWholeReferenceCell,
   normalizeRubricTableAlignment,
   ensureTableWrappers,
 };

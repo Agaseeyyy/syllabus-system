@@ -8,41 +8,68 @@
 const { KOHA_TAG } = require("./constants");
 const { parseFragment } = require("parse5");
 
-// Parse a references section into citation lines (identity/formatting only —
-// topic authorization never flows through this). HTML references sections
-// contribute list/paragraph content under a References heading; plain text
-// contributes non-markup lines.
+// §60 DUAL-FORMAT CONTRACT — the ONE consumer rule for reference fields.
+// Every path (full/chunked, segment, bounded operations) now stores the same
+// canonical Books/ul/li HTML; legacy plain-text proposals and pre-§58 drafts
+// still exist. This single extractor turns BOTH shapes into the same
+// one-line-per-citation list so the apply-time bibliography policy check, the
+// planners, the binders and the dedup/reuse guards all resolve identities
+// identically. Mixed cells (plain lines around a canonical list, or a cell that
+// once stored escaped canonical HTML) are handled as well.
+function unescapeTagMarkup(text) {
+  return String(text ?? "")
+    .replace(/&lt;/giu, "<")
+    .replace(/&gt;/giu, ">");
+}
+
 function citationLinesFromReferenceText(referenceText) {
   const text = String(referenceText ?? "");
-  if (/<h[1-6]\b|<(?:ul|ol|p)\b/i.test(text)) {
-    const nodes = parseFragment(text).childNodes ?? [];
-    const lines = [];
-    let inReferences = !/<h[1-6]\b/i.test(text);
-    const content = node => {
-      let value = node.nodeName === "#text" ? node.value : "";
-      for (const child of node.childNodes ?? []) value += content(child);
-      const href = node.tagName === "a" && node.attrs?.find(attribute => attribute.name === "href")?.value;
-      return href && !value.includes(href) ? `${value} ${href}` : value;
-    };
-    const collect = node => {
-      if (/^h[1-6]$/.test(node.tagName ?? "")) {
-        inReferences = /references|bibliography/i.test(content(node).trim());
-      } else if (inReferences) {
-        if (node.tagName === "li" || node.tagName === "p") lines.push(content(node).trim());
-        else for (const child of node.childNodes ?? []) collect(child);
-      } else {
-        for (const child of node.childNodes ?? []) collect(child);
-      }
-    };
-    for (const node of nodes) collect(node);
-    return lines.filter(line => line.length > 25);
+  const hasRawMarkup = /<(?:h[1-6]|ul|ol|p|li|table|div|br)\b/i.test(text);
+  const hasEscapedMarkup = /&lt;\s*\/?\s*(?:h[1-6]|ul|ol|p|li)\b/i.test(text);
+  if (!hasRawMarkup && !hasEscapedMarkup) {
+    // Legacy plain-text cell — byte-identical to the pre-§60 split.
+    return text
+      .split("\n")
+      .map((line) => line.trim())
+      // HTML lines (categorized reference sections carry <h4>/<li> markup)
+      // are not citation lines. Plain bibliographic lines only.
+      .filter((line) => line.length > 25 && !new RegExp("<h[1-6]|<li|<ul|<p[ >]").test(line));
   }
-  return text
-    .split("\n")
-    .map((line) => line.trim())
-    // HTML lines (categorized reference sections carry <h4>/<li> markup)
-    // are not citation lines. Plain bibliographic lines only.
-    .filter((line) => line.length > 25 && !new RegExp("<h[1-6]|<li|<ul|<p[ >]").test(line));
+  // Canonical HTML (or escaped/mixed HTML) — parse5 gives one line per <li>/<p>
+  // with author, title, year and URL preserved inside the line text.
+  const html = hasRawMarkup ? text : unescapeTagMarkup(text);
+  const nodes = parseFragment(html).childNodes ?? [];
+  const lines = [];
+  let inReferences = !/<h[1-6]\b/i.test(html);
+  const content = node => {
+    let value = node.nodeName === "#text" ? node.value : "";
+    for (const child of node.childNodes ?? []) value += content(child);
+    const href = node.tagName === "a" && node.attrs?.find(attribute => attribute.name === "href")?.value;
+    return href && !value.includes(href) ? `${value} ${href}` : value;
+  };
+  const collect = node => {
+    if (node.nodeName === "#text") {
+      // Mixed cell: plain legacy lines that sit beside the canonical list.
+      if (inReferences) {
+        for (const raw of String(node.value ?? "").split(/\r?\n/)) {
+          const line = raw.trim();
+          if (line.length > 25 && !new RegExp("<h[1-6]|<li|<ul|<p[ >]").test(line)) lines.push(line);
+        }
+      }
+      return;
+    }
+    if (/^h[1-6]$/.test(node.tagName ?? "")) {
+      inReferences = /references|bibliography/i.test(content(node).trim());
+      return;
+    }
+    if (inReferences && (node.tagName === "li" || node.tagName === "p")) {
+      lines.push(content(node).trim());
+      return; // a nested <p> inside an <li> is the same citation, not a second one
+    }
+    for (const child of node.childNodes ?? []) collect(child);
+  };
+  for (const node of nodes) collect(node);
+  return lines.filter(line => line.length > 25);
 }
 
 // Edit only bibliographic entries, never the neighboring Tools group. The
