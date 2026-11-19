@@ -3332,3 +3332,48 @@ Preview computed styles after the frontend passthrough: title `<p>` inline `text
 - Frontend: `pnpm exec tsc --noEmit` exit 0; focused vitest 3 files / 14 tests passed; eslint on touched files exit 0 with 0 output.
 
 Commits: `fix(ai): center rubric title paragraphs above generated rubric tables`, `fix(ui): preserve paragraph text-align in rich-text suggestion preview`, `docs: record rubric title centering (§57)`. Artifacts: `/tmp/opencode/title-center/` copied to `test-records/title-center/`.
+
+---
+
+## 58. Full-mode books canonicalization — one shared choke point (2026-11-19, worktree HEAD `8548ea7b`)
+
+**User report:** "books have no format again" on fresh generation. Scope = Auto, blank instruction, fresh draft IT 101 (`cmwndkqd80001x5sed52z5jsp`, 2027-2028 / 1st Semester). Pending proposal `prop_73dc1cc52141f727f8672b21` stored 3 real CSPC catalog books as PLAIN newline-joined text (0 `<ul>`, 0 `<li>`, 0 `data-list-style`, 0 `Books` heading). Full trace: `test-records/books-fmt/FINDINGS.md`.
+
+### 58.1 Root cause (verified, not re-diagnosed)
+
+Blank instruction + `Scope=Auto` → `mode="full"` (`use-draft-syllabus-ai.ts:263,312,335`) → `generateFullChunked` (`ai.service.js:1419-1426,1446`). Coordinated full seeds each references key with `""` and SKIPS `rebuildCategorizedReferenceGroups` / `humanizeReferenceKeys` (`generate-chunked.js:842-846,940-951`), so the chunked path never calls `canonicalizeBooksList`. `renderAdditionalReferenceViews` then uses `updateBibliographyText` (`additional-reference-view.js:59-60`), whose no-HTML branch newline-joins `canonicalCitation` strings (`citation-matching.js:50-55`). The segment path DOES canonicalize (`section-reference-postprocess.js:221` → `reference-postprocess.js:182`), but its guard `/<ul\b/i` cannot fire on plain text. The §54/§57 choke point `normalizeDeterministicOutputFormatting` only touched rubric fields, so nothing normalized Books on the full path. Latent frontend risk: `shared/rich-text-review.ts` `serialize(node)` (children-only) dropped a canonical `<ul data-list-style>` envelope in the suggestion preview once the backend fix shipped.
+
+### 58.2 Design — extend the shared choke point, not a second path-local patch
+
+The user's consistency requirement: **one shared choke point; no per-path special-casing.** Chosen design:
+
+- `backend/src/modules/ai/references/reference-html.js` gained `canonicalizePlainTextReferences(text)`: plain-text-only (no `<ul>/<ol>/<p>/…`), splits newline-joined citations, and wraps them through the §51 F0 writer `appendBooksToReferences("", lines)` → byte-exact `<strong>Books</strong>` heading + `<ul data-list-style="disc" data-list-indent="36" data-list-hanging="18">` + `<li><p><span>` items. Any cell already carrying a list or block markup is returned **byte-identical** (idempotent), so segment-path output is a zero-diff no-op.
+- `backend/src/modules/ai/generation/reference-postprocess.js` extended `normalizeDeterministicOutputFormatting` (the same §54/§57 gate) with a reference-bearing detector (`/reference|bibliograph/i` on the field name **and** a Books-shaped template example ≥200 chars beginning `Books\n`/`References\n`). Rubric and reference detectors are mutually exclusive, so cross-field isolation holds. Weekly plain-text cells (no Books example) are deliberately untouched.
+- `generate-chunked.js` now calls that same shared normalizer once at finalization over **all** structure entries, mirroring the segment path's `clearUnverifiableReferencesOnOutage` call. The coordinated full path authors its reference views outside `runChunk`, so those cells never passed the per-chunk gate; normalizing every field at the end makes rubric and Books formatting structurally symmetric. The call is tolerant (`?.`) of the partial `./reference-postprocess` stubs used by the orchestration tests.
+
+Frontend: `shared/rich-text-review.ts` keeps `serializeOuter` for `<ul>/<ol>` review units (extending the §57 centered-bold-`<p>` case), so the stored list envelope + `data-list-style` survive in the suggestion preview. Everything else stays byte-identical.
+
+### 58.3 Verification
+
+In-memory proof against the REAL stored `prop_73dc1cc5…` text (SELECT-only; `test-records/books-fix/inmemory-proof.log`):
+
+| Snapshot | len | `<ul` | `<li>` | `data-list-style` | `Books` heading | `biblionumber=` | newlines |
+|---|---|---|---|---|---|---|---|
+| Stored proposal text (before) | 442 | 0 | 0 | 0 | 0 | 3 | 2 |
+| After shared choke point (verbatim) | 984 | 1 | 3 | 1 | 1 | 3 | 1 |
+
+Years 2021/2024/2019 and all three titles/URLs preserved verbatim; second pass byte-identical (idempotent). Rubric field of the same proposal byte-identical when only the reference entry is passed (cross-field isolation).
+
+One **full-mode** replay (blank instruction, Scope defaults, references among targets) on the repro draft: job `30846b6c788a9953e366b463` → `done`, new proposal `prop_86611bf1b67ff4ed11c89abd` (9 groups). Its references cell: `len 742 / <ul 1 / <li 2 / data-list-style 1 / Books 1 / biblionumber 2`. PROPOSED `1 → 2` (the only DB change). Old `prop_73dc1cc5…` bytes **identical**, `updatedAt` still `2026-11-19 09:57:21.007`; draft `updatedAt` still `2026-11-19 09:56:09.213`, references field still empty. NO Accept/Reject/Apply/dismiss clicked. Playwright (`test-records/books-fix/preview-verification.json` + `.png`) confirmed the new suggestion preview renders `SUGGESTED → Books → <ul data-list-style="disc"> → 2 bullets`, with Accept/Reject controls present but untouched.
+
+**Old stored proposals are NOT rewritten.** The canonicalization is write-side only, applied to freshly generated output before persistence. Already-stored proposals keep their plain text until that field is **regenerated** — regenerate the references field (or run a fresh full generation) to obtain the canonical Books shape. No retroactive DB rewrite was performed.
+
+### 58.4 Gates
+
+- Backend focused (`ai-reference-html-shape`, `ai-rubric-wrapper-fixes`, `ai-update-generation-pipeline`, `ai-citation-selection-refusals`): **118 tests / 116 pass / 2 known failures** (`Real Learning Plan fields…`, `RF01/RF02…` — both in `final2-failures.txt`), including 5 new §58 tests.
+- Backend full `node --test "tests/*.test.js"`: **1716 tests / 1671 pass / 38 fail / 7 skip**; failure-name diff vs `test-records/retest-r12/final2-failures.txt` = **ZERO new / ZERO missing** (verified against a HEAD baseline run).
+- Backend eslint on changed files: 12 errors, all byte-identical at HEAD (verified via `git show HEAD:` + `--stdin`) → **0 new errors**.
+- Frontend: `pnpm exec tsc --noEmit` exit 0; focused vitest 2 files / 11 tests passed (incl. the new §58 `<ul data-list-style>` preview regression); eslint on touched files exit 0 (shared file is outside the frontend base path → 0 errors).
+
+Commits: `fix(ai): canonicalize references in full-mode generation output`, `fix(ui): preserve list envelopes in rich-text suggestion preview`, `docs: record full-path books canonicalization (§58)`. Artifacts: `/tmp/opencode/books-fix/` copied to `test-records/books-fix/`. Replays used: **1**.
+
