@@ -13,6 +13,7 @@ const { humanizeReferenceEntries } = require("../references/reference-humanizer"
 const { KOHA_MIN_CITES, REFERENCE_TOTAL_ENTRIES } = require("../references/constants");
 const {
   canonicalizeBooksList,
+  canonicalizePlainTextReferences,
   normalizeRubricTableAlignment,
   ensureTableWrappers,
 } = require("../references/reference-html");
@@ -33,6 +34,19 @@ const {
 //    heading, so the baseline shape does not apply).
 const RUBRIC_BEARING_FIELD = /rubric|assessment_measures/i;
 
+// §58: a reference-bearing field whose template example demonstrates the
+// canonical Books list (the real "Books\nMichael T. Kalkbrenne. 2021. …" 1627
+// char example). Weekly plain-text reference cells have no such formatted
+// baseline and are deliberately left alone (they keep their separator style).
+const BOOKS_SHAPED_EXAMPLE = /^\s*(books|references)\s*[\r\n]/i;
+function isBooksShapedReferenceEntry(entry) {
+  const name = String(entry?.name ?? "");
+  const example = entry?.exampleContent;
+  return /reference|bibliograph/i.test(name) &&
+    typeof example === "string" && example.trim().length >= 200 &&
+    BOOKS_SHAPED_EXAMPLE.test(example);
+}
+
 function isRubricBearingEntry(entry) {
   const name = String(entry?.name ?? "");
   const example = entry?.exampleContent;
@@ -43,18 +57,29 @@ function isRubricBearingEntry(entry) {
 // Shared post-generation choke point. clearUnverifiableReferencesOnOutage is
 // called by BOTH the section and chunked paths after their generation passes;
 // reusing it keeps deterministic formatting in one gate cycle with no new file.
+// §58: reference-bearing fields join rubric fields here — the same single gate
+// owns both canonical shapes. Rubric and reference detectors are mutually
+// exclusive (field-name + template-example based), so neither path sees the
+// other's transformation.
 function normalizeDeterministicOutputFormatting(entries, result) {
   for (const entry of entries ?? []) {
-    if (!isRubricBearingEntry(entry)) continue;
-    const key = entry.name;
-    if (typeof result?.[key] !== "string") continue;
-    // Deliberately skipped: grading_system / grading_computation (no table
-    // example), weekly reference cells (plain text), all other prose fields.
-    // §54: wrap orphan table sections FIRST (the model often emits <thead>/
-    // <tbody> without a <table> parent); the alignment pass then sees real
-    // tables and centers headers/scores. Any field that already carries a
-    // table is untouched by the wrapper (idempotent), so §51 is preserved.
-    result[key] = normalizeRubricTableAlignment(ensureTableWrappers(result[key]));
+    const key = entry?.name;
+    if (typeof key !== "string" || typeof result?.[key] !== "string") continue;
+    if (isRubricBearingEntry(entry)) {
+      // Deliberately skipped: grading_system / grading_computation (no table
+      // example), weekly reference cells (plain text), all other prose fields.
+      // §54: wrap orphan table sections FIRST (the model often emits <thead>/
+      // <tbody> without a <table> parent); the alignment pass then sees real
+      // tables and centers headers/scores. Any field that already carries a
+      // table is untouched by the wrapper (idempotent), so §51 is preserved.
+      result[key] = normalizeRubricTableAlignment(ensureTableWrappers(result[key]));
+      continue;
+    }
+    if (isBooksShapedReferenceEntry(entry)) {
+      // Plain-text additions (full/chunked path) become the canonical Books
+      // list; already-canonical cells (segment path) are byte-identical.
+      result[key] = canonicalizePlainTextReferences(result[key]);
+    }
   }
 }
 

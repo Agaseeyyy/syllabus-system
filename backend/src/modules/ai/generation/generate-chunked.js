@@ -29,7 +29,7 @@ const {
 } = require("../references");
 const { referenceYearWindow } = require("./request-interpretation");
 const { scrubInstructionBleed } = require("../guard/instruction-scrub");
-const { rebuildCategorizedReferenceGroups, clearUnverifiableReferencesOnOutage, resolveReferenceSelections, planSectionReferenceCitations } = require("./reference-postprocess");
+const { rebuildCategorizedReferenceGroups, clearUnverifiableReferencesOnOutage, resolveReferenceSelections, planSectionReferenceCitations, normalizeDeterministicOutputFormatting } = require("./reference-postprocess");
 const { isAcademicTopic } = require("../references/plan-topics");
 const { humanizeReferenceEntries } = require("../references/reference-humanizer");
 const { createDocumentContext } = require("./document-context");
@@ -1073,6 +1073,19 @@ async function generateFullChunked({ llmModel, basePromptArgs, structure, schema
     referenceEvidenceByKey,
     callModel: generateOnce, onEvent: emitEvent,
   });
+  // §58: one shared normalization gate over EVERY generated field, mirroring
+  // the segment path's clearUnverifiableReferencesOnOutage call. The coordinated
+  // full path authors its reference views outside runChunk, so those cells never
+  // pass through the per-chunk gate; normalizing all entries here keeps Books
+  // (and rubric) formatting symmetric and byte-identical when already canonical.
+  const normalizedEntries = [...(structure?.variables ?? []), ...(structure?.loops ?? [])].map((entry) => ({
+    name: entry?.name,
+    exampleContent: entry?.exampleContent,
+    resourceContent: entry?.resourceContent,
+  }));
+  // Several pipeline tests stub `./reference-postprocess` with a partial export
+  // set; tolerate that here (production always exports the normalizer).
+  normalizeDeterministicOutputFormatting?.(normalizedEntries, mergedResult);
   createDocumentContext({ contents: { ...basePromptArgs.currentContents, ...contextSections }, structure,
     curriculumContext: basePromptArgs.curriculumContext }).validate(mergedResult);
   signal?.throwIfAborted();

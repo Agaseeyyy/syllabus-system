@@ -159,6 +159,25 @@ function canonicalizeBooksList(html) {
   return `${BOOKS_HEADING}\n${LIST_OPEN}${citations.map(bookItem).join("")}${LIST_CLOSE}`;
 }
 
+/**
+ * §58 — turn a PLAIN-TEXT reference cell (the newline-joined output of
+ * updateBibliographyText / canonicalCitation) into the canonical Books shape
+ * via the §51 F0 writer. This is the full/chunked-path counterpart of the
+ * segment path's canonicalizeBooksList guard: both land on the same byte shape.
+ *
+ * Deliberately narrow so it cannot corrupt other representations:
+ *  - already-canonical cells (any <ul>/<ol>/block markup) are byte-identical,
+ *    so the segment path is a zero-diff no-op (idempotent);
+ *  - empty/whitespace cells are returned unchanged.
+ */
+function canonicalizePlainTextReferences(text) {
+  if (typeof text !== "string" || !text.trim()) return text;
+  if (/<(?:ul|ol|p|h[1-6]|table|div|br)\b/i.test(text)) return text;
+  const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  if (!lines.length) return text;
+  return appendBooksToReferences("", lines);
+}
+
 // ---------------------------------------------------------------------------
 // FIX B — deterministic rubric table alignment.
 //
@@ -343,6 +362,7 @@ module.exports = {
   booksListEndOffset,
   appendBooksToReferences,
   canonicalizeBooksList,
+  canonicalizePlainTextReferences,
   normalizeRubricTableAlignment,
   ensureTableWrappers,
 };

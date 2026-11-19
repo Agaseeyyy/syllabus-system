@@ -173,3 +173,74 @@ test("FIX B: a rubric field with no table is left byte-identical", () => {
   const html = "<p>No table in this field.</p>";
   assert.equal(normalizeRubricTableAlignment(html), html);
 });
+
+// --- §58: full-mode plain-text references -> canonical Books list -----------
+
+const FULL_MODE_REFERENCES = [
+  "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+  "Sharma, Ritika. 2024. Internet and web technologies. Wisdom Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=31032.",
+  "3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069.",
+].join("\n");
+const BOOKS_SHAPED_EXAMPLE = "Books\n" + "Michael T. Kalkbrenne. 2021. A Practical Guide to Instrument Development and Validation. CSPC Press. ".repeat(4);
+const referenceEntry = { name: "suggested_additional_references", exampleContent: BOOKS_SHAPED_EXAMPLE, resourceContent: "references" };
+
+test("§58: plain-text full-mode references become the exact canonical Books list at the shared choke point", () => {
+  const result = { suggested_additional_references: FULL_MODE_REFERENCES };
+  normalizeDeterministicOutputFormatting([referenceEntry], result);
+  const out = result.suggested_additional_references;
+  const expected = BOOKS_HEADING + "\n" + LIST_OPEN +
+    FULL_MODE_REFERENCES.split("\n").map(bookItem).join("") + LIST_CLOSE;
+  assert.equal(out, expected);
+  assert.equal((out.match(/<ul\b/g) ?? []).length, 1);
+  assert.equal((out.match(/data-list-style="disc"/g) ?? []).length, 1);
+  assert.equal((out.match(/<li>/g) ?? []).length, 3);
+  assert.match(out, /<strong>Books<\/strong>/);
+  for (const citation of FULL_MODE_REFERENCES.split("\n")) {
+    assert.equal(out.includes(bookItem(citation)), true, citation);
+  }
+  for (const title of ["Computer fundamentals", "Internet and web technologies", "Computer systems and networking technology"]) {
+    assert.equal(out.includes(title), true, title);
+  }
+  for (const year of ["2021", "2024", "2019"]) assert.match(out, new RegExp(`\\b${year}\\b`));
+});
+
+test("§58: an already-canonical cell (segment path) is byte-identical through the choke point", () => {
+  const result = { suggested_additional_references: ITA315_CELL };
+  normalizeDeterministicOutputFormatting([referenceEntry], result);
+  assert.equal(result.suggested_additional_references, ITA315_CELL);
+  // A second pass is still a zero-byte no-op.
+  normalizeDeterministicOutputFormatting([referenceEntry], result);
+  assert.equal(result.suggested_additional_references, ITA315_CELL);
+});
+
+test("§58: any cell already carrying a <ul> is left byte-identical (idempotent guard)", () => {
+  const bareList = "<ul><li>Some Author. 2020. A title. Press.</li></ul>";
+  const result = { suggested_additional_references: bareList };
+  normalizeDeterministicOutputFormatting([referenceEntry], result);
+  assert.equal(result.suggested_additional_references, bareList);
+});
+
+test("§58: reference canonicalization and rubric normalization are cross-field isolated", () => {
+  const result = {
+    suggested_additional_references: FULL_MODE_REFERENCES,
+    course_assessment_measures: RUBRIC_TABLE,
+    grading_system: RUBRIC_TABLE,
+  };
+  normalizeDeterministicOutputFormatting([
+    referenceEntry,
+    { name: "course_assessment_measures", exampleContent: "Criteria | Rating" },
+    { name: "grading_system", exampleContent: null },
+  ], result);
+  assert.match(result.suggested_additional_references, /data-list-style="disc"/);
+  assert.match(result.course_assessment_measures, /text-align:center/);
+  assert.equal(result.grading_system, RUBRIC_TABLE);
+});
+
+test("§58: a weekly plain-text reference cell (no Books-shaped example) is left byte-identical", () => {
+  const weekly = "Week 1: Computer fundamentals\nWeek 2: Internet technologies";
+  const result = { weekly_references: weekly };
+  normalizeDeterministicOutputFormatting([
+    { name: "weekly_references", exampleContent: "Week 1: sample\nWeek 2: sample" },
+  ], result);
+  assert.equal(result.weekly_references, weekly);
+});
