@@ -3239,3 +3239,61 @@ Docs-only section: no code, tests, deploy, or VPS access. The pre-existing dirty
   3. The old-DOCX route is dead for live testing: IT-316 and Web-System-3-old learning-plan tables have no references column → `planLoops.length === 0` (`reference-postprocess.js:694`) → citation planning no-ops even when routing flips; Web-System-3-old.docx also fails the app extractor ("Cannot set property 'id' of null").
   4. True old-style end-to-end support (standalone bibliography, no per-week column) = unimplemented product gap — confirmed NOT needed by user.
   5. If ever tested: clone the structure JSON into a NEW template row + flip one entry to "bibliography" + bind ONE new draft (never flip the shared template — all 8 clone drafts bind it); test: routing assert, exhaustiveness negative/positive (`topic-citation-state.js:74`), rebuildBibliography, apply dependency, and the C1 identity-blind section guard (`section/reference-postprocess.js:166-184`).
+
+## 56. Suggestion-preview `text-align` preserved (2026-11-19, worktree HEAD `8f74e746`, deployed)
+
+Frontend-only, presentation-only fix. No backend file touched; no generation replay, no apply, no DB write, no config change. DB verified from `backend/.env`: `postgresql://postgres:postgres@127.0.0.1:5432/syllabus_catalog_prod_clone_20261103`. The pre-existing dirty `frontend/next.config.ts` was left untouched.
+
+### 56.1 Defect
+
+The AI SUGGESTION preview of a generated rubric showed the `Criteria` / `Rating` / `20` / `15` / `10` / `5` header cells left-aligned, although the stored proposal and the accepted editor/export were centered. Severity low–medium: the preview misrepresents what will be saved and can trigger unnecessary regeneration; **no data loss**.
+
+### 56.2 Root cause (verified, not re-diagnosed)
+
+`frontend/src/modules/syllabus/components/editor/rich-text-structure-diff.tsx:10-21` — `richTextTableAttributes()` rebuilt a cell's React `style` from `width`/`min-width` only (`style: width || minWidth ? { width, minWidth } : undefined`). Parse5 → React re-emission therefore discarded the stored inline `style="text-align:center"`. Both preview renderers share this helper: `rich-text-ai-diff.tsx:47` (→ `:69` `createElement(node.tagName, attrs, inner)`) and `rich-text-structure-diff.tsx:51`. A second, nested override was observed during verification: `FieldText` renders plain cell text as `<p class="rich-text-content">`, and `globals.css:342-343` re-applies `text-align: var(--field-text-align, justify)` — so passing `textAlign` to the `<th>` alone left the visible text left-aligned.
+
+**Stored data was never wrong.** Proposal `prop_bd0eec24e56ad9cb58d2c450` on draft `cmwnaaw9n0003spse1hgwyl3y` (real id; the report's `cmwnaaw9n00033spse1hgwyil3y` had transcription typos) stores 4 tables / 24 `<th>`, all with `style="text-align:center"` — the §54 normalizer result. The post-accept editor (`click-to-edit-field.tsx:61-64,149` → `cleanHtmlForDisplay`, which strips only font-size/font-family/color) and the DOCX export (`html-parse.js:516-522`) both read `text-align` correctly. This was **preview-only**.
+
+### 56.3 Fix
+
+In `richTextTableAttributes()`: extract `text-align` from the original inline style with the same declaration regex used for width/min-width, pass `textAlign` into the rebuilt React style object, and also set the `--field-text-align` custom property on the cell so the nested `p.rich-text-content` inherits the stored alignment instead of the field-level default. Only `text-align` is handled — no general style sanitizer. No backend files. Both consumption sites benefit because they share the helper. One regression test added to the existing colocated `frontend/test/rich-text-ai-diff.test.tsx` (repo pattern: tests live in `frontend/test/`, no new test file invented).
+
+Before / after of the helper:
+
+```js
+// BEFORE
+const width = style.match(/(?:^|;)\s*width\s*:\s*([^;]+)/i)?.[1]?.trim();
+const minWidth = style.match(/(?:^|;)\s*min-width\s*:\s*([^;]+)/i)?.[1]?.trim();
+return { className, colSpan, rowSpan, span,
+  style: width || minWidth ? { width, minWidth } : undefined };
+
+// AFTER
+const textAlign = style.match(/(?:^|;)\s*text-align\s*:\s*([^;]+)/i)?.[1]?.trim();
+return { className, colSpan, rowSpan, span,
+  style: width || minWidth || textAlign
+    ? { width, minWidth, textAlign, ...(textAlign ? { "--field-text-align": textAlign } : {}) }
+    : undefined };
+```
+
+### 56.4 Live verification (read-only UI; no Accept/Reject/Apply/dismiss clicked)
+
+| Check | Before | After |
+|---|---|---|
+| Criteria / Rating / 20 / 15 / 10 / 5 cells (24 instances across 4 tables): inline style | none | `text-align: center; --field-text-align: center;` |
+| Same cells: computed `text-align` | `justify` | `center` (24/24) |
+| Nested `p.rich-text-content` suggestion text: computed `text-align` | `justify` | `center` (24/24) |
+| Review chrome | `Review 9` | `Review 9` unchanged |
+| DB `syllabus_ai_update` counts | PROPOSED 1 / REJECTED 3 | PROPOSED 1 / REJECTED 3 (unchanged) |
+
+Screenshot after: `test-records/align-fix/preview-centered-final.png`; DOM evidence: `test-records/align-fix/preview-dom-after.json`; before evidence: `test-records/center-check/center-check-preview-dom.json` + `center-check-preview-rubric.png`.
+
+§54 regression: exact id `cmweqphg30001u9seyysrzc3i` is **absent** from this clone (`SELECT ... WHERE id LIKE 'cmweqphg3%'` → 0 rows; only 2 syllabi remain), so a live editor re-check on that id is not possible here. Archived screenshot `test-records/align-fix/it101-rubric-editor-regression.png` shows the accepted editor with centered headers; the accepted-editor code path does not consume `richTextTableAttributes`, so it is unaffected by this change.
+
+### 56.5 Gates
+
+- `pnpm exec tsc --noEmit` → exit 0, 0 output lines.
+- `pnpm exec vitest run test/rich-text-ai-diff.test.tsx test/rich-text-structure-review-regressions.test.tsx test/ai-field-diff.test.tsx` → exit 0; 3 files, 13 tests passed.
+- `pnpm exec eslint` on both touched source files + the test file → exit 0, 0 output lines (zero new errors/warnings).
+- Backend suites N/A (no backend file changed).
+
+Commits: `fix(ui): preserve text-align in rich-text suggestion preview` (8f74e746) + `docs: record suggestion-preview text-align fix (§56)`. Artifacts: `/tmp/opencode/align-fix/` copied to `test-records/align-fix/`.
