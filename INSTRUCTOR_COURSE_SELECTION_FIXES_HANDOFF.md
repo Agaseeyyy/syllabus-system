@@ -3491,3 +3491,23 @@ Cleanup: TEST fixtures restored (populated → `archived=true`; empty-refs left 
 `cmwndkqd80001x5sed52z5jsp` untouched (`updatedAt` still `2026-11-19T13:18:33.765Z`, PROPOSED 2, archived `f`);
 no user-draft generation, click, or apply. Playwright previews non-mutating (V4 `strongBooksCount=1`, one canonical
 `<ul>` envelope; no Accept/Reject/Apply/dismiss click). STOP rule never fired (no run failed).
+
+---
+
+## 62. Formatting-by-path matrix — final cells (2026-11-20, HEAD `5c866ef3…`)
+
+Focused round: fill the empty cells of the "formatting output-type × generation path" matrix. Only the four formatting contracts (Books canonical, rubric tables/centers, centered bold titles, preview/accept/export agreement). Full evidence `test-records/fmt-final/RESULTS.md`; raw `/tmp/opencode/fmt-final/`. 5/5 generation budget used, no contract FAIL, no source change, no fixes.
+
+| Path | BOOKS | RUBRIC | TITLES | APPLY+EXPORT |
+|---|---|---|---|---|
+| full (chunked) | PASSED-live (§59 R1 / §60 V4) | PASSED-live (R1/V4 4 tables/24 th/28 center) | PASSED-live (4 centered bold titles, 0 prose) | PASSED-live (R4 apply 200 + export; V1 books apply 200 + 17 li) |
+| dropdown-1 (single section) | PASSED-live (§60 V1 segment refs-only canonical; §62 F1 designed-gate attempts recorded) | PASSED-live (R3) | PASSED-live (R3) | PASSED-live (V1 apply + export) |
+| dropdown-multi (2–3 sections, no books) | DESIGNED-CLARIFICATION (§62 F3 identity gate on the multisection variant) | PASSED-live (R4) | PASSED-live (R4) | PASSED-live (R4 apply #1 200 + export) |
+| ops-refine (bounded REFINE) | PASSED-live (§60 V1) | PASSED-live (§62 F2: 72 REFINE cell edits; accepted cell 4 tables/24 th/28 center) | PASSED-live (§62 F2 export 4 centered bold titles, 0 prose) | PASSED-live (§62 F2 apply 200 + export 12 paras/4 table paras/4 `jc=center` titles) |
+| multisection (refs + rubric + books together) | DESIGNED-CLARIFICATION (§62 F3 `4f3cd138…` citation-identity refusal verbatim) | DESIGNED-CLARIFICATION (F3 no proposal; rubric alone proven on dropdown-multi) | DESIGNED-CLARIFICATION (F3 no proposal) | DESIGNED-CLARIFICATION (F3 no proposal; V1/V4 cover other paths) |
+
+New live proof — **F2** (job `5e7f381538acb3d1a458c37c`, proposal `prop_f38c04ec4f8a876cdc16e8c4`): segment `course_assessment_measures` + edit instruction → bounded REFINE, 72 cell-text values (no tables in the diff — the `<table>` wrappers live in the saved cell and are preserved verbatim). Preview: 4 tables, 6 centered th each, 4 centered bold titles, no Accept/Reject/Apply clicks. Apply HTTP 200 (`updatedAt 2026-11-19T18:09:50.490Z`); accepted cell `table=4/thead=4/th=24/center=28` (`cam` 10104→9349; `refs` byte-identical). Offline export probe: 12 paragraphs, 4 table paragraphs, 4 `jc=center` titles, 0 centered prose. Contracts #2/#3/#4 PASS.
+
+Designed terminals (no proposal, verbatim in RESULTS.md): F1a `2b32794a…` integrity-validation "Formatting must select a unique phrase…" on the already-canonical cell (the §47 server-side mark class — recorded, not fixed); F1b `e105278e…` subject-mismatch "different subject than \"Introduction to Computing\""; F1c `252fb84f…` and F3 `4f3cd138…` citation-identity refusals for invented `[RefId:…]` lines. All `GENERATION_FAILED`, `requiresClarification=false`, no 500s, no transport retries, no formatting-contract violation.
+
+DB deltas: TEST `cmwhd5bsz0000nysekudhr3ec` unarchived for the round, restored `archived=true`; only F2 apply mutated it (APPLIED 2→3, `updatedAt` bumped once). TEST `cmwnl711f00054wses1ui6xc1` unchanged (all its runs failed pre-proposal), left `archived=false` as found. User draft `cmwndkqd80001x5sed52z5jsp` untouched (`updatedAt 2026-11-19T13:18:33.765Z`, PROPOSED 2/APPLIED 1 identical). Sanity gate: focused `ai-rubric-wrapper-fixes` 30/30 pass, unchanged. **NO VPS deploy** — records/docs only; production already runs this source at `5c866ef3`.
