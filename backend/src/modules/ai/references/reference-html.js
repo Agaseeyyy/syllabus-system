@@ -186,6 +186,104 @@ function setCellCenter(node) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// §57 — rubric TITLE centering (server-owned, write-side only).
+//
+// Detection rule (deliberately conservative): for each real <table> in a
+// rubric-bearing field, look at the IMMEDIATELY-PRECEDING sibling paragraph,
+// skipping only whitespace text nodes and HTML comments. That paragraph is a
+// rubric title ONLY if ALL of its non-whitespace text sits inside <strong>/
+// <b> (the model's observed convention:
+//   <p><strong>MIDTERM PROJECT RUBRIC: …</strong></p><table>…).
+// Heading-caps alone does NOT qualify — non-bold prose before a table is left
+// byte-identical, so arbitrary prose paragraphs are never centered.
+//
+// The edit touches ONLY the <p> opening tag's `text-align` declaration: other
+// declarations and all inner bytes are preserved, an existing `text-align` is
+// merged (not overwritten wholesale), and a second pass is a zero-byte no-op.
+// Scope is inherited from the choke point's rubric-bearing-field gate; no
+// read-time/export parser changes (stored HTML is the single source of truth).
+// ---------------------------------------------------------------------------
+
+/** True only when every non-whitespace text node under a <p> is wrapped in <strong>/<b>. */
+function isEntirelyBoldParagraph(node) {
+  if (!node || node.tagName !== "p") return false;
+  const textNodes = nodeMatches(node, (child) => child.nodeName === "#text" && (child.value ?? "").trim());
+  if (!textNodes.length) return false;
+  return textNodes.every((textNode) => {
+    let parent = textNode.parentNode;
+    while (parent && parent !== node) {
+      if (parent.tagName === "strong" || parent.tagName === "b") return true;
+      parent = parent.parentNode;
+    }
+    return false;
+  });
+}
+
+/** Add/merge `text-align:center` into an opening tag's style attribute, byte-surgically. */
+function centerOpeningTag(openTag) {
+  const quotedStyle = openTag.match(/(\bstyle\s*=\s*)(["'])([\s\S]*?)\2/i);
+  if (!quotedStyle) {
+    // An unquoted style exists but is not matched — do not risk a duplicate attr.
+    if (/\bstyle\s*=/i.test(openTag)) return openTag;
+    return openTag.replace(/\s*\/?>$/, ' style="text-align:center">');
+  }
+  let value = quotedStyle[3];
+  if (/\btext-align\s*:/i.test(value)) {
+    value = value.replace(/\btext-align\s*:\s*[^;]+/i, "text-align:center");
+  } else {
+    value = value.trim() ? `text-align:center;${value}` : "text-align:center";
+  }
+  return openTag.slice(0, quotedStyle.index) + quotedStyle[1] + quotedStyle[2] + value + quotedStyle[2] +
+    openTag.slice(quotedStyle.index + quotedStyle[0].length);
+}
+
+function centerRubricTitleParagraphs(html) {
+  let fragment;
+  try {
+    fragment = parse5.parseFragment(html, { sourceCodeLocationInfo: true });
+  } catch (_) {
+    return html;
+  }
+  const tables = nodeMatches(fragment, (node) => node.tagName === "table");
+  if (!tables.length) return html;
+
+  const seen = new Set();
+  const edits = [];
+  for (const table of tables) {
+    const siblings = table.parentNode?.childNodes ?? [];
+    const index = siblings.indexOf(table);
+    if (index < 0) continue;
+    let title = null;
+    for (let i = index - 1; i >= 0; i -= 1) {
+      const sibling = siblings[i];
+      if (sibling.nodeName === "#comment") continue;
+      if (sibling.nodeName === "#text") {
+        if (!(sibling.value ?? "").trim()) continue; // whitespace between title and table
+        break; // non-whitespace text: no adjacent title paragraph
+      }
+      if (isEntirelyBoldParagraph(sibling)) title = sibling;
+      break; // first element-like sibling decides (never center arbitrary prose)
+    }
+    if (!title) continue;
+    const startTag = title.sourceCodeLocation?.startTag;
+    const start = startTag?.startOffset;
+    const end = startTag?.endOffset;
+    if (typeof start !== "number" || typeof end !== "number" || seen.has(start)) continue;
+    const openTag = html.slice(start, end);
+    const centered = centerOpeningTag(openTag);
+    if (centered === openTag) continue;
+    seen.add(start);
+    edits.push({ start, end, text: centered });
+  }
+
+  let output = html;
+  for (const edit of edits.sort((a, b) => b.start - a.start)) {
+    output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
+  }
+  return output;
+}
+
 function normalizeRubricTableAlignment(html) {
   if (typeof html !== "string" || !/<table\b/i.test(html)) return html;
   let fragment;
@@ -228,7 +326,9 @@ function normalizeRubricTableAlignment(html) {
     const after = openTag + parse5.serialize(tableNode) + "</table>";
     if (after !== before) output = output.slice(0, loc.startOffset) + after + output.slice(loc.endOffset);
   }
-  return output;
+  // §57: center the bold title paragraph immediately above each rubric table.
+  // Runs after cell alignment so both passes are one idempotent write-side step.
+  return centerRubricTitleParagraphs(output);
 }
 
 module.exports = {

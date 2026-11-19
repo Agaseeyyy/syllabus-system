@@ -196,3 +196,93 @@ test("#4 pending list keeps the fromRecord shape and an empty input stays empty"
   assert.deepEqual(unexpiredProposals([]), []);
   assert.deepEqual(unexpiredProposals(null), []);
 });
+
+// --- §57: rubric TITLE centering above generated rubric tables --------------
+
+const rubricBlock = (title, { styled = "" } = {}) =>
+  `<p${styled ? ` ${styled}` : ""}><strong>${title}</strong></p>` +
+  `<table><thead><tr><th>Criteria</th><th>20</th></tr></thead>` +
+  `<tbody><tr><td>Prose descriptor</td><td>Needs improvement.</td></tr></tbody></table>`;
+
+const TITLE = "COMPUTING WORKSTATION AND REQUIREMENTS PORTFOLIO RUBRIC";
+
+test("§57 the bold title paragraph immediately above a rubric table is centered", () => {
+  const out = normalizeRubricTableAlignment(rubricBlock(TITLE));
+  assert.match(out, new RegExp(`^<p style="text-align:center"><strong>${TITLE}</strong></p><table>`));
+  // Cell centering (§51/§54) is untouched; only the title paragraph gained alignment.
+  assert.match(out, /<th style="text-align:center">Criteria<\/th>/);
+  assert.match(out, /<td>Prose descriptor<\/td>/);
+});
+
+test("§57 all four rubric titles in one field are centered, tables unchanged", () => {
+  const input = [1, 2, 3, 4].map((n) => rubricBlock(`RUBRIC ${n}`)).join("");
+  const out = normalizeRubricTableAlignment(input);
+  assert.equal((out.match(/<p style="text-align:center"><strong>RUBRIC \d<\/strong><\/p>/g) ?? []).length, 4);
+  assert.equal((out.match(/<table>/g) ?? []).length, 4);
+  assert.equal((out.match(/<thead>/g) ?? []).length, 4);
+  assert.equal((out.match(/<th style="text-align:center">/g) ?? []).length, 8);
+  // Descriptor cells (prose) are untouched by both passes, all four times.
+  assert.equal((out.match(/<td>Prose descriptor<\/td>/g) ?? []).length, 4);
+  assert.equal((out.match(/<td>Needs improvement\.<\/td>/g) ?? []).length, 4);
+});
+
+test("§57 a second pass is a byte-for-byte no-op (idempotent)", () => {
+  const once = normalizeRubricTableAlignment([1, 2, 3, 4].map((n) => rubricBlock(`RUBRIC ${n}`)).join(""));
+  assert.equal(normalizeRubricTableAlignment(once), once);
+  assert.equal(normalizeRubricTableAlignment(normalizeRubricTableAlignment(once)), once);
+});
+
+test("§57 non-bold prose (and heading-caps prose) before a table is NOT centered", () => {
+  const prose = `<p>This paragraph merely describes the rubric criteria in prose.</p><table><tr><th>Criteria</th></tr></table>`;
+  const caps = `<p>COMPUTING WORKSTATION AND REQUIREMENTS PORTFOLIO RUBRIC</p><table><tr><th>Criteria</th></tr></table>`;
+  const proseOut = normalizeRubricTableAlignment(prose);
+  const capsOut = normalizeRubricTableAlignment(caps);
+  assert.match(proseOut, /^<p>This paragraph merely/);
+  assert.match(capsOut, /^<p>COMPUTING WORKSTATION/);
+  assert.equal((proseOut.match(/<p style=/g) ?? []).length, 0);
+  assert.equal((capsOut.match(/<p style=/g) ?? []).length, 0);
+});
+
+test("§57 an intervening prose paragraph stops title detection (conservative)", () => {
+  const html = `<p><strong>RUBRIC TITLE</strong></p><p>Some prose between.</p><table><tr><th>Criteria</th></tr></table>`;
+  const out = normalizeRubricTableAlignment(html);
+  assert.match(out, /^<p><strong>RUBRIC TITLE<\/strong><\/p>/);
+  assert.match(out, /<p>Some prose between\.<\/p>/);
+});
+
+test("§57 whitespace and comments between title and table are allowed", () => {
+  const html = `<p><strong>RUBRIC TITLE</strong></p>\n<!-- keep -->\n<table><tr><th>Criteria</th></tr></table>`;
+  const out = normalizeRubricTableAlignment(html);
+  assert.match(out, /^<p style="text-align:center"><strong>RUBRIC TITLE<\/strong><\/p>\n<!-- keep -->\n<table>/);
+});
+
+test("§57 an already-centered title is preserved byte-identically", () => {
+  // Header cells are pre-centered too, so the entire field must be a zero-byte no-op.
+  const html = `<p style="text-align:center"><strong>${TITLE}</strong></p>` +
+    `<table><thead><tr><th style="text-align:center">Criteria</th><th style="text-align:center">20</th></tr></thead>` +
+    `<tbody><tr><td>Prose descriptor</td><td>Needs improvement.</td></tr></tbody></table>`;
+  assert.equal(normalizeRubricTableAlignment(html), html);
+});
+
+test("§57 style is merged: other declarations survive, an existing alignment is replaced", () => {
+  const merged = rubricBlock("RUBRIC", { styled: 'class="rt" style="margin:0pt;line-height:1.15"' });
+  const out = normalizeRubricTableAlignment(merged);
+  assert.match(out, /^<p class="rt" style="text-align:center;margin:0pt;line-height:1.15"><strong>RUBRIC<\/strong><\/p>/);
+  const replaced = rubricBlock("RUBRIC", { styled: 'style="margin:0pt;text-align:justify;color:#000"' });
+  const out2 = normalizeRubricTableAlignment(replaced);
+  assert.match(out2, /^<p style="margin:0pt;text-align:center;color:#000"><strong>RUBRIC<\/strong><\/p>/);
+});
+
+test("§57 choke point centers titles in rubric fields only; non-rubric fields stay byte-zero", () => {
+  const rubricHtml = [1, 2, 3, 4].map((n) => rubricBlock(`RUBRIC ${n}`)).join("");
+  const result = { course_assessment_measures: rubricHtml, grading_system: rubricHtml, other_section: rubricHtml };
+  normalizeDeterministicOutputFormatting([
+    { name: "course_assessment_measures", exampleContent: "Criteria | Rating" },
+    { name: "grading_system", exampleContent: null },
+    { name: "other_section", exampleContent: null },
+  ], result);
+  assert.equal((result.course_assessment_measures.match(/<p style="text-align:center"><strong>/g) ?? []).length, 4);
+  assert.equal(result.grading_system, rubricHtml);
+  assert.equal(result.other_section, rubricHtml);
+});
+
