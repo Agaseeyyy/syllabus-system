@@ -1,0 +1,74 @@
+{
+  "tag": "R1c",
+  "draft": "cmwhd5bsz0000nysekudhr3ec",
+  "section": "Suggested.Additional.References",
+  "steps": [
+    "URL http://localhost:3000/instructors/syllabi-list/cmwhd5bsz0000nysekudhr3ec?mode=edit",
+    "review wait failed: locator.waitFor: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name:",
+    "reviewButtons=0",
+    "reviewSections wait failed: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name:",
+    "reviewSectionsCount=0",
+    "URL_AFTER=http://localhost:3000/instructors/syllabi-list/cmwhd5bsz0000nysekudhr3ec?mode=edit",
+    "sectionButtons=1",
+    "URL_SECTION=http://localhost:3000/instructors/syllabi-list/cmwhd5bsz0000nysekudhr3ec?mode=edit&section=sec-vars-vi-suggested-additional-references"
+  ],
+  "dom": {
+    "url": "http://localhost:3000/instructors/syllabi-list/cmwhd5bsz0000nysekudhr3ec?mode=edit&section=sec-vars-vi-suggested-additional-references",
+    "strongBooksCount": 1,
+    "listEnvelopes": [
+      {
+        "tag": "UL",
+        "attrs": "data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"",
+        "li": 17,
+        "text": "Books/E-Book/ Internet sources:Crystal Panek, 2020, Networking Fundamentals, WileyIan P. Benitez. 2020. Basic Computer Networking: A Practic"
+      },
+      {
+        "tag": "UL",
+        "attrs": "data-list-style=\"disc\" data-list-indent=\"36\" data-list-hanging=\"18\" style=\"--list-indent:36pt;--list-hanging:18pt\"",
+        "li": 9,
+        "text": "Shin, Bongsik. 2022. A practical introduction to enterprise network and security management. CRC Press. https://library.cspc.edu.ph/cgi-bin/"
+      }
+    ],
+    "tables": [],
+    "centeredBoldTitles": [],
+    "reviewPanels": [
+      {
+        "cls": "rich-text-content overflow-x-auto [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-border [&_td]:p-2 [&_th]:border [&_th]:border-border [&_th]:p-2",
+        "tag": "DIV",
+        "books": true,
+        "ul": 2,
+        "table": 0,
+        "text": "Books\nCurrentBooks/E-Book/ Internet sources:Crystal Panek, 2020, Networking Fundamentals, WileyIan P. Benitez. 2020. Basic Computer Networking: A Practical Guide. Institutionally approved IM.Gordon Da"
+      },
+      {
+        "cls": "rich-text-content text-xs [&_p]:m-0 [&_p]:leading-relaxed keep-empty-line [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline overflow-x-auto max-w-full [&_table]:w-full [&_table]:border-collapse [&_table]:my-1.5 [&_th]:border [&_th]:border-current [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:font-semibold [&_th]:bg-current/5 [&_td]:border [&_td]:border-current [&_td]:px-2.5 [&_td]:py-1.5",
+        "tag": "DIV",
+        "books": true,
+        "ul": 0,
+        "table": 0,
+        "text": "Books"
+      },
+      {
+        "cls": "rich-text-content text-xs [&_p]:m-0 [&_p]:leading-relaxed keep-empty-line [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline overflow-x-auto max-w-full [&_table]:w-full [&_table]:border-collapse [&_table]:my-1.5 [&_th]:border [&_th]:border-current [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:font-semibold [&_th]:bg-current/5 [&_td]:border [&_td]:border-current [&_td]:px-2.5 [&_td]:py-1.5",
+        "tag": "DIV",
+        "books": false,
+        "ul": 1,
+        "table": 0,
+        "text": "Books/E-Book/ Internet sources:Crystal Panek, 2020, Networking Fundamentals, WileyIan P. Benitez. 2020. Basic Computer Networking: A Practical Guide. Institutionally approved IM.Gordon Davies, 2019, N"
+      },
+      {
+        "cls": "rich-text-content text-xs [&_p]:m-0 [&_p]:leading-relaxed keep-empty-line [&_ul]:list-disc [&_ul]:ml-4 [&_ol]:list-decimal [&_ol]:ml-4 [&_u]:underline overflow-x-auto max-w-full [&_table]:w-full [&_table]:border-collapse [&_table]:my-1.5 [&_th]:border [&_th]:border-current [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:font-semibold [&_th]:bg-current/5 [&_td]:border [&_td]:border-current [&_td]:px-2.5 [&_td]:py-1.5",
+        "tag": "DIV",
+        "books": false,
+        "ul": 1,
+        "table": 0,
+        "text": "Shin, Bongsik. 2022. A practical introduction to enterprise network and security management. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28535.Michał Mazur, A. Akse"
+      }
+    ],
+    "acceptButtonsPresent": [
+      "Accept field",
+      "Reject field"
+    ],
+    "bodyTail": ".wroc.pl/Content/155021/Networking-Guide-v1.3.0_e-book.pdf.\n\nForouzan, Behrouz A. 2022. Data communications & networking. McGraw-Hill. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=13216.\n\nMurray, Benjamin. 2022. Computer networking. Larsen & Keller. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28249.\n\nPeterson, Larry L. 2022. Computer networks. Morgan Kaufmann Publishers, an imprint of Elsevier. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=30440.\n\nTomsho, Greg. 2020. Guide to networking essentials. Cengage Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=26252.\n\nBenitez, Ian P. (unknown year). Workbook in network core competencies for computer system servicing. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28851.\n\nNoor Suhana Sulaiman et al. 2024. FUNDAMENTAL OF NETWORKING. http://dx.doi.org/10.58915/bk2023.018.\n\nJames Aweya. 2021. IP Routing Protocols: Fundamentals and Distance-Vector Routing Protocols. https://www.amazon.com/IP-Routing-Protocols-Fundamentals-Distance-Vector/dp/0367709627.\n\nAccept field\nReject field\nPrevious\nNext\nSave Draft\nSubmit for Review"
+  }
+}
