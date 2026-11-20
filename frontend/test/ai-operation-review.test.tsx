@@ -1,9 +1,38 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { SectionAiDiff } from "@/modules/syllabus/components/editor/section-ai-diff";
+import { toReviewChanges } from "@/modules/syllabus/utils/mappers/ai-proposal-review";
 import type { EditableSyllabusSection } from "@/modules/syllabus/types/editor";
+import type { AiUpdateProposal } from "@/modules/syllabus/types/ai";
 
 afterEach(cleanup);
+
+it("renders a review card with before/after cells from an ops-shaped proposal (§64)", () => {
+  const before = "<table><tbody><tr><td>Old criterion</td></tr></tbody></table>";
+  const path = [0, 0, 0, 0];
+  const proposal = {
+    proposalId: "prop_ops", syllabusId: "s", actorId: "u",
+    baseUpdatedAt: "x", contractVersion: 3, requiresClarification: false,
+    groups: [{
+      id: "group_1", operation: "REFINE", targetSection: "opaque",
+      changes: { values: [{ operationId: "op-a", value: "New criterion" }] },
+      metadata: { operations: [{ id: "op-a", kind: "replace_text", instruction: "Rewrite criterion", dependsOn: [],
+        location: { before: { rowId: null, field: null, path }, after: { rowId: null, field: null, path } } }] },
+    }],
+  } as unknown as AiUpdateProposal;
+  const pending = toReviewChanges(proposal, { opaque: before }).opaque as string;
+  expect(pending).toContain("New criterion");
+  const review = vi.fn();
+  const section = { id: "opaque", kind: "variable", label: "Any section" } as EditableSyllabusSection;
+  render(<SectionAiDiff section={section} existing={before} pending={pending}
+    operations={proposal.groups[0].metadata?.operations as never}
+    onReviewField={review} onAccept={vi.fn()} onReject={vi.fn()} />);
+  expect(screen.getAllByText("Current").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("Suggested").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("Old criterion").length).toBeGreaterThan(0);
+  fireEvent.click(screen.getByRole("button", { name: "Accept edit" }));
+  expect(review).toHaveBeenCalledWith(0, "op-a", "accept");
+});
 
 it("reviews explicit operations separately and leaves unchanged rich-text content neutral", () => {
   const review = vi.fn();

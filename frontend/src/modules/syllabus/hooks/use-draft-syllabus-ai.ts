@@ -5,6 +5,7 @@ import { useWatch, type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { restoreRichTextReviewUnit, type ClarificationOption } from "@syllabus-system/shared";
 import { getScheduleReviewSections } from "../utils/ai-schedule-review";
+import { toReviewChanges } from "../utils/mappers/ai-proposal-review";
 
 import {
   startSyllabusGeneration,
@@ -45,32 +46,17 @@ import type {
 } from "@/modules/syllabus/types/syllabus";
 import type { SyllabusDraftFormValues } from "@/modules/syllabus/types/wizard";
 
+/**
+ * Single review boundary (handoff §64): delegate to the shared adapter so the
+ * poll-success and reload-hydration paths derive identical previews. Ops-shaped
+ * `changes.values[]` becomes the same section string the diff renderer expects;
+ * standard proposals are passed through byte-for-byte.
+ */
 function deriveSuggestionPreviewFromProposal(
-  proposal?: AiUpdateProposal | null,
+  proposal: AiUpdateProposal | null | undefined,
+  currentContents?: Partial<SyllabusContents> | null,
 ): Partial<SyllabusContents> {
-  if (!proposal || !Array.isArray(proposal.groups)) return {};
-  const preview: Partial<SyllabusContents> = {};
-  for (const group of proposal.groups) {
-    if (!group.targetSection || group.changes === undefined) continue;
-    const section = group.targetSection;
-    if (group.operation === "APPEND") {
-      if (
-        group.changes &&
-        typeof group.changes === "object" &&
-        "newRows" in (group.changes as Record<string, unknown>) &&
-        Array.isArray((group.changes as { newRows: unknown }).newRows)
-      ) {
-        preview[section] = (group.changes as { newRows: SyllabusContents[string] }).newRows;
-      } else if (Array.isArray(group.changes)) {
-        preview[section] = group.changes as SyllabusContents[string];
-      }
-    } else if (typeof group.changes === "string" || Array.isArray(group.changes)) {
-      preview[section] = group.changes as SyllabusContents[string];
-    } else if (group.changes && typeof group.changes === "object") {
-      preview[section] = group.changes as SyllabusContents[string];
-    }
-  }
-  return preview;
+  return toReviewChanges(proposal, currentContents);
 }
 
 export function useDraftSyllabusAi({
@@ -516,7 +502,7 @@ export function useDraftSyllabusAi({
       const effectiveSuggestion =
         Object.keys(rawSuggestion).length > 0
           ? rawSuggestion
-          : deriveSuggestionPreviewFromProposal(data.proposal);
+          : deriveSuggestionPreviewFromProposal(data.proposal, form.getValues("contents"));
 
       const picked = pickEditableSuggestionKeys(effectiveSuggestion, editableSectionIds);
       const aiScoped = filterSuggestionToAiCopilotEligibleSections(picked, sections, form.getValues("contents"));
@@ -675,7 +661,7 @@ export function useDraftSyllabusAi({
           if (proposalRef.current) return; // a resumed run owns the review
           setCurrentProposal(proposal);
           proposalRef.current = proposal;
-          const preview = pickEditableSuggestionKeys(deriveSuggestionPreviewFromProposal(proposal), editableSectionIds);
+          const preview = pickEditableSuggestionKeys(deriveSuggestionPreviewFromProposal(proposal, form.getValues("contents")), editableSectionIds);
           const aiScoped = filterSuggestionToAiCopilotEligibleSections(preview, sections, form.getValues("contents"));
           if (Object.keys(aiScoped).length > 0) setPendingByKey((prev) => ({ ...prev, ...aiScoped }));
         } catch { /* Recovery is best-effort; a failed fetch must not block editing. */ }
