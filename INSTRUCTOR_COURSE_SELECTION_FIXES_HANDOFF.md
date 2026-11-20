@@ -3614,3 +3614,43 @@ Layer truth table:
 The literal claim is correct for the write path, but "not normalized at all" is overstated: read and export apply `ensureTableWrappers` generically (wrappers yes, centering no). A user-visible failure would require the model to emit an orphan table inside a grading cell, which was **not observed** in two attempts. Deferred hardening (only if ever needed — not done): a loop-row adapter applying `ensureTableWrappers` + `normalizeRubricTableAlignment` to each `criteria` string; do **not** widen for `grading_computation` (AI-locked → dead code); preview repair is YAGNI (read/export already cover the persisted draft).
 
 Evidence: `test-records/grading-proof/RESULTS.md`.
+
+---
+
+## 66. Week-gap targeted discovery fix — deployed (2026-11-21)
+
+Feature commit `0ddeae88`, parent `20469ea5`. Full report and raw artifacts: `test-records/week-gap-fix/REPORT.md`. User draft `cmwox7n08000hlasezq433nj4` was never touched; only the named `WEEKGAP TEST …` clone and the archived IT 1211 fixture were used, and both are archived again.
+
+### Root cause (from §week8 report; not re-diagnosed)
+
+Catalog-assisted full generation (`catalogAssisted = Boolean(options.catalogAssisted) && !options.selectedBooks`, `topic-citation-planner.js:612`) sets `phases = []` (`:767`), skipping per-week discovery completely. Only model proposals plus one fixed replacement from the generic retained pool are judged (`:744-760`), so Week 8's empty mapping ends as `no_supported_evidence` (`:1039`) and is written as `""` (`:1154`). Offline `discoverCandidates()` returned 43 candidates including four ethics books that would pass; none were ever retrieved. Secondary diagnostics gap: `searchStats`/`draftLookups` were not persisted in proposal metadata.
+
+### Design (same grader; bounded; no prompt/config/migration change)
+
+After the proposed/replacement rounds and before gap classification, each instructional week still in the exact `no_supported_evidence` state gets **one** week-scoped `discoverCandidates()` call using its collapsed week phrase and course context. Top-K survivors are filtered by the existing source-tag, publication-year, excluded-id/title, bibliography-identity and exclusivity gates, then replayed through the **same** `reviewRetainedRound`/`decide()` assessor in a per-week isolated stage (no cross-fill). CARE/orientation/mapping-less rows are outside `active`; the fallback also requires `classification === "instructional"` and a substantive topic. No supported week is searched again; a failed or timed-out search leaves the original honest gap untouched; an aborted request propagates.
+
+Key code: `topic-citation-planner.js:69` (env reader), `:473-561` (`weekgap` round in the shared reviewer), `:788-918` (bounded fallback), `:1108` (summary), `:1342,1352` (events). Diagnostics flow through `reference-postprocess.js:933,1019,1030`, `fresh-generation-proposal.js:51,83`; `plan-topics.js:290` keeps the new working key out of row-context fingerprints.
+
+### Caps, kill switch, rollback
+
+`REFERENCE_WEEK_GAP_DISCOVERY` (default `true`; `"false"` = byte-identical legacy output, zero calls), `WEEK_GAP_MAX_WEEKS=3`, `WEEK_GAP_TOP_K=3`, `WEEK_GAP_TIMEOUT_MS=8000`, `WEEK_GAP_TOTAL_BUDGET_MS=20000`. Any numeric cap `0` disables exactly like the flag. Env is read per call. Rollback: set the flag false (or a cap to 0) and restart, **or** revert `0ddeae88`. Diagnostics `weekGapDiscovery: {enabled, weeksAttempted, candidatesAdded, elapsedMs, timeouts, skippedReason}` and `searchStats` are persisted in the learning-plan group metadata only on the enabled path; no UI panel added.
+
+### Gates (verbatim)
+
+- Focused suites: 309 tests / 306 pass / 3 known baseline failures; zero new vs clean HEAD (`comm` empty). New week-gap suite: **9/9 pass**, including a golden byte-identity test for flag-off and every caps-0 case.
+- FULL backend: feature 1739 / 1694 pass / 38 fail; HEAD 1716 / 1671 pass / 38 fail; failure-name diff **zero new / zero missing** and zero new vs `retest-r12/final2-failures.txt`.
+- ESLint changed files: 11 pre-existing errors on both sides, **zero new**.
+
+### Live matrix verdicts
+
+M1 flag OFF reproduced Week 8 empty (`no_supported_evidence`, job `1a598ced…`, 68,271 ms). M2 flag ON filled Week 8 with *The evolving landscape of ethical digital technology* (2021, campus; job `97ff1111…`, 66,270 ms). M3/M4/M8 show the fallback correctly dormant on non-catalog-assisted paths (no diagnostics, no regression; M8 with selected books has no duplicates). M5 (chunk) and M9 (IT 1211) ran the fallback with honest empties elsewhere. M6/M7/M10/M11/M12 are ANALYZED-NOT-RUN with code-path arguments in the report (pre-generation guards or already-exhausted test fixture; offline tests cover the gate). Representative apply returned HTTP 200 and the DB/PDF verbatim show the citation in Week 8; `week8-ref-12.png` is the rendered proof. 12/12 allowed submissions used.
+
+**Time-impact gate: PASS.** M2 − M1 = **−2,001 ms (−2.9%)**, within ≤20% and ≤15 s. The default flag therefore remains **ON**; the discovery overlapped coordinated generation (8,321 ms of fallback work, 0 timeouts).
+
+### What NOT to repeat
+
+- Do not change prompts, budgets, grader prompts or add a new grader — the fix reuses `reviewRetainedRound`/`decide` exactly.
+- Do not attach diagnostics as a plain row key without adding it to `CITATION_WORKING_KEYS` (that caused 13 transient focused failures).
+- Do not weaken the exclusive/citation-policy/identity filters for discovered books; a discovered record gets no exemption.
+- Do not treat the user's draft as a test fixture; clone it instead (as done here) and archive the clone afterwards.
+- Do not raise `WEEK_GAP_TOP_K` or the week cap to "improve recall" without re-running the M1/M2 time gate.
