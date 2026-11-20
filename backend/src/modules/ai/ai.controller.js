@@ -61,7 +61,18 @@ function runJob(job) {
       onProgress: (progress) => !controller.signal.aborted && jobStore.updateJob(job.id, { progress }),
       // Record pipeline decisions for the AI status panel.
       // Users view guard rejections, grounding gaps, and repairs in a persistent history.
-      onEvent: (type, message) => !controller.signal.aborted && jobStore.addJobEvent(job.id, type, message),
+      onEvent: (type, message) => {
+        if (controller.signal.aborted) return;
+        // §68 — instrumentation-only terminal summary. Keep the structured
+        // week-gap payload on the job itself (not the 300-char event ring) so a
+        // FAILED run still exposes staged vs judged even with no proposal. No
+        // other event type and no disabled run is affected.
+        if (type === "week_gap_diagnostics" && message && typeof message === "object") {
+          jobStore.updateJob(job.id, { weekGapDiagnostics: message });
+          return;
+        }
+        jobStore.addJobEvent(job.id, type, message);
+      },
       // Deliver completed sections early so users can review content during generation.
       onPartial: (partial) => !controller.signal.aborted && jobStore.updateJob(job.id, { partialResult: partial }),
     })

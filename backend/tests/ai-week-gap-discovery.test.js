@@ -86,7 +86,7 @@ const ENV_KEYS = ["REFERENCE_WEEK_GAP_DISCOVERY", "WEEK_GAP_MAX_WEEKS", "WEEK_GA
  * Run the real catalog-assisted planner with discovery stubbed at the boundary.
  * options.env sets flags per call, exactly as production reads them.
  */
-async function runPlanner({ env = {}, discovered = new Map(), discoveryDelay = 0, discoveryThrows = false, mode = "default", storeBooks = [GENERIC] } = {}) {
+async function runPlanner({ env = {}, discovered = new Map(), discoveryDelay = 0, discoveryThrows = false, mode = "default", storeBooks = [GENERIC], rows: customRows = null, onEvent = null } = {}) {
   const saved = Object.fromEntries(ENV_KEYS.map(key => [key, process.env[key]]));
   for (const key of ENV_KEYS) delete process.env[key];
   Object.assign(process.env, env);
@@ -122,7 +122,7 @@ async function runPlanner({ env = {}, discovered = new Map(), discoveryDelay = 0
     const cases = JSON.parse(options.syllabusPrompt).cases ?? [];
     return { decisions: modelDecision(cases, mode) };
   };
-  const rows = ROWS();
+  const rows = customRows ?? ROWS();
   // buildTopicRequirements mints `_rowId` in place; the planner asserts the same
   // rows it was given, so requirements and rows must share identity.
   const requirements = buildTopicRequirements(rows, COLUMNS);
@@ -142,6 +142,7 @@ async function runPlanner({ env = {}, discovered = new Map(), discoveryDelay = 0
       assessmentRun, decisionCache: assessmentRun.decisionCache, callModel,
       catalogAssisted: true, proposedBindings, declaredBindings: declared, annotationTransport: "ok",
       citationScope: "week",
+      ...(onEvent ? { onEvent } : {}),
     });
     return { outcome, searches, rows };
   } finally {
@@ -302,4 +303,163 @@ test("total budget stops further weeks", async () => {
   });
   assert.equal(searches.length, 1, "budget exhausted after the first call");
   assert.ok(outcome.summary.weekGapDiscovery.elapsedMs <= 400);
+});
+
+// ---------------------------------------------------------------------------
+// §68 — instrumentation-only per-week staged/judged detail. These tests never
+// assert a different fill/verdict; they assert that the SAME behavior is now
+// observable, that metadata is bounded, and that disabled runs emit nothing.
+// ---------------------------------------------------------------------------
+
+const ETHICS3 = [
+  ETHICS[0], ETHICS[1],
+  book("b_ethics3", "Computing ethics and professional responsibility",
+    ["Ethics, professional standards, intellectual property, privacy and responsible data use in computing"]),
+];
+const MANY_ETHICS = Array.from({ length: 8 }, (_, index) => book(`b_ethics_many_${index}`,
+  `Ethics and intellectual property in computing ${index}`,
+  ["Ethics, professional standards, intellectual property, privacy and responsible data use in computing"]));
+
+test("§68: staged vs judged detail (3 staged / 1 judged) with ids, titles and reasons", async () => {
+  const events = [];
+  const { outcome } = await runPlanner({
+    env: { REFERENCE_WEEK_GAP_DISCOVERY: "true", WEEK_GAP_TOP_K: "3" },
+    discovered: new Map([[WEEK8_PHRASE, ETHICS3]]),
+    mode: "rejectAll",
+    onEvent: (type, message) => events.push({ type, message }),
+  });
+  const diag = outcome.summary.weekGapDiscovery;
+  assert.equal(diag.weeks.length, 1);
+  const week = diag.weeks[0];
+  assert.equal(week.staged.length, 3, "all three candidates were staged");
+  assert.equal(week.judged.length, 1, "only the first candidate is replayed (unchanged behavior)");
+  assert.equal(week.notJudged.length, 2, "the other two are staged but not judged");
+  assert.equal(week.notJudgedReason, "only_first_candidate_replayed");
+  assert.ok(week.staged.length >= week.judged.length, "staged count >= judged count");
+  // Titles and ids are readable in both sets (rank order is not asserted —
+  // only that the judged book is the first staged one).
+  assert.deepEqual(new Set(week.staged.map(entry => entry.bookId)), new Set(["b_ethics1", "b_ethics2", "b_ethics3"]));
+  for (const entry of week.staged) {
+    assert.ok(typeof entry.title === "string" && entry.title.length > 0);
+    assert.ok(typeof entry.bookId === "string" && entry.bookId.length > 0);
+    assert.ok("year" in entry && "source" in entry);
+  }
+  assert.equal(week.judged[0].bookId, week.staged[0].bookId);
+  assert.equal(week.judged[0].title, week.staged[0].title);
+  assert.equal(week.judged[0].verdict, "unsupported");
+  assert.ok(typeof week.judged[0].reason === "string" && week.judged[0].reason.length > 0);
+  assert.equal(new Set(week.notJudged.map(entry => entry.bookId)).size, 2);
+  assert.ok(week.notJudged.every(entry => entry.bookId !== week.judged[0].bookId),
+    "not-judged never includes the judged book");
+  assert.ok(typeof week.weekRef === "string" && week.weekRef.length > 0);
+  assert.ok(typeof week.topicSnippet === "string" && week.topicSnippet.length > 0);
+  assert.ok(typeof week.query === "string" && week.query.length > 0);
+  // The terminal event carries the same object on the enabled path.
+  const terminal = events.filter(event => event.type === "week_gap_diagnostics");
+  assert.equal(terminal.length, 1, "one structured terminal summary event");
+  assert.deepEqual(terminal[0].message, diag);
+  assert.deepEqual(terminal[0].message.weeks[0].staged, week.staged);
+});
+
+test("§68: metadata size caps (max 5 staged/not-judged entries, max 3 weeks)", async () => {
+  const many = await runPlanner({
+    env: { REFERENCE_WEEK_GAP_DISCOVERY: "true", WEEK_GAP_TOP_K: "10" },
+    discovered: new Map([[WEEK8_PHRASE, MANY_ETHICS]]),
+    mode: "rejectAll",
+  });
+  const week = many.outcome.summary.weekGapDiscovery.weeks[0];
+  assert.equal(week.staged.length, 5, "staged capped at 5");
+  assert.equal(week.notJudged.length, 4, "not-judged capped at 5 (first is judged)");
+  assert.equal(week.judged.length, 1);
+  assert.equal(week.staged.length, week.judged.length + week.notJudged.length);
+
+  // Five eligible gap weeks with the behavior cap raised to five; diagnostics
+  // still describe at most three.
+  const fiveRows = Array.from({ length: 5 }, (_, index) => ({
+    week: `Week ${index + 1}`,
+    topic: `<p>Ethics and Professional Standards ${index + 1}</p><ul><li>Intellectual property and privacy in computing ${index + 1}</li></ul>`,
+    refs: "",
+  }));
+  const anyQuery = new Map();
+  anyQuery.get = () => MANY_ETHICS;
+  const capped = await runPlanner({
+    env: { REFERENCE_WEEK_GAP_DISCOVERY: "true", WEEK_GAP_MAX_WEEKS: "5", WEEK_GAP_TOP_K: "3", WEEK_GAP_TOTAL_BUDGET_MS: "20000" },
+    discovered: anyQuery,
+    rows: fiveRows,
+    mode: "rejectAll",
+  });
+  assert.equal(capped.outcome.summary.weekGapDiscovery.weeksAttempted, 5, "behavior cap raised to five (unchanged)");
+  assert.equal(capped.outcome.summary.weekGapDiscovery.weeks.length, 3, "diagnostics still capped at three weeks");
+});
+
+test("§68: flag off / caps zero emit no new payload and no terminal event", async () => {
+  for (const env of [
+    { REFERENCE_WEEK_GAP_DISCOVERY: "false" },
+    { REFERENCE_WEEK_GAP_DISCOVERY: "true", WEEK_GAP_MAX_WEEKS: "0" },
+    { REFERENCE_WEEK_GAP_DISCOVERY: "true", WEEK_GAP_TOP_K: "0" },
+  ]) {
+    const events = [];
+    const { outcome } = await runPlanner({
+      env,
+      discovered: new Map([[WEEK8_PHRASE, ETHICS3]]),
+      onEvent: (type, message) => events.push({ type, message }),
+    });
+    assert.equal(outcome.summary.weekGapDiscovery, undefined);
+    assert.equal(events.some(event => event.type === "week_gap_diagnostics"), false);
+  }
+});
+
+test("§68: the richer diagnostics object is fully stripped from the stable output", async () => {
+  const { outcome } = await runPlanner({
+    env: { REFERENCE_WEEK_GAP_DISCOVERY: "true" },
+    discovered: new Map([[WEEK8_PHRASE, ETHICS3]]),
+    mode: "rejectAll",
+  });
+  const stableText = stable(outcome);
+  assert.ok(outcome.summary.weekGapDiscovery.weeks.length >= 1, "diagnostics present");
+  assert.equal(stableText.includes("weekGapDiscovery"), false, "no diagnostics key in stable output");
+  assert.equal(stableText.includes("only_first_candidate_replayed"), false);
+  // Byte-identity vs HEAD is verified separately with a clean-HEAD worktree in
+  // the §68 evidence record; the only planner outputs are unchanged here.
+});
+
+test("§68: failed-run terminal poll JSON still carries the structured week payload (stub)", async () => {
+  const payload = { enabled: true, weeksAttempted: 1, candidatesAdded: 3, elapsedMs: 5, timeouts: 0, skippedReason: null,
+    weeks: [{ weekRef: "Week 8", topicSnippet: "Professional Standards...", staged: [
+      { bookId: "b1", title: "Ethics in IT", year: 2021, source: "CSPC_LIBRARY" },
+      { bookId: "b2", title: "Information ethics", year: 2020, source: "CSPC_LIBRARY" },
+      { bookId: "b3", title: "Computing ethics", year: 2022, source: "CSPC_LIBRARY" }],
+    judged: [{ bookId: "b1", title: "Ethics in IT", verdict: "unsupported", reason: "The excerpt does not teach the required subject." }],
+    notJudged: [{ bookId: "b2", title: "Information ethics" }, { bookId: "b3", title: "Computing ethics" }],
+    notJudgedReason: "only_first_candidate_replayed" }] };
+  const resolvedService = require.resolve("../src/modules/ai/ai.service");
+  const savedService = require.cache[resolvedService];
+  require.cache[resolvedService] = { id: resolvedService, filename: resolvedService, loaded: true,
+    exports: { generateSyllabusSuggestion: async ({ onEvent }) => {
+      onEvent?.("week_gap_diagnostics", payload);
+      throw new Error("downstream validation failed");
+    } } };
+  for (const path of ["../src/modules/ai/ai.controller", "../src/modules/ai/jobStore"]) delete require.cache[require.resolve(path)];
+  try {
+    const controller = require("../src/modules/ai/ai.controller");
+    const store = require("../src/modules/ai/jobStore");
+    const startRes = { status() { return this; }, json(b) { this.body = b; } };
+    await controller.generateSyllabusSuggestion({ body: { courseId: "course", mode: "full", instruction: "x" }, user: { id: "tester" } }, startRes, (e) => { throw e; });
+    const job = store.getJob(startRes.body.jobId);
+    for (let i = 0; i < 20 && job.status !== "failed"; i++) await new Promise(resolve => setImmediate(resolve));
+    assert.equal(job.status, "failed");
+    const pollRes = { status() { return this; }, json(b) { this.body = b; } };
+    await controller.getSyllabusSuggestionJob({ params: { jobId: job.id } }, pollRes, (e) => { throw e; });
+    assert.deepEqual(pollRes.body.weekGapDiagnostics, payload, "FAILED run still exposes staged vs judged");
+    assert.equal(pollRes.body.weekGapDiagnostics.weeks[0].staged.length, 3);
+    assert.equal(pollRes.body.weekGapDiagnostics.weeks[0].judged.length, 1);
+
+    // A failed run that never emitted the event has no new field.
+    const plainJob = store.createJob({ mode: "full" });
+    store.updateJob(plainJob.id, { status: "failed", error: "no diagnostics" });
+    assert.equal(store.publicView(store.getJob(plainJob.id)).weekGapDiagnostics, undefined);
+  } finally {
+    if (savedService === undefined) delete require.cache[resolvedService];
+    else require.cache[resolvedService] = savedService;
+  }
 });

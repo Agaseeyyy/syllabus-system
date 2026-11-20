@@ -43,6 +43,9 @@ function createJob(params) {
     // Chunk-level progress for full-mode runs, e.g.
     // { steps: ["metadata","outcomes",...], done: ["metadata"], current: "outcomes", total: 4 }
     progress: null,
+    // §68 instrumentation-only terminal week-gap summary. Absent (null) unless
+    // the §66 fallback actually ran, so disabled/FAILED-early runs are unchanged.
+    weekGapDiagnostics: null,
     // Pipeline decision events, newest last:
     // { at, type, message } — types: guard_rejected | chunk_done |
     // grounding_gap | repaired | aligned | deduped | failed
@@ -174,6 +177,8 @@ function publicView(job) {
     contractVersion: job.status === "done" ? (job.result?.contractVersion ?? 2) : 2,
     progress: job.progress ?? undefined,
     events: job.events ?? undefined,
+    // §68 — structured week-gap detail, present for done AND failed runs.
+    weekGapDiagnostics: job.weekGapDiagnostics ?? undefined,
     partialResult: job.status === "running" ? (job.partialResult ?? undefined) : undefined,
     error: job.status === "failed" ? job.error : undefined,
     reasonCode: job.status === "failed" ? job.reasonCode : undefined,

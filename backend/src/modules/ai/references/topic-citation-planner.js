@@ -74,6 +74,24 @@ function weekGapEnv(name, fallback, { integer = false } = {}) {
   return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : fallback;
 }
 
+// §68 — instrumentation-only bounds for the per-week staged/judged detail.
+// These bound METADATA SIZE only; they never change discovery, assessment, the
+// ranking, the K cap, or any prompt. Entries beyond the cap are not staged or
+// judged differently — they are simply not described in the diagnostics.
+const WEEK_GAP_DIAG_MAX_WEEKS = 3;
+const WEEK_GAP_DIAG_MAX_ENTRIES = 5;
+const WEEK_GAP_NOT_JUDGED_REASON = "only_first_candidate_replayed";
+
+// Week label and topic excerpt for a diagnostic entry. Both are bounded so a
+// long heading or HTML payload cannot blow up proposal/job metadata.
+function weekGapWeekRef(requirement) {
+  const text = String(requirement?.weekText ?? requirement?.weekRef ?? requirement?.timeFrame ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  return text.slice(0, 80) || `row_${Number(requirement?.rowIndex ?? -1) + 1}`;
+}
+function weekGapTopicSnippet(topic) {
+  return String(topic?.text ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 140);
+}
+
 function normalizeText(value) {
   return String(value ?? "").toLowerCase().replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/\s+/g, " ").trim();
 }
@@ -380,6 +398,10 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // Suitability is a separate claim from coverage: it is recorded here and
   // rendered into review metadata, never into an assignment edge or a gap.
   const suitabilityByRow = new Map();
+  // §68 — raw judge outcomes for week-gap rounds, keyed by the isolated stage.
+  // Filled inside reviewRetainedRound's existing assessNextRound (no new call),
+  // read back after the round to describe which staged book was actually judged.
+  const weekGapJudgedByStage = new Map();
   const repairedRows = new Set();
   const SUITABILITY_RANK = { suitable_reading: 2, not_suitable: 1, unavailable: 0 };
   // The reviewer's own graded relation decides whether a source that failed to
@@ -560,6 +582,19 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       item.assessedBooksByStage.get(stageKey).add(next.book.id);
       const decision = await decide(item.component.phrase, next.evidenceRecord, next.book, item.requirement, item.topic);
       signal?.throwIfAborted();
+      // §68 instrumentation only: record the verdict/reason the SAME reviewer
+      // already returned for a week-gap candidate. No new assessment, and the
+      // decision itself is untouched.
+      if (round === "weekgap") {
+        const judged = weekGapJudgedByStage.get(stageKey) ?? [];
+        // Prefer the reviewer's own explanation, then its reason code; a
+        // supported verdict has no refusal reason, so name its method instead
+        // of mislabelling it "not assessed".
+        const reason = decision.explanation ?? decision.reason ??
+          (decision.verdict === "supported" ? decision.method ?? "supported" : decision.coverageRelation ?? "not assessed");
+        judged.push({ bookId: next.book.id, verdict: decision.verdict ?? "unknown", reason: String(reason).slice(0, 300) });
+        weekGapJudgedByStage.set(stageKey, judged);
+      }
       if (decision.reason === "budget_exhausted") { item.retrievalStatus.truncated = true; item.budgetExhausted = true; item.budgetExhaustionReason = assessmentRun.stats.exhaustionReason ?? "unknown"; }
       if (decision.verdict === "supported") {
         item.supported.push({ ...next, decision });
@@ -799,7 +834,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   //   1. Set REFERENCE_WEEK_GAP_DISCOVERY=false (or any cap to 0) and restart
   //      the server — the legacy path, including byte-identical output, returns.
   //   2. Revert this feature commit.
-  const weekGapDiscovery = { enabled: false, weeksAttempted: 0, candidatesAdded: 0, elapsedMs: 0, timeouts: 0, skippedReason: null };
+  const weekGapDiscovery = { enabled: false, weeksAttempted: 0, candidatesAdded: 0, elapsedMs: 0, timeouts: 0, skippedReason: null, weeks: [] };
   const weekGapFlag = weekGapEnv("REFERENCE_WEEK_GAP_DISCOVERY", "true");
   if (catalogAssisted && weekScope && !annotationTransportMissing && !options.selectedBooks &&
     String(weekGapFlag).toLowerCase() !== "false" && !assessmentExhausted()) {
@@ -895,7 +930,31 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           const ranked = pool.map(candidate => bundleFor(candidate, item)).filter(Boolean).sort(rankBundles).slice(0, topK);
           if (!ranked.length) continue;
           weekGapDiscovery.candidatesAdded += ranked.length;
-          gapRounds.push({ item, stageKey, books: ranked.map(bundle => bundle.book), limit: ranked.length });
+          // §68 — describe the staged set. Only the first entry is replayed by
+          // the existing round (see the `fixed` map below); the rest are staged
+          // but not judged. This is pure observation — nothing here is fed back
+          // into ranking, eligibility, or the assessor.
+          const staged = ranked.slice(0, WEEK_GAP_DIAG_MAX_ENTRIES).map(bundle => ({
+            bookId: bundle.book.id,
+            title: bundle.book.title,
+            year: bundle.book.publishYear ?? null,
+            source: bundle.book.sourceTags?.[0] ?? null,
+            ...(bundle.book.similarity != null ? { similarity: bundle.book.similarity } : {}),
+          }));
+          const notJudged = ranked.slice(1, WEEK_GAP_DIAG_MAX_ENTRIES).map(bundle => ({ bookId: bundle.book.id, title: bundle.book.title }));
+          const weekEntry = {
+            weekRef: weekGapWeekRef(item.requirement),
+            topicSnippet: weekGapTopicSnippet(item.topic),
+            query: item.component.phrase,
+            staged,
+            judged: [],
+            notJudged,
+            ...(notJudged.length ? { notJudgedReason: WEEK_GAP_NOT_JUDGED_REASON } : {}),
+          };
+          const keepWeek = weekGapDiscovery.weeks.length < WEEK_GAP_DIAG_MAX_WEEKS;
+          if (keepWeek) weekGapDiscovery.weeks.push(weekEntry);
+          gapRounds.push({ item, stageKey, books: ranked.map(bundle => bundle.book), limit: ranked.length,
+            weekEntry: keepWeek ? weekEntry : null });
         }
         for (const round of gapRounds) {
           signal?.throwIfAborted();
@@ -905,10 +964,20 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             round.item.budgetExhaustionReason = reason;
             round.item.retrievalStatus.truncated = true;
             weekGapDiscovery.skippedReason = "assessment_budget_exhausted";
+            if (round.weekEntry) round.weekEntry.skippedReason = "assessment_budget_exhausted";
             break;
           }
           const fixed = new Map([[round.item.topic.annotationKey, { stageKey: round.stageKey, book: round.books[0], limit: round.limit }]]);
           await reviewRetainedRound({ stageTags: [round.stageKey], round: "weekgap", replacementByItem: fixed, eligibleExtra: new Set([round.item]) });
+          if (round.weekEntry) {
+            const judged = (weekGapJudgedByStage.get(round.stageKey) ?? []).slice(0, WEEK_GAP_DIAG_MAX_ENTRIES);
+            round.weekEntry.judged = judged.map(entry => ({
+              bookId: entry.bookId,
+              title: round.books.find(book => book.id === entry.bookId)?.title ?? entry.bookId,
+              verdict: entry.verdict,
+              reason: entry.reason,
+            }));
+          }
         }
         weekGapDiscovery.elapsedMs = Date.now() - startedAt;
       }
@@ -1351,6 +1420,11 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     : `Tried ${searchStats.retainedCandidates} retained and ${searchStats.sharedCandidates} post-block shared candidate/component pair(s); ${searchStats.retainedComponents} and ${searchStats.sharedComponents} component(s) supported respectively. Shared block searches: ${searchStats.blockQueries}. Attempts may reuse a decision or remain unassessed when the budget ends.`); } catch (_) {}
   if (weekGapDiscovery.enabled) {
     try { onEvent?.("citation_reuse", `Week-gap targeted discovery (§66, bounded): ${weekGapDiscovery.weeksAttempted} still-empty week(s) searched, ${weekGapDiscovery.candidatesAdded} top-ranked candidate(s) replayed through the existing reviewer in ${weekGapDiscovery.elapsedMs}ms; ${weekGapDiscovery.timeouts} timeout(s)${weekGapDiscovery.skippedReason ? `; stopped: ${weekGapDiscovery.skippedReason}` : ""}. No prompt, policy or grading rule changed.`); } catch (_) {}
+    // §68 — terminal summary event carries the SAME structured week detail as
+    // the proposal metadata. The controller persists this on the job so a run
+    // that fails after planning (no proposal) still exposes staged vs judged.
+    // Emitted only on the enabled path; the kill switch stays byte-identical.
+    try { onEvent?.("week_gap_diagnostics", weekGapDiscovery); } catch (_) {}
   }
   try { onEvent?.("citation_timing", `Discovery batches: ${searchStats.discoveryWallMs}ms wall time; assessment model calls: ${assessmentRun.stats.modelDurationMs ?? 0}ms cumulative request time, peak ${assessmentRun.stats.peakInFlight ?? 0} in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request.` +
     ` Discovery requests: ${searchStats.pathMetrics.requests} summing ${searchStats.pathMetrics.totalMs}ms path time (${Object.entries(searchStats.pathMetrics.pathMs).map(([path, ms]) => `${path} ${ms}ms`).join(", ") || "no path metrics"}); ${searchStats.pathMetrics.candidates} candidates, ${searchStats.pathMetrics.chunkOnlyCandidates} from chunks only (${searchStats.pathMetrics.chunkOnlyWithChunks} with retained chunks).`); } catch (_) {}
