@@ -3703,3 +3703,62 @@ Four generation submissions (3 model-backed, 1 pre-flight reject) all returned `
 ### Deploy
 
 **HELD — STOP RULE invoked.** Gates green, but the unexpected live no-proposal results triggered `DEPLOY … STOP RULE: unexpected result → no push, report verbatim`. Nothing pushed to `Agaseeyyy main`, no VPS deploy, no "deployed" memory write. Once explicitly cleared, push the prepared commits, FF parent `main`, then VPS: verify git HEAD, `PATH=/home/ubuntu/.nvm/versions/node/v22.23.4/bin:/home/ubuntu/.local/share/pnpm/bin pnpm build` exit 0, `pm2 restart syllabus-system`, pm2 online + healthz 200; then replace-append the §67 block to memory `projects/syllabus-system / instructor-book-selection-session7-2026-11-16` (memory_update REPLACES the whole content — read first and re-append).
+
+---
+
+## 68. Week-gap staged/judged diagnostics — 2026-11-21 (instrumentation only; no behavior change)
+
+Full evidence: `test-records/weekgap-instr/REPORT.md` (raw `/tmp/opencode/weekgap-instr/`). Base `dfd5ef6f`, DB `syllabus_catalog_prod_clone_20261103`, TEST fixtures only; user drafts `cmwox7n08…` / `cmwpebpk5…` untouched. Backend only, no UI panels.
+
+### Why
+
+§66 persisted only aggregate week-gap counts (`weeksAttempted`, `candidatesAdded`). Because the bounded fallback stages up to K candidates per week but only `round.books[0]` is replayed (`topic-citation-planner.js:910,515`), `candidatesAdded` counts **staged**, not **judged**, and diagnostics could not show which titles were staged vs judged (the 6 staged / 2 judged case). §68 records that distinction without touching the replay.
+
+### Schema (additive; existing fields unchanged)
+
+```json
+"weekGapDiscovery": {
+  "enabled": true, "weeksAttempted": 3, "candidatesAdded": 9, "elapsedMs": 6262,
+  "timeouts": 0, "skippedReason": null,
+  "weeks": [{
+    "weekRef": "Week 8 (5 hrs: 2 Lec, 3 Lab)",
+    "topicSnippet": "<140-char tags-stripped excerpt>",
+    "query": "<exact week-scoped discovery phrase>",
+    "staged": [{ "bookId": "...", "title": "...", "year": 2021, "source": "CSPC_LIBRARY", "similarity": 0.71 }],
+    "judged": [{ "bookId": "...", "title": "...", "verdict": "supported", "reason": "semantic_judgment" }],
+    "notJudged": [{ "bookId": "...", "title": "..." }],
+    "notJudgedReason": "only_first_candidate_replayed",
+    "skippedReason": "assessment_budget_exhausted"
+  }]
+}
+```
+
+`similarity` / `skippedReason` are optional; `notJudgedReason` appears only when there are unjudged entries. Caps bound metadata only: **max 3 weeks, max 5 entries each**. The verdict/reason comes from the SAME reviewer decision already made for the first candidate — no new assessment, call, cap, prompt or ranking change. Kill switch unchanged: `REFERENCE_WEEK_GAP_DISCOVERY=false` (or any cap `0`) emits nothing new (byte-identical).
+
+### How to read it
+
+- `staged ≥ judged` always; `staged == judged + notJudged` in the common case. A `judged[].verdict` of `unsupported` with a readable `reason` means the first staged book was reviewed and refused; the `notJudged` titles are the candidates that were staged but never replayed.
+- **Proposal:** `proposal.groups[].metadata.weekGapDiscovery` on the `learning_plan` group (same `citationDiagnostics` path as §66; `stripRowReferenceMetadata` keeps it out of saved content; `citationDiagnostics` is already in `CITATION_WORKING_KEYS`, so no §66-style desync).
+- **Terminal / FAILED runs:** the same object is emitted as `week_gap_diagnostics` and persisted by the controller as `job.weekGapDiagnostics`, exposed in the job poll JSON (`publicView`) for both `done` and `failed` runs. A run that fails after planning still carries the payload. The human-readable `citation_reuse` event is unchanged.
+
+### Gates (verbatim)
+
+- New unit suite: **14/14 pass** (3 staged / 1 judged with ids, titles, reasons and `notJudgedReason`; size caps; flag-off emits nothing; diagnostics stripped from stable output; FAILED-run stub carries the payload).
+- Golden byte-identity vs clean HEAD worktree: `diff` exit 0, sha256 `860f5b85…`, 4467 bytes both.
+- Focused suites: 356 / 352 pass / 4 known baseline failures → zero new.
+- FULL backend: instrumented 1761 / 1716 / 38 fail vs clean HEAD 1756 / 1711 / 38 fail; failure-name diff vs HEAD and vs `final2-failures.txt`: **zero new / zero missing**.
+- ESLint changed files: 1 error (`no-unsafe-finally`) pre-existing at HEAD (line shifted only) → zero new.
+
+### Live proof
+
+One refined generation run on TEST fixture `weekgap_instr_it101_20261121` (full, catalog-assisted, no selected books): job `be8449e3e6a12e6bf6d72cfd`, `done`, 60,841 ms. Three weeks each showed `staged 3 / judged 1 / notJudged 2` with readable titles and `notJudgedReason: only_first_candidate_replayed`; proposal metadata and the terminal poll field carried byte-equal payloads. No applies; fixture archived after the run. Full verbatim JSON in the report.
+
+### Deploy
+
+Automatic via GitHub CI/CD on push to `Agaseeyyy main` (user-established pattern). Verify on VPS: HEAD, pm2 online, healthz 200; if CI/CD does not complete within ~10 minutes, report — do not manually build/restart unless the established pattern requires it.
+
+### What NOT to repeat / next step
+
+- Do not change the replay, K cap, assessor, prompts or ranking under this section — that is a separate behavior change with its own golden/failure-name diff.
+- Do not expose the payload in saved content (keep it in group metadata / job state only).
+- **Next analysis step:** complete the top-K replay (judge all staged candidates, not just `round.books[0]`) now that the staged-vs-judged evidence quantifies the missed set; gate it as its own behavior round.
