@@ -1,0 +1,1248 @@
+{
+  "id": "3fc17052d33abcbf4d73ad6e",
+  "status": "done",
+  "standardsRevision": "20a05ec703331eb662ba820fd1a53c080d92653c6cb4c9459e2abc846d482b04",
+  "result": {
+    "mode": "section",
+    "suggestion": {
+      "learning_plan": [
+        {
+          "desired_learning_outcomes": "<p><strong>CO1:</strong> Apply fundamental computing concepts and data representation principles to explain how computer systems process information.</p><p><strong>CO8:</strong> Recognize personal knowledge gaps and plan independent learning to address emerging computing demands.</p><ul><li>Recognize the institutional VMG and the course policies, grading system, and flexible learning arrangement.</li><li>Describe the scope of the computing industry and the roles of the Information Technology profession.</li><li>Identify computing disciplines and career paths in business and industry.</li><li>Examine personal entry skills and record them in a learning log.</li></ul>",
+          "content_area": "<p><strong>Course Orientation and the Computing Discipline</strong></p><ul><li>VMG of the institution, course policies, grading system, and flexible learning arrangement</li><li>Computing industry overview and the Information Technology profession</li><li>Computing disciplines and career paths in business and industry</li><li>Personal learning log setup and self-assessment of entry skills</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "<p>Course Syllabus</p><p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Computing Discipline Matrix Template</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Course orientation briefing</p><p>Self-assessment activity</p><p>Real Time Consultations</p>",
+          "assessment_tasks": "<p>Attendance</p><p>Participation</p><p>Learning Task 1 (Computing Discipline Matrix)</p>",
+          "references": "",
+          "time_frame": "Week 1 (5 hrs: 2 Lec, 3 Lab)",
+          "_rowId": "61fc5fae-2247-45d5-83f4-8ced144688d4",
+          "_sdgIds": "[\"SDG4\",\"SDG8\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Course Orientation and the Computing Discipline</strong></p><ul><li>VMG of the institution, course policies, grading system, and flexible learning arrangement</li><li>Computing industry overview and the Information Technology profession</li><li>Computing disciplines and career paths in business and industry</li><li>Personal learning log setup and self-assessment of entry skills</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG8\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO1:</strong> Apply fundamental computing concepts and data representation principles to explain how computer systems process information.</p><ul><li>Describe the history and generations of computer systems.</li><li>Identify the functional units of a computer and their roles.</li><li>Apply number system conversion procedures to binary, octal, decimal, and hexadecimal values.</li><li>Examine character coding and multimedia data formats used in storage.</li></ul>",
+          "content_area": "<p><strong>Computer Systems and Data Representation</strong></p><ul><li>History and generations of computers</li><li>Functional organization of a computer system</li><li>Number systems and conversion procedures</li><li>Character coding and multimedia data formats</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Number System Conversion Worksheet</p><p>Laboratory Workstations</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Guided number conversion drills</p><p>Hands-on laboratory work</p><p>Buzz Session</p><p>Real Time Consultations</p>",
+          "assessment_tasks": "<p>Quiz 1 (Computing Fundamentals and Data Representation)</p><p>Laboratory Exercise 1 (Number System Conversion)</p>",
+          "references": "3G E.-Learning. 2019. Computer systems and networking technology. 3G E-Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28069.",
+          "time_frame": "Weeks 2-3 (10 hrs: 4 Lec, 6 Lab)",
+          "_rowId": "606d5981-77e6-4603-8434-2d3eb8138bcd",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Computer Systems and Data Representation</strong></p><ul><li>History and generations of computers</li><li>Functional organization of a computer system</li><li>Number systems and conversion procedures</li><li>Character coding and multimedia data formats</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO4:</strong> Identify user needs and translate them into specifications that guide the selection and administration of computer-based systems.</p><ul><li>Examine the processor, memory, and input/output subsystems of a computer.</li><li>Analyze system software and application software categories.</li><li>Describe how software and hardware interact during task execution.</li><li>Identify user needs that determine hardware and software selection.</li></ul>",
+          "content_area": "<p><strong>Hardware Architecture and Software Systems</strong></p><ul><li>Processor, memory, and input/output subsystems</li><li>System software and application software</li><li>Software and hardware interaction</li><li>Matching hardware and software choices to user needs</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Hardware Component Photo Set</p><p>User Needs Brief Template</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Hardware demonstration</p><p>Group Dynamics</p><p>Cooperative Learning</p><p>Real Time Consultations</p>",
+          "assessment_tasks": "<p>Quiz 2 (Hardware and Software)</p><p>Activity 1 (User Needs and Requirements Brief)</p>",
+          "references": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+          "time_frame": "Weeks 4-5 (10 hrs: 4 Lec, 6 Lab)",
+          "_rowId": "cf7e2c54-7984-4fc3-ab62-d6dc8e33ec39",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Hardware Architecture and Software Systems</strong></p><ul><li>Processor, memory, and input/output subsystems</li><li>System software and application software</li><li>Software and hardware interaction</li><li>Matching hardware and software choices to user needs</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO5:</strong> Apply current techniques and productivity practices to accomplish computing tasks in laboratory settings.</p><ul><li>Perform operating system navigation and file management tasks.</li><li>Apply productivity practices to produce formatted documents and worksheets.</li><li>Demonstrate correct directory organization and storage procedures.</li><li>Perform presentation and collaboration tasks following prescribed procedures.</li></ul>",
+          "content_area": "<p><strong>Operating System Environments and Productivity Tools</strong></p><ul><li>Operating system tasks and user interfaces</li><li>File management and directory organization</li><li>Word processing and spreadsheet production</li><li>Presentation and collaboration tools</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Laboratory Workstations</p><p>Productivity Software Suite</p><p>Laboratory Exercise Sheets</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Guided laboratory walkthrough</p><p>Hands-on practice</p><p>Peer checking of outputs</p><p>Real Time Consultations</p>",
+          "assessment_tasks": "<p>Laboratory Exercise 2 (Operating System and File Management)</p><p>Laboratory Exercise 3 (Productivity Document Production)</p>",
+          "references": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+          "time_frame": "Weeks 6-7 (10 hrs: 4 Lec, 6 Lab)",
+          "_rowId": "bd631282-a0ec-4c7f-9897-23f8c31b73cb",
+          "_sdgIds": "[\"SDG4\",\"SDG8\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Operating System Environments and Productivity Tools</strong></p><ul><li>Operating system tasks and user interfaces</li><li>File management and directory organization</li><li>Word processing and spreadsheet production</li><li>Presentation and collaboration tools</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth</p>\",\"ids\":[\"SDG4\",\"SDG8\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO3:</strong> Examine recognized computing standards, ethical codes, and professional practices and their application to IT work.</p><ul><li>Examine professional codes of conduct and computing standards.</li><li>Analyze ethical dilemmas involving intellectual property, privacy, and data use.</li><li>Describe digital inclusion and accessibility considerations.</li><li>Examine the societal and economic impact of computing on work and community.</li></ul>",
+          "content_area": "<p><strong>Professional Standards, Ethics, and Societal Impact</strong></p><ul><li>Professional codes of conduct and computing standards</li><li>Intellectual property, privacy, and responsible data use</li><li>Digital inclusion and accessibility considerations</li><li>Societal and economic impact of computing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Ethics Case Packet</p><p>Professional Code Excerpts</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Case analysis</p><p>Buzz Session</p><p>Debate on ethical dilemmas</p><p>Real Time Consultations</p>",
+          "assessment_tasks": "<p>Activity 2 (Ethics and Standards Case Analysis)</p><p>Participation</p>",
+          "references": "Rogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266.\n\nRogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266.\n\nAwari, G. K. 2022. Ethics in information technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29332.",
+          "time_frame": "Week 8 (5 hrs: 2 Lec, 3 Lab)",
+          "_rowId": "7652a065-a841-4013-a62d-8fd15fe75435",
+          "_sdgIds": "[\"SDG4\",\"SDG8\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Professional Standards, Ethics, and Societal Impact</strong></p><ul><li>Professional codes of conduct and computing standards</li><li>Intellectual property, privacy, and responsible data use</li><li>Digital inclusion and accessibility considerations</li><li>Societal and economic impact of computing</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG8\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO2:</strong> Analyze organizational and user computing needs to identify and define the requirements of a basic computing solution.</p><p><strong>CO4:</strong> Identify user needs and translate them into specifications that guide the selection and administration of computer-based systems.</p><ul><li>Analyze the computing needs of a small organization into functional and non-functional requirements.</li><li>Present a justified hardware, software, and operating system specification with a configuration plan.</li></ul>",
+          "content_area": "<p><strong>Integration of Computing Fundamentals, Data Representation, Hardware, Software, and Operating Systems</strong></p><ul><li>Consolidated review of number systems and data representation</li><li>Hardware and software specification for documented user needs</li><li>Operating system configuration planning</li><li>Professional standards applied to specification decisions</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Midterm Project Rubric</p><p>Specification Report Template</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Consolidated review session</p><p>Project walkthrough</p><p>Cooperative Learning</p><p>Real Time Consultations</p>",
+          "assessment_tasks": "<p>Midterm Project (Computing System Specification Report)</p><p>Midterm Examination</p>",
+          "references": "",
+          "time_frame": "Week 9 (5 hrs: 2 Lec, 3 Lab)",
+          "_rowId": "9f883f07-46a2-4328-b3b3-17970e42067e",
+          "_sdgIds": "[\"SDG4\",\"SDG8\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Computing Fundamentals, Data Representation, Hardware, Software, and Operating Systems</strong></p><ul><li>Consolidated review of number systems and data representation</li><li>Hardware and software specification for documented user needs</li><li>Operating system configuration planning</li><li>Professional standards applied to specification decisions</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG8\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p>N/A</p>",
+          "content_area": "<p>CARE WEEK</p>",
+          "resources_materials": "<p>N/A</p>",
+          "teaching_learning_activities": "<p>N/A</p>",
+          "assessment_tasks": "<p>N/A</p>",
+          "references": "",
+          "time_frame": "Week 10",
+          "_rowId": "5cee5f36-424b-4c8a-84f9-3fdd96b4aa3f",
+          "_sdgIds": "[]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p>CARE WEEK</p>\",\"ids\":[]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO1:</strong> Apply fundamental computing concepts and data representation principles to explain how computer systems process information.</p><ul><li>Describe network types, topologies, and transmission media.</li><li>Identify the functions of network devices and protocol layers.</li><li>Examine addressing schemes used in local and wide area networks.</li></ul>",
+          "content_area": "<p><strong>Network Communications</strong></p><ul><li>Network types and topologies</li><li>Transmission media and network devices</li><li>Protocol layers and addressing</li><li>Local and wide area network applications</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Network Topology Diagrams</p><p>Laboratory Workstations</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Topology diagramming exercise</p><p>Hands-on laboratory work</p><p>Group Dynamics</p><p>Real Time Consultations</p>",
+          "assessment_tasks": "<p>Quiz 3 (Network Communications)</p><p>Laboratory Exercise 4 (Network Configuration Walkthrough)</p>",
+          "references": "Bhardwaj, Akash. 2021. Computer fundamentals. Random Publications. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=11288.",
+          "time_frame": "Weeks 11-12 (10 hrs: 4 Lec, 6 Lab)",
+          "_rowId": "71692e97-5b26-4d69-bd82-679a974471f1",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Network Communications</strong></p><ul><li>Network types and topologies</li><li>Transmission media and network devices</li><li>Protocol layers and addressing</li><li>Local and wide area network applications</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO5:</strong> Apply current techniques and productivity practices to accomplish computing tasks in laboratory settings.</p><p><strong>CO7:</strong> Perform the construction and evaluation of a simple computer-based output that satisfies stated requirements and constraints.</p><ul><li>Describe the World Wide Web and common internet services.</li><li>Apply markup and styling techniques to build a simple web page.</li><li>Examine web standards and accessibility practices.</li><li>Perform publishing and testing of a simple web output.</li></ul>",
+          "content_area": "<p><strong>Internet Technologies and Basic Web Development</strong></p><ul><li>World Wide Web and internet services</li><li>Web page structure and styling fundamentals</li><li>Web standards and accessibility practices</li><li>Publishing and testing a simple web output</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Web Standards Reference Sheet</p><p>Laboratory Workstations</p><p>Web Authoring Tools</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Live coding demonstration</p><p>Hands-on web page construction</p><p>Peer review of outputs</p><p>Real Time Consultations</p>",
+          "assessment_tasks": "<p>Laboratory Exercise 5 (Basic Web Page Construction)</p><p>Deliverables</p>",
+          "references": "3G E.-Learning. 2019. Core concepts in computer science. 3G E- Learning. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=28057.",
+          "time_frame": "Weeks 13-14 (10 hrs: 4 Lec, 6 Lab)",
+          "_rowId": "2d6c8114-b18b-4c1e-a6a2-8723b9f75724",
+          "_sdgIds": "[\"SDG4\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Internet Technologies and Basic Web Development</strong></p><ul><li>World Wide Web and internet services</li><li>Web page structure and styling fundamentals</li><li>Web standards and accessibility practices</li><li>Publishing and testing a simple web output</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO2:</strong> Analyze organizational and user computing needs to identify and define the requirements of a basic computing solution.</p><ul><li>Describe data, information, and database organization.</li><li>Identify tables, records, fields, and relationships in a sample data set.</li><li>Analyze simple information requirements into data entities and fields.</li><li>Perform basic querying and report generation.</li></ul>",
+          "content_area": "<p><strong>Basic Database Concepts</strong></p><ul><li>Data, information, and database organization</li><li>Tables, records, fields, and relationships</li><li>Basic querying and report generation</li><li>Deriving data requirements from user needs</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Sample Data Set</p><p>Laboratory Workstations</p><p>Database Exercise Sheet</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Guided query practice</p><p>Hands-on laboratory work</p><p>Cooperative Learning</p><p>Real Time Consultations</p>",
+          "assessment_tasks": "<p>Quiz 4 (Database Concepts)</p><p>Laboratory Exercise 6 (Simple Database and Report)</p>",
+          "references": "",
+          "time_frame": "Week 15 (5 hrs: 2 Lec, 3 Lab)",
+          "_rowId": "c4ef6344-a1c7-4039-9a9d-d6b3cae1476b",
+          "_sdgIds": "[\"SDG4\",\"SDG8\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Basic Database Concepts</strong></p><ul><li>Data, information, and database organization</li><li>Tables, records, fields, and relationships</li><li>Basic querying and report generation</li><li>Deriving data requirements from user needs</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth</p>\",\"ids\":[\"SDG4\",\"SDG8\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO3:</strong> Examine recognized computing standards, ethical codes, and professional practices and their application to IT work.</p><p><strong>CO6:</strong> Demonstrate the integration of a basic computing solution into a simulated user environment.</p><ul><li>Examine security threats, vulnerabilities, and safeguards.</li><li>Apply authentication, backup, and data protection practices.</li><li>Demonstrate installation and configuration of a solution in a simulated office environment.</li><li>Recognize personal knowledge gaps and record self-study evidence in the learning log.</li></ul>",
+          "content_area": "<p><strong>Information Security and Solution Integration</strong></p><ul><li>Security threats, vulnerabilities, and safeguards</li><li>Authentication, backup, and data protection practices</li><li>Installing and configuring a solution in a simulated office environment</li><li>Documenting setup steps for a sample user</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Security Safeguards Checklist</p><p>Setup Documentation Template</p><p>Laboratory Workstations</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Threat scenario analysis</p><p>Simulated office installation</p><p>Documentation workshop</p><p>Real Time Consultations</p>",
+          "assessment_tasks": "<p>Activity 3 (Personal Learning Plan and Learning Log)</p><p>Deliverables</p>",
+          "references": "",
+          "time_frame": "Weeks 16-17 (10 hrs: 4 Lec, 6 Lab)",
+          "_rowId": "861f2cd7-8ff0-4634-91ac-75af5c67589b",
+          "_sdgIds": "[\"SDG4\",\"SDG8\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Information Security and Solution Integration</strong></p><ul><li>Security threats, vulnerabilities, and safeguards</li><li>Authentication, backup, and data protection practices</li><li>Installing and configuring a solution in a simulated office environment</li><li>Documenting setup steps for a sample user</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG8\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p><strong>CO6:</strong> Demonstrate the integration of a basic computing solution into a simulated user environment.</p><p><strong>CO7:</strong> Perform the construction and evaluation of a simple computer-based output that satisfies stated requirements and constraints.</p><ul><li>Demonstrate the integrated solution against the agreed requirements checklist.</li><li>Evaluate the output through peer usability review.</li><li>Examine the societal impact of the integrated solution.</li></ul>",
+          "content_area": "<p><strong>Integration of Network Communications, Internet Technologies, Databases, and Information Security</strong></p><ul><li>Consolidated review of network and internet technologies</li><li>Database-backed information output</li><li>Security practices applied to the deployed solution</li><li>Societal impact of the integrated solution</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>",
+          "resources_materials": "<p>PowerPoint Presentation</p><p>Learning Management System (LeOnS)</p><p>Final Project Rubric</p><p>Requirements Checklist</p><p>Peer Usability Review Form</p>",
+          "teaching_learning_activities": "<p>Interactive discussion</p><p>Consolidated review session</p><p>Project demonstration</p><p>Peer usability review</p><p>Real Time Consultations</p>",
+          "assessment_tasks": "<p>Final Project (Integrated Computing Solution Demonstration)</p><p>Final Examination</p>",
+          "references": "",
+          "time_frame": "Week 18 (5 hrs: 2 Lec, 3 Lab)",
+          "_rowId": "02c318ca-90c2-4180-8003-53f9407431d6",
+          "_sdgIds": "[\"SDG4\",\"SDG8\",\"SDG9\"]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"mapped\",\"content\":\"<p><strong>Integration of Network Communications, Internet Technologies, Databases, and Information Security</strong></p><ul><li>Consolidated review of network and internet technologies</li><li>Database-backed information output</li><li>Security practices applied to the deployed solution</li><li>Societal impact of the integrated solution</li></ul><p data-sdg-focus=\\\"true\\\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>\",\"ids\":[\"SDG4\",\"SDG8\",\"SDG9\"]}"
+        },
+        {
+          "desired_learning_outcomes": "<p>N/A</p>",
+          "content_area": "<p>CARE WEEK</p>",
+          "resources_materials": "<p>N/A</p>",
+          "teaching_learning_activities": "<p>N/A</p>",
+          "assessment_tasks": "<p>N/A</p>",
+          "references": "",
+          "time_frame": "Week 19",
+          "_rowId": "3d022361-7551-4247-937b-67f697c9a5da",
+          "_sdgIds": "[]",
+          "_sdgMapping": "{\"version\":1,\"status\":\"none\",\"content\":\"<p>CARE WEEK</p>\",\"ids\":[]}"
+        }
+      ]
+    },
+    "contractVersion": 3,
+    "proposal": {
+      "proposalId": "prop_7051a045e6eca6150950fd7f",
+      "syllabusId": "weekgap_test_it101_20261121",
+      "actorId": "usr_qa_instructor",
+      "requestId": "M8-1795194889529",
+      "baseUpdatedAt": "2026-11-20T17:11:34.109Z",
+      "standardsRevision": "20a05ec703331eb662ba820fd1a53c080d92653c6cb4c9459e2abc846d482b04",
+      "templateHash": "bd32f79fe823cac4",
+      "courseHash": "0ff3ceee50e3c48c",
+      "contextHash": "a8da5bbd756e7fc1",
+      "promptVersion": "2.0",
+      "contractVersion": 3,
+      "requiresClarification": false,
+      "clarificationPrompt": null,
+      "groups": [
+        {
+          "id": "group_1",
+          "operation": "REFINE",
+          "targetSection": "learning_plan",
+          "authorization": {
+            "mode": "document_operations",
+            "targetSection": "learning_plan",
+            "definition": {
+              "name": "learning_plan",
+              "label": "Learning Plan",
+              "fields": [
+                {
+                  "name": "desired_learning_outcomes",
+                  "label": "Desired Learning Outcomes",
+                  "locked": false,
+                  "binding": "learning_outcome",
+                  "semantic": {
+                    "id": "0264f90f-22e6-4253-9873-f8b78afeb547",
+                    "role": "learning_outcome",
+                    "confirmed": true
+                  },
+                  "cellIndex": 0,
+                  "valueSource": "user"
+                },
+                {
+                  "name": "content_area",
+                  "label": "Content Area",
+                  "locked": false,
+                  "binding": "learning_content",
+                  "semantic": {
+                    "id": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22",
+                    "role": "learning_content",
+                    "confirmed": true
+                  },
+                  "cellIndex": 1,
+                  "valueSource": "user"
+                },
+                {
+                  "name": "resources_materials",
+                  "label": "Resources/Materials",
+                  "locked": false,
+                  "binding": "resources",
+                  "semantic": {
+                    "id": "b330fe5b-5328-4c14-bc0f-25a745003a6b",
+                    "role": "resources",
+                    "confirmed": true
+                  },
+                  "cellIndex": 2,
+                  "valueSource": "user"
+                },
+                {
+                  "name": "teaching_learning_activities",
+                  "label": "Teaching And Learning Activities",
+                  "locked": false,
+                  "binding": "learning_activity",
+                  "semantic": {
+                    "id": "bce44e4d-e6fb-4dc5-9ab1-6d2ee62510a6",
+                    "role": "learning_activity",
+                    "confirmed": true
+                  },
+                  "cellIndex": 3,
+                  "valueSource": "user"
+                },
+                {
+                  "name": "assessment_tasks",
+                  "label": "Assessment Tasks",
+                  "locked": false,
+                  "binding": "assessment",
+                  "semantic": {
+                    "id": "6c5239cc-ffbc-4532-a7fd-60e74a9697bd",
+                    "role": "assessment",
+                    "confirmed": true
+                  },
+                  "cellIndex": 4,
+                  "valueSource": "user"
+                },
+                {
+                  "name": "references",
+                  "label": "References",
+                  "locked": false,
+                  "binding": "references",
+                  "semantic": {
+                    "id": "216465e6-1061-4f9d-83d6-a0b78f321e7f",
+                    "role": "references",
+                    "confirmed": true
+                  },
+                  "cellIndex": 5,
+                  "valueSource": "user"
+                },
+                {
+                  "name": "time_frame",
+                  "label": "Time Frame And Contact Hours",
+                  "locked": false,
+                  "binding": "week_range",
+                  "semantic": {
+                    "id": "3d1d87af-0f2e-4a90-beee-79de4068d0a1",
+                    "role": "week_range",
+                    "confirmed": true
+                  },
+                  "cellIndex": 6,
+                  "valueSource": "user"
+                }
+              ],
+              "source": {
+                "sectionTitle": "V. LEARNING PLAN",
+                "tableBlockId": "tbl_5",
+                "templateRowIndex": 1
+              },
+              "binding": "learning_plan",
+              "maxRows": 40,
+              "minRows": 1,
+              "aiConfig": {
+                "enabled": true
+              },
+              "semantic": {
+                "id": "c462176b-84da-4c39-8071-95514d394576",
+                "role": "learning_plan",
+                "confirmed": true
+              },
+              "removable": false,
+              "rendering": {
+                "rowMode": "repeat",
+                "styleRowIndices": [
+                  1,
+                  2
+                ]
+              },
+              "exampleRows": [
+                {
+                  "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                  "time_frame": "Week 1",
+                  "content_area": "Course OrientationCapstone Project 2 Guidelines and Deliverables",
+                  "assessment_tasks": "Attendance",
+                  "resources_materials": "Course SyllabusPowerPoint PresentationLearning Management System (LeOnS)",
+                  "desired_learning_outcomes": "Be re-oriented with the VMGO of the institution.Be oriented with Capstone Project 2 Guidelines and deliverables. ",
+                  "teaching_learning_activities": "Interactive discussion"
+                },
+                {
+                  "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                  "time_frame": "Week 2-4",
+                  "content_area": "Chapter 4 Content and Formatting80% System/Software Prototype with Data Process Model (Logical Diagram)",
+                  "assessment_tasks": "Deliverables, Participation, Attendance",
+                  "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                  "desired_learning_outcomes": "Solve the computing problem following the phases of the Software Development Methodology (SDM). Construct a data and process modelling diagrams that will serve as blueprint of the system. Present the system prototype in second loop: 80% with a logical diagram.Compose a comprehensive discussion on evaluation and testing result, while implementing the PIIILS structure.Perform data gathering procedure and apply appropriate data analyses for the collected data.Adopt the standard chapter formatting as per guidelines.",
+                  "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+                },
+                {
+                  "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  Erich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                  "time_frame": "Week 5-6",
+                  "content_area": "Chapter 5 Content and Formatting100% System/ Software Prototype with Data Process Model (Logical Diagram)",
+                  "assessment_tasks": "Deliverables, Participation, Attendance",
+                  "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                  "desired_learning_outcomes": "Compose recommendations for the further improvement of the developed software solution.  Adopt the standard chapter formatting as per guidelines.Present the system prototype in second loop: 100% with a logical diagram.",
+                  "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+                },
+                {
+                  "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                  "time_frame": "Week 7",
+                  "content_area": "Finalizing Chapter 1 – 5 and System OutputPre-Oral Defense Preparation",
+                  "assessment_tasks": "Deliverables, Participation, Attendance",
+                  "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                  "desired_learning_outcomes": "\tObserve adherence to the guidelines of oral presentation. Prepare all the required deliverables for Pre-Oral Defense.",
+                  "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+                },
+                {
+                  "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                  "time_frame": "Week 8-9",
+                  "content_area": "Pre-Oral Defense",
+                  "assessment_tasks": "Oral Examination (Pre-Oral Defense )",
+                  "resources_materials": "Pre-Oral Defense Rubric",
+                  "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators to qualify for FOD.",
+                  "teaching_learning_activities": "Oral Examination"
+                },
+                {
+                  "references": "N/A",
+                  "time_frame": "Week 10",
+                  "content_area": "CARE WEEK",
+                  "assessment_tasks": "N/A",
+                  "resources_materials": "N/A",
+                  "desired_learning_outcomes": "N/A",
+                  "teaching_learning_activities": "N/A"
+                },
+                {
+                  "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                  "time_frame": "Week 11-12",
+                  "content_area": "Content and Formatting of the Preliminary Pages, Bibliography and Appendices100% Final System Prototype with Data Process ModelIntellectual Property RightsFinal Oral Defense Preparation",
+                  "assessment_tasks": "Deliverables, Participation, Attendance",
+                  "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                  "desired_learning_outcomes": "Prepare the content of preliminary pages.Adopt the standard chapter formatting as per guidelines. Present the system prototype in final loop: 100% with a logical diagram.Discuss the concepts intellectual property right.Prepare all deliverables for the Final Oral Defense. ",
+                  "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+                },
+                {
+                  "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                  "time_frame": "Week 13-15",
+                  "content_area": "Final Oral Defense",
+                  "assessment_tasks": "Oral Examination (Final-Oral Defense )",
+                  "resources_materials": "Final Oral Defense Rubric",
+                  "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators for final verdict.",
+                  "teaching_learning_activities": "Oral Examination"
+                },
+                {
+                  "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                  "time_frame": "Week 16-18",
+                  "content_area": "Paper Publication Preparation (ACM Format of the Manuscript)Bluebook Preparation",
+                  "assessment_tasks": "Deliverables, Participation, Attendance",
+                  "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)",
+                  "desired_learning_outcomes": "1. Prepare and submit the final hard bounded copy of the full-blown manuscript.",
+                  "teaching_learning_activities": "Interactive discussionReal Time Consultations"
+                },
+                {
+                  "references": "N/A",
+                  "time_frame": "Week 19",
+                  "content_area": "CARE WEEK",
+                  "assessment_tasks": "N/A",
+                  "resources_materials": "N/A",
+                  "desired_learning_outcomes": "N/A",
+                  "teaching_learning_activities": "N/A"
+                }
+              ],
+              "topicSdgFieldId": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22"
+            },
+            "operations": [
+              {
+                "kind": "insert_text",
+                "targetId": "target_2b605ccbcc3d23f71ded06b907b81902",
+                "selectionIds": [],
+                "anchorId": null,
+                "position": "end",
+                "findText": null,
+                "mark": null,
+                "listType": null,
+                "count": 1,
+                "instruction": "Append the selected CSPC_LIBRARY record (BookId cmtsgcs04006ccz8kpkpqopmz, \"Ethics in information technology\" by Awari, G. K., 2022, CRC Press) as a new reference entry in the same citation style as the existing entry, preserving the existing Rogerson citation unchanged. Do not add styling.",
+                "id": "op_f63546d1-d54c-4730-b38e-012181b562d2",
+                "dependsOn": []
+              }
+            ],
+            "constraints": {
+              "termWeeks": 19
+            }
+          },
+          "changes": {
+            "values": [
+              {
+                "operationId": "op_f63546d1-d54c-4730-b38e-012181b562d2",
+                "value": {
+                  "text": "Rogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266.\n\nAwari, G. K. 2022. Ethics in information technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29332.",
+                  "marks": []
+                }
+              }
+            ]
+          },
+          "metadata": {
+            "citationRequest": {
+              "allowedSourceTags": [
+                "CSPC_LIBRARY"
+              ],
+              "excludedBookIds": [],
+              "excludedTitles": [],
+              "yearFloor": null,
+              "requestedCount": null,
+              "countMode": null,
+              "generalReadingTitles": []
+            },
+            "referenceEvidence": [
+              {
+                "citation": "Rogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266.",
+                "title": "The evolving landscape of ethical digital technology",
+                "refId": "cmu1m4qk905cef18kw2vpmn2s",
+                "bookId": "cmu1m4qk905cef18kw2vpmn2s",
+                "url": "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266",
+                "operationId": "op_f63546d1-d54c-4730-b38e-012181b562d2",
+                "sourceType": "catalog",
+                "renderedCitation": "Rogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266."
+              },
+              {
+                "title": "Ethics in information technology",
+                "refId": "B6dc906661a0afc3d58b2c668f53198c797fb789ef836d8e5da4466b2e5aab502",
+                "bookId": "cmtsgcs04006ccz8kpkpqopmz",
+                "sourceTags": [
+                  "CSPC_LIBRARY"
+                ],
+                "citation": "Awari, G. K. 2022. Ethics in information technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29332.",
+                "link": "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29332",
+                "isKoha": true,
+                "year": 2022,
+                "operationId": "op_f63546d1-d54c-4730-b38e-012181b562d2",
+                "sourceType": "catalog",
+                "renderedCitation": "Awari, G. K. 2022. Ethics in information technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29332."
+              }
+            ],
+            "contextReadKeys": [
+              "course_title",
+              "semester_academic_year",
+              "degree_program",
+              "course_code",
+              "course_title_2",
+              "credit_units",
+              "contact_hours_lec",
+              "contact_hours_lab",
+              "prerequisites",
+              "course_description",
+              "grading_computation",
+              "program_chair_name",
+              "dean_name",
+              "program_outcomes",
+              "course_outcomes",
+              "course_outline",
+              "course_requirements",
+              "grading_system",
+              "learning_plan",
+              "_courseSdgIds"
+            ],
+            "operations": [
+              {
+                "id": "op_f63546d1-d54c-4730-b38e-012181b562d2",
+                "kind": "insert_text",
+                "targetId": "target_2b605ccbcc3d23f71ded06b907b81902",
+                "instruction": "Append the selected CSPC_LIBRARY record (BookId cmtsgcs04006ccz8kpkpqopmz, \"Ethics in information technology\" by Awari, G. K., 2022, CRC Press) as a new reference entry in the same citation style as the existing entry, preserving the existing Rogerson citation unchanged. Do not add styling.",
+                "dependsOn": [],
+                "location": {
+                  "id": "op_f63546d1-d54c-4730-b38e-012181b562d2",
+                  "before": {
+                    "rowId": "7652a065-a841-4013-a62d-8fd15fe75435",
+                    "field": "references",
+                    "path": []
+                  },
+                  "after": {
+                    "rowId": "7652a065-a841-4013-a62d-8fd15fe75435",
+                    "field": "references",
+                    "path": []
+                  }
+                }
+              }
+            ],
+            "referenceMapping": [
+              {
+                "contractVersion": 5,
+                "sourceMembership": "weekly",
+                "rowId": "7652a065-a841-4013-a62d-8fd15fe75435",
+                "rowIndex": 4,
+                "topicField": "content_area",
+                "topicHash": "c3116729a2f0f832b8b9b059",
+                "topicText": "<p><strong>Professional Standards, Ethics, and Societal Impact</strong></p><ul><li>Professional codes of conduct and computing standards</li><li>Intellectual property, privacy, and responsible data use</li><li>Digital inclusion and accessibility considerations</li><li>Societal and economic impact of computing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>",
+                "classification": "instructional",
+                "topics": [
+                  {
+                    "id": "t1",
+                    "text": "Professional Standards, Ethics, and Societal Impact; Professional codes of conduct and computing standards; Intellectual property, privacy, and responsible data use; Digital inclusion and accessibility considerations; Societal and economic impact of computing",
+                    "hash": "c3116729a2f0f832b8b9b059",
+                    "components": [
+                      {
+                        "id": "t1:c1",
+                        "phrase": "Professional Standards, Ethics, and Societal Impact; Professional codes of conduct and computing standards; Intellectual property, privacy, and responsible data use; Digital inclusion and accessibility considerations; Societal and economic impact of computing",
+                        "inherited": false
+                      }
+                    ]
+                  }
+                ],
+                "sources": [
+                  {
+                    "sourceId": "cmtsgcs04006ccz8kpkpqopmz",
+                    "bookId": "cmtsgcs04006ccz8kpkpqopmz",
+                    "citationId": "b:29332",
+                    "title": "Ethics in information technology",
+                    "identityFingerprint": "21596d7377cbab97c6eb6540",
+                    "role": "credited",
+                    "campus": true,
+                    "inBibliography": false
+                  },
+                  {
+                    "sourceId": "cmu1m4qk905cef18kw2vpmn2s",
+                    "bookId": "cmu1m4qk905cef18kw2vpmn2s",
+                    "citationId": "b:29266",
+                    "title": "The evolving landscape of ethical digital technology",
+                    "identityFingerprint": "d7776dae919fcf7f6ed56044",
+                    "role": "credited",
+                    "campus": true,
+                    "inBibliography": false
+                  }
+                ],
+                "evidence": [
+                  {
+                    "evidenceId": "d_cmu1m4qk905cef18kw2vpmn2s_0",
+                    "sourceId": "cmu1m4qk905cef18kw2vpmn2s",
+                    "basis": "catalog_description",
+                    "contentHash": "b35a8f81803319ae8e957c21",
+                    "text": "\"This book is an anthology of the author's work over the past of 25 years of pioneering research in digital ethics. It is structured into five themes: Journey, Process, Product, Future and Education. Each theme commences with an introductory explanation of the papers, their relevance and their interrelationship. The anthology finishes with a concluding chapter which summarises the key messages and suggests what might happen in the future. Included in this chapter are insights from some younger leading academics who are part of the community charged with ensuring that ethical digital technology is realised\"-- Table of Contents: Introduction -- Part I. Journey -- Cyberspace: the ethical frontier [1995] -- But is it ethical? [1995] -- Information ethics: the second generation [1996] -- A review of information ethics [2010] -- Towards a chronological taxonomy of tourism technology: an ethical perspective [2018] -- Part II. Process -- Ethics of software development project management [1996] -- An ethical review of information systems development: the Australian computer society's code ethics and SSADM [2000] -- A practical perspective of information ethics [2001] -- Responsible risk assessment with software development: creating the software development: impact statement [2005] -- Information systems ethics - challenges and opportunities [2019] -- Part III. Product -- The social impact of smart card technology [1998] -- A moral approach to electronic patient records [2001] -- Internet voting - well at least it's \"modern\" [2003] -- Digital existence - the modern way to be [2018]",
+                    "locator": "description:0"
+                  },
+                  {
+                    "evidenceId": "c_cmtsgcs04006ccz8kpkpqopmz_0",
+                    "sourceId": "cmtsgcs04006ccz8kpkpqopmz",
+                    "basis": "catalog_contents",
+                    "contentHash": "8bc31c1951417e193c57ec7b",
+                    "text": "An overview of ethics -- Computer & Internet crime -- Organization privacy -- Intellectual property -- Ethics of IT organization -- Impact of IT on quality of life.",
+                    "locator": "tableOfContents[0]"
+                  }
+                ],
+                "assignments": [
+                  {
+                    "componentId": "t1:c1",
+                    "sourceId": "cmu1m4qk905cef18kw2vpmn2s",
+                    "evidenceId": "d_cmu1m4qk905cef18kw2vpmn2s_0",
+                    "basis": "catalog_description",
+                    "method": "semantic_judgment",
+                    "quote": "An ethical review of information systems development: the Australian computer society's code ethics and SSADM"
+                  },
+                  {
+                    "componentId": "t1:c1",
+                    "sourceId": "cmtsgcs04006ccz8kpkpqopmz",
+                    "evidenceId": "c_cmtsgcs04006ccz8kpkpqopmz_0",
+                    "basis": "catalog_contents",
+                    "method": "semantic_judgment",
+                    "quote": "An overview of ethics -- Computer & Internet crime -- Organization privacy -- Intellectual property -- Ethics of IT organization -- Impact of IT on quality of life."
+                  }
+                ],
+                "gaps": [],
+                "status": "complete",
+                "citationCellHash": "e9567b1c98d60a8031d59327",
+                "renderedCitations": [
+                  "Awari, G. K. 2022. Ethics in information technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29332.",
+                  "Rogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266."
+                ],
+                "renderedCell": "Rogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266.\n\nRogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266.\n\nAwari, G. K. 2022. Ethics in information technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29332.",
+                "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+                "courseContextHash": "c96a968a80146d551ffea77d",
+                "citationPolicy": {
+                  "allowedSourceTags": [
+                    "CSPC_LIBRARY"
+                  ],
+                  "excludedBookIds": [],
+                  "excludedTitles": [],
+                  "yearFloor": null,
+                  "requestedCount": null,
+                  "countMode": null,
+                  "generalReadingTitles": [],
+                  "writableBibliographyKeys": []
+                },
+                "retrievalStatus": {
+                  "pathsCompleted": 1,
+                  "truncated": false,
+                  "unavailable": false
+                }
+              }
+            ],
+            "referenceReview": [
+              {
+                "rowIndex": 4,
+                "status": "needs_review",
+                "evidenceStatus": "candidate",
+                "advisoryVerdict": "supported",
+                "bookTitle": "Ethics in information technology",
+                "chunkExcerpt": "\"This book is an anthology of the author's work over the past of 25 years of pioneering research in digital ethics. It is structured into five themes: Journey, Process, Product, Future and Education. Each theme commences with an introductory explanation of the papers, their relevance and their interrelationship. The anthology finishes with a concluding chapter which summarises the key messages and",
+                "uncoveredSubtopics": [],
+                "citationMappingVersion": 5,
+                "rowStatus": "complete"
+              }
+            ],
+            "inputHash": "beda15d1160977fd",
+            "sdgMappings": []
+          },
+          "baseline": {
+            "hashVersion": 2,
+            "targetHash": "eb7b25f667ff6b49",
+            "dependencyHashes": {
+              "course_title": "6e7dd0c50040e1fa",
+              "semester_academic_year": "44d1ca6b21861ed0",
+              "degree_program": "d660b02b6629c320",
+              "course_code": "7a1d32afba1c59bf",
+              "course_title_2": "a914da614472a18e",
+              "credit_units": "a4aab3f1f08004e9",
+              "contact_hours_lec": "cc11310c456c3690",
+              "contact_hours_lab": "a4aab3f1f08004e9",
+              "prerequisites": "2365a53fe17815bf",
+              "course_description": "2db01945d8055e08",
+              "grading_computation": "57e5f10c8cae81ec",
+              "program_chair_name": "284905fc988a8e21",
+              "dean_name": "326bb30aeb290326",
+              "program_outcomes": "895af4e916a2ddcb",
+              "course_outcomes": "8e35a87aa16e6852",
+              "course_outline": "5faf2e3972f5eef8",
+              "course_requirements": "30a8d55b08ca3535",
+              "grading_system": "3113e9e5b266df61",
+              "_courseSdgIds": "af833844db17e2bb"
+            }
+          },
+          "constraints": {
+            "termWeeks": 19
+          },
+          "contractVersion": 3
+        }
+      ],
+      "expiresAt": "2026-11-20T17:45:09.736Z",
+      "createdAt": "2026-11-20T17:15:09.736Z",
+      "status": "PROPOSED",
+      "validationErrors": []
+    }
+  },
+  "proposal": {
+    "proposalId": "prop_7051a045e6eca6150950fd7f",
+    "syllabusId": "weekgap_test_it101_20261121",
+    "actorId": "usr_qa_instructor",
+    "requestId": "M8-1795194889529",
+    "baseUpdatedAt": "2026-11-20T17:11:34.109Z",
+    "standardsRevision": "20a05ec703331eb662ba820fd1a53c080d92653c6cb4c9459e2abc846d482b04",
+    "templateHash": "bd32f79fe823cac4",
+    "courseHash": "0ff3ceee50e3c48c",
+    "contextHash": "a8da5bbd756e7fc1",
+    "promptVersion": "2.0",
+    "contractVersion": 3,
+    "requiresClarification": false,
+    "clarificationPrompt": null,
+    "groups": [
+      {
+        "id": "group_1",
+        "operation": "REFINE",
+        "targetSection": "learning_plan",
+        "authorization": {
+          "mode": "document_operations",
+          "targetSection": "learning_plan",
+          "definition": {
+            "name": "learning_plan",
+            "label": "Learning Plan",
+            "fields": [
+              {
+                "name": "desired_learning_outcomes",
+                "label": "Desired Learning Outcomes",
+                "locked": false,
+                "binding": "learning_outcome",
+                "semantic": {
+                  "id": "0264f90f-22e6-4253-9873-f8b78afeb547",
+                  "role": "learning_outcome",
+                  "confirmed": true
+                },
+                "cellIndex": 0,
+                "valueSource": "user"
+              },
+              {
+                "name": "content_area",
+                "label": "Content Area",
+                "locked": false,
+                "binding": "learning_content",
+                "semantic": {
+                  "id": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22",
+                  "role": "learning_content",
+                  "confirmed": true
+                },
+                "cellIndex": 1,
+                "valueSource": "user"
+              },
+              {
+                "name": "resources_materials",
+                "label": "Resources/Materials",
+                "locked": false,
+                "binding": "resources",
+                "semantic": {
+                  "id": "b330fe5b-5328-4c14-bc0f-25a745003a6b",
+                  "role": "resources",
+                  "confirmed": true
+                },
+                "cellIndex": 2,
+                "valueSource": "user"
+              },
+              {
+                "name": "teaching_learning_activities",
+                "label": "Teaching And Learning Activities",
+                "locked": false,
+                "binding": "learning_activity",
+                "semantic": {
+                  "id": "bce44e4d-e6fb-4dc5-9ab1-6d2ee62510a6",
+                  "role": "learning_activity",
+                  "confirmed": true
+                },
+                "cellIndex": 3,
+                "valueSource": "user"
+              },
+              {
+                "name": "assessment_tasks",
+                "label": "Assessment Tasks",
+                "locked": false,
+                "binding": "assessment",
+                "semantic": {
+                  "id": "6c5239cc-ffbc-4532-a7fd-60e74a9697bd",
+                  "role": "assessment",
+                  "confirmed": true
+                },
+                "cellIndex": 4,
+                "valueSource": "user"
+              },
+              {
+                "name": "references",
+                "label": "References",
+                "locked": false,
+                "binding": "references",
+                "semantic": {
+                  "id": "216465e6-1061-4f9d-83d6-a0b78f321e7f",
+                  "role": "references",
+                  "confirmed": true
+                },
+                "cellIndex": 5,
+                "valueSource": "user"
+              },
+              {
+                "name": "time_frame",
+                "label": "Time Frame And Contact Hours",
+                "locked": false,
+                "binding": "week_range",
+                "semantic": {
+                  "id": "3d1d87af-0f2e-4a90-beee-79de4068d0a1",
+                  "role": "week_range",
+                  "confirmed": true
+                },
+                "cellIndex": 6,
+                "valueSource": "user"
+              }
+            ],
+            "source": {
+              "sectionTitle": "V. LEARNING PLAN",
+              "tableBlockId": "tbl_5",
+              "templateRowIndex": 1
+            },
+            "binding": "learning_plan",
+            "maxRows": 40,
+            "minRows": 1,
+            "aiConfig": {
+              "enabled": true
+            },
+            "semantic": {
+              "id": "c462176b-84da-4c39-8071-95514d394576",
+              "role": "learning_plan",
+              "confirmed": true
+            },
+            "removable": false,
+            "rendering": {
+              "rowMode": "repeat",
+              "styleRowIndices": [
+                1,
+                2
+              ]
+            },
+            "exampleRows": [
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 1",
+                "content_area": "Course OrientationCapstone Project 2 Guidelines and Deliverables",
+                "assessment_tasks": "Attendance",
+                "resources_materials": "Course SyllabusPowerPoint PresentationLearning Management System (LeOnS)",
+                "desired_learning_outcomes": "Be re-oriented with the VMGO of the institution.Be oriented with Capstone Project 2 Guidelines and deliverables. ",
+                "teaching_learning_activities": "Interactive discussion"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 2-4",
+                "content_area": "Chapter 4 Content and Formatting80% System/Software Prototype with Data Process Model (Logical Diagram)",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Solve the computing problem following the phases of the Software Development Methodology (SDM). Construct a data and process modelling diagrams that will serve as blueprint of the system. Present the system prototype in second loop: 80% with a logical diagram.Compose a comprehensive discussion on evaluation and testing result, while implementing the PIIILS structure.Perform data gathering procedure and apply appropriate data analyses for the collected data.Adopt the standard chapter formatting as per guidelines.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  Erich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 5-6",
+                "content_area": "Chapter 5 Content and Formatting100% System/ Software Prototype with Data Process Model (Logical Diagram)",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Compose recommendations for the further improvement of the developed software solution.  Adopt the standard chapter formatting as per guidelines.Present the system prototype in second loop: 100% with a logical diagram.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formattingErich C. Fein, John Gilmour, Tanya Machin, and Liam Hendry. 2021. Statistics for Research Students. University of Southern QueenslandJohn W. Creswell and Vicki L. Plano Clark.2018. Designing and Conducting Mixed Methods Research (Third Edition). SAGE Publications Inc.",
+                "time_frame": "Week 7",
+                "content_area": "Finalizing Chapter 1 – 5 and System OutputPre-Oral Defense Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "\tObserve adherence to the guidelines of oral presentation. Prepare all the required deliverables for Pre-Oral Defense.",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 8-9",
+                "content_area": "Pre-Oral Defense",
+                "assessment_tasks": "Oral Examination (Pre-Oral Defense )",
+                "resources_materials": "Pre-Oral Defense Rubric",
+                "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators to qualify for FOD.",
+                "teaching_learning_activities": "Oral Examination"
+              },
+              {
+                "references": "N/A",
+                "time_frame": "Week 10",
+                "content_area": "CARE WEEK",
+                "assessment_tasks": "N/A",
+                "resources_materials": "N/A",
+                "desired_learning_outcomes": "N/A",
+                "teaching_learning_activities": "N/A"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                "time_frame": "Week 11-12",
+                "content_area": "Content and Formatting of the Preliminary Pages, Bibliography and Appendices100% Final System Prototype with Data Process ModelIntellectual Property RightsFinal Oral Defense Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)Assessment Metrics for System ProgressTurnitin Software",
+                "desired_learning_outcomes": "Prepare the content of preliminary pages.Adopt the standard chapter formatting as per guidelines. Present the system prototype in final loop: 100% with a logical diagram.Discuss the concepts intellectual property right.Prepare all deliverables for the Final Oral Defense. ",
+                "teaching_learning_activities": "Interactive discussionBrainstormingBuzz SessionGroup DynamicsCooperative LearningReal Time Consultations"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ",
+                "time_frame": "Week 13-15",
+                "content_area": "Final Oral Defense",
+                "assessment_tasks": "Oral Examination (Final-Oral Defense )",
+                "resources_materials": "Final Oral Defense Rubric",
+                "desired_learning_outcomes": "1. Present and defend in any arguments the research project output in front of the panel of evaluators for final verdict.",
+                "teaching_learning_activities": "Oral Examination"
+              },
+              {
+                "references": "Challiz D. Omorog. 2020.Thesis &amp; Capstone Project Guidebook For the Computing Programs.  ACM Citation Style and Reference Formats. 2019. Retrieved from https://www.acm.org/publications/authors/reference-formatting",
+                "time_frame": "Week 16-18",
+                "content_area": "Paper Publication Preparation (ACM Format of the Manuscript)Bluebook Preparation",
+                "assessment_tasks": "Deliverables, Participation, Attendance",
+                "resources_materials": "PowerPoint PresentationLearning Management System (LeOnS)",
+                "desired_learning_outcomes": "1. Prepare and submit the final hard bounded copy of the full-blown manuscript.",
+                "teaching_learning_activities": "Interactive discussionReal Time Consultations"
+              },
+              {
+                "references": "N/A",
+                "time_frame": "Week 19",
+                "content_area": "CARE WEEK",
+                "assessment_tasks": "N/A",
+                "resources_materials": "N/A",
+                "desired_learning_outcomes": "N/A",
+                "teaching_learning_activities": "N/A"
+              }
+            ],
+            "topicSdgFieldId": "4b9bb9f9-9106-4b25-9c42-c11f9733dc22"
+          },
+          "operations": [
+            {
+              "kind": "insert_text",
+              "targetId": "target_2b605ccbcc3d23f71ded06b907b81902",
+              "selectionIds": [],
+              "anchorId": null,
+              "position": "end",
+              "findText": null,
+              "mark": null,
+              "listType": null,
+              "count": 1,
+              "instruction": "Append the selected CSPC_LIBRARY record (BookId cmtsgcs04006ccz8kpkpqopmz, \"Ethics in information technology\" by Awari, G. K., 2022, CRC Press) as a new reference entry in the same citation style as the existing entry, preserving the existing Rogerson citation unchanged. Do not add styling.",
+              "id": "op_f63546d1-d54c-4730-b38e-012181b562d2",
+              "dependsOn": []
+            }
+          ],
+          "constraints": {
+            "termWeeks": 19
+          }
+        },
+        "changes": {
+          "values": [
+            {
+              "operationId": "op_f63546d1-d54c-4730-b38e-012181b562d2",
+              "value": {
+                "text": "Rogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266.\n\nAwari, G. K. 2022. Ethics in information technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29332.",
+                "marks": []
+              }
+            }
+          ]
+        },
+        "metadata": {
+          "citationRequest": {
+            "allowedSourceTags": [
+              "CSPC_LIBRARY"
+            ],
+            "excludedBookIds": [],
+            "excludedTitles": [],
+            "yearFloor": null,
+            "requestedCount": null,
+            "countMode": null,
+            "generalReadingTitles": []
+          },
+          "referenceEvidence": [
+            {
+              "citation": "Rogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266.",
+              "title": "The evolving landscape of ethical digital technology",
+              "refId": "cmu1m4qk905cef18kw2vpmn2s",
+              "bookId": "cmu1m4qk905cef18kw2vpmn2s",
+              "url": "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266",
+              "operationId": "op_f63546d1-d54c-4730-b38e-012181b562d2",
+              "sourceType": "catalog",
+              "renderedCitation": "Rogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266."
+            },
+            {
+              "title": "Ethics in information technology",
+              "refId": "B6dc906661a0afc3d58b2c668f53198c797fb789ef836d8e5da4466b2e5aab502",
+              "bookId": "cmtsgcs04006ccz8kpkpqopmz",
+              "sourceTags": [
+                "CSPC_LIBRARY"
+              ],
+              "citation": "Awari, G. K. 2022. Ethics in information technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29332.",
+              "link": "https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29332",
+              "isKoha": true,
+              "year": 2022,
+              "operationId": "op_f63546d1-d54c-4730-b38e-012181b562d2",
+              "sourceType": "catalog",
+              "renderedCitation": "Awari, G. K. 2022. Ethics in information technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29332."
+            }
+          ],
+          "contextReadKeys": [
+            "course_title",
+            "semester_academic_year",
+            "degree_program",
+            "course_code",
+            "course_title_2",
+            "credit_units",
+            "contact_hours_lec",
+            "contact_hours_lab",
+            "prerequisites",
+            "course_description",
+            "grading_computation",
+            "program_chair_name",
+            "dean_name",
+            "program_outcomes",
+            "course_outcomes",
+            "course_outline",
+            "course_requirements",
+            "grading_system",
+            "learning_plan",
+            "_courseSdgIds"
+          ],
+          "operations": [
+            {
+              "id": "op_f63546d1-d54c-4730-b38e-012181b562d2",
+              "kind": "insert_text",
+              "targetId": "target_2b605ccbcc3d23f71ded06b907b81902",
+              "instruction": "Append the selected CSPC_LIBRARY record (BookId cmtsgcs04006ccz8kpkpqopmz, \"Ethics in information technology\" by Awari, G. K., 2022, CRC Press) as a new reference entry in the same citation style as the existing entry, preserving the existing Rogerson citation unchanged. Do not add styling.",
+              "dependsOn": [],
+              "location": {
+                "id": "op_f63546d1-d54c-4730-b38e-012181b562d2",
+                "before": {
+                  "rowId": "7652a065-a841-4013-a62d-8fd15fe75435",
+                  "field": "references",
+                  "path": []
+                },
+                "after": {
+                  "rowId": "7652a065-a841-4013-a62d-8fd15fe75435",
+                  "field": "references",
+                  "path": []
+                }
+              }
+            }
+          ],
+          "referenceMapping": [
+            {
+              "contractVersion": 5,
+              "sourceMembership": "weekly",
+              "rowId": "7652a065-a841-4013-a62d-8fd15fe75435",
+              "rowIndex": 4,
+              "topicField": "content_area",
+              "topicHash": "c3116729a2f0f832b8b9b059",
+              "topicText": "<p><strong>Professional Standards, Ethics, and Societal Impact</strong></p><ul><li>Professional codes of conduct and computing standards</li><li>Intellectual property, privacy, and responsible data use</li><li>Digital inclusion and accessibility considerations</li><li>Societal and economic impact of computing</li></ul><p data-sdg-focus=\"true\"><strong>SDG Focus:</strong><br>(4) Quality Education; (8) Decent Work and Economic Growth; (9) Industry, Innovation and Infrastructure</p>",
+              "classification": "instructional",
+              "topics": [
+                {
+                  "id": "t1",
+                  "text": "Professional Standards, Ethics, and Societal Impact; Professional codes of conduct and computing standards; Intellectual property, privacy, and responsible data use; Digital inclusion and accessibility considerations; Societal and economic impact of computing",
+                  "hash": "c3116729a2f0f832b8b9b059",
+                  "components": [
+                    {
+                      "id": "t1:c1",
+                      "phrase": "Professional Standards, Ethics, and Societal Impact; Professional codes of conduct and computing standards; Intellectual property, privacy, and responsible data use; Digital inclusion and accessibility considerations; Societal and economic impact of computing",
+                      "inherited": false
+                    }
+                  ]
+                }
+              ],
+              "sources": [
+                {
+                  "sourceId": "cmtsgcs04006ccz8kpkpqopmz",
+                  "bookId": "cmtsgcs04006ccz8kpkpqopmz",
+                  "citationId": "b:29332",
+                  "title": "Ethics in information technology",
+                  "identityFingerprint": "21596d7377cbab97c6eb6540",
+                  "role": "credited",
+                  "campus": true,
+                  "inBibliography": false
+                },
+                {
+                  "sourceId": "cmu1m4qk905cef18kw2vpmn2s",
+                  "bookId": "cmu1m4qk905cef18kw2vpmn2s",
+                  "citationId": "b:29266",
+                  "title": "The evolving landscape of ethical digital technology",
+                  "identityFingerprint": "d7776dae919fcf7f6ed56044",
+                  "role": "credited",
+                  "campus": true,
+                  "inBibliography": false
+                }
+              ],
+              "evidence": [
+                {
+                  "evidenceId": "d_cmu1m4qk905cef18kw2vpmn2s_0",
+                  "sourceId": "cmu1m4qk905cef18kw2vpmn2s",
+                  "basis": "catalog_description",
+                  "contentHash": "b35a8f81803319ae8e957c21",
+                  "text": "\"This book is an anthology of the author's work over the past of 25 years of pioneering research in digital ethics. It is structured into five themes: Journey, Process, Product, Future and Education. Each theme commences with an introductory explanation of the papers, their relevance and their interrelationship. The anthology finishes with a concluding chapter which summarises the key messages and suggests what might happen in the future. Included in this chapter are insights from some younger leading academics who are part of the community charged with ensuring that ethical digital technology is realised\"-- Table of Contents: Introduction -- Part I. Journey -- Cyberspace: the ethical frontier [1995] -- But is it ethical? [1995] -- Information ethics: the second generation [1996] -- A review of information ethics [2010] -- Towards a chronological taxonomy of tourism technology: an ethical perspective [2018] -- Part II. Process -- Ethics of software development project management [1996] -- An ethical review of information systems development: the Australian computer society's code ethics and SSADM [2000] -- A practical perspective of information ethics [2001] -- Responsible risk assessment with software development: creating the software development: impact statement [2005] -- Information systems ethics - challenges and opportunities [2019] -- Part III. Product -- The social impact of smart card technology [1998] -- A moral approach to electronic patient records [2001] -- Internet voting - well at least it's \"modern\" [2003] -- Digital existence - the modern way to be [2018]",
+                  "locator": "description:0"
+                },
+                {
+                  "evidenceId": "c_cmtsgcs04006ccz8kpkpqopmz_0",
+                  "sourceId": "cmtsgcs04006ccz8kpkpqopmz",
+                  "basis": "catalog_contents",
+                  "contentHash": "8bc31c1951417e193c57ec7b",
+                  "text": "An overview of ethics -- Computer & Internet crime -- Organization privacy -- Intellectual property -- Ethics of IT organization -- Impact of IT on quality of life.",
+                  "locator": "tableOfContents[0]"
+                }
+              ],
+              "assignments": [
+                {
+                  "componentId": "t1:c1",
+                  "sourceId": "cmu1m4qk905cef18kw2vpmn2s",
+                  "evidenceId": "d_cmu1m4qk905cef18kw2vpmn2s_0",
+                  "basis": "catalog_description",
+                  "method": "semantic_judgment",
+                  "quote": "An ethical review of information systems development: the Australian computer society's code ethics and SSADM"
+                },
+                {
+                  "componentId": "t1:c1",
+                  "sourceId": "cmtsgcs04006ccz8kpkpqopmz",
+                  "evidenceId": "c_cmtsgcs04006ccz8kpkpqopmz_0",
+                  "basis": "catalog_contents",
+                  "method": "semantic_judgment",
+                  "quote": "An overview of ethics -- Computer & Internet crime -- Organization privacy -- Intellectual property -- Ethics of IT organization -- Impact of IT on quality of life."
+                }
+              ],
+              "gaps": [],
+              "status": "complete",
+              "citationCellHash": "e9567b1c98d60a8031d59327",
+              "renderedCitations": [
+                "Awari, G. K. 2022. Ethics in information technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29332.",
+                "Rogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266."
+              ],
+              "renderedCell": "Rogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266.\n\nRogerson, Simon. 2021. The evolving landscape of ethical digital technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29266.\n\nAwari, G. K. 2022. Ethics in information technology. CRC Press. https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=29332.",
+              "policyVersion": "topic-citations/v4-policy-verified-web-evidence-12",
+              "courseContextHash": "c96a968a80146d551ffea77d",
+              "citationPolicy": {
+                "allowedSourceTags": [
+                  "CSPC_LIBRARY"
+                ],
+                "excludedBookIds": [],
+                "excludedTitles": [],
+                "yearFloor": null,
+                "requestedCount": null,
+                "countMode": null,
+                "generalReadingTitles": [],
+                "writableBibliographyKeys": []
+              },
+              "retrievalStatus": {
+                "pathsCompleted": 1,
+                "truncated": false,
+                "unavailable": false
+              }
+            }
+          ],
+          "referenceReview": [
+            {
+              "rowIndex": 4,
+              "status": "needs_review",
+              "evidenceStatus": "candidate",
+              "advisoryVerdict": "supported",
+              "bookTitle": "Ethics in information technology",
+              "chunkExcerpt": "\"This book is an anthology of the author's work over the past of 25 years of pioneering research in digital ethics. It is structured into five themes: Journey, Process, Product, Future and Education. Each theme commences with an introductory explanation of the papers, their relevance and their interrelationship. The anthology finishes with a concluding chapter which summarises the key messages and",
+              "uncoveredSubtopics": [],
+              "citationMappingVersion": 5,
+              "rowStatus": "complete"
+            }
+          ],
+          "inputHash": "beda15d1160977fd",
+          "sdgMappings": []
+        },
+        "baseline": {
+          "hashVersion": 2,
+          "targetHash": "eb7b25f667ff6b49",
+          "dependencyHashes": {
+            "course_title": "6e7dd0c50040e1fa",
+            "semester_academic_year": "44d1ca6b21861ed0",
+            "degree_program": "d660b02b6629c320",
+            "course_code": "7a1d32afba1c59bf",
+            "course_title_2": "a914da614472a18e",
+            "credit_units": "a4aab3f1f08004e9",
+            "contact_hours_lec": "cc11310c456c3690",
+            "contact_hours_lab": "a4aab3f1f08004e9",
+            "prerequisites": "2365a53fe17815bf",
+            "course_description": "2db01945d8055e08",
+            "grading_computation": "57e5f10c8cae81ec",
+            "program_chair_name": "284905fc988a8e21",
+            "dean_name": "326bb30aeb290326",
+            "program_outcomes": "895af4e916a2ddcb",
+            "course_outcomes": "8e35a87aa16e6852",
+            "course_outline": "5faf2e3972f5eef8",
+            "course_requirements": "30a8d55b08ca3535",
+            "grading_system": "3113e9e5b266df61",
+            "_courseSdgIds": "af833844db17e2bb"
+          }
+        },
+        "constraints": {
+          "termWeeks": 19
+        },
+        "contractVersion": 3
+      }
+    ],
+    "expiresAt": "2026-11-20T17:45:09.736Z",
+    "createdAt": "2026-11-20T17:15:09.736Z",
+    "status": "PROPOSED",
+    "validationErrors": []
+  },
+  "contractVersion": 3,
+  "progress": {
+    "steps": [
+      "update"
+    ],
+    "done": [
+      "update"
+    ],
+    "current": null,
+    "total": 1
+  },
+  "events": [
+    {
+      "at": "2026-11-20T17:14:49.657Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "at": "2026-11-20T17:14:53.029Z",
+      "type": "authorized",
+      "message": "Authorized target fixed before generation: Resolve the requested changes within learning_plan; preserve unrelated content and managed values."
+    },
+    {
+      "at": "2026-11-20T17:14:58.847Z",
+      "type": "operation_ready",
+      "message": "1 operation(s) validated in Learning Plan."
+    },
+    {
+      "at": "2026-11-20T17:15:00.928Z",
+      "type": "retained_citation_kept",
+      "message": "Week 8 (5 hrs: 2 Lec, 3 Lab) (row 5): 1 retained citation line(s) kept verbatim (1 resolvable, 0 without catalog records)."
+    },
+    {
+      "at": "2026-11-20T17:15:09.732Z",
+      "type": "citation_reuse",
+      "message": "Tried 0 retained and 0 post-block shared candidate/component pair(s); 0 and 0 component(s) supported respectively. Shared block searches: 0. Attempts may reuse a decision or remain unassessed when the budget ends."
+    },
+    {
+      "at": "2026-11-20T17:15:09.732Z",
+      "type": "citation_timing",
+      "message": "Discovery batches: 0ms wall time; assessment model calls: 8757ms cumulative request time, peak 1 in flight. Discovery and assessment may overlap; assessment includes all citation model calls in the request. Discovery requests: 0 summing 0ms path time (no path metrics); 0 candidates, 0 from chunks on"
+    },
+    {
+      "at": "2026-11-20T17:15:09.732Z",
+      "type": "citation_plan",
+      "message": "Component-level citation planning: 1 complete, 0 partial, 0 without support, 0 uncovered component(s). Searches: 0 campus, 0 backup; 3 evidence pair(s). Assessment calls: 4/32; elapsed 9s/240s."
+    },
+    {
+      "at": "2026-11-20T17:15:10.921Z",
+      "type": "done",
+      "message": "Draft completed."
+    }
+  ]
+}

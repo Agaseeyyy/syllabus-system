@@ -1,0 +1,22 @@
+{
+  "caseId": "M6",
+  "jobId": "eb34e49c735336e7af90a740",
+  "terminal": "failed",
+  "durationMs": 1713,
+  "pollCount": 2,
+  "mode": "section",
+  "includeKeys": [
+    "learning_plan"
+  ],
+  "instruction": "Fill references for week 8 of the Learning Plan.",
+  "selectedBookIds": [],
+  "flag": "unset(default true)",
+  "groupCount": 0,
+  "groupSections": [],
+  "groupsWithDiagnostics": [],
+  "weekMappings": [],
+  "error": "Section target is required for section generation.",
+  "reasonCode": "GENERATION_FAILED",
+  "eventCount": 2,
+  "weekGapEvents": []
+}

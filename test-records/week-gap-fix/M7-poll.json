@@ -1,0 +1,37 @@
+{
+  "id": "12a851d667040e906dccc6bc",
+  "status": "failed",
+  "standardsRevision": "20a05ec703331eb662ba820fd1a53c080d92653c6cb4c9459e2abc846d482b04",
+  "contractVersion": 2,
+  "events": [
+    {
+      "at": "2026-11-20T17:12:02.659Z",
+      "type": "model",
+      "message": "Model: deepseek-v4-1-flash-1017 via https://api.mistral.ai/v1 (provider openai.chat)"
+    },
+    {
+      "at": "2026-11-20T17:12:03.853Z",
+      "type": "clarification",
+      "message": "The instruction reads as a learning_plan-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan-only change or a full regeneration."
+    },
+    {
+      "at": "2026-11-20T17:12:03.853Z",
+      "type": "failed",
+      "message": "The instruction reads as a learning_plan-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan-only change or a full regeneration."
+    }
+  ],
+  "error": "The instruction reads as a learning_plan-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan-only change or a full regeneration.",
+  "reasonCode": "GENERATION_FAILED",
+  "requiresClarification": true,
+  "clarificationPrompt": "The instruction reads as a learning_plan-only change, but you chose a full-syllabus regeneration. Choose either the learning_plan-only change or a full regeneration.",
+  "clarificationKind": "full_mode_conflict",
+  "clarificationAction": {
+    "type": "full_mode_conflict",
+    "routedKeys": [
+      "learning_plan"
+    ],
+    "instruction": "Revise the Learning Plan references for week 8."
+  },
+  "retryable": false,
+  "resetAt": null
+}
