@@ -3574,3 +3574,43 @@ After the fix the same proposal rendered grouped rubric cells with red CURRENT /
 ### Gates
 
 Focused backend 125 tests / 123 pass / 2 known baseline failures (zero new); full backend 1730 tests / 1685 pass / 38 fail / 7 skip, failure-name diff vs `final2-failures.txt` **0 new / 0 missing**; frontend `tsc` exit 0; focused vitest 2 files / 21 tests green; frontend eslint 0 errors (2 pre-existing warnings byte-identical at HEAD); full frontend vitest 252/253 (only the known `topic-sdgs` failure). No backend files changed.
+
+---
+
+## 65. Grading-field normalization proof — closed as latent, no code change (2026-11-20)
+
+Read-only proof round (≤2 generation runs), HEAD `87792e8a`. Full evidence `test-records/grading-proof/RESULTS.md`; raw `/tmp/opencode/grading-proof/`. DB `syllabus_catalog_prod_clone_20261103`, TEST fixtures only; user drafts untouched. **No source change, no VPS deploy.** This section records the answer to a user challenge and closes it — it does not change any code.
+
+### User challenge (verbatim)
+
+> "how come it isnt normalize is that really proven?"
+
+### Answer — normalization is path-dependent; the claim is true only at the write layer
+
+Layer truth table:
+
+| Layer | Wrappers | Centering | Notes |
+|---|---|---|---|
+| **Write** (segment/chunked/bounded-ops) | **No** | **No** | `grading_system`/`grading_computation` match neither detector; deliberately skipped |
+| **Read** — `normalizeContentsTableWrappers` (`syllabus.service.js:44-59`, called `:705`) | **Yes** (conditional: only orphan `<thead>/<tbody>/<tr>`) | **No** | recurses through all string leaves, incl. `grading_system` `criteria` cells; wraps only, never centers |
+| **Export** — `parseHtmlToParagraphs` (`html-parse.js:254`, `ensureTableWrappers` at `:295`) | **Yes** (conditional, unconditional call on any string) | **No** | no centering anywhere in this path |
+| **Preview** (proposal review) | **No** | **No** | byte-identical pass-through; `parseFragment(suggested)` parses stored HTML as-is |
+
+### Code facts (quoted in RESULTS.md)
+
+- Rubric detector requires name matching `/rubric|assessment_measures/` **and** a `<table>` or `|` in the template example (`reference-postprocess.js:64-84`) — grading fields match neither.
+- Comment at `reference-postprocess.js:69-70` says grading fields are **deliberately skipped**: no table example, so no rubric/reference branch fires.
+- `grading_system` is a loop/array value, so the string gate at `reference-postprocess.js:67` skips it even if a detector matched.
+- Ops adapter at `reference-postprocess.js:114-117` handles only string / `{ text }` whole-cell values, **not** `{ criteria }` row objects, so loop sub-cells are skipped too.
+
+### Live proof (existing data + ≤2 generation runs)
+
+- Existing fixture `cmwhd5bsz0000nysekudhr3ec`: `grading_system` = 4 row objects of `<p><strong>` titles + centered percentages, **0 tables**; `grading_computation` = formulas, **0 tables**. No historical model-emitted tables in grading fields.
+- Live `grading_computation` run blocked **pre-flight**: `UNSUPPORTED_OPERATION` — "One of the selected sections is managed or AI editing is disabled. Select editable content." Cause: `valueSource:"grading"`, `locked:true`, `aiConfig.enabled:false` (`"grading"` is in `NEVER_AI_SOURCES`, `ai-template-schema.js:139-145`). No model call, no proposal.
+- Live `grading_system` run with an explicit rubric-table instruction (job / proposal `prop_ccee352de9256742b8005f50`, 1 `REGENERATE` group, only `criteria` writable) stored **0/0/0/0/0/0** counts (`<table>/<thead>/<tbody>/<th>/<td>/center`): the model emitted plain `<p><strong>` paragraphs. No orphan fragment was produced, so no gap was exercised live.
+
+### Verdict — LOW / latent, not a live defect. No code change.
+
+The literal claim is correct for the write path, but "not normalized at all" is overstated: read and export apply `ensureTableWrappers` generically (wrappers yes, centering no). A user-visible failure would require the model to emit an orphan table inside a grading cell, which was **not observed** in two attempts. Deferred hardening (only if ever needed — not done): a loop-row adapter applying `ensureTableWrappers` + `normalizeRubricTableAlignment` to each `criteria` string; do **not** widen for `grading_computation` (AI-locked → dead code); preview repair is YAGNI (read/export already cover the persisted draft).
+
+Evidence: `test-records/grading-proof/RESULTS.md`.
