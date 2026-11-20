@@ -3654,3 +3654,52 @@ M1 flag OFF reproduced Week 8 empty (`no_supported_evidence`, job `1a598ced…`,
 - Do not weaken the exclusive/citation-policy/identity filters for discovered books; a discovered record gets no exemption.
 - Do not treat the user's draft as a test fixture; clone it instead (as done here) and archive the clone afterwards.
 - Do not raise `WEEK_GAP_TOP_K` or the week cap to "improve recall" without re-running the M1/M2 time gate.
+
+---
+
+## 67. Weekly reference spacing + URL/list default-left in export — 2026-11-21 (code + gates + live-data proof complete; deploy HELD)
+
+Full evidence: `test-records/ref-format-fix/RESULTS.md` (raw `/tmp/opencode/ref-format-fix/`). Starting HEAD `c8a9bb39`; DB `syllabus_catalog_prod_clone_20261103`; TEST fixtures only, user draft `cmwox7n08…` untouched; pre-existing dirty tree untouched; frontend source untouched.
+
+### Storage writers + helper (§A)
+
+Weekly reference cells stay **plain text**; every writer now joins entries through ONE helper in `backend/src/modules/ai/references/citation-matching.js:11-23`, exported via `references/index.js`:
+
+```js
+const REFERENCE_CELL_SEPARATOR = "\n\n";
+function joinReferenceLines(lines) {
+  return (Array.isArray(lines) ? lines : [])
+    .map((line) => String(line ?? "").trim())
+    .filter(Boolean)
+    .join(REFERENCE_CELL_SEPARATOR);
+}
+```
+
+Converted call sites: `topic-citation-planner.js:1212,1300,1312` (cell + both hashes), `topic-citation-bindings.js:189` (validator fallback join), `reference-postprocess.js:711,1274,1355,1414`, `operation-run.js:397`. No extractor/normalizer or non-reference join was changed. `citationLinesFromReferenceText` already ignores blank lines (2→2 for `\n` and `\n\n`), so dedup/apply/identity are unaffected. `citationCellHash` hashes the exact cell string — writer and validator therefore share the helper; hash consistency is mandatory and pinned by tests. Stored content/hashes are NOT migrated or rewritten.
+
+### Rendering + export alignment precedence (§B)
+
+`A\n\nB` → `parseHtmlToParagraphs` yields 3 paragraphs with an empty middle → visible blank line in editor and export. Read-time boundary is `docbuilder.js:58-92`: a paragraph with `https?://` in its runs, or a list/hanging indent, defaults to `jc:"left"`; everything else keeps the historical `both`. The old `paragraph.jc === "both" && fallback === "left"` demotion was narrowed to `&& isList`, so an explicit `text-align: justify` is **never** silently converted to left. Final precedence: explicit inline alignment > configured `defaultAlignment` > left (URL/list) / both (other). One builder serves DOCX and PDF; block scalars and loop cells both go through it. Field-level config, the global default, stored content and hashes are untouched. **Scope is export only** — the editor CSS default may remain justified (browser justification does not letter-space unbreakable URLs the way OOXML/Word does). Explicit user alignment (left or justify) still wins in both editor and export. Rollback: revert the single code commit; no persisted state to unwind.
+
+### Existing-content behavior
+
+Old single-`\n` cells remain valid: extractors split/trim/drop blanks, old hashes keep matching the stored cell verbatim, and an old proposal mapping with a stored `renderedCell` still validates. Old drafts only gain the blank line when regenerated/rewritten — no backfill, no migration, no content write.
+
+### Gates (verbatim)
+
+- New `ai-reference-formatting-67.test.js`: 17/17 pass (helper, writer scan, hash consistency, legacy parity, 3-paragraph proof, all six alignment cases, table recursion, fill-plan `jc=["left","both","left"]`, explicit controls).
+- Focused suites: 273 tests / 271 pass / 2 known baseline failures; zero new vs `final2-failures.txt` and vs clean HEAD.
+- FULL backend: 1756 / 1711 pass / 38 fail / 7 skip; failure-name diff vs `final2-failures.txt` **zero new / zero missing** (identical).
+- ESLint changed files: 6 errors (all pre-existing at HEAD), zero new.
+
+Three tests were updated because they encoded the old single-`\n` **output** assumption: `ai-citation-selection-refusals.test.js` (3 retained-line cases), `ai-topic-citation-contract.test.js` (5-source cell, stub hash, fused-cell repair), `ai-update-endpoints-and-versioning.test.js` (v4 mixed-snapshot mapping citation). Legacy single-`\n` **input** fixtures were deliberately left unchanged so backward compatibility stays covered.
+
+### Live proof + caveats
+
+Real fixture contents through today's builder: URL cells → `jc="left"`, explicit-justify control → `jc="both"`, two real books joined with `\n\n` → 3 paragraphs / fill-plan `["left","both","left"]`, extractor parity true. Real `POST /preview-pdf` returned HTTP 200 (27 pages); `references-cell-crop.png` shows the blank line between books and an unstretched, normally wrapping URL while justified prose elsewhere stays justified. Original fixture refs byte-identical before/after; DB restored to its original four syllabi.
+
+Four generation submissions (3 model-backed, 1 pre-flight reject) all returned `GENERATION_FAILED` / no reviewable changes; run 4 logged `additions_disallowed 3` — the documented pre-existing clone-template bibliography blocker, not a regression. No proposal was produced, so **live generation→proposal `\n\n`, live apply, and user-facing export after apply are ANALYZED-NOT-RUN** (covered by deterministic tests + the real-data PDF probe). No user-draft clicks, no applies, ≤3 model-backed generation runs.
+
+### Deploy
+
+**HELD — STOP RULE invoked.** Gates green, but the unexpected live no-proposal results triggered `DEPLOY … STOP RULE: unexpected result → no push, report verbatim`. Nothing pushed to `Agaseeyyy main`, no VPS deploy, no "deployed" memory write. Once explicitly cleared, push the prepared commits, FF parent `main`, then VPS: verify git HEAD, `PATH=/home/ubuntu/.nvm/versions/node/v22.23.4/bin:/home/ubuntu/.local/share/pnpm/bin pnpm build` exit 0, `pm2 restart syllabus-system`, pm2 online + healthz 200; then replace-append the §67 block to memory `projects/syllabus-system / instructor-book-selection-session7-2026-11-16` (memory_update REPLACES the whole content — read first and re-append).
