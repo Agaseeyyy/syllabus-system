@@ -3543,3 +3543,34 @@ Reconstructed F1a (job `2b32794a…`) instruction verbatim: **"Suggest additiona
 ### #3 — entity convention note — **CLOSED**
 
 Stored syllabus content intentionally keeps HTML entities such as `&amp;` in imported baselines and generated/proposed cells. This is correct by convention: browsers, the rich-text editor, and the export builder render/decode entities properly at display time. Refusal/clarification text is decoded **at the message level only** (the §44 D2/D3 choke point), so human-facing messages never show raw entities. Decoding entities in **stored** HTML would corrupt imported baselines and break byte-exact preservation/render, so it must not be done. No defect; no code change.
+
+---
+
+## 64. Operations-shaped proposals could not be rendered in the AI review panel — 2026-11-20
+
+Full evidence: `test-records/b4/RESULTS.md` (raw `/tmp/opencode/b4/`, cookies excluded). DB `syllabus_catalog_prod_clone_20261103` verified; HEAD `5d1f4343` at round start; TEST fixture `cmwhd5bsz0000nysekudhr3ec` temporarily unarchived and restored; user drafts untouched. Phase 1 = 1 generation run, Phase 3 = 2 runs.
+
+### Defect (user-visible, verbatim)
+
+A bounded REFINE generation (job `44098d659f1ff4af54c766da`, proposal `prop_fca787c0206d92452d61d07a`, 1 group / 72 cell edits) produced a **countable but unreviewable** proposal. After reload the UI showed badge **"Review 1"**, SAM panel **"1 section suggestion ready"**, **"Review sections"**, **"Accept all (1)"** — navigation reached the target section, but **zero diff cards, zero Current/Suggested cells, zero Accept/Reject field buttons** (`panelCount 0`, 0 console errors). DOM + screenshot: `PHASE1-OPS2-preview.{json,png}`.
+
+### Shape mismatch (file:line)
+
+Backend stored `group.changes = { values:[{ operationId, value }] }` (72 string cell edits; the whole-cell variant uses `{ text, marks }`), with per-edit DOM paths in `group.metadata.operations[].location.before.path`. The review UI only understands the standard field-key preview (section string or loop-row array). Chain: `use-draft-syllabus-ai.ts:69-70` assigned the raw object → `hasAiContentChanges` (`ai-field-content.ts`) treats non-arrays as changed, so the section survives into `pendingAiByKey` (badge counts it) → `draft-section-helpers.ts:65-105` passes the object as `pendingForSection` → **`variable-section-editor.tsx:36` requires `typeof pendingForSection === "string"`**, so it renders the ordinary editor instead of `SectionAiDiff`. All consumers enumerated in RESULTS.md (hook, pick/merge mappers, section bindings, diff renderers, badge/banner, fetch-pending, apply action).
+
+### Chosen boundary: ONE frontend adapter (Option B), why
+
+`deriveSuggestionPreviewFromProposal` (`use-draft-syllabus-ai.ts:48-58`) now delegates to the single pure utility `toReviewChanges()` (`frontend/src/modules/syllabus/utils/mappers/ai-proposal-review.ts`). Both consumers — reload hydration and the in-session poll fallback — flow through that wrapper. Option A (backend pending-endpoint adapter) was rejected: it would leave the in-session consumer broken, would need current draft contents and duplicated operation application in the backend, and the apply path is already structurally independent of the client payload (`apply-ai-update.action.ts` sends only `proposalId`/`groupIds`; the backend reads the DB row). The adapter is presentation-only and cannot mutate the stored proposal.
+
+- `applyOpsToSectionHtml(currentHtml, values, operations)` writes each value into the parse5 tree at its saved path and serializes the whole suggested section; whole-cell `{text}` values are used verbatim; unresolvable values are skipped; multiple groups on one section accumulate over one parse. Offline proof: OPS1's 72 values reproduced the backend's own `result.suggestion` **byte-for-byte (9333 chars, 72/72 applied)**.
+- All standard/legacy shapes pass through byte-identically (verified by unit test: string, row array, APPEND/newRows, legacy object).
+- **Count rule (unchanged):** "Review N" counts reviewable **sections**, as for standard proposals. The 72-cell ops proposal is one card containing up to 72 before→after cell diffs (collapsed by the existing rich-text diff renderer; no per-cell count inflation).
+- Files: new adapter utility + new 8-test unit file + 1 component test in `ai-operation-review.test.tsx`; `use-draft-syllabus-ai.ts` wrapper delegation and two call sites now pass `form.getValues("contents")`. No backend, schema, config, ai_config or migration change.
+
+### Live proof + apply compatibility
+
+After the fix the same proposal rendered grouped rubric cells with red CURRENT / green SUGGESTED per cell (130 diff panels, badge `Review 1`, `Accept` + `Accept all (1)`, 0 console errors — `PHASE3-OPS-preview.{json,png}`). Clicking field "Accept" applied it end-to-end: badge reverted to `SAM`, diff panels 0, editor shows applied content; DB proposal `APPLIED` with `appliedGroupIds ["group_1"]`, draft `updatedAt 2026-11-20T14:00:07.715Z`, CAM cell 9333 chars (= backend suggestion); direct apply replay returned **HTTP 200** "AI update already applied." A standard proposal (STD1 `prop_de86dada6d8f6b00012f408c`, REGENERATE, string changes) rendered exactly as the §63 R1b baseline: badge `Review 1`, `Accept` / `Accept field` / `Accept all (1)`, 4 review panels, `strongBooksCount 1`, `listEnvelopes 2` (`PHASE3-STD-shapes.json`). An OPS2 refine replay honestly refused (`INVALID_GENERATION`, no proposal). User draft `cmwox7n08000hlasezq433nj4` unchanged (`updatedAt` = `createdAt` `2026-11-20T11:53:36.824Z`, proposal untouched).
+
+### Gates
+
+Focused backend 125 tests / 123 pass / 2 known baseline failures (zero new); full backend 1730 tests / 1685 pass / 38 fail / 7 skip, failure-name diff vs `final2-failures.txt` **0 new / 0 missing**; frontend `tsc` exit 0; focused vitest 2 files / 21 tests green; frontend eslint 0 errors (2 pre-existing warnings byte-identical at HEAD); full frontend vitest 252/253 (only the known `topic-sdgs` failure). No backend files changed.
