@@ -1,0 +1,2 @@
+not ok 91 - Real Learning Plan fields append three distinct rows and reject unchanged regeneration without persistence
+not ok 96 - RF01/RF02: reference generation grounds three additions and preserves adjacent lists; missing catalog evidence rejects

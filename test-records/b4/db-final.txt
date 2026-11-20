@@ -1,0 +1,20 @@
+=== syllabi (final) ===
+            id             | archived |        createdAt        |        updatedAt        
+---------------------------+----------+-------------------------+-------------------------
+ cmwhd5bsz0000nysekudhr3ec | t        | 2026-11-15 04:57:33.443 | 2026-11-20 14:00:07.715
+ cmwox7n08000hlasezq433nj4 | f        | 2026-11-20 11:53:36.824 | 2026-11-20 11:53:36.824
+(2 rows)
+
+=== B4 proposals ===
+              id               |        syllabusId         |  status  | appliedGroupIds |        createdAt        |        expiresAt        
+-------------------------------+---------------------------+----------+-----------------+-------------------------+-------------------------
+ prop_fca787c0206d92452d61d07a | cmwhd5bsz0000nysekudhr3ec | APPLIED  | ["group_1"]     | 2026-11-20 13:48:39.965 | 2026-11-20 14:18:39.895
+ prop_de86dada6d8f6b00012f408c | cmwhd5bsz0000nysekudhr3ec | PROPOSED |                 | 2026-11-20 14:03:09.308 | 2026-11-20 14:33:09.29
+(2 rows)
+
+=== user draft (untouched) ===
+            id             |        updatedAt        |          proposal_id          |  status  
+---------------------------+-------------------------+-------------------------------+----------
+ cmwox7n08000hlasezq433nj4 | 2026-11-20 11:53:36.824 | prop_9898441592fc0318e8a7b329 | PROPOSED
+(1 row)
+

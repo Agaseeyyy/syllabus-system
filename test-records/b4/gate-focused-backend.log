@@ -1,0 +1,900 @@
+TAP version 13
+# [ai/references] weekly source exactness: 1 emitted line(s), 1 unresolved, 0 distinct identities; per-line: UNRESOLVED ← "Invented, A. 2021. A book nobody verified. Nowhere Press."; prior cell lines: []
+# [ai/references] weekly source exactness: 2 emitted line(s), 0 unresolved, 1 distinct identities; per-line: dup ← "Smith, Alice. 2025. Duplicate Identity Book. Campus Press. https://library.example.org/?biblionumber=26260." | dup ← "Smith, Alice. 2025. Duplicate Identity Book. Campus Press. https://library.example.org/?biblionumber=26260."; prior cell lines: []
+# [ai/references] weekly source exactness: 1 emitted line(s), 1 unresolved, 0 distinct identities; per-line: UNRESOLVED ← "Other, Author. 2023. A Completely Unrelated Subject. Campus Press."; prior cell lines: []
+# [ai/references] weekly source exactness: 1 emitted line(s), 1 unresolved, 0 distinct identities; per-line: UNRESOLVED ← "Shared, Author. 2020. Shared Title Prefix. Campus Press."; prior cell lines: []
+# [ai/references] weekly source exactness: 2 emitted line(s), 2 unresolved, 0 distinct identities; per-line: UNRESOLVED ← "Campbell-Kelly, Martin. 2023. Computer: A History of the Information Machine (4th ed.). Routledge Press." | UNRESOLVED ← "Invented, A. 2021. A book nobody verified for this particular week. Nowhere Press."; prior cell lines: ["Campbell-Kelly, Martin. 2023. Computer: A History of the Information Machine (4th ed.). Routledge Press."]
+# Subtest: a supported candidate sharing an alias with an already selected book is refused as alias_conflict
+ok 1 - a supported candidate sharing an alias with an already selected book is refused as alias_conflict
+  ---
+  duration_ms: 46.461874
+  type: 'test'
+  ...
+# Subtest: a supported book at a full protected bibliography is refused as at_limit_no_exchange
+ok 2 - a supported book at a full protected bibliography is refused as at_limit_no_exchange
+  ---
+  duration_ms: 1.371109
+  type: 'test'
+  ...
+# Subtest: a supplementary book blocked by the supplementary cap with no removable book is refused as supplementary_cap
+ok 3 - a supplementary book blocked by the supplementary cap with no removable book is refused as supplementary_cap
+  ---
+  duration_ms: 8.636891
+  type: 'test'
+  ...
+# Subtest: a supported book after the addition quota is spent is refused as additions_disallowed
+ok 4 - a supported book after the addition quota is spent is refused as additions_disallowed
+  ---
+  duration_ms: 0.71402
+  type: 'test'
+  ...
+# Subtest: refusal capture leaves mixed-scenario selection outcomes identical to the frozen algorithm expectation
+ok 5 - refusal capture leaves mixed-scenario selection outcomes identical to the frozen algorithm expectation
+  ---
+  duration_ms: 0.774056
+  type: 'test'
+  ...
+# Subtest: gain-zero candidates are skipped without refusal entries
+ok 6 - gain-zero candidates are skipped without refusal entries
+  ---
+  duration_ms: 0.328403
+  type: 'test'
+  ...
+# Subtest: week scope accepts an addition into a combined registry below the 30-entry allowance
+ok 7 - week scope accepts an addition into a combined registry below the 30-entry allowance
+  ---
+  duration_ms: 4.231283
+  type: 'test'
+  ...
+# Subtest: bibliography scope still refuses an addition above the 15-entry cap
+ok 8 - bibliography scope still refuses an addition above the 15-entry cap
+  ---
+  duration_ms: 3.584388
+  type: 'test'
+  ...
+# Subtest: a partial weekly match succeeds with the supported citations and a structured unsupported-selection question
+ok 9 - a partial weekly match succeeds with the supported citations and a structured unsupported-selection question
+  ---
+  duration_ms: 214.143784
+  type: 'test'
+  ...
+# Subtest: a partial weekly match removes the unsupported line from a document-operation payload
+ok 10 - a partial weekly match removes the unsupported line from a document-operation payload
+  ---
+  duration_ms: 1.535252
+  type: 'test'
+  ...
+# Subtest: a partial operation payload appends to exactly the supported cell the mapping records
+ok 11 - a partial operation payload appends to exactly the supported cell the mapping records
+  ---
+  duration_ms: 1.07928
+  type: 'test'
+  ...
+# Subtest: a partial operation instruction is rebuilt from the supported citations only
+ok 12 - a partial operation instruction is rebuilt from the supported citations only
+  ---
+  duration_ms: 26.722407
+  type: 'test'
+  ...
+# Subtest: a partial operation whose only line was refused is removed from both persisted lists
+ok 13 - a partial operation whose only line was refused is removed from both persisted lists
+  ---
+  duration_ms: 11.244945
+  type: 'test'
+  ...
+# Subtest: a partial operation that inserts nothing gets an instruction naming no citation
+ok 14 - a partial operation that inserts nothing gets an instruction naming no citation
+  ---
+  duration_ms: 0.764094
+  type: 'test'
+  ...
+# Subtest: a partial proposal's mapping passes apply-path validation and a mismatched cell still conflicts
+ok 15 - a partial proposal's mapping passes apply-path validation and a mismatched cell still conflicts
+  ---
+  duration_ms: 5.452687
+  type: 'test'
+  ...
+# Subtest: the job view rebuilds the persisted operations from the rewritten authorization
+ok 16 - the job view rebuilds the persisted operations from the rewritten authorization
+  ---
+  duration_ms: 8.020641
+  type: 'test'
+  ...
+# Subtest: a hydrated proposal exposes the persisted clarification without a new column
+ok 17 - a hydrated proposal exposes the persisted clarification without a new column
+  ---
+  duration_ms: 3.388116
+  type: 'test'
+  ...
+# Subtest: a resolved clarification is hidden from the hydrated proposal
+ok 18 - a resolved clarification is hidden from the hydrated proposal
+  ---
+  duration_ms: 0.309298
+  type: 'test'
+  ...
+# Subtest: the clarification options come from the shared schema, not a local copy
+ok 19 - the clarification options come from the shared schema, not a local copy
+  ---
+  duration_ms: 0.761414
+  type: 'test'
+  ...
+# Subtest: resolving a clarification persists the answer on the proposal groups
+ok 20 - resolving a clarification persists the answer on the proposal groups
+  ---
+  duration_ms: 2.413049
+  type: 'test'
+  ...
+# Subtest: a zero-match weekly count shortfall becomes a structured card carrying the verbatim refusal
+ok 21 - a zero-match weekly count shortfall becomes a structured card carrying the verbatim refusal
+  ---
+  duration_ms: 3.357956
+  type: 'test'
+  ...
+# Subtest: an include_anyway override lifts the evidence gate for a flagged book with an annotation and event
+ok 22 - an include_anyway override lifts the evidence gate for a flagged book with an annotation and event
+  ---
+  duration_ms: 4.471986
+  type: 'test'
+  ...
+# Subtest: an override does NOT lift the gate for an unflagged unsupported book
+ok 23 - an override does NOT lift the gate for an unflagged unsupported book
+  ---
+  duration_ms: 4.166231
+  type: 'test'
+  ...
+# Subtest: a full weekly match succeeds with no question attached
+ok 24 - a full weekly match succeeds with no question attached
+  ---
+  duration_ms: 3.482179
+  type: 'test'
+  ...
+# Subtest: an exclusive weekly refusal names the week, the rejected line, the reason and the permitted title
+ok 25 - an exclusive weekly refusal names the week, the rejected line, the reason and the permitted title
+  ---
+  duration_ms: 3.645301
+  type: 'test'
+  ...
+# Subtest: an exclusive weekly refusal says when the rejected line's identity could not be resolved
+ok 26 - an exclusive weekly refusal says when the rejected line's identity could not be resolved
+  ---
+  duration_ms: 3.227514
+  type: 'test'
+  ...
+# Subtest: a weekly exactness refusal names the unresolved line and the row
+ok 27 - a weekly exactness refusal names the unresolved line and the row
+  ---
+  duration_ms: 3.497422
+  type: 'test'
+  ...
+# Subtest: a weekly exactness refusal names a duplicated identity
+ok 28 - a weekly exactness refusal names a duplicated identity
+  ---
+  duration_ms: 2.729774
+  type: 'test'
+  ...
+# Subtest: BUG-1: a restyle whose re-assessment downgrades one prior verdict retains BOTH prior sources
+ok 29 - BUG-1: a restyle whose re-assessment downgrades one prior verdict retains BOTH prior sources
+  ---
+  duration_ms: 12.415903
+  type: 'test'
+  ...
+# Subtest: BUG-1 guard: a downgraded NEW (non-prior) source is still not added
+ok 30 - BUG-1 guard: a downgraded NEW (non-prior) source is still not added
+  ---
+  duration_ms: 5.63752
+  type: 'test'
+  ...
+# Subtest: D2: a refusal week label is plain text, never raw draft HTML
+ok 31 - D2: a refusal week label is plain text, never raw draft HTML
+  ---
+  duration_ms: 0.335624
+  type: 'test'
+  ...
+# Subtest: D3: quoted citation lines and selected titles decode HTML entities before interpolation
+ok 32 - D3: quoted citation lines and selected titles decode HTML entities before interpolation
+  ---
+  duration_ms: 0.271763
+  type: 'test'
+  ...
+# Subtest: D1: a generated N/A references cell is never proposed — the saved cell is kept, else empty
+ok 33 - D1: a generated N/A references cell is never proposed — the saved cell is kept, else empty
+  ---
+  duration_ms: 0.529471
+  type: 'test'
+  ...
+# Subtest: a dropped-hyphen, edition-extra citation binds to a selected book and is replaced by its canonical line
+ok 34 - a dropped-hyphen, edition-extra citation binds to a selected book and is replaced by its canonical line
+  ---
+  duration_ms: 4.060911
+  type: 'test'
+  ...
+# Subtest: a genuinely different book with the same year is not bound and keeps the exactness refusal
+ok 35 - a genuinely different book with the same year is not bound and keeps the exactness refusal
+  ---
+  duration_ms: 2.349877
+  type: 'test'
+  ...
+# Subtest: two selected books matching one emitted line leave it unbound and refused
+ok 36 - two selected books matching one emitted line leave it unbound and refused
+  ---
+  duration_ms: 2.200676
+  type: 'test'
+  ...
+# Subtest: an imperfect retained line stays exempt and preserved while a selected book is added
+ok 37 - an imperfect retained line stays exempt and preserved while a selected book is added
+  ---
+  duration_ms: 2.302654
+  type: 'test'
+  ...
+# Subtest: F2-BSCS: three retained non-catalog human lines are kept verbatim while a selected book is added
+ok 38 - F2-BSCS: three retained non-catalog human lines are kept verbatim while a selected book is added
+  ---
+  duration_ms: 2.857003
+  type: 'test'
+  ...
+# Subtest: a retained line positioned first stays first in the rendered cell
+ok 39 - a retained line positioned first stays first in the rendered cell
+  ---
+  duration_ms: 2.214069
+  type: 'test'
+  ...
+# Subtest: a new invented line among retained lines still faces the full exactness gate
+ok 40 - a new invented line among retained lines still faces the full exactness gate
+  ---
+  duration_ms: 4.447266
+  type: 'test'
+  ...
+# Subtest: a resolvable retained, an unresolvable retained and a new selected book are all handled in one run
+ok 41 - a resolvable retained, an unresolvable retained and a new selected book are all handled in one run
+  ---
+  duration_ms: 3.225686
+  type: 'test'
+  ...
+# Subtest: F0 invariant 1: <strong>Books</strong> occurs exactly once, byte-equal to the canonical heading
+ok 42 - F0 invariant 1: <strong>Books</strong> occurs exactly once, byte-equal to the canonical heading
+  ---
+  duration_ms: 3.161307
+  type: 'test'
+  ...
+# Subtest: F0 invariant 2: exactly one Books <ul> follows the heading; every entry is <li><p><span>
+ok 43 - F0 invariant 2: exactly one Books <ul> follows the heading; every entry is <li><p><span>
+  ---
+  duration_ms: 39.978089
+  type: 'test'
+  ...
+# Subtest: F0 invariant 3: canonical citations occur exactly once and only inside <li>
+ok 44 - F0 invariant 3: canonical citations occur exactly once and only inside <li>
+  ---
+  duration_ms: 0.559779
+  type: 'test'
+  ...
+# Subtest: F0 invariant 4: after.replace(addedItems, '') === before (zero other byte changes)
+ok 45 - F0 invariant 4: after.replace(addedItems, '') === before (zero other byte changes)
+  ---
+  duration_ms: 3.760614
+  type: 'test'
+  ...
+# Subtest: F0 invariant 5: citationLinesFromReferenceText read path and hash stay consistent
+ok 46 - F0 invariant 5: citationLinesFromReferenceText read path and hash stay consistent
+  ---
+  duration_ms: 30.466388
+  type: 'test'
+  ...
+# Subtest: F0: an empty cell gets the byte-exact baseline wrapper
+ok 47 - F0: an empty cell gets the byte-exact baseline wrapper
+  ---
+  duration_ms: 0.371657
+  type: 'test'
+  ...
+# Subtest: F0: a plain-text cell is wrapped into the Books list
+ok 48 - F0: a plain-text cell is wrapped into the Books list
+  ---
+  duration_ms: 1.144065
+  type: 'test'
+  ...
+# Subtest: F3: appendReferences targets the Books list of a formatted cell and does not throw
+ok 49 - F3: appendReferences targets the Books list of a formatted cell and does not throw
+  ---
+  duration_ms: 63.506946
+  type: 'test'
+  ...
+# Subtest: F3: updateBibliographyText targets the Books list, not the last <ul>
+ok 50 - F3: updateBibliographyText targets the Books list, not the last <ul>
+  ---
+  duration_ms: 23.219074
+  type: 'test'
+  ...
+# Subtest: FIX B: normalizer centers header cells and numeric score cells only
+ok 51 - FIX B: normalizer centers header cells and numeric score cells only
+  ---
+  duration_ms: 11.337437
+  type: 'test'
+  ...
+# Subtest: FIX B: a table with text-only cells keeps its text alignment unchanged
+ok 52 - FIX B: a table with text-only cells keeps its text alignment unchanged
+  ---
+  duration_ms: 2.018104
+  type: 'test'
+  ...
+# Subtest: FIX B: entry-level gate skips non-rubric / no-example fields
+ok 53 - FIX B: entry-level gate skips non-rubric / no-example fields
+  ---
+  duration_ms: 7.45541
+  type: 'test'
+  ...
+# Subtest: FIX B: a rubric field with no table is left byte-identical
+ok 54 - FIX B: a rubric field with no table is left byte-identical
+  ---
+  duration_ms: 0.716437
+  type: 'test'
+  ...
+# Subtest: §58: plain-text full-mode references become the exact canonical Books list at the shared choke point
+ok 55 - §58: plain-text full-mode references become the exact canonical Books list at the shared choke point
+  ---
+  duration_ms: 2.332921
+  type: 'test'
+  ...
+# Subtest: §58: an already-canonical cell (segment path) is byte-identical through the choke point
+ok 56 - §58: an already-canonical cell (segment path) is byte-identical through the choke point
+  ---
+  duration_ms: 0.67036
+  type: 'test'
+  ...
+# Subtest: §58: any cell already carrying a <ul> is left byte-identical (idempotent guard)
+ok 57 - §58: any cell already carrying a <ul> is left byte-identical (idempotent guard)
+  ---
+  duration_ms: 0.307008
+  type: 'test'
+  ...
+# Subtest: §58: reference canonicalization and rubric normalization are cross-field isolated
+ok 58 - §58: reference canonicalization and rubric normalization are cross-field isolated
+  ---
+  duration_ms: 2.594675
+  type: 'test'
+  ...
+# Subtest: §58: a weekly plain-text reference cell (no Books-shaped example) is left byte-identical
+ok 59 - §58: a weekly plain-text reference cell (no Books-shaped example) is left byte-identical
+  ---
+  duration_ms: 0.344508
+  type: 'test'
+  ...
+# Subtest: \#3 a single orphan thead+tbody block is wrapped into one real <table>
+ok 60 - \#3 a single orphan thead+tbody block is wrapped into one real <table>
+  ---
+  duration_ms: 4.250157
+  type: 'test'
+  ...
+# Subtest: \#3 multiple orphan blocks in one cell (IT 101 has 4 rubrics) each get a table
+ok 61 - \#3 multiple orphan blocks in one cell (IT 101 has 4 rubrics) each get a table
+  ---
+  duration_ms: 1.166184
+  type: 'test'
+  ...
+# Subtest: \#3 idempotency: a second pass is a byte-for-byte no-op
+ok 62 - \#3 idempotency: a second pass is a byte-for-byte no-op
+  ---
+  duration_ms: 0.64027
+  type: 'test'
+  ...
+# Subtest: \#3 already-wrapped content is untouched, including nested attributes
+ok 63 - \#3 already-wrapped content is untouched, including nested attributes
+  ---
+  duration_ms: 14.013752
+  type: 'test'
+  ...
+# Subtest: \#3 attributes on orphan cells survive the wrap verbatim
+ok 64 - \#3 attributes on orphan cells survive the wrap verbatim
+  ---
+  duration_ms: 0.428473
+  type: 'test'
+  ...
+# Subtest: \#3 a bare orphan <tr> run (no thead/tbody) is also wrapped
+ok 65 - \#3 a bare orphan <tr> run (no thead/tbody) is also wrapped
+  ---
+  duration_ms: 0.266259
+  type: 'test'
+  ...
+# Subtest: \#3 non-table rich text is returned unchanged
+ok 66 - \#3 non-table rich text is returned unchanged
+  ---
+  duration_ms: 0.310975
+  type: 'test'
+  ...
+# Subtest: \#3 export parser: read-time wrap turns the 0-table stored cell into >= 4 table blocks
+ok 67 - \#3 export parser: read-time wrap turns the 0-table stored cell into >= 4 table blocks
+  ---
+  duration_ms: 10.006261
+  type: 'test'
+  ...
+# Subtest: \#3 the §51 post-generation choke point wraps then centers orphan rubrics
+ok 68 - \#3 the §51 post-generation choke point wraps then centers orphan rubrics
+  ---
+  duration_ms: 8.368739
+  type: 'test'
+  ...
+# Subtest: \#3 the choke point still leaves non-rubric fields byte-identical (§51 invariant)
+ok 69 - \#3 the choke point still leaves non-rubric fields byte-identical (§51 invariant)
+  ---
+  duration_ms: 0.729808
+  type: 'test'
+  ...
+# Subtest: \#5 the recorded dead-end shape carries the verbatim grounding reasons
+ok 70 - \#5 the recorded dead-end shape carries the verbatim grounding reasons
+  ---
+  duration_ms: 0.440492
+  type: 'test'
+  ...
+# Subtest: \#5 unchanged when no events exist, and unchanged for a non-generic error
+ok 71 - \#5 unchanged when no events exist, and unchanged for a non-generic error
+  ---
+  duration_ms: 0.163207
+  type: 'test'
+  ...
+# Subtest: \#4 pending list excludes expired rows and includes valid ones
+ok 72 - \#4 pending list excludes expired rows and includes valid ones
+  ---
+  duration_ms: 6.217787
+  type: 'test'
+  ...
+# Subtest: \#4 pending list keeps the fromRecord shape and an empty input stays empty
+ok 73 - \#4 pending list keeps the fromRecord shape and an empty input stays empty
+  ---
+  duration_ms: 0.75112
+  type: 'test'
+  ...
+# Subtest: §57 the bold title paragraph immediately above a rubric table is centered
+ok 74 - §57 the bold title paragraph immediately above a rubric table is centered
+  ---
+  duration_ms: 7.714657
+  type: 'test'
+  ...
+# Subtest: §57 all four rubric titles in one field are centered, tables unchanged
+ok 75 - §57 all four rubric titles in one field are centered, tables unchanged
+  ---
+  duration_ms: 3.643005
+  type: 'test'
+  ...
+# Subtest: §57 a second pass is a byte-for-byte no-op (idempotent)
+ok 76 - §57 a second pass is a byte-for-byte no-op (idempotent)
+  ---
+  duration_ms: 21.30763
+  type: 'test'
+  ...
+# Subtest: §57 non-bold prose (and heading-caps prose) before a table is NOT centered
+ok 77 - §57 non-bold prose (and heading-caps prose) before a table is NOT centered
+  ---
+  duration_ms: 1.284309
+  type: 'test'
+  ...
+# Subtest: §57 an intervening prose paragraph stops title detection (conservative)
+ok 78 - §57 an intervening prose paragraph stops title detection (conservative)
+  ---
+  duration_ms: 0.561592
+  type: 'test'
+  ...
+# Subtest: §57 whitespace and comments between title and table are allowed
+ok 79 - §57 whitespace and comments between title and table are allowed
+  ---
+  duration_ms: 2.775514
+  type: 'test'
+  ...
+# Subtest: §57 an already-centered title is preserved byte-identically
+ok 80 - §57 an already-centered title is preserved byte-identically
+  ---
+  duration_ms: 2.806075
+  type: 'test'
+  ...
+# Subtest: §57 style is merged: other declarations survive, an existing alignment is replaced
+ok 81 - §57 style is merged: other declarations survive, an existing alignment is replaced
+  ---
+  duration_ms: 5.161121
+  type: 'test'
+  ...
+# Subtest: §57 choke point centers titles in rubric fields only; non-rubric fields stay byte-zero
+ok 82 - §57 choke point centers titles in rubric fields only; non-rubric fields stay byte-zero
+  ---
+  duration_ms: 4.240277
+  type: 'test'
+  ...
+# Subtest: §60 ops-path whole-cell: 13 legacy lines + 3 additions -> one canonical Books/ul/16 li
+ok 83 - §60 ops-path whole-cell: 13 legacy lines + 3 additions -> one canonical Books/ul/16 li
+  ---
+  duration_ms: 41.206027
+  type: 'test'
+  ...
+# Subtest: §60 dual-format extraction: canonical / plain / mixed cells all yield per-citation lines
+ok 84 - §60 dual-format extraction: canonical / plain / mixed cells all yield per-citation lines
+  ---
+  duration_ms: 3.038462
+  type: 'test'
+  ...
+# Subtest: §60 the exact V1 409 scenario: canonical whole cell resolves 3 lines; R1 control 11 lines
+ok 85 - §60 the exact V1 409 scenario: canonical whole cell resolves 3 lines; R1 control 11 lines
+  ---
+  duration_ms: 5.767114
+  type: 'test'
+  ...
+# Subtest: §60 idempotency and full/segment paths unchanged
+ok 86 - §60 idempotency and full/segment paths unchanged
+  ---
+  duration_ms: 9.484111
+  type: 'test'
+  ...
+# Subtest: §60 ordinary prose/history fields stay byte-identical; rubric co-exists in one batch
+ok 87 - §60 ordinary prose/history fields stay byte-identical; rubric co-exists in one batch
+  ---
+  duration_ms: 1.83582
+  type: 'test'
+  ...
+# Subtest: §60 apply writes a canonical whole cell verbatim (no escaping); legacy plain value still appends
+ok 88 - §60 apply writes a canonical whole cell verbatim (no escaping); legacy plain value still appends
+  ---
+  duration_ms: 22.089453
+  type: 'test'
+  ...
+# Subtest: §60 export parser sees the canonical books list written by the bounded path
+ok 89 - §60 export parser sees the canonical books list written by the bounded path
+  ---
+  duration_ms: 1.624161
+  type: 'test'
+  ...
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["learning_plan"],"fillFieldKeys":{},"scopeKeys":["learning_plan"]}
+# [ai/parse-validate] LLM bad payload: len=899 status=unknown head={\\"newRows\\":[{\\"desired_learning_outcomes\\":\\"Python practice\\",\\"content_area\\":\\"Python testing\\",\\"resources_materials\\":\\"Python
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# Subtest: Small JSON deltas are not classified as provider-busy responses
+ok 90 - Small JSON deltas are not classified as provider-busy responses
+  ---
+  duration_ms: 2.603551
+  type: 'test'
+  ...
+# Subtest: Real Learning Plan fields append three distinct rows and reject unchanged regeneration without persistence
+not ok 91 - Real Learning Plan fields append three distinct rows and reject unchanged regeneration without persistence
+  ---
+  duration_ms: 122.931403
+  type: 'test'
+  location: '/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/ai-update-generation-pipeline.test.js:457:1'
+  failureType: 'testCodeFailure'
+  error: 'AI output failed validation: allowedSourceTags — Invalid input: expected array, received undefined; excludedBookIds — Invalid input: expected array, received undefined; excludedTitles — Invalid input: expected array, received undefined; yearFloor — Invalid input: expected number, received undefined; requestedCount — Invalid input: expected number, received undefined; countMode — Invalid option: expected one of "add"|"replace"; Unrecognized key: "newRows"'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    validationFailure (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/llm/parse-validate.js:268:17)
+    parseAndValidate (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/llm/parse-validate.js:262:11)
+    fakeGenerateOnce (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/ai-update-generation-pipeline.test.js:94:26)
+    resolveCitationRequest (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/references/citation-policy.js:14:53)
+    Object.finalizeScopedCitationGroups (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/generation/reference-postprocess.js:1168:25)
+    finalizeScopedCitationGroups (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/ai-update-generation-pipeline.test.js:289:51)
+    runAuthorizedUpdatePath (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/ai.service.js:364:9)
+    async runSyllabusSuggestion (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/ai.service.js:1313:35)
+    async Object.generateSyllabusSuggestion (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/ai.service.js:1939:22)
+    async TestContext.<anonymous> (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/ai-update-generation-pipeline.test.js:472:20)
+  ...
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["rubric"],"fillFieldKeys":{},"scopeKeys":["rubric"]}
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["rubric"],"fillFieldKeys":{},"scopeKeys":["rubric"]}
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["imported_assessment"],"fillFieldKeys":{},"scopeKeys":["imported_assessment"]}
+# [ai.service] request strategy classification unavailable, interpreting by rule: [
+#   {
+#     "code": "unrecognized_keys",
+#     "keys": [
+#       "referenceAction"
+#     ],
+#     "path": [],
+#     "message": "Unrecognized key: \\"referenceAction\\""
+#   }
+# ]
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["references"],"fillFieldKeys":{},"scopeKeys":["references"]}
+# [ai/parse-validate] LLM bad payload: len=33 status=unknown head={\\"refIds\\":[\\"ref1\\",\\"ref2\\",\\"ref3\\"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {}
+# [ai.service] plan scope {}
+# [ai.service] plan scope {"includeKeys":["table_instruction","outline"]}
+# [ai.service] plan scope {"strategy":"regenerate_sections","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":true,"includeKeys":["rubric","table_instruction"],"regenerateKeys":["rubric"],"fillMissingKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":[]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":true,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"regenerate_sections","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":true,"fillMissingRequested":true,"includeKeys":["notes"],"regenerateKeys":["notes"],"fillMissingKeys":[],"fillFieldKeys":{},"scopeKeys":[]}
+# [ai.service] ownership drift ["bibliography:bounded_ops->routed_bulk"]
+# [ai.service] multi-engine split {"ops":["bibliography"],"bulk":["notes"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# Subtest: an authorized edit persists no selection summary even when books are selected
+ok 92 - an authorized edit persists no selection summary even when books are selected
+  ---
+  duration_ms: 380.586614
+  type: 'test'
+  ...
+# Subtest: PIPE01: an APPEND instruction generates a delta-only proposal and applies three rows with originals intact
+ok 93 - PIPE01: an APPEND instruction generates a delta-only proposal and applies three rows with originals intact
+  ---
+  duration_ms: 63.85102
+  type: 'test'
+  ...
+# Subtest: RB01/RB02: rubric generation and apply insert criteria or levels inside the existing table
+ok 94 - RB01/RB02: rubric generation and apply insert criteria or levels inside the existing table
+  ---
+  duration_ms: 94.571692
+  type: 'test'
+  ...
+# Subtest: imported rubric: semantic target resolution and delta apply preserve repeated text in other tables
+ok 95 - imported rubric: semantic target resolution and delta apply preserve repeated text in other tables
+  ---
+  duration_ms: 52.544644
+  type: 'test'
+  ...
+# Subtest: RF01/RF02: reference generation grounds three additions and preserves adjacent lists; missing catalog evidence rejects
+not ok 96 - RF01/RF02: reference generation grounds three additions and preserves adjacent lists; missing catalog evidence rejects
+  ---
+  duration_ms: 17.322378
+  type: 'test'
+  location: '/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/ai-update-generation-pipeline.test.js:674:1'
+  failureType: 'testCodeFailure'
+  error: 'AI output failed validation: allowedSourceTags — Invalid input: expected array, received undefined; excludedBookIds — Invalid input: expected array, received undefined; excludedTitles — Invalid input: expected array, received undefined; yearFloor — Invalid input: expected number, received undefined; requestedCount — Invalid input: expected number, received undefined; countMode — Invalid option: expected one of "add"|"replace"; Unrecognized key: "refIds"'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    validationFailure (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/llm/parse-validate.js:268:17)
+    parseAndValidate (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/llm/parse-validate.js:262:11)
+    Object.fakeGenerateOnce [as generateOnce] (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/tests/ai-update-generation-pipeline.test.js:94:26)
+    /home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/generation/update-run.js:54:39
+    withRetry (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/llm/retry.js:94:20)
+    fn (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/generation/update-run.js:54:15)
+    ConcurrencyLimiter.run (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/queue.js:24:20)
+    Object.enqueue (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/queue.js:40:18)
+    defaultCallModel (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/generation/update-run.js:53:18)
+    resolveCitationRequest (/home/agaseeyyy/Documents/projects/personal/syllabus-system-book-selection/backend/src/modules/ai/references/citation-policy.js:14:53)
+  ...
+# Subtest: PIPE02: a payload that re-emits saved rows or breaks the delta schema fails within 3 bounded attempts and stores no proposal
+ok 97 - PIPE02: a payload that re-emits saved rows or breaks the delta schema fails within 3 bounded attempts and stores no proposal
+  ---
+  duration_ms: 22.196089
+  type: 'test'
+  ...
+# Subtest: PIPE10: an append with no explicit quantity still requires a genuinely new row
+ok 98 - PIPE10: an append with no explicit quantity still requires a genuinely new row
+  ---
+  duration_ms: 24.296385
+  type: 'test'
+  ...
+# Subtest: PIPE03: non-JSON provider output is a bounded failure, and the next run still works
+ok 99 - PIPE03: non-JSON provider output is a bounded failure, and the next run still works
+  ---
+  duration_ms: 51.762802
+  type: 'test'
+  ...
+# Subtest: PIPE04: content outside the authorized target is rejected instead of proposed
+ok 100 - PIPE04: content outside the authorized target is rejected instead of proposed
+  ---
+  duration_ms: 19.480689
+  type: 'test'
+  ...
+# Subtest: PIPE05: an ambiguous REFINE clarifies during target resolution and stores no proposal
+ok 101 - PIPE05: an ambiguous REFINE clarifies during target resolution and stores no proposal
+  ---
+  duration_ms: 7.398133
+  type: 'test'
+  ...
+# Subtest: PIPE06: apply is idempotent and a repeated requestId reuses the stored proposal
+ok 102 - PIPE06: apply is idempotent and a repeated requestId reuses the stored proposal
+  ---
+  duration_ms: 40.423908
+  type: 'test'
+  ...
+# Subtest: PIPE07: a populated full-mode instruction is served section by section, never as a whole-draft rewrite
+ok 103 - PIPE07: a populated full-mode instruction is served section by section, never as a whole-draft rewrite
+  ---
+  duration_ms: 28.577888
+  type: 'test'
+  ...
+# Subtest: PIPE08: a named cell is the whole scope — one patch, one row changed, everything else byte-identical
+ok 104 - PIPE08: a named cell is the whole scope — one patch, one row changed, everything else byte-identical
+  ---
+  duration_ms: 50.013009
+  type: 'test'
+  ...
+# Subtest: PIPE09: a fresh empty section keeps the whole-section fill path
+ok 105 - PIPE09: a fresh empty section keeps the whole-section fill path
+  ---
+  duration_ms: 27.226809
+  type: 'test'
+  ...
+# Subtest: section generation receives current shared blocks and fingerprints them without writing their source
+ok 106 - section generation receives current shared blocks and fingerprints them without writing their source
+  ---
+  duration_ms: 5.915989
+  type: 'test'
+  ...
+# Subtest: selected whole-section plan and outline generation uses the coordinated engine without widening writes
+ok 107 - selected whole-section plan and outline generation uses the coordinated engine without widening writes
+  ---
+  duration_ms: 22.216289
+  type: 'test'
+  ...
+# Subtest: blank-only plan and rubric fills preserve populated cells and stay outside coordinated regeneration
+ok 108 - blank-only plan and rubric fills preserve populated cells and stay outside coordinated regeneration
+  ---
+  duration_ms: 21.119783
+  type: 'test'
+  ...
+# Subtest: authorized linked updates read the edited outline while writing only the stale plan cell
+ok 109 - authorized linked updates read the edited outline while writing only the stale plan cell
+  ---
+  duration_ms: 21.226498
+  type: 'test'
+  ...
+# Subtest: bulk drafting reads prior bounded-engine changes without replacing the original apply baseline
+ok 110 - bulk drafting reads prior bounded-engine changes without replacing the original apply baseline
+  ---
+  duration_ms: 53.414419
+  type: 'test'
+  ...
+# Subtest: PIPE11: the SDG preview uses mapped IDs instead of stale candidate IDs
+ok 111 - PIPE11: the SDG preview uses mapped IDs instead of stale candidate IDs
+  ---
+  duration_ms: 49.134148
+  type: 'test'
+  ...
+# Subtest: a proposal drops the sections the generator echoed unchanged
+ok 112 - a proposal drops the sections the generator echoed unchanged
+  ---
+  duration_ms: 1.540475
+  type: 'test'
+  ...
+# Subtest: a merged proposal drops bulk content for sections the bounded engine owns
+ok 113 - a merged proposal drops bulk content for sections the bounded engine owns
+  ---
+  duration_ms: 1.250302
+  type: 'test'
+  ...
+# Subtest: one section may not be claimed by both engines in a merged proposal
+ok 114 - one section may not be claimed by both engines in a merged proposal
+  ---
+  duration_ms: 0.669196
+  type: 'test'
+  ...
+# [ai.service] plan scope {"strategy":"regenerate_full","coverage":"whole","referenceAction":"add","referenceActions":["add"],"preserveExplicit":false,"fillMissingRequested":false,"regenerateKeys":[],"fillMissingKeys":[],"fillFieldKeys":{},"scopeKeys":[]}
+# [ai.service] plan scope {"includeKeys":["notes"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# [ai.service] plan scope {"strategy":"operations","coverage":"selection","referenceAction":"none","referenceActions":[],"preserveExplicit":false,"fillMissingRequested":false,"includeKeys":["table_instruction"],"fillFieldKeys":{},"scopeKeys":["table_instruction"]}
+# Subtest: B1: a learning_plan-only selected-book add does not widen to Section VI and reaches a durable proposal
+ok 115 - B1: a learning_plan-only selected-book add does not widen to Section VI and reaches a durable proposal
+  ---
+  duration_ms: 42.311877
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-01a: explicit full mode narrowed to a references-only scope asks instead of generating
+ok 116 - PIPE-CLARIFY-01a: explicit full mode narrowed to a references-only scope asks instead of generating
+  ---
+  duration_ms: 1.719112
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-01b: full mode + regenerate_sections single section raises the same clarification
+ok 117 - PIPE-CLARIFY-01b: full mode + regenerate_sections single section raises the same clarification
+  ---
+  duration_ms: 1.307086
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-01c: full mode + regenerate_full still reaches a proposal covering all sections
+ok 118 - PIPE-CLARIFY-01c: full mode + regenerate_full still reaches a proposal covering all sections
+  ---
+  duration_ms: 7.003684
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-01d: segment mode with a matching narrow strategy keeps its existing behavior
+ok 119 - PIPE-CLARIFY-01d: segment mode with a matching narrow strategy keeps its existing behavior
+  ---
+  duration_ms: 4.247672
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-01e: a classifier that already requires clarification wins over the new check
+ok 120 - PIPE-CLARIFY-01e: a classifier that already requires clarification wins over the new check
+  ---
+  duration_ms: 1.415099
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-02: a segment request whose strategy routes outside the selection attaches the scope-conflict descriptor
+ok 121 - PIPE-CLARIFY-02: a segment request whose strategy routes outside the selection attaches the scope-conflict descriptor
+  ---
+  duration_ms: 2.594629
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-02a: empty change set plus an unsupported-selection question sets the flag post-validation
+ok 122 - PIPE-CLARIFY-02a: empty change set plus an unsupported-selection question sets the flag post-validation
+  ---
+  duration_ms: 21.536978
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-02b: a question with a non-empty change set leaves the flag false
+ok 123 - PIPE-CLARIFY-02b: a question with a non-empty change set leaves the flag false
+  ---
+  duration_ms: 15.175726
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-02c: an empty change set without a question leaves the flag false
+ok 124 - PIPE-CLARIFY-02c: an empty change set without a question leaves the flag false
+  ---
+  duration_ms: 19.73805
+  type: 'test'
+  ...
+# Subtest: PIPE-CLARIFY-02d: validateProposal rejects a pre-set flag, so the flag is set only after validation
+ok 125 - PIPE-CLARIFY-02d: validateProposal rejects a pre-set flag, so the flag is set only after validation
+  ---
+  duration_ms: 15.866645
+  type: 'test'
+  ...
+1..125
+# tests 125
+# suites 0
+# pass 123
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13148.576711
