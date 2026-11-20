@@ -16,6 +16,7 @@ const {
   CitationEvidenceBasisSchema, CitationDecisionMethodSchema, CitationRowStatusSchema,
   CitationComponentStatusSchema,
 } = require("@syllabus-system/shared");
+const { joinReferenceLines } = require("./citation-matching");
 
 // Bump when evidence classification, selection or rendering policy changes.
 // Previews and proposals from an older policy are never served as new-policy
@@ -185,7 +186,7 @@ function assertMappingInvariants(mapping) {
     } else if (source.generalReadingAssessment) throw new Error("credited source carries a general-reading assessment");
   }
   if (mapping.renderedCitations.length !== sources.size || mapping.renderedCitations.some(citation => !citation.trim())) throw new Error("rendered citations do not match selected sources");
-  if (citationCellHash(mapping.renderedCell ?? mapping.renderedCitations.join("\n")) !== mapping.citationCellHash) throw new Error("rendered citation hash mismatch");
+  if (citationCellHash(mapping.renderedCell ?? joinReferenceLines(mapping.renderedCitations)) !== mapping.citationCellHash) throw new Error("rendered citation hash mismatch");
   if (complete && mapping.status !== "complete") throw new Error("mapping covers every component but is not labeled complete");
   if (!complete && mapping.status === "complete") throw new Error("incomplete coverage matrix cannot be labeled complete");
   if (mapping.status === "complete" && uncovered.length > 0) throw new Error("complete mapping carries uncovered components");

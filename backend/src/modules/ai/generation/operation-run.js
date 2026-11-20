@@ -12,7 +12,7 @@ const proposalService = require("./proposal-service");
 const { createLookupBookTool, parseCatalogEntries, findOutOfWindowCitations } = require("../references");
 const { referenceYearWindow } = require("./request-interpretation");
 const { reconcileCitationRequest } = require("../references/citation-policy");
-const { matchesFormattedCitation, normalizeTitle } = require("../references/citation-matching");
+const { matchesFormattedCitation, normalizeTitle, joinReferenceLines } = require("../references/citation-matching");
 const { createWebReferenceTools, webReferenceCapability, resolveWebCitation } = require("../references/web-reference-tools");
 
 const NO_ONLINE_PATTERN = /\b(?:no|not|don't|do not|without|avoid|exclude|excluding|disable)\b[^.]{0,50}\b(?:online|web|internet|urls?|websites?|external sources?)\b/i;
@@ -394,7 +394,7 @@ async function runOperationUpdate({ instruction, keys, currentContents, structur
               // Splitting/dedup happens BETWEEN citations: re-anchor the model's
               // marks to the rebuilt text, dropping any whose findText is no
               // longer a unique substring. Never fabricate a replacement anchor.
-              const joined = finalLines.join("\n");
+              const joined = joinReferenceLines(finalLines);
               if (marked) payload.value = dropStaleMarks({ ...payload.value, text: joined }, joined);
               else payload.value = joined;
               onEvent?.("repaired", "Normalized the citation lines so each verified source appears exactly once in the cell.");

@@ -11,6 +11,7 @@ const Module = require("node:module");
 const plannerPath = require.resolve("../src/modules/ai/references/topic-citation-planner");
 const { decomposeTopicPhrase, buildTopicRequirements } = require("../src/modules/ai/references/plan-topics");
 const { validateRowMapping, citationCellHash } = require("../src/modules/ai/references/topic-citation-bindings");
+const { citationLinesFromReferenceText } = require("../src/modules/ai/references/citation-matching");
 const { classifyProvenance } = require("../src/modules/book-lookup/utils/evidence-provenance");
 const { fuseByRrf } = require("../src/modules/book-lookup/lib/rag");
 const { liftReferenceMetadata, stripRowReferenceMetadata } = require("../src/modules/ai/generation/reference-postprocess");
@@ -1256,8 +1257,11 @@ test("five distinct supported sources stay in both the weekly cell and mapping; 
   const result = await withPlannerStubs(catalog, null, planner => planner(rows, COLUMNS));
   assert.equal(result.mappings[0].status, "complete");
   assert.equal(result.mappings[0].sources.length, 5);
-  assert.equal(rows[0].refs.split("\n").length, 5);
-  assert.ok(rows[0].refs.split("\n").every(citation => citation.includes("2026") && citation.includes("Campus Press")));
+  // §67: five books are separated by blank lines; the extractor discards the
+  // blank lines and still yields exactly the five logical citations.
+  assert.equal(rows[0].refs.split("\n\n").length, 5);
+  assert.deepEqual(citationLinesFromReferenceText(rows[0].refs), citationLinesFromReferenceText(rows[0].refs.split("\n\n").join("\n")));
+  assert.ok(citationLinesFromReferenceText(rows[0].refs).every(citation => citation.includes("2026") && citation.includes("Campus Press")));
 });
 
 test("planner does not grow a full or unauthorized bibliography and searches every requirement", async () => {
@@ -1496,7 +1500,7 @@ test("exclusive weekly guard treats split fragments of a kept line as prior but 
             contentHash: "c".repeat(64), text: book.title, locator: null })),
           assignments: books.map(book => ({ componentId: "t1:c1", sourceId: book.id, evidenceId: `e:${book.id}`,
             basis: "catalog_title", method: "direct_phrase", quote: book.title })),
-          gaps: [], status: "complete", citationCellHash: citationCellHash(renderedCitations.join("\n")), renderedCitations,
+          gaps: [], status: "complete", citationCellHash: citationCellHash(renderedCitations.join("\n\n")), renderedCitations,
           policyVersion: CITATION_POLICY_VERSION, courseContextHash: null,
           retrievalStatus: { pathsCompleted: 0, truncated: false, unavailable: false },
         }], summary: {},
@@ -1505,8 +1509,8 @@ test("exclusive weekly guard treats split fragments of a kept line as prior but 
       return finalizeScopedCitationGroups(groups, structuredClone(baseline), structure, options).then(() => groups);
     };
     const accepted = await run([kept, selected]);
-    assert.equal(accepted[0].changes[0].refs, [composeCatalogCitation(kept), composeCatalogCitation(selected)].join("\n"),
-      "the fused kept+selected cell is repaired into two normalized citations");
+    assert.equal(accepted[0].changes[0].refs, [composeCatalogCitation(kept), composeCatalogCitation(selected)].join("\n\n"),
+      "the fused kept+selected cell is repaired into two blank-line-separated normalized citations");
     // The refusal names the rejected line and the permitted selection instead
     // of a generic sentence; the guard itself still refuses the same input.
     await assert.rejects(run([kept, fresh]), error => {

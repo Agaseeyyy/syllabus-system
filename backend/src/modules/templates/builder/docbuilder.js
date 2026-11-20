@@ -55,6 +55,15 @@ function assertRichTextSupported(html, slotName) {
   }
 }
 
+// §67: a paragraph carrying a URL must not default to "both" (justify) —
+// OOXML/Word stretches an unbreakable long URL with letter spacing in PDF/DOCX.
+// Generic and read-time: works for old and new plain-text cells alike, with no
+// storage, hash or template-config change. An explicit authored alignment is
+// still returned by parseHtmlToParagraphs as paragraph.jc and always wins.
+function paragraphContainsUrl(paragraph) {
+  return /https?:\/\//i.test((paragraph.runs || []).map(run => run.text || "").join(""));
+}
+
 function applyDefaultAlignment(paragraphs, alignment) {
   return paragraphs.map(paragraph => {
     if (paragraph.type === "table") return { ...paragraph,
@@ -62,11 +71,17 @@ function applyDefaultAlignment(paragraphs, alignment) {
         paragraphs: applyDefaultAlignment(cell.paragraphs, cell.align ?? alignment),
       } : cell)),
     };
-    const fallback = paragraph.list || paragraph.hangIndent > 0 ? "left" : "both";
+    const isList = Boolean(paragraph.list) || paragraph.hangIndent > 0;
+    // Lists and URL-bearing paragraphs default to left; everything else keeps
+    // the historical "both" fallback. A configured template defaultAlignment
+    // and explicit inline styles are applied after this fallback (below).
+    const fallback = isList || paragraphContainsUrl(paragraph) ? "left" : "both";
     // Older editor defaults were serialized as explicit justification. Let
-    // list defaults replace that value for lists; keep
-    // center/right/left choices and configured template alignment intact.
-    const authoredAlignment = paragraph.jc === "both" && fallback === "left" ? undefined : paragraph.jc;
+    // LIST defaults replace that value for lists only — narrowing this from
+    // `fallback === "left"` is mandatory so a URL fallback can never silently
+    // demote an explicitly authored text-align: justify. Center/right/left
+    // choices and configured template alignment stay intact.
+    const authoredAlignment = paragraph.jc === "both" && isList ? undefined : paragraph.jc;
     return paragraph.type ? paragraph : { ...paragraph, jc: authoredAlignment ?? alignment ?? fallback };
   });
 }
@@ -314,4 +329,5 @@ module.exports = {
   buildDocumentWithDocbuilder,
   buildFillArgument,
   resolveSlotsFromTemplate,
+  applyDefaultAlignment,
 };

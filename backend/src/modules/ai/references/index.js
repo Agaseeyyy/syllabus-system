@@ -6,7 +6,7 @@
 const { createLookupBookTool, isReferenceLikeEntry, MAX_BOOK_SEARCHES, anchoredTopicTexts, isFreeOfInstructionBleed } = require("./catalog-search-tool");
 const { verifyReferencesCoverage, findOutOfWindowCitations } = require("./reference-verification");
 const { repairReferencesFromCatalog, findSubjectAnchoredEntries } = require("./reference-repair");
-const { parseCatalogEntries, citationLinesFromReferenceText } = require("./citation-matching");
+const { parseCatalogEntries, citationLinesFromReferenceText, joinReferenceLines, REFERENCE_CELL_SEPARATOR } = require("./citation-matching");
 const { planWeeklyCitations } = require("./topic-citation-planner");
 
 module.exports = {
@@ -22,4 +22,6 @@ module.exports = {
   repairReferencesFromCatalog,
   findSubjectAnchoredEntries,
   citationLinesFromReferenceText,
+  joinReferenceLines,
+  REFERENCE_CELL_SEPARATOR,
 };

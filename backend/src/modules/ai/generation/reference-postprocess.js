@@ -7,7 +7,7 @@
 // path-specific (they differ by construction), but the fix-up passes below
 // are identical.
 
-const { repairReferencesFromCatalog, parseCatalogEntries } = require("../references");
+const { repairReferencesFromCatalog, parseCatalogEntries, joinReferenceLines } = require("../references");
 const { resolveRefIdSelection } = require("../references/reference-repair");
 const { humanizeReferenceEntries } = require("../references/reference-humanizer");
 const { KOHA_MIN_CITES, REFERENCE_TOTAL_ENTRIES } = require("../references/constants");
@@ -708,7 +708,7 @@ function retainDowngradedPriorSources({ mapping, previousRow, renderedCell, colu
   if (orderedSources.some(source => !source) || renderedCitations.length !== orderedSources.length) return null;
 
   const patched = { ...mapping, sources: orderedSources, evidence, assignments, renderedCitations };
-  const cell = renderedCitations.join("\n");
+  const cell = joinReferenceLines(renderedCitations);
   patched.renderedCell = cell;
   patched.citationCellHash = citationCellHash(cell);
   const { covered, uncovered } = aggregateCoverage(patched);
@@ -1271,7 +1271,7 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
           catalogCitations = keepCatalogIndex.map(index => catalogCitations[index]);
           selectedBooks = keepCatalogIndex.map(index => selectedBooks[index]);
           if (typeof plan.rows[rowIndex]?.[columns.referencesField] === "string") {
-            plan.rows[rowIndex][columns.referencesField] = catalogCitations.join("\n");
+            plan.rows[rowIndex][columns.referencesField] = joinReferenceLines(catalogCitations);
           }
         }
       }
@@ -1352,7 +1352,7 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
           // A split turns a prior line into verified fragments; only a fragment
           // that was literally present before the edit counts as prior content.
           splitPriorFragments = rebuiltIsPrior.filter((_, index) => !rebuiltIsWeb[index]);
-          cell = catalogCitations.join("\n");
+          cell = joinReferenceLines(catalogCitations);
           plan.rows[rowIndex][columns.referencesField] = cell;
           if (group.authorization?.mode === "cells" && Object.hasOwn(group.changes ?? {}, rowIndex)) {
             group.changes[rowIndex][columns.referencesField] = cell;
@@ -1411,7 +1411,7 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       if (boundCitations.length) {
         // Mirror the sync pattern at :1100-1102 / :1180-1184 so citationCellHash
         // and mapping validation (:1375-1380) stay consistent.
-        cell = catalogCitations.join("\n");
+        cell = joinReferenceLines(catalogCitations);
         plan.rows[rowIndex][columns.referencesField] = cell;
         if (group.authorization?.mode === "cells" && Object.hasOwn(group.changes ?? {}, rowIndex)) {
           group.changes[rowIndex][columns.referencesField] = cell;

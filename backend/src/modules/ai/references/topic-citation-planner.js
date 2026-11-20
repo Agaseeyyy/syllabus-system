@@ -27,7 +27,7 @@ const {
 } = require("./topic-citation-bindings");
 const { composeCatalogCitation } = require("./catalog-format");
 const { humanizeReferenceEntries } = require("./reference-humanizer");
-const { extractCatalogLinkId, citationLinesFromReferenceText, updateBibliographyText, matchesFormattedCitation } = require("./citation-matching");
+const { extractCatalogLinkId, citationLinesFromReferenceText, joinReferenceLines, updateBibliographyText, matchesFormattedCitation } = require("./citation-matching");
 const { prisma } = require("../../../shared/lib/db");
 const { AppError } = require("../../../shared/utils/AppError");
 const { bookMeetsCitationPolicy } = require("./citation-policy");
@@ -1209,7 +1209,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
 
      const renderedCitations = selectedSources.map(source => source.kind === "web" ? sourceRegistry.get(source.sourceId) :
        humanizeReferenceEntries(sourceRegistry.get(source.bookId) ?? source.title).trim());
-    const cell = renderedCitations.join("\n");
+    const cell = joinReferenceLines(renderedCitations);
 
     // Topic-level relationship requirements ("Compare TCP and UDP") are met
     // only when their components are covered — a relationship is never
@@ -1297,7 +1297,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     }
     mapping.status = !mapping.gaps.length ? "complete" : mapping.assignments.length ? "partial" : mapping.gaps.some(gap => gap.status === "unavailable") ? "unavailable" : "unsupported";
     mapping.renderedCitations = mapping.sources.map(source => sourceRegistry.get(source.sourceId));
-    const cell = mapping.renderedCitations.join("\n");
+    const cell = joinReferenceLines(mapping.renderedCitations);
     mapping.citationCellHash = citationCellHash(cell);
     const validated = validateRowMapping(mapping);
     if (!validated.ok) throw new AppError(`Citation mapping failed validation: ${validated.error}. Regenerate the suggestion. Your saved content has not changed.`, 422);
@@ -1309,7 +1309,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   // changes; additional-reference callers retain it separately from that view.
   const { additions, removals } = selection;
   const updatedReferenceText = updateBibliographyText(referenceText, { remove: removals, add: additions });
-  for (const mapping of mappings) planRows[mapping.rowIndex][referencesField] = mapping.renderedCitations.join("\n");
+  for (const mapping of mappings) planRows[mapping.rowIndex][referencesField] = joinReferenceLines(mapping.renderedCitations);
   const finalLines = [...bibliographyLines.filter(line => !removals.includes(line)), ...additions];
   const campusCount = finalLines.filter(line => extractCatalogLinkId(line)?.startsWith("b:")).length;
   const recentFloor = new Date().getFullYear() - REF_RECENCY_WINDOW_YEARS;

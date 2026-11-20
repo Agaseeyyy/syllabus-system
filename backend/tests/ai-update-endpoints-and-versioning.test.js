@@ -9,6 +9,7 @@ const { prisma } = require("../src/shared/lib/db");
 const { resolveTopicSdgs } = require("../src/modules/sdg");
 const { COURSE_SDG_SELECTION, TOPIC_ROW_ID, TOPIC_SDG_IDS } = require("@syllabus-system/shared");
 const { persistFreshGenerationProposal } = require("../src/modules/ai/generation/fresh-generation-proposal");
+const { joinReferenceLines } = require("../src/modules/ai/references/citation-matching");
 
 const BASE_UPDATED_AT = new Date("2026-10-11T10:00:00.000Z");
 const SAVED_UPDATED_AT = new Date("2026-10-11T10:05:00.000Z");
@@ -391,7 +392,9 @@ test("v4 retained web snapshots and mixed catalog sources persist only for the e
     const bookCitation = canonicalCitation(book);
     const mixed = scenario !== "web-only";
     const topic = mixed ? "CPU and research ethics" : "Research ethics";
-    const citation = mixed ? `${bookCitation}\n${webCitation}` : webCitation;
+    // §67: weekly reference cells join entries with a blank line through the
+    // shared helper; citationCellHash() hashes that exact string.
+    const citation = mixed ? joinReferenceLines([bookCitation, webCitation]) : webCitation;
     const bibliography = scenario.startsWith("bibliography");
     syllabus.template.structure.variables = [
       { name: "description", binding: "course_description" },

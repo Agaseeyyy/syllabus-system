@@ -8,6 +8,19 @@
 const { KOHA_TAG } = require("./constants");
 const { parseFragment } = require("parse5");
 
+// §67 WEEKLY REFERENCE CELL SEPARATOR — the ONE canonical join for weekly
+// reference cells. Each book gets its own paragraph (a visible blank line in
+// the editor and in DOCX/PDF), and the blank lines are ignored by every
+// reader/dedup path. citationCellHash() hashes the EXACT cell string, so every
+// writer (and the validator fallback) must use this helper or hashes diverge.
+const REFERENCE_CELL_SEPARATOR = "\n\n";
+function joinReferenceLines(lines) {
+  return (Array.isArray(lines) ? lines : [])
+    .map((line) => String(line ?? "").trim())
+    .filter(Boolean)
+    .join(REFERENCE_CELL_SEPARATOR);
+}
+
 // §60 DUAL-FORMAT CONTRACT — the ONE consumer rule for reference fields.
 // Every path (full/chunked, segment, bounded operations) now stores the same
 // canonical Books/ul/li HTML; legacy plain-text proposals and pre-§58 drafts
@@ -363,5 +376,7 @@ module.exports = {
   parseCatalogEntries,
   matchesFormattedCitation,
   citationLinesFromReferenceText,
+  joinReferenceLines,
+  REFERENCE_CELL_SEPARATOR,
   bindCitationToSelected,
 };

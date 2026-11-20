@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { selectCitationSources } = require("../src/modules/ai/references/citation-selection");
 const { catalogCitationId, canonicalCitation } = require("../src/modules/ai/references/citation-registry");
+const { citationLinesFromReferenceText } = require("../src/modules/ai/references/citation-matching");
 
 const base = { publisher: "Campus Press", publishYear: 2025, authors: [{ name: "Smith, Alice" }], sourceTags: ["CSPC_LIBRARY"] };
 const catalogBook = (id, biblionumber, overrides = {}) => ({ ...base, id, title: `Topology ${biblionumber}`,
@@ -1123,7 +1124,9 @@ test("F2-BSCS: three retained non-catalog human lines are kept verbatim while a 
     candidateRefs: [...humanRetainedLines, composeCatalogCitation(selected)].join("\n"),
     options: { ...weeklyOptions(), priorityBooks: [selected], onEvent: (name, message) => events.push({ name, message }) },
   });
-  const finalLines = groups[0].changes[0].refs.split("\n");
+  // §67: weekly cells use a blank line between books; the extractor ignores
+  // blank lines, so logical citation lines stay identical to the single-\n shape.
+  const finalLines = citationLinesFromReferenceText(groups[0].changes[0].refs);
   assert.deepEqual(finalLines.slice(0, 3), humanRetainedLines, "the three human lines are verbatim and in order");
   assert.ok(finalLines.includes(composeCatalogCitation(selected)), "the new selected book is cited canonically");
   assert.deepEqual(groups[0].metadata.referenceMapping[0].sources.map(source => source.bookId), [selected.id],
@@ -1143,7 +1146,7 @@ test("a retained line positioned first stays first in the rendered cell", async 
     candidateRefs: [firstRetained, composeCatalogCitation(selected)].join("\n"),
     options: weeklyOptions(),
   });
-  const finalLines = groups[0].changes[0].refs.split("\n");
+  const finalLines = citationLinesFromReferenceText(groups[0].changes[0].refs);
   assert.equal(finalLines[0], firstRetained, "retained line stays at its original position 0");
   assert.equal(finalLines[1], composeCatalogCitation(selected), "the new line is integrated after it");
 });
@@ -1180,7 +1183,7 @@ test("a resolvable retained, an unresolvable retained and a new selected book ar
     candidateRefs: [retainedResolvableLine, retainedHuman, composeCatalogCitation(selected)].join("\n"),
     options: { ...weeklyOptions(), priorityBooks: [selected], onEvent: (name, message) => events.push({ name, message }) },
   });
-  assert.deepEqual(groups[0].changes[0].refs.split("\n"),
+  assert.deepEqual(citationLinesFromReferenceText(groups[0].changes[0].refs),
     [retainedResolvableLine, retainedHuman, composeCatalogCitation(selected)],
     "both retained lines are verbatim in original order and the new line is canonical");
   const kept = events.find(event => event.name === "retained_citation_kept");
