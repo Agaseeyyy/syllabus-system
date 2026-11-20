@@ -3511,3 +3511,35 @@ New live proof — **F2** (job `5e7f381538acb3d1a458c37c`, proposal `prop_f38c04
 Designed terminals (no proposal, verbatim in RESULTS.md): F1a `2b32794a…` integrity-validation "Formatting must select a unique phrase…" on the already-canonical cell (the §47 server-side mark class — recorded, not fixed); F1b `e105278e…` subject-mismatch "different subject than \"Introduction to Computing\""; F1c `252fb84f…` and F3 `4f3cd138…` citation-identity refusals for invented `[RefId:…]` lines. All `GENERATION_FAILED`, `requiresClarification=false`, no 500s, no transport retries, no formatting-contract violation.
 
 DB deltas: TEST `cmwhd5bsz0000nysekudhr3ec` unarchived for the round, restored `archived=true`; only F2 apply mutated it (APPLIED 2→3, `updatedAt` bumped once). TEST `cmwnl711f00054wses1ui6xc1` unchanged (all its runs failed pre-proposal), left `archived=false` as found. User draft `cmwndkqd80001x5sed52z5jsp` untouched (`updatedAt 2026-11-19T13:18:33.765Z`, PROPOSED 2/APPLIED 1 identical). Sanity gate: focused `ai-rubric-wrapper-fixes` 30/30 pass, unchanged. **NO VPS deploy** — records/docs only; production already runs this source at `5c866ef3`.
+
+---
+
+## 63. Reformat verification (#1) + already-satisfied outcome (#2) + entity note (#3) — 2026-11-20, HEAD `727654f0…`
+
+Full evidence `test-records/round63/RESULTS.md`; raw `/tmp/opencode/round63/`. DB `syllabus_catalog_prod_clone_20261103`; TEST fixture `cmwhd5bsz0000nysekudhr3ec` temporarily unarchived for every run and restored `archived=true` each time; user drafts untouched. Cookies refreshed before every run (`Cookie:` header, never `-b`). Phase 1 = 4 runs, Phase 2 = 1 run.
+
+### #1 — user challenge: "reformatting books works and is not rejected at all"
+
+Reconstructed F1a (job `2b32794a…`) instruction verbatim: **"Suggest additional references using the selected books for this networking course."** — `mode=segment`, key `suggested_additional_references`, 3 selected books, `exclusiveBooks=true`, on the already-canonical 4127-byte cell. It is an **add-style** instruction, not a reformat instruction.
+
+| Run | Path | Terminal (verbatim abridged) | Verdict |
+|---|---|---|---|
+| R1a | exact F1a, same fixture state | `failed`/`GENERATION_FAILED` — "Generated update failed integrity validation: Group \"group_1\" could not be applied to the saved content: Formatting must select a unique phrase in the supplied text.." | **CONFIRMED-REFUSAL** (exact reproduction, 0 groups) |
+| R1b | segment refs, "Restyle the references in proper format." | `done` — proposal `prop_33c2aa6e9e93ceb260e89caf`, 1 REGENERATE group, canonical Books `ul1/li9/Books1/ds1` | **WORKS** (no refusal) |
+| R1c | full mode, same reformat wording | `failed`/`GENERATION_FAILED`, `full_mode_conflict` clarification — references-only change chosen with full regeneration | **PATH-DEPENDENT** (designed mode-conflict guard, not the formatting-integrity refusal) |
+| R1d | segment refs, bounded REFINE wording | `failed`/`INVALID_GENERATION` — "Already present: the existing lines. Still not added after repair…" | **PATH-DEPENDENT** (designed already-present/partial-fulfillment gate) |
+
+**Overall verdict: PATH-DEPENDENT / instruction-dependent.** The user's memory is **confirmed for genuine reformat requests** (R1b produced a canonical proposal with no refusal). F1a's refusal reproduces verbatim (R1a) but is an artifact of its specific **add-style** "Suggest additional references…" instruction on an **already-canonical** cell — not a product defect in reformatting books. **Direct answer:** reformatting books *does* work; the safe phrasing is a direct reformat instruction ("Restyle the references in proper format." / "Format the books list properly.") with the references section in scope (segment mode). Avoid add-style instructions on already-canonical cells. No source change was made for #1.
+
+### #2 — ALREADY_SATISFIED outcome (approved; implemented, gated, live-verified)
+
+- `backend/src/modules/ai/generation/already-satisfied.js` (new): `detectAlreadySatisfied()` reuses `resolveCitationRegistry()` + `citationLinesFromReferenceText()` (both canonical-HTML and legacy plain-line cells) to detect when ALL requested books are already cited in ALL target sections; returns `null` on partial/not-cited/unresolvable so existing propose-the-remainder and refusal paths are byte-identical. `alreadySatisfiedError()` → `AppError` with `reasonCode="ALREADY_SATISFIED"`.
+- `backend/src/modules/ai/ai.service.js:1233`: throws before either engine runs when the add request is already satisfied. Uses the existing `reasonCode` terminal channel (`ai.controller.js:93-101`, `jobStore.publicView`); no new status/message channel. No proposal, no apply.
+- Frontend threads `reasonCode` from the poll action through the hook, layout assistant and panel into `GenerationStatus`, which renders a neutral `role="status"` card (no destructive `role="alert"`, no action buttons) and emits a neutral toast; all other reason codes unchanged.
+- Message: "Already satisfied: 3 requested books are already cited in suggested_additional_references. No changes were needed."
+- Tests/gates: 7/7 backend unit; focused 130/132 pass (2 pre-existing baseline failures, 0 new); full backend 1685/1730 pass, 38/38 baseline failures match (0 new / 0 missing); backend eslint 0 issues; frontend `tsc` exit 0, focused vitest 6/6, eslint 0 errors (2 pre-existing warnings).
+- Live (job `d051d03cf71e60a6fc951e0a`): `reasonCode=ALREADY_SATISFIED`, 0 groups, no proposal, PROPOSED count unchanged 5→5; Playwright `R2a-live-card.png` shows the neutral card (`role="status"`, 0 `role="alert"`, 0 Accept/Reject/Apply buttons). Fixture restored. Normal add path unaffected (detection returns `null` → unchanged engines).
+
+### #3 — entity convention note — **CLOSED**
+
+Stored syllabus content intentionally keeps HTML entities such as `&amp;` in imported baselines and generated/proposed cells. This is correct by convention: browsers, the rich-text editor, and the export builder render/decode entities properly at display time. Refusal/clarification text is decoded **at the message level only** (the §44 D2/D3 choke point), so human-facing messages never show raw entities. Decoding entities in **stored** HTML would corrupt imported baselines and break byte-exact preservation/render, so it must not be done. No defect; no code change.
