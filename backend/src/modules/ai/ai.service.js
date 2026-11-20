@@ -50,6 +50,8 @@ const { buildScheduleFit } = require("./generation/schedule-fit");
 const { detectLinkedDrift, buildLinkedUpdateInstruction, validateRelatedPairs, counterpartCandidates, mentionCandidates, validateMentionPairs } = require("./generation/linked-sections");
 const { z } = require("zod");
 const { NO_CHANGE_MESSAGE, isExplicitNoChangeInstruction, isNoChangeOutcome } = require("./generation/no-op");
+// §63: all-already-cited add requests are a distinct terminal outcome, not a failure.
+const { detectAlreadySatisfied, alreadySatisfiedError } = require("./generation/already-satisfied");
 const { referenceCountPolicy } = require("./references/reference-count");
 const { MAX_SELECTED_BOOKS } = require("./references/topic-citation-planner");
 const { scrubInstructionBleed } = require("./guard/instruction-scrub");
@@ -1229,6 +1231,20 @@ async function runSyllabusSuggestion(params) {
     requestFacts.selectedBooks.length > 0 && requestFacts.targetSections.length > 0
     ? { referenceAction: "add", selectedBookIds: requestFacts.selectedBooks, targetSections: requestFacts.targetSections }
     : null;
+
+  // §63: an add request whose every selected book is ALREADY cited in the
+  // target field needs no edit. End here with a neutral terminal outcome —
+  // never a proposal, never a generic no-op failure. Partial satisfaction is
+  // left to the existing engines, which propose only the missing books.
+  if (selectionIntent) {
+    const alreadySatisfied = await detectAlreadySatisfied({
+      selectedBookIds: selectionIntent.selectedBookIds,
+      targetSections: selectionIntent.targetSections,
+      currentContents,
+      books: priorityBooks,
+    });
+    if (alreadySatisfied) throw alreadySatisfiedError(alreadySatisfied);
+  }
 
   // A populated target with a frozen authorization is an UPDATE, in every mode:
   // it must produce a durable proposal for review, and must never fall through

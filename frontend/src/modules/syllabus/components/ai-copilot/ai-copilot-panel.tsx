@@ -85,6 +85,7 @@ export function AICopilotPanel({
   terminalClarification,
   onResolveTerminalClarification,
   failureMessage,
+  reasonCode,
   latestRequest,
   draftWarnings = [],
   linkedUpdates,
@@ -346,6 +347,7 @@ export function AICopilotPanel({
                   terminalClarification={terminalClarification}
                   onResolveTerminalClarification={onResolveTerminalClarification}
                   failureMessage={failureMessage}
+                  reasonCode={reasonCode}
                   linkedUpdates={linkedUpdates}
                   onApplyLinkedUpdate={handleLinkedUpdate}
                   onDismissLinkedUpdate={onDismissLinkedUpdate}

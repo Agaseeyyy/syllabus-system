@@ -132,6 +132,7 @@ export type GetSyllabusGenerationJobResult =
       clarificationPrompt?: string | null;
       clarificationKind?: TerminalClarificationKind;
       clarificationAction?: TerminalClarificationAction;
+      reasonCode?: string;
     }
   | {
       ok: true;
@@ -145,6 +146,7 @@ export type GetSyllabusGenerationJobResult =
       clarificationPrompt?: string | null;
       clarificationKind?: TerminalClarificationKind;
       clarificationAction?: TerminalClarificationAction;
+      reasonCode?: string;
     }
   | {
       ok: false;
@@ -157,6 +159,7 @@ export type GetSyllabusGenerationJobResult =
       clarificationPrompt?: string | null;
       clarificationKind?: TerminalClarificationKind;
       clarificationAction?: TerminalClarificationAction;
+      reasonCode?: string;
     };
 
 export async function getSyllabusGenerationJob(
@@ -209,6 +212,9 @@ export async function getSyllabusGenerationJob(
       // conflict jobs; absent/unknown = today's plain-text clarification alert.
       const clarificationKind = (body.clarificationKind as TerminalClarificationKind | undefined) ?? undefined;
       const clarificationAction = (body.clarificationAction as TerminalClarificationAction | undefined) ?? undefined;
+      // §63: a neutral terminal outcome (e.g. ALREADY_SATISFIED) travels on the
+      // same failed-status job; the reasonCode distinguishes it from a defect.
+      const reasonCode = (body.reasonCode as string | undefined) ?? undefined;
 
       if (body.status === "done") {
         const result = (body.result ?? {}) as SyllabusAiSuggestion;
@@ -231,6 +237,7 @@ export async function getSyllabusGenerationJob(
           clarificationPrompt,
           clarificationKind,
           clarificationAction,
+          reasonCode,
         };
       }
       if (body.status === "failed") {
@@ -244,6 +251,7 @@ export async function getSyllabusGenerationJob(
           clarificationPrompt,
           clarificationKind,
           clarificationAction,
+          reasonCode,
         };
       }
       return {
@@ -258,6 +266,7 @@ export async function getSyllabusGenerationJob(
         clarificationPrompt,
         clarificationKind,
         clarificationAction,
+        reasonCode,
       };
     } catch (error) {
       if (attempt === 0) continue;

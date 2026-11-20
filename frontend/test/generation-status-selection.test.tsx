@@ -117,3 +117,17 @@ it("renders plain alert text with no buttons for an unknown or absent clarificat
   expect(screen.queryAllByRole("button")).toHaveLength(0);
   expect(onResolve).not.toHaveBeenCalled();
 });
+
+// §63 — ALREADY_SATISFIED is a neutral outcome, not a red failure.
+it("renders ALREADY_SATISFIED as a neutral info card with no action buttons", () => {
+  render(
+    <GenerationStatus
+      events={[{ at: "1", type: "failed", message: "Already satisfied: 3 requested books are already cited in Suggested Additional References. No changes were needed." }]}
+      reasonCode="ALREADY_SATISFIED"
+      failureMessage="Already satisfied: 3 requested books are already cited in Suggested Additional References. No changes were needed."
+    />,
+  );
+  expect(screen.getByRole("status").textContent).toContain("Already satisfied: 3 requested books");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryAllByRole("button")).toHaveLength(0);
+});

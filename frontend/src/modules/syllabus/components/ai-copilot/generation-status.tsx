@@ -182,6 +182,7 @@ export function GenerationStatus({
   terminalClarification,
   onResolveTerminalClarification,
   failureMessage,
+  reasonCode,
   linkedUpdates,
   onApplyLinkedUpdate,
   onDismissLinkedUpdate,
@@ -194,6 +195,7 @@ export function GenerationStatus({
   terminalClarification?: TerminalClarification | null;
   onResolveTerminalClarification?: (choice: TerminalClarificationChoice) => void;
   failureMessage?: string | null;
+  reasonCode?: string | null;
   linkedUpdates?: LinkedUpdateFinding[];
   onApplyLinkedUpdate?: (finding: LinkedUpdateFinding) => void;
   onDismissLinkedUpdate?: (finding: LinkedUpdateFinding) => void;
@@ -234,6 +236,24 @@ export function GenerationStatus({
             />
           ) : null}
         </div>
+      </div>
+    );
+  }
+
+  // §63: a neutral terminal outcome (all requested books already cited). The
+  // backend still reports it on the failed-status job for uniform polling, but
+  // it is not a defect: render a plain info card, never a destructive alert,
+  // and offer no accept/reject/apply action.
+  if (reasonCode === "ALREADY_SATISFIED") {
+    return (
+      <div
+        className="flex items-start gap-2 rounded-lg border border-border bg-background/70 px-3 py-2 text-xs leading-snug"
+        role="status"
+      >
+        <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <span className="text-foreground">
+          {failureMessage || failedEvent?.message || "Already satisfied. No changes were needed."}
+        </span>
       </div>
     );
   }

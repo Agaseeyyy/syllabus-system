@@ -128,6 +128,9 @@ export function useDraftSyllabusAi({
   // The job error in full: event messages are summarised for the progress log,
   // and a failure reason cut at a fixed width reads as a broken sentence.
   const [failureMessage, setFailureMessage] = useState<string | null>(null);
+  // §63: neutral terminal outcomes (ALREADY_SATISFIED) share the failed job
+  // shape but must not render as a red error toast/card.
+  const [generationReasonCode, setGenerationReasonCode] = useState<string | null>(null);
   const [latestRequest, setLatestRequest] = useState<string | null>(null);
 
   const currentUpdatedAtRef = useRef<string>(
@@ -319,6 +322,7 @@ export function useDraftSyllabusAi({
       setGenerationProgress(null);
       setGenerationEvents([]);
       setFailureMessage(null);
+      setGenerationReasonCode(null);
 
       const requestId =
         typeof crypto !== "undefined" && crypto.randomUUID
@@ -370,6 +374,7 @@ export function useDraftSyllabusAi({
       // Poll client-side so chunk progress streams into the UI.
       let data: SyllabusAiSuggestion | null = null;
       let failed: string | null = null;
+      let reasonCode: string | null = null;
       let authNoticeShown = false;
       let consecutivePollErrors = 0;
 
@@ -389,6 +394,8 @@ export function useDraftSyllabusAi({
             continue;
           }
           failed = polled.error;
+          reasonCode = polled.reasonCode ?? null;
+          setGenerationReasonCode(reasonCode);
           if (polled.requiresClarification && polled.clarificationPrompt) {
             setClarificationPrompt(polled.clarificationPrompt);
           }
@@ -466,7 +473,11 @@ export function useDraftSyllabusAi({
       if (!data) {
         setGenerationEvents((events) => events.some((event) => event.type === "failed") ? events : [...events, { at: new Date().toISOString(), type: "failed", message: failed ?? "Generation failed." }]);
         setFailureMessage(failed ?? null);
-        toast.error(failed ?? "Generation failed. Try again.");
+        if (reasonCode === "ALREADY_SATISFIED") {
+          toast.message(failed ?? "Already satisfied. No changes were needed.");
+        } else {
+          toast.error(failed ?? "Generation failed. Try again.");
+        }
         return false;
       }
 
@@ -1099,6 +1110,7 @@ export function useDraftSyllabusAi({
     terminalClarification,
     resolveTerminalClarification,
     failureMessage,
+    generationReasonCode,
     latestRequest,
     setClarificationPrompt,
 

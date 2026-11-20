@@ -81,6 +81,7 @@ export function buildDraftCopilotProps({
       if (question) ai.answerClarification(option, bookIds, question);
     },
     failureMessage: ai.failureMessage,
+    reasonCode: ai.generationReasonCode,
     latestRequest: ai.latestRequest,
     // PROMPT-ONLY terminal clarification choice buttons (handoff §50).
     terminalClarification: ai.terminalClarification,

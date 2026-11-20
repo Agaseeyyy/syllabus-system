@@ -216,6 +216,7 @@ export type AICopilotPanelProps = {
   /** Resolve the question locally (exclude) or send a new targeted request. */
   onAnswerClarification?: (option: ClarificationOption, bookIds: string[]) => void;
   failureMessage?: string | null;
+  reasonCode?: string | null;
   onDismissClarification?: () => void;
   draftWarnings?: CopilotWarning[];
   linkedUpdates?: LinkedUpdateFinding[];
