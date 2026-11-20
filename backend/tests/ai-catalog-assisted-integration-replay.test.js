@@ -510,8 +510,11 @@ test("replay: bibliography membership keeps the credited works and reports quota
   const constrained = planMappings.flatMap(mapping => mapping.gaps.filter(gap => gap.reason === "bibliography_constraint"));
   assert.ok(lines >= 1, `the bibliography kept the credited works, got ${lines}`);
   assert.equal(constrained.length, 0, "a term this small must not be refused bibliography membership");
-  assert.equal(counts.discovery, 0);
-  t.diagnostic(`REPLAY bibliography mode: distinct cited works=${lines}, membership refusals=${constrained.length}`);
+  // §66: the catalog-assisted path no longer sweeps per week, but still-empty
+  // weeks with no_supported_evidence get a bounded targeted discovery (≤3).
+  // The membership/quota result above must stay unchanged.
+  assert.ok(counts.discovery <= 3, `week-gap discovery is bounded, got ${counts.discovery}`);
+  t.diagnostic(`REPLAY bibliography mode: distinct cited works=${lines}, membership refusals=${constrained.length}, week-gap discovery=${counts.discovery}`);
 });
 
 // Each replay and the end of the file re-assert the boundary, so a violation

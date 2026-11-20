@@ -927,6 +927,14 @@ async function planSectionReferenceCitations(result, structure, { course = null,
       completed.push({ loop: loop.name, requirements, mappings: [], summary: null });
       continue;
     }
+    // §66 diagnostics travel as a working row key into proposal group metadata
+    // (never into saved content: stripRowReferenceMetadata removes it). Only the
+    // enabled fallback path sets it, so the kill-switch output stays unchanged.
+    const citationDiagnostics = outcome.summary?.weekGapDiscovery ? {
+      weekGapDiscovery: outcome.summary.weekGapDiscovery,
+      searchStats: outcome.summary.searchStats,
+    } : null;
+    if (citationDiagnostics) for (const row of working[loop.name]) row.citationDiagnostics = citationDiagnostics;
     if (sourceMembership === "weekly") sourceRegistryText = outcome.sourceRegistryText;
     for (const mapping of outcome.mappings) {
       // A restyle re-assesses the cell's prior sources; an evidence downgrade
@@ -1008,6 +1016,7 @@ function liftReferenceMetadata(value) {
   return {
     referenceMapping,
     referenceReview: referenceMapping.map(({ rowIndex, ...mapping }) => reviewFromMapping({ ...mapping, rowIndex })),
+    ...(value.find(row => row?.citationDiagnostics)?.citationDiagnostics ?? {}),
   };
 }
 
@@ -1018,11 +1027,12 @@ function stripRowReferenceMetadata(value) {
   if (!Array.isArray(value)) return value;
   return value.map((row) => {
     if (!row || typeof row !== "object") return row;
-    if (!("referenceMapping" in row) && !("referenceReview" in row) && !("referenceEvidence" in row)) return row;
+    if (!("referenceMapping" in row) && !("referenceReview" in row) && !("referenceEvidence" in row) && !("citationDiagnostics" in row)) return row;
     const content = { ...row };
     delete content.referenceMapping;
     delete content.referenceReview;
     delete content.referenceEvidence;
+    delete content.citationDiagnostics;
     return content;
   });
 }

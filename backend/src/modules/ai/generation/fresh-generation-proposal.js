@@ -48,6 +48,7 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
         delete content.referenceEvidence;
         delete content.referenceMapping;
         delete content._referenceMapping;
+        delete content.citationDiagnostics;
         return content;
       }
       return { ...baseline, ...(row._rowId ? { _rowId: row._rowId } : {}), ...Object.fromEntries([TOPIC_SDG_IDS, TOPIC_SDG_MAPPING]
@@ -78,6 +79,8 @@ async function persistFreshGenerationProposal({ suggestion, structure, currentCo
         ...(referenceEvidenceByKey[entry.name]?.length ? { referenceEvidence: referenceEvidenceByKey[entry.name] } : {}),
         ...(referenceReview.length ? { referenceReview } : {}),
         ...(referenceMapping.length ? { referenceMapping } : {}),
+        // §66 per-run discovery diagnostics; absent on the kill-switch path.
+        ...(Array.isArray(generated) ? generated.find(row => row?.citationDiagnostics)?.citationDiagnostics ?? {} : {}),
       },
       authorization: { mode: isLoop ? "section_rows" : "section_text", targetSection: entry.name,
         ...(isLoop ? { fields: fields.map(field => field.name) } : {}) },

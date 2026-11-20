@@ -287,7 +287,7 @@ function topicSnapshotHash(topicText) {
 // notes, evidence — and is never model-facing content: tens of kilobytes per
 // row would crowd out the curriculum it describes. Every prompt seam strips
 // it; stored evidence keeps it.
-const CITATION_WORKING_KEYS = ["referenceMapping", "referenceReview", "referenceEvidence"];
+const CITATION_WORKING_KEYS = ["referenceMapping", "referenceReview", "referenceEvidence", "citationDiagnostics"];
 
 /**
  * Rows with the server-side citation state removed, for any copy that is about
