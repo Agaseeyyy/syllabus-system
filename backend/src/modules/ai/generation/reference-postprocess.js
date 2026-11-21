@@ -355,7 +355,29 @@ const UNSUPPORTED_SELECTION_OPTIONS = Object.freeze(["exclude", "move_to_additio
  * @returns {{kind: "unsupported_selection", bookIds: string[], supportedBookIds: string[],
  *   reason: "requested_addition_count_unmet", options: string[], titles: Record<string, string>} | null}
  */
-function buildUnsupportedSelectionQuestion({ requestedBooks = [], sources = [], requestedLines = [] } = {}) {
+// §74 — deterministic gate reasons (title_not_explicit, topic_term_absent) are
+// carried on the zero-match question's group metadata. Bounded and deduped so a
+// diagnostic can never become an evidence or identity channel.
+function normalizeGateDiagnostics(value) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set();
+  const entries = [];
+  for (const entry of value) {
+    const bookId = String(entry?.bookId ?? "");
+    const basis = String(entry?.basis ?? "");
+    const reason = String(entry?.reason ?? "");
+    if (!bookId || !basis || !reason) continue;
+    const key = `${bookId}\u0000${basis}\u0000${reason}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    entries.push({ bookId, basis, reason });
+    if (entries.length >= 12) break;
+  }
+  return entries;
+}
+
+function buildUnsupportedSelectionQuestion({ requestedBooks = [], sources = [], requestedLines = [], gateDiagnostics = [] } = {}) {
+  const gateReasons = normalizeGateDiagnostics(gateDiagnostics);
   const supportedBookIds = [...new Set(sources.map(source => source?.bookId).filter(Boolean))];
   const supported = new Set(supportedBookIds);
   const unsupported = new Map();
@@ -375,6 +397,7 @@ function buildUnsupportedSelectionQuestion({ requestedBooks = [], sources = [], 
     // refusal-message limit. Not a book identity: shown so the instructor can
     // see what was asked for even when it resolved to no catalog record.
     lines: requestedLines.filter(line => typeof line === "string" && line.trim()).map(line => String(line).trim().slice(0, 240)),
+    ...(gateReasons.length ? { gateDiagnostics: gateReasons } : {}),
   };
 }
 
@@ -512,6 +535,7 @@ function mergeUnsupportedSelectionQuestions(questions) {
   if (!present.length) return null;
   const titles = {};
   for (const question of present) Object.assign(titles, question.titles ?? {});
+  const gateReasons = normalizeGateDiagnostics(present.flatMap(question => question.gateDiagnostics ?? []));
   return {
     kind: "unsupported_selection",
     bookIds: [...new Set(present.flatMap(question => question.bookIds))],
@@ -520,6 +544,7 @@ function mergeUnsupportedSelectionQuestions(questions) {
     options: [...UNSUPPORTED_SELECTION_OPTIONS],
     titles,
     lines: [...new Set(present.flatMap(question => question.lines ?? []))],
+    ...(gateReasons.length ? { gateDiagnostics: gateReasons } : {}),
   };
 }
 
@@ -1563,7 +1588,8 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
       const partialQuestion = expectedSourceCount && mapping.sources.length >= 1 && mapping.sources.length < expectedSourceCount
         ? buildUnsupportedSelectionQuestion({ requestedBooks: plannerBooks.filter(book => !overriddenBookIds.has(book.id)), sources: mapping.sources,
           requestedLines: plannerIndices.filter(index => !overriddenBookIds.has(selectedBooks[index]?.id) &&
-            !mapping.sources.some(source => source.bookId === selectedBooks[index]?.id)).map(index => catalogCitations[index]) })
+            !mapping.sources.some(source => source.bookId === selectedBooks[index]?.id)).map(index => catalogCitations[index]),
+          gateDiagnostics: planned.gateDiagnostics ?? [] })
         : null;
       if (partialQuestion) {
         // The cell the planner rendered is the supported NEW subset; the
@@ -1675,7 +1701,8 @@ async function finalizeScopedCitationGroups(groups, currentContents, structure, 
           // strict snapshot/identity refusal - the override is a book policy.
           const zeroMatchQuestion = effectiveMatchedCount === 0 && expectedSourceCount > 0 &&
             plannerBooks.length > 0 && selectedWebSources.length === 0
-            ? buildUnsupportedSelectionQuestion({ requestedBooks: plannerBooks, sources: [], requestedLines: catalogCitations })
+            ? buildUnsupportedSelectionQuestion({ requestedBooks: plannerBooks, sources: [], requestedLines: catalogCitations,
+              gateDiagnostics: planned.gateDiagnostics ?? [] })
             : null;
           if (zeroMatchQuestion) {
             try { options.onEvent?.("evidence_gate", refusalText); } catch (_) {}

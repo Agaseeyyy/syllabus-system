@@ -1,0 +1,151 @@
+"use strict";
+
+// §74 — subtopic-aware catalog_title admission for week scope.
+//
+// These run the REAL planner with a stub model and a stubbed database handle.
+// They pin the exact admission boundary: a compound week may admit a title that
+// explicitly names ONE substantive subtopic unit (the heading/bullet lines that
+// `weekRequirement` joins), while the judge still assesses the whole compound
+// scope. Component scope and single-unit weeks keep the exact-phrase rule.
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const Module = require("node:module");
+
+// No database connection at module load or during loadAuthors.
+const originalLoad = Module._load;
+Module._load = function (request, parent, ...args) {
+  if (request.endsWith("shared/lib/db")) return { prisma: { book: { findMany: async () => [] } } };
+  return originalLoad.call(this, request, parent, ...args);
+};
+const { planWeeklyCitations } = require("../src/modules/ai/references/topic-citation-planner");
+Module._load = originalLoad;
+const { buildUnsupportedSelectionQuestion, mergeUnsupportedSelectionQuestions } = require("../src/modules/ai/generation/reference-postprocess");
+const { fromRecord } = require("../src/modules/ai/generation/proposal-service");
+
+const COLUMNS = { weekField: "week", topicField: "topic", referencesField: "refs" };
+const COURSE = { title: "Methods of Research in Computing", code: "ITA 315",
+  description: "Procedures and techniques on evaluation and assessment of published scholarly works in computing." };
+
+const COMPOUND_HTML = "<p><strong>Stakeholder Needs Assessment and Evaluation of Scholarly Works</strong></p><ul>" +
+  "<li>Needs assessment techniques and instruments</li>" +
+  "<li>Translating user needs into requirements and evaluation criteria</li>" +
+  "<li>Evaluating and assessing published scholarly works in computing</li>" +
+  "<li>Critical appraisal of research quality and relevance</li></ul>";
+const compoundRow = () => ({ week: "Weeks 6-7", topic: COMPOUND_HTML, refs: "" });
+
+function book(id, title, overrides = {}) {
+  return { id, title, subtitle: overrides.subtitle ?? null,
+    description: overrides.description ?? "A study of research practices and their evaluation.",
+    publishYear: 2023, publisher: "SAGE", isbn10: null, isbn13: null,
+    sourceTags: ["CSPC_LIBRARY"],
+    sourceUrls: [`https://library.cspc.edu.ph/cgi-bin/koha/opac-detail.pl?biblionumber=${overrides.biblio ?? 29283}`],
+    rawData: { tableOfContents: overrides.tableOfContents ?? ["Introduction -- Research design -- Critical appraisal."] },
+    authors: [{ name: "Dane, Francis C." }] };
+}
+
+// Stub judge: partial_component is accepted for a compound week on a title whose
+// evidence explicitly names one substantive subtopic; every other case refuses.
+async function plan({ row, books, scope = "week", relation = "partial_component", onCase = null }) {
+  const seenBases = [];
+  const seenCases = [];
+  const callModel = async ({ syllabusPrompt }) => {
+    const payload = JSON.parse(syllabusPrompt);
+    return { decisions: (payload.cases ?? []).map(item => {
+      seenBases.push(item.evidenceBasis);
+      seenCases.push({ basis: item.evidenceBasis, topic: item.topic, evidence: item.evidence });
+      onCase?.(item);
+      if (item.evidenceBasis === "catalog_title") {
+        return { id: item.id, verdict: "supported", sameInstructionalMeaning: true, substantiveCoverage: true,
+          coverageRelation: relation, reason: "Title explicitly names one substantive part of the week scope.",
+          quote: item.evidence };
+      }
+      return { id: item.id, verdict: "unsupported", sameInstructionalMeaning: false, substantiveCoverage: false,
+        coverageRelation: "none", reason: "No substantive treatment of the week scope.", quote: item.evidence.slice(0, 20) };
+    }) };
+  };
+  const out = await planWeeklyCitations([row], COLUMNS, { citationScope: scope, selectedBooks: books,
+    priorityBookIds: books.map(item => item.id), exclusiveBooks: true, referenceText: "", courseSubject: COURSE, callModel });
+  return { out, seenBases, seenCases, mapping: out?.mappings?.[0] };
+}
+
+const gateReasons = out => (out?.gateDiagnostics ?? []).map(entry => `${entry.basis}:${entry.reason}`);
+
+test("compound week + title naming one substantive subtopic reaches the judge and partial_component is accepted", async () => {
+  const target = book("title-match", "Evaluating research: methodology for people who need to read research");
+  const { seenBases, seenCases, mapping } = await plan({ row: compoundRow(), books: [target] });
+  assert.ok(seenBases.includes("catalog_title"), `catalog_title never reached the judge: ${JSON.stringify(seenBases)}`);
+  const titleCase = seenCases.find(item => item.basis === "catalog_title");
+  assert.match(titleCase.topic, /Stakeholder Needs Assessment and Evaluation of Scholarly Works; Needs assessment techniques/, "assessed unit stays the compound scope");
+  assert.deepEqual(mapping.sources.map(source => source.bookId), [target.id]);
+  assert.deepEqual(mapping.assignments.map(edge => edge.basis), ["catalog_title"]);
+  assert.equal(mapping.status, "complete", "week scope accepts a substantive partial_component verdict");
+  assert.deepEqual(mapping.gaps, []);
+});
+
+test("an unrelated title is still refused with title_not_explicit before the judge", async () => {
+  const unrelated = book("unrelated", "Astrophysics of distant galaxies", { description: "Research notes on stellar spectra." });
+  const { seenBases, mapping, out } = await plan({ row: compoundRow(), books: [unrelated] });
+  assert.equal(seenBases.includes("catalog_title"), false, "an unrelated title must never reach the judge");
+  assert.deepEqual(mapping.sources, []);
+  assert.equal(mapping.gaps[0].reason, "no_supported_evidence");
+  assert.ok(gateReasons(out).includes("catalog_title:title_not_explicit"), JSON.stringify(out.summary.gateDiagnostics));
+});
+
+test("a single substantive token in the title is not an admission", async () => {
+  const generic = book("generic", "Research", { description: "Research practices in organizations." });
+  const { seenBases, out } = await plan({ row: compoundRow(), books: [generic] });
+  assert.equal(seenBases.includes("catalog_title"), false);
+  assert.ok(gateReasons(out).includes("catalog_title:title_not_explicit"), JSON.stringify(out.summary.gateDiagnostics));
+});
+
+test("a single-component week keeps the exact-phrase rule (no subtopic admission)", async () => {
+  const row = { week: "Weeks 6-7", topic: "Evaluating research", refs: "" };
+  const partial = book("partial", "Research methods", { description: "Evaluating research in practice." });
+  const refused = await plan({ row, books: [partial], relation: "full_component" });
+  assert.equal(refused.seenBases.includes("catalog_title"), false, "token overlap must not admit a title for one component");
+  assert.deepEqual(refused.mapping.sources, []);
+  assert.ok(gateReasons(refused.out).includes("catalog_title:title_not_explicit"));
+
+  const exact = book("exact", "Evaluating research", { description: "Evaluating research in practice." });
+  const accepted = await plan({ row, books: [exact], relation: "full_component" });
+  assert.ok(accepted.seenBases.includes("catalog_title"), "an exact title is still judged");
+  assert.deepEqual(accepted.mapping.sources.map(source => source.bookId), ["exact"]);
+});
+
+test("component scope still refuses partial_component, even for an exact title", async () => {
+  const exact = book("component-exact", "Evaluating research", { description: "Evaluating research in practice." });
+  const { seenBases, mapping } = await plan({ row: { week: "Weeks 6-7", topic: "Evaluating research", refs: "" },
+    books: [exact], scope: "component", relation: "partial_component" });
+  assert.ok(seenBases.includes("catalog_title"), "the title is judged, not pre-refused");
+  assert.deepEqual(mapping.sources, [], "component scope still requires full_component");
+  assert.ok(mapping.gaps.some(gap => gap.reason === "no_supported_evidence"));
+});
+
+test("deterministic topic_term_absent is also persisted as a gate diagnostic", async () => {
+  const offTopic = book("off-topic", "Astrophysics of distant galaxies",
+    { description: "Stellar spectra of distant galaxies.", tableOfContents: ["Stellar spectra."] });
+  const { out } = await plan({ row: compoundRow(), books: [offTopic] });
+  assert.ok(gateReasons(out).includes("catalog_description:topic_term_absent"), JSON.stringify(out.summary.gateDiagnostics));
+  assert.ok(gateReasons(out).includes("catalog_contents:topic_term_absent"));
+});
+
+test("gate diagnostics survive the zero-match question, its merge, and reload", () => {
+  const diagnostics = [
+    { bookId: "b1", basis: "catalog_title", reason: "title_not_explicit" },
+    { bookId: "b1", basis: "catalog_description", reason: "topic_term_absent" },
+  ];
+  const b1 = book("b1", "Evaluating research");
+  const question = buildUnsupportedSelectionQuestion({ requestedBooks: [b1], sources: [], requestedLines: ["Dane 2023."], gateDiagnostics: diagnostics });
+  assert.deepEqual(question.gateDiagnostics, diagnostics);
+  const without = buildUnsupportedSelectionQuestion({ requestedBooks: [b1], sources: [], requestedLines: ["Dane 2023."] });
+  assert.equal(Object.hasOwn(without, "gateDiagnostics"), false, "no diagnostics stays byte-identical");
+  const other = buildUnsupportedSelectionQuestion({ requestedBooks: [book("b2", "Other")], sources: [], gateDiagnostics: [
+    { bookId: "b2", basis: "catalog_title", reason: "title_not_explicit" },
+    diagnostics[0], // duplicate across rows collapses
+  ] });
+  const merged = mergeUnsupportedSelectionQuestions([question, other]);
+  assert.deepEqual(merged.gateDiagnostics, [diagnostics[0], diagnostics[1], { bookId: "b2", basis: "catalog_title", reason: "title_not_explicit" }]);
+  const reloaded = fromRecord({ groups: [{ metadata: { clarification: { ...question, resolved: false } } }] });
+  assert.deepEqual(reloaded.clarification.gateDiagnostics, diagnostics, "the next failure is visible without a replay");
+});

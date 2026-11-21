@@ -749,6 +749,14 @@ function clarificationFromGroups(groups) {
     const lines = Array.isArray(question.lines) && question.lines.every(line => typeof line === "string")
       ? question.lines
       : undefined;
+    // §74 — the deterministic refusal reasons are part of the stored group
+    // metadata; keep them on reload so a zero match is auditable without a
+    // replay. A malformed entry is dropped rather than trusted.
+    const gateDiagnostics = Array.isArray(question.gateDiagnostics)
+      ? question.gateDiagnostics.filter(entry => entry && typeof entry === "object" &&
+        ["bookId", "basis", "reason"].every(key => typeof entry[key] === "string" && entry[key]))
+        .slice(0, 12).map(({ bookId, basis, reason }) => ({ bookId, basis, reason }))
+      : [];
     return {
       kind: "unsupported_selection",
       bookIds: [...question.bookIds],
@@ -757,6 +765,7 @@ function clarificationFromGroups(groups) {
       options: [...question.options],
       ...(titles ? { titles } : {}),
       ...(lines ? { lines } : {}),
+      ...(gateDiagnostics.length ? { gateDiagnostics } : {}),
     };
   }
   return undefined;

@@ -54,6 +54,9 @@ const SELECTED_BOOK_EXCERPT_LIMIT = 2;
 const MAX_SELECTED_BOOKS = 20;
 const DESCRIPTION_WINDOW = 1600;
 const MAX_DESCRIPTION_WINDOWS = 2;
+// §74 — bounded, deduped gate diagnostics for zero-match/group metadata. They
+// describe deterministic refusals; they are never an evidence channel.
+const MAX_GATE_DIAGNOSTICS = 24;
 
 const FUNCTION_WORDS = new Set(["a", "an", "the", "and", "or", "of", "in", "on", "for", "to", "as", "at", "by", "with", "from", "into", "per", "via", "its", "their", "using", "use", "based"]);
 
@@ -241,8 +244,17 @@ function buildEvidenceForBook(book, chunks = [], phrase = "") {
 function weekRequirement(requirement) {
   if (!requirement.topics.length) return requirement;
   const lines = [...new Set(requirement.topics.map(topic => topic.text))];
-  const scope = [requirement.headingContext, ...lines].filter(Boolean).join("; ").trim();
+  const authoredUnits = [requirement.headingContext, ...lines].filter(Boolean);
+  const scope = authoredUnits.join("; ").trim();
   if (!scope) return requirement;
+  // §74 — keep the SAME authored units the compound scope was joined from.
+  // They are the week's substantive subtopics and are used ONLY to admit a
+  // catalog_title to the judge. A single authored unit is the ordinary
+  // one-component week and gets no subtopic admission; the assessed unit stays
+  // the compound `scope` either way.
+  const subtopicPhrases = authoredUnits.length > 1
+    ? [...new Set(authoredUnits)].filter(unit => contentTokens(unit).length >= 2)
+    : [];
   return {
     ...requirement,
     topics: [{
@@ -251,9 +263,33 @@ function weekRequirement(requirement) {
       hash: requirement.topicHash,
       annotationKey: requirement.topics[0].annotationKey,
       annotationKeys: [...new Set(requirement.topics.map(topic => topic.annotationKey).filter(Boolean))],
+      subtopicPhrases,
       components: [{ id: "t1:c1", phrase: scope, inherited: false }],
     }],
   };
+}
+
+// §74 — subtopic-aware title admission, week scope ONLY. The whole compound
+// `phrase` is still the assessed unit. A title is admitted when it contains the
+// full phrase (the old rule) or, for a compound week, explicitly names one
+// substantive authored subtopic. Reuses the existing `contentTokens`/`stem`
+// helpers; no new topic parser. A single generic token in a title cannot
+// establish a multi-word subtopic, so an unrelated/generic title is still
+// refused before the judge. `mentionsComponent` and quote anchoring are untouched.
+function explicitlyNamesPhrase(record, phrase, subtopicPhrases = []) {
+  if (containsPhrase(record.text, phrase)) return true;
+  if (record.basis !== "catalog_title" || subtopicPhrases.length === 0) return false;
+  // A single shared token is a generic scaffold match ("Introduction to
+  // computing" against a week that mentions computing standards), not a title
+  // naming a substantive subtopic. Require at least TWO distinct content terms
+  // of the authored week scope to be explicitly present in the title. Uses
+  // the existing token/stem helpers — no new topic parser.
+  const titleTokens = new Set(contentTokens(record.text).map(stem));
+  const matched = new Set();
+  for (const unit of subtopicPhrases) {
+    for (const token of contentTokens(unit)) if (titleTokens.has(stem(token))) matched.add(stem(token));
+  }
+  return matched.size >= 2;
 }
 
 function annotationTopicKeys(topic) {
@@ -351,6 +387,43 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   const generalReadings = await assessGeneralReadings(generalBooks, { courseSubject,
     callModel: callModel ? args => assessmentRun.runModel(callModel, args) : null, decisionCache, signal });
 
+  // §74 — deterministic gate reasons survive into zero-match/group metadata so
+  // the next failure is auditable without a replay. Bounded and deduped; they
+  // describe a refusal, never a new evidence channel.
+  const gateDiagnostics = [];
+  const recordGateDiagnostic = (book, evidenceRecord, reason) => {
+    const bookId = book?.id ?? book?.refId;
+    if (!bookId || !reason || gateDiagnostics.length >= MAX_GATE_DIAGNOSTICS) return;
+    const entry = { bookId, basis: evidenceRecord?.basis ?? "catalog_title", reason };
+    if (!gateDiagnostics.some(item => item.bookId === entry.bookId && item.basis === entry.basis && item.reason === entry.reason)) gateDiagnostics.push(entry);
+  };
+  // The single admission test shared by every evidence-removal point. Week
+  // scope passes the compound phrase plus its authored subtopic units; every
+  // other scope passes no units and keeps the verbatim exact-phrase rule.
+  const admissibleEvidence = (book, record, item) => {
+    if (record.basis === "catalog_title" && !explicitlyNamesPhrase(record, item.component.phrase, item.topic.subtopicPhrases ?? [])) {
+      recordGateDiagnostic(book, record, "title_not_explicit");
+      return false;
+    }
+    if (!mentionsComponent(record.text, item.component.phrase)) {
+      recordGateDiagnostic(book, record, "topic_term_absent");
+      return false;
+    }
+    return true;
+  };
+  // §74 — an admitted title is added to the JUDGED excerpt ahead of the other
+  // evidence, but `bundle.evidence` itself keeps its legacy order. That order
+  // is part of the assessed-evidence fingerprint/dedup contract, so reordering
+  // it would change which record a replay considers already judged.
+  const excerptRecords = (bundle, limit, item) => {
+    const records = bundle.evidence.slice(0, limit);
+    if (!weekScope || !item?.topic?.subtopicPhrases?.length) return records;
+    const title = bundle.evidence.find(record => record.basis === "catalog_title" &&
+      explicitlyNamesPhrase(record, item.component.phrase, item.topic.subtopicPhrases));
+    if (!title || records.some(record => record.evidenceId === title.evidenceId)) return records;
+    return [title, ...records].slice(0, limit);
+  };
+
   // Frozen decision reuse: identical (component, evidence) judged once per
   // request regardless of which row or topic asks (plan §E).
   const decide = async (phrase, evidenceRecord, book, requirement, topic) => {
@@ -362,8 +435,14 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     // form differs only by case/quote characters — character offsets in the
     // normalized string map 1:1 onto the stored text.
     const direct = containsPhrase(evidenceRecord.text, phrase);
-    // A title can name a component, never imply unmentioned chapters.
-    if (evidenceRecord.basis === "catalog_title" && !direct) return { verdict: "unsupported", reason: "title_not_explicit" };
+    // A title can name a component or one substantive subtopic of a compound
+    // week, never imply unmentioned chapters. The judge still assesses the
+    // unchanged compound phrase and decides partial vs full coverage.
+    if (evidenceRecord.basis === "catalog_title" && !direct &&
+      !explicitlyNamesPhrase(evidenceRecord, phrase, topic.subtopicPhrases ?? [])) {
+      recordGateDiagnostic(book, evidenceRecord, "title_not_explicit");
+      return { verdict: "unsupported", reason: "title_not_explicit" };
+    }
     // Without contextual ambiguity an exact title remains usable without a
     // model. All contextual matches, including direct words, need a scope
     // decision: "testing" in a diesel-engine title is not software testing.
@@ -375,6 +454,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
     // Evidence that names nothing from the component cannot be judged into
     // covering it.
     if (!mentionsComponent(evidenceRecord.text, phrase)) {
+      recordGateDiagnostic(book, evidenceRecord, "topic_term_absent");
       const decision = { verdict: "unsupported", reason: "topic_term_absent" };
       decisionCache.set(key, decision);
       return decision;
@@ -479,8 +559,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       if (yearFloor && (!book.publishYear || book.publishYear < yearFloor)) { item.policyBlocked = true; return null; }
       const withAuthors = { ...book, authors: book.authors ?? stageAuthors.get(book.id) ?? [] };
       const evidence = buildEvidenceForBook(withAuthors, chunksByBookId.get(book.id) ?? [], item.component.phrase).evidence
-        .filter(record => mentionsComponent(record.text, item.component.phrase) &&
-          (record.basis !== "catalog_title" || containsPhrase(record.text, item.component.phrase)))
+        .filter(record => admissibleEvidence(withAuthors, record, item))
         .sort((left, right) => Number(containsPhrase(right.text, item.component.phrase)) - Number(containsPhrase(left.text, item.component.phrase)) ||
           (BASIS_RANK[right.basis] ?? 0) - (BASIS_RANK[left.basis] ?? 0));
       if (!evidence.length || item.assessedEvidence.has(fingerprint([catalogSourceFingerprint(withAuthors), evidence[0]]))) return null;
@@ -565,7 +644,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
       const roundLimit = round === "weekgap" ? (fixed?.limit ?? 1) : round === "replacement" ? 1 : CANDIDATE_SHORTLIST_SIZE;
       item.queue = ranked.slice(0, roundLimit)
         .flatMap(bundle => {
-          const records = bundle.evidence.slice(0, 2);
+          const records = excerptRecords(bundle, 2, item);
           if (records.length <= 1) return records.map(evidenceRecord => ({ book: bundle.book, evidenceRecord }));
           const merged = {
             evidenceId: `m_${records.map(record => record.evidenceId).join("_")}`,
@@ -784,7 +863,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           const bundle = ranked.shift();
           if (!bundle) continue;
           seenByItem.get(item).add(bundle.book.id);
-          const records = bundle.evidence.slice(0, SELECTED_BOOK_EXCERPT_LIMIT);
+          const records = excerptRecords(bundle, SELECTED_BOOK_EXCERPT_LIMIT, item);
           const evidenceRecord = records.length <= 1 ? records[0] : {
             evidenceId: `p_${records.map(record => record.evidenceId).join("_")}`,
             sourceId: records[0].sourceId,
@@ -961,8 +1040,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
             if (yearFloor && (!book.publishYear || book.publishYear < yearFloor)) { targetItem.policyBlocked = true; return null; }
             const withAuthors = { ...book, authors: book.authors ?? gapAuthors.get(book.id) ?? [] };
             const evidence = buildEvidenceForBook(withAuthors, chunksByBookId.get(book.id) ?? [], targetItem.component.phrase).evidence
-              .filter(record => mentionsComponent(record.text, targetItem.component.phrase) &&
-                (record.basis !== "catalog_title" || containsPhrase(record.text, targetItem.component.phrase)))
+              .filter(record => admissibleEvidence(withAuthors, record, targetItem))
               .sort((left, right) => Number(containsPhrase(right.text, targetItem.component.phrase)) - Number(containsPhrase(left.text, targetItem.component.phrase)) ||
                 (BASIS_RANK[right.basis] ?? 0) - (BASIS_RANK[left.basis] ?? 0));
             if (!evidence.length || targetItem.assessedEvidence.has(fingerprint([catalogSourceFingerprint(withAuthors), evidence[0]]))) return null;
@@ -1175,7 +1253,7 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
               item.sawCandidate = true;
               const withAuthors = { ...book, authors: book.authors ?? stageAuthors.get(book.id) ?? [] };
               const evidence = buildEvidenceForBook(withAuthors, discovery.chunksByBookId.get(book.id) ?? [], item.component.phrase).evidence
-                .filter(record => mentionsComponent(record.text, item.component.phrase) && (record.basis !== "catalog_title" || containsPhrase(record.text, item.component.phrase)))
+                .filter(record => admissibleEvidence(withAuthors, record, item))
                 .sort((left, right) => Number(containsPhrase(right.text, item.component.phrase)) - Number(containsPhrase(left.text, item.component.phrase)) ||
                   (BASIS_RANK[right.basis] ?? 0) - (BASIS_RANK[left.basis] ?? 0));
               if (!evidence.length || !options.selectedBooks && item.assessedEvidence.has(fingerprint([catalogSourceFingerprint(withAuthors), evidence[0]]))) return [];
@@ -1192,7 +1270,8 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
           // all three judgments on a broad course/block pool.
           const phaseLimit = ["retained", "block", "shared"].includes(phase) ? Math.min(1, remainingCandidates) : remainingCandidates;
           item.queue = (options.selectedBooks ? ranked : ranked.filter(bundle => !assessedBooks.has(bundle.book.id)).slice(0, phaseLimit))
-            .flatMap(bundle => bundle.evidence.slice(0, options.selectedBooks ? SELECTED_BOOK_EXCERPT_LIMIT : 1).map(evidenceRecord => ({ book: bundle.book, evidenceRecord })));
+            .flatMap(bundle => excerptRecords(bundle, options.selectedBooks ? SELECTED_BOOK_EXCERPT_LIMIT : 1, item)
+              .map(evidenceRecord => ({ book: bundle.book, evidenceRecord })));
           if (item.queue.length) ready.push(item);
         }
         while (ready.length >= TOPIC_EVIDENCE_BATCH_SIZE) {
@@ -1493,7 +1572,10 @@ async function planWeeklyCitations(planRows, columns, options = {}) {
   return { mappings, referenceText: independentWeeklySources ? options.renderedReferenceText ?? referenceText : updatedReferenceText,
     sourceRegistryText: updatedReferenceText, additions: independentWeeklySources ? [] : additions,
     removals: independentWeeklySources ? [] : removals,
-    selectedBooks: [...selection.selected.values()].map(candidate => candidate.book), summary };
+    selectedBooks: [...selection.selected.values()].map(candidate => candidate.book), summary,
+    // §74 — carried to the zero-match/group metadata builder. Kept OFF the
+    // summary so the week-gap kill switch stays byte-identical to legacy.
+    ...(gateDiagnostics.length ? { gateDiagnostics } : {}) };
 }
 
 module.exports = { planWeeklyCitations, POLICY_VERSION, MAX_SELECTED_BOOKS };
